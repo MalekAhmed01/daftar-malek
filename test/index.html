@@ -400,7 +400,17 @@ html body .ct-in:focus{outline:none;background:var(--paper);border-color:var(--a
 html body .ct-url-row{display:flex;align-items:center;gap:var(--ct-sp-1);width:100%;min-width:0}
 html body .ct-url-go{display:grid;place-items:center;width:var(--ct-add);height:var(--ct-add);border-radius:var(--ct-r-xs);color:var(--accent);flex:none}
 html body .ct-url-go:hover{background:var(--grid)}
-html body select.ct-in,html body .ct-in.ct-date{width:auto;max-width:100%}
+html body .ct-in.ct-date{width:auto;max-width:100%}
+html body .ct-sel{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:var(--ct-sp-2);min-height:var(--ct-row);padding:var(--ct-sp-1) var(--ct-sp-2);border-radius:var(--ct-r-sm);color:var(--ink);font-size:var(--ct-fs-md);max-width:100%}
+html body .ct-sel:hover,html body .ct-sel[aria-expanded="true"]{background:var(--grid)}
+html body .ct-sel:focus-visible{outline:var(--ct-bw-strong) solid var(--accent);outline-offset:var(--ct-sp-0)}
+html body .ct-sel.ct-blank{color:var(--muted)}
+html body .ct-sel svg{color:var(--muted)}
+html body .ct-vrow{display:flex;gap:var(--ct-sp-2);align-items:flex-end;width:100%}
+html body .ct-vin{display:flex;flex-direction:column;gap:var(--ct-sp-0);flex:1;min-width:0;font-size:var(--ct-fs-xs);color:var(--muted)}
+html body .ct-vin .ct-in{border-color:var(--line)}
+html body .ct-addf{display:flex;flex-wrap:wrap;gap:var(--ct-sp-2)}
+html body .ct-today-row{display:flex}
 html body .ct-in.ct-date.ct-blank{color:var(--muted)}
 html body .ct-in.ct-url{direction:rtl;text-align:right;unicode-bidi:plaintext}
 html body .ct-btn.ct-on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
@@ -4043,7 +4053,7 @@ let videos=[], videosCol=null, videosLoaded=false;
 let vscripts={}, vscriptsCol=null, vscriptsLoaded=false, vscriptsSub=false;
 let ctRawCfg=null, ctView="board", ctCardMode="panel", ctOpenId="";
 let ctFStatus="", ctFFields={}, ctSort={key:"",dir:1}, ctColMore=new Set();
-let ctPopEl=null, ctPopAnchor=null, ctSecsOpen=false;
+let ctPopEl=null, ctPopAnchor=null, ctSecsOpen=false, ctExtra=new Set();
 let ctVDraft=null, ctSDraft=null, ctDirtyV=false, ctDirtyS=false, ctSaveVT=null, ctSaveST=null, ctSaved="", ctSelfV=false, ctSelfS=false;
 let ctd=null, ctNoClick=0;
 try{
@@ -4340,27 +4350,39 @@ function ctDetailHtml(v,cfg,isModal){
   const openTask=verb?ctFindOpenTask(v,cfg):null;
   const inDay=!!(openTask&&inToday(openTask));
   const savedHtml=ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
-  const fieldsHtml=`<label class="ct-k" for="ct-status-sel">الحالة</label>
-    <div class="ct-v"><span class="ct-dot" style="--c:var(${ctStColor(v.status,cfg)})"></span><select id="ct-status-sel" class="ct-in ct-stsel" aria-label="الحالة">${cfg.statuses.map(st=>`<option value="${esc(st.id)}"${st.id===v.status?" selected":""}>${esc(st.name)}</option>`).join("")}</select></div>`+
-    cfg.fields.map(f=>{
-      const val=(d.f||{})[f.id]??"";
-      let inp="";
-      if(f.type==="select"){
-        const opts=[...(f.options||[])];
-        if(val&&!opts.includes(val))opts.push(val);
-        inp=`<select id="ct-f-${esc(f.id)}" class="ct-in" data-ctfield="${esc(f.id)}"><option value="">فاضي</option>${opts.map(o=>`<option value="${esc(o)}"${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
-      }else if(f.type==="date"){
-        inp=`<input id="ct-f-${esc(f.id)}" class="ct-in ct-date${val?"":" ct-blank"}" type="date" data-ctfield="${esc(f.id)}" value="${esc(val)}">`;
-      }else if(f.type==="number"){
-        inp=`<input id="ct-f-${esc(f.id)}" class="ct-in ct-num" type="number" inputmode="numeric" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${val===""?"":esc(val)}">`;
-      }else if(f.type==="url"){
-        const sv=String(val||"");
-        inp=`<div class="ct-url-row"><input id="ct-f-${esc(f.id)}" class="ct-in ct-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${esc(sv)}">${/^https?:\/\//i.test(sv)?`<a class="ct-url-go" href="${esc(sv)}" target="_blank" rel="noopener" aria-label="افتح الرابط" title="افتح الرابط">${ctIc("link")}</a>`:""}</div>`;
-      }else{
-        inp=`<input id="ct-f-${esc(f.id)}" class="ct-in" type="text" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${esc(val)}">`;
-      }
-      return `<label class="ct-k" for="ct-f-${esc(f.id)}">${esc(f.label)}</label><div class="ct-v">${inp}</div>`;
-    }).join("");
+  const stObj=ctStObj(v.status,cfg);
+  const lastSt=cfg.statuses[cfg.statuses.length-1];
+  const selFs=cfg.fields.filter(f=>f.type==="select"), dateFs=cfg.fields.filter(f=>f.type==="date");
+  const primaryIds=new Set([selFs[0]&&selFs[0].id,dateFs[0]&&dateFs[0].id].filter(Boolean));
+  const viewFs=cfg.fields.filter(f=>f.type==="number"&&f.views);
+  const hasVal=f=>{const x=(d.f||{})[f.id];return x!==undefined&&x!==null&&x!==""};
+  const showViews=viewFs.length>0&&(viewFs.some(hasVal)||(lastSt&&v.status===lastSt.id)||ctExtra.has("@views"));
+  const fieldRow=f=>{
+    const val=(d.f||{})[f.id]??"";
+    let inp="";
+    if(f.type==="select"){
+      inp=`<button type="button" id="ct-f-${esc(f.id)}" class="ct-sel${val?"":" ct-blank"}" data-ctselfield="${esc(f.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(f.label)}">${val?`<span class="ct-tag">${esc(val)}</span>`:"فاضي"}${ctIc("down")}</button>`;
+    }else if(f.type==="date"){
+      inp=`<input id="ct-f-${esc(f.id)}" class="ct-in ct-date${val?"":" ct-blank"}" type="date" data-ctfield="${esc(f.id)}" value="${esc(val)}">`;
+    }else if(f.type==="number"){
+      inp=`<input id="ct-f-${esc(f.id)}" class="ct-in ct-num" type="number" inputmode="numeric" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${val===""?"":esc(val)}">`;
+    }else if(f.type==="url"){
+      const sv=String(val||"");
+      inp=`<div class="ct-url-row"><input id="ct-f-${esc(f.id)}" class="ct-in ct-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${esc(sv)}">${/^https?:\/\//i.test(sv)?`<a class="ct-url-go" href="${esc(sv)}" target="_blank" rel="noopener" aria-label="افتح الرابط" title="افتح الرابط">${ctIc("link")}</a>`:""}</div>`;
+    }else{
+      inp=`<input id="ct-f-${esc(f.id)}" class="ct-in" type="text" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${esc(val)}">`;
+    }
+    return `<label class="ct-k" for="ct-f-${esc(f.id)}">${esc(f.label)}</label><div class="ct-v">${inp}</div>`;
+  };
+  // only what matters shows: status + the first select/date fields, filled fields, and fields the user added; the rest wait behind "+"
+  const shownFs=cfg.fields.filter(f=>!f.views&&(primaryIds.has(f.id)||hasVal(f)||ctExtra.has(f.id)));
+  const hiddenFs=cfg.fields.filter(f=>!f.views&&!primaryIds.has(f.id)&&!hasVal(f)&&!ctExtra.has(f.id));
+  const viewsRow=showViews?`<span class="ct-k">المشاهدات</span><div class="ct-v ct-vrow">${viewFs.map(f=>`<label class="ct-vin"><span>${esc(f.label)}</span><input id="ct-f-${esc(f.id)}" class="ct-in ct-num" type="number" inputmode="numeric" placeholder="0" data-ctfield="${esc(f.id)}" value="${hasVal(f)?esc(d.f[f.id]):""}"></label>`).join("")}</div>`:"";
+  const fieldsHtml=`<span class="ct-k" id="ct-status-lbl">الحالة</span>
+    <div class="ct-v"><button type="button" class="ct-sel" data-ctselstatus="1" aria-haspopup="menu" aria-expanded="false" aria-label="الحالة: ${esc(stObj.name)}"><span class="ct-dot" style="--c:var(${ctStColor(v.status,cfg)})"></span>${esc(stObj.name)}${ctIc("down")}</button></div>`+
+    shownFs.map(fieldRow).join("")+viewsRow;
+  const addChips=hiddenFs.map(f=>`<button type="button" class="ct-chip" data-ctaddf="${esc(f.id)}">${ctIc("plus")}${esc(f.label)}</button>`).join("")+(viewFs.length&&!showViews?`<button type="button" class="ct-chip" data-ctaddf="@views">${ctIc("plus")}المشاهدات</button>`:"");
+  const addRow=addChips?`<div class="ct-addf" role="group" aria-label="حقول تانية">${addChips}</div>`:"";
   let scriptBody="";
   if(!vscriptsLoaded){
     scriptBody=`<div class="ct-loading">بيحمّل السكريبت…</div>`;
@@ -4381,9 +4403,10 @@ function ctDetailHtml(v,cfg,isModal){
       <button type="button" class="ct-btn ct-icbtn ct-modebtn" data-ctmode="1" aria-label="${isModal?"رجّعها للوحة الجنب":"كبّرها"}" title="${isModal?"رجّعها للوحة الجنب":"كبّرها"}">${ctIc(isModal?"shrink":"expand")}</button>
       <button type="button" class="ct-btn ct-icbtn ct-delbtn" data-ctdel="${esc(v.id)}" aria-label="امسح الفيديو" title="امسح الفيديو">${ctIc("trash")}</button>
     </div>
-    ${verb?`<button type="button" class="ct-btn ${inDay?"ct-on":"pri"} wide" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button>`:""}
     <textarea id="ct-title" class="ct-dtitle" rows="1" maxlength="200" placeholder="عنوان الفيديو" aria-label="عنوان الفيديو">${esc(d.title||"")}</textarea>
+    ${verb?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
     <div class="ct-fields">${fieldsHtml}</div>
+    ${addRow}
     <div class="ct-script">
       <div class="ct-sechead">
         <div class="ct-views" role="group" aria-label="شكل السكريبت">
@@ -4477,7 +4500,7 @@ function ctOpen(id){
   if(ctOpenId&&ctOpenId!==id)ctFlush();
   ctOpenId=id;
   ctCardMode="panel";
-  ctSecsOpen=false;
+  ctSecsOpen=false;ctExtra=new Set();
   ctSaved="saved";
   ctEnsureScripts();
   ctSyncVideoDraft(id);
@@ -4487,7 +4510,7 @@ function ctOpen(id){
 
 function ctClose(flush=true){
   if(flush)ctFlush();
-  ctOpenId="";ctCardMode="panel";ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctSecsOpen=false;
+  ctOpenId="";ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctSecsOpen=false;
   const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}
   if(view==="content")render();
 }
@@ -4826,6 +4849,43 @@ document.addEventListener("click",async e=>{
     const [mode,st]=cr.dataset.ctcreate.split("|");
     ctPopClose(false);
     await ctCreateVideo(st,mode);
+    return;
+  }
+  // the app's own menus for status and select fields (same look everywhere, arrow next to the text)
+  const selSt=t.closest("[data-ctselstatus]");
+  if(selSt&&ctOpenId){
+    const v=videos.find(x=>x.id===ctOpenId),cfg=ctCfg();
+    if(!v)return;
+    const html=cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(v.id)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
+    ctPopOpen(selSt,html,"الحالة");return;
+  }
+  const selF=t.closest("[data-ctselfield]");
+  if(selF&&ctOpenId){
+    const fid=selF.dataset.ctselfield,cfg=ctCfg(),f=cfg.fields.find(x=>x.id===fid);
+    if(!f)return;
+    const cur=String(((ctVDraft&&ctVDraft.f)||{})[fid]||"");
+    const opts=[...(f.options||[])];
+    if(cur&&!opts.includes(cur))opts.push(cur);
+    const html=[""].concat(opts).map(o=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${cur===o}" data-ctsetfield="${esc(fid)}|${esc(o)}"><span>${o?esc(o):"فاضي"}</span>${cur===o?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
+    ctPopOpen(selF,html,f.label);return;
+  }
+  const sfPick=t.closest("[data-ctsetfield]");
+  if(sfPick){
+    const s=sfPick.dataset.ctsetfield,i=s.indexOf("|"),fid=s.slice(0,i),val=s.slice(i+1);
+    ctPopClose(false);
+    if(!ctVDraft)return;
+    ctVDraft.f[fid]=val;
+    ctSaveVideo(true);
+    ctPaintDetail();return;
+  }
+  const addF=t.closest("[data-ctaddf]");
+  if(addF&&ctOpenId){
+    ctFlushVideo();
+    const k=addF.dataset.ctaddf;
+    ctExtra.add(k);
+    ctPaintDetail();
+    const el=k==="@views"?document.querySelector(".ct-vrow input"):document.getElementById("ct-f-"+k);
+    if(el)el.focus();
     return;
   }
   const mvDo=t.closest("[data-ctmoveto]");
