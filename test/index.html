@@ -279,7 +279,7 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
   --ct-r-xs:6px;--ct-r-sm:8px;--ct-r-card:10px;--ct-r-md:12px;--ct-r-lg:16px;--ct-r-pill:999px;
   --ct-bw:1px;--ct-bw-strong:2px;--ct-bw-dash:1.5px;
   --ct-ctl:40px;--ct-ctl-touch:44px;--ct-icon:16px;--ct-dot:9px;--ct-add:28px;
-  --ct-col-w:164px;--ct-panel-w:400px;--ct-modal-w:700px;--ct-modal-h:86vh;
+  --ct-col-w:164px;--ct-panel-w:400px;--ct-main-min:420px;--ct-modal-w:700px;--ct-modal-h:86vh;
   --ct-row:32px;--ct-label-w:96px;--ct-pop-w:320px;--ct-rows-w:560px;
   --ct-slot-h:64px;--ct-free-h:160px;--ct-dur:.12s;
 }
@@ -372,10 +372,10 @@ html body .ct-tlink{color:var(--accent);text-decoration:underline;text-underline
 html body .ct-tbl-empty{text-align:center;color:var(--muted);padding:var(--ct-sp-7)!important;cursor:default}
 
 /* Side panel (desktop 1280+) & modal / mobile */
-html body .ct-panel{width:var(--ct-panel-w);flex:none;border:var(--ct-bw) solid var(--line);background:var(--sheet);border-radius:var(--ct-r-lg);padding:var(--ct-sp-5);max-height:calc(100vh - var(--ct-sp-7));overflow-y:auto;position:sticky;top:var(--ct-sp-4)}
-html body .ct-rz{flex:none;align-self:stretch;width:var(--ct-sp-3);margin-inline:calc(var(--ct-sp-2) * -1);cursor:col-resize;position:relative;touch-action:none;border-radius:var(--ct-r-lg)}
-html body .ct-rz::after{content:"";position:absolute;inset-block:0;inset-inline:calc(50% - var(--ct-bw));background:transparent;border-radius:var(--ct-r-lg)}
-html body .ct-rz:hover::after,html body .ct-rz:focus-visible::after,html body .ct-rz.on::after{background:var(--accent)}
+html body .ct-panel{width:var(--ct-panel-w);max-width:calc(100% - var(--ct-main-min) - var(--ct-sp-4));flex:none;border:var(--ct-bw) solid var(--line);background:var(--sheet);border-radius:var(--ct-r-lg);padding:var(--ct-sp-5);max-height:calc(100vh - var(--ct-sp-7));overflow-y:auto;position:sticky;top:var(--ct-sp-4)}
+html body .ct-rz{flex:none;align-self:stretch;width:var(--ct-sp-4);margin-inline:calc(var(--ct-sp-4) * -1);cursor:col-resize;position:relative;touch-action:none;border-radius:var(--ct-r-lg);outline:none}
+html body .ct-rz::after{content:"";position:absolute;inset-block:calc(50% - var(--ct-sp-6));inset-inline:calc(50% - var(--ct-sp-0));background:var(--line);border-radius:var(--ct-r-lg)}
+html body .ct-rz:hover::after,html body .ct-rz:focus-visible::after,html body .ct-rz.on::after{background:var(--accent);inset-block:0}
 html body.ct-resizing{user-select:none;cursor:col-resize}
 html body .ct-scrim{position:fixed;inset:0;background:var(--ct-scrim);display:grid;place-items:center;z-index:50;padding:var(--ct-sp-4)}
 html body .ct-scrim[hidden]{display:none!important}
@@ -4086,7 +4086,8 @@ const ctK=n=>n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);
 const ctUsePanel=()=>innerWidth>=1280&&ctCardMode==="panel";
 // panel width the user dragged to (per-browser convenience, 0 = default)
 const ctPanelW=()=>{try{const n=+LS.getItem("ctPanelW");return n>=320&&n<=900?n:0}catch(_){return 0}};
-const ctPanelMax=()=>Math.max(360,Math.min(900,Math.round(innerWidth*0.6)));
+// the board always keeps at least 420px (+16 gap) beside the panel
+const ctPanelMax=()=>{const sh=document.querySelector(".ct-shell");const sw=sh?sh.getBoundingClientRect().width:innerWidth;return Math.max(320,Math.min(900,Math.round(sw-436)))};
 const ctIsMobile=()=>innerWidth<960;
 
 function ctBoot(){
@@ -5104,13 +5105,21 @@ document.addEventListener("keydown",e=>{
   }
 },true);
 
-// click on empty space outside the side panel closes it (runs first so an open menu keeps the panel)
+// click on empty space outside the side panel closes it. It must be a real click: pressed AND released on empty space,
+// barely moved, no text selected. A drag (resize near-miss, text selection that ends outside) never closes it.
+const CT_KEEP=".ct-panel,.ct-rz,.ct-pop,.ct-card,.ct-tbl tr,button,a,input,textarea,select,[contenteditable]";
+let ctDown={ok:false,x:0,y:0};
+const ctEmptyOutside=t=>!!(t&&t.closest&&document.contains(t)&&t.closest(".ct-shell")&&!t.closest(CT_KEEP));
+document.addEventListener("pointerdown",e=>{
+  ctDown={ok:e.button===0&&e.isPrimary!==false&&ctEmptyOutside(e.target),x:e.clientX,y:e.clientY};
+},true);
 document.addEventListener("click",e=>{
+  const d=ctDown;ctDown={ok:false,x:0,y:0};
   if(view!=="content"||!ctOpenId||!ctUsePanel()||ctPopEl||Date.now()-ctNoClick<350)return;
-  const t=e.target;
-  if(!t||!t.closest||!document.contains(t))return;
-  if(!t.closest(".ct-shell"))return;
-  if(t.closest(".ct-panel,.ct-rz,.ct-pop,.ct-card,.ct-tbl tr,button,a,input,textarea,select,[contenteditable]"))return;
+  if(!d.ok||!ctEmptyOutside(e.target))return;
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
+  const sel=window.getSelection&&window.getSelection();
+  if(sel&&!sel.isCollapsed)return;
   ctClose(true);
 },true);
 
