@@ -400,6 +400,10 @@ html body .ct-in:focus{outline:none;background:var(--paper);border-color:var(--a
 html body .ct-url-row{display:flex;align-items:center;gap:var(--ct-sp-1);width:100%;min-width:0}
 html body .ct-url-go{display:grid;place-items:center;width:var(--ct-add);height:var(--ct-add);border-radius:var(--ct-r-xs);color:var(--accent);flex:none}
 html body .ct-url-go:hover{background:var(--grid)}
+html body select.ct-in,html body .ct-in.ct-date{width:auto;max-width:100%}
+html body .ct-in.ct-date.ct-blank{color:var(--muted)}
+html body .ct-in.ct-url{direction:rtl;text-align:right;unicode-bidi:plaintext}
+html body .ct-btn.ct-on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
 
 /* Script area */
 html body .ct-script{display:flex;flex-direction:column;gap:var(--ct-sp-3)}
@@ -4044,7 +4048,6 @@ let ctVDraft=null, ctSDraft=null, ctDirtyV=false, ctDirtyS=false, ctSaveVT=null,
 let ctd=null, ctNoClick=0;
 try{
   const cv=LS.getItem("ctView");if(cv==="table"||cv==="board")ctView=cv;
-  const cm=LS.getItem("ctCardMode");if(cm==="modal"||cm==="panel")ctCardMode=cm;
 }catch(_){}
 
 function ctCfg(){
@@ -4246,7 +4249,7 @@ function ctCardHtml(v,cfg){
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
   return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1" tabindex="0" role="button" aria-label="${esc(v.title||"بدون عنوان")}">
-    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="انقل لـ…" title="انقل لـ…">${ctIc("dots")}</button></div>
+    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="انقل إلى" title="انقل إلى">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }
@@ -4335,6 +4338,7 @@ function ctDetailHtml(v,cfg,isModal){
   const s=ctSDraft&&ctSDraft.id===v.id?ctSDraft:{id:v.id,mode:cfg.defaultMode,sections:{},body:""};
   const verb=(cfg.taskVerbs||{})[v.status]||"";
   const openTask=verb?ctFindOpenTask(v,cfg):null;
+  const inDay=!!(openTask&&inToday(openTask));
   const savedHtml=ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
   const fieldsHtml=`<label class="ct-k" for="ct-status-sel">الحالة</label>
     <div class="ct-v"><span class="ct-dot" style="--c:var(${ctStColor(v.status,cfg)})"></span><select id="ct-status-sel" class="ct-in ct-stsel" aria-label="الحالة">${cfg.statuses.map(st=>`<option value="${esc(st.id)}"${st.id===v.status?" selected":""}>${esc(st.name)}</option>`).join("")}</select></div>`+
@@ -4346,12 +4350,12 @@ function ctDetailHtml(v,cfg,isModal){
         if(val&&!opts.includes(val))opts.push(val);
         inp=`<select id="ct-f-${esc(f.id)}" class="ct-in" data-ctfield="${esc(f.id)}"><option value="">فاضي</option>${opts.map(o=>`<option value="${esc(o)}"${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
       }else if(f.type==="date"){
-        inp=`<input id="ct-f-${esc(f.id)}" class="ct-in" type="date" data-ctfield="${esc(f.id)}" value="${esc(val)}">`;
+        inp=`<input id="ct-f-${esc(f.id)}" class="ct-in ct-date${val?"":" ct-blank"}" type="date" data-ctfield="${esc(f.id)}" value="${esc(val)}">`;
       }else if(f.type==="number"){
         inp=`<input id="ct-f-${esc(f.id)}" class="ct-in ct-num" type="number" inputmode="numeric" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${val===""?"":esc(val)}">`;
       }else if(f.type==="url"){
         const sv=String(val||"");
-        inp=`<div class="ct-url-row"><input id="ct-f-${esc(f.id)}" class="ct-in" type="url" dir="auto" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${esc(sv)}">${/^https?:\/\//i.test(sv)?`<a class="ct-url-go" href="${esc(sv)}" target="_blank" rel="noopener" aria-label="افتح الرابط" title="افتح الرابط">${ctIc("link")}</a>`:""}</div>`;
+        inp=`<div class="ct-url-row"><input id="ct-f-${esc(f.id)}" class="ct-in ct-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${esc(sv)}">${/^https?:\/\//i.test(sv)?`<a class="ct-url-go" href="${esc(sv)}" target="_blank" rel="noopener" aria-label="افتح الرابط" title="افتح الرابط">${ctIc("link")}</a>`:""}</div>`;
       }else{
         inp=`<input id="ct-f-${esc(f.id)}" class="ct-in" type="text" placeholder="فاضي" data-ctfield="${esc(f.id)}" value="${esc(val)}">`;
       }
@@ -4374,11 +4378,10 @@ function ctDetailHtml(v,cfg,isModal){
       <button type="button" class="ct-btn ct-icbtn" data-ctclose="1" aria-label="إغلاق" title="إغلاق">${ctIc("x")}</button>
       <span class="ct-saved${ctSaved==="err"?" err":""}" id="ct-saved">${savedHtml}</span>
       <span class="ct-sp"></span>
-      <button type="button" class="ct-btn ct-modebtn" data-ctmode="1" title="${isModal?"رجّعها للوحة الجنب":"تكبير"}">${ctIc(isModal?"shrink":"expand")}<span>${isModal?"لوحة جنب":"تكبير"}</span></button>
-      <button type="button" class="ct-btn" data-ctmove="${esc(v.id)}">انقل لـ…${ctIc("down")}</button>
-      <button type="button" class="ct-btn ct-delbtn" data-ctdel="${esc(v.id)}" aria-label="امسح الفيديو" title="امسح الفيديو">${ctIc("trash")}</button>
+      <button type="button" class="ct-btn ct-icbtn ct-modebtn" data-ctmode="1" aria-label="${isModal?"رجّعها للوحة الجنب":"كبّرها"}" title="${isModal?"رجّعها للوحة الجنب":"كبّرها"}">${ctIc(isModal?"shrink":"expand")}</button>
+      <button type="button" class="ct-btn ct-icbtn ct-delbtn" data-ctdel="${esc(v.id)}" aria-label="امسح الفيديو" title="امسح الفيديو">${ctIc("trash")}</button>
     </div>
-    ${verb?`<button type="button" class="ct-btn pri wide" data-cttoday="${esc(v.id)}">${ctIc("task")}${openTask?"افتح تاسك النهارده":"حطه في النهارده"}: ${esc(verb)}</button>`:""}
+    ${verb?`<button type="button" class="ct-btn ${inDay?"ct-on":"pri"} wide" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button>`:""}
     <textarea id="ct-title" class="ct-dtitle" rows="1" maxlength="200" placeholder="عنوان الفيديو" aria-label="عنوان الفيديو">${esc(d.title||"")}</textarea>
     <div class="ct-fields">${fieldsHtml}</div>
     <div class="ct-script">
@@ -4473,6 +4476,7 @@ function ctOpen(id){
   if(!v)return;
   if(ctOpenId&&ctOpenId!==id)ctFlush();
   ctOpenId=id;
+  ctCardMode="panel";
   ctSecsOpen=false;
   ctSaved="saved";
   ctEnsureScripts();
@@ -4483,9 +4487,15 @@ function ctOpen(id){
 
 function ctClose(flush=true){
   if(flush)ctFlush();
-  ctOpenId="";ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctSecsOpen=false;
+  ctOpenId="";ctCardMode="panel";ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctSecsOpen=false;
   const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}
   if(view==="content")render();
+}
+
+// expanded window is temporary: outside click or Esc goes back to the side panel; the panel itself is closed by its own X
+function ctCollapseOrClose(){
+  if(innerWidth>=1280&&ctCardMode==="modal"){ctFlush();ctCardMode="panel";render();return}
+  ctClose(true);
 }
 
 function ctPopClose(refocus){
@@ -4560,7 +4570,13 @@ async function ctAddToToday(id){
   const verb=(cfg.taskVerbs||{})[v.status];
   if(!verb)return;
   const existing=ctFindOpenTask(v,cfg);
-  if(existing){openEditor(existing);return}
+  if(existing){
+    // same button, both ways: in today -> take it out; postponed or never planned -> put it back (no duplicate task)
+    if(inToday(existing)){await write(existing.id,{planDate:""});toast("اتشال من النهارده")}
+    else{await write(existing.id,{planDate:today()});toast("اتحط في النهارده")}
+    if(view==="content")ctPaintDetail();
+    return;
+  }
   const kind=(cfg.taskKinds||{})[v.status]||"";
   const tid="t"+sid();
   const tdoc={
@@ -4581,7 +4597,7 @@ async function ctAddToToday(id){
     videoStatus:v.status
   };
   const okWrite=await write(tid,tdoc,true);
-  if(okWrite){toast("اتحط في النهارده ✓");if(view==="content")ctPaintDetail()}
+  if(okWrite){toast("اتحط في النهارده");if(view==="content")ctPaintDetail()}
 }
 
 let ctAskBtns=[];
@@ -4865,14 +4881,14 @@ document.addEventListener("click",async e=>{
     ctPopOpen(nw,html,"فيديو جديد");return;
   }
 
-  // Move menu («انقل لـ…»)
+  // Move menu («انقل إلى»)
   const mv=t.closest("[data-ctmove]");
   if(mv){
     e.stopPropagation();
     const vid=mv.dataset.ctmove,v=videos.find(x=>x.id===vid),cfg=ctCfg();
     if(!v)return;
     const html=cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(vid)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
-    ctPopOpen(mv,html,"انقل لـ…");return;
+    ctPopOpen(mv,html,"انقل إلى");return;
   }
 
   // Show more in column
@@ -4889,11 +4905,10 @@ document.addEventListener("click",async e=>{
 
   // Detail actions
   if(t.closest("[data-ctclose]")){ctClose(true);return}
-  if(t.id==="ct-ov"){ctClose(true);return}
+  if(t.id==="ct-ov"){ctCollapseOrClose();return}
   if(t.closest("[data-ctmode]")){
     ctFlush();
     ctCardMode=ctCardMode==="modal"?"panel":"modal";
-    try{LS.setItem("ctCardMode",ctCardMode)}catch(_){}
     render();return;
   }
   const td=t.closest("[data-cttoday]");
@@ -4959,6 +4974,7 @@ document.addEventListener("input",e=>{
     const cfg=ctCfg(),f=cfg.fields.find(x=>x.id===fid);
     if(f&&f.type==="number")ctVDraft.f[fid]=el.value===""?"":Number(el.value);
     else ctVDraft.f[fid]=el.value;
+    if(el.classList.contains("ct-date"))el.classList.toggle("ct-blank",!el.value);
     ctSaveVideo(false);return;
   }
   if(el.dataset&&el.dataset.ctsec&&ctSDraft){
@@ -5011,7 +5027,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){
     if(ctd&&ctd.on){e.preventDefault();e.stopImmediatePropagation();ctDragEnd(false);return}
     if(ctPopEl){e.preventDefault();e.stopImmediatePropagation();ctPopClose(true);return}
-    if(view==="content"&&ctOpenId&&$("#overlay").hidden){e.preventDefault();e.stopImmediatePropagation();ctClose(true);return}
+    if(view==="content"&&ctOpenId&&$("#overlay").hidden){e.preventDefault();e.stopImmediatePropagation();ctCollapseOrClose();return}
   }
   if(view!=="content")return;
   if(e.target&&e.target.id==="ct-title"&&e.key==="Enter"){e.preventDefault();ctFlushVideo();e.target.blur();return}
