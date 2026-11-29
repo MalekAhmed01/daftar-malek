@@ -373,6 +373,10 @@ html body .ct-tbl-empty{text-align:center;color:var(--muted);padding:var(--ct-sp
 
 /* Side panel (desktop 1280+) & modal / mobile */
 html body .ct-panel{width:var(--ct-panel-w);flex:none;border:var(--ct-bw) solid var(--line);background:var(--sheet);border-radius:var(--ct-r-lg);padding:var(--ct-sp-5);max-height:calc(100vh - var(--ct-sp-7));overflow-y:auto;position:sticky;top:var(--ct-sp-4)}
+html body .ct-rz{flex:none;align-self:stretch;width:var(--ct-sp-3);margin-inline:calc(var(--ct-sp-2) * -1);cursor:col-resize;position:relative;touch-action:none;border-radius:var(--ct-r-lg)}
+html body .ct-rz::after{content:"";position:absolute;inset-block:0;inset-inline:calc(50% - var(--ct-bw));background:transparent;border-radius:var(--ct-r-lg)}
+html body .ct-rz:hover::after,html body .ct-rz:focus-visible::after,html body .ct-rz.on::after{background:var(--accent)}
+html body.ct-resizing{user-select:none;cursor:col-resize}
 html body .ct-scrim{position:fixed;inset:0;background:var(--ct-scrim);display:grid;place-items:center;z-index:50;padding:var(--ct-sp-4)}
 html body .ct-scrim[hidden]{display:none!important}
 html body .ct-modal{width:min(var(--ct-modal-w),100%);max-height:var(--ct-modal-h);background:var(--sheet);border:var(--ct-bw) solid var(--line);border-radius:var(--ct-r-lg);padding:var(--ct-sp-6);overflow-y:auto;box-shadow:var(--ct-shadow)}
@@ -4080,6 +4084,9 @@ const ctStObj=(id,cfg)=>cfg.statuses.find(s=>s.id===id)||{id:id||"",name:id||""}
 const ctStBadge=(id,cfg)=>{const s=ctStObj(id,cfg);return `<span class="ct-st"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span></span>`};
 const ctK=n=>n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);
 const ctUsePanel=()=>innerWidth>=1280&&ctCardMode==="panel";
+// panel width the user dragged to (per-browser convenience, 0 = default)
+const ctPanelW=()=>{try{const n=+LS.getItem("ctPanelW");return n>=320&&n<=900?n:0}catch(_){return 0}};
+const ctPanelMax=()=>Math.max(360,Math.min(900,Math.round(innerWidth*0.6)));
 const ctIsMobile=()=>innerWidth<960;
 
 function ctBoot(){
@@ -4457,9 +4464,10 @@ function contentView(){
     </div>
   </div>`;
   const stageHtml=`<div class="ct-stage">${ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg)}</div>`;
-  return `<div class="ct-shell${panelOpen?" has-panel":""}">
+  const pw=ctPanelW();
+  return `<div class="ct-shell${panelOpen?" has-panel":""}"${panelOpen&&pw?` style="--ct-panel-w:${pw}px"`:""}>
     <div class="ct-main">${headHtml}${stageHtml}</div>
-    ${panelOpen?`<aside class="ct-panel" id="ct-panel" aria-label="تفاصيل الفيديو">${ctDetailHtml(openV,cfg,false)}</aside>`:""}
+    ${panelOpen?`<div class="ct-rz" id="ct-rz" role="separator" aria-orientation="vertical" aria-label="اسحب لتغيير عرض اللوحة" tabindex="0"></div><aside class="ct-panel" id="ct-panel" aria-label="تفاصيل الفيديو">${ctDetailHtml(openV,cfg,false)}</aside>`:""}
   </div>`;
 }
 
@@ -5095,6 +5103,59 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();ctOpen(e.target.dataset.vid);return;
   }
 },true);
+
+// click on empty space outside the side panel closes it (runs first so an open menu keeps the panel)
+document.addEventListener("click",e=>{
+  if(view!=="content"||!ctOpenId||!ctUsePanel()||ctPopEl||Date.now()-ctNoClick<350)return;
+  const t=e.target;
+  if(!t||!t.closest||!document.contains(t))return;
+  if(!t.closest(".ct-shell"))return;
+  if(t.closest(".ct-panel,.ct-rz,.ct-pop,.ct-card,.ct-tbl tr,button,a,input,textarea,select,[contenteditable]"))return;
+  ctClose(true);
+},true);
+
+// drag the panel edge to resize it
+(function(){
+  let rz=null;
+  const setW=(w,save)=>{
+    const sh=document.querySelector(".ct-shell");if(!sh)return;
+    w=Math.round(Math.max(320,Math.min(ctPanelMax(),w)));
+    sh.style.setProperty("--ct-panel-w",w+"px");
+    if(save){try{LS.setItem("ctPanelW",String(w))}catch(_){}}
+  };
+  document.addEventListener("pointerdown",e=>{
+    const h=e.target&&e.target.closest&&e.target.closest("#ct-rz");
+    const p=document.getElementById("ct-panel");
+    if(!h||!p)return;
+    e.preventDefault();
+    const pr=p.getBoundingClientRect(),hr=h.getBoundingClientRect();
+    rz={h,panelLeftOfHandle:pr.left<hr.left,pr};
+    try{h.setPointerCapture(e.pointerId)}catch(_){}
+    h.classList.add("on");document.body.classList.add("ct-resizing");
+  });
+  document.addEventListener("pointermove",e=>{
+    if(!rz)return;
+    setW(rz.panelLeftOfHandle?e.clientX-rz.pr.left:rz.pr.right-e.clientX,false);
+  });
+  const end=e=>{
+    if(!rz)return;
+    const p=document.getElementById("ct-panel");
+    if(p)setW(p.getBoundingClientRect().width,true);
+    rz.h.classList.remove("on");document.body.classList.remove("ct-resizing");
+    rz=null;
+  };
+  document.addEventListener("pointerup",end);
+  document.addEventListener("pointercancel",end);
+  document.addEventListener("keydown",e=>{
+    if(!e.target||e.target.id!=="ct-rz")return;
+    if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+    e.preventDefault();
+    const p=document.getElementById("ct-panel");if(!p)return;
+    const h=e.target.getBoundingClientRect(),pr=p.getBoundingClientRect();
+    const grow=(pr.left<h.left)===(e.key==="ArrowRight")?1:-1;
+    setW(pr.width+grow*24,true);
+  });
+})();
 
 addEventListener("resize",()=>{
   if(ctPopEl)ctPopClose(false);
