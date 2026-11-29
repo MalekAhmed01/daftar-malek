@@ -423,11 +423,12 @@ html body .ct-btn.ct-on{background:var(--accent-soft);border-color:var(--accent)
 /* Script area */
 html body .ct-script{display:flex;flex-direction:column;gap:var(--ct-sp-3)}
 /* script blocks */
-html body .ct-blocks{display:flex;flex-direction:column;gap:var(--ct-sp-1);position:relative}
+html body .ct-blocks{display:flex;flex-direction:column;gap:var(--ct-sp-1);position:relative;min-height:50vh}
+html body .ct-tail{flex:1;min-height:var(--ct-sp-5);cursor:text}
 html body .ct-brow{display:flex;align-items:flex-start;gap:var(--ct-sp-2);position:relative}
 html body .ct-brow-h{margin-top:var(--ct-sp-2)}
 html body .ct-bk{flex:1;min-width:0;padding:var(--ct-sp-1) var(--ct-sp-2);border-radius:var(--ct-r-sm);line-height:1.85;font-size:var(--ct-fs-base);color:var(--ink);white-space:pre-wrap;word-break:break-word;outline:none;caret-color:var(--accent);cursor:text}
-html body .ct-bk:focus{outline:var(--ct-bw) solid var(--accent);outline-offset:0}
+html body .ct-bk:focus{outline:none}
 html body .ct-bk-h{font-size:var(--ct-fs-lg);font-weight:600}
 html body .ct-bk-h2{font-weight:600}
 html body .ct-bk[class*="ct-c-"]{background:color-mix(in srgb,var(--ct-bk-c) var(--ct-tint),var(--sheet))}
@@ -435,6 +436,7 @@ html body .ct-c-green{--ct-bk-c:var(--ct-s-5)}html body .ct-c-blue{--ct-bk-c:var
 html body .ct-c-purple{--ct-bk-c:var(--ct-s-3)}html body .ct-c-teal{--ct-bk-c:var(--ct-s-4)}html body .ct-c-red{--ct-bk-c:var(--ct-red)}html body .ct-c-gray{--ct-bk-c:var(--ct-s-0)}
 html body .ct-bk.ct-bk-e::before{content:attr(data-ph);color:var(--muted);pointer-events:none}
 html body .ct-bk-p.ct-bk-e:not(:focus)::before{content:none}
+html body .ct-solo .ct-bk-p.ct-bk-e::before{content:attr(data-ph)}
 html body .ct-bu{width:var(--ct-bu);height:var(--ct-bu);border-radius:50%;background:var(--ink);flex:none;margin-top:var(--ct-bu-top)}
 html body .ct-cb{all:unset;box-sizing:border-box;cursor:pointer;width:var(--ct-cb);height:var(--ct-cb);flex:none;margin-top:var(--ct-sp-2);border:var(--ct-bw-strong) solid var(--accent);border-radius:var(--ct-r-xs);display:grid;place-items:center}
 html body .ct-cb.done{background:var(--accent);color:var(--ct-on-accent)}
@@ -451,9 +453,6 @@ html body .ct-full .ct-blocks{padding-inline-start:var(--ct-sp-5)}
 html body .ct-brow.ct-dragging{opacity:.5}
 html body .ct-dropln{height:var(--ct-bw-strong);background:var(--accent);border-radius:var(--ct-r-pill)}
 html body.ct-gripping,html body.ct-gripping *{cursor:grabbing!important;user-select:none!important}
-html body .ct-bk-add{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:var(--ct-sp-2);align-self:flex-start;color:var(--muted);font-size:var(--ct-fs-sm);padding:var(--ct-sp-2);border-radius:var(--ct-r-sm);margin-top:var(--ct-sp-1)}
-html body .ct-bk-add:hover{background:var(--grid);color:var(--ink)}
-html body .ct-bk-add:focus-visible{outline:var(--ct-bw-strong) solid var(--accent)}
 html body .ct-grp{font-size:var(--ct-fs-xs);color:var(--muted);padding:var(--ct-sp-2) var(--ct-sp-3) var(--ct-sp-0)}
 html body .ct-sep{height:var(--ct-bw);background:var(--line);margin:var(--ct-sp-2) var(--ct-sp-1)}
 html body .ct-swatches{display:flex;gap:var(--ct-sp-2);padding:var(--ct-sp-2) var(--ct-sp-3);align-items:center;flex-wrap:wrap}
@@ -4266,7 +4265,8 @@ function ctBlockHtml(b){
   return `<div class="ct-brow ct-brow-${b.t}${b.d?" fin":""}" data-ctrow="${esc(b.id)}">${grip}${lead}${ed}</div>`;
 }
 function ctBlocksEditorHtml(blocks){
-  return `<div class="ct-blocks" id="ct-blocks" data-ctblocks="1">${blocks.map(ctBlockHtml).join("")}<button type="button" class="ct-bk-add" data-ctbkadd="1">${ctIc("plus")}<span>بلوك جديد، أو اكتب /</span></button></div>`;
+  const solo=blocks.length===1&&blocks[0].t==="p"&&!blocks[0].x;
+  return `<div class="ct-blocks${solo?" ct-solo":""}" id="ct-blocks" data-ctblocks="1">${blocks.map(ctBlockHtml).join("")}<div class="ct-tail" data-ctbkadd="1" aria-hidden="true"></div></div>`;
 }
 function ctRenderBlocks(focusId,pos){
   const box=document.getElementById("ct-blocks"),a=ctEd();
@@ -4473,7 +4473,7 @@ document.addEventListener("pointermove",e=>{
   ctGd.to=idx;
   let ln=box.querySelector(".ct-dropln");
   if(!ln){ln=document.createElement("div");ln.className="ct-dropln"}
-  box.insertBefore(ln,rows[idx]||box.querySelector(".ct-bk-add"));
+  box.insertBefore(ln,rows[idx]||box.querySelector(".ct-tail"));
 });
 document.addEventListener("pointerup",()=>ctGripEnd(true));
 document.addEventListener("pointercancel",()=>ctGripEnd(false));
@@ -4521,7 +4521,7 @@ async function ctTplCommit(fn){
 }
 function ctTplHtml(cfg,isModal){
   if(!ctTplDraft)ctSyncTplDraft(cfg.defaultTemplate);
-  const d=ctTplDraft,isDef=cfg.defaultTemplate===d.id,only=cfg.templates.length<2;
+  const d=ctTplDraft,only=cfg.templates.length<2;
   const savedHtml=ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
   return `<div class="ct-detail" data-ctopen="${CT_TPL_ID}">
     <div class="ct-dtop">
@@ -4530,10 +4530,10 @@ function ctTplHtml(cfg,isModal){
       <span class="ct-sp"></span>
       <button type="button" class="ct-btn ct-icbtn ct-modebtn" data-ctmode="1" aria-label="${isModal?"رجّعها للوحة الجنب":"كبّرها"}" title="${isModal?"رجّعها للوحة الجنب":"كبّرها"}">${ctIc(isModal?"shrink":"expand")}</button>
     </div>
-    <div class="ct-notice">${ctIc("info")}<span>انت بتعدّل <b>قالب</b>. اللي تغيّره هنا بيظهر في الفيديوهات الجديدة بس، والفيديوهات اللي اتعملت قبل كده ما بتتغيّرش.</span></div>
+    <div class="ct-notice">${ctIc("info")}<span>انت بتعدّل <b>قالب</b>. بتضيفه لأي فيديو من زرار «+ قالب»، وتعديله ما بيغيّرش الفيديوهات اللي ضفته فيها قبل كده.</span></div>
     <div class="ct-tpls" role="group" aria-label="القوالب">${cfg.templates.map(t=>`<button type="button" class="ct-chip${t.id===d.id?" on":""}" data-cttpl="${esc(t.id)}" aria-pressed="${t.id===d.id}">${esc(t.id===d.id?d.name:t.name)}</button>`).join("")}<button type="button" class="ct-chip" data-cttpladd="1">${ctIc("plus")}قالب جديد</button></div>
     <input id="ct-tplname" class="ct-tplname" type="text" maxlength="60" value="${esc(d.name)}" aria-label="اسم القالب" placeholder="اسم القالب">
-    <div class="ct-tplacts">${isDef?`<span class="ct-badge">الافتراضي</span>`:`<button type="button" class="ct-chip" data-cttpldef="1">اجعله الافتراضي</button>`}<span class="ct-sp"></span>
+    <div class="ct-tplacts"><span class="ct-sp"></span>
       <button type="button" class="ct-btn ct-icbtn" data-cttplcopy="1" aria-label="نسخة من القالب" title="نسخة من القالب">${ctIc("copy")}</button>
       <button type="button" class="ct-btn ct-icbtn ct-delbtn" data-cttpldel="1" aria-label="امسح القالب" title="امسح القالب"${only?" disabled":""}>${ctIc("trash")}</button></div>
     <div class="ct-script">${ctBlocksEditorHtml(d.blocks)}</div>
@@ -4561,7 +4561,8 @@ function ctSyncScriptDraft(id){
   const cfg=ctCfg();
   const s=vscripts[id];
   ctSDraft={id,blocks:ctBlocksOf(s,cfg)};
-    ctDirtyS=false;
+  if(!ctSDraft.blocks.length)ctSDraft.blocks.push({id:ctBid(),t:"p",x:""});
+  ctDirtyS=false;
 }
 
 function ctSetSaved(st){
@@ -4787,8 +4788,9 @@ function ctDetailHtml(v,cfg,isModal){
     <div class="ct-v"><button type="button" class="ct-sel" data-ctselstatus="1" aria-haspopup="menu" aria-expanded="false" aria-label="الحالة: ${esc(stObj.name)}"><span class="ct-dot" style="--c:var(${ctStColor(v.status,cfg)})"></span>${esc(stObj.name)}${ctIc("down")}</button></div>`+
     shownFs.map(fieldRow).join("")+viewsRow;
   const addChips=hiddenFs.map(f=>`<button type="button" class="ct-chip" data-ctaddf="${esc(f.id)}">${ctIc("plus")}${esc(f.label)}</button>`).join("")+(viewFs.length&&!showViews?`<button type="button" class="ct-chip" data-ctaddf="@views">${ctIc("plus")}المشاهدات</button>`:"");
-  const addRow=addChips?`<div class="ct-addf" role="group" aria-label="حقول تانية">${addChips}</div>`:"";
-  const scriptBody=vscriptsLoaded?ctBlocksEditorHtml(s.blocks.length?s.blocks:[{id:"empty",t:"p",x:""}]):`<div class="ct-loading">بيحمّل السكريبت…</div>`;
+  const tplChip=`<button type="button" class="ct-chip" data-cttplmenu="1" aria-haspopup="menu" aria-expanded="false">${ctIc("plus")}قالب</button>`;
+  const addRow=`<div class="ct-addf" role="group" aria-label="حقول تانية">${addChips}${tplChip}</div>`;
+  const scriptBody=vscriptsLoaded?ctBlocksEditorHtml(s.blocks):`<div class="ct-loading">بيحمّل السكريبت…</div>`;
     return `<div class="ct-detail" data-ctopen="${esc(v.id)}">
     <div class="ct-dtop">
       <button type="button" class="ct-btn ct-icbtn" data-ctclose="1" aria-label="إغلاق" title="إغلاق">${ctIc("x")}</button>
@@ -4947,8 +4949,8 @@ async function ctCreateVideo(statusId,tplId){
   const now=Date.now();
   const order=ctNextOrderTop(st);
   const vdoc={title:"فيديو جديد",status:st,order,f:{},createdAt:now,updatedAt:now};
-  const tpl=cfg.templates.find(t=>t.id===tplId)||cfg.templates.find(t=>t.id===cfg.defaultTemplate)||cfg.templates[0];
-  const sdoc={blocks:ctFresh(tpl.blocks),at:now};
+  const tpl=tplId?cfg.templates.find(t=>t.id===tplId):null;
+  const sdoc={blocks:tpl?ctFresh(tpl.blocks):[{id:ctBid(),t:"p",x:""}],at:now};
   ctEnsureScripts();
   videos.push({id,...vdoc});
   vscripts[id]=ctClone(sdoc);
@@ -5219,13 +5221,6 @@ document.addEventListener("click",async e=>{
   if(view!=="content")return;
 
   // Popover actions
-  const cr=t.closest("[data-ctcreate]");
-  if(cr){
-    const [tplId,st]=cr.dataset.ctcreate.split("|");
-    ctPopClose(false);
-    await ctCreateVideo(st,tplId);
-    return;
-  }
   // the app's own menus for status and select fields (same look everywhere, arrow next to the text)
   const selSt=t.closest("[data-ctselstatus]");
   if(selSt&&ctOpenId){
@@ -5309,11 +5304,8 @@ document.addEventListener("click",async e=>{
   // New video popover
   const nw=t.closest("[data-ctnew]");
   if(nw){
-    const st=nw.dataset.ctnew||"",cfg=ctCfg();
-    const heads=t=>t.blocks.filter(b=>b.t==="h"||b.t==="h2").map(b=>b.x).filter(Boolean).join("، ")||"من غير عناوين";
-    const html=cfg.templates.map(t=>`<button type="button" class="ct-opt${t.id===cfg.defaultTemplate?" on":""}" role="menuitem" data-ctcreate="${esc(t.id)}|${esc(st)}"><b>${esc(t.name)}</b><small>${esc(heads(t))}</small></button>`).join("")+
-      `<div class="ct-sep"></div><button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-cttpledit="1"><span>تعديل القوالب</span></button>`;
-        ctPopOpen(nw,html,"فيديو جديد");return;
+    await ctCreateVideo(nw.dataset.ctnew||"");
+    return;
   }
 
   // Move menu («انقل إلى»)
@@ -5356,7 +5348,15 @@ document.addEventListener("click",async e=>{
   if(gp){if(Date.now()-ctGripAt<350)return;ctBlockMenu(gp,gp.dataset.ctgrip);return}
   const cbx=t.closest("[data-ctcb]");
   if(cbx){const ed=ctEd(),b=ed&&ed.blocks.find(x=>x.id===cbx.dataset.ctcb);if(b){b.d=!b.d;ctChanged(true);ctRenderBlocks(null)}return}
-  if(t.closest("[data-ctbkadd]")){const ed=ctEd();if(ed){const nb={id:ctBid(),t:"p",x:""};ed.blocks.push(nb);ctChanged(false);ctRenderBlocks(nb.id,0)}return}
+  if(t.closest("[data-ctbkadd]")){
+    const ed=ctEd();
+    if(ed){
+      const last=ed.blocks[ed.blocks.length-1];
+      if(last&&last.t==="p"&&!last.x)ctFocusAt(last.id,0);
+      else{const nb={id:ctBid(),t:"p",x:""};ed.blocks.push(nb);ctChanged(false);ctRenderBlocks(nb.id,0)}
+    }
+    return;
+  }
   const sl=t.closest("[data-ctslash]");
   if(sl){ctSlashPick(sl.dataset.ctslash);return}
   const cv=t.closest("[data-ctconv]");
@@ -5368,7 +5368,30 @@ document.addEventListener("click",async e=>{
   const bd=t.closest("[data-ctbkdel]");
   if(bd){ctPopClose(false);ctBlockDelete(bd.dataset.ctbkdel);return}
 
-  // Templates
+  // Templates: the menu lists them, picking one adds its blocks at the end of the page (nothing is removed)
+  const tm=t.closest("[data-cttplmenu]");
+  if(tm){
+    const cfg=ctCfg();
+    const heads=x=>x.blocks.filter(b=>b.t==="h"||b.t==="h2").map(b=>b.x).filter(Boolean).join("، ")||"من غير عناوين";
+    const html=cfg.templates.map(x=>`<button type="button" class="ct-opt" role="menuitem" data-ctapply="${esc(x.id)}"><b>${esc(x.name)}</b><small>${esc(heads(x))}</small></button>`).join("")+
+      `<div class="ct-sep"></div><button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-cttpledit="1"><span>تعديل القوالب</span></button>`;
+    ctPopOpen(tm,html,"ضيف قالب");return;
+  }
+  const ap=t.closest("[data-ctapply]");
+  if(ap){
+    ctPopClose(false);
+    const ed=ctEd(),tpl=ctCfg().templates.find(x=>x.id===ap.dataset.ctapply);
+    if(ed&&tpl&&ctOpenId!==CT_TPL_ID){
+      const add=ctFresh(tpl.blocks);
+      const only=ed.blocks.length===1&&ed.blocks[0].t==="p"&&!ed.blocks[0].x;
+      if(only)ed.blocks.splice(0,1);
+      ed.blocks.push(...add);
+      ctChanged(true);
+      const f=add.find(b=>(b.t==="p"||b.t==="li"||b.t==="td")&&!b.x)||add[0];
+      ctRenderBlocks(f.id,0);
+    }
+    return;
+  }
   if(t.closest("[data-cttpledit]")){ctPopClose(false);ctOpenTpl();return}
   const tp=t.closest("[data-cttpl]");
   if(tp){ctFlushTpl();ctSyncTplDraft(tp.dataset.cttpl);ctPaintDetail();return}
@@ -5381,7 +5404,6 @@ document.addEventListener("click",async e=>{
     await ctTplCommit((list,def)=>{const src=list.find(x=>x.id===ctTplSel);if(!src)return null;const nt={id:"t"+sid(),name:src.name+" (نسخة)",blocks:ctFresh(src.blocks)};list.push(nt);return {templates:list,def,sel:nt.id}});
     return;
   }
-  if(t.closest("[data-cttpldef]")){await ctTplCommit((list)=>({templates:list,def:ctTplSel,sel:ctTplSel}));toast("اتحدد كقالب افتراضي");return}
   if(t.closest("[data-cttpldel]")){
     const before=ctCfg();
     if(before.templates.length<2)return;
@@ -5391,7 +5413,7 @@ document.addEventListener("click",async e=>{
       const nd=def===gone.id?list[0].id:def;
       return {templates:list,def:nd,sel:nd};
     });
-    toast("اتمسح القالب. الفيديوهات اللي اتعملت منه زي ما هي",async()=>{await ctSaveConfig(before);ctSyncTplDraft(ctTplSel);ctPaintDetail()});
+    toast("اتمسح القالب. الفيديوهات اللي ضفته فيها زي ما هي",async()=>{await ctSaveConfig(before);ctSyncTplDraft(ctTplSel);ctPaintDetail()});
     return;
   }
 
