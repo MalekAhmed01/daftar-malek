@@ -267,6 +267,9 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+.tag.parent-of[data-crumb],#editor .ed-crumb[data-crumb]{cursor:pointer}
+.tag.parent-of[data-crumb]:hover,#editor .ed-crumb[data-crumb]:hover{text-decoration:underline}
+.tag.parent-of[data-crumb]:focus-visible,#editor .ed-crumb[data-crumb]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 /* ===== Content section tokens (from design/content-board/index.html) ===== */
 :root{
   --ct-on-accent:#FFFFFF;--ct-red:#B5352B;
@@ -1955,7 +1958,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const parent=parentOf(t);
   const subs=parent?[]:subsOf(t.id);
   const meta=[];
-  if(parent&&!inProj)meta.push(`<span class="tag parent-of">↳ ${esc(clip(parent.title))}</span>`);
+  if(parent&&!inProj)meta.push(`<span class="tag parent-of" data-crumb="${parent.id}" role="link" tabindex="0">↳ ${esc(clip(parent.title))}</span>`);
   if(t.lessonOf&&!inProj){const lc=tasks.find(x=>x.id===t.lessonOf);if(lc)meta.push(`<span class="tag parent-of">↳ ${esc(clip(lc.title))}</span>`)}
   if(t.course){const [d,n]=courseCount(t.course);
     meta.push(`<button type="button" class="subprog" data-expand="c:${t.id}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
@@ -2291,7 +2294,8 @@ async function toTrash(kind,item,subs){if(!trashCol||!item)return;const {id,...d
 async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
   try{if(x.kind==="note")await notesCol.doc(x.oid).set(x.data);
     else if(x.kind==="video"){await ctRestoreVideo(x)}
-    else{await col.doc(x.oid).set(x.data);for(const s of x.subs||[])await col.doc(s.id).set(s.data);
+    else{if(x.data&&x.data.parentId&&!tasks.some(t=>t.id===x.data.parentId))x.data=Object.assign({},x.data,{parentId:""});
+      await col.doc(x.oid).set(x.data);for(const s of x.subs||[])await col.doc(s.id).set(s.data);
       if(x.data&&x.data.parentId){await new Promise(r=>setTimeout(r,0));await syncParent(x.data.parentId)}}
     await trashCol.doc(xid).delete();toast("رجع ✓")}catch(_){toast("مارجعش، جرّب تاني")}}
 const WEEK=7*864e5;
@@ -2488,7 +2492,7 @@ function aiParse(raw){
   const acts=(Array.isArray(o.actions)?o.actions:[]).filter(ok).filter(x=>{
     if(["plan","unplan","pri","done"].includes(x.type))return tasks.some(t=>t.id===x.id)&&(x.type!=="pri"||["red","blue","black"].includes(x.pri));
     if(x.type==="add")return typeof x.title==="string"&&x.title.trim();
-    if(x.type==="sub")return typeof x.title==="string"&&x.title.trim()&&tasks.some(t=>t.id===x.parent&&!t.parentId);
+    if(x.type==="sub")return typeof x.title==="string"&&x.title.trim()&&tasks.some(t=>t.id===x.parent&&!t.parentId&&!t.course&&!t.book&&!t.repeat&&!t.repeatOf);
     if(x.type==="note")return typeof x.text==="string"&&x.text.trim();
     return false}).slice(0,25).map(x=>({...x,on:true}));
   return {reply:String(o.reply||"").trim()||"تمام.",actions:acts};
@@ -3652,7 +3656,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
     else{const open=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"));
       const fresh=Date.now()-120000,shown=open.filter((x,i)=>i<6||(x.createdAt||0)>fresh);
       inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${t.id}">كمان ${open.length-shown.length} ›</button>`:"")+
-        `<form class="inline pj-add pj-in" data-addsub="${t.id}"><input maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
+        `<form class="inline pj-add pj-in" data-addsub="${t.id}"><input id="addsub-${t.id}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${t.id}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${t.id}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
@@ -3752,9 +3756,10 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-today").setAttribute("aria-pressed",on||!!fut);$("#ed-today").textContent=on?"✓ النهارده":fut?"✓ "+dayLabel(pd):t&&!t.repeat?"اختار يوم":"النهارده";
   if(t&&!t.repeat){$("#ed-today").setAttribute("aria-haspopup","menu")}else $("#ed-today").removeAttribute("aria-haspopup")}$("#ed-today").hidden=done;
   const an=(AREAS.find(a=>a[0]===(t?t.area:$("#f-area").value))||[])[1]||"";
-  $("#ed-crumb").textContent=t?(par?"↳ "+par.title:[an,t.client].filter(Boolean).join(" › ")):"";
+  $("#ed-crumb").textContent=t?(par?"↳ "+par.title+" ›":[an,t.client].filter(Boolean).join(" › ")):"";
+  {const _c=$("#ed-crumb");if(t&&par){_c.dataset.crumb=par.id;_c.setAttribute("role","link");_c.tabIndex=0}else{delete _c.dataset.crumb;_c.removeAttribute("role");_c.removeAttribute("tabindex")}}
   const subs=t&&!par?subsOf(t.id):[];const box=$("#ed-sublist");
-  if(!t||par||t.repeat||t.repeatOf){box.hidden=true;box.innerHTML=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
+  if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
     const keep=document.activeElement&&document.activeElement.id==="ed-subin",kv=keep?$("#ed-subin").value:"";
     box.innerHTML=(subs.length?`<div class="ed-sh"><b>التسكات الفرعية</b><span>${nd}/${subs.length}</span></div>`:"")+
       subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${s.id}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${s.id}">${esc(s.title)}</button></div>`}).join("")+
@@ -3973,7 +3978,7 @@ document.addEventListener("click",e=>{
     const b=[...document.querySelectorAll("[data-clopen]")].find(x=>x.dataset.clopen===n);if(b)b.focus()}},true);
 const projsIn=(area,selfId)=>tasks.filter(p=>isOpen(p)&&!p.parentId&&!p.course&&!p.book&&p.area===area&&p.id!==selfId&&(p.long||subsOf(p.id).length));
 function fillProj(){const f=$("#proj-field");if(!f)return;const t=editing&&tasks.find(x=>x.id===editing.id);
-  if(!t||t.lessonOf||t.repeat||subsOf(t.id).length||isLong(t)){f.hidden=true;return}
+  if(!t||t.lessonOf||t.repeat||t.repeatOf||subsOf(t.id).length||isLong(t)){f.hidden=true;return}
   const par=parentOf(t),cur=par?par.id:"",area=par?par.area:$("#f-area").value;
   const ps=projsIn(area,t.id);if(par&&!ps.some(p=>p.id===par.id))ps.unshift(par);
   if(!ps.length){f.hidden=true;return}
@@ -5731,6 +5736,12 @@ addEventListener("resize",()=>{
   if(view==="content"&&ctOpenId&&!ctd)render();
 });
 
+function openCrumb(c){const id=c.dataset.crumb;if(!id||!tasks.some(x=>x.id===id))return;
+  try{edFlush()}catch(_){}
+  if(editing)closeEditor();
+  goView("project:"+id)}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-crumb]");if(!c)return;e.preventDefault();e.stopPropagation();openCrumb(c)},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest&&e.target.closest("[data-crumb]");if(!c)return;e.preventDefault();e.stopPropagation();openCrumb(c)},true);
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
@@ -6172,7 +6183,7 @@ async function setStep(pid,stepId,doneVal){
 document.addEventListener("submit",async e=>{
   const f=e.target;
   if(f.dataset&&f.dataset.addsub){e.preventDefault();const inp=f.querySelector("input");const title=inp.value.trim();if(!title)return;
-    const p=tasks.find(x=>x.id===f.dataset.addsub);if(!p)return;inp.value="";
+    const p=tasks.find(x=>x.id===f.dataset.addsub);if(!p||p.parentId||p.course||p.book||p.repeat||p.repeatOf)return;inp.value="";
     await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
     if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
     render();return}
@@ -6261,7 +6272,7 @@ async function applyDone(t,done,extra={}){
   return true;
 }
 async function syncParent(pid){
-  const p=tasks.find(x=>x.id===pid);if(!p)return;
+  const p=tasks.find(x=>x.id===pid);if(!p||p.course||p.book)return;
   const subs=subsOf(pid);if(!subs.length)return;
   const all=subs.every(s=>s.status==="done");
   if(all&&p.status!=="done"){if(await applyDone(p,true))toast(`كل الفرعيين خلصوا، فاتقفل «${clip(p.title,30)}»`)}
@@ -6428,14 +6439,14 @@ $("#editor").addEventListener("submit",async e=>{
   if(doneOn&&editing&&!par&&editing.status!=="done"&&subsOf(editing.id).some(s=>s.status!=="done")){doneOn="";needResolve=true}
   if(doneOn){const was=editing&&editing.status==="done"&&editing.doneDate===doneOn;
     if(!was)Object.assign(data,{status:"done",doneDate:doneOn,doneAt:doneOn===today()?Date.now():new Date(doneOn+"T20:00").getTime()});}
-  else if(editing&&editing.status==="done"){Object.assign(data,{status:"open",doneDate:null,doneAt:null});}
+  else if(editing&&editing.status==="done"){Object.assign(data,{status:"open",doneDate:null,doneAt:null,closeNote:""});}
   if(editing){
     const was=!!(editing.planDate&&editing.planDate<=today());
     if(wantToday!==was)data.planDate=wantToday?today():"";
-    const id=editing.id, subs=par?[]:subsOf(id);if(!quiet)closeEditor();
+    const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status);if(!quiet)closeEditor();
     if(await write(id,data,false)){
       for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind)await write(s.id,{area:data.area,client:data.client,kind:data.kind});
-      if(par)await syncParent(par.id);
+      if(par&&_stCh)await syncParent(par.id);
       if(needResolve)openResolve(id);else if(!quiet)toast("اتحفظ");else render()}
   }else{
     Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
