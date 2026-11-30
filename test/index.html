@@ -2187,7 +2187,7 @@ document.addEventListener("input",e=>{const id=e.target.id;
   const el=$("#qa-meet");if(!el)return;el.hidden=!m;
   if(!m||!(was&&was.partial&&m.partial&&$("#qm-time")))el.innerHTML=meetPreview();});
 function notesView(){
-  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
   const by=(a,b)=>(b.createdAt||0)-(a.createdAt||0);
   const open=notes.filter(n=>!n.resolved).sort(by), closed=notes.filter(n=>n.resolved).sort((a,b)=>(b.resolvedAt||b.createdAt||0)-(a.resolvedAt||a.createdAt||0)).slice(0,60);
   const card=n=>`<article class="note-card">
@@ -2317,8 +2317,9 @@ let KHIDE=new Set();
 function applyAreaCfg(){const c=areaCfg||{};
   const list=Array.isArray(c.list)&&c.list.length?c.list:BASE_AREAS.map(a=>[a[0],(c.names&&c.names[a[0]])||a[1]]);
   AREAS.length=0;Object.keys(AREA).forEach(k=>delete AREA[k]);
-  list.forEach(([k,n])=>{AREAS.push([k,n]);AREA[k]=n;if(!KINDS[k])KINDS[k]=[]});
-  Object.keys(KINDS).forEach(k=>{const l=(c.kinds&&c.kinds[k])||BASE_KINDS[k]||[];KINDS[k].length=0;l.forEach(x=>KINDS[k].push([x[0],x[1]]))});
+  const _okKey=x=>Array.isArray(x)&&typeof x[0]==="string"&&x[0].length>0&&x[0].length<=60&&!/[\s"'<>&`\\]/.test(x[0]);
+  list.filter(_okKey).forEach(([k,n])=>{n=String(n??"");AREAS.push([k,n]);AREA[k]=n;if(!KINDS[k])KINDS[k]=[]});
+  Object.keys(KINDS).forEach(k=>{const l=(c.kinds&&c.kinds[k])||BASE_KINDS[k]||[];KINDS[k].length=0;l.filter(_okKey).forEach(x=>KINDS[k].push([x[0],String(x[1]??"")]))});
   KHIDE=new Set(c.hidden||[]);
   const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
 function settingsView(){
@@ -2735,7 +2736,7 @@ function appSetHtml(){return `<section class="section"><h2>الدفتر</h2><div
   <div class="srow"><span>مش فاكر القوايم بتعمل إيه؟</span><button type="button" class="mini" data-tour="1">شوف الجولة التعريفية</button></div>
   <div class="srow dk-set"><span>تفاصيل التاسك على الشاشات الكبيرة</span><select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select></div></div></section>`}
 document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")return;const v=e.target.value.trim()||APP_DEFAULT;appName=v;applyAppName();
-  try{await db.collection("config").doc("app").set({name:v});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
+  try{await db.collection("config").doc("app").update({name:v});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
 
 // ---------- markdown → html (small, safe: everything is escaped first)
 function mdInline(s){
@@ -3344,7 +3345,7 @@ function noteCard2(n){const ls=nLabelsOf(n),ed=nEdit===n.id;
       :`<button class="mini" type="button" data-npin="${n.id}" aria-pressed="${!!n.pinned}">${n.pinned?"شيل التثبيت":"ثبّت"}</button><button class="mini" type="button" data-npick="${n.id}" aria-expanded="${nPick===n.id}">تصنيف</button><button class="mini" type="button" data-ntask="${n.id}">اعملها تاسك</button><button class="mini" type="button" data-nresolve="${n.id}">خلصت</button>`}
       <button class="mini danger" type="button" data-ndel="${n.id}">امسح</button></div></article>`}
 function notesView2(){
-  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
   const labs=allLabels();if(nFilter&&nFilter!=="__none"&&!labs.includes(nFilter))nFilter="";
   const pass=n=>!nFilter||(nFilter==="__none"?!nLabelsOf(n).length:nLabelsOf(n).includes(nFilter));
   const open=notes.filter(n=>!n.resolved&&pass(n)).sort((a,b)=>kOrd(a)-kOrd(b)),pin=open.filter(n=>n.pinned),rest=open.filter(n=>!n.pinned), closed=notes.filter(n=>n.resolved&&pass(n)).sort((a,b)=>(b.resolvedAt||b.createdAt||0)-(a.resolvedAt||a.createdAt||0)).slice(0,60);
@@ -3434,7 +3435,7 @@ function teamCard(p){const m=today().slice(0,8)+"01";
         <div class="tm-acts"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-tmedit="">إلغاء</button><span style="flex:1"></span><button class="mini danger" type="button" data-tmdel="${p.id}">شيله من الفريق</button></div></form>`:""}
     ${open.map(t=>row(t,{timer:true})).join("")||`<div class="empty">مفيش فيديوهات مفتوحة معاه.</div>`}
     <form class="inline pj-add" data-tmadd="${p.id}"><input type="text" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
-    <div class="tm-foot">${p.sheet?`<a class="h-link" href="${esc(p.sheet)}" target="_blank" rel="noopener">افتح الشيت ↗</a>`:`<span class="note">مفيش لينك شيت.</span>`}
+    <div class="tm-foot">${p.sheet&&/^\s*https?:\/\//i.test(p.sheet)?`<a class="h-link" href="${esc(p.sheet.trim())}" target="_blank" rel="noopener">افتح الشيت ↗</a>`:`<span class="note">مفيش لينك شيت.</span>`}
       <button type="button" class="h-link" data-tmcopy="${p.id}">${teamCopyAt[p.id]&&Date.now()-teamCopyAt[p.id]<4000?"✓ اتنسخ":"انسخ فيديوهات الشهر للشيت"}</button>
       ${ed?"":`<button type="button" class="h-link" data-tmedit="${p.id}">تعديل</button>`}</div></section>`}
 function teamView(){
@@ -3486,7 +3487,7 @@ function kTools(n,scope){const id=n?n.id:"kc",arch=n&&n.resolved;
 function kPop(n,scope){if(!kMenu||kMenu.scope!==scope||kMenu.id!==(n?n.id:"kc"))return "";const id=kMenu.id,cur=n?(n.color||""):kc.color;
   if(kMenu.kind==="color")return `<div class="k-pop k-colors" role="group" aria-label="لون النوت">${KC.map(([c,nm])=>`<button type="button" class="k-sw" data-c="${c}" data-kcolor="${id}|${c}" aria-label="${nm}" title="${nm}" aria-pressed="${cur===c}">${cur===c?KI.check:""}</button>`).join("")}</div>`;
   if(kMenu.kind==="label")return `<div class="k-pop k-labs-pop"><div class="k-pop-h">صنّف النوت</div>${labPicker(n?n.id:"new",n?nLabelsOf(n):nNewLabels)}</div>`;
-  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,nm])=>`<option value="${k}" ${(n?n.area:kc.area)===k?"selected":""}>${nm}</option>`).join("");
+  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,nm])=>`<option value="${k}" ${(n?n.area:kc.area)===k?"selected":""}>${esc(nm)}</option>`).join("");
   return `<div class="k-pop k-menu" role="menu">${n?`<button type="button" class="k-mi danger" data-ndel="${id}">امسح</button><button type="button" class="k-mi" data-kcopy="${id}">اعمل نسخة</button>
       <button type="button" class="k-mi" data-ktoggle="${id}">${n.items?"شيل المربعات":"ورّي المربعات"}</button>`:""}
     <label class="k-mi k-area">القسم <select data-karea="${id}" aria-label="القسم">${areaOpts}</select></label></div>`}
@@ -5222,11 +5223,19 @@ function ctOnTaskDone(t){
   ]);
 }
 
+function ctFetchScriptOnce(id){return new Promise(res=>{
+  let done=false,un=null,t=null;
+  const fin=v=>{if(done)return;done=true;clearTimeout(t);try{if(un)un()}catch(_){}res(v)};
+  t=setTimeout(()=>fin(undefined),4000);
+  try{un=db.doc("videoscripts/"+id).onSnapshot(d=>fin(d&&d.exists?d.data():null),()=>fin(undefined));if(done&&un){try{un()}catch(_){}}}
+  catch(_){fin(undefined)}
+})}
 async function ctDeleteVideo(id){
   const v=videos.find(x=>x.id===id);
   if(!v)return;
   if(ctOpenId===id)ctFlush();
-  const sc=vscripts[id]?ctClone(vscripts[id]):null;
+  let sc=vscripts[id]?ctClone(vscripts[id]):null;
+  if(!sc&&db){const got=await ctFetchScriptOnce(id);if(got===undefined){toast("السكريبت لسه بيتحمل، جرّب كمان لحظة");return}sc=got?ctClone(got):null}
   const item={...v,_script:sc};
   if(ctOpenId===id)ctClose(false);
   try{
@@ -5832,7 +5841,7 @@ function renderInner(){
   }else if(view==="all"){
     const open=tasks.filter(isOpen);
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
-    v.innerHTML=quickAdd2()+areas.map(a=>{const l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));return areaFilter?section(AREA[a],l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,AREA[a],l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
+    v.innerHTML=quickAdd2()+areas.map(a=>{const l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
   }else if(view==="personal"){
     const open=tasks.filter(t=>isOpen(t)&&isTop(t));
     const since=ymd(new Date(Date.now()-6*864e5));
@@ -5840,7 +5849,7 @@ function renderInner(){
     v.innerHTML=section("شخصي",sortTasks(open.filter(t=>t.area==="personal")),{},"مفيش حاجة مفتوحة. اضغط «+ تاسك جديد» واختار «شخصي».")+
       (recent.length?section("خلص الأسبوع ده",recent,{showPlan:false},""):"");
   }else if(view==="projects"){
-    const areaOpts=AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+    const areaOpts=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
     const list=projects.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
     v.innerHTML=(list.length?list.map(projCard).join(""):`<div class="empty" style="padding-top:16px">مفيش مشاريع لسه. المشروع هو أي حاجة ليها خطوات ونسبة تقدم، زي الموقع أو دراسة البهارات.</div>`)+
       `<form class="proj" id="new-proj"><div class="proj-head"><h3>مشروع جديد</h3></div>
@@ -5848,7 +5857,7 @@ function renderInner(){
         <div class="inline"><input id="np-goal" placeholder="الهدف في سطر (اختياري)" maxlength="160"><button class="btn primary" type="submit">أضف</button></div></form>`;
   }else if(view==="notes"){v.innerHTML=notesTabs()+(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();
   }else if(view==="notes-old"){
-    const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+    const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
     const rev=notes.filter(n=>n.review&&!n.resolved).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
     const rest=notes.filter(n=>!(n.review&&!n.resolved)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,80);
     const card=n=>`<article class="note-card ${n.review&&!n.resolved?"review":""}">
@@ -5900,8 +5909,8 @@ function renderInner(){
       ds.forEach(t=>{const key=k==="work"?(t.client||"من غير عميل"):(kindName(t)||"بدون نوع");by[key]=(by[key]||0)+1});return [k,n,ds.length,by]});
     const max=Math.max(1,...counts.map(c=>c[2]));
     v.innerHTML=goalsBox("week")+(trendMode==="focus"?focusChart(true):trendChart(true))+`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
-      <div class="week">${counts.map(([k,n,c,by])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${n}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>${c?`<div class="wby">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([x,y])=>`<span>${esc(x)} ${y}</span>`).join("")}</div>`:""}`).join("")}</div>
-      ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>c[1]).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>
+      <div class="week">${counts.map(([k,n,c,by])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>${c?`<div class="wby">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([x,y])=>`<span>${esc(x)} ${y}</span>`).join("")}</div>`:""}`).join("")}</div>
+      ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>
       <section class="section"><h2>الروتين الثابت<small>آخر 7 أيام</small></h2>
       <div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div></section>`+doneDayView();
   }else{
@@ -5978,7 +5987,7 @@ function quickAdd(){
   if(!AREA[a])a="work";
   return `<section class="section"><form class="quick" id="quick-add" style="padding-top:14px">
     <button type="button" class="qa-pri p-${qaPick}" id="qa-pri" aria-label="اللون: ${({red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"})[qaPick]}" title="اللون"><i class="dot"></i></button><input id="qa-title" maxlength="160" placeholder="تاسك جديد، أو «ميتنج مع … بكره 5»" aria-label="تاسك جديد للنهارده" value="${esc(qaState.t)}">
-    <select id="qa-area" aria-label="القسم">${AREAS.map(([k,n])=>`<option value="${k}" ${k===a?"selected":""}>${n}</option>`).join("")}</select>
+    <select id="qa-area" aria-label="القسم">${AREAS.map(([k,n])=>`<option value="${k}" ${k===a?"selected":""}>${esc(n)}</option>`).join("")}</select>
     <button class="btn primary" type="submit">أضف</button><button class="btn" type="button" data-qamore="1" title="افتح التاسك بكل التفاصيل">تفاصيل</button></form><div class="qa-meet" id="qa-meet" ${parseMeet(qaState.t)?"":"hidden"}>${meetPreview()}</div></section>`;
 }
 document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{LS.setItem("qaArea",e.target.value)}catch(_){}});
@@ -6174,7 +6183,7 @@ function focusBySection(){
   const rows=AREAS.map(([k,n])=>{const list=ss.filter(s=>(LEGACY[s.area]?LEGACY[s.area][0]:s.area)===k);const by={};
     if(k==="work")list.forEach(s=>{const c=s.client||"من غير عميل";by[c]=(by[c]||0)+(s.min||0)});return [n,sumMin(list),by]}).filter(r=>r[1]>0);
   const max=Math.max(1,...rows.map(r=>r[1]));
-  return `<section class="section"><h2>الأسبوع ده حسب القسم<small>${fmtMin(sumMin(ss))}</small></h2><div class="week">${rows.length?"":`<div class="note">لسه مفيش وقت تركيز الأسبوع ده.</div>`}${rows.map(([n,m,by])=>`<div class="frow"><span>${n}</span><div class="track"><div class="fill" style="width:${m/max*100}%;background:var(--done)"></div></div><b>${fmtMin(m)}</b></div>${Object.keys(by).length?`<div class="wby" style="padding-inline-start:120px">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,m])=>`<span>${esc(c)} ${fmtMin(m)}</span>`).join("")}</div>`:""}`).join("")}</div></section>`;
+  return `<section class="section"><h2>الأسبوع ده حسب القسم<small>${fmtMin(sumMin(ss))}</small></h2><div class="week">${rows.length?"":`<div class="note">لسه مفيش وقت تركيز الأسبوع ده.</div>`}${rows.map(([n,m,by])=>`<div class="frow"><span>${esc(n)}</span><div class="track"><div class="fill" style="width:${m/max*100}%;background:var(--done)"></div></div><b>${fmtMin(m)}</b></div>${Object.keys(by).length?`<div class="wby" style="padding-inline-start:120px">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,m])=>`<span>${esc(c)} ${fmtMin(m)}</span>`).join("")}</div>`:""}`).join("")}</div></section>`;
 }
 document.addEventListener("click",async e=>{
   const go=e.target.closest("[data-pomo]");if(go){startPomo(go.dataset.pomo);return}
@@ -6318,7 +6327,7 @@ document.addEventListener("submit",async e=>{
 });
 
 function renderChips(){
-  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${n}</button>`).join("");
+  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
 }
 
 async function write(id,data,isNew){
@@ -6422,7 +6431,7 @@ document.addEventListener("click",e=>{
 
 function paintPri(){$("#f-pri").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===edPri))}
 function fillKinds(keep){const a=$("#f-area").value;const ks=(KINDS[a]||[]).filter(k=>!KHIDE.has(a+":"+k[0])||k[0]===keep);
-  $("#f-kind").innerHTML=`<option value="">—</option>`+ks.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  $("#f-kind").innerHTML=`<option value="">—</option>`+ks.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
   $("#f-kind").value=ks.some(k=>k[0]===keep)?keep:"";$("#kind-field").hidden=!ks.length;syncStage()}
 function syncStage(){const a=$("#f-area").value,k=$("#f-kind").value;
   $("#stage-wrap").style.visibility=a==="work"?"visible":"hidden";
@@ -6474,7 +6483,7 @@ function openEditor(t){
 }
 function closeEditor(){$("#overlay").hidden=true;editing=null}
 
-$("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+$("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
 $("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${k}" data-p="${k}" aria-pressed="false"><i class="dot"></i>${n}</button>`).join("");
 $("#f-pri").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b){edPri=b.dataset.p;paintPri()}});
 $("#f-area").addEventListener("change",()=>{fillKinds("");courseBox()});$("#f-kind").addEventListener("change",syncStage);$("#f-client").addEventListener("input",clientInfo);
