@@ -267,6 +267,12 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+
+html body .chip{border:1px solid transparent;background:var(--grid);color:var(--ink)}
+html body .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+html body :is(.proj,.note-card,.sheet,.dock,.editor) .mini:not(.on){border-color:transparent}
+html body :is(.proj,.note-card,.sheet,.dock,.editor) .mini:not(.on):hover{background:var(--grid);color:var(--ink)}
+
 .tag.parent-of[data-crumb],#editor .ed-crumb[data-crumb]{cursor:pointer}
 .tag.parent-of[data-crumb]:hover,#editor .ed-crumb[data-crumb]:hover{text-decoration:underline}
 .tag.parent-of[data-crumb]:focus-visible,#editor .ed-crumb[data-crumb]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
