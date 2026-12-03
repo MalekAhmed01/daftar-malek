@@ -267,6 +267,7 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+@media (min-width:960px){html body.dz.has-pomo.lists-on #side,html body.has-pomo #side{height:calc(100vh - var(--side-top,0px) - 100px)!important;max-height:calc(100vh - var(--side-top,0px) - 100px)!important;overflow-y:auto}}
 body .qa-kindnew{font:inherit;font-size:13.5px;padding:0 10px;min-height:32px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;width:120px}
 /* 3 Dec: tabs inside Work */
 .wt-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 0 10px}
@@ -3136,10 +3137,10 @@ document.addEventListener("input",e=>{if(e.target.id==="qa-title")paintQa()});
 document.addEventListener("click",e=>{
   const pb=e.target.closest("#qa-pri");if(pb){e.stopImmediatePropagation();openMenu(pb,["red","blue","black"].map(p=>mi(`data-qapri="${p}"`,PRI_N[p],{checked:qaPick===p,dot:"p-"+p})).join(""),"اللون");return}
   const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${k}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
-  const db=e.target.closest("#qa-daybtn");if(db){const opts=[[today(),"النهارده"],[plusDays(1),"بكره"],[plusDays(2),"بعد بكره"]];
+  const db=e.target.closest("#qa-daybtn");if(db){const opts=[[today(),"النهارده"]];
     for(let i=3;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===6){opts.push([d,"السبت الجاي"]);break}}
     openMenu(db,opts.map(([d,n])=>mi(`data-qaday="${d}"`,n,{checked:qaDaySel===d,hint:esc(fmtShort(d))})).join("")+mi('data-qaday=""',"من غير يوم",{checked:!qaDaySel})+
-      `<label class="pop-date">يوم تاني<input type="date" id="qa-date-in" min="${today()}" value="${qaDaySel&&qaDaySel>plusDays(2)?qaDaySel:""}"></label>`,"اليوم");return}
+      `<label class="pop-date">يوم تاني<input type="date" id="qa-date-in" min="${today()}" value="${qaDaySel&&qaDaySel>today()?qaDaySel:""}"></label>`,"اليوم");return}
   const p=e.target.closest("[data-qapri]");if(p){qaPick=p.dataset.qapri;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}
   const a=e.target.closest("[data-qaarea]");if(a){qaAreaSel=a.dataset.qaarea;qaKindSel="";try{LS.setItem("qaArea",qaAreaSel)}catch(_){}paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}
   const d=e.target.closest("[data-qaday]");if(d){qaDaySel=d.dataset.qaday;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}},true);
@@ -4037,8 +4038,8 @@ document.addEventListener("change",async e=>{
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||(d===today()&&cur&&cur<today())}" data-setday="${id}|${d}"><span>${l}</span></button>`;
-  return it(today(),"النهارده")+it(plusDays(1),"بكره")+it(plusDays(2),"بعد بكره ("+new Date(plusDays(2)+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long"})+")")+
-    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${id}" min="${today()}" value="${cur&&cur>plusDays(2)?cur:""}" aria-label="اختار يوم"></label>`+
+  return it(today(),"النهارده")+
+    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${id}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
 async function setDay(id,d){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
@@ -5957,6 +5958,16 @@ function subPick(sel){const cur=tasks.find(x=>x.id===sel);if(!cur)return"";const
     subs.map(s=>`<option value="${s.id}" ${sel===s.id?"selected":""}>${esc(s.title)}</option>`).join("")+`</select>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fsedit]");if(!b)return;e.preventDefault();e.stopPropagation();
   const id=b.dataset.fsedit==="1"?fsTask:b.dataset.fsedit,t=tasks.find(x=>x.id===id);if(t)openEditor(t)},true);
+document.addEventListener("click",async e=>{
+  const rb=e.target.closest("[data-pomo-retask]");
+  if(rb&&pomo){e.preventDefault();e.stopPropagation();
+    const list=tasks.filter(t=>t.status!=="done").sort((a,b)=>(b.id===pomo.id)-(a.id===pomo.id)||(inToday(b)-inToday(a))||String(a.title).localeCompare(String(b.title),"ar")).slice(0,40);
+    openMenu(rb,list.map(t=>{const p=parentOf(t);return mi(`data-retaskto="${t.id}"`,esc(t.title),{checked:t.id===pomo.id,hint:p?esc(p.title):""})}).join("")||`<div class="pop-date">مفيش تسكات</div>`,"غيّر التاسك");return}
+  const rt=e.target.closest("[data-retaskto]");
+  if(rt&&pomo){e.preventDefault();e.stopPropagation();const t=tasks.find(x=>x.id===rt.dataset.retaskto);if(!t)return;closeMenu(true);
+    if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
+    pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
+},true);
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
@@ -6177,7 +6188,7 @@ async function addSession(taskId,min,date){
   if(!(min>=1))return false;
   const t=tasks.find(x=>x.id===taskId);
   const d={taskId,title:t?t.title:"",area:t?t.area:"",client:t?(t.client||""):"",min:Math.round(min),date:date||today(),at:Date.now()};
-  try{await sesCol.doc("f"+sid()).set(d);return true}catch(e){toast("ماتسجلش، جرّب تاني");return false}
+  try{const sx="f"+sid();await sesCol.doc(sx).set(d);window.lastSesId=sx;return true}catch(e){toast("ماتسجلش، جرّب تاني");return false}
 }
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume&&audioCtx.resume()}catch(_){}}
 async function startPomo(id){
@@ -6214,7 +6225,7 @@ function startBreak(){const long=cycle>0&&cycle%pset.every===0;
   pomo={id:pomo?pomo.id:"",title:pomo?pomo.title:"",kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
 async function finishPomo(){
   if(!pomo||pomo.doneAt)return;
-  if(pomo.kind==="focus"){pomo.doneAt=Date.now();cycle++;savePomo();beep();await addSession(pomo.id,Math.round(pomo.len/60000));
+  if(pomo.kind==="focus"){pomo.doneAt=Date.now();cycle++;savePomo();beep();window.lastSesId=null;await addSession(pomo.id,Math.round(pomo.len/60000));if(pomo&&pomo.doneAt&&window.lastSesId){pomo.sesId=window.lastSesId;savePomo()}
     if(pset.auto){startBreak();return}}
   else{beep();const id=pomo.id;pomo=null;savePomo();if(pset.autoFocus&&id&&tasks.some(t=>t.id===id&&t.status!=="done")){startPomo(id);return}}
   paintPomo();render();
@@ -6227,7 +6238,7 @@ function paintPomo(){
   const inn=$("#pomo-in");
   if(showBar){
     if(pomo.doneAt)inn.innerHTML=`<div class="pomo-what">خلصت جلسة على «${esc(pomo.title)}»<small>اتسجلت على التاسك</small></div>
-      <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
+      <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
     else{const brk=pomo.kind==="break";
       inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><div class="pomo-what">${brk?(pomo.long?"استراحة طويلة":"استراحة"):esc(pomo.title)}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></div>
         ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}`}
@@ -6264,7 +6275,7 @@ function focusView(){
     const long=cycle%pset.every===0;
     card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} على «${esc(pomo.title)}» اتسجلت</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-break="1">${long?"استراحة طويلة":"استراحة"} ${long?pset.long:pset.brk} د</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
+      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
   }else if(pomo.kind==="break"){
     card=`<div class="fbig" id="f-big">${clock(leftMs())}</div><div class="fsub">${pomo.long?"استراحة طويلة":"استراحة"}، قوم اتحرك شوية</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-skip="1">خلّص الاستراحة</button></div>
@@ -6283,7 +6294,7 @@ function focusView(){
       <div class="frow-btns">
         <button class="btn primary" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button>
         <button class="btn" type="button" data-pomo-skip="1">✓ خلّصت${pomo.over?` (${fmtMin(Math.max(1,doneMin()))})`:""}</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button>${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
+      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button>${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
