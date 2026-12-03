@@ -267,6 +267,22 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+@media (min-width:1280px){html body.dz.dock-on .pomo{left:400px}}
+@media (min-width:1440px){html body.dz.dock-on .pomo{left:440px}}
+html body.dz.dock-on.dk-w .pomo{left:var(--dockw)!important}
+@media (min-width:960px){html body.has-pomo header #ai-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}}
+/* 3 Dec: project goal / deadline / waiting */
+.pj-metabox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px}
+.pj-goal{flex:1 1 100%;font-size:15px;font-weight:600;line-height:1.7}
+.pj-due{color:var(--muted)}.pj-due.late,.pj-cm .late{color:var(--red)}
+.pj-wt{color:var(--accent)}
+.pj-cm{display:flex;gap:12px;font-size:13px;color:var(--muted)}
+.pj-meta-form{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pj-meta-form input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;min-height:40px}
+.pj-wtag{color:var(--accent)}
+body .pj-wbtn{all:unset;cursor:pointer;font-size:12.5px;color:var(--muted);padding:2px 6px;border-radius:6px}
+body .pj-wbtn:hover{background:var(--accent-soft);color:var(--accent)}
+body .pj-wbtn:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 
 html body .chip{border:1px solid transparent;background:var(--grid);color:var(--ink)}
 html body .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
@@ -1965,6 +1981,8 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const subs=parent?[]:subsOf(t.id);
   const meta=[];
   if(parent&&!inProj)meta.push(`<span class="tag parent-of" data-crumb="${parent.id}" role="link" tabindex="0">↳ ${esc(clip(parent.title))}</span>`);
+  if(t.waitingOn)meta.push(`<span class="tag pj-wtag">${esc(waitTxt(t.waitingOn))}</span>`);
+  if(inProj&&t.status!=="done")meta.push(`<button type="button" class="tag pj-wbtn" data-wait="${t.id}">${t.waitingOn?"مبقتش مستني":"+ مستني"}</button>`);
   if(t.lessonOf&&!inProj){const lc=tasks.find(x=>x.id===t.lessonOf);if(lc)meta.push(`<span class="tag parent-of">↳ ${esc(clip(lc.title))}</span>`)}
   if(t.course){const [d,n]=courseCount(t.course);
     meta.push(`<button type="button" class="subprog" data-expand="c:${t.id}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
@@ -3215,7 +3233,7 @@ const projItems=()=>tasks.filter(t=>isOpen(t)&&isLong(t));
 function projProg(t){if(t.book){const b=t.book;return {d:Math.min(b.page||0,b.total||0),n:b.total||0,next:"",unit:"صفحة"}}if(t.course){const [d,n]=courseCount(t.course);const nx=courseNext(t.course);return {d,n,next:nx?nx.l.t:"",unit:"درس"}}
   const s=subsOf(t.id);const open=sortTasks(s.filter(x=>x.status!=="done"));return {d:s.length-open.length,n:s.length,next:open[0]?open[0].title:"",unit:""}}
 function longCard(t){const p=projProg(t);const pct=p.n?Math.round(p.d/p.n*100):0;
-  return `<button type="button" class="pj-card" data-nav="project:${t.id}"><span class="pj-top"><b class="pj-t">${esc(t.title)}</b><span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:"لسه مفيش خطوات"}</span></span>
+  return `<button type="button" class="pj-card" data-nav="project:${t.id}"><span class="pj-top"><b class="pj-t">${esc(t.title)}</b><span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:"لسه مفيش خطوات"}</span></span>${pjCardMeta(t)}
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${p.next?`<span class="pj-next">الجاي: ${esc(clip(p.next,60))}</span>`:""}</button>`}
 function projectsView(){const all=projItems();const pj=all.filter(t=>!t.course&&!t.book),cs=all.filter(t=>t.course),bk=all.filter(t=>t.book);
   const grp=(title,list,form,ph)=>`<section class="section pj-sec"><h2><span class="h-t">${title}</span><small>${list.length}</small></h2>
@@ -3236,6 +3254,7 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
     <section class="section pj-head"><div class="pj-meta"><span>${esc(AREA[t.area]||"")}${t.client?" · "+esc(t.client):""}</span>${p.n?`<span class="pj-n">${p.d} من ${p.n}${p.unit?" "+p.unit:""}</span>`:""}</div>
       ${p.n?`<span class="pj-bar big"><i style="width:${pct}%"></i></span>`:""}
       ${p.next?`<div class="pj-nx"><span>الجاي: <b>${esc(p.next)}</b></span>${nextBtn}</div>`:""}
+      ${pjMetaBlock(t)}
       ${t.notes?`<div class="pj-notes" dir="auto">${esc(t.notes)}</div>`:""}
       <div class="pj-acts"><button type="button" class="h-link" data-edit="${t.id}">${t.notes?"عدّل الهدف والتفاصيل":"اكتب الهدف والتفاصيل"}</button></div></section>
     ${t.book?bookBlock(t):t.course?`<section class="section pj-course">${courseBlock2(t)}</section>`
@@ -3666,7 +3685,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
       inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${t.id}">كمان ${open.length-shown.length} ›</button>`:"")+
         `<form class="inline pj-add pj-in" data-addsub="${t.id}"><input id="addsub-${t.id}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${t.id}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
-      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${t.id}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
+      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${t.id}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
 const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",settings:"settings"};
 function routeKey(){if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
@@ -5837,6 +5856,40 @@ document.addEventListener("change",async e=>{
   render();
   try{await db.collection("config").doc("menu").set({hidden:[...menuHide]})}catch(_){toast("ماتحفظش، جرّب تاني")}
 });
+let pjMetaOpen=false;
+const dayGap=(a,b)=>Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
+const ar=n=>String(n);
+function pjDue(t){const d=t.project&&t.project.targetDate;if(!d)return null;const g=dayGap(today(),d);
+  return {d,g,late:g<0&&isOpen(t),txt:g<0?"فات "+ar(-g)+" يوم":g===0?"النهارده":g===1?"بكره":g>365?"":"باقي "+ar(g)+" يوم"}}
+const pjWaiting=t=>subsOf(t.id).filter(x=>x.status!=="done"&&x.waitingOn);
+function waitTxt(w){const g=w.since?Math.max(0,dayGap(w.since,today())):0;return "مستني "+(w.who||"حد")+(g?" · "+ar(g)+" يوم":"")}
+async function setWaiting(id){const t=tasks.find(x=>x.id===id);if(!t)return;
+  if(t.waitingOn){await write(id,{waitingOn:null});render();toast("مبقاش مستني");return}
+  const par=t.parentId&&tasks.find(x=>x.id===t.parentId);
+  const who=window.prompt("مستني مين؟",(par&&par.client)||t.client||"");if(who===null)return;
+  await write(id,{waitingOn:{who:who.trim(),since:today()}});render();toast("اتسجل إنك مستني")}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-wait]");if(!b)return;e.stopPropagation();e.preventDefault();await setWaiting(b.dataset.wait)},true);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pjmeta]");if(!b)return;e.stopPropagation();pjMetaOpen=b.dataset.pjmeta==="open";render();
+  if(pjMetaOpen){const i=$("#pjm-goal");if(i)i.focus()}},true);
+document.addEventListener("submit",async e=>{const f=e.target.closest("#pjm-form");if(!f)return;e.preventDefault();e.stopPropagation();
+  const t=tasks.find(x=>x.id===projId);if(!t)return;
+  const goal=$("#pjm-goal").value.trim().slice(0,200),targetDate=$("#pjm-date").value||"";
+  await write(t.id,{project:{goal,targetDate}});pjMetaOpen=false;render();toast("اتحفظ")},true);
+
+function pjMetaBlock(t){if(t.course||t.book)return "";
+  const due=pjDue(t),w=pjWaiting(t),goal=t.project&&t.project.goal||"";
+  if(pjMetaOpen)return `<form id="pjm-form" class="pj-meta-form"><label for="pjm-goal">الهدف (سطر واحد)</label><input id="pjm-goal" maxlength="200" value="${esc(goal)}" placeholder="إيه اللي يعتبر المشروع خلص؟">
+    <label for="pjm-date">الديدلاين</label><input id="pjm-date" type="date" value="${esc((t.project&&t.project.targetDate)||"")}">
+    <div class="pj-acts"><button class="btn" type="submit">احفظ</button><button type="button" class="h-link" data-pjmeta="close">إلغاء</button></div></form>`;
+  const bits=[];
+  if(goal)bits.push(`<div class="pj-goal" dir="auto">${esc(goal)}</div>`);
+  if(due)bits.push(`<span class="pj-due ${due.late?"late":""}">${esc(fmtShort(due.d))}${due.txt?" · "+due.txt:""}</span>`);
+  if(w.length)bits.push(`<span class="pj-wt">${w.length} مستنيين: ${esc(w.map(x=>(x.waitingOn.who||"حد")).filter((v,i,a)=>a.indexOf(v)===i).join("، "))}</span>`);
+  return `<div class="pj-metabox">${bits.join("")}<button type="button" class="h-link" data-pjmeta="open">${goal||due?"عدّل الهدف والديدلاين":"حدد هدف وديدلاين"}</button></div>`}
+
+function pjCardMeta(t){if(t.course||t.book)return "";const due=pjDue(t),w=pjWaiting(t).length;
+  return (due||w)?`<span class="pj-cm">${due?`<span class="${due.late?"late":""}">${esc(fmtShort(due.d))}${due.txt?" · "+due.txt:""}</span>`:""}${w?`<span>${w} مستنيين</span>`:""}</span>`:""}
+
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
