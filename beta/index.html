@@ -304,6 +304,8 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+@media (min-width:960px){html body.dz.has-pomo .pomo{right:56px}
+html body.dz.lists-on.has-pomo .pomo{right:256px}}
 body .qa-kindnew{font:inherit;font-size:13.5px;padding:0 10px;min-height:32px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;width:120px}
 /* 3 Dec: tabs inside Work */
 .wt-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 0 10px}
@@ -3129,7 +3131,7 @@ function openMenu(anchor,html,label){closeMenu(true);menuEl=document.createEleme
   let left=r.right-w;left=Math.max(8,Math.min(left,innerWidth-8-w));let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-6-h);
   menuEl.style.left=left+"px";menuEl.style.top=top+"px";const f=menuEl.querySelector('[aria-checked="true"]')||menuEl.querySelector("button,input");if(f)f.focus()}
 function closeMenu(silent){if(!menuEl)return;menuEl.remove();menuEl=null;if(menuAnchor){menuAnchor.setAttribute("aria-expanded","false");if(!silent&&document.contains(menuAnchor))menuAnchor.focus({preventScroll:true})}menuAnchor=null}
-document.addEventListener("click",e=>{if(!menuEl)return;if(menuEl.contains(e.target)){if(e.target.closest("button"))setTimeout(()=>closeMenu(),0);return}
+document.addEventListener("click",e=>{if(!menuEl)return;if(menuEl.contains(e.target)){if(e.target.closest("button")){const m=menuEl;setTimeout(()=>{if(menuEl===m)closeMenu()},0)}return}
   if(menuAnchor&&menuAnchor.contains(e.target))return;closeMenu(true)},true);
 document.addEventListener("keydown",e=>{if(!menuEl)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeMenu();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const b=[...menuEl.querySelectorAll("button")];const i=b.indexOf(document.activeElement);b[(i+(e.key==="ArrowDown"?1:-1)+b.length)%b.length].focus()}},true);
@@ -3171,10 +3173,10 @@ document.addEventListener("input",e=>{if(e.target.id==="qa-title")paintQa()});
 document.addEventListener("click",e=>{
   const pb=e.target.closest("#qa-pri");if(pb){e.stopImmediatePropagation();openMenu(pb,["red","blue","black"].map(p=>mi(`data-qapri="${p}"`,PRI_N[p],{checked:qaPick===p,dot:"p-"+p})).join(""),"اللون");return}
   const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${k}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
-  const db=e.target.closest("#qa-daybtn");if(db){const opts=[[today(),"النهارده"],[plusDays(1),"بكره"],[plusDays(2),"بعد بكره"]];
+  const db=e.target.closest("#qa-daybtn");if(db){const opts=[[today(),"النهارده"]];
     for(let i=3;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===6){opts.push([d,"السبت الجاي"]);break}}
     openMenu(db,opts.map(([d,n])=>mi(`data-qaday="${d}"`,n,{checked:qaDaySel===d,hint:esc(fmtShort(d))})).join("")+mi('data-qaday=""',"من غير يوم",{checked:!qaDaySel})+
-      `<label class="pop-date">يوم تاني<input type="date" id="qa-date-in" min="${today()}" value="${qaDaySel&&qaDaySel>plusDays(2)?qaDaySel:""}"></label>`,"اليوم");return}
+      `<label class="pop-date">يوم تاني<input type="date" id="qa-date-in" min="${today()}" value="${qaDaySel&&qaDaySel>today()?qaDaySel:""}"></label>`,"اليوم");return}
   const p=e.target.closest("[data-qapri]");if(p){qaPick=p.dataset.qapri;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}
   const a=e.target.closest("[data-qaarea]");if(a){qaAreaSel=a.dataset.qaarea;qaKindSel="";try{LS.setItem("qaArea",qaAreaSel)}catch(_){}paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}
   const d=e.target.closest("[data-qaday]");if(d){qaDaySel=d.dataset.qaday;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}},true);
@@ -4072,8 +4074,8 @@ document.addEventListener("change",async e=>{
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||(d===today()&&cur&&cur<today())}" data-setday="${id}|${d}"><span>${l}</span></button>`;
-  return it(today(),"النهارده")+it(plusDays(1),"بكره")+it(plusDays(2),"بعد بكره ("+new Date(plusDays(2)+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long"})+")")+
-    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${id}" min="${today()}" value="${cur&&cur>plusDays(2)?cur:""}" aria-label="اختار يوم"></label>`+
+  return it(today(),"النهارده")+
+    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${id}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
 async function setDay(id,d){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
@@ -5986,6 +5988,22 @@ document.addEventListener("keydown",async e=>{if(e.target.id!=="qa-kindnew")retu
   if(e.key==="Escape"){qaKindAdding=false;render();return}
   if(e.key!=="Enter")return;e.preventDefault();e.stopPropagation();const key=await kindAdd(qaAreaSel||"work",e.target.value);qaKindAdding=false;if(key)qaKindSel=key;render()},true);
 
+function subPick(sel){const cur=tasks.find(x=>x.id===sel);if(!cur)return"";const root=parentOf(cur)||cur;
+  const subs=subsOf(root.id).filter(x=>x.status!=="done");if(!subs.length)return"";
+  return `<select id="fs-sub" aria-label="الخطوة اللي هتركز عليها"><option value="${root.id}" ${sel===root.id?"selected":""}>التاسك كله</option>`+
+    subs.map(s=>`<option value="${s.id}" ${sel===s.id?"selected":""}>${esc(s.title)}</option>`).join("")+`</select>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fsedit]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const id=b.dataset.fsedit==="1"?fsTask:b.dataset.fsedit,t=tasks.find(x=>x.id===id);if(t)openEditor(t)},true);
+document.addEventListener("click",async e=>{
+  const rb=e.target.closest("[data-pomo-retask]");
+  if(rb&&pomo){e.preventDefault();e.stopPropagation();
+    const list=tasks.filter(t=>t.status!=="done").sort((a,b)=>(b.id===pomo.id)-(a.id===pomo.id)||(inToday(b)-inToday(a))||String(a.title).localeCompare(String(b.title),"ar")).slice(0,40);
+    openMenu(rb,list.map(t=>{const p=parentOf(t);return mi(`data-retaskto="${t.id}"`,esc(t.title),{checked:t.id===pomo.id,hint:p?esc(p.title):""})}).join("")||`<div class="pop-date">مفيش تسكات</div>`,"غيّر التاسك");return}
+  const rt=e.target.closest("[data-retaskto]");
+  if(rt&&pomo){e.preventDefault();e.stopPropagation();const t=tasks.find(x=>x.id===rt.dataset.retaskto);if(!t)return;closeMenu(true);
+    if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
+    pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
+},true);
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
@@ -6206,7 +6224,7 @@ async function addSession(taskId,min,date){
   if(!(min>=1))return false;
   const t=tasks.find(x=>x.id===taskId);
   const d={taskId,title:t?t.title:"",area:t?t.area:"",client:t?(t.client||""):"",min:Math.round(min),date:date||today(),at:Date.now()};
-  try{await sesCol.doc("f"+sid()).set(d);return true}catch(e){toast("ماتسجلش، جرّب تاني");return false}
+  try{const sx="f"+sid();await sesCol.doc(sx).set(d);window.lastSesId=sx;return true}catch(e){toast("ماتسجلش، جرّب تاني");return false}
 }
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume&&audioCtx.resume()}catch(_){}}
 async function startPomo(id){
@@ -6243,7 +6261,7 @@ function startBreak(){const long=cycle>0&&cycle%pset.every===0;
   pomo={id:pomo?pomo.id:"",title:pomo?pomo.title:"",kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
 async function finishPomo(){
   if(!pomo||pomo.doneAt)return;
-  if(pomo.kind==="focus"){pomo.doneAt=Date.now();cycle++;savePomo();beep();await addSession(pomo.id,Math.round(pomo.len/60000));
+  if(pomo.kind==="focus"){pomo.doneAt=Date.now();cycle++;savePomo();beep();window.lastSesId=null;await addSession(pomo.id,Math.round(pomo.len/60000));if(pomo&&pomo.doneAt&&window.lastSesId){pomo.sesId=window.lastSesId;savePomo()}
     if(pset.auto){startBreak();return}}
   else{beep();const id=pomo.id;pomo=null;savePomo();if(pset.autoFocus&&id&&tasks.some(t=>t.id===id&&t.status!=="done")){startPomo(id);return}}
   paintPomo();render();
@@ -6256,7 +6274,7 @@ function paintPomo(){
   const inn=$("#pomo-in");
   if(showBar){
     if(pomo.doneAt)inn.innerHTML=`<div class="pomo-what">خلصت جلسة على «${esc(pomo.title)}»<small>اتسجلت على التاسك</small></div>
-      <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
+      <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
     else{const brk=pomo.kind==="break";
       inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><div class="pomo-what">${brk?(pomo.long?"استراحة طويلة":"استراحة"):esc(pomo.title)}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></div>
         ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}`}
@@ -6268,31 +6286,32 @@ function paintPomo(){
     else{if(left<=0&&!pomo.pausedAt){finishPomo();return}txt=clock(left)}const a=$("#pomo-t");if(a)a.textContent=txt;const b=$("#f-big");if(b)b.textContent=txt;};
   tick();if(!pomo.pausedAt)pomoTick=setInterval(tick,1000);
 }
-function taskOptions(sel){
+function taskOptions(sel,rootsOnly){
+  const cur=tasks.find(x=>x.id===sel),selRoot=rootsOnly&&cur?(parentOf(cur)||cur).id:sel;
   const open=tasks.filter(t=>t.status!=="done");
   const planned=sortTasks(open.filter(inToday));
   const label=t=>{const p=parentOf(t);return esc(p?`${t.title} ← ${p.title}`:t.title)};
-  const opt=t=>`<option value="${t.id}" ${t.id===sel?"selected":""}>${label(t)}</option>`;
+  const opt=t=>`<option value="${t.id}" ${t.id===selRoot?"selected":""}>${label(t)}</option>`;
   const out=[];planned.forEach(t=>{const p=parentOf(t);if(p&&p.status!=="done"&&!out.includes(p))out.push(p);if(!out.includes(t))out.push(t)});
-  return out.map(opt).join("");
+  return (rootsOnly?out.filter(t=>!parentOf(t)):out).map(opt).join("");
 }
 function focusView(){
   let card;
   if(!pomo){
     const first=sortTasks(tasks.filter(t=>t.status!=="done"&&inToday(t)))[0];
-    if(!fsTask||!tasks.some(t=>t.id===fsTask&&t.status!=="done"&&inPick(t)))fsTask=first?first.id:"";
+    if(!fsTask||!tasks.some(t=>t.id===fsTask&&t.status!=="done"&&(inPick(t)||(parentOf(t)&&inPick(parentOf(t))))))fsTask=first?first.id:"";
     const len=fmode==="focus"?pset.focus:fmode==="long"?pset.long:pset.brk;
     card=`<div class="chips" role="group" aria-label="الوضع">${[["focus","تركيز"],["short","استراحة قصيرة"],["long","استراحة طويلة"]].map(([k,n])=>`<button type="button" class="chip" data-fmode="${k}" aria-pressed="${fmode===k}">${n}</button>`).join("")}</div>
       <div class="fbig">${clock(len*60000)}</div><div class="fstatus">${fmode==="focus"?"اختار التاسك ودوس ابدأ":"وقت الاستراحة"}</div>
       ${fmode!=="focus"?`<div class="frow-btns"><button class="btn primary" type="button" data-fbreak="1">${IC.play}ابدأ الاستراحة</button></div>`
-      :fsTask?`<div class="fpick"><select id="fs-task" aria-label="التاسك">${taskOptions(fsTask)}</select></div>
+      :fsTask?`<div class="fpick"><select id="fs-task" aria-label="التاسك">${taskOptions(fsTask,true)}</select>${subPick(fsTask)}<button type="button" class="mini" data-fsedit="1">افتح التاسك</button></div>
       <div class="frow-btns"><button class="btn primary" type="button" data-fstart="1">${IC.play}ابدأ ${pset.focus} دقيقة</button></div>`
       :`<div class="fsub">مفيش تسكات لليوم. ضيفها من «النهارده» الأول.</div>`}`;
   }else if(pomo.doneAt){
     const long=cycle%pset.every===0;
     card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} على «${esc(pomo.title)}» اتسجلت</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-break="1">${long?"استراحة طويلة":"استراحة"} ${long?pset.long:pset.brk} د</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button></div>
-      <div class="flinks"><button type="button" data-pomo-close="1">قفل</button></div>`;
+      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
   }else if(pomo.kind==="break"){
     card=`<div class="fbig" id="f-big">${clock(leftMs())}</div><div class="fsub">${pomo.long?"استراحة طويلة":"استراحة"}، قوم اتحرك شوية</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-skip="1">خلّص الاستراحة</button></div>
@@ -6304,14 +6323,14 @@ function focusView(){
       <div class="frow-btns">
         <button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button>
         <button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button></div>
-      <div class="flinks"><button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`
+      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`
      :`<div class="fbig ${pomo.over?"over":""} ${pomo.pausedAt?"paused":""}" id="f-big">${pomo.over?overClock():clock(leftMs())}</div>
       <div class="fstatus">${esc(pomo.title)}</div>
       <div class="fsub">${pomo.pausedAt?"واقف مؤقتاً · ":""}${pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)} · `:""}اشتغلت ${fmtMin(doneMin())} لحد دلوقتي</div>
       <div class="frow-btns">
         <button class="btn primary" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button>
         <button class="btn" type="button" data-pomo-skip="1">✓ خلّصت${pomo.over?` (${fmtMin(Math.max(1,doneMin()))})`:""}</button></div>
-      <div class="flinks">${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
+      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button>${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
@@ -6380,7 +6399,8 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",async e=>{
   const id=e.target.id;
-  if(id==="fs-task"){fsTask=e.target.value;return}
+  if(id==="fs-task"){const r=e.target.value,s=subsOf(r).filter(x=>x.status!=="done");fsTask=(s.find(x=>inToday(x))||{id:r}).id;render();return}
+  if(id==="fs-sub"){fsTask=e.target.value;return}
   if(id==="fs-switch"){switchTask(e.target.value);return}
   if(id==="ma-task"){maTask=e.target.value;return}
   if(e.target.dataset&&e.target.dataset.sesmin){const m=parseInt(e.target.value,10);if(!(m>=1))return;
@@ -7001,7 +7021,11 @@ const BT_RELEASES=[
   {id:"2026-12-03",items:[
     "«شغل» بقى ليه تابات بتقسّمه (مثلاً شغل الشركة وشغل خاص). تقدر تضيف تاب جديد، وتختار نوع التاسك من نافذته أو من الخانة السريعة، وتضيف نوع جديد من نفس القايمة.",
     "المشروع ليه هدف وديدلاين بيظهروا في صفحته وفي قايمة المشاريع.",
-    "على أي خطوة في مشروع تقدر تكتب «مستني فلان»، والدفتر بيعرض بقاله كام يوم."]}
+    "على أي خطوة في مشروع تقدر تكتب «مستني فلان»، والدفتر بيعرض بقاله كام يوم."]},
+  {id:"2026-12-03b",items:[
+    "التركيز: لو التاسك ليه خطوات، بتختار الخطوة اللي هتشتغل عليها من قايمة جنبه. وفيه زرار «افتح التاسك» و«غيّر التاسك» قبل الجلسة وأثناءها وبعدها (والجلسة اللي خلصت بتتنقل للتاسك الصح).",
+    "«يوم تاني» في قايمة اليوم رجع يشتغل، والقايمة بقت أخف: النهارده، ويوم تاني، ومن غير يوم.",
+    "شريط التايمر اللي تحت بقى مابيغطيش القايمة الجانبية."]}
 ];
 function btWhatsNew(seen){
   const L=BT_RELEASES,last=L[L.length-1].id;if(seen===last||document.getElementById("bt-new"))return;
