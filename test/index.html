@@ -273,9 +273,6 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 html body .ev-bar .mini{border:1px solid var(--accent);color:var(--accent);padding:5px 14px;min-height:32px;font-size:13px}
 .ev-bar .ev-on{color:var(--ink);font-size:12px;border-inline-end:1px solid var(--line);padding-inline-end:10px}
 .ev-bar{margin:10px 0 6px}
-#ev-why{position:fixed;inset-inline:12px;bottom:72px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:560px;margin-inline:auto}
-#ev-why .ev-q{font-size:12px;color:var(--muted);margin-inline-end:4px}
-#ev-why .mini.on{border-color:var(--accent);color:var(--accent)}
 .task .meta .tag.ev-n,.sub .meta .tag.ev-n{color:var(--muted)}
 .task .meta .tag.ev-n.hot,.sub .meta .tag.ev-n.hot{color:var(--red)}
 .ev-back{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
@@ -5990,7 +5987,7 @@ document.addEventListener("click",async e=>{
 },true);
 /* ===== event log (M1-a), test branch only ===== */
 const EV_DEF=[{k:"tired",t:"تعبان"},{k:"eyes",t:"عيني"},{k:"sleep",t:"نوم"},{k:"money",t:"ضغط فلوس"},{k:"urgent",t:"شغل أهم طلع"},{k:"start",t:"ماكنتش عارف أبدأ"},{k:"forgot",t:"نسيت"},{k:"bored",t:"زهق"},{k:"other",t:"تاني"}];
-let evCfg={since:"",reasons:EV_DEF,hardDays:{}}, evReady=false, evInit=false, evPend=null;
+let evCfg={since:"",reasons:EV_DEF,hardDays:{}}, evReady=false, evInit=false;
 const evOn=()=>!!(db&&db.cfg&&db.cfg.branch==="test");
 const evActive=()=>evOn()&&evReady&&!!evCfg.since&&today()>=evCfg.since;
 const evDev=()=>{let d=LS.getItem("ev-dev");if(!d){d=Math.random().toString(36).slice(2,5);LS.setItem("ev-dev",d)}return d};
@@ -6045,28 +6042,12 @@ async function write(id,data,isNew){
   let d=data,evs=[],push=false;
   if(evActive()){try{const old=isNew?null:tasks.find(x=>x.id===id);const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs;push=r.push}catch(_){d=data;evs=[]}}
   const okk=await writeRaw(id,d,isNew);
-  if(okk&&evs.length){const ui=(window.evSrc||"ui")==="ui";
-    if(push&&ui&&!evCfg.hardDays[today()]){evHold(evs,id)}
-    else{evs.forEach(evSave);if(push)setTimeout(evCheckSheet,300)}}
+  if(okk&&evs.length){evs.forEach(evSave);if(push)setTimeout(evCheckSheet,300)}
   return okk}
 function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
-/* reason chips: shown after a single postponement; the event waits for the tap (or 7s) so the reason lands in the same record */
-function evHold(evs,id){
-  evFlush();evPend={evs,timer:setTimeout(()=>evFlush(),7000)};
-  const last=LS.getItem("ev-last")||"";const rs=[...evCfg.reasons.filter(r=>r.k!=="unsure"),{k:"unsure",t:"ضغط اليوم / مش عارف"}].sort((a,b)=>(b.k===last)-(a.k===last)||(a.k==="unsure")-(b.k==="unsure"));
-  const w=document.createElement("div");w.id="ev-why";w.setAttribute("role","group");w.setAttribute("aria-label","ليه اتأجل؟");
-  w.innerHTML=`<span class="ev-q">ليه اتأجل؟</span>`+rs.map(r=>`<button type="button" class="mini ${r.k===last?"on":""}" data-evwhy="${esc(r.k)}">${esc(r.t)}</button>`).join("")+`<button type="button" class="mini ev-x" data-evwhy="" aria-label="مش دلوقتي">✕</button>`;
-  document.body.appendChild(w)}
-function evFlush(k){
-  const p=evPend;if(!p)return;evPend=null;clearTimeout(p.timer);const w=document.getElementById("ev-why");if(w)w.remove();
-  p.evs.forEach(e=>{if(e.type==="rescheduled")e.reason=k||null;evSave(e)});setTimeout(evCheckSheet,300)}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")evFlush()});
-window.addEventListener("pagehide",()=>evFlush());
+/* the reason for a postponement is NOT asked here: it is a line in the end-of-day sheet (M3), saved as a `reason_set` event */
 /* hard day */
-function evHardBar(){
-  if(!evActive())return "";const T=today(),on=!!evCfg.hardDays[T];
-  const n14=evDays(evAdd(T,-13),T).filter(d=>evCfg.hardDays[d]).length;
-  return `<div class="ev-bar"><span class="ev-on">سجل التأجيل شغّال من ${esc(fmtDay(evCfg.since))}</span>${on?`<span>اليوم معلّم «يوم صعب»، والتأجيل النهارده مش بيتحسب.</span><button type="button" class="mini" data-evhard="off">رجوع</button>`:`<button type="button" class="mini" data-evhard="on">يوم صعب</button>`}${n14>4?`<span class="ev-soft">${n14} أيام صعبة من آخر 14. ممكن الخطة تتخفف؟</span>`:""}</div>`}
+function evHardBar(){return ""}  /* no permanent button on Today: «يوم صعب» lives in the forced sheet (and later the end-of-day sheet) */
 async function evSetHard(on){
   const h={...evCfg.hardDays};if(on)h[today()]=true;else delete h[today()];
   evCfg={...evCfg,hardDays:h};try{await db.collection("config").doc("eventlog").update({hardDays:h})}catch(_){toast("ماتحفظش، جرّب تاني")}
@@ -6075,7 +6056,7 @@ async function evSetHard(on){
 /* forced decision at 3 postponements (max 2 sheets a day, the rest wait for tomorrow) */
 function evSheetCap(){try{const x=JSON.parse(LS.getItem("ev-sheets")||"null");return x&&x.d===today()?x.n:0}catch(_){return 0}}
 function evCheckSheet(){
-  if(!evActive()||document.getElementById("ev-sheet")||evPend)return;
+  if(!evActive()||document.getElementById("ev-sheet"))return;
   if(evCfg.hardDays[today()])return;
   if(evSheetCap()>=2)return;
   const c=tasks.filter(t=>t.status!=="done"&&!t.park&&!t.repeat&&evCount(t)>=3).sort((a,b)=>evCount(b)-evCount(a))[0];
@@ -6116,7 +6097,6 @@ async function evDecide(t,kind){
     const s=document.getElementById("ev-sheet");if(s)s.remove();render();toast({split:"اتضافت الخطوة",hour:"اتثبتت الساعة",drop:"اتقفل بنوت",park:"اتركن"}[kind]);setTimeout(evCheckSheet,400)}
   return ok}
 document.addEventListener("click",async e=>{
-  const w=e.target.closest("[data-evwhy]");if(w){const k=w.dataset.evwhy;if(k)try{LS.setItem("ev-last",k)}catch(_){}evFlush(k);return}
   const h=e.target.closest("[data-evhard]");if(h){await evSetHard(h.dataset.evhard==="on");return}
   const sh=e.target.closest("#ev-sheet");if(!sh)return;
   const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t)return;
