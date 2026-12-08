@@ -6066,7 +6066,7 @@ window.addEventListener("pagehide",()=>evFlush());
 function evHardBar(){
   if(!evActive())return "";const T=today(),on=!!evCfg.hardDays[T];
   const n14=evDays(evAdd(T,-13),T).filter(d=>evCfg.hardDays[d]).length;
-  return `<div class="ev-bar"><span class="ev-on">سجل التأجيل شغّال من ${esc(evCfg.since)}</span>${on?`<span>اليوم معلّم «يوم صعب»، والتأجيل النهارده مش بيتحسب.</span><button type="button" class="mini" data-evhard="off">رجوع</button>`:`<button type="button" class="mini" data-evhard="on">يوم صعب</button>`}${n14>4?`<span class="ev-soft">${n14} أيام صعبة من آخر 14. ممكن الخطة تتخفف؟</span>`:""}</div>`}
+  return `<div class="ev-bar"><span class="ev-on">سجل التأجيل شغّال من ${esc(fmtDay(evCfg.since))}</span>${on?`<span>اليوم معلّم «يوم صعب»، والتأجيل النهارده مش بيتحسب.</span><button type="button" class="mini" data-evhard="off">رجوع</button>`:`<button type="button" class="mini" data-evhard="on">يوم صعب</button>`}${n14>4?`<span class="ev-soft">${n14} أيام صعبة من آخر 14. ممكن الخطة تتخفف؟</span>`:""}</div>`}
 async function evSetHard(on){
   const h={...evCfg.hardDays};if(on)h[today()]=true;else delete h[today()];
   evCfg={...evCfg,hardDays:h};try{await db.collection("config").doc("eventlog").update({hardDays:h})}catch(_){toast("ماتحفظش، جرّب تاني")}
