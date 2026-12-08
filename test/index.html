@@ -268,11 +268,6 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
-.ev-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 2px;font-size:12px;color:var(--muted)}
-.ev-bar .ev-soft{color:var(--muted)}
-html body .ev-bar .mini{border:1px solid var(--accent);color:var(--accent);padding:5px 14px;min-height:32px;font-size:13px}
-.ev-bar .ev-on{color:var(--ink);font-size:12px;border-inline-end:1px solid var(--line);padding-inline-end:10px}
-.ev-bar{margin:10px 0 6px}
 .task .meta .tag.ev-n,.sub .meta .tag.ev-n{color:var(--muted)}
 .task .meta .tag.ev-n.hot,.sub .meta .tag.ev-n.hot{color:var(--red)}
 .ev-back{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
@@ -3172,7 +3167,7 @@ function todayView(todayList,doneToday){
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   const pendingReview=notes.filter(n=>n.by==="claude"&&!n.resolved).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
-  return meetStrip()+quickAdd2()+evHardBar()+
+  return meetStrip()+quickAdd2()+
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
@@ -6046,18 +6041,11 @@ async function write(id,data,isNew){
   return okk}
 function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
 /* the reason for a postponement is NOT asked here: it is a line in the end-of-day sheet (M3), saved as a `reason_set` event */
-/* hard day */
-function evHardBar(){return ""}  /* no permanent button on Today: «يوم صعب» lives in the forced sheet (and later the end-of-day sheet) */
-async function evSetHard(on){
-  const h={...evCfg.hardDays};if(on)h[today()]=true;else delete h[today()];
-  evCfg={...evCfg,hardDays:h};try{await db.collection("config").doc("eventlog").update({hardDays:h})}catch(_){toast("ماتحفظش، جرّب تاني")}
-  evSave(evBase("hard_day",null,{on:!!on,src:"ui"}));render();
-  if(on){const s=document.getElementById("ev-sheet");if(s)s.remove()}}
+/* «يوم صعب» has NO button anywhere. evCfg.hardDays is filled later from the data (analytics, M4); until then it stays empty. */
 /* forced decision at 3 postponements (max 2 sheets a day, the rest wait for tomorrow) */
 function evSheetCap(){try{const x=JSON.parse(LS.getItem("ev-sheets")||"null");return x&&x.d===today()?x.n:0}catch(_){return 0}}
 function evCheckSheet(){
   if(!evActive()||document.getElementById("ev-sheet"))return;
-  if(evCfg.hardDays[today()])return;
   if(evSheetCap()>=2)return;
   const c=tasks.filter(t=>t.status!=="done"&&!t.park&&!t.repeat&&evCount(t)>=3).sort((a,b)=>evCount(b)-evCount(a))[0];
   if(!c)return;
@@ -6074,7 +6062,7 @@ function evSheet(t,mode,keep){
     <button type="button" class="btn" data-evd="hour">يتحدد له ساعة</button>
     <button type="button" class="btn" data-evd="drop" ${openSubs?"disabled":""}>يتشال${openSubs?" (عنده خطوات مفتوحة)":""}</button>
     <button type="button" class="btn" data-evd="park">يتركن بقرار</button>
-    <button type="button" class="btn ev-hard" data-evd="hard">يوم صعب، عدّيها</button>`;
+`;
   else if(mode==="split")body=`<label>أصغر خطوة تبدأ بيها؟<input id="ev-in" maxlength="160" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="split">ضيف الخطوة النهارده</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="hour")body=`<label>اليوم<select id="ev-day"><option value="0">النهارده</option><option value="1">بكره</option></select></label><label>الساعة<input id="ev-time" type="time" value="${keep&&keep.time||"20:00"}"></label><div class="ev-row"><button type="button" class="btn" data-evgo="hour">ثبّت</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="drop")body=`<p>التاسك هيتقفل بنوت «اتشال بعد ${n} تأجيلات». مش بيتمسح.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">أيوه، شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
@@ -6097,12 +6085,10 @@ async function evDecide(t,kind){
     const s=document.getElementById("ev-sheet");if(s)s.remove();render();toast({split:"اتضافت الخطوة",hour:"اتثبتت الساعة",drop:"اتقفل بنوت",park:"اتركن"}[kind]);setTimeout(evCheckSheet,400)}
   return ok}
 document.addEventListener("click",async e=>{
-  const h=e.target.closest("[data-evhard]");if(h){await evSetHard(h.dataset.evhard==="on");return}
   const sh=e.target.closest("#ev-sheet");if(!sh)return;
   const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t)return;
   const b=e.target.closest("[data-evd]");
   if(b){const k=b.dataset.evd;
-    if(k==="hard"){await evSetHard(true);return}
     evSheet(t,k);return}
   const g=e.target.closest("[data-evgo]");if(g)await evDecide(t,g.dataset.evgo)});
 /* forced: no Escape, no backdrop click */
