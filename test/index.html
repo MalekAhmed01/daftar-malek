@@ -267,6 +267,19 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+.ev-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 2px;font-size:12px;color:var(--muted)}
+.ev-bar .ev-soft{color:var(--muted)}
+#ev-why{position:fixed;inset-inline:12px;bottom:72px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:560px;margin-inline:auto}
+#ev-why .ev-q{font-size:12px;color:var(--muted);margin-inline-end:4px}
+#ev-why .mini.on{border-color:var(--accent);color:var(--accent)}
+.task .meta .tag.ev-n,.sub .meta .tag.ev-n{color:var(--muted)}
+.task .meta .tag.ev-n.hot,.sub .meta .tag.ev-n.hot{color:var(--red)}
+.ev-back{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.ev-sheet{background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto}
+.ev-sheet h2{font-size:16px;margin:0}.ev-sheet p{margin:0;color:var(--muted);font-size:13px}
+.ev-sheet .btn{width:100%;min-height:44px}.ev-sheet .btn[disabled]{opacity:.5}
+.ev-sheet label{display:flex;flex-direction:column;gap:4px;font-size:13px}.ev-sheet input,.ev-sheet select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.ev-sheet .ev-row{display:flex;gap:8px}.ev-sheet .ev-row .btn{flex:1}
 @media (min-width:960px){html body.dz.has-pomo .pomo{right:56px}
 html body.dz.lists-on.has-pomo .pomo{right:256px}}
 body .qa-kindnew{font:inherit;font-size:13.5px;padding:0 10px;min-height:32px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;width:120px}
@@ -2015,6 +2028,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   if(late&&!t.repeat&&view!=="today")meta.push(`<span class="tag">من ${esc(fmtDay(t.planDate).split("،")[0])}</span>`);
   if(!done&&view!=="today"&&!late&&t.planDate&&t.planDate>today())meta.push(`<span class="tag day">${esc(dayLabel(t.planDate))}</span>`);
   if(t.repeat&&!done)meta.push(`<span class="tag rep">↻ ${esc(repText(t.repeat))}</span>`);
+  {const ec=evChip(t);if(ec)meta.push(ec)}
   const fm=focusOf(t);if(fm)meta.push(`<span class="tag" title="وقت التركيز">⏱ ${fmtMin(fm)}</span>`);
   const planned=t.planDate&&t.planDate>=today();
   const onT=t.repeat?inToday(t):(planned||late);
@@ -2030,6 +2044,7 @@ function subRow(s){
   const meta=[];
   if(s.due)meta.push(`<span class="tag ${!done&&s.due<today()?"late":""}">ديدلاين ${esc(fmtDay(s.due))}</span>`);
   if(late)meta.push(`<span class="tag late">متأجل من ${esc(fmtDay(s.planDate))}</span>`);
+  {const ec=evChip(s);if(ec)meta.push(ec)}
   return `<div class="sub p-${s.pri||"black"} ${done?"is-done":""}">
     <button class="check" data-toggle="${s.id}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}">${done?"✓":""}</button>
     <div class="body" data-edit="${s.id}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
@@ -3156,7 +3171,7 @@ function todayView(todayList,doneToday){
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   const pendingReview=notes.filter(n=>n.by==="claude"&&!n.resolved).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
-  return meetStrip()+quickAdd2()+
+  return meetStrip()+quickAdd2()+evHardBar()+
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
@@ -3202,7 +3217,7 @@ document.addEventListener("click",async e=>{
   if(!e.target.closest("[data-lateall]"))return;
   const late=tasks.filter(t=>inToday(t)&&!t.repeat&&!isLong(t)&&t.planDate&&t.planDate<today());if(!late.length)return;
   const was=late.map(t=>[t.id,t.planDate]);
-  for(const t of late)await write(t.id,{planDate:today()});
+  window.evSrc="bulk";try{for(const t of late)await write(t.id,{planDate:today()})}finally{window.evSrc=null}
   render();toast(late.length===1?"اتحط في النهارده":`اتحطوا في النهارده (${late.length})`,async()=>{for(const [id,d] of was)await write(id,{planDate:d});render()})});
 
 let rtOpen=false;
@@ -5969,6 +5984,145 @@ document.addEventListener("click",async e=>{
     if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
     pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
 },true);
+/* ===== event log (M1-a), test branch only ===== */
+const EV_DEF=[{k:"tired",t:"تعبان"},{k:"eyes",t:"عيني"},{k:"sleep",t:"نوم"},{k:"money",t:"ضغط فلوس"},{k:"urgent",t:"شغل أهم طلع"},{k:"start",t:"ماكنتش عارف أبدأ"},{k:"forgot",t:"نسيت"},{k:"bored",t:"زهق"},{k:"other",t:"تاني"}];
+let evCfg={since:"",reasons:EV_DEF,hardDays:{}}, evReady=false, evInit=false, evPend=null;
+const evOn=()=>!!(db&&db.cfg&&db.cfg.branch==="test");
+const evActive=()=>evOn()&&evReady&&!!evCfg.since&&today()>=evCfg.since;
+const evDev=()=>{let d=LS.getItem("ev-dev");if(!d){d=Math.random().toString(36).slice(2,5);LS.setItem("ev-dev",d)}return d};
+const evWd=ts=>ymd(new Date((ts||Date.now())-6*36e5));
+const evAdd=(d,n)=>ymd(new Date(new Date(d+"T12:00").getTime()+n*864e5));
+function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.length<60){o.push(d);d=evAdd(d,1)}return o}
+function evBoot(d){
+  if(!evOn())return;
+  if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
+    if(view==="today")render();setTimeout(()=>{if(view==="today")evCheckSheet()},2500)}
+  else if(!evInit){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{db.collection("config").doc("eventlog").set(evCfg)}catch(_){}}
+}
+const evShard=ts=>{const d=new Date(ts||Date.now());return "events-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+evDev()};
+function evSave(e){if(!evActive())return;if(e.type==="rescheduled"&&e.reason===undefined)e.reason=null;try{db.collection(evShard(e.ts)).doc(e.id).set(e)}catch(_){}}
+function evBase(type,t,extra){const ts=Date.now();
+  return {id:"e_"+evDev()+"_"+ts+"_"+Math.random().toString(36).slice(2,5),schema:1,source:"daftar",dev:evDev(),ts,tz:-new Date().getTimezoneOffset(),wd:evWd(ts),type,
+    task:t?t.id:null,series:null,parent:(t&&t.parentId)||null,area:(t&&t.area)||"",pri:(t&&t.pri)||"",src:window.evSrc||"ui",hardDay:!!evCfg.hardDays[today()],private:true,...(extra||{})}}
+/* the counter: days the task was planned and not done = explicit pushes (task.pp) + the days it silently rolled over since planDate */
+function evCountFrom(t){
+  if(!t||t.status==="done"||t.repeat)return 0;const s=new Set(t.pp||[]);
+  if(t.planDate&&t.planDate<today()&&!isLong(t))evDays(t.planDate,evAdd(today(),-1)).forEach(d=>s.add(d));
+  let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&!evCfg.hardDays[d])n++});return n}
+const evCount=t=>evOn()&&evCfg.since?evCountFrom(t):0;
+function evChip(t){
+  if(!evOn()||!evReady||!evCfg.since||!t||t.status==="done")return "";
+  if(t.park)return `<span class="tag ev-n" title="اتركن بقرار">مركون</span>`;
+  const n=evCount(t);if(!n)return "";
+  return `<span class="tag ev-n ${n>=3?"hot":""}">${n===1?"اتأجل مرة":n===2?"اتأجل مرتين":"اتأجل "+n+" مرات"}</span>`}
+function evPrep(id,data,isNew,old){
+  const evs=[];let d=data;const src=window.evSrc||"ui";
+  if(src==="decision")return {data:d,evs,push:false};
+  const mk=(type,x)=>evBase(type,{...(old||{}),...data,id},x);
+  if(isNew){
+    if(data.repeatOf){evs.push(mk("done",{task:data.repeatOf}));return {data:d,evs,push:false}}
+    evs.push(mk("created",{}));if(data.planDate)evs.push(mk("planned",{from:"",to:data.planDate}));if(data.status==="done")evs.push(mk("done",{}));
+    return {data:d,evs,push:false}}
+  if(!old)return {data:d,evs,push:false};
+  let push=false;
+  if(old.repeat){if("skip" in data&&data.skip&&data.skip!==(old.skip||""))evs.push(mk("skipped",{}));return {data:d,evs,push}}
+  const from=old.planDate||"";
+  if("planDate" in data&&(data.planDate||"")!==from){
+    const to=data.planDate||"",T=today();let missed=[];
+    if(from&&to&&to>from){push=true;missed=[from,...evDays(evAdd(from,1),evAdd(to,-1)).filter(x=>x<=T)]}
+    else if(from&&!to&&from<=T){push=true;missed=evDays(from,T)}
+    if(push){const pp=[...new Set([...(old.pp||[]),...missed])].sort().slice(-60);d={...d,pp};
+      evs.push(mk("rescheduled",{from,to,n:evCountFrom({...old,planDate:to,pp,status:"open"}),reasonText:""}))}
+    else evs.push(mk("planned",{from,to}));
+    if(to&&old.park)d={...d,park:null}}
+  if("status" in data&&data.status!==old.status){if(data.status==="done")evs.push(mk(data.closeNote?"dropped":"done",{}));else evs.push(mk("reopened",{}))}
+  return {data:d,evs,push}}
+async function write(id,data,isNew){
+  let d=data,evs=[],push=false;
+  if(evActive()){try{const old=isNew?null:tasks.find(x=>x.id===id);const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs;push=r.push}catch(_){d=data;evs=[]}}
+  const okk=await writeRaw(id,d,isNew);
+  if(okk&&evs.length){const ui=(window.evSrc||"ui")==="ui";
+    if(push&&ui&&!evCfg.hardDays[today()]){evHold(evs,id)}
+    else{evs.forEach(evSave);if(push)setTimeout(evCheckSheet,300)}}
+  return okk}
+function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
+/* reason chips: shown after a single postponement; the event waits for the tap (or 7s) so the reason lands in the same record */
+function evHold(evs,id){
+  evFlush();evPend={evs,timer:setTimeout(()=>evFlush(),7000)};
+  const last=LS.getItem("ev-last")||"";const rs=[...evCfg.reasons].sort((a,b)=>(b.k===last)-(a.k===last));
+  const w=document.createElement("div");w.id="ev-why";w.setAttribute("role","group");w.setAttribute("aria-label","ليه اتأجل؟");
+  w.innerHTML=`<span class="ev-q">ليه اتأجل؟</span>`+rs.map(r=>`<button type="button" class="mini ${r.k===last?"on":""}" data-evwhy="${esc(r.k)}">${esc(r.t)}</button>`).join("")+`<button type="button" class="mini ev-x" data-evwhy="" aria-label="مش دلوقتي">✕</button>`;
+  document.body.appendChild(w)}
+function evFlush(k){
+  const p=evPend;if(!p)return;evPend=null;clearTimeout(p.timer);const w=document.getElementById("ev-why");if(w)w.remove();
+  p.evs.forEach(e=>{if(e.type==="rescheduled")e.reason=k||null;evSave(e)});setTimeout(evCheckSheet,300)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")evFlush()});
+window.addEventListener("pagehide",()=>evFlush());
+/* hard day */
+function evHardBar(){
+  if(!evActive())return "";const T=today(),on=!!evCfg.hardDays[T];
+  const n14=evDays(evAdd(T,-13),T).filter(d=>evCfg.hardDays[d]).length;
+  return `<div class="ev-bar">${on?`<span>اليوم معلّم «يوم صعب»، والتأجيل النهارده مش بيتحسب.</span><button type="button" class="mini" data-evhard="off">رجوع</button>`:`<button type="button" class="mini" data-evhard="on">يوم صعب</button>`}${n14>4?`<span class="ev-soft">${n14} أيام صعبة من آخر 14. ممكن الخطة تتخفف؟</span>`:""}</div>`}
+async function evSetHard(on){
+  const h={...evCfg.hardDays};if(on)h[today()]=true;else delete h[today()];
+  evCfg={...evCfg,hardDays:h};try{await db.collection("config").doc("eventlog").update({hardDays:h})}catch(_){toast("ماتحفظش، جرّب تاني")}
+  evSave(evBase("hard_day",null,{on:!!on,src:"ui"}));render();
+  if(on){const s=document.getElementById("ev-sheet");if(s)s.remove()}}
+/* forced decision at 3 postponements (max 2 sheets a day, the rest wait for tomorrow) */
+function evSheetCap(){try{const x=JSON.parse(LS.getItem("ev-sheets")||"null");return x&&x.d===today()?x.n:0}catch(_){return 0}}
+function evCheckSheet(){
+  if(!evActive()||document.getElementById("ev-sheet")||evPend)return;
+  if(evCfg.hardDays[today()])return;
+  if(evSheetCap()>=2)return;
+  const c=tasks.filter(t=>t.status!=="done"&&!t.park&&!t.repeat&&evCount(t)>=3).sort((a,b)=>evCount(b)-evCount(a))[0];
+  if(!c)return;
+  try{LS.setItem("ev-sheets",JSON.stringify({d:today(),n:evSheetCap()+1}))}catch(_){}
+  evSheet(c,"menu")}
+function evSheet(t,mode,keep){
+  let el=document.getElementById("ev-sheet");
+  if(!el){el=document.createElement("div");el.id="ev-sheet";el.className="ev-back";document.body.appendChild(el)}
+  const n=evCount(t),openSubs=subsOf(t.id).some(s=>s.status!=="done");
+  const head=`<h2 id="ev-h">«${esc(clip(t.title,60))}» اتأجل ${n} مرات</h2>`;
+  let body="";
+  if(mode==="menu")body=`<p>اختار حاجة تحركه:</p>
+    <button type="button" class="btn" data-evd="split">يتقسم لخطوة أصغر</button>
+    <button type="button" class="btn" data-evd="hour">يتحدد له ساعة</button>
+    <button type="button" class="btn" data-evd="drop" ${openSubs?"disabled":""}>يتشال${openSubs?" (عنده خطوات مفتوحة)":""}</button>
+    <button type="button" class="btn" data-evd="park">يتركن بقرار</button>
+    <button type="button" class="btn ev-hard" data-evd="hard">يوم صعب، عدّيها</button>`;
+  else if(mode==="split")body=`<label>أصغر خطوة تبدأ بيها؟<input id="ev-in" maxlength="160" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="split">ضيف الخطوة النهارده</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
+  else if(mode==="hour")body=`<label>اليوم<select id="ev-day"><option value="0">النهارده</option><option value="1">بكره</option></select></label><label>الساعة<input id="ev-time" type="time" value="${keep&&keep.time||"20:00"}"></label><div class="ev-row"><button type="button" class="btn" data-evgo="hour">ثبّت</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
+  else if(mode==="drop")body=`<p>التاسك هيتقفل بنوت «اتشال بعد ${n} تأجيلات». مش بيتمسح.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">أيوه، شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
+  else if(mode==="park")body=`<label>ليه بتركنه؟ (اختياري)<input id="ev-in" maxlength="120" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="park">اركنه</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
+  el.innerHTML=`<div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-h">${head}${body}</div>`;
+  el.dataset.tid=t.id;const f=el.querySelector("input,select,button");if(f)f.focus()}
+async function evDecide(t,kind){
+  const n=evCount(t),T=today();window.evSrc="decision";let ok=false;
+  try{
+    if(kind==="split"){const title=($("#ev-in")||{}).value.trim();if(!title)return false;
+      ok=await write("t"+sid(),{title:title.slice(0,160),area:t.area,kind:t.kind||"",pri:t.pri||"blue",client:t.client||"",stage:"",due:"",notes:"",status:"open",planDate:T,createdAt:Date.now(),doneAt:null,doneDate:null,parentId:t.parentId||t.id},true)
+        &&await write(t.id,{planDate:"",ppFrom:T})}
+    else if(kind==="hour"){const date=$("#ev-day").value==="1"?plusDays(1):T,tm=$("#ev-time").value||"20:00";
+      const [h,m]=tm.split(":").map(Number),e=String(Math.min(23,h+1)).padStart(2,"0")+":"+String(m).padStart(2,"0");
+      ok=await write(t.id,{planDate:date,slot:{date,start:tm,end:e},ppFrom:T})}
+    else if(kind==="drop")ok=await applyDone(t,true,{closeNote:"اتشال بعد "+n+" تأجيلات",ppFrom:T});
+    else if(kind==="park"){const why=($("#ev-in")||{}).value.trim();ok=await write(t.id,{planDate:"",park:{at:Date.now(),why},ppFrom:T})}
+  }finally{window.evSrc=null}
+  if(ok){evSave(evBase({split:"split",hour:"slot",drop:"dropped",park:"parked"}[kind],t,{decision:kind,n,src:"sheet"}));
+    const s=document.getElementById("ev-sheet");if(s)s.remove();render();toast({split:"اتضافت الخطوة",hour:"اتثبتت الساعة",drop:"اتقفل بنوت",park:"اتركن"}[kind]);setTimeout(evCheckSheet,400)}
+  return ok}
+document.addEventListener("click",async e=>{
+  const w=e.target.closest("[data-evwhy]");if(w){const k=w.dataset.evwhy;if(k)try{LS.setItem("ev-last",k)}catch(_){}evFlush(k);return}
+  const h=e.target.closest("[data-evhard]");if(h){await evSetHard(h.dataset.evhard==="on");return}
+  const sh=e.target.closest("#ev-sheet");if(!sh)return;
+  const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t)return;
+  const b=e.target.closest("[data-evd]");
+  if(b){const k=b.dataset.evd;
+    if(k==="hard"){await evSetHard(true);return}
+    evSheet(t,k);return}
+  const g=e.target.closest("[data-evgo]");if(g)await evDecide(t,g.dataset.evgo)});
+/* forced: no Escape, no backdrop click */
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("ev-sheet")){e.preventDefault();e.stopPropagation()}},true);
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
@@ -6196,7 +6350,7 @@ async function startPomo(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;unlockAudio();
   if(pomo&&pomo.kind==="focus"&&!pomo.doneAt){if(pomo.id===id){pomo.pausedAt?resumePomo():pausePomo();return}
     const m=doneMin(),old=pomo.title;await stopPomo(true);if(m>=1)toast(`اتسجل ${fmtMin(m)} على «${clip(old,30)}»`)}
-  pomo={id,title:t.title,kind:"focus",start:Date.now(),len:pset.focus*60000};savePomo();paintPomo();render();
+  pomo={id,title:t.title,kind:"focus",start:Date.now(),len:pset.focus*60000};savePomo();paintPomo();render();evStarted(t);
 }
 async function stopPomo(silent){
   if(!pomo)return;
@@ -6485,7 +6639,7 @@ function renderChips(){
   $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
 }
 
-async function write(id,data,isNew){
+async function writeRaw(id,data,isNew){
   if(!col){toast("الحفظ مش متاح هنا");return false}
   const patch=()=>{const t=tasks.find(x=>x.id===id);if(t)Object.assign(t,data);else if(isNew)tasks.push({id,...data});return true};
   try{ isNew?await col.doc(id).set(data):await col.doc(id).update(data);return patch() }
@@ -6899,6 +7053,7 @@ document.addEventListener("click",e=>{
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));if(fOpen&&fOpen.src==="lib"){const m=lib.find(x=>x.id===fOpen.id);if(m&&m.sha!==fOpen.sha&&!fEdit){fOpen.sha=m.sha}}
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
+  db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
   db.doc("config/notelabels").onSnapshot(d=>{const l=d.exists&&d.data().list;kLabStore=Array.isArray(l)?l.filter(x=>typeof x==="string"&&x):[];if(view==="notes"&&$("#klab").hidden)render()},()=>{});
   db.doc("config/menu").onSnapshot(mnApply);db.doc("config/team").onSnapshot(d=>{const p=d.exists&&d.data().people;team=Array.isArray(p)?p.filter(x=>x&&x.id&&x.name):[];if(!(view==="team"&&document.activeElement&&document.activeElement.closest("form")))render()},()=>{});
