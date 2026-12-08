@@ -6037,7 +6037,7 @@ async function write(id,data,isNew){
   let d=data,evs=[],push=false;
   if(evActive()){try{const old=isNew?null:tasks.find(x=>x.id===id);const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs;push=r.push}catch(_){d=data;evs=[]}}
   const okk=await writeRaw(id,d,isNew);
-  if(okk&&evs.length){evs.forEach(evSave);if(push)setTimeout(evCheckSheet,300)}
+  if(okk&&evs.length){evs.forEach(evSave);if(push){setTimeout(evCheckSheet,300);if((window.evSrc||"ui")==="ui")try{const t=tasks.find(x=>x.id===id),n=evCount(t);if(n)toast(n===1?"اتأجل مرة — اتسجلت":n===2?"اتأجل مرتين — المرة الجاية هتحتاج قرار":"اتأجل "+n+" مرات — لازم قرار")}catch(_){}}}
   return okk}
 function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
 /* the reason for a postponement is NOT asked here: it is a line in the end-of-day sheet (M3), saved as a `reason_set` event */
