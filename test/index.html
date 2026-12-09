@@ -237,7 +237,7 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .tools{display:flex;gap:6px;align-items:flex-start}
 .mini{border-radius:999px;padding:3px 11px}
 .mini.on{background:var(--accent-soft)}
-.proj-head h3{font-weight:600;font-size:19px}
+.proj-head :is(h2,h3){font-weight:600;font-size:19px}
 .editor h3{font-weight:600;font-size:20px}
 .routine{padding:2px 16px 16px}
 .empty{padding:6px 16px 16px}
@@ -268,6 +268,11 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+.skip-link{position:fixed;top:8px;inset-inline-start:8px;z-index:10000;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--paper);font:inherit;font-size:15px;text-decoration:none;transform:translateY(-200%)}
+.skip-link:focus{transform:none;outline:3px solid var(--accent)}
+#view:focus{outline:none}
+.mn-set{margin:10px 0}.mn-h{font-weight:600;margin-bottom:6px}.mn-grid .sw{min-height:40px;display:flex;align-items:center;gap:8px}.mn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 12px}
+html body .chip[data-theme-set][aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .task .meta .tag.ev-n,.sub .meta .tag.ev-n{color:var(--muted)}
 .task .meta .tag.ev-n.hot,.sub .meta .tag.ev-n.hot{color:var(--red)}
 .ev-back{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
@@ -622,7 +627,7 @@ html body aside#dock-empty .ds-card b{font-size:15.5px;font-weight:600}
 html body aside#dock-empty small{font-size:12.5px;color:var(--muted);font-weight:500}
 html body aside#dock-empty .ds-prog .ring{flex:none}
 html body aside#dock-empty .ds-sec{display:flex;flex-direction:column;gap:6px;padding-top:4px}
-html body aside#dock-empty .ds-sec h4{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--muted)}
+html body aside#dock-empty .ds-sec h2{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--muted)}
 html body aside#dock-empty .ds-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:10px;cursor:pointer;font-size:14.5px}
 html body aside#dock-empty .ds-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body aside#dock-empty .ds-dot{width:10px;height:10px;border-radius:3px;flex:none;border:2px solid currentColor}
@@ -637,7 +642,7 @@ html body #tour.tour-dim{background:rgba(10,14,28,.62)}
 html body #tour .tour-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 100vmax rgba(10,14,28,.62);outline:2px solid var(--accent);outline-offset:0;pointer-events:none}
 html body #tour .tour-card{position:fixed;box-sizing:border-box;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px;box-shadow:0 18px 48px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px}
 html body #tour .tour-n{font-size:12.5px;color:var(--muted);font-weight:600}
-html body #tour h3{margin:0;font-size:19px;font-weight:700;line-height:1.4}
+html body #tour h2{margin:0;font-size:19px;font-weight:700;line-height:1.4}
 html body #tour p{margin:0;font-size:15px;line-height:1.75;color:var(--ink)}
 html body #tour .tour-act{display:flex;align-items:center;gap:8px;margin-top:6px}
 html body #tour .tour-act span{flex:1}
@@ -2283,7 +2288,7 @@ function clientCard2(name){
       <label>من يوم<input id="cl-since" type="date" value="${esc(pkg&&pkg.since?pkg.since:today().slice(0,8)+"01")}"></label>`:""}
       <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
   return `<article class="proj">
-    <div class="proj-head"><h3><button type="button" class="fold" data-fold="cl:${esc(name)}" aria-expanded="${!shutC}">${ARR}${esc(name)}</button></h3><span class="cl-tools">${clEdit===name?"":`<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك</button><button class="mini" type="button" data-cledit="${esc(name)}">تعديل</button>`}</span></div>
+    <div class="proj-head"><h2><button type="button" class="fold" data-fold="cl:${esc(name)}" aria-expanded="${!shutC}">${ARR}${esc(name)}</button></h2><span class="cl-tools">${clEdit===name?"":`<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك</button><button class="mini" type="button" data-cledit="${esc(name)}">تعديل</button>`}</span></div>
     <div class="note">${sub}${pkg?"":" · بالقطعة"}</div>
     ${shutC?"":pkgHtml+form}
     ${open.length&&!shutC?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true})).join("")}</div>`:""}
@@ -2785,6 +2790,8 @@ function appSetHtml(){return `<section class="section"><h2>الدفتر</h2><div
   <input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></div><div class="note">بيظهر فوق وفي اسم التاب.</div>
   <div class="srow"><label class="sw"><input type="checkbox" id="snd-on" ${tickOn?"checked":""}> صوت لما أعلّم على تاسك</label><button type="button" class="mini" data-sndtest="1">اسمعه</button></div>
   <div class="srow"><label class="sw"><input type="checkbox" id="mn-content" ${mnHidden("content")?"":"checked"}> اظهر «المحتوى» في القايمة</label></div><div class="note">لو شيلته، الفيديوهات والسكريبتات بتفضل محفوظة ومش بتتمسح، وتقدر ترجّعه من هنا في أي وقت.</div>
+  <div class="mn-set" role="group" aria-label="الأقسام في القايمة"><div class="mn-h">الأقسام اللي تظهر في القايمة</div><div class="mn-grid">${MN_OPT.map(([k,t])=>`<label class="sw"><input type="checkbox" data-mn="${k}" ${mnHidden(k)?"":"checked"}> ${t}</label>`).join("")}</div><div class="note">لو شيلت قسم، بياناته بتفضل محفوظة وتقدر ترجّعه في أي وقت.</div></div>
+  <div class="srow" role="group" aria-label="المظهر"><span>المظهر</span>${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" class="chip" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>
   <div class="srow"><span>مش فاكر القوايم بتعمل إيه؟</span><button type="button" class="mini" data-tour="1">شوف الجولة التعريفية</button></div>
   <div class="srow dk-set"><span>تفاصيل التاسك على الشاشات الكبيرة</span><select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select></div></div></section>`}
 document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")return;const v=e.target.value.trim()||APP_DEFAULT;appName=v;applyAppName();
@@ -2959,7 +2966,7 @@ async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)retu
   try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
 function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=false;fDirty=false;fConfirm=""}
 let mammothP=null;
-function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mammoth)return res(window.mammoth);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";s.onload=()=>res(window.mammoth);s.onerror=()=>{mammothP=null;rej(new Error("load"))};document.head.appendChild(s)});
+function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mammoth)return res(window.mammoth);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";s.integrity="sha384-/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y";s.crossOrigin="anonymous";s.onload=()=>res(window.mammoth);s.onerror=()=>{mammothP=null;rej(new Error("load"))};document.head.appendChild(s)});
   return mammothP.then(async m=>{const r=await m.convertToHtml({arrayBuffer:await blob.arrayBuffer()});const d=new DOMParser().parseFromString(r.value,"text/html");
     d.querySelectorAll("script,style,iframe,object,embed").forEach(x=>x.remove());d.querySelectorAll("*").forEach(el=>[...el.attributes].forEach(a=>{if(/^on/i.test(a.name)||(a.name==="href"&&!/^https?:/i.test(a.value)))el.removeAttribute(a.name)}));
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
@@ -3053,7 +3060,7 @@ const NI={ // nav icons, 18px strokes
   notes:'<svg viewBox="0 0 24 24"><path d="M5 3.5h10l4 4V20.5H5z"/><path d="M14.5 3.5v4.5H19M8.5 12.5h7M8.5 16h5"/></svg>',
   journal:'<svg viewBox="0 0 24 24"><path d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5a2 2 0 0 1 2-2h11M9.5 8h5M9.5 11.5h5"/></svg>',
   files:'<svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
-  settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></svg>',
+  settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
 function goView(k){if(k==="more"){openSide();return}closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
@@ -3076,7 +3083,7 @@ function navCounts(){const open=tasks.filter(isOpen);
     areas:Object.fromEntries(AREAS.map(([k])=>[k,open.filter(t=>t.area===k&&isTop(t)).length])),notes:notes.filter(n=>!n.resolved).length}}
 function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
   paintRail();const desk=isDesk(),rail=document.body.classList.contains("side-rail");
-  const it=(k,ic,name,n)=>`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
+  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
   const MORE=["week","journal","files"];
   const grp=(key,ic,name,inner,here)=>{if(!desk)return `<div class="nh">${name}</div>${inner}`;
     const open=!rail&&(sideOpenG[key]||here);
@@ -3746,7 +3753,7 @@ let listsHidden=false;try{listsHidden=LS.getItem("listsHidden")==="1"}catch(_){}
 const SPARK='<svg viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor" stroke="none"/></svg>';
 function paintRail2(){const r=document.getElementById("rail");if(!r)return;const cur=navKey();
   const sec=cur==="proj"||view==="project"?"proj":TASKV(cur)?"tasks":["notes","journal","files"].includes(cur)?"notes":cur;
-  const it=(key,nav,ic,name)=>`<button type="button" class="rl" ${nav?`data-nav="${nav}"`:""} ${sec===key?'aria-current="page"':""} aria-label="${name}" title="${name}"><span class="ni">${ic}</span></button>`;
+  const it=(key,nav,ic,name)=>mnHidden(key)?"":`<button type="button" class="rl" ${nav?`data-nav="${nav}"`:""} ${sec===key?'aria-current="page"':""} aria-label="${name}" title="${name}"><span class="ni">${ic}</span></button>`;
   r.innerHTML=`<button type="button" class="rl rl-home" data-nav="today" aria-label="النهارده" title="النهارده"><span class="logo" aria-hidden="true"></span></button>
     ${it("tasks","today",NI.all,"التسكات")}${it("focus","focus",NI.focus,"تركيز")}${it("notes","notes",NI.notes,"النوتس")}${mnHidden("content")?"":it("content","content",NI.content,"المحتوى")}${it("proj","proj",NI.projects||NI.all,"المشاريع")}${it("week","week",NI.week,"الأسبوع")}
     <button type="button" class="rl" data-search="1" aria-label="دوّر" title="دوّر (Ctrl+K)"><span class="ni">${NI.search}</span></button>
@@ -3756,7 +3763,7 @@ function paintRail2(){const r=document.getElementById("rail");if(!r)return;const
 let sideFold={};try{sideFold=JSON.parse(LS.getItem("sideFold")||"{}")||{}}catch(_){}
 const secHead=(k,t)=>`<button type="button" class="nh nh-b" data-sidefold="${k}" aria-expanded="${!sideFold[k]}"><span>${t}</span><svg class="nh-a" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 function paintLists(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
-  const it=(k,ic,name,n)=>`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""}><span class="ni">${ic}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
+  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""}><span class="ni">${ic}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
   box.innerHTML=`<div class="ng">${it("today",NI.today,"النهارده",c.today)}${it("upcoming",NI.upcoming,"الجاي",c.upcoming||0)}${it("all",NI.all,"كل التسكات",c.all)}</div>
     ${secHead("areas","الأقسام")}${sideFold.areas?"":`<div class="ng">${AREAS.map(([k,n])=>it("area:"+k,'<b class="hash">#</b>',n,c.areas[k]||0)).join("")}</div>`}
     <div class="ng">${it("clients",NI.clients,"العملاء",0)}${team.length?it("team",NI.team,"الفريق",0):""}${it("proj",NI.projects||NI.all,"المشاريع",0)}${it("focus",NI.focus,"تركيز",0)}${it("notes",NI.notes,"النوتس",0)}${mnHidden("content")?"":it("content",NI.content,"المحتوى",0)}</div>
@@ -3864,7 +3871,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-more]");if
 const LI={
   note:'<path d="M6 3.5h9l3 3v14H6z"/><path d="M15 3.5v3h3M9 12h6M9 15.5h6"/>',
   copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
-  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   dots:'<circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
   cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   calchk:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15.2l2.2 2.2 4-4.4"/>',
@@ -3928,7 +3935,7 @@ function startTour(o){o=o||{};if(tourEl)return;
                            :"ابدأ بأول تاسك. تقدر تشوف الجولة دي تاني من الإعدادات."}
   ].filter(Boolean);
   const el=document.createElement("div");el.id="tour";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","tour-t");
-  el.innerHTML=`<div class="tour-hole" hidden></div><div class="tour-card"><div class="tour-n" id="tour-n"></div><h3 id="tour-t"></h3><p id="tour-b"></p>
+  el.innerHTML=`<div class="tour-hole" hidden></div><div class="tour-card"><div class="tour-n" id="tour-n"></div><h2 id="tour-t"></h2><p id="tour-b"></p>
     <div class="tour-act"><button type="button" class="tour-skip">تخطّي</button><span></span><button type="button" class="tour-prev">رجوع</button><button type="button" class="tour-next">التالي</button></div></div>`;
   document.body.appendChild(el);tourEl=el;
   const hole=el.querySelector(".tour-hole"),card=el.querySelector(".tour-card"),nx=el.querySelector(".tour-next"),pv=el.querySelector(".tour-prev");
@@ -3982,8 +3989,8 @@ function dockSummary(){
   return `<div class="ds"><div class="ds-top"><button type="button" class="mini dk-hide" data-dkhide="1" title="اخفي اللوحة اللي في الجنب">اخفي</button><b>ملخص النهارده</b><span>${esc(fmtDay(t0))}</span></div>
     ${m?`<div class="ds-card"><span><small>الميتنج الجاي</small><b>${esc(m.title)}</b><small>${when(m.date)} · ${fmtTime(m.time)}</small></span></div>`:""}
     ${tmin?`<button type="button" class="ds-card" data-nav="focus"><span><small>التركيز</small><b>اشتغلت ${dkMin(tmin)} النهارده</b>${wmin?`<small>${dkMin(wmin)} آخر 7 أيام</small>`:""}</span></button>`:""}
-    ${dl.length?`<div class="ds-sec"><h4>أقرب ديدلاين</h4>${dl.map(t=>`<button type="button" class="ds-row" data-edit="${t.id}"><i class="ds-dot ds-${PRI_KEY(t)}"></i><span>${esc(clip(t.title,36))}</span><small class="${t.due<t0?"ds-late":""}">${when(t.due)}</small></button>`).join("")}</div>`:""}
-    <div class="ds-sec"><h4>فكرة في بالك؟</h4><textarea id="ds-idea" rows="2" maxlength="1000" placeholder="اكتبها هنا وهتتحفظ في النوتس" aria-label="فكرة سريعة"></textarea>
+    ${dl.length?`<div class="ds-sec"><h2>أقرب ديدلاين</h2>${dl.map(t=>`<button type="button" class="ds-row" data-edit="${t.id}"><i class="ds-dot ds-${PRI_KEY(t)}"></i><span>${esc(clip(t.title,36))}</span><small class="${t.due<t0?"ds-late":""}">${when(t.due)}</small></button>`).join("")}</div>`:""}
+    <div class="ds-sec"><h2>فكرة في بالك؟</h2><textarea id="ds-idea" rows="2" maxlength="1000" placeholder="اكتبها هنا وهتتحفظ في النوتس" aria-label="فكرة سريعة"></textarea>
       <div class="ds-act"><small>Enter يحفظ، وShift+Enter سطر جديد</small><button type="button" class="mini" data-ds-idea="1">احفظها</button></div>
       </div>
   </div>`}
@@ -5983,7 +5990,7 @@ document.addEventListener("click",async e=>{
 /* ===== event log (M1-a), test branch only ===== */
 const EV_DEF=[{k:"tired",t:"تعبان"},{k:"eyes",t:"عيني"},{k:"sleep",t:"نوم"},{k:"money",t:"ضغط فلوس"},{k:"urgent",t:"شغل أهم طلع"},{k:"start",t:"ماكنتش عارف أبدأ"},{k:"forgot",t:"نسيت"},{k:"bored",t:"زهق"},{k:"other",t:"تاني"}];
 let evCfg={since:"",reasons:EV_DEF,hardDays:{}}, evReady=false, evInit=false;
-const evOn=()=>!!(db&&db.cfg&&db.cfg.branch==="test");
+const evOn=()=>typeof sbRest==="undefined"&&!!(db&&db.cfg&&(db.cfg.branch==="test"||((db.cfg.branch||"main")==="main"&&!/\/(beta|demo|test)(\/|$)/.test(location.pathname))));
 const evActive=()=>evOn()&&evReady&&!!evCfg.since&&today()>=evCfg.since;
 const evDev=()=>{let d=LS.getItem("ev-dev");if(!d){d=Math.random().toString(36).slice(2,5);LS.setItem("ev-dev",d)}return d};
 const evWd=ts=>ymd(new Date((ts||Date.now())-6*36e5));
@@ -6093,6 +6100,49 @@ document.addEventListener("click",async e=>{
   const g=e.target.closest("[data-evgo]");if(g)await evDecide(t,g.dataset.evgo)});
 /* forced: no Escape, no backdrop click */
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("ev-sheet")){e.preventDefault();e.stopPropagation()}},true);
+const THEME_KEY="daftar-theme";
+function themeGet(){try{const v=LS.getItem(THEME_KEY);return v==="light"||v==="dark"?v:"auto"}catch(_){return"auto"}}
+function themeApply(){const m=themeGet(),r=document.documentElement;
+  if(m==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(x=>{if(!x.dataset.orig)x.dataset.orig=x.content;
+    x.content=m==="auto"?x.dataset.orig:(m==="dark"?"#15181E":"#F2F4F1");
+    if(m==="auto")x.setAttribute("media",x.getAttribute("media")||"");else x.removeAttribute("media")});
+}
+themeApply();
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set]");if(!b)return;
+  try{LS.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){}
+  themeApply();render()});
+const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "تركيز"], ["notes", "النوتس"], ["week", "الأسبوع"], ["journal", "يوميات"], ["files", "ملفات"]];
+const MN_TAB={focus:"focus",notes:"notes",proj:"projects"};
+function mnTabs(){document.querySelectorAll('[role="tab"][data-view]').forEach(b=>{const v=b.dataset.view;b.hidden=!!(MN_OPT.some(o=>o[0]===v)&&mnHidden(v))})}
+{const _mnR=render;render=function(){try{mnTabs()}catch(_){}return _mnR.apply(this,arguments)}}
+{const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
+document.addEventListener("change",async e=>{
+  const k=e.target&&e.target.dataset&&e.target.dataset.mn;if(!k)return;
+  if(e.target.checked)menuHide.delete(k);else menuHide.add(k);
+  if(mnHidden(view))goView("today");else render();
+  try{await db.collection("config").doc("menu").set({hidden:[...menuHide]})}catch(_){toast("ماتحفظش، جرّب تاني")}
+});
+(function(){
+  const add=()=>{if(document.getElementById("skip-main"))return;const a=document.createElement("a");a.id="skip-main";a.className="skip-link";a.href="#view";a.textContent="تخطّي للمحتوى";
+    a.addEventListener("click",e=>{const m=document.getElementById("view");if(m){e.preventDefault();m.setAttribute("tabindex","-1");m.focus()}});document.body.insertBefore(a,document.body.firstChild)};
+  document.body?add():document.addEventListener("DOMContentLoaded",add);
+  const _da=dockApply;dockApply=function(){const r=_da.apply(this,arguments);const g=document.getElementById("dk-grip");
+    if(g){g.setAttribute("aria-valuemin","280");g.setAttribute("aria-valuemax","900");g.setAttribute("aria-valuenow",String(Math.round(parseFloat(getComputedStyle(document.body).getPropertyValue("--dockw"))||400)))}return r};
+})();
+(function(){
+  let opener=null;const modal=()=>{const o=document.getElementById("overlay");return o&&!o.hidden&&!document.body.classList.contains("dock-on")};
+  const _oe=openEditor;openEditor=function(){opener=document.activeElement;const r=_oe.apply(this,arguments);
+    const e=document.getElementById("editor");if(e){e.setAttribute("role","dialog");e.setAttribute("aria-labelledby","ed-title");e.setAttribute("aria-modal",document.body.classList.contains("dock-on")?"false":"true")}return r};
+  const _ce=closeEditor;closeEditor=function(){const r=_ce.apply(this,arguments);const o=opener;opener=null;
+    if(o&&o.isConnected&&!document.body.classList.contains("dock-on"))setTimeout(()=>{try{o.focus()}catch(_){}},0);return r};
+  document.addEventListener("keydown",e=>{if(e.key!=="Tab"||!modal())return;const ed=document.getElementById("editor");if(!ed)return;
+    const f=[...ed.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]')].filter(x=>!x.disabled&&x.offsetParent!==null);
+    if(!f.length)return;const a=document.activeElement,first=f[0],last=f[f.length-1];
+    if(!ed.contains(a)){e.preventDefault();first.focus()}
+    else if(e.shiftKey&&a===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&a===last){e.preventDefault();first.focus()}},true);
+})();
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
@@ -6156,7 +6206,7 @@ function renderInner(){
   }else if(view==="clients"){
     const names=clientNames();
     v.innerHTML=(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
-      `<form class="proj" id="new-client"><div class="proj-head"><h3>عميل جديد</h3></div>
+      `<form class="proj" id="new-client"><div class="proj-head"><h2>عميل جديد</h2></div>
         <div class="cl-form"><label style="flex:1 1 160px">الاسم<input id="nc-name" maxlength="60" required></label>
         <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-ncmode="single" aria-pressed="true">بالقطعة</button><button type="button" class="chip" data-ncmode="package" aria-pressed="false">باكدج</button></div>
         <label id="nc-target-wrap" hidden>عدد الفيديوهات<input id="nc-target" type="number" min="1" max="999"></label>
@@ -6234,7 +6284,7 @@ function clientCard(name){
       <label>محسوبة من يوم<input id="cl-since" type="date" value="${esc(pkg?pkg.since:today().slice(0,8)+"01")}"></label>
       <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
   return `<article class="proj">
-    <div class="proj-head"><h3>${esc(name)}</h3><span class="tag" style="font-size:12.5px;color:var(--muted)">${open.length} مفتوح · ${done.length} خلص</span></div>
+    <div class="proj-head"><h2>${esc(name)}</h2><span class="tag" style="font-size:12.5px;color:var(--muted)">${open.length} مفتوح · ${done.length} خلص</span></div>
     ${pkgHtml}${form}
     <div class="note-actions">${clEdit===name?"":`<button class="mini" type="button" data-clpkg="${esc(name)}">${pkg?"عدّل الباكدج":"حوّله لباكدج"}</button>${pkg?`<button class="mini" type="button" data-cldel="${esc(name)}">حوّله بالقطعة</button>`:""}`}<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك للعميل ده</button></div>
     ${open.length?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true})).join("")}</div>`:""}
@@ -6255,7 +6305,7 @@ function trendChart(toggle){
   return `<section class="section"><h2>التطور${toggle?trendChips():"<small>آخر 14 يوم</small>"}</h2>
     <div class="trend">
       <div class="trend-sum">آخر 7 أيام <b>${thisWeek}</b> تاسك، ${verdict}</div>
-      <div class="tb-bars" role="img" aria-label="عدد التسكات اللي خلصت كل يوم آخر 14 يوم">${per.map((c,i)=>{const h=c?Math.max(4,Math.round(c/max*90)):2;return `<div class="tb ${i===13?"now":""} ${(i===13||(i===top&&c))?"show":""}" tabindex="0" title="${esc(wd(days[i]))}: ${c}" aria-label="${esc(wd(days[i]))}: ${c}"><b style="bottom:${h+4}px">${c}</b><i style="height:${h}px;${c?"":"opacity:.3"}"></i></div>`}).join("")}</div>
+      <div class="tb-bars" role="group" aria-label="عدد التسكات اللي خلصت كل يوم آخر 14 يوم">${per.map((c,i)=>{const h=c?Math.max(4,Math.round(c/max*90)):2;return `<div class="tb ${i===13?"now":""} ${(i===13||(i===top&&c))?"show":""}" role="img" tabindex="0" title="${esc(wd(days[i]))}: ${c}" aria-label="${esc(wd(days[i]))}: ${c}"><b style="bottom:${h+4}px">${c}</b><i style="height:${h}px;${c?"":"opacity:.3"}"></i></div>`}).join("")}</div>
       <div class="tb-days" aria-hidden="true">${days.map((d,i)=>`<span class="${i===13?"now":""}">${+d.slice(8)}</span>`).join("")}</div>
     </div></section>`;
 }
@@ -6453,7 +6503,7 @@ function focusChart(toggle){
   const wd=d=>new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"});
   return `<section class="section"><h2>${toggle?"التطور":"وقت التركيز"}${toggle?trendChips():"<small>آخر 14 يوم</small>"}</h2><div class="trend">
     <div class="trend-sum">آخر 7 أيام <b>${fmtMin(thisW)}</b> تركيز، ${verdict}</div>
-    <div class="tb-bars" role="img" aria-label="دقايق التركيز كل يوم آخر 14 يوم">${per.map((c,i)=>{const h=c?Math.max(4,Math.round(c/max*90)):2;return `<div class="tb ${i===13?"now":""} ${(i===13&&c)||(i===top&&c)?"show":""}" tabindex="0" title="${esc(wd(days[i]))}: ${fmtMin(c)}" aria-label="${esc(wd(days[i]))}: ${fmtMin(c)}"><b style="bottom:${h+4}px">${shortMin(c)}</b><i style="height:${h}px;background:var(--done);${c?"":"opacity:.3"}"></i></div>`}).join("")}</div>
+    <div class="tb-bars" role="group" aria-label="دقايق التركيز كل يوم آخر 14 يوم">${per.map((c,i)=>{const h=c?Math.max(4,Math.round(c/max*90)):2;return `<div class="tb ${i===13?"now":""} ${(i===13&&c)||(i===top&&c)?"show":""}" role="img" tabindex="0" title="${esc(wd(days[i]))}: ${fmtMin(c)}" aria-label="${esc(wd(days[i]))}: ${fmtMin(c)}"><b style="bottom:${h+4}px">${shortMin(c)}</b><i style="height:${h}px;background:var(--done);${c?"":"opacity:.3"}"></i></div>`}).join("")}</div>
     <div class="tb-days" aria-hidden="true">${days.map((d,i)=>`<span class="${i===13?"now":""}">${+d.slice(8)}</span>`).join("")}</div></div></section>`;
 }
 function focusBySection(){
