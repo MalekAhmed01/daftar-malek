@@ -13,3 +13,9 @@
 ## التعديل
 
 أي تعديل على الكود بيتجرب الأول، وبيتسجل في سجل التعديلات، وبعدين يترفع هنا. GitHub Pages بينشر `index.html` من فرع `main` لوحده.
+
+## الترخيص
+
+© 2026 مالك أحمد. كل الحقوق محفوظة (All rights reserved).
+الكود منشور للاستخدام عن طريق الموقع فقط. ممنوع نسخه أو تعديله أو إعادة نشره أو بيعه أو استخدامه في خدمة تانية من غير إذن مكتوب من صاحبه.
+Copyright (c) 2026 Malek Ahmed. All rights reserved. No permission is granted to copy, modify, redistribute, sell or reuse this code without written permission.
