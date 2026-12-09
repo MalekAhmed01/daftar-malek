@@ -6087,7 +6087,7 @@ function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
 /* forced decision at 3 postponements (max 2 sheets a day, the rest wait for tomorrow) */
 function evSheetCap(){try{const x=JSON.parse(LS.getItem("ev-sheets")||"null");return x&&x.d===today()?x.n:0}catch(_){return 0}}
 function evCheckSheet(){
-  if(!evActive()||document.getElementById("ev-sheet"))return;
+  if(!evActive()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
   if(evSheetCap()>=2)return;
   const c=tasks.filter(t=>t.status!=="done"&&!t.park&&!t.repeat&&evCount(t)>=3).sort((a,b)=>evCount(b)-evCount(a))[0];
   if(!c)return;
@@ -6253,7 +6253,7 @@ function dsOpen(d){
   let last="";try{last=LS.getItem("ds-last")||""}catch(_){}
   if(last)dsMissed(d).forEach(t=>{if(!dsDraft.reasons[t.id])dsDraft.reasons[t.id]=last});
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
-function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${k}|${i+1}" data-k="s-${k}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
   return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${k}" data-k="sk-${k}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
