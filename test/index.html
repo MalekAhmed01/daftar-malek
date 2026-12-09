@@ -268,6 +268,7 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+.hb-head{justify-content:flex-start}@media(max-width:600px){html body .hb-sum{grid-template-columns:repeat(3,1fr);gap:6px}html body .hb-sum>div{padding:8px 8px}html body .hb-sum b{font-size:16px;overflow-wrap:anywhere}html body .hb-sum span{font-size:11px}}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .hb-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.hb-head h1{margin:0}
 .hb-nav{display:flex;align-items:center;gap:8px}.hb-nav .btn{min-height:44px;min-width:44px}
@@ -281,6 +282,7 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .hb-c[disabled]{opacity:.35;cursor:default}.hb-c[data-today="1"]{border-color:var(--ink)}
 html body .hb-c[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 4px var(--sheet)}
 .hb-p{font-size:11px;color:var(--muted)}.hb-tot th{font-weight:500;color:var(--muted)}
+html body .ds-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}html body .ds-scale .ds-n{width:100%;min-width:0;padding:6px 0}
 .ds-sheet h2:focus{outline:none}
 .ds-bar,.ds-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);color:var(--ink);font-size:14px}
 .ds-bar .btn{min-height:40px;margin-inline-start:auto}.ds-card .ds-chips{width:100%}.ds-card .btn{min-height:40px;margin-inline-start:auto}
@@ -6344,7 +6346,7 @@ function hbStats(it,m){
   return {c,last,pct:last?Math.round(c/last*100):0,cur,best}}
 function habitsView(){
   const T=today();if(!hbMonth)hbMonth=T.slice(0,7);const m=hbMonth,n=hbDim(m),items=routineItems;
-  const head=`<div class="hb-head"><h1>العادات</h1><div class="hb-nav"><button type="button" class="btn" data-hbm="-1" aria-label="الشهر اللي قبله">‹</button><b aria-live="polite">${esc(hbMonthName(m))}</b><button type="button" class="btn" data-hbm="1" aria-label="الشهر اللي بعده" ${m>=T.slice(0,7)?"disabled":""}>›</button>${m!==T.slice(0,7)?`<button type="button" class="btn" data-hbm="0">الشهر ده</button>`:""}</div></div>`;
+  const head=`<div class="hb-head"><div class="hb-nav"><button type="button" class="btn" data-hbm="-1" aria-label="الشهر اللي قبله">‹</button><b aria-live="polite">${esc(hbMonthName(m))}</b><button type="button" class="btn" data-hbm="1" aria-label="الشهر اللي بعده" ${m>=T.slice(0,7)?"disabled":""}>›</button>${m!==T.slice(0,7)?`<button type="button" class="btn" data-hbm="0">الشهر ده</button>`:""}</div></div>`;
   if(!items.length)return head+`<div class="empty">مفيش عناصر في الروتين لسه. ضيفها من الإعدادات ← الروتين الثابت (وفيه زرار «الصلوات الخمس»).</div>`;
   const dayN=Array.from({length:n},(_,i)=>i+1),dk=i=>m+"-"+String(i).padStart(2,"0");
   const stats=items.map(it=>hbStats(it,m));
