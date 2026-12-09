@@ -268,6 +268,22 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+.ds-sheet h2:focus{outline:none}
+.ds-bar,.ds-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);color:var(--ink);font-size:14px}
+.ds-bar .btn{min-height:40px;margin-inline-start:auto}.ds-card .ds-chips{width:100%}.ds-card .btn{min-height:40px;margin-inline-start:auto}
+.ds-back{z-index:95}.ds-sheet{max-width:560px;gap:12px}.ds-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ds-x{min-width:44px;min-height:44px;border:0;background:none;color:var(--ink);font-size:26px;line-height:1;cursor:pointer;border-radius:10px}
+.ds-sec{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}.ds-sh{display:flex;align-items:center;justify-content:space-between}
+.ds-sec h3{font-size:15px;margin:0}.ds-q{margin:4px 0 0;font-size:13px;color:var(--muted)}.ds-dim{margin:0;font-size:13px;color:var(--muted)}
+.ds-list{margin:0;padding-inline-start:20px;font-size:13px;color:var(--muted)}
+.ds-chips,.ds-scale{display:flex;flex-wrap:wrap;gap:6px}
+.ds-c,.ds-skip{font:inherit;font-size:14px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
+.ds-n{min-width:44px;padding:6px 0}.ds-skip{min-height:44px;border-style:dashed;color:var(--muted)}
+html body .ds-c[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ds-in{width:100%;box-sizing:border-box}.ds-sl{display:flex;flex-wrap:wrap;gap:10px}.ds-sl label{flex:1 1 120px}
+.ds-trow{display:flex;flex-direction:column;gap:6px;padding:6px 0}.ds-trow>span{font-size:14px}
+.ds-foot{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--line)}.ds-snz{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.ds-set{display:flex;flex-wrap:wrap;gap:10px}.ds-set label{display:flex;align-items:center;gap:6px;font-size:13px}.ds-set input{font:inherit;min-height:40px;width:90px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
 @media(max-width:600px){html body .set-nav{position:static;flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;background:none}}
 .skip-link{position:fixed;top:8px;inset-inline-start:8px;z-index:10000;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--paper);font:inherit;font-size:15px;text-decoration:none;transform:translateY(-200%)}
 .skip-link:focus{transform:none;outline:3px solid var(--accent)}
@@ -2792,6 +2808,7 @@ function appSetHtml(){return `<section class="section"><h2>الدفتر</h2><div
   <div class="srow"><label class="sw"><input type="checkbox" id="snd-on" ${tickOn?"checked":""}> صوت لما أعلّم على تاسك</label><button type="button" class="mini" data-sndtest="1">اسمعه</button></div>
   <div class="srow"><label class="sw"><input type="checkbox" id="mn-content" ${mnHidden("content")?"":"checked"}> اظهر «المحتوى» في القايمة</label></div><div class="note">لو شيلته، الفيديوهات والسكريبتات بتفضل محفوظة ومش بتتمسح، وتقدر ترجّعه من هنا في أي وقت.</div>
   <div class="mn-set" role="group" aria-label="الأقسام في القايمة"><div class="mn-h">الأقسام اللي تظهر في القايمة</div><div class="mn-grid">${MN_OPT.map(([k,t])=>`<label class="sw"><input type="checkbox" data-mn="${k}" ${mnHidden(k)?"":"checked"}> ${t}</label>`).join("")}</div><div class="note">لو شيلت قسم، بياناته بتفضل محفوظة وتقدر ترجّعه في أي وقت.</div></div>
+  ${dsSettingsRow()}
   <div class="srow" role="group" aria-label="المظهر"><span>المظهر</span>${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" class="chip" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>
   <div class="srow"><span>مش فاكر القوايم بتعمل إيه؟</span><button type="button" class="mini" data-tour="1">شوف الجولة التعريفية</button></div>
   <div class="srow dk-set"><span>تفاصيل التاسك على الشاشات الكبيرة</span><select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select></div></div></section>`}
@@ -3175,7 +3192,7 @@ function todayView(todayList,doneToday){
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   const pendingReview=notes.filter(n=>n.by==="claude"&&!n.resolved).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
-  return meetStrip()+quickAdd2()+
+  return dsBar()+dsCards()+meetStrip()+quickAdd2()+
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
@@ -6144,6 +6161,152 @@ document.addEventListener("change",async e=>{
     else if(e.shiftKey&&a===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&a===last){e.preventDefault();first.focus()}},true);
 })();
+/* ===== daily sheet (M2), test branch only ===== */
+const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",type:"external"},{k:"tired",t:"تعب أو عين",type:"internal"},{k:"sleep",t:"نوم",type:"internal"},{k:"otherwork",t:"شغل تاني أخد اليوم",type:"internal"},{k:"unsure",t:"مش عارف",type:"unknown"}];
+const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
+let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="";
+const dsOn=()=>evActive()&&!!(db&&db.cfg&&db.cfg.branch==="test");
+const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
+const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
+const dsHd=()=>({min:Math.max(1,+((evCfg.hd||{}).min)||3),pct:Math.min(100,Math.max(1,+((evCfg.hd||{}).pct)||25))});
+const dsBlank=d=>({d,status:"open",energy:0,mood:0,eyes:0,sleep:{from:"",to:"",cuts:0},sum:{k:"",why:""},note:"",dayReason:null,reasons:{},skip:{}});
+const dsDoc=d=>{const x=dsDocs[d]||{};return {...dsBlank(d),...x,sleep:{...dsBlank(d).sleep,...(x.sleep||{})},sum:{...dsBlank(d).sum,...(x.sum||{})},reasons:{...(x.reasons||{})},skip:{...(x.skip||{})}}};
+const dsDue=ts=>{const m=dsMin(ts);return (m>=dsSheetMin()||m<300)&&evWd(ts)>=evCfg.since};
+const dsSnz=d=>{try{const x=JSON.parse(LS.getItem("ds-snooze")||"null");return x&&x.d===d?x:{d,until:0,n:0}}catch(_){return {d,until:0,n:0}}};
+const dsClosed=dr=>dr.status==="done"||dr.status==="closed"||dr.status==="partial";
+function dsStats(d){
+  const ids=new Set(),done=new Set();
+  tasks.forEach(t=>{if(t.repeat||!isTop(t)||t.park)return;
+    if(t.planDate===d||(t.pp||[]).includes(d)||t.doneDate===d)ids.add(t.id);
+    if(t.status==="done"&&t.doneDate===d)done.add(t.id)});
+  const planned=ids.size,dn=[...ids].filter(i=>done.has(i)).length,h=dsHd();
+  return {planned,done:dn,low:planned>=h.min&&dn/planned*100<h.pct,titles:[...done].map(i=>(tasks.find(t=>t.id===i)||{}).title).filter(Boolean)}}
+function dsMissed(d){return tasks.filter(t=>t.status!=="done"&&!t.repeat&&isTop(t)&&!t.park&&((t.pp||[]).includes(d)||t.planDate===d)).slice(0,8)}
+function dsAnswers(dr){
+  const st=dsStats(dr.d),sk=dr.skip||{},miss=dsMissed(dr.d),ext=dr.dayReason&&dr.dayReason.type==="external";
+  const rd=(routineDays[dr.d]||{}).done||{};
+  return {routine:!!sk.routine||routineItems.some(i=>rd[i.id]),feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:!!sk.sleep||!!(dr.sleep.from&&dr.sleep.to),
+    why:!!sk.why||ext||((!st.low||!!dr.dayReason)&&miss.every(t=>dr.reasons[t.id])),sum:!!sk.sum||!!dr.sum.k}}
+function dsSave(dr,now){dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return db.collection("daysheet").doc(dr.d).set(JSON.parse(JSON.stringify(dr)))}catch(_){}};
+  if(now)return go();dsSave.t=setTimeout(go,500)}
+function dsEmit(dr){
+  if(dr.emitted)return;dr.emitted=true;
+  Object.entries(dr.reasons||{}).forEach(([id,k])=>{const t=tasks.find(x=>x.id===id);if(t)evSave(evBase("reason_set",t,{reason:k,day:dr.d,src:"sheet"}))});
+  if(dr.dayReason)evSave(evBase("day_reason_set",null,{reason:dr.dayReason.k,rtype:dr.dayReason.type,text:dr.dayReason.text||"",day:dr.d,src:"sheet"}))}
+function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hardDays={...evCfg.hardDays,[d]:true};try{db.collection("config").doc("eventlog").update({hardDays:evCfg.hardDays})}catch(_){}}}
+function dsListen(){
+  if(dsListening||!dsOn())return;dsListening=true;
+  db.collection("daysheet").where("d",">=",evAdd(today(),-14)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsTick()},()=>{});
+  setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
+function dsAutoClose(){
+  if(!Object.keys(dsDocs).length)return;
+  for(let i=1;i<=2;i++){const d=evAdd(evWd(),-i);if(d<evCfg.since)continue;const dr=dsDocs[d];
+    if(dr&&dsClosed(dr))continue;const x=dr?dsDoc(d):dsBlank(d);x.status="partial";x.finAt=Date.now();if(!(dsDraft&&dsDraft.d===d)){dsEmit(x);dsHard(d);dsSave(x,true);dsDocs[d]=x}}}
+function dsShowBar(){
+  if(!dsOn()||!dsLoaded||!dsDue())return false;const d=evWd(),dr=dsDoc(d);if(dsClosed(dr))return false;
+  const s=dsSnz(d);return s.n>=2||Date.now()>=s.until}
+function dsTick(){
+  if(!dsOn()||!dsLoaded)return;dsAutoClose();
+  const d=evWd(),dr=dsDoc(d),s=dsSnz(d);
+  if(dsDue()&&!dsClosed(dr)&&s.n<2&&Date.now()>=s.until&&!document.getElementById("dsheet")&&!document.getElementById("ev-sheet")&&!document.querySelector(".welcome")){
+    let seen="";try{seen=LS.getItem("ds-opened")||""}catch(_){}
+    if(seen!==d+":"+s.n){try{LS.setItem("ds-opened",d+":"+s.n)}catch(_){}dsOpen()}}
+  const sig=[dsShowBar(),Object.keys(dsDocs).length,(dsDocs[evAdd(evWd(),-1)]||{}).upd,evWd()].join("|");
+  if(sig!==dsSig){dsSig=sig;if(view==="today")render()}}
+const dsBar=()=>dsShowBar()&&!document.getElementById("dsheet")?`<div class="ds-bar" role="region" aria-label="الشيت اليومي"><span>الشيت اليومي لسه ما اتملاش</span><button type="button" class="btn" data-dsopen="1">املاه</button></div>`:"";
+function dsCards(){
+  if(!dsOn()||!dsLoaded)return "";const p=evAdd(evWd(),-1),dr=dsDoc(p);let h="";
+  if(dr.note&&!dr.noteSeen)h+=`<div class="ds-card" role="region" aria-label="نوتس امبارح"><b>نوتس من امبارح</b><span>${esc(dr.note)}</span><button type="button" class="btn" data-dsnote="${p}">تمام</button></div>`;
+  const st=dsStats(p);
+  if(st.low&&!dr.dayReason&&!dr.dayAsked&&!(dr.skip||{}).why&&p>=evCfg.since)
+    h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${x.k}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
+  return h}
+function dsSettingsRow(){
+  if(!dsOn())return "";const h=dsHd();
+  return `<div class="srow" role="group" aria-label="الشيت اليومي"><span>الشيت اليومي</span><div class="ds-set"><label>يظهر الساعة <input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>
+  <label>يوم إنجاز منخفض: مخطط على الأقل <input type="number" id="ds-min" min="1" max="50" value="${h.min}"></label><label>ومنجز أقل من % <input type="number" id="ds-pct" min="1" max="100" value="${h.pct}"></label></div></div>`}
+function dsOpen(){
+  if(!dsOn()||document.getElementById("dsheet"))return;
+  const d=evWd();dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
+  let last="";try{last=LS.getItem("ds-last")||""}catch(_){}
+  if(last)dsMissed(d).forEach(t=>{if(!dsDraft.reasons[t.id])dsDraft.reasons[t.id]=last});
+  const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
+function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${k}|${i+1}" data-k="s-${k}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
+function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
+  return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${k}" data-k="sk-${k}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
+function dsHtml(){
+  const dr=dsDraft,st=dsStats(dr.d),miss=dsMissed(dr.d),a=dsAnswers(dr),rd=(routineDays[dr.d]||{}).done||{},ext=dr.dayReason&&dr.dayReason.type==="external";
+  const full=Object.values(a).every(Boolean);
+  const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${x.k}" data-k="d-${x.k}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
+    ${dr.dayReason?`<input class="ds-in" id="ds-dtext" maxlength="140" placeholder="تفصيل (اختياري)" value="${esc(dr.dayReason.text||"")}" aria-label="تفصيل سبب اليوم">`:""}`:"";
+  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><span>${esc(clip(t.title,50))}</span><div class="ds-chips" role="group" aria-label="سبب تأجيل ${esc(clip(t.title,30))}">${[...evCfg.reasons,{k:"unsure",t:"ضغط اليوم / مش عارف"}].map(r=>`<button type="button" class="ds-c" data-dsrs="${t.id}|${r.k}" data-k="r-${t.id}-${r.k}" aria-pressed="${dr.reasons[t.id]===r.k}">${esc(r.t)}</button>`).join("")}</div></div>`).join("");
+  const why=reasons+(rows?`<p class="ds-q">${st.low?"أسباب تأجيل التسكات (اختياري):":"إيه سبب تأجيل التسكات دي؟"}</p>${rows}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
+  return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
+    <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
+    <section class="ds-sec"><h3>ما أنجزته</h3><p>${st.done} من ${st.planned} تسكات</p>${st.titles.length?`<ul class="ds-list">${st.titles.slice(0,6).map(t=>`<li>${esc(clip(t,60))}</li>`).join("")}</ul>`:""}</section>
+    ${dsSec("routine","الروتين",`<div class="ds-chips">${routineItems.map(i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`).join("")}</div>`)}
+    ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}<p class="ds-q">راحة العين (اختياري)</p>${dsScale("eyes")}`)}
+    ${dsSec("sleep","النوم",`<div class="ds-sl"><label>نمت الساعة<input type="time" id="ds-from" value="${esc(dr.sleep.from)}"></label><label>صحيت الساعة<input type="time" id="ds-to" value="${esc(dr.sleep.to)}"></label><label>مرات الصحيان<input type="number" id="ds-cuts" min="0" max="20" value="${+dr.sleep.cuts||0}"></label></div>`)}
+    ${dsSec("why","السبب",why)}
+    ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${k}" data-k="m-${k}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
+    <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
+    <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1">${full?"خلّصت":"خلصت، مش هملى أكتر"}</button>
+      <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night">الليلة بس</button></div></div></div>`}
+function dsPaint(first){
+  const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
+  const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,ak=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:"";
+  el.innerHTML=dsHtml();const sh=el.querySelector(".ds-sheet");sh.scrollTop=sc;
+  if(first){const f=el.querySelector("h2");if(f){f.setAttribute("tabindex","-1");f.focus()}}
+  else if(ak){const n=el.querySelector('[data-k="'+ak+'"]');if(n)n.focus()}}
+async function dsFinish(){
+  const dr=dsDraft;if(!dr)return;const a=dsAnswers(dr);dr.status=Object.values(a).every(Boolean)?"done":"closed";dr.finAt=Date.now();
+  if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
+  const {openedFrom,...clean}=dr;dsDocs[dr.d]=clean;dsEmit(dr);dsHard(dr.d);await dsSave({...clean,emitted:true},true);dsDocs[dr.d].emitted=true;
+  dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
+function dsSnooze(kind){
+  const d=evWd(),s=dsSnz(d);let until;
+  if(kind==="night"){const t=new Date();t.setHours(5,0,0,0);if(t<=new Date())t.setDate(t.getDate()+1);until=t.getTime()}else until=Date.now()+(+kind)*60000;
+  try{LS.setItem("ds-snooze",JSON.stringify({d,until,n:s.n+1}))}catch(_){}
+  const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[d]=clean;dsClose();toast(s.n+1>=2?"هيفضل شريط فوق «النهارده» لحد ما تملاه":"تمام، هفكّرك بعدين")}
+document.addEventListener("click",async e=>{
+  const g=s=>e.target.closest(s);
+  let b;
+  if((b=g("[data-dsopen]"))){dsOpen();return}
+  if((b=g("[data-dsnote]"))){const d=b.dataset.dsnote,x=dsDoc(d);x.noteSeen=true;dsDocs[d]=x;dsSave(x,true);render();return}
+  if((b=g("[data-dsmorn]"))){const [d,k]=b.dataset.dsmorn.split("|"),x=dsDoc(d);x.dayAsked=true;
+    if(k!=="skip"){const r=DS_DAYR.find(y=>y.k===k);x.dayReason={k,type:r.type,text:""};dsEmit(x)}
+    dsDocs[d]=x;await dsSave(x,true);render();return}
+  const sh=g("#dsheet");if(!sh||!dsDraft)return;
+  if(e.target===sh){return}
+  const dr=dsDraft;
+  if((b=g("[data-dsx]"))){const {openedFrom,...clean}=dr;dsSave(clean,true);dsDocs[dr.d]=clean;dsClose();return}
+  if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsr]"))){const id=b.dataset.dsr,cur={...((routineDays[dr.d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;
+    routineDays[dr.d]={d:dr.d,done:cur};dsPaint();if(routCol)try{await routCol.doc(dr.d).set({d:dr.d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}return}
+  if((b=g("[data-dsday]"))){const k=b.dataset.dsday,r=DS_DAYR.find(x=>x.k===k);dr.dayReason=dr.dayReason&&dr.dayReason.k===k?null:{k,type:r.type,text:(dr.dayReason||{}).text||""};dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsrs]"))){const [id,k]=b.dataset.dsrs.split("|");dr.reasons[id]=dr.reasons[id]===k?"":k;if(!dr.reasons[id])delete dr.reasons[id];else try{LS.setItem("ds-last",k)}catch(_){}dsSave(dr);dsPaint();return}
+  if((b=g("[data-dssum]"))){const k=b.dataset.dssum;dr.sum.k=dr.sum.k===k?"":k;dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsfin]"))){await dsFinish();return}
+  if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
+document.addEventListener("input",e=>{
+  const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
+  if(t.id==="ds-from")dr.sleep.from=t.value;else if(t.id==="ds-to")dr.sleep.to=t.value;else if(t.id==="ds-cuts")dr.sleep.cuts=Math.max(0,Math.min(20,+t.value||0));
+  else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
+  dsSave(dr)});
+document.addEventListener("change",e=>{
+  const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;
+  if(t.id==="ds-time"&&/^\d\d:\d\d$/.test(t.value))evCfg.sheetTime=t.value;
+  else if(t.id==="ds-min")evCfg.hd={...evCfg.hd,min:Math.max(1,Math.min(50,+t.value||3))};
+  else if(t.id==="ds-pct")evCfg.hd={...evCfg.hd,pct:Math.max(1,Math.min(100,+t.value||25))};
+  try{db.collection("config").doc("eventlog").update({sheetTime:evCfg.sheetTime||"21:00",hd:evCfg.hd||{min:3,pct:25}})}catch(_){}toast("اتحفظ ✓");dsTick()});
+document.addEventListener("keydown",e=>{
+  const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[dsDraft.d]=clean;dsClose();return}
+  if(e.key==="Tab"){const f=[...el.querySelectorAll("button,input,select")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}},true);
+{const _eb=evBoot;evBoot=function(d){_eb(d);if(d&&d.exists){const x=d.data()||{};evCfg.sheetTime=x.sheetTime||"21:00";evCfg.hd=x.hd||{min:3,pct:25}}if(evReady){dsListen();setTimeout(dsTick,400)}}}
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
