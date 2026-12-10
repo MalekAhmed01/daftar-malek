@@ -6216,7 +6216,7 @@ const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",typ
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
 let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false;
-const dsOn=()=>evActive()&&!!(db&&db.cfg&&db.cfg.branch==="test");
+const dsOn=()=>evActive()&&!!db;
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
 const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
 const dsHd=()=>({min:Math.max(1,+((evCfg.hd||{}).min)||3),pct:Math.min(100,Math.max(1,+((evCfg.hd||{}).pct)||25))});
@@ -6477,8 +6477,8 @@ document.addEventListener("click",async e=>{
     const gone=list.splice(i,1)[0];await mnySave(d);render();toast("اتشال",async()=>{const d2=mnyDoc(m);(k==="job"?d2.jobs:d2.exp).splice(i,0,gone);await mnySave(d2);render()})}});
 /* ===== sleep from calendar (daily sheet), test branch only ===== */
 const SL_URL="https://script.google.com/macros/s/AKfycbyCZSk7pMZK7t-XXQ0case1ptZlWyje0pVTFYH3Sahi2SBm6FUmhXHTBmFnlwvXkF3O7g/exec";
-let slCfg={url:SL_URL,key:""},slBusy=false;
-function slLoad(){if(!dsOn())return;try{db.collection("settings").doc("sleepcal").get().then(d=>{if(d&&d.exists){const x=d.data()||{};slCfg={url:x.url||SL_URL,key:x.key||""}}}).catch(()=>{})}catch(_){}}
+let slCfg={url:SL_URL,key:""},slBusy=false,slSub=false;
+function slLoad(){if(!dsOn()||slSub)return;slSub=true;try{db.collection("settings").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="sleepcal");if(d){const x=d.data()||{};slCfg={url:x.url||SL_URL,key:x.key||""}}},()=>{})}catch(_){slSub=false}}
 function slSave(){try{db.collection("settings").doc("sleepcal").set({url:slCfg.url||SL_URL,key:slCfg.key||""})}catch(_){}}
 /* المدة بالساعات والدقايق بالمصري (للتحليلات ولعرض النوم لما نحتاجه، مش ظاهرة في الشيت دلوقتي): 4 ساعات ونص، 3 ساعات و25 دقيقة، ساعتين، 45 دقيقة */
 function slHrs(m){m=Math.round(+m||0);if(m<=0)return"";const h=Math.floor(m/60),r=m%60;
