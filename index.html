@@ -6213,7 +6213,7 @@ const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",typ
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
 let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false;
-const dsOn=()=>evActive()&&!!(db&&db.cfg&&db.cfg.branch==="test");
+const dsOn=()=>evActive()&&!!db;
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
 const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
 const dsHd=()=>({min:Math.max(1,+((evCfg.hd||{}).min)||3),pct:Math.min(100,Math.max(1,+((evCfg.hd||{}).pct)||25))});
