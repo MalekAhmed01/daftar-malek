@@ -268,6 +268,7 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+.ds-slrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ds-slrow .mini{min-height:44px}
 html body .mny-top{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.mny-tabs .ds-c{min-width:56px}
 .mny-sec{margin:0 0 22px}.mny-sec h2{font-size:17px;margin:0 0 8px}.mny-rate{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
 .mny-rate input{font:inherit;width:120px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
@@ -2836,6 +2837,7 @@ function appSetHtml(){return `<section class="section"><h2>الدفتر</h2><div
   <div class="srow"><label class="sw"><input type="checkbox" id="mn-content" ${mnHidden("content")?"":"checked"}> اظهر «المحتوى» في القايمة</label></div><div class="note">لو شيلته، الفيديوهات والسكريبتات بتفضل محفوظة ومش بتتمسح، وتقدر ترجّعه من هنا في أي وقت.</div>
   <div class="mn-set" role="group" aria-label="الأقسام في القايمة"><div class="mn-h">الأقسام اللي تظهر في القايمة</div><div class="mn-grid">${MN_OPT.map(([k,t])=>`<label class="sw"><input type="checkbox" data-mn="${k}" ${mnHidden(k)?"":"checked"}> ${t}</label>`).join("")}</div><div class="note">لو شيلت قسم، بياناته بتفضل محفوظة وتقدر ترجّعه في أي وقت.</div></div>
   ${dsSettingsRow()}
+  ${slSettingsRow()}
   <div class="srow" role="group" aria-label="الفلوس"><label class="sw"><input type="checkbox" id="mny-on" ${mnyOn?"checked":""}> الفلوس: الدخل والمصاريف لكل شهر وملخص السنة (قسم إضافي في «المزيد»)</label></div>
   <div class="srow" role="group" aria-label="العادات"><label class="sw"><input type="checkbox" id="hb-on" ${hbOn?"checked":""}> العادات: جدول شهري للروتين والصلوات (قسم إضافي في «المزيد»)</label></div>
   <div class="srow" role="group" aria-label="المظهر"><span>المظهر</span>${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" class="chip" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>
@@ -6284,7 +6286,7 @@ function dsHtml(){
     ${(()=>{const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       return (pr.length?dsSec("pray","الصلاة",`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`):"")+dsSec("routine",pr.length?"باقي الروتين":"الروتين",`<div class="ds-chips">${rest.map(chip).join("")||'<span class="ds-dim">مفيش</span>'}</div>`)})()}
     ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}<p class="ds-q">راحة العين (اختياري)</p>${dsScale("eyes")}`)}
-    ${dsSec("sleep","النوم",`<div class="ds-sl"><label>نمت الساعة<input type="time" id="ds-from" value="${esc(dr.sleep.from)}"></label><label>صحيت الساعة<input type="time" id="ds-to" value="${esc(dr.sleep.to)}"></label><label>مرات الصحيان<input type="number" id="ds-cuts" min="0" max="20" value="${+dr.sleep.cuts||0}"></label></div>`)}
+    ${dsSec("sleep","النوم",`<div class="ds-sl"><label>نمت الساعة<input type="time" id="ds-from" value="${esc(dr.sleep.from)}"></label><label>صحيت الساعة<input type="time" id="ds-to" value="${esc(dr.sleep.to)}"></label><label>مرات الصحيان<input type="number" id="ds-cuts" min="0" max="20" value="${+dr.sleep.cuts||0}"></label></div><div class="ds-slrow"><button type="button" class="mini" data-slget="1">هات من الكالندر</button><span class="ds-dim" id="ds-slst" role="status"></span></div>`)}
     ${dsSec("why","السبب",why)}
     ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${k}" data-k="m-${k}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
     <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
@@ -6457,6 +6459,42 @@ document.addEventListener("click",async e=>{
     p.exp.forEach(x=>d.exp.push({id:"r"+sid(),name:x.name,amount:x.amount,day:x.day,done:false,note:""}));if(!d.avail)d.avail=p.avail;await mnySave(d);render();toast("اتنسخت، علّم اللي اتدفع");return}
   if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),list=k==="job"?d.jobs:d.exp,i=list.findIndex(r=>r.id===id);if(i<0)return;
     const gone=list.splice(i,1)[0];await mnySave(d);render();toast("اتشال",async()=>{const d2=mnyDoc(m);(k==="job"?d2.jobs:d2.exp).splice(i,0,gone);await mnySave(d2);render()})}});
+/* ===== sleep from calendar (daily sheet), test branch only ===== */
+const SL_URL="https://script.google.com/macros/s/AKfycbyCZSk7pMZK7t-XXQ0case1ptZlWyje0pVTFYH3Sahi2SBm6FUmhXHTBmFnlwvXkF3O7g/exec";
+let slCfg={url:SL_URL,key:""},slBusy=false;
+function slLoad(){if(!dsOn())return;try{db.collection("settings").doc("sleepcal").get().then(d=>{if(d&&d.exists){const x=d.data()||{};slCfg={url:x.url||SL_URL,key:x.key||""}}}).catch(()=>{})}catch(_){}}
+function slSave(){try{db.collection("settings").doc("sleepcal").set({url:slCfg.url||SL_URL,key:slCfg.key||""})}catch(_){}}
+function slKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function slFetch(day){
+  if(!slCfg.url||!slCfg.key)throw new Error("setup");
+  const r=await fetch(slCfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sleep",day,key:slCfg.key})});
+  const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.err)||"fail");return j.sleep}
+async function slGet(auto){
+  const dr=dsDraft;if(!dr||slBusy)return;
+  if(auto&&(dr.sleep.from||dr.sleep.to||!slCfg.key))return;
+  slBusy=true;const st=document.getElementById("ds-slst");if(st&&!auto)st.textContent="بجيب النوم من الكالندر…";
+  try{const s=await slFetch(dr.d);
+    if(!dsDraft||dsDraft.d!==dr.d)return;
+    if(!s){if(!auto&&st)st.textContent="مفيش بلوك نوم في الكالندر لليوم ده";return}
+    if(auto&&(dsDraft.sleep.from||dsDraft.sleep.to))return;
+    dsDraft.sleep={from:s.from,to:s.to,cuts:Math.max(0,+s.cuts||0)};dsSave(dsDraft);dsPaint();
+    const st2=document.getElementById("ds-slst");if(st2)st2.textContent="اتجاب من الكالندر، صحّحه لو غلط"}
+  catch(e){if(!auto&&st)st.textContent=e.message==="setup"?"اظبط مفتاح النوم من الإعدادات الأول":"ماقدرتش أجيب النوم ("+e.message+")"}
+  finally{slBusy=false}}
+function slSettingsRow(){
+  if(!dsOn())return "";
+  return `<div class="srow" role="group" aria-label="النوم من الكالندر"><span>النوم من الكالندر</span><div class="ds-set"><label>مفتاح النوم <input type="text" id="sl-key" autocomplete="off" spellcheck="false" dir="ltr" style="width:min(100%,320px)" value="${esc(slCfg.key)}" placeholder="اضغط «اعمل مفتاح»"></label>
+  <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button></div>
+  <p class="ds-dim">الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.</p></div>`}
+{const _o=dsOpen;dsOpen=function(d){_o(d);setTimeout(()=>slGet(true),50)}}
+slLoad();
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-slget],[data-slmk],[data-slcp]");if(!b||!dsOn())return;
+  if(b.dataset.slget){slGet(false);return}
+  if(b.dataset.slmk){if(slCfg.key&&!confirm("ده هيبدّل المفتاح الحالي، ولازم تحط الجديد في السكربت. تكمّل؟"))return;slCfg.key=slKeyNew();slSave();render();toast("اتعمل مفتاح جديد، انسخه وحطه في السكربت");return}
+  if(b.dataset.slcp){if(!slCfg.key){toast("اعمل مفتاح الأول");return}
+    (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
+document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
