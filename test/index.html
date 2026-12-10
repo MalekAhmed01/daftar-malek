@@ -268,7 +268,6 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
-.ds-slrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ds-slrow .mini{min-height:44px}
 html body .mny-top{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.mny-tabs .ds-c{min-width:56px}
 .mny-sec{margin:0 0 22px}.mny-sec h2{font-size:17px;margin:0 0 8px}.mny-rate{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
 .mny-rate input{font:inherit;width:120px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
@@ -6050,7 +6049,7 @@ function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.le
 function evBoot(d){
   if(!evOn())return;
   if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
-    if(view==="today")render();setTimeout(()=>{if(view==="today")evCheckSheet()},2500)}
+    if(view==="today")render();setTimeout(()=>{try{evAutoLog()}catch(_){}if(view==="today")evCheckSheet()},2500)}
   else if(!evInit){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{db.collection("config").doc("eventlog").set(evCfg)}catch(_){}}
 }
 const evShard=ts=>{const d=new Date(ts||Date.now());return "events-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+evDev()};
@@ -6061,7 +6060,8 @@ function evBase(type,t,extra){const ts=Date.now();
 /* the counter: days the task was planned and not done = explicit pushes (task.pp) + the days it silently rolled over since planDate */
 function evCountFrom(t){
   if(!t||t.status==="done"||t.repeat)return 0;const s=new Set(t.pp||[]);
-  if(t.planDate&&t.planDate<today()&&!isLong(t))evDays(t.planDate,evAdd(today(),-1)).forEach(d=>s.add(d));
+  const s0=t.planDate||t.due;/* 10 Dec: a task with only a due date counts from that day (its due day passed without it being done) */
+  if(s0&&s0<today()&&!isLong(t))evDays(s0,evAdd(today(),-1)).forEach(d=>s.add(d));
   let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&!evCfg.hardDays[d])n++});return n}
 const evCount=t=>evOn()&&evCfg.since?evCountFrom(t):0;
 function evChip(t){
@@ -6102,6 +6102,23 @@ function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
 /* «يوم صعب» has NO button anywhere. evCfg.hardDays is filled later from the data (analytics, M4); until then it stays empty. */
 /* forced decision at 3 postponements (max 2 sheets a day, the rest wait for tomorrow) */
 function evSheetCap(){try{const x=JSON.parse(LS.getItem("ev-sheets")||"null");return x&&x.d===today()?x.n:0}catch(_){return 0}}
+/* 10 Dec: a day that passed with the task planned/due and not done IS a postponement, even if nobody pressed «أجّل».
+   Counted at read time (evCountFrom) and ALSO written once as a `rescheduled` event {auto:true,src:"auto"}, id ea_<task>_<day>, so the log and the analytics see it.
+   Analytics: one rescheduled per (task, from-day); prefer the explicit one when both exist. */
+function evAutoLog(){
+  if(!evActive())return;let seen={};try{seen=JSON.parse(LS.getItem("ev-auto")||"{}")}catch(_){}
+  const y=evAdd(today(),-1);let w=0;
+  tasks.forEach(t=>{
+    if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
+    let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&!evCfg.hardDays[d]).length;
+    evDays(s0,y).forEach(d=>{
+      if(d<evCfg.since||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
+      const hard=!!evCfg.hardDays[d];if(!hard)c++;
+      const id="ea_"+t.id+"_"+d;if(seen[id]||w>=40)return;w++;seen[id]=1;
+      const e=evBase("rescheduled",t,{from:d,to:evAdd(d,1),n:c,auto:true,reasonText:""});
+      e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)})});
+  const k=Object.keys(seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete seen[x]);
+  try{LS.setItem("ev-auto",JSON.stringify(seen))}catch(_){}}
 function evCheckSheet(){
   if(!evActive()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
   if(evSheetCap()>=2)return;
@@ -6198,7 +6215,7 @@ document.addEventListener("change",async e=>{
 const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",type:"external"},{k:"tired",t:"تعب أو عين",type:"internal"},{k:"sleep",t:"نوم",type:"internal"},{k:"otherwork",t:"شغل تاني أخد اليوم",type:"internal"},{k:"unsure",t:"مش عارف",type:"unknown"}];
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
-let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="";
+let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false;
 const dsOn=()=>evActive()&&!!(db&&db.cfg&&db.cfg.branch==="test");
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
 const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
@@ -6219,8 +6236,8 @@ function dsMissed(d){return tasks.filter(t=>t.status!=="done"&&!t.repeat&&isTop(
 function dsAnswers(dr){
   const st=dsStats(dr.d),sk=dr.skip||{},miss=dsMissed(dr.d),ext=dr.dayReason&&dr.dayReason.type==="external";
   const rd=(routineDays[dr.d]||{}).done||{};
-  return {routine:!!sk.routine||routineItems.some(i=>rd[i.id]),pray:!!sk.pray||!routineItems.some(i=>/^p_/.test(i.id))||routineItems.some(i=>/^p_/.test(i.id)&&rd[i.id]),feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:!!sk.sleep||!!(dr.sleep.from&&dr.sleep.to),
-    why:!!sk.why||ext||((!st.low||!!dr.dayReason)&&miss.every(t=>dr.reasons[t.id])),sum:!!sk.sum||!!dr.sum.k}}
+  return {routine:!!sk.routine||routineItems.some(i=>rd[i.id]),pray:!!sk.pray||!routineItems.some(i=>/^p_/.test(i.id))||routineItems.some(i=>/^p_/.test(i.id)&&rd[i.id]),feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
+    why:!!sk.why||ext||!st.low||!!dr.dayReason,sum:!!sk.sum||!!dr.sum.k}}
 function dsSave(dr,now){dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return db.collection("daysheet").doc(dr.d).set(JSON.parse(JSON.stringify(dr)))}catch(_){}};
   if(now)return go();dsSave.t=setTimeout(go,500)}
 function dsEmit(dr){
@@ -6265,7 +6282,7 @@ function dsSettingsRow(){
   <label>يوم إنجاز منخفض: مخطط على الأقل <input type="number" id="ds-min" min="1" max="50" value="${h.min}"></label><label>ومنجز أقل من % <input type="number" id="ds-pct" min="1" max="100" value="${h.pct}"></label></div></div>`}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
-  d=d||dsTarget()||evWd();dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
+  d=d||dsTarget()||evWd();dsWhyOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
   let last="";try{last=LS.getItem("ds-last")||""}catch(_){}
   if(last)dsMissed(d).forEach(t=>{if(!dsDraft.reasons[t.id])dsDraft.reasons[t.id]=last});
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
@@ -6279,14 +6296,13 @@ function dsHtml(){
   const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${x.k}" data-k="d-${x.k}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
     ${dr.dayReason?`<input class="ds-in" id="ds-dtext" maxlength="140" placeholder="تفصيل (اختياري)" value="${esc(dr.dayReason.text||"")}" aria-label="تفصيل سبب اليوم">`:""}`:"";
   const rows=ext?"":miss.map(t=>`<div class="ds-trow"><span>${esc(clip(t.title,50))}</span><div class="ds-chips" role="group" aria-label="سبب تأجيل ${esc(clip(t.title,30))}">${[...evCfg.reasons,{k:"unsure",t:"ضغط اليوم / مش عارف"}].map(r=>`<button type="button" class="ds-c" data-dsrs="${t.id}|${r.k}" data-k="r-${t.id}-${r.k}" aria-pressed="${dr.reasons[t.id]===r.k}">${esc(r.t)}</button>`).join("")}</div></div>`).join("");
-  const why=reasons+(rows?`<p class="ds-q">${st.low?"أسباب تأجيل التسكات (اختياري):":"إيه سبب تأجيل التسكات دي؟"}</p>${rows}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
+  const nset=miss.filter(t=>dr.reasons[t.id]).length;
+  const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
     <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
-    <section class="ds-sec"><h3>ما أنجزته</h3><p>${st.done} من ${st.planned} تسكات</p>${st.titles.length?`<ul class="ds-list">${st.titles.slice(0,6).map(t=>`<li>${esc(clip(t,60))}</li>`).join("")}</ul>`:""}</section>
     ${(()=>{const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       return (pr.length?dsSec("pray","الصلاة",`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`):"")+dsSec("routine",pr.length?"باقي الروتين":"الروتين",`<div class="ds-chips">${rest.map(chip).join("")||'<span class="ds-dim">مفيش</span>'}</div>`)})()}
-    ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}<p class="ds-q">راحة العين (اختياري)</p>${dsScale("eyes")}`)}
-    ${dsSec("sleep","النوم",`<div class="ds-sl"><label>نمت الساعة<input type="time" id="ds-from" value="${esc(dr.sleep.from)}"></label><label>صحيت الساعة<input type="time" id="ds-to" value="${esc(dr.sleep.to)}"></label><label>مرات الصحيان<input type="number" id="ds-cuts" min="0" max="20" value="${+dr.sleep.cuts||0}"></label></div><div class="ds-slrow"><button type="button" class="mini" data-slget="1">هات من الكالندر</button><span class="ds-dim" id="ds-slst" role="status"></span></div>`)}
+    ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}`)}
     ${dsSec("why","السبب",why)}
     ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${k}" data-k="m-${k}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
     <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
@@ -6325,14 +6341,14 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dsr]"))){const id=b.dataset.dsr,cur={...((routineDays[dr.d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;
     routineDays[dr.d]={d:dr.d,done:cur};dsPaint();if(routCol)try{await routCol.doc(dr.d).set({d:dr.d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}return}
   if((b=g("[data-dsday]"))){const k=b.dataset.dsday,r=DS_DAYR.find(x=>x.k===k);dr.dayReason=dr.dayReason&&dr.dayReason.k===k?null:{k,type:r.type,text:(dr.dayReason||{}).text||""};dsSave(dr);dsPaint();return}
+  if((b=g("[data-dswhy]"))){dsWhyOpen=!dsWhyOpen;dsPaint();return}
   if((b=g("[data-dsrs]"))){const [id,k]=b.dataset.dsrs.split("|");dr.reasons[id]=dr.reasons[id]===k?"":k;if(!dr.reasons[id])delete dr.reasons[id];else try{LS.setItem("ds-last",k)}catch(_){}dsSave(dr);dsPaint();return}
   if((b=g("[data-dssum]"))){const k=b.dataset.dssum;dr.sum.k=dr.sum.k===k?"":k;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsfin]"))){await dsFinish();return}
   if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
 document.addEventListener("input",e=>{
   const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
-  if(t.id==="ds-from")dr.sleep.from=t.value;else if(t.id==="ds-to")dr.sleep.to=t.value;else if(t.id==="ds-cuts")dr.sleep.cuts=Math.max(0,Math.min(20,+t.value||0));
-  else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
+  if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
   dsSave(dr)});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;
@@ -6464,33 +6480,34 @@ const SL_URL="https://script.google.com/macros/s/AKfycbyCZSk7pMZK7t-XXQ0case1ptZ
 let slCfg={url:SL_URL,key:""},slBusy=false;
 function slLoad(){if(!dsOn())return;try{db.collection("settings").doc("sleepcal").get().then(d=>{if(d&&d.exists){const x=d.data()||{};slCfg={url:x.url||SL_URL,key:x.key||""}}}).catch(()=>{})}catch(_){}}
 function slSave(){try{db.collection("settings").doc("sleepcal").set({url:slCfg.url||SL_URL,key:slCfg.key||""})}catch(_){}}
+/* المدة بالساعات والدقايق بالمصري (للتحليلات ولعرض النوم لما نحتاجه، مش ظاهرة في الشيت دلوقتي): 4 ساعات ونص، 3 ساعات و25 دقيقة، ساعتين، 45 دقيقة */
+function slHrs(m){m=Math.round(+m||0);if(m<=0)return"";const h=Math.floor(m/60),r=m%60;
+  const hw=h===1?"ساعة":h===2?"ساعتين":h<=10?h+" ساعات":h+" ساعة";
+  const mw=r===1?"دقيقة":r===2?"دقيقتين":r<=10?r+" دقايق":r+" دقيقة";
+  if(!h)return r===30?"نص ساعة":mw;if(!r)return hw;return hw+(r===30?" ونص":" و"+mw)}
+function slSpan(f,t){const a=/^(\d\d):(\d\d)$/.exec(f||""),b=/^(\d\d):(\d\d)$/.exec(t||"");if(!a||!b)return 0;
+  return ((+b[1]*60+ +b[2])-(+a[1]*60+ +a[2])+1440)%1440}
 function slKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
 async function slFetch(day){
   if(!slCfg.url||!slCfg.key)throw new Error("setup");
   const r=await fetch(slCfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sleep",day,key:slCfg.key})});
   const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.err)||"fail");return j.sleep}
-async function slGet(auto){
-  const dr=dsDraft;if(!dr||slBusy)return;
-  if(auto&&(dr.sleep.from||dr.sleep.to||!slCfg.key))return;
-  slBusy=true;const st=document.getElementById("ds-slst");if(st&&!auto)st.textContent="بجيب النوم من الكالندر…";
+async function slGet(){
+  const dr=dsDraft;if(!dr||slBusy||dr.sleep.from||dr.sleep.to||!slCfg.key)return;
+  slBusy=true;
   try{const s=await slFetch(dr.d);
-    if(!dsDraft||dsDraft.d!==dr.d)return;
-    if(!s){if(!auto&&st)st.textContent="مفيش بلوك نوم في الكالندر لليوم ده";return}
-    if(auto&&(dsDraft.sleep.from||dsDraft.sleep.to))return;
-    dsDraft.sleep={from:s.from,to:s.to,cuts:Math.max(0,+s.cuts||0)};dsSave(dsDraft);dsPaint();
-    const st2=document.getElementById("ds-slst");if(st2)st2.textContent="اتجاب من الكالندر، صحّحه لو غلط"}
-  catch(e){if(!auto&&st)st.textContent=e.message==="setup"?"اظبط مفتاح النوم من الإعدادات الأول":"ماقدرتش أجيب النوم ("+e.message+")"}
-  finally{slBusy=false}}
+    if(!s||!dsDraft||dsDraft.d!==dr.d||dsDraft.sleep.from||dsDraft.sleep.to)return;
+    dsDraft.sleep={from:s.from,to:s.to,cuts:Math.max(0,+s.cuts||0),auto:true};dsSave(dsDraft)}
+  catch(_){}finally{slBusy=false}}
 function slSettingsRow(){
   if(!dsOn())return "";
   return `<div class="srow" role="group" aria-label="النوم من الكالندر"><span>النوم من الكالندر</span><div class="ds-set"><label>مفتاح النوم <input type="text" id="sl-key" autocomplete="off" spellcheck="false" dir="ltr" style="width:min(100%,320px)" value="${esc(slCfg.key)}" placeholder="اضغط «اعمل مفتاح»"></label>
   <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button></div>
   <p class="ds-dim">الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.</p></div>`}
-{const _o=dsOpen;dsOpen=function(d){_o(d);setTimeout(()=>slGet(true),50)}}
+{const _o=dsOpen;dsOpen=function(d){_o(d);setTimeout(slGet,50)}}
 slLoad();
 document.addEventListener("click",e=>{
-  const b=e.target.closest&&e.target.closest("[data-slget],[data-slmk],[data-slcp]");if(!b||!dsOn())return;
-  if(b.dataset.slget){slGet(false);return}
+  const b=e.target.closest&&e.target.closest("[data-slmk],[data-slcp]");if(!b||!dsOn())return;
   if(b.dataset.slmk){if(slCfg.key&&!confirm("ده هيبدّل المفتاح الحالي، ولازم تحط الجديد في السكربت. تكمّل؟"))return;slCfg.key=slKeyNew();slSave();render();toast("اتعمل مفتاح جديد، انسخه وحطه في السكربت");return}
   if(b.dataset.slcp){if(!slCfg.key){toast("اعمل مفتاح الأول");return}
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
