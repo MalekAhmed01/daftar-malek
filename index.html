@@ -6490,6 +6490,8 @@ async function slFetch(day){
   const r=await fetch(slCfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sleep",day,key:slCfg.key})});
   const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.err)||"fail");return j.sleep}
 async function slGet(){
+  slLoad();
+  for(let i=0;i<20&&!slCfg.key;i++)await new Promise(r=>setTimeout(r,250));
   const dr=dsDraft;if(!dr||slBusy||dr.sleep.from||dr.sleep.to||!slCfg.key)return;
   slBusy=true;
   try{const s=await slFetch(dr.d);
@@ -6497,7 +6499,7 @@ async function slGet(){
     dsDraft.sleep={from:s.from,to:s.to,cuts:Math.max(0,+s.cuts||0),auto:true};dsSave(dsDraft)}
   catch(_){}finally{slBusy=false}}
 function slSettingsRow(){
-  if(!dsOn())return "";
+  if(!dsOn())return "";slLoad();
   return `<div class="srow" role="group" aria-label="النوم من الكالندر"><span>النوم من الكالندر</span><div class="ds-set"><label>مفتاح النوم <input type="text" id="sl-key" autocomplete="off" spellcheck="false" dir="ltr" style="width:min(100%,320px)" value="${esc(slCfg.key)}" placeholder="اضغط «اعمل مفتاح»"></label>
   <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button></div>
   <p class="ds-dim">الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.</p></div>`}
