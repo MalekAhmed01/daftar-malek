@@ -6146,7 +6146,7 @@ function evSheet(t,mode,keep){
 `;
   else if(mode==="split")body=`<label>أصغر خطوة تبدأ بيها؟<input id="ev-in" maxlength="160" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="split">ضيف الخطوة النهارده</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="hour")body=`<label>اليوم<select id="ev-day"><option value="0">النهارده</option><option value="1">بكره</option></select></label><label>الساعة<input id="ev-time" type="time" value="${keep&&keep.time||"20:00"}"></label><div class="ev-row"><button type="button" class="btn" data-evgo="hour">ثبّت</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
-  else if(mode==="drop")body=`<label>ليه بتشيله؟ (لازم سبب قصير)<input id="ev-in" maxlength="120" autocomplete="off" placeholder="مثلاً: مبقاش مهم"></label><div class="ev-chips" role="group" aria-label="أسباب جاهزة">${["مبقاش مهم","اتعمل بطريقة تانية","اتلغى","مش هقدر أعمله"].map(x=>`<button type="button" class="ds-c" data-evwhy="${x}">${x}</button>`).join("")}</div><p>التاسك بيتقفل بالسبب ده ومش بيتمسح. ومش بيتحسب إنه خلص النهارده.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
+  else if(mode==="drop")body=`<label>ليه بتشيله؟ (لازم سبب قصير)<input id="ev-in" maxlength="200" autocomplete="off" placeholder="اكتب السبب بكلامك"></label><p>التاسك بيتقفل بالسبب ده ومش بيتمسح. ومش بيتحسب إنه خلص النهارده.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="park")body=`<label>ليه بتركنه؟ (اختياري)<input id="ev-in" maxlength="120" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="park">اركنه</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   el.innerHTML=`<div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-h">${head}${body}</div>`;
   el.dataset.tid=t.id;const f=el.querySelector("input,select,button");if(f)f.focus()}
@@ -6170,7 +6170,6 @@ async function evDecide(t,kind){
 document.addEventListener("click",async e=>{
   const sh=e.target.closest("#ev-sheet");if(!sh)return;
   const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t)return;
-  const w=e.target.closest("[data-evwhy]");if(w){const i=$("#ev-in");if(i){i.value=w.dataset.evwhy;i.focus()}return}
   const b=e.target.closest("[data-evd]");
   if(b){const k=b.dataset.evd;
     evSheet(t,k);return}
@@ -6251,7 +6250,7 @@ function dsSave(dr,now){dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{t
   if(now)return go();dsSave.t=setTimeout(go,500)}
 function dsEmit(dr){
   if(dr.emitted)return;dr.emitted=true;
-  Object.entries(dr.reasons||{}).forEach(([id,k])=>{const t=tasks.find(x=>x.id===id);if(t)evSave(evBase("reason_set",t,{reason:k,day:dr.d,src:"sheet"}))});
+  Object.entries(dr.reasons||{}).forEach(([id,k])=>{const t=tasks.find(x=>x.id===id);if(t&&String(k).trim())evSave(evBase("reason_set",t,{reason:"free",reasonText:String(k).trim(),day:dr.d,src:"sheet"}))});
   if(dr.dayReason)evSave(evBase("day_reason_set",null,{reason:dr.dayReason.k,rtype:dr.dayReason.type,text:dr.dayReason.text||"",day:dr.d,src:"sheet"}))}
 function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hardDays={...evCfg.hardDays,[d]:true};try{db.collection("config").doc("eventlog").update({hardDays:evCfg.hardDays})}catch(_){}}}
 function dsListen(){
@@ -6292,8 +6291,6 @@ function dsSettingsRow(){
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
   d=d||dsTarget()||evWd();dsWhyOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
-  let last="";try{last=LS.getItem("ds-last")||""}catch(_){}
-  if(last)dsMissed(d).forEach(t=>{if(!dsDraft.reasons[t.id])dsDraft.reasons[t.id]=last});
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${k}|${i+1}" data-k="s-${k}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
@@ -6304,7 +6301,7 @@ function dsHtml(){
   const full=Object.values(a).every(Boolean);
   const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${x.k}" data-k="d-${x.k}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
     ${dr.dayReason?`<input class="ds-in" id="ds-dtext" maxlength="140" placeholder="تفصيل (اختياري)" value="${esc(dr.dayReason.text||"")}" aria-label="تفصيل سبب اليوم">`:""}`:"";
-  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><span>${esc(clip(t.title,50))}</span><div class="ds-chips" role="group" aria-label="سبب تأجيل ${esc(clip(t.title,30))}">${[...evCfg.reasons,{k:"unsure",t:"ضغط اليوم / مش عارف"}].map(r=>`<button type="button" class="ds-c" data-dsrs="${t.id}|${r.k}" data-k="r-${t.id}-${r.k}" aria-pressed="${dr.reasons[t.id]===r.k}">${esc(r.t)}</button>`).join("")}</div></div>`).join("");
+  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><label for="dsrt-${t.id}">${esc(clip(t.title,50))}</label><input class="ds-in" id="dsrt-${t.id}" data-dsrt="${t.id}" maxlength="240" autocomplete="off" placeholder="اكتب ليه اتأجل بكلامك" value="${esc(dr.reasons[t.id]||"")}"></div>`).join("");
   const nset=miss.filter(t=>dr.reasons[t.id]).length;
   const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
@@ -6351,13 +6348,12 @@ document.addEventListener("click",async e=>{
     routineDays[dr.d]={d:dr.d,done:cur};dsPaint();if(routCol)try{await routCol.doc(dr.d).set({d:dr.d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}return}
   if((b=g("[data-dsday]"))){const k=b.dataset.dsday,r=DS_DAYR.find(x=>x.k===k);dr.dayReason=dr.dayReason&&dr.dayReason.k===k?null:{k,type:r.type,text:(dr.dayReason||{}).text||""};dsSave(dr);dsPaint();return}
   if((b=g("[data-dswhy]"))){dsWhyOpen=!dsWhyOpen;dsPaint();return}
-  if((b=g("[data-dsrs]"))){const [id,k]=b.dataset.dsrs.split("|");dr.reasons[id]=dr.reasons[id]===k?"":k;if(!dr.reasons[id])delete dr.reasons[id];else try{LS.setItem("ds-last",k)}catch(_){}dsSave(dr);dsPaint();return}
   if((b=g("[data-dssum]"))){const k=b.dataset.dssum;dr.sum.k=dr.sum.k===k?"":k;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsfin]"))){await dsFinish();return}
   if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
 document.addEventListener("input",e=>{
   const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
-  if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
+  if(t.dataset&&t.dataset.dsrt){const v=t.value.trim();if(v)dr.reasons[t.dataset.dsrt]=v;else delete dr.reasons[t.dataset.dsrt]}else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
   dsSave(dr)});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;
@@ -6524,7 +6520,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="1796982996";
+const NV_ID="1796983354";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
