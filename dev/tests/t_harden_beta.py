@@ -1,0 +1,66 @@
+# 30 Nov 2026: beta hardening from the audit. These checks FAILED on the build before the fixes.
+#  1. renaming the notebook keeps «welcomed» and «introDone» in config/app (it used .set and wiped them)
+#  2. «رجّع داتا من ملف» brings back videos and videoscripts too, and refuses bad ids, arrays and oversized files
+import os, json
+from playwright.sync_api import sync_playwright
+from sb_mock import FakeSupabase
+S = os.path.dirname(os.path.abspath(__file__))
+SITE = "https://malekahmed01.github.io/daftar-malek/beta/"
+KEY = "sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS"
+HTML = open(os.environ.get("BETA_HTML", "../beta_full.html"), encoding="utf8").read()
+fails = []
+def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
+
+sb = FakeSupabase(KEY)
+A = sb.add_user("sara@example.com", "pass-a-123")
+
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 400, "height": 860}, reduced_motion="reduce", accept_downloads=True)
+    ctx.route("https://*.supabase.co/**", sb.handle)
+    ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
+    ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body='@font-face{font-family:"Readex Pro";src:url("https://fonts.gstatic.com/r.ttf")}'))
+    ctx.route("https://fonts.gstatic.com/**", lambda r: r.fulfill(status=200, content_type="font/ttf", body=open(f"{S}/fonts/ReadexPro.ttf", "rb").read()))
+    ctx.route("https://script.google.com/**", lambda r: r.abort())
+    pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
+    pg.goto(SITE); pg.wait_for_timeout(700)
+    pg.fill("#bt-email", "sara@example.com"); pg.fill("#bt-pw", "pass-a-123"); pg.click("#bt-go"); pg.wait_for_timeout(800)
+    pg.fill("#wl-name", "سارة"); pg.click("#wl-form button[type=submit]"); pg.wait_for_timeout(2200)
+    while pg.locator("#tour").count() and "يلا نبدأ" not in pg.inner_text(".tour-next"): pg.click(".tour-next"); pg.wait_for_timeout(60)
+    pg.click(".tour-next"); pg.wait_for_timeout(1500)
+    app = sb.rows_of(A, "config").get("app", {})
+    ok(app.get("welcomed") is True and app.get("introDone") is True, "setup: the account has welcomed and introDone")
+
+    # ---------- 1. rename keeps welcomed / introDone
+    pg.evaluate("goView('settings')"); pg.wait_for_timeout(300)
+    pg.fill("#app-name-in", "دفتر جديد جدا"); pg.press("#app-name-in", "Tab"); pg.wait_for_timeout(2500)
+    app = sb.rows_of(A, "config").get("app", {})
+    ok(app.get("name") == "دفتر جديد جدا", "the new name is saved")
+    ok(app.get("welcomed") is True and app.get("introDone") is True, "renaming keeps welcomed and introDone " + json.dumps(app, ensure_ascii=False))
+
+    # ---------- 2. import
+    pg.evaluate("goView('today')"); pg.wait_for_timeout(200)
+    pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
+    imp = {"data": {
+        "tasks": {"tgood1": {"title": "تاسك كويس", "area": "work", "pri": "red", "status": "open", "planDate": "", "createdAt": 1},
+                  'bad"id<x>': {"title": "id وحش"}, "has space": {"title": "فيه مسافة"}, "arr1": [1, 2, 3]},
+        "videos": {"vimp1": {"title": "فيديو من الملف", "status": "idea", "order": 100, "f": {}, "createdAt": 1, "updatedAt": 1}},
+        "videoscripts": {"vimp1": {"blocks": [{"id": "b1", "t": "p", "x": "سكريبت من الملف"}], "at": 1}},
+        "notes": [{"text": "مصفوفة بدل object"}],
+    }}
+    open("beta_imp2.json", "w", encoding="utf8").write(json.dumps(imp, ensure_ascii=False))
+    pg.set_input_files("#bt-imp", "beta_imp2.json"); pg.wait_for_timeout(2800)
+    ok(sb.rows_of(A, "tasks").get("tgood1", {}).get("title") == "تاسك كويس", "import: a normal task comes in")
+    ok(sb.rows_of(A, "videos").get("vimp1", {}).get("title") == "فيديو من الملف", "import: videos come back")
+    ok("سكريبت من الملف" in json.dumps(sb.rows_of(A, "videoscripts").get("vimp1", {}), ensure_ascii=False), "import: video scripts come back")
+    t = sb.rows_of(A, "tasks")
+    ok('bad"id<x>' not in t and "has space" not in t and "arr1" not in t, "import: ids with quotes/brackets/spaces and array values are refused")
+    ok(not sb.rows_of(A, "notes"), "import: a collection given as an array is skipped")
+    # oversized file is refused before it is read
+    open("beta_big.json", "w").write('{"data":{"tasks":{"tbig":{"title":"' + "x" * (5 * 1024 * 1024 + 10) + '"}}}}')
+    pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
+    pg.set_input_files("#bt-imp", "beta_big.json"); pg.wait_for_timeout(1200)
+    ok("tbig" not in sb.rows_of(A, "tasks") and "كبير" in pg.inner_text("body"), "import: a file over 5 MB is refused with a message")
+    os.remove("beta_big.json")
+    ok(pg.errs == [], "no script errors " + str(pg.errs))
+    b.close()
+print(len(fails), "failures")

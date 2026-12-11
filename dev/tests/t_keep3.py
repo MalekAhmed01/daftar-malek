@@ -1,0 +1,35 @@
+from harness import *
+def notes(pg): return pg.gh.load_json("notes")
+with page(1300,900) as pg:
+    pg.tab("notes"); pg.wait_for_timeout(150)
+    ok(pg.locator(".knav").is_visible() and pg.locator(".kpage>.kbar").is_hidden(),"computer: Keep's side list, no chip row")
+    ok(pg.locator('.knav [data-labfilter=""][aria-current="page"]').count()==1,"«النوتس» is the current one")
+    w=pg.evaluate("document.querySelector('#view').getBoundingClientRect().width"); ok(w>900,f"notes page is wider: {w}")
+    # labels window
+    pg.click(".knav [data-klabels]"); pg.wait_for_timeout(100); ok(pg.locator("#klab").is_visible(),"«عدّل التصنيفات» window")
+    pg.fill("#klab-new","مالي"); pg.press("#klab-new","Enter"); pg.wait_for_timeout(1400)
+    ok(pg.gh.load_json("config")["notelabels"]["list"]==["مالي"],"new label kept with no notes")
+    nid=pg.evaluate("notes.find(n=>!n.resolved).id"); pg.evaluate(f"writeNote('{nid}',{{labels:['مالي']}})"); pg.wait_for_timeout(300); pg.evaluate("kLabelsWin()")
+    pg.fill('[data-klabren="مالي"]',"فلوس"); pg.press('[data-klabren="مالي"]',"Tab"); pg.wait_for_timeout(1500)
+    ok(notes(pg)[nid]["labels"]==["فلوس"] and pg.gh.load_json("config")["notelabels"]["list"]==["فلوس"],"rename follows on the notes")
+    pg.screenshot(path=S+"/keep3_labels.png")
+    pg.click('[data-klabdel="فلوس"]'); pg.click('[data-klabdel="فلوس"]'); pg.wait_for_timeout(1500)
+    ok(notes(pg)[nid].get("labels")==[] and pg.gh.load_json("config")["notelabels"]["list"]==[],"delete label: off every note")
+    pg.click("[data-klabclose]"); pg.wait_for_timeout(100)
+    # trash
+    c=pg.locator(f'.kcard[data-nid="{nid}"]'); c.hover(); c.locator('[data-kmenu^="more|"]').click(); pg.click(f'[data-ndel="{nid}"]'); pg.click(f'[data-ndel="{nid}"]'); pg.wait_for_timeout(1400)
+    pg.click('.knav [data-labfilter="__trash"]'); pg.wait_for_timeout(150)
+    ok(pg.locator(".kcard.ktr").count()==1 and "بعد أسبوع" in pg.inner_text("#view"),"deleted note in «المحذوفات»")
+    pg.screenshot(path=S+"/keep3_trash.png")
+    pg.click(".ktr [data-krestore]"); pg.wait_for_timeout(1400)
+    ok(nid in notes(pg),"«رجّعها» brings it back")
+    # list view
+    pg.click('.knav [data-labfilter=""]'); pg.wait_for_timeout(100); pg.click("[data-klayout]"); pg.wait_for_timeout(150)
+    ok(pg.locator("[data-kgrid=rest] .kcol").count()==1 and pg.locator(".kgrid.klist").count()>=1,"list view: one column")
+    pg.click("[data-klayout]"); pg.wait_for_timeout(150); ok(pg.locator("[data-kgrid=rest] .kcol").count()>1,"back to grid")
+    pg.screenshot(path=S+"/keep3.png")
+    pg.evaluate("document.documentElement.dataset.theme='dark'"); pg.wait_for_timeout(100); pg.screenshot(path=S+"/keep3_dark.png")
+    pg.tab("today"); ok("v-keep" not in pg.evaluate("document.body.className"),"other pages keep their width")
+with page(390,844) as pg:
+    pg.tab("notes"); ok(pg.locator(".knav").is_hidden() and pg.locator(".kbar [data-labfilter='__trash']").is_visible(),"phone: chip row with the same items")
+done()

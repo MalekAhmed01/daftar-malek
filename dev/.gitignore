@@ -1,0 +1,13 @@
+*_full.html
+stage.html
+site.html
+site2.html
+demo.html
+_s*.html
+__pycache__/
+tests/npmm/node_modules/
+tests/*.png
+!tests/sample.png
+tests/audit/
+tests/db_live/
+tests/npmm/

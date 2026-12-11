@@ -1,0 +1,354 @@
+# 1 Nov: friends BETA (daftar-malek/beta/). Built from the demo page (patch_demo.py output): same sample data and welcome,
+# but the data lives in a free Supabase project, one account per friend (Malek creates the accounts), so it follows them
+# from phone to laptop. Row Level Security (beta/schema.sql) keeps every account's rows private.
+# usage: python3 patch_beta.py demo.html beta.html
+import sys, json, re
+src = open(sys.argv[1], encoding="utf8").read()
+def rep(old, new, count=1):
+    global src
+    n = src.count(old); assert n == count, (n, old[:80]); src = src.replace(old, new)
+
+import os
+SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co")  # your own Supabase project (optional; only for the friends-beta build)
+SB_KEY = os.environ.get("DAFTAR_SB_KEY","sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")   # publishable key: meant to be public, RLS protects the data
+
+# ---------- identity ----------
+rep('"demo:"+x', '"beta:"+x')
+rep('<title>دفتري (تجربة)</title>', '<title>دفتري</title>')
+# 19 Nov, friend feedback F1 (zezooo1mazen): "don't give me edit/script, not everyone works like Malek".
+# Friends start with no kinds except a neutral personal pair; each friend adds their own from Settings (+ نوع).
+rep('''const KINDS={work:[],
+  content:[["script","اسكريبت"],["shoot","تصوير"],["edit","إيديت"],["visual","تغذية بصرية"]],
+  study:[["edit","إيديت"],["cyber","سايبر"]],
+  side:[["spices","بهارات"],["cake","كيك"],["claude","كلود والدفتر"]],
+  personal:[["family","عيلة ومشاوير"],["health","صحة ورياضة"]]};''',
+'''const KINDS={work:[],content:[],study:[],side:[],
+  personal:[["family","عيلة ومشاوير"],["health","صحة ورياضة"]]};''')
+rep('placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !"', 'placeholder="ضيف تاسك… مثلاً: اشتري هدية بكره !"')
+# 9 Dec 2026: the assistant script now checks who is asking. The request carries the account's session token; the script asks Supabase whether it is valid and counts per account.
+rep('const body={action:"ai",system:msgs[0].content,', 'const body={action:"ai",token:(typeof sbToken==="function"&&sbSess)?await sbToken().catch(()=>""):"",system:msgs[0].content,')
+rep('throw aiErr(j.err==="limit"?"limit":"net",j.detail||j.err||"")', 'throw aiErr(j.err==="limit"||j.err==="user_limit"||j.err==="auth"?j.err:"net",j.detail||j.err||"")')
+rep('e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":', 'e.message==="user_limit"?"وصلت للحد اليومي للمساعد. كمّل بكره.":e.message==="auth"?"سجّل الدخول تاني عشان المساعد يشتغل.":e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":')
+rep('زي الموقع أو دراسة البهارات.', 'زي موقع أو بحث أو سفرية.')
+a = src.index('<div class="test-flag demo-flag">'); b = src.index("</div>", a) + len("</div>")
+src = src[:a] + src[b:]   # no permanent banner: the first-run card says what the beta is
+
+# ---------- welcome: decided by the account (config/app.welcomed), samples are written into the account ----------
+rep('if(LS.getItem("welcomed"))return;', '')
+# the beta starts EMPTY (Malek, 1 Nov): no samples, no «بأمثلة / فاضي» choice; the tour explains the rest
+rep('''const st=w.querySelector('input[name="wl-start"]:checked').value;''', 'const st="empty";')
+a = src.index('if(st==="empty")'); e = "location.reload()})}"; b = src.index(e, a) + len(e)
+src = src[:a] + '''db.collection("config").doc("app").update(Object.assign({welcomed:true},nm?{name:"دفتر "+nm}:{}));
+    /* 9 Dec: a new account starts with a smaller menu (week + journal are one tick away in Settings), so the first screen is not crowded */
+    try{if(!menuHide.size){menuHide=new Set(["week","journal"]);db.collection("config").doc("menu").set({hidden:[...menuHide]});render()}}catch(_){}
+    w.remove();setTimeout(betaIntro,250)})}''' + src[b:]
+src = re.sub(r'<div class="wl-pick".*?</div>', '', src, count=1, flags=re.S)
+rep("setTimeout(demoWelcome,0);\n", "")
+
+# ---------- not in the beta (yet): the file library (its content lives in one browser only) and the Google Calendar link (needs the owner's own script) ----------
+src, n = re.subn(r'<section class="section"><h2>الكالندر</h2>.*?</section>', '', src, count=1, flags=re.S); assert n == 1
+# 19 Nov: a friend opened «اربطه عشان يتضاف لوحده» from the meeting line and Google refused the Apps Script step.
+# The beta has no calendar link-up, so that link goes; instead every meeting gets a calendar button that opens
+# Google Calendar with the meeting filled in (a real link, so phone pop-up blockers don't eat it). He presses Save there.
+rep('''هيفتح الكالندر متكتب · <a href="#" data-calsetup="1">اربطه عشان يتضاف لوحده</a>''', '''هيفتح جوجل كالندر متكتب، دوس Save هناك. وتقدر تفتحه تاني من زرار الكالندر جنب الميتنج''')
+rep('''      <button type="button" class="x" data-meetdel="${m.id}" aria-label="امسح الميتنج">×</button></div>`}).join("")}</section>`}''',
+'''      ${calCfg?"":`<a class="x meet-cal" href="${esc(calUrl(m))}" target="_blank" rel="noopener" aria-label="ضيفه لجوجل كالندر" title="ضيفه لجوجل كالندر"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></a>`}<button type="button" class="x" data-meetdel="${m.id}" aria-label="امسح الميتنج">×</button></div>`}).join("")}</section>`}''')
+src = src.replace('</style>', '.meet .meet-cal{display:inline-grid;place-items:center;color:var(--muted);text-decoration:none}.meet .meet-cal:hover{color:var(--accent)}\n</style>', 1)
+
+# a new account has no personal routine: the three defaults (الورد، أذكار الصباح والمساء) are Malek's; each person adds their own in Settings
+rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}', 'let routineItems=[], routineDays={}')
+
+# ---------- accounts, storage, feedback ----------
+beta = r'''/* ===== beta: accounts and storage on Supabase =====
+   one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
+   then go out in one request per collection (debounced); unsent changes stay in this browser and go out on the next open.
+   The key below is the publishable one; what a user can read or change is decided by Row Level Security on the server. */
+const SB_URL=__URL__, SB_KEY=__KEY__, SB_SESS="daftar-beta-session";
+const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+let sbSess=sbLS.get(SB_SESS);
+const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
+async function sbAuthReq(path,body,method,token){
+  const r=await fetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(_){}
+  return {ok:r.ok,status:r.status,j}}
+function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};sbLS.set(SB_SESS,sbSess);return sbSess}
+async function sbSignIn(email,pw){
+  let r;try{r=await sbAuthReq("token?grant_type=password",{email,password:pw})}catch(_){throw new Error("net")}
+  if(!r.ok)throw new Error(r.status===400||r.status===401||r.status===422?"bad":r.status===429?"rate":"other");
+  return sbKeep(r.j)}
+let sbRefreshing=null;
+/* another tab may have refreshed already (refresh tokens are single-use): adopt its newer session instead of signing out */
+function sbAdopt(){const s=sbLS.get(SB_SESS);if(s&&s.user&&(!sbSess||s.refresh_token!==sbSess.refresh_token||s.expires_at>sbSess.expires_at)){sbSess=s;return true}return false}
+addEventListener("storage",e=>{if(e.key===SB_SESS)sbAdopt()});
+async function sbToken(){
+  if(!sbSess)throw new Error("auth");
+  sbAdopt();
+  if(sbSess.expires_at-60>Date.now()/1000)return sbSess.access_token;
+  if(!sbRefreshing)sbRefreshing=(async()=>{
+    try{const used=sbSess.refresh_token;
+      const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
+      if(r.ok){sbKeep(r.j);return}
+      /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
+      if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
+      if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
+      throw new Error("net")}
+    catch(e){throw e.message==="auth"?e:new Error("net")}
+    finally{sbRefreshing=null}})();
+  await sbRefreshing;return sbSess.access_token}
+async function sbRest(path,opt,again){
+  const t=await sbToken();
+  const r=await fetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
+  if(r.status===401){if(again===false){throw new Error("auth")}sbSess.expires_at=0;return sbRest(path,opt,false)}
+  return r}
+async function sbHttp(r){let t="";try{t=(await r.text()).slice(0,200)}catch(_){}throw new Error("http "+r.status+" "+t)}
+class SupabaseDB{
+  constructor(uid){this.uid=uid;this.files={};this.authBad=false;
+    this.pk="sbdb:"+uid+":pending";this.ck="sbdb:"+uid+":cache";
+    this.pending=sbLS.get(this.pk)||{};this.cache=sbLS.get(this.ck)||{};
+    setInterval(()=>this.poll(),60000);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")this.poll()});
+    addEventListener("beforeunload",e=>{if(this.busy()){e.preventDefault();e.returnValue=""}});}
+  busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
+  file(name){if(!this.files[name]){const c=this.cache[name];
+      this.files[name]={name,docs:c?c.docs:{},subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0};
+      if(c)setTimeout(()=>this.emit(name),0);
+      this.fetch(name).then(()=>this.flushSoon(name,10)).catch(e=>this.fail(name,e));}
+    return this.files[name]}
+  async rows(name){const out={};let off=0;
+    for(;;){const r=await sbRest("docs?select=id,data&col=eq."+encodeURIComponent(name)+"&order=id.asc&limit=1000&offset="+off);
+      if(!r.ok)await sbHttp(r);const rows=await r.json();rows.forEach(x=>{out[x.id]=x.data});
+      if(rows.length<1000)break;off+=1000}
+    return out}
+  async fetch(name){const f=this.files[name];const docs=await this.rows(name);
+    const before=f.loaded?sbStable(f.docs):null;f.docs=docs;this.replay(name);
+    const first=!f.loaded;f.loaded=true;
+    if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
+    if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())setSync("","اتحفظ")}
+  replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op)}
+  applyOne(d,op){return op.t==="set"?clone(op.d):op.t==="update"?{...(d||{}),...clone(op.d)}:undefined}
+  async rowsByIds(name,ids){const out={};
+    for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50).map(x=>'"'+String(x).replace(/"/g,"")+'"').join(",");
+      const r=await sbRest("docs?select=id,data&col=eq."+encodeURIComponent(name)+"&id=in.("+encodeURIComponent(part)+")");
+      if(!r.ok)await sbHttp(r);(await r.json()).forEach(x=>{out[x.id]=x.data})}
+    return out}
+  apply(docs,op){if(op.t==="set")docs[op.id]=clone(op.d);else if(op.t==="update")docs[op.id]={...(docs[op.id]||{}),...clone(op.d)};else if(op.t==="delete")delete docs[op.id]}
+  remember(name){const f=this.files[name];this.cache[name]={docs:f.docs};sbLS.set(this.ck,this.cache)}
+  savePending(){sbLS.set(this.pk,this.pending)}
+  fail(name,e){const f=this.files[name];
+    if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}
+    this.lastErr=String(e&&e.message);setSync("err","مش متصل، هيحاول تاني");f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
+    clearTimeout(f.retryT);f.retryT=setTimeout(()=>this.fetch(name).then(()=>this.flushSoon(name,10)).catch(err=>this.fail(name,err)),15000)}
+  emit(name){const f=this.files[name];if(!f.loaded&&!this.cache[name])return;for(const s of f.subs)this.deliver(f,s)}
+  deliver(f,s){
+    if(s.docId){const d=f.docs[s.docId];s.fn({id:s.docId,exists:!!d,data:()=>d?clone(d):undefined});return}
+    let ids=Object.keys(f.docs);if(s.where){const [k,op,v]=s.where;ids=ids.filter(id=>{const x=f.docs[id][k];return op===">="?x>=v:op==="=="?x===v:op==="<="?x<=v:true})}
+    s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
+  write(name,op){const f=this.file(name);(this.pending[name]=this.pending[name]||[]).push(op);this.savePending();
+    this.apply(f.docs,op);this.remember(name);this.emit(name);this.flushSoon(name,700);return Promise.resolve()}
+  flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},ms);setSync("busy","بيحفظ…")}
+  flushAll(){Object.keys(this.files).forEach(n=>this.flushSoon(n,10))}
+  async flush(name){
+    const f=this.files[name];if(!f.loaded||this.authBad)return;
+    if(f.inflight){f.again=true;return}
+    const ops=(this.pending[name]||[]).slice();if(!ops.length)return;
+    f.inflight=true;setSync("busy","بيحفظ…");
+    try{
+      const ids=[...new Set(ops.map(o=>o.id))],up=[],del=[],fresh={};
+      /* re-read the rows we are about to write and apply our changes on top, so an edit made on another device meanwhile is not overwritten by an older copy */
+      let remote;try{remote=await this.rowsByIds(name,ids)}catch(e){if(e&&e.message==="auth")throw e;this.lastErr=String(e&&e.message);remote=null}   // if the re-read fails, write our own copy as before
+
+      ids.forEach(id=>{let d=remote?remote[id]:undefined;if(remote){for(const op of ops)if(op.id===id)d=this.applyOne(d,op)}else d=f.docs[id];fresh[id]=d;
+        if(d!==undefined)up.push({user_id:this.uid,col:name,id,data:d,updated_at:new Date().toISOString()});else del.push(id)});
+      if(up.length){const r=await sbRest("docs?on_conflict=user_id,col,id",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(up)});if(!r.ok)await sbHttp(r)}
+      if(del.length){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+del.map(i=>'"'+String(i).replace(/"/g,"")+'"').join(",")+")",{method:"DELETE"});if(!r.ok)await sbHttp(r)}
+      const rest=(this.pending[name]||[]).slice(ops.length),later=new Set(rest.map(o=>o.id));let moved=false;
+      ids.forEach(id=>{if(later.has(id))return;if(sbStable(f.docs[id])!==sbStable(fresh[id])){if(fresh[id]===undefined)delete f.docs[id];else f.docs[id]=fresh[id];moved=true}});
+      this.pending[name]=rest;this.savePending();this.remember(name);if(moved)this.emit(name);
+      f.retry=0;f.inflight=false;
+      if(f.again||(this.pending[name]||[]).length){f.again=false;return this.flush(name)}
+      if(!this.busy())setSync("","اتحفظ");
+    }catch(e){f.inflight=false;
+      if(e.message==="auth"){this.authBad=true;sbNeedLogin();return}
+      this.lastErr=String(e&&e.message);f.retry=Math.min(f.retry+1,5);setSync("err","مش متصل، هيحاول تاني");
+      clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},2000*2**f.retry)}
+  }
+  async poll(){
+    if(this.authBad||this.busy())return;
+    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded)continue;try{await this.fetch(name)}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}}}
+  }
+  collection(name){const self=this;
+    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
+      onSnapshot:(fn,err)=>sub(fn,err),
+      where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
+  doc(path){const [c,id]=path.split("/");const self=this;
+    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
+}
+
+const _bgv=goView;goView=function(k){return _bgv.call(this,k==="files"?"notes":k)};
+{const _ohm=openHdMenu;openHdMenu=function(){_ohm();const m=document.getElementById("hd-menu");if(m&&!m.querySelector("[data-bt]"))
+  m.insertAdjacentHTML("beforeend",`<button type="button" role="menuitem" data-bt="feedback">${lsvg("note",19)}<span>ابعت رأيك</span></button><button type="button" role="menuitem" data-bt="account">${lsvg("gear",19)}<span>حسابي</span></button>`)}}
+/* ----- sign in ----- */
+const BT_LOGO='<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M10.5 8.5h5M10.5 12h5"/></svg>';
+function btAsk(id,html,onForm){const w=document.createElement("div");w.className="welcome";w.id=id;w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.innerHTML=html;{const h=w.querySelector("h1,h2,h3");if(h){if(!h.id)h.id=id+"-h";w.setAttribute("aria-labelledby",h.id)}}document.body.appendChild(w);
+  const f=w.querySelector("form");if(f&&onForm)f.addEventListener("submit",e=>{e.preventDefault();onForm(w,e)});return w}
+function sbLoginScreen(){return new Promise(res=>{
+  if(document.getElementById("bt-login"))return;
+  const w=btAsk("bt-login",`<form class="wl-card" id="bt-form" autocomplete="on"><div class="wl-top"><span class="wl-logo" aria-hidden="true">${BT_LOGO}</span><h2>دفتري</h2><p class="bt-sub">ادخل بالإيميل والباسورد اللي اتبعتولك.</p></div>
+    <label>الإيميل<input class="bt-in" id="bt-email" type="email" inputmode="email" autocomplete="username" required dir="ltr" autocapitalize="off" spellcheck="false"></label>
+    <label>الباسورد<input class="bt-in" id="bt-pw" type="password" autocomplete="current-password" required dir="ltr"></label>
+    <label class="bt-show"><input type="checkbox" id="bt-show"> اظهر الباسورد</label>
+    <div class="bt-err" id="bt-err" role="alert"></div>
+    <button class="btn primary" type="submit" id="bt-go">ادخل</button>
+    <p class="bt-note">مفيش تسجيل جديد: الحسابات بيعملها مالك. لو معندكش حساب أو نسيت الباسورد كلّمه.</p></form>`,async(w)=>{
+    const go=document.getElementById("bt-go"),er=document.getElementById("bt-err");er.textContent="";go.disabled=true;go.textContent="بيدخّل…";
+    try{await sbSignIn(document.getElementById("bt-email").value.trim(),document.getElementById("bt-pw").value);w.remove();res()}
+    catch(e){er.textContent=e.message==="bad"?"الإيميل أو الباسورد غلط.":e.message==="rate"?"محاولات كتير. استنى دقيقة وجرّب تاني.":"مفيش نت أو فيه مشكلة. جرّب تاني.";go.disabled=false;go.textContent="ادخل"}});
+  document.getElementById("bt-show").addEventListener("change",e=>{document.getElementById("bt-pw").type=e.target.checked?"text":"password"});
+  setTimeout(()=>{const n=document.getElementById("bt-email");if(n)n.focus()},50)})}
+let sbRelogin=false;
+async function sbNeedLogin(){if(sbRelogin)return;sbRelogin=true;setSync("err","سجّل دخول تاني");
+  await sbLoginScreen();sbRelogin=false;
+  const cur=typeof db!=="undefined"?db:null;
+  if(cur&&cur.uid&&sbSess&&sbSess.user.id!==cur.uid){location.reload();return}
+  if(cur&&cur.flushAll){cur.authBad=false;cur.flushAll();cur.poll()}}
+async function bootBeta(){
+  if(!sbSess)await sbLoginScreen();
+  const d=new SupabaseDB(sbSess.user.id);
+  const ft=document.getElementById("foot");if(ft){ft.hidden=false;ft.innerHTML='<button type="button" data-bt="feedback">ابعت رأيك</button><button type="button" data-bt="account">حسابي</button>'}
+  setSync("busy","بيحمّل…");
+  setTimeout(()=>{let seen=false;const off=d.doc("config/app").onSnapshot(s=>{if(seen)return;seen=true;setTimeout(()=>{try{off&&off()}catch(_){}},0);
+    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro();else btWhatsNew(x.seenRelease)})},0);
+  return d}
+
+
+/* ----- first run: the guided tour (startTour is in the shared parts), shown once per account ----- */
+function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,seenRelease:BT_RELEASES[BT_RELEASES.length-1].id})}})}
+
+/* 30 Nov: «اللي جد»: after an update, an account that already did the tour sees ONE card with what changed, once (config/app.seenRelease).
+   A brand-new account gets the tour instead and the current release counts as seen. To announce a change: add a release at the END of this list (id = date, items = plain sentences). */
+const BT_RELEASES=[
+  {id:"2026-11-30",items:[
+    "«المحتوى»: قسم جديد في القايمة. لوحة لفيديوهاتك بحالاتها (فكرة، سكريبت، تصوير، مونتاج، نشر)، ولكل فيديو صفحة سكريبت بتكتب فيها زي نوشن، وزرار يحطه في النهارده. ولو مش عايزه، تقدر تخبّيه من الإعدادات وبياناتك بتفضل محفوظة.",
+    "لو حطيت تاسك على «بكره» وبعدين عدّلت ملاحظاته، اليوم مابقاش بيتمسح.",
+    "لما ترجّع تاسك فرعي من المحذوفات، التاسك الأساسي بيتفتح معاه.",
+    "«رجّع داتا من ملف» (من «حسابي») بقى بيرجّع الفيديوهات والسكريبتات كمان، ومابيقبلش ملف أكبر من 5 ميجا.",
+    "تغيير اسم الدفتر مابقاش بيرجّع رسالة الترحيب والجولة.",
+    "أسماء الأقسام والأنواع بتظهر زي ما كتبتها بالظبط."]},
+  {id:"2026-12-03",items:[
+    "«شغل» بقى ليه تابات بتقسّمه (مثلاً شغل الشركة وشغل خاص). تقدر تضيف تاب جديد، وتختار نوع التاسك من نافذته أو من الخانة السريعة، وتضيف نوع جديد من نفس القايمة.",
+    "المشروع ليه هدف وديدلاين بيظهروا في صفحته وفي قايمة المشاريع.",
+    "على أي خطوة في مشروع تقدر تكتب «مستني فلان»، والدفتر بيعرض بقاله كام يوم."]},
+  {id:"2026-12-03b",items:[
+    "التركيز: لو التاسك ليه خطوات، بتختار الخطوة اللي هتشتغل عليها من قايمة جنبه. وفيه زرار «افتح التاسك» و«غيّر التاسك» قبل الجلسة وأثناءها وبعدها (والجلسة اللي خلصت بتتنقل للتاسك الصح).",
+    "«يوم تاني» في قايمة اليوم رجع يشتغل، والقايمة بقت أخف: النهارده، ويوم تاني، ومن غير يوم.",
+    "شريط التايمر اللي تحت بقى مابيغطيش القايمة الجانبية."]},
+  {id:"2026-12-09",items:[
+    "من الإعدادات تقدر تختار المظهر: تلقائي (زي جهازك) أو فاتح أو غامق.",
+    "من الإعدادات تقدر تخبّي أي قسم مش بتستخدمه من القايمة (العملاء، المشاريع، تركيز، النوتس…). بياناتك بتفضل محفوظة وترجّعه وقت ما تحب.",
+    "تحسينات لسهولة الاستخدام بالكيبورد وقارئ الشاشة: زرار «تخطّي للمحتوى»، ونافذة التاسك بتحبس التنقل جواها وترجّعك لمكانك، وعناوين مترتبة، ووصف لشاشة الدخول والجولة.",
+    "أيقونة الإعدادات بقت ترس واضح."]}
+];
+function btWhatsNew(seen){
+  const L=BT_RELEASES,last=L[L.length-1].id;if(seen===last||document.getElementById("bt-new"))return;
+  const i=L.findIndex(r=>r.id===seen),fresh=i<0?[L[L.length-1]]:L.slice(i+1);
+  const items=fresh.flatMap(r=>r.items);if(!items.length)return;
+  const off=()=>{const w=document.getElementById("bt-new");if(w)w.remove();document.removeEventListener("keydown",key,true);
+    try{db.collection("config").doc("app").update({seenRelease:last})}catch(_){}};
+  const key=e=>{if(e.key==="Escape"){e.stopPropagation();off()}};
+  const w=btAsk("bt-new",`<div class="wl-card"><div class="wl-top"><h2>اتحدّث دفترك</h2><p class="bt-sub">دي اللي اتغيّر من آخر مرة فتحته.</p></div>
+    <ul class="bt-new-l">${items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+    <button class="btn primary" type="button" id="bt-new-ok">تمام</button></div>`);
+  document.addEventListener("keydown",key,true);
+  const ok=w.querySelector("#bt-new-ok");ok.addEventListener("click",off);setTimeout(()=>ok.focus(),50)}
+
+/* ----- feedback and account ----- */
+const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
+function btFeedback(){if(document.getElementById("bt-fb"))return;
+  btAsk("bt-fb",`<form class="wl-card"><h2>ابعت رأيك</h2><p class="bt-sub">إيه اللي لخبطك أو عجبك أو عايز تغيّره؟ اكتب بحرية.</p>
+    <label>رأيك<textarea class="bt-in" id="bt-msg" rows="5" maxlength="2000" required></textarea></label>
+    <div class="bt-err" id="bt-fe" role="alert"></div>
+    <div class="bt-row"><button class="btn primary" type="submit" id="bt-send">ابعت</button><button class="btn" type="button" data-bt="close-fb">قفل</button></div></form>`,async()=>{
+    const b=document.getElementById("bt-send"),er=document.getElementById("bt-fe");er.textContent="";b.disabled=true;
+    try{const r=await sbRest("feedback",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({message:document.getElementById("bt-msg").value.trim(),email:sbSess&&sbSess.user.email,page:(typeof view==="string"?view:"")+" | "+innerWidth+"x"+innerHeight})});
+      if(!r.ok)throw new Error("http "+r.status);
+      document.getElementById("bt-fb").querySelector("form").innerHTML='<h2>اتبعت، شكراً</h2><p class="bt-sub">رأيك وصل لمالك.</p>';setTimeout(()=>btClose("bt-fb"),1400)}
+    catch(e){er.textContent="معرفتش أبعت. اتأكد من النت وجرّب تاني.";b.disabled=false}});
+  setTimeout(()=>{const n=document.getElementById("bt-msg");if(n)n.focus()},50)}
+function btAccount(){if(document.getElementById("bt-acc"))return;
+  btAsk("bt-acc",`<div class="wl-card"><h2>حسابي</h2><p class="bt-sub" dir="ltr">${esc(sbSess?sbSess.user.email:"")}</p>
+    <label>باسورد جديد (6 حروف على الأقل)<input class="bt-in" id="bt-newpw" type="password" autocomplete="new-password" minlength="6" dir="ltr"></label>
+    <button class="btn" type="button" data-bt="chpw">غيّر الباسورد</button>
+    <div class="bt-err" id="bt-ae" role="status"></div>
+    <button class="btn" type="button" data-bt="tour">شوف الجولة التعريفية</button>
+    <div class="bt-row"><button class="btn" type="button" data-bt="export">نزّل داتاي</button><button class="btn" type="button" data-bt="import">رجّع داتا من ملف</button><input type="file" id="bt-imp" accept=".json,application/json" hidden></div>
+    <div class="bt-row"><button class="btn" type="button" data-bt="logout">اخرج</button></div>
+    <div class="bt-danger-zone"><button class="btn bt-danger" type="button" data-bt="del">امسح حسابي وكل داتاي</button></div>
+    <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`)}
+const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
+async function btWaitSaved(){for(let i=0;i<30&&db.busy();i++)await new Promise(r=>setTimeout(r,200));return !db.busy()}
+/* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
+const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts"]);
+const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=5*1024*1024, BT_MAXROWS=5000;
+document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
+  if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من 5 ميجا).",true);return}
+  let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
+  const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
+  const rows=[];for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)||!docs||typeof docs!=="object"||Array.isArray(docs))continue;
+    for(const [id,v] of Object.entries(docs)){if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
+      if(typeof id==="string"&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&rows.length<BT_MAXROWS)rows.push({user_id:db.uid,col,id,data:v})}}
+  if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف.",true);return}
+  if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
+  btMsg("بيتضاف "+rows.length+"…");
+  try{for(let i=0;i<rows.length;i+=300){const r=await sbRest("docs?on_conflict=user_id,col,id",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(rows.slice(i,i+300))});if(!r.ok)throw new Error("http")}
+    sbLS.set("sbdb:"+db.uid+":cache",null);btMsg("اتضافوا. الصفحة هتتفتح من جديد.");setTimeout(()=>location.reload(),900)}
+  catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
+function btWipeLocal(){const uid=db.uid;sbLS.set(SB_SESS,null);sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);
+  Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
+/* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
+document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
+  const le=typeof db!=="undefined"&&db&&db.lastErr;toast(le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b)return;const a=b.dataset.bt;
+  if(a==="feedback"){btFeedback();return}
+  if(a==="account"){btAccount();return}
+  if(a==="close-fb"){btClose("bt-fb");return}
+  if(a==="close-acc"){btClose("bt-acc");return}
+  if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
+  if(a==="logout"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}btWipeLocal();location.reload();return}
+  if(a==="chpw"){const p=document.getElementById("bt-newpw").value;if(p.length<6){btMsg("الباسورد لازم 6 حروف على الأقل.",true);return}
+    try{const t=await sbToken();const r=await sbAuthReq("user",{password:p},"PUT",t);btMsg(r.ok?"الباسورد اتغيّر.":"معرفتش أغيّره. جرّب باسورد تاني.",!r.ok);if(r.ok)document.getElementById("bt-newpw").value=""}catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
+  if(a==="export"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
+    try{const out={};let off=0;for(;;){const r=await sbRest("docs?select=col,id,data&order=col.asc,id.asc&limit=1000&offset="+off);if(!r.ok)throw new Error("http");const rows=await r.json();rows.forEach(x=>{(out[x.col]=out[x.col]||{})[x.id]=x.data});if(rows.length<1000)break;off+=1000}
+      const a2=document.createElement("a");a2.href=URL.createObjectURL(new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email:sbSess.user.email,data:out},null,1)],{type:"application/json"}));a2.download="daftar-data-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a2);a2.click();a2.remove();btMsg("الملف نزل.")}
+    catch(_){btMsg("معرفتش أنزّل الداتا. جرّب تاني.",true)}return}
+  if(a==="import"){const i=document.getElementById("bt-imp");if(i){i.value="";i.click()}return}
+  if(a==="del"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="متأكد؟ كل داتاك هتتمسح ومش هترجع. دوس تاني للتأكيد";return}
+    try{const r=await sbRest("rpc/delete_my_account",{method:"POST",body:"{}"});if(!r.ok)throw new Error("http");btWipeLocal();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
+    catch(_){btMsg("معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.",true)}return}
+});
+'''.replace("__URL__", json.dumps(SB_URL)).replace("__KEY__", json.dumps(SB_KEY))
+rep("/* ===== storage on GitHub =====", beta + "/* ===== storage on GitHub =====")
+rep("else{db=new LocalDB();}", "else{db=await bootBeta();}")
+
+# ---------- styles ----------
+css = """
+.wl-card .bt-in{font:inherit;font-size:16px;font-weight:500;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;box-sizing:border-box;width:100%}
+.wl-card label.bt-show{flex-direction:row;align-items:center;gap:8px;font-weight:500;font-size:14px}
+.wl-card label.bt-show input{width:18px;height:18px;margin:0}
+.wl-card textarea.bt-in{resize:vertical;min-height:110px;line-height:1.6}
+.wl-card .bt-in:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.bt-sub{margin:0;color:var(--muted);font-size:14px;text-align:center;line-height:1.6}
+.bt-new-l{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.7;max-height:52vh;overflow:auto}
+.bt-note{margin:0;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
+.bt-err{min-height:20px;color:var(--red);font-size:14px;line-height:1.5}
+.bt-row{display:flex;gap:10px}.bt-row .btn{flex:1;justify-content:center;min-height:46px}
+.wl-card .btn{min-height:46px;justify-content:center}
+.bt-danger-zone{border-top:1px solid var(--line);padding-top:12px;display:flex}.bt-danger-zone .btn{flex:1}
+.btn.bt-danger{color:var(--red);border-color:var(--red)}
+#bt-login,#bt-acc,#bt-fb{overflow:auto}
+html body [data-nav="files"]{display:none!important}
+html body .wrap .foot{display:flex!important;padding:12px 0 6px}
+html body .wrap .foot button{min-height:40px;padding:0 10px}
+"""
+src = src.replace(".test-flag{", css + ".test-flag{", 1)
+open(sys.argv[2], "w", encoding="utf8").write(src); print("ok")

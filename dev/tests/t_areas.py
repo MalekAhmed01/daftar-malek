@@ -1,0 +1,26 @@
+from harness import *
+with page(420,900) as pg:
+    pg.evaluate("document.getElementById('open-settings').click()"); pg.wait_for_timeout(150)
+    pg.click("[data-saadd]"); pg.keyboard.type("جيم وصحة")
+    # move it to top
+    n=pg.locator("[data-sname]").count()
+    for i in range(n-1,0,-1): pg.click(f'[data-saup="{i}"]'); pg.wait_for_timeout(30)
+    ok(pg.input_value('[data-sname="0"]')=="جيم وصحة","new section moved to the top")
+    pg.click('[data-skadd]'); pg.keyboard.type("كارديو")
+    # delete «مذاكرة» (has tasks) → move to «مشاريع جانبية»
+    i=[pg.input_value(f'[data-sname="{j}"]') for j in range(n)].index("مذاكرة")
+    pg.click(f'[data-sadel="{i}"]'); pg.wait_for_timeout(50)
+    ok(pg.is_visible("#sa-move"),"deleting a section with tasks asks where to move them")
+    pg.select_option("#sa-move","side"); pg.click("[data-sadelok]"); pg.wait_for_timeout(50)
+    ok(pg.locator('[data-sadel]').count()>=1 and pg.locator('[data-sname]').count()==n-1+0,"section removed from the draft")
+    pg.screenshot(path=S+"/areas.png",full_page=True)
+    pg.keyboard.press("Tab"); pg.wait_for_timeout(1800)
+    cfg=pg.gh.load_json("config")["areas"]; print(cfg["list"])
+    ok(cfg["list"][0][1]=="جيم وصحة" and not any(k=="study" for k,_ in cfg["list"]),"saved: new first, مذاكرة gone")
+    t=pg.gh.load_json("tasks"); ok(not any(x["area"]=="study" for x in t.values()),"its tasks moved to مشاريع جانبية")
+    pg.tab("all"); hs=pg.eval_on_selector_all("[data-fold]","e=>e.map(x=>x.textContent.trim())"); print(hs); ok(hs[0]=="جيم وصحة" and "مذاكرة" not in hs,"التسكات shows the new order")
+    pg.tab("all"); pg.evaluate("openEditor(null)"); opts=pg.eval_on_selector_all("#f-area option","e=>e.map(o=>o.textContent)"); ok(opts[0]=="جيم وصحة" and "مذاكرة" not in opts,"editor uses the new sections")
+    pg.select_option("#f-area",index=0); pg.dispatch_event("#f-area","change"); ok("كارديو" in pg.inner_text("#f-kind"),"new section has its kind"); pg.click("#ed-cancel")
+    pg.reload(); pg.wait_for_timeout(900); pg.tab("all"); ok("جيم وصحة" in pg.inner_text("#view"),"after reload still there")
+    pg.evaluate("document.getElementById('open-settings').click()"); pg.wait_for_timeout(150); ok(pg.locator("[data-sadel]").count()==len(pg.gh.load_json("config")["areas"]["list"])-2,"شغل و شخصي مالهمش زرار مسح")
+done()
