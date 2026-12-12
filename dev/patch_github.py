@@ -225,6 +225,8 @@ async function ghCheck(cfg){
     return"";
   }catch(_){return"مفيش نت، أو GitHub مش بيرد. جرّب تاني."}
 }
+/* edits that are still only in this browser (review 7.6: changing the repo or disconnecting deletes them, so say how many first) */
+const ghWaiting=()=>Object.values((typeof db!=="undefined"&&db&&db.pending)||ghLoad(GH_PENDING_KEY)||{}).reduce((a,l)=>a+(Array.isArray(l)?l.length:0),0);
 function ghConnectView(msg){
   const cfg=ghLoad(GH_CFG_KEY)||{};ghScreen=true;$("#tabs").hidden=!cfg.token;$("#foot").hidden=true;
   $("#chips").hidden=true;const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=true;
@@ -253,14 +255,19 @@ document.addEventListener("submit",async e=>{
   if(!cfg.token){ghConnectView("حط المفتاح.");return}
   const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="بيتأكد…";
   const err=await ghCheck(cfg);if(err){ghConnectView(err);return}
-  if(old.repo&&old.repo!==cfg.repo){ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null)}
+  /* GitHub repo names ignore case: the same repo typed in other letters keeps the waiting edits.
+     another repo with edits waiting: the first press only warns (the form keeps what was typed), the second switches */
+  if(old.repo&&old.repo.toLowerCase()!==cfg.repo.toLowerCase()){const n=ghWaiting(),typed=$("#gh-token").value;
+    if(n&&e.target.dataset.sure!==cfg.repo){ghConnectView(`فيه ${n} تعديل ماتبعتش للريبو القديم لسه، ولو غيّرت الريبو هيتمسحوا. لو متأكد دوس «اتصل» تاني.`);
+      $("#gh-repo").value=cfg.repo;$("#gh-token").value=typed;$("#gh-form").dataset.sure=cfg.repo;return}
+    ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null)}
   ghSave(GH_CFG_KEY,cfg);location.reload();
 });
 document.addEventListener("click",e=>{
   if(e.target.id==="gh-settings"){ghConnectView("");return}
   if(e.target.closest&&e.target.closest("#sync.err")){ghConnectView($("#sync-t").textContent);return}
   if(e.target.id==="gh-back"){location.reload();return}
-  if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="متأكد؟ اضغط تاني";return}
+  if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);location.reload()}
 });
 
