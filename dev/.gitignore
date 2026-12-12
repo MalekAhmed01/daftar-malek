@@ -15,3 +15,5 @@ tests/sample.md
 tests/sample.pdf
 tests/sample.docx
 tests/beta_imp*.json
+# private Apps Script links: a local file on the owner's machine, a CI secret in the pipeline; never committed
+appscript/

@@ -1,0 +1,49 @@
+# A trial build of every pull request at /pr-preview/pr-<number>/, removed when the pull request closes.
+# Previews use the trial build (data from the "test" branch of the data repo, their own browser storage),
+# never the real notebook data. Pull requests from forks get no preview (no write token for them).
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: github.event.action != 'closed'
+        with:
+          python-version: "3.12"
+      - name: Build the trial page
+        if: github.event.action != 'closed'
+        env:
+          SLEEP_URL: ${{ secrets.APPSCRIPT_SLEEP_URL }}
+        run: |
+          mkdir -p dev/appscript
+          [ -n "$SLEEP_URL" ] && printf '%s' "$SLEEP_URL" > dev/appscript/sleep_url.txt || true
+          sh dev/build_site.sh preview preview
+          rm -rf dev/appscript
+      - name: Smoke check
+        if: github.event.action != 'closed'
+        run: |
+          pip install "playwright==1.66.0" && python -m playwright install --with-deps chromium
+          python dev/tests/site_smoke.py preview preview
+      - name: Publish or remove the preview
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
+        with:
+          source-dir: preview
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          action: auto

@@ -1,0 +1,77 @@
+# Publishes the site after a push to main (a merged pull request), once CI has passed on that commit.
+# Pages serves the gh-pages branch: / (live notebook), /test/ (trial copy), /beta/ (friends' beta),
+# /demo/ (retired page, kept as it was) and /pr-preview/ (pull-request previews, written by preview.yml).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # only a CI run on a push to main that passed (or a manual run on main)
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://malekahmed01.github.io/daftar-malek/
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Private build inputs from secrets
+        env:
+          DEMO_URL: ${{ secrets.APPSCRIPT_DEMO_URL }}
+          SLEEP_URL: ${{ secrets.APPSCRIPT_SLEEP_URL }}
+        run: |
+          mkdir -p dev/appscript
+          [ -n "$DEMO_URL" ] && printf '%s' "$DEMO_URL" > dev/appscript/demo_url.txt || echo "::warning::APPSCRIPT_DEMO_URL is not set: the beta assistant will be off"
+          [ -n "$SLEEP_URL" ] && printf '%s' "$SLEEP_URL" > dev/appscript/sleep_url.txt || echo "::warning::APPSCRIPT_SLEEP_URL is not set: the sleep calendar will be off"
+      - name: Build the site
+        env:
+          DAFTAR_SB_URL: ${{ secrets.DAFTAR_SB_URL }}
+          DAFTAR_SB_KEY: ${{ secrets.DAFTAR_SB_KEY }}
+        run: |
+          [ -n "$DAFTAR_SB_URL" ] || { echo "::error::DAFTAR_SB_URL is not set: the beta would point at a placeholder project"; exit 1; }
+          sh dev/build_site.sh site
+          rm -rf dev/appscript
+      - name: Keep the retired demo page
+        run: |
+          mkdir -p site/demo
+          if git fetch -q origin gh-pages 2>/dev/null && git cat-file -e FETCH_HEAD:demo/index.html 2>/dev/null; then
+            git show FETCH_HEAD:demo/index.html > site/demo/index.html
+          else
+            c=$(git log -1 --format=%H origin/main -- demo/index.html 2>/dev/null || true)
+            if [ -n "$c" ]; then git show "$c:demo/index.html" > site/demo/index.html; else rmdir site/demo; fi
+          fi
+      - name: Smoke check before publishing
+        run: |
+          pip install "playwright==1.66.0" && python -m playwright install --with-deps chromium
+          python dev/tests/site_smoke.py site
+      - name: Publish to gh-pages
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        with:
+          branch: gh-pages
+          folder: site
+          clean: true
+          clean-exclude: |
+            pr-preview/
+          commit-message: "deploy: ${{ github.event.workflow_run.head_sha || github.sha }}"
+          single-commit: false

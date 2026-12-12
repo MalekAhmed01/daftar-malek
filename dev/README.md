@@ -57,6 +57,23 @@ PYTHON=/path/to/python T=180 sh suite.sh   # another interpreter, per-test timeo
 
 Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); nothing real is touched.
 
+## CI, previews and deploy (GitHub Actions)
+
+- **CI** (`.github/workflows/ci.yml`): on every pull request and every push to `main`/`dev`, builds every page and runs the whole
+  list with `STRICT=1`, split over 4 parallel jobs (`SHARD=k/4`). The required check is the job named `tests`.
+- **Preview** (`preview.yml`): every pull request from this repo gets a trial build at
+  `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (data from the `test` branch of the data repo, its own browser
+  storage). It is removed when the pull request closes. Pull requests from forks get no preview.
+- **Deploy** (`deploy.yml`): after CI passes on a push to `main`, builds the site with `sh build_site.sh site` and publishes it to the
+  `gh-pages` branch: `/` (live), `/test/` (trial copy), `/beta/` (friends' beta); `/demo/` is kept as it was and `/pr-preview/` is
+  left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
+- **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `dev/appscript/*.txt`, which
+  is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the beta's Supabase project).
+- **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
+- Build the deployable site locally: `sh build_site.sh /tmp/site` (add `preview` for one trial build), then
+  `python3 tests/site_smoke.py /tmp/site`.
+- GitHub Pages must be set to serve the `gh-pages` branch (Settings → Pages); until then the old built files on `main` are served.
+
 ## Data
 
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is
