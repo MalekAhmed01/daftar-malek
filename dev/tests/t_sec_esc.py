@@ -22,6 +22,8 @@ def task(title, **k):
          "planDate": TODAY, "pri": "blue", "stage": "", "status": "open", "title": title}
     t.update(k); return t
 
+# a word from a hostile row that must be visible in that view, so a view that silently shows nothing cannot pass
+SEEN_IN = {"today": "تاسك لونه غريب", "all": "تاسك أب", "clients": "عميل", "notes": "نص النوت", "journal": "يومية", "files": "ملف", "content": "فيديو", "team": "زميل", "settings": "روتين"}
 with page(1366, 860) as pg:
     merge(pg, "tasks", {
         "x-pri": task("تاسك لونه غريب", pri=XB),
@@ -38,14 +40,20 @@ with page(1366, 860) as pg:
         "x-meet": {"title": "ميتنج " + XA, "date": TODAY, "time": "23:30", "createdAt": 1700000000000},
         "x-meet2": {"title": "ميتنج تاريخه غريب", "date": TODAY + "-" + XB, "time": "23:45:" + XB, "createdAt": 1700000000000},
     })
-    merge(pg, "config", {"notelabels": {"list": [XA, XB]}})
+    merge(pg, "config", {"notelabels": {"list": [XA, XB]}, "app": {"name": "دفتر " + XA, "welcomed": True, "introDone": True},
+                         "team": {"people": [{"id": "x-p1", "name": "زميل " + XA + XB, "sheet": "https://example.com/" + XB}]},
+                         "routine": {"items": [{"id": "x-r1", "t": "روتين " + XA + XB}]}})
+    merge(pg, "journal", {TODAY: {"text": "يومية " + XA + XB + " [[صفحة " + XB + "]] #وسم", "at": 1700000000000}})
+    merge(pg, "files", {"x-file": {"name": "ملف " + XA + XB + ".md", "type": XB, "size": 12, "at": 1700000000000, "path": "files/x-file.md", "sha": "0"}})
+    merge(pg, "videos", {"x-vid": {"title": "فيديو " + XA + XB, "status": "idea", "order": 100, "f": {}, "createdAt": 1700000001000, "updatedAt": 1700000001000}})
     pg.evaluate("localStorage.removeItem('gh-cache');localStorage.removeItem('test:gh-cache')"); pg.reload(); pg.wait_for_timeout(1100)
     ok(pg.evaluate("tasks.some(t=>t.id==='x-pri')&&notes.some(n=>n.id==='x-note')&&meetings.some(m=>m.id==='x-meet')"), "setup: the hostile rows are loaded")
 
     # ---------- every view
-    for v in ["today", "all", "area:work", "week", "upcoming", "focus", "clients", "notes", "proj", "projects", "content", "team", "settings"]:
+    for v in ["today", "all", "area:work", "week", "upcoming", "focus", "clients", "notes", "journal", "files", "habits", "money", "proj", "projects", "content", "team", "settings"]:
         pg.evaluate("window.__xss=0"); pg.evaluate(f"goView('{v}')"); r = leaked(pg)
         ok(clean(r), f"hostile data is shown as text in: {v} {'' if clean(r) else r}")
+        if v in SEEN_IN: ok(SEEN_IN[v] in pg.evaluate("document.body.textContent+[...document.querySelectorAll('input,textarea')].map(e=>e.value).join(' ')"), f"setup: the hostile row is really on the page in: {v} («{SEEN_IN[v]}»)")
 
     # ---------- task pri: the row gets a known colour class, nothing else
     pg.evaluate("goView('today')"); pg.wait_for_timeout(250)
