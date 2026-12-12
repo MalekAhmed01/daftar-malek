@@ -6143,10 +6143,12 @@ function evSheet(t,mode,keep){
     <button type="button" class="btn" data-evd="hour">يتحدد له ساعة</button>
     <button type="button" class="btn" data-evd="drop" ${openSubs?"disabled":""}>يتشال${openSubs?" (عنده خطوات مفتوحة)":""}</button>
     <button type="button" class="btn" data-evd="park">يتركن بقرار</button>
+    <button type="button" class="btn" data-evd="nodate">أجّله وشيل الديدلاين</button>
 `;
   else if(mode==="split")body=`<label>أصغر خطوة تبدأ بيها؟<input id="ev-in" maxlength="160" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="split">ضيف الخطوة النهارده</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="hour")body=`<label>اليوم<select id="ev-day"><option value="0">النهارده</option><option value="1">بكره</option></select></label><label>الساعة<input id="ev-time" type="time" value="${keep&&keep.time||"20:00"}"></label><div class="ev-row"><button type="button" class="btn" data-evgo="hour">ثبّت</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="drop")body=`<label>ليه بتشيله؟ (لازم سبب قصير)<input id="ev-in" maxlength="200" autocomplete="off" placeholder="اكتب السبب بكلامك"></label><p>التاسك بيتقفل بالسبب ده ومش بيتمسح. ومش بيتحسب إنه خلص النهارده.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
+  else if(mode==="nodate")body=`<p>التاسك بيفضل مفتوح بس من غير يوم ولا ديدلاين، والعدّاد بيبدأ من صفر.</p><div class="ev-row"><button type="button" class="btn" data-evgo="nodate">أجّله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="park")body=`<label>ليه بتركنه؟ (اختياري)<input id="ev-in" maxlength="120" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="park">اركنه</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   el.innerHTML=`<div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-h">${head}${body}</div>`;
   el.dataset.tid=t.id;const f=el.querySelector("input,select,button");if(f)f.focus()}
@@ -6162,10 +6164,11 @@ async function evDecide(t,kind){
     else if(kind==="drop"){const why=($("#ev-in")||{}).value.trim();if(!why){toast("اكتب سبب قصير الأول");return false}
       /* 11 Dec: a dropped task is closed but is NOT «done today»: doneDate stays empty so no done list / counter / chart counts it; droppedDate keeps the day */
       ok=await applyDone(t,true,{closeNote:"اتشال بعد "+n+" تأجيلات: "+why,dropped:true,droppedDate:T,dropReason:why,doneDate:null,doneAt:null,ppFrom:T})}
+    else if(kind==="nodate"){ok=await write(t.id,{planDate:"",due:"",ppFrom:T})}
     else if(kind==="park"){const why=($("#ev-in")||{}).value.trim();ok=await write(t.id,{planDate:"",park:{at:Date.now(),why},ppFrom:T})}
   }finally{window.evSrc=null}
-  if(ok){evSave(evBase({split:"split",hour:"slot",drop:"dropped",park:"parked"}[kind],t,{decision:kind,n,src:"sheet",...(kind==="drop"?{reasonText:dropWhy}:{})}));
-    const s=document.getElementById("ev-sheet");if(s)s.remove();render();toast({split:"اتضافت الخطوة",hour:"اتثبتت الساعة",drop:"اتقفل بنوت",park:"اتركن"}[kind]);setTimeout(evCheckSheet,400)}
+  if(ok){evSave(evBase({split:"split",hour:"slot",drop:"dropped",park:"parked",nodate:"deadline_cleared"}[kind],t,{decision:kind,n,src:"sheet",...(kind==="drop"?{reasonText:dropWhy}:{})}));
+    const s=document.getElementById("ev-sheet");if(s)s.remove();render();toast({split:"اتضافت الخطوة",hour:"اتثبتت الساعة",drop:"اتقفل بنوت",park:"اتركن",nodate:"اتأجّل من غير ديدلاين"}[kind]);setTimeout(evCheckSheet,400)}
   return ok}
 document.addEventListener("click",async e=>{
   const sh=e.target.closest("#ev-sheet");if(!sh)return;
@@ -6524,7 +6527,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="1797071747";
+const NV_ID="1797071970";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
