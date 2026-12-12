@@ -1,8 +1,10 @@
+import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import json, glob, os, sys
 from playwright.sync_api import sync_playwright
 from gh_mock import FakeGitHub
 S=os.path.dirname(os.path.abspath(__file__))
 SITE="https://malekahmed01.github.io/daftar-malek/test/"
+testclock.fresh()
 HTML=open("../stage_full.html",encoding="utf8").read()
 data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine"]}
 gh=FakeGitHub(); gh.seed(data); puts=[]
@@ -14,7 +16,7 @@ def h(route):
 fails=[]
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
 with sync_playwright() as p:
-    b=p.chromium.launch(); ctx=b.new_context(viewport={"width":400,"height":900})
+    b=p.chromium.launch(); ctx=b.new_context(timezone_id=testclock.TZ, viewport={"width":400,"height":900}); testclock.install(ctx)
     ctx.route("https://api.github.com/**",h)
     ctx.route(SITE+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
     ctx.route("https://fonts.**",lambda r:r.abort())

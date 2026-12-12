@@ -1,6 +1,7 @@
+import testclock  # today() in Cairo, see testclock.py
 from harness import *
 import json, datetime
-tm=(datetime.date.today()+datetime.timedelta(days=1)).isoformat()
+tm=(testclock.today()+datetime.timedelta(days=1)).isoformat()
 EV={}; KEY=[None]
 def apps(route):
     r=route.request; h={"access-control-allow-origin":"*","content-type":"application/json"}
@@ -26,17 +27,18 @@ with page(420,900) as pg:
     # link calendar
     pg.fill("#qa-title","كول 9 بالليل"); pg.click("#qa-meet [data-calsetup]"); pg.wait_for_timeout(100)
     pg.fill("#cal-url","https://script.google.com/macros/s/ABC/exec"); pg.click("#cal-form button[type=submit]"); pg.wait_for_timeout(1500)
-    pg.fill("#qa-title","كول مع سلمى بعد بكره 3:30"); pg.press("#qa-title","Enter"); pg.wait_for_timeout(1600)
+    pg.fill("#qa-title","كول مع زيتونة بعد بكره 3:30"); pg.press("#qa-title","Enter"); pg.wait_for_timeout(1600)
     ok(len(EV)==1,"linked: added to calendar by itself")
     # edit time inline
-    mid=[k for k,v in pg.gh.load_json("meetings").items() if v["title"]=="كول مع سلمى"][0]
+    mid=[k for k,v in pg.gh.load_json("meetings").items() if v["title"]=="كول مع زيتونة"][0]
     pg.click(f'[data-meetedit="{mid}"]'); pg.fill("#me-time","16:00"); pg.click(".meet-ed button[type=submit]"); pg.wait_for_timeout(1500)
     ok(pg.gh.load_json("meetings")[mid]["time"]=="16:00" and len(EV)==1,"edit moves the same event")
     pg.screenshot(path=S+"/meet-strip.png")
     pg.click(f'[data-meetdel="{mid}"]'); pg.click(f'[data-meetdel="{mid}"]'); pg.wait_for_timeout(1500)
     ok(mid not in pg.gh.load_json("meetings") and not EV,"delete removes meeting and event")
     # alert 15 min before
-    soon=datetime.datetime.now()+datetime.timedelta(minutes=10)
+    # the browser runs on the fixed test clock (testclock.py), so "in 10 minutes" must come from the page, not from this machine
+    soon=datetime.datetime.fromtimestamp(pg.evaluate("Date.now()")/1000,testclock.ZONE)+datetime.timedelta(minutes=10)
     pg.evaluate(f"()=>meetCol.doc('mx').set({{title:'ميتنج قريب',date:'{soon.date().isoformat()}',time:'{soon.strftime('%H:%M')}',calId:'',createdAt:1}})"); pg.wait_for_timeout(300)
     ok(pg.is_visible("#meet-alert") and "ميتنج قريب" in pg.inner_text("#meet-alert"),"alert shows 15 min before")
     # tasks editor has no time field anymore

@@ -1,4 +1,5 @@
 # A brand new beta account is EMPTY. Visit every screen, phone and laptop, light and dark: no script errors, no «undefined»/«NaN», nothing wider than the screen.
+import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import os, sys
 from playwright.sync_api import sync_playwright
 from sb_mock import FakeSupabase
@@ -13,7 +14,7 @@ BAD = ["undefined", "NaN", "[object", "null"]
 
 def run(p, w, h, scheme):
     sb = FakeSupabase(KEY); sb.add_user("new@example.com", "pw-123456")
-    b = p.chromium.launch(); ctx = b.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, reduced_motion="reduce")
+    b = p.chromium.launch(); ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": w, "height": h}, color_scheme=scheme, reduced_motion="reduce"); testclock.install(ctx)
     ctx.route("https://*.supabase.co/**", sb.handle)
     ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
     ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))

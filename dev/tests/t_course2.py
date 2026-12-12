@@ -1,6 +1,9 @@
 from harness import *
+# the «التسكات» view shows only the first 6 rows of a long area list; open every «عرض N كمان» so the row under test is on the page
+def more(pg):
+    while pg.locator('[data-more][aria-expanded="false"]').count(): pg.locator('[data-more][aria-expanded="false"]').first.click(); pg.wait_for_timeout(100)
 with page(420,900) as pg:
-    pg.tab("all"); pg.evaluate("openEditor(null)"); pg.fill("#f-title","كورس سايبر سيكيوريتي"); pg.select_option("#f-area","study"); pg.dispatch_event("#f-area","change"); pg.check("#f-course"); pg.click("#overlay button[type=submit]"); pg.wait_for_timeout(300)
+    pg.tab("all"); pg.evaluate("openEditor(null)"); pg.fill("#f-title","كورس سايبر سيكيوريتي"); pg.select_option("#f-area","study"); pg.dispatch_event("#f-area","change"); pg.check("#f-course"); pg.click("#overlay button[type=submit]"); pg.wait_for_timeout(300); more(pg)
     id=[x["id"] for x in pg.evaluate("tasks") if x["title"]=="كورس سايبر سيكيوريتي"][0]
     pg.click(f'[data-expand="c:{id}"]'); pg.wait_for_timeout(100)
     pg.fill(f"#chname2-{id}","أساسيات الشبكات"); pg.fill(f"#chles-{id}","OSI Model\nTCP/IP\nSubnetting"); pg.click(f'[data-chadd2="{id}"] button'); pg.wait_for_timeout(200)

@@ -2,7 +2,7 @@
 import sys
 from harness import *
 B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
-AX=open("/Users/malekahmed/.claude/plugins/cache/ux-ui-agent-skills/ux-ui-agent-skills/2.10.0/node_modules/axe-core/axe.min.js").read()
+AX=open(S+"/npmm/node_modules/axe-core/axe.min.js",encoding="utf8").read()  # npm i axe-core inside tests/npmm (see README)
 def fill(pg,key,v):
     pg.fill('[data-mf="%s"]'%key,str(v)); pg.dispatch_event('[data-mf="%s"]'%key,"change"); pg.wait_for_timeout(250)
 with page(1280,800,build=B) as pg:
@@ -19,7 +19,7 @@ with page(1280,800,build=B) as pg:
     # income: a job, price 400 paid 200, charity 15% of paid = 30
     pg.click('[data-mnyadd="job"]'); pg.wait_for_timeout(400)
     jid=pg.evaluate("mnyDoc(mnyMonth||today().slice(0,7)).jobs[0].id")
-    fill(pg,"job|%s|name"%jid,"Software Update"); fill(pg,"job|%s|client"%jid,"Haide"); fill(pg,"job|%s|price"%jid,400); fill(pg,"job|%s|paid"%jid,200)
+    fill(pg,"job|%s|name"%jid,"Software Update"); fill(pg,"job|%s|client"%jid,"Acme"); fill(pg,"job|%s|price"%jid,400); fill(pg,"job|%s|paid"%jid,200)
     s=pg.evaluate("mnyIncome(mnyMonth||today().slice(0,7))"); print(s)
     ok(s["work"]==400 and s["paid"]==200 and s["left"]==200 and abs(s["ch"]-30)<1e-9 and abs(s["after"]-370)<1e-9,"income summary: work 400, paid 200, left 200, charity 15% of paid = 30, after charity 370")
     ok("٣٠" in pg.inner_text('[data-calc="ch|%s"]'%jid) or "30" in pg.inner_text('[data-calc="ch|%s"]'%jid),"row shows its charity")
@@ -62,7 +62,7 @@ with page(1280,800,build=B) as pg:
     ok(pg.evaluate("mnyDoc(today().slice(0,7)).jobs.length")==1,"…and keeps the data")
 with page(390,800,build=B) as pg:
     pg.wait_for_timeout(600)
-    pg.evaluate("mnyOn=true;mnyCfg={charity:15};const m=today().slice(0,7);mnyM[m]={m,avail:2600,jobs:[{id:'a',name:'Software Update',client:'Haide',price:400,paid:200,gave:false,note:''}],exp:[{id:'e1',name:'Internet',amount:570,day:1,done:true,note:''},{id:'e2',name:'Adobe',amount:500,day:9,done:false,note:'ابعت الفلوس'}]};goView('money')"); pg.wait_for_timeout(500)
+    pg.evaluate("mnyOn=true;mnyCfg={charity:15};const m=today().slice(0,7);mnyM[m]={m,avail:2600,jobs:[{id:'a',name:'Software Update',client:'Acme',price:400,paid:200,gave:false,note:''}],exp:[{id:'e1',name:'Internet',amount:570,day:1,done:true,note:''},{id:'e2',name:'Adobe',amount:500,day:9,done:false,note:'ابعت الفلوس'}]};goView('money')"); pg.wait_for_timeout(500)
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),"no page-level horizontal scroll on a phone")
     pg.screenshot(path=S+"/money_phone.png",full_page=True)
 done()

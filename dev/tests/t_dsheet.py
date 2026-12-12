@@ -90,7 +90,8 @@ with page(1280,800,build=B) as pg:
     pg.click("[data-srtpray]"); pg.wait_for_timeout(300)
     ok(pg.evaluate("setDraft.routine.filter(i=>/^p_/.test(i.id)).length")==5,"five prayers added to the routine draft")
     ok(pg.evaluate("setDraft.routine[0].t")=="الفجر","prayers come first")
-    pg.click("[data-srtpray]"); ok("موجودة" in pg.inner_text("#toast"),"second click does not duplicate")
+    # click and read the toast in one step: a late «اتحفظ ✓» toast from the first click's save could land between the two calls
+    ok("موجودة" in pg.evaluate("()=>{document.querySelector('[data-srtpray]').click();return document.querySelector('#toast').textContent}"),"second click does not duplicate")
     ok(pg.evaluate("setDraft.routine.filter(i=>/^p_/.test(i.id)).length")==5,"still five")
     pg.evaluate("routineItems=[...DS_PRAY.map(p=>({...p})),{id:'ward',t:'الورد'}]")
     pg.evaluate("db.collection('config').doc('eventlog').set({since:evWd(),reasons:EV_DEF,hardDays:{},sheetTime:'00:00'})"); pg.wait_for_timeout(1500)

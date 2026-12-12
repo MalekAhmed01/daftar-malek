@@ -1,11 +1,13 @@
 # The notebook as it will run on GitHub Pages, against a fake GitHub API seeded with the real (migrated) data.
+import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import json, glob, os, sys, datetime
 from playwright.sync_api import sync_playwright
 from gh_mock import FakeGitHub
 S = os.path.dirname(os.path.abspath(__file__))
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "../site.html"
 SITE = "https://malekahmed01.github.io/daftar-malek/"
-T = datetime.date.today().isoformat()
+testclock.fresh()
+T = testclock.today().isoformat()
 body = open(PAGE, encoding="utf8").read()
 HTML = ('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;font:14px sans-serif}[hidden]{display:none!important}</style></head><body>' + body + '</body></html>')
@@ -18,7 +20,7 @@ def ok(c, m):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 400, "height": 900}, reduced_motion="reduce")
+    ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": 400, "height": 900}, reduced_motion="reduce"); testclock.install(ctx)
     ctx.route("https://api.github.com/**", gh.handle)
     ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
     ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
@@ -41,7 +43,7 @@ with sync_playwright() as p:
     ok(pg.inner_text("#view-title")=="النهارده" and pg.is_visible("#tabs"), "after connect the notebook loads")
     ok(pg.evaluate("localStorage.getItem('gh-cfg')").count("good-token") == 1, "token kept in this browser")
     ok("اتحفظ" in pg.inner_text("#sync"), "status shows saved")
-    n_open = pg.evaluate("document.querySelectorAll('#view .task').length"); ok(n_open > 5, f"real tasks on screen ({n_open})")
+    n_open = pg.evaluate("document.querySelectorAll('#view .task').length"); ok(n_open >= 3 and pg.locator('[data-toggle="d1018-3"]').count() == 1, f"the seeded tasks are on screen ({n_open}): the fixtures plan 3 open tasks today, and the late group is folded")
 
     # --- write: tick a task, one commit
     c0 = len(gh.commits)
@@ -67,7 +69,7 @@ with sync_playwright() as p:
     ok(gh.load_json("routine")[T]["done"].get("masaa") is True, "routine saved to its own file")
 
     # --- Claude (or another device) changes the repo: page picks it up
-    tt = gh.load_json("tasks"); tt["claude-1"] = {"title": "تاسك من كلود", "area": "work", "kind": "", "pri": "red", "client": "سلمى", "due": "", "notes": "", "status": "open", "planDate": T, "createdAt": 1, "doneAt": None, "doneDate": None}
+    tt = gh.load_json("tasks"); tt["claude-1"] = {"title": "تاسك من كلود", "area": "work", "kind": "", "pri": "red", "client": "Acme", "due": "", "notes": "", "status": "open", "planDate": T, "createdAt": 1, "doneAt": None, "doneDate": None}
     gh.put_text("data/tasks.json", json.dumps(tt, ensure_ascii=False, indent=1), "claude")
     pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); settle(700)
     ok("تاسك من كلود" in view(), "external change shows up when you come back to the tab")
@@ -102,7 +104,7 @@ with sync_playwright() as p:
     # --- focus session + client package + note
     tab("focus"); pg.fill("#ma-min", "35"); pg.click("#f-manual button"); settle()
     ok(any(s["min"] == 35 for s in gh.load_json("focus").values()), "focus session saved to data/focus.json")
-    tab("clients"); pg.click('[data-cledit="سلمى"]'); pg.click('[data-clmode="package"]'); pg.fill("#cl-target", "8"); pg.click("[data-clsave2] button[type=submit]"); settle()
+    tab("clients"); pg.click('[data-cledit="Acme"]'); pg.click('[data-clmode="package"]'); pg.fill("#cl-target", "8"); pg.click("[data-clsave2] button[type=submit]"); settle()
     ok(any(c.get("target") == 8 for c in gh.load_json("clients").values()), "client package saved to data/clients.json")
     tab("notes"); pg.click("[data-kcopen=text]"); pg.fill("#n-text", "نوت على GitHub"); pg.click("[data-kcclose]"); settle()
     ok(any(n["text"] == "نوت على GitHub" for n in gh.load_json("notes").values()), "note saved")

@@ -1,4 +1,7 @@
 from harness import *
+# the «التسكات» view shows only the first 6 rows of a long area list; open every «عرض N كمان» so the row under test is on the page
+def more(pg):
+    while pg.locator('[data-more][aria-expanded="false"]').count(): pg.locator('[data-more][aria-expanded="false"]').first.click(); pg.wait_for_timeout(100)
 with page(1000,900) as pg:
     # 1. meeting time: the AM the browser box starts on, when that hour already passed today
     r=pg.evaluate("""()=>{const real=Date.now;Date.now=()=>new Date(2026,9,23,11,41).getTime();
@@ -24,7 +27,7 @@ with page(1000,900) as pg:
     sec=pg.locator(".section",has=dsec).inner_text()
     ok(title in sec and "↳" in sec,"done subtask listed with its parent")
     # 3. course lessons without chapters
-    pg.tab("all"); pg.evaluate("openEditor(null)"); pg.fill("#f-title","كورس جافاسكريبت"); pg.select_option("#f-area","study"); pg.dispatch_event("#f-area","change"); pg.check("#f-course"); pg.click("#overlay button[type=submit]"); pg.wait_for_timeout(300)
+    pg.tab("all"); pg.evaluate("openEditor(null)"); pg.fill("#f-title","كورس جافاسكريبت"); pg.select_option("#f-area","study"); pg.dispatch_event("#f-area","change"); pg.check("#f-course"); pg.click("#overlay button[type=submit]"); pg.wait_for_timeout(300); more(pg)
     id=[x["id"] for x in pg.evaluate("tasks") if x["title"]=="كورس جافاسكريبت"][0]
     pg.click(f'[data-expand="c:{id}"]'); pg.wait_for_timeout(100)
     pg.fill(f"#chles-{id}","#1 Intro\n#2 To do list"); pg.click(f'[data-chadd2="{id}"] button'); pg.wait_for_timeout(200)

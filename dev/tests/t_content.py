@@ -2,7 +2,8 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, ok, done, S
 
-SHOTS = os.path.join(S, "shots")
+# screenshots go to a git-ignored folder; set SHOTS_DIR=shots to refresh the tracked reference images on purpose
+SHOTS = os.path.join(S, os.environ.get("SHOTS_DIR", os.path.join("out", "shots")))
 os.makedirs(SHOTS, exist_ok=True)
 
 SEED_VIDEOS = {

@@ -1,6 +1,7 @@
+import testclock  # today() in Cairo, see testclock.py
 from harness import *
 import datetime
-T=datetime.date.today(); Y=(T-datetime.timedelta(days=1)).isoformat()
+T=testclock.today(); Y=(T-datetime.timedelta(days=1)).isoformat()
 with page() as pg:
     pg.click('[data-toggle="d1018-3"]'); pg.wait_for_timeout(200)
     pg.evaluate("()=>{const t=tasks.find(x=>x.id==='d1018-3');const d=new Date();d.setHours(2,10,0,0);write(t.id,{doneAt:d.getTime()})}"); pg.wait_for_timeout(200)
@@ -11,9 +12,9 @@ with page() as pg:
     pg.locator(".dnav").scroll_into_view_if_needed(); pg.screenshot(path=S+"/days.png")
     pg.click("[data-nday]"); pg.wait_for_timeout(1400)
     ok(pg.gh.load_json("tasks")["d1018-3"]["doneDate"]==Y,"moved to yesterday")
-    ok("فيديو المقابلة لسلمى" not in pg.inner_text("#view"),"gone from today's list")
+    ok("فيديو المقابلة التجريبي" not in pg.inner_text("#view"),"gone from today's list")
     pg.click('[data-dday="-1"]'); pg.wait_for_timeout(100)
-    ok(pg.inner_text(".dlab").startswith("امبارح") and "فيديو المقابلة لسلمى" in pg.inner_text("#view") and "رجّعه" in pg.inner_text("#view"),"shows on yesterday with undo")
+    ok(pg.inner_text(".dlab").startswith("امبارح") and "فيديو المقابلة التجريبي" in pg.inner_text("#view") and "رجّعه" in pg.inner_text("#view"),"shows on yesterday with undo")
     n=pg.locator("#view .section:last-of-type .task").count(); print("yesterday items",n)
     for _ in range(3): pg.click('[data-dday="-1"]'); pg.wait_for_timeout(50)
     print(pg.inner_text(".dlab"))

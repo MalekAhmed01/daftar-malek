@@ -1,7 +1,12 @@
+import re
 # 9 Dec: the assistant request in the beta carries the signed-in account's token, and the script's auth/limit errors show friendly messages.
 import os, json
 from playwright.sync_api import sync_playwright
 exec(open("t_beta.py",encoding="utf8").read().split("with sync_playwright() as p:")[0])
+# The shared-assistant URL is baked in at build time from dev/appscript/demo_url.txt, a private file that is not in the repo,
+# so a fresh build has DEMO_AI_URL="" and no assistant. Put a fake script URL in the served page, exactly where the build would.
+_E=re.compile(r'const DEMO_AI_URL="[^"]*";'); assert len(_E.findall(HTML))==1, "build changed: DEMO_AI_URL line not found"
+HTML=_E.sub('const DEMO_AI_URL="https://script.google.com/macros/s/TEST/exec";',HTML)   # also replaces a real URL baked in on the owner's machine
 bodies=[]; mode={"v":"ok"}
 def script(r):
     bodies.append(json.loads(r.request.post_data or "{}"))
