@@ -35,16 +35,21 @@ Open `stage_full.html` in a browser. Generated files (`*_full.html`, `stage.html
 ```sh
 cd dev/tests
 pip install playwright && playwright install chromium
-mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0)   # used to stub a CDN script
-python3 make_fixtures.py        # writes SYNTHETIC data into tests/db_live (git-ignored)
-python3 t_eventlog.py           # one test
-sh suite.sh                     # the main list
+mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0 axe-core)   # mammoth stubs a CDN script; axe-core is used by t_habits and t_money
+python3 make_fixtures.py        # writes SYNTHETIC data into tests/db_live and four sample files (git-ignored)
+python3 t_eventlog.py           # one test (needs ../stage_full.html: run `sh build_pages.sh` in dev/ first)
+sh suite.sh                     # builds every page, then runs the main list
+sh suite.sh t_fold t_days       # only these
 ```
 
+- `suite.sh` first runs `build_pages.sh` (trial, live, demo and beta pages; all git-ignored names), so tests never run on a stale page. `NO_BUILD=1` skips it.
+- A test passes only when it exits 0 and prints `0 failures`. A crash, a timeout or a missing file is reported as a failure, and `suite.sh` exits 1 when anything failed.
+- `testclock.py` starts every test browser at 12:00 Cairo time on today's date. The app changes with the hour (the end-of-day sheet opens by itself from 21:00 to 05:00), so the result must not depend on when you run. The harness regenerates `db_live` when the day changes.
+- Fixtures: all data is invented. Some tests address fixed ids (`d1018-3`, `s04`, `pj-site`, ...); `make_fixtures.py` creates them and says which test needs each. Add your own cases there, never real names or real data.
+- `t_ios.py` needs WebKit: `playwright install webkit` plus its system libraries (`playwright install-deps webkit`, needs sudo). Without them it prints `SKIP` and is not counted as a failure.
+- Screenshots go to git-ignored places (`tests/*.png`, `tests/out/`). `SHOTS_DIR=shots python3 t_content.py` refreshes the tracked reference images on purpose.
+
 Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); nothing real is touched.
-**Known state:** some tests were written against a private data set and still expect specific task ids/titles
-(`d1018-3`, etc.) or prebuilt `beta`/`demo`/`site` pages. They fail on the synthetic data until you extend
-`make_fixtures.py` or point them at the right build. Fixing those is a good first task.
 
 ## Data
 

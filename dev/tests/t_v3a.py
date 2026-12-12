@@ -4,7 +4,7 @@ with page(420,900,motion="no-preference") as pg:
     # project with subtasks planned yesterday is not «متأجل» and not in today
     y=(datetime.date.today()-datetime.timedelta(days=1)).isoformat()
     pg.evaluate(f"()=>{{write('pj-dafter',{{planDate:'{y}'}})}}"); pg.wait_for_timeout(200)
-    v=pg.inner_text("#view"); ok("الدفتر الخاص بمالك" not in v.split("خلص النهارده")[0],"long-term project from yesterday isn't carried into today")
+    v=pg.inner_text("#view"); ok("مشروع الدفتر التجريبي" not in v.split("خلص النهارده")[0],"long-term project from yesterday isn't carried into today")
     pg.tab("all"); ok("متأجل" not in pg.locator('.task:has([data-edit="pj-dafter"])').first.inner_text(),"no «متأجل» on a project")
     pg.tab("today")
     # quick priority

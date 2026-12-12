@@ -2,6 +2,7 @@
 # Reports: script errors, sideways scroll, tap targets under 40px (touch) / 24px (mouse), text under 12px,
 # content hidden under the phone tab bar, low contrast text, and errors from pressing every button on the page.
 # python3 audit.py [--quick]   → writes audit.json next to it and prints a summary
+import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import json, glob, os, sys, contextlib
 from playwright.sync_api import sync_playwright
 from gh_mock import FakeGitHub
@@ -17,7 +18,7 @@ def page(w,h,touch,scheme):
     data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine","clients","focus"]}
     gh=FakeGitHub(); gh.seed(data)
     with sync_playwright() as p:
-        b=p.chromium.launch(); ctx=b.new_context(viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion="reduce",has_touch=touch,is_mobile=touch)
+        b=p.chromium.launch(); ctx=b.new_context(timezone_id=testclock.TZ, viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion="reduce",has_touch=touch,is_mobile=touch); testclock.install(ctx)
         ctx.route("https://api.github.com/**",gh.handle)
         ctx.route(SITE+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
         ctx.route("https://fonts.googleapis.com/**",lambda r:r.fulfill(status=200,content_type="text/css",body='@font-face{font-family:"Readex Pro";src:url("https://fonts.gstatic.com/r.ttf");font-weight:100 900}'))

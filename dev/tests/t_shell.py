@@ -15,8 +15,8 @@ for (w,h,tag) in [(1280,900,"d"),(390,844,"m")]:
         pg.click("header .s-menu"); pg.wait_for_timeout(150); ok(pg.is_visible("#side"),"☰ shows them again")
         pg.evaluate("openEditor(tasks.find(t=>t.id==='d1018-3'))"); pg.wait_for_timeout(200)
         ok("dock-on" in pg.evaluate("document.body.className") and pg.evaluate("document.querySelector('#overlay .editor').getBoundingClientRect().left")<5,"the task opens in the side panel")
-        pg.fill("#f-title","فيديو المقابلة لسلمى ٢"); pg.evaluate("openEditor(tasks.find(t=>t.id==='s08')||tasks.find(t=>t.id!=='d1018-3'&&!t.parentId))"); pg.wait_for_timeout(1500)
-        ok(pg.gh.load_json("tasks")["d1018-3"]["title"]=="فيديو المقابلة لسلمى ٢","switching tasks saves the one being edited")
+        pg.fill("#f-title","فيديو المقابلة التجريبي ٢"); pg.evaluate("openEditor(tasks.find(t=>t.id==='s08')||tasks.find(t=>t.id!=='d1018-3'&&!t.parentId))"); pg.wait_for_timeout(1500)
+        ok(pg.gh.load_json("tasks")["d1018-3"]["title"]=="فيديو المقابلة التجريبي ٢","switching tasks saves the one being edited")
     else:
         pg.click('#tabs button[data-view="more"]'); pg.wait_for_timeout(300)
         ok(pg.is_visible("#side"),"more opens the sheet"); pg.screenshot(path=f"{S}/sh_m_more.png")

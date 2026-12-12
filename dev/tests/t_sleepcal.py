@@ -12,6 +12,9 @@ with page(1280,800,build=B) as pg:
     pg.context.route("https://script.google.com/**",script)
     pg.wait_for_timeout(600)
     pg.evaluate("db.collection('config').doc('eventlog').set({since:evWd(),reasons:EV_DEF,hardDays:{},sheetTime:'23:59'})"); pg.wait_for_timeout(400)
+    # the real Apps Script address comes from appscript/sleep_url.txt, a private file that is not in the repo (the build then has SL_URL="").
+    # Give the page a fake one (mocked above); the key generation below stores it in settings/sleepcal like the real one.
+    pg.evaluate("slCfg.url='https://script.google.com/macros/s/TEST/exec'")
     # settings row + key generation
     pg.evaluate("goView('settings')"); pg.wait_for_timeout(500)
     ok(pg.locator("#sl-key").count()==1,"settings has the sleep key field")

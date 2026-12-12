@@ -36,7 +36,8 @@ with page(420,900) as pg:
     pg.click(f'[data-meetdel="{mid}"]'); pg.click(f'[data-meetdel="{mid}"]'); pg.wait_for_timeout(1500)
     ok(mid not in pg.gh.load_json("meetings") and not EV,"delete removes meeting and event")
     # alert 15 min before
-    soon=datetime.datetime.now()+datetime.timedelta(minutes=10)
+    # the browser runs on the fixed test clock (testclock.py), so "in 10 minutes" must come from the page, not from this machine
+    soon=datetime.datetime.fromtimestamp(pg.evaluate("Date.now()")/1000)+datetime.timedelta(minutes=10)
     pg.evaluate(f"()=>meetCol.doc('mx').set({{title:'ميتنج قريب',date:'{soon.date().isoformat()}',time:'{soon.strftime('%H:%M')}',calId:'',createdAt:1}})"); pg.wait_for_timeout(300)
     ok(pg.is_visible("#meet-alert") and "ميتنج قريب" in pg.inner_text("#meet-alert"),"alert shows 15 min before")
     # tasks editor has no time field anymore

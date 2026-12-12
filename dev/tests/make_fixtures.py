@@ -64,6 +64,38 @@ T["t-fix-inbox-1"] = task("Inbox task, no day", plan="")
 T["t-fix-inbox-2"] = task("Another inbox task", plan="", area="study")
 T["t-fix-old"] = task("Forgotten old task", plan="", created_ago=120)
 T["t-fix-due"] = task("Has a due date", plan=day(3), due=day(5), pri="red")
+# --- fixed ids and shapes that older tests address directly. All content is invented; only the ids and shapes matter.
+#     These lines use no random call, so the generated tasks above stay the same.
+# d1018-3: an open work task planned today; many tests tick it on the Today list or open it in the editor.
+T["d1018-3"] = task("فيديو المقابلة التجريبي", area="work", plan=day(0), created_ago=3)
+# d1018-4 and s04: the two oldest open work tasks on purpose. An area section in «كل التسكات» shows only its first six rows
+# (colour, then due, then oldest first) and tests click these two there (t_ai, t_set, t_ux2).
+T["d1018-4"] = task("تجهيز عرض تجريبي", area="work", created_ago=190)
+T["s04"] = task("قائمة 10 عملاء", area="work", created_ago=200)
+# s08: an open study task with no day, older than every random task so it is inside the first six rows of its area (gh_test).
+T["s08"] = task("سيشن مذاكرة كورس الإيديت", area="study", plan="", created_ago=61)
+# s01-s03: an invented client with exactly three tasks, one open (t_cl).
+T["s01"] = task("مراجعة فيديوهات الواحة مع الفريق", area="work", client="الواحة", created_ago=12)
+T["s02"] = task("فيديو الواحة الأول", area="work", client="الواحة", status="done", done_ago=20, created_ago=30)
+T["s03"] = task("فيديو الواحة التاني", area="work", client="الواحة", status="done", done_ago=15, created_ago=30)
+# pj-dafter: a long-term project with one done and one open step (t_v3a).
+T["pj-dafter"] = task("مشروع الدفتر التجريبي", area="side", kind="claude", created_ago=50)
+T["pj-dafter-s1"] = task("خطوة أولى في مشروع الدفتر", area="side", kind="claude", parent="pj-dafter", status="done", done_ago=20, created_ago=45)
+T["pj-dafter-s2"] = task("خطوة تانية في مشروع الدفتر", area="side", kind="claude", parent="pj-dafter", created_ago=45)
+# pj-site: a side project with four steps, the first done, none planned (t_promote, gh_test).
+T["pj-site"] = task("Sample site", area="side", kind="claude", created_ago=40)
+for i in range(1, 5):
+    T[f"pj-site-s{i}"] = task(f"Sample site step {i}", area="side", kind="claude", parent="pj-site",
+                              status="done" if i == 1 else "open", done_ago=20, plan="", created_ago=30)
+# an open project step planned today: the Today list then has a row with the «↳ project» tag (t_hierfix).
+T["pj-sample-app-s6"] = task("Sample app step 6", area="side", kind="claude", parent="pj-sample-app", plan=day(0), created_ago=30)
+# one open study task of kind "cyber", planned today, with a deadline (t_goals, t_kind, t_lighter).
+T["t-fix-cyber"] = task("Sample cyber lesson", area="study", kind="cyber", plan=day(0), due=day(20))
+# an invented client found through a title, a note and the client name; all done long ago, so out of the open lists (t_search).
+T["t-fix-search-1"] = task("فيديو المقابلة لزيتونة", area="work", client="زيتونة", status="done", done_ago=25,
+                           created_ago=30, notes="أسئلة الانترفيو لزيتونة قبل التصوير.")
+T["t-fix-search-2"] = task("عرض سعر لزيتونة", area="work", client="زيتونة", status="done", done_ago=26, created_ago=31)
+T["t-fix-search-3"] = task("فاتورة زيتونة", area="work", client="زيتونة", status="done", done_ago=27, created_ago=32)
 for k, v in T.items(): put("tasks", k, v)
 
 # --- notes (AI/assistant notes + user notes) ---
@@ -74,11 +106,50 @@ for i, (by, resolved) in enumerate([("claude", False), ("claude", True), ("user"
 for n in range(14):
     put("routine", day(-n), {"d": day(-n), "done": {"sabah": n % 3 != 0, "ward": n % 2 == 0}})
 # --- clients ---
-for i, (name, mode) in enumerate([("Acme", "single"), ("Globex", "single"), ("Initech", "single")], 1):
+for i, (name, mode) in enumerate([("Acme", "single"), ("Globex", "single"), ("Initech", "single"), ("النخلة", "single"), ("الواحة", "single")], 1):
     put("clients", f"c-fix-{i}", {"createdAt": ms(-60), "mode": mode, "name": name, "since": day(-60), "target": None})
 # --- focus sessions ---
 for i in range(12):
     tid = f"t-fix-{(i % 8) + 1:02d}"
     put("focus", f"f-fix-{i:02d}", {"area": areas[i % 5], "at": ms(-(i % 6)), "client": "", "date": day(-(i % 6)),
                                      "min": random.choice([25, 25, 50]), "taskId": tid, "title": T[tid]["title"]})
+# --- sample files that t_lib.py uploads to the library (tests/sample.md, .pdf, .docx, .png). Invented content, standard library only. ---
+def sample_files():
+    import struct, zipfile, zlib
+    here = os.path.dirname(os.path.abspath(__file__))
+    def w(name, data): open(os.path.join(here, name), "wb").write(data)
+    # markdown: a heading, a paragraph and a task list (the reader shows task lines as .task-li)
+    w("sample.md", "# Sample note\n\nA short synthetic file for the library test.\n\n- [ ] first thing\n- [x] second thing\n".encode("utf8"))
+    # png: 16x16, one colour
+    def chunk(kind, body): return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xffffffff)
+    rows = b"".join(b"\x00" + b"\x2f\x80\xed" * 16 for _ in range(16))
+    w("sample.png", b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0))
+      + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+    # pdf: one page, one line of text, with a correct xref table
+    stream = b"BT /F1 24 Tf 72 720 Td (Sample PDF) Tj ET"
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    pdf, offs = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(pdf)); pdf += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(pdf)
+    pdf += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offs)
+    pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    w("sample.pdf", pdf)
+    # docx: the smallest zip mammoth reads: content types, root rels, styles (so "Heading1" becomes <h1>), document
+    W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    parts = {
+        "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
+        "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+        "word/_rels/document.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+        "word/styles.xml": f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles {W}><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style></w:styles>',
+        "word/document.xml": f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {W}><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Sample document</w:t></w:r></w:p><w:p><w:r><w:t>A short synthetic paragraph for the library test.</w:t></w:r></w:p></w:body></w:document>',
+    }
+    with zipfile.ZipFile(os.path.join(here, "sample.docx"), "w", zipfile.ZIP_DEFLATED) as z:
+        for name, xml in parts.items():
+            z.writestr(zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0)), xml.encode("utf8"))  # fixed date: same bytes on every run
+sample_files()
+open(os.path.join(OUT, "made_on.txt"), "w").write(today.isoformat())  # harness regenerates when the day changes (testclock.fresh)
 print("wrote", sum(len(f) for _, _, f in os.walk(OUT)), "files to", OUT)

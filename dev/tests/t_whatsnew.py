@@ -1,5 +1,6 @@
 # 30 Nov 2026: «اللي جد» card in the friends beta. After an update, an account that already finished the first-run tour sees ONE card
 # listing what changed, once; a brand-new account gets the tour and no card (it is remembered as seen). Remembered in config/app.seenRelease.
+import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import os, json
 from playwright.sync_api import sync_playwright
 from sb_mock import FakeSupabase
@@ -16,7 +17,7 @@ NEW = sb.add_user("new@example.com", "pass-new-1")      # first time ever
 sb.docs[(OLD, "config", "app")] = {"name": "دفتر قديم", "welcomed": True, "introDone": True}
 
 def ctx_page(p):
-    b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 400, "height": 860}, reduced_motion="reduce")
+    b = p.chromium.launch(); ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": 400, "height": 860}, reduced_motion="reduce"); testclock.install(ctx)
     ctx.route("https://*.supabase.co/**", sb.handle)
     ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
     ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body='@font-face{font-family:"Readex Pro";src:url("https://fonts.gstatic.com/r.ttf")}'))

@@ -13,7 +13,7 @@ def gem(route):
     sysmsg=body["systemInstruction"]["parts"][0]["text"]
     import re
     tid=re.search(r"\n(d1018-3) \|",sysmsg)
-    out={"reply":"رتبتلك اليوم: ابدأ بفيديو سلمى.","actions":[{"type":"pri","id":"d1018-3","pri":"red"},{"type":"sub","parent":"d1018-3","title":"قص اللقطات"},{"type":"add","title":"كلم بداية","area":"work","today":True},{"type":"note","text":"نام بدري"},{"type":"plan","id":"مش-موجود"}]}
+    out={"reply":"رتبتلك اليوم: ابدأ بفيديو الواحة.","actions":[{"type":"pri","id":"d1018-3","pri":"red"},{"type":"sub","parent":"d1018-3","title":"قص اللقطات"},{"type":"add","title":"كلم النخلة","area":"work","today":True},{"type":"note","text":"نام بدري"},{"type":"plan","id":"مش-موجود"}]}
     route.fulfill(status=200,headers=h,body=json.dumps({"candidates":[{"content":{"parts":[{"text":"```json\n"+json.dumps(out,ensure_ascii=False)+"\n```"}]}}]}))
 with page(420,900) as pg:
     pg.context.route("https://generativelanguage.googleapis.com/**",gem)
@@ -37,7 +37,7 @@ with page(420,900) as pg:
     t=pg.gh.load_json("tasks")
     ok(t["d1018-3"]["pri"]=="red","applied: color")
     ok(any(x.get("parentId")=="d1018-3" and x["title"]=="قص اللقطات" and x["client"]==t["d1018-3"]["client"] for x in t.values()),"applied: subtask takes parent's client")
-    ok(any(x["title"]=="كلم بداية" and x["client"]=="بداية" and x["planDate"]==pg.evaluate("today()") for x in t.values()),"applied: new task for today with client")
+    ok(any(x["title"]=="كلم النخلة" and x["client"]=="النخلة" and x["planDate"]==pg.evaluate("today()") for x in t.values()),"applied: new task for today with client")
     ok(not any(n["text"]=="نام بدري" for n in pg.gh.load_json("notes").values()),"unticked proposal not applied")
     MODE["nojson"]=True
     pg.fill("#ai-text","شكراً"); pg.press("#ai-text","Enter"); pg.wait_for_timeout(700); ok(len(CALLS)==3 and "رتبتلك" in pg.inner_text("#ai-msgs").split("شكراً")[-1],"Enter sends; JSON blocked → retries as plain text and works")

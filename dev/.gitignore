@@ -7,7 +7,11 @@ _s*.html
 __pycache__/
 tests/npmm/node_modules/
 tests/*.png
-!tests/sample.png
 tests/audit/
 tests/db_live/
 tests/npmm/
+tests/out/
+tests/sample.md
+tests/sample.pdf
+tests/sample.docx
+tests/beta_imp*.json

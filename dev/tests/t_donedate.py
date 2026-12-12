@@ -17,7 +17,7 @@ with page(1000,800) as pg:
     t=pg.gh.load_json("tasks")["d1018-3"]
     ok(t["status"]=="done" and t["doneDate"]==Y,"saved as done yesterday")
     pg.tab("week"); pg.click('[data-dday="-1"]'); pg.wait_for_timeout(150)
-    ok("فيديو المقابلة لسلمى" in pg.inner_text("#view"),"week shows it on yesterday")
+    ok("فيديو المقابلة التجريبي" in pg.inner_text("#view"),"week shows it on yesterday")
     pg.evaluate("openEditor(null)"); pg.wait_for_timeout(100)
     ok(pg.locator("#done-field").is_hidden(),"new task: no done date field")
 done()

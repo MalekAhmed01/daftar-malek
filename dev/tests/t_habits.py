@@ -2,7 +2,7 @@
 import sys
 from harness import *
 B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
-AX=open("/Users/malekahmed/.claude/plugins/cache/ux-ui-agent-skills/ux-ui-agent-skills/2.10.0/node_modules/axe-core/axe.min.js").read()
+AX=open(S+"/npmm/node_modules/axe-core/axe.min.js",encoding="utf8").read()  # npm i axe-core inside tests/npmm (see README)
 with page(1280,800,build=B) as pg:
     pg.wait_for_timeout(600)
     ok(pg.evaluate("hbOn")==False,"off by default")

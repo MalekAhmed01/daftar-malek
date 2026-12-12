@@ -1,11 +1,14 @@
 from harness import *
 init=open(S+"/fsmock.js").read()
+SAMPLES=[S+"/sample."+x for x in ("md","pdf","docx","png")]  # synthetic, written by make_fixtures.py
+if not all(os.path.exists(f) for f in SAMPLES):
+    import subprocess,sys; subprocess.run([sys.executable,S+"/make_fixtures.py"],check=True,stdout=subprocess.DEVNULL)
 with page(1280,900,init=init) as pg:
     pg.tab("journal"); pg.wait_for_timeout(200)
     pg.screenshot(path=S+"/j_empty.png")
     pg.click(".jp-prompts .chip >> nth=0"); pg.wait_for_timeout(100)
-    pg.keyboard.type("خلصت فيديو سلمى وكان يوم حلو. "*6); pg.wait_for_timeout(1200)
-    ok(pg.evaluate("journal[today()]&&journal[today()].text.includes('خلصت فيديو سلمى')"),"journal saved")
+    pg.keyboard.type("خلصت فيديو العميل وكان يوم حلو. "*6); pg.wait_for_timeout(1200)
+    ok(pg.evaluate("journal[today()]&&journal[today()].text.includes('خلصت فيديو العميل')"),"journal saved")
     h=pg.evaluate("document.querySelector('#j-text').offsetHeight"); ok(h>=400,"page grows %d"%h)
     pg.screenshot(path=S+"/j_page.png")
     pg.click('.jp-nav >> nth=0'); pg.wait_for_timeout(200)
@@ -13,7 +16,7 @@ with page(1280,900,init=init) as pg:
     ok(pg.locator(".jday").count()==1,"day list shows the written day")
     # library
     pg.tab("files"); pg.wait_for_timeout(200); pg.screenshot(path=S+"/lib_empty.png")
-    pg.set_input_files("#f-up2",[S+"/sample.md",S+"/sample.pdf",S+"/sample.docx",S+"/sample.png"]); pg.wait_for_timeout(2500)
+    pg.set_input_files("#f-up2",SAMPLES); pg.wait_for_timeout(2500)
     ok(pg.locator(".frow2").count()==4,"4 files added: %d"%pg.locator(".frow2").count())
     ok(len([p for p in pg.gh.blobs if p.startswith("files/")])==4,"stored in the data repo files/")
     pg.screenshot(path=S+"/lib_list.png")

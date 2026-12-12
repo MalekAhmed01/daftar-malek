@@ -17,13 +17,13 @@ with page(1100,900) as pg:
     ok(pg.gh.load_json("tasks")["d1018-3"].get("assignee")==mo,"assigned")
     pg.tab("today"); ok("مع أحمد" in pg.inner_text("#view"),"row says «مع أحمد»")
     # quick add on the card
-    pg.tab("team"); pg.fill(f'[data-tmadd="{mo}"] input',"ريل سلمى 12"); pg.press(f'[data-tmadd="{mo}"] input',"Enter"); pg.wait_for_timeout(1400)
-    t=[x for x in pg.gh.load_json("tasks").values() if x["title"]=="ريل سلمى 12"]
+    pg.tab("team"); pg.fill(f'[data-tmadd="{mo}"] input',"ريل تجريبي 12"); pg.press(f'[data-tmadd="{mo}"] input',"Enter"); pg.wait_for_timeout(1400)
+    t=[x for x in pg.gh.load_json("tasks").values() if x["title"]=="ريل تجريبي 12"]
     ok(t and t[0]["assignee"]==mo and t[0]["area"]=="work","card adds a video for him")
-    v=pg.inner_text("#view"); ok("فيديو المقابلة لسلمى" in v and "ريل سلمى 12" in v and "2 مفتوح" in v,"card lists his open videos")
+    v=pg.inner_text("#view"); ok("فيديو المقابلة التجريبي" in v and "ريل تجريبي 12" in v and "2 مفتوح" in v,"card lists his open videos")
     pg.click(f'[data-tmcopy="{mo}"]'); pg.wait_for_timeout(300)
     clip=pg.evaluate("navigator.clipboard.readText()"); rows=clip.split("\n")
-    ok(len(rows)==2 and all(len(r.split("\t"))==13 for r in rows) and rows[0].split("\t")[0]=="فيديو المقابلة لسلمى" and rows[0].split("\t")[9]=="In Progress","copied rows in the sheet's 13 columns")
+    ok(len(rows)==2 and all(len(r.split("\t"))==13 for r in rows) and rows[0].split("\t")[0]=="فيديو المقابلة التجريبي" and rows[0].split("\t")[9]=="In Progress","copied rows in the sheet's 13 columns")
     pg.screenshot(path=S+"/team.png",full_page=True)
     # edit, then remove
     hz=tm[1]["id"]; pg.click(f'[data-tmedit="{hz}"]'); pg.fill(f"#tm-name-{hz}","كريم م"); pg.click(f'[data-tmsave="{hz}"] button[type=submit]'); pg.wait_for_timeout(1400)
