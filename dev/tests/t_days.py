@@ -1,6 +1,7 @@
+import testclock  # today() in Cairo, see testclock.py
 from harness import *
 import datetime
-T=datetime.date.today(); Y=(T-datetime.timedelta(days=1)).isoformat()
+T=testclock.today(); Y=(T-datetime.timedelta(days=1)).isoformat()
 with page() as pg:
     pg.click('[data-toggle="d1018-3"]'); pg.wait_for_timeout(200)
     pg.evaluate("()=>{const t=tasks.find(x=>x.id==='d1018-3');const d=new Date();d.setHours(2,10,0,0);write(t.id,{doneAt:d.getTime()})}"); pg.wait_for_timeout(200)

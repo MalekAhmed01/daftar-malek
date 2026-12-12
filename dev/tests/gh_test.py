@@ -6,7 +6,8 @@ from gh_mock import FakeGitHub
 S = os.path.dirname(os.path.abspath(__file__))
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "../site.html"
 SITE = "https://malekahmed01.github.io/daftar-malek/"
-T = datetime.date.today().isoformat()
+testclock.fresh()
+T = testclock.today().isoformat()
 body = open(PAGE, encoding="utf8").read()
 HTML = ('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;font:14px sans-serif}[hidden]{display:none!important}</style></head><body>' + body + '</body></html>')

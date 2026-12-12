@@ -4,6 +4,7 @@ from playwright.sync_api import sync_playwright
 from gh_mock import FakeGitHub
 S=os.path.dirname(os.path.abspath(__file__))
 SITE="https://malekahmed01.github.io/daftar-malek/test/"
+testclock.fresh()
 HTML=open("../stage_full.html",encoding="utf8").read()
 data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine"]}
 gh=FakeGitHub(); gh.seed(data); puts=[]

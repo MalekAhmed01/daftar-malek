@@ -1,5 +1,6 @@
 # A fake Supabase (auth + the docs/feedback tables with the same per-user rule as beta/schema.sql), served through Playwright routes.
 import json, time, uuid, re
+import testclock  # the browsers run on the fixed test clock, so token expiry must too
 from urllib.parse import urlsplit, parse_qs
 
 CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-expose-headers": "*"}
@@ -14,6 +15,7 @@ class FakeSupabase:
         self.feedback = []
         self.log = []          # (method, path)
         self.n = 0
+        self.t0 = time.time()   # real seconds since the mock started are added to the fixed clock
         self.refresh_calls = 0
         self.offline = False
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
@@ -26,7 +28,7 @@ class FakeSupabase:
         self.n += 1
         at, rt = f"at-{uid}-{self.n}", f"rt-{uid}-{self.n}"
         self.access[at] = uid; self.refresh[rt] = uid
-        return {"access_token": at, "refresh_token": rt, "token_type": "bearer", "expires_in": 3600, "expires_at": int(time.time()) + 3600, "user": {"id": uid, "email": email}}
+        return {"access_token": at, "refresh_token": rt, "token_type": "bearer", "expires_in": 3600, "expires_at": int(testclock.noon().timestamp()) + 3600 + int(time.time() - self.t0), "user": {"id": uid, "email": email}}
 
     def rows_of(self, uid, col=None):
         return {k[2]: v for k, v in self.docs.items() if k[0] == uid and (col is None or k[1] == col)}

@@ -1,7 +1,8 @@
 #!/bin/sh
-# Builds every page the tests open. Run from dev/ (sh build_pages.sh). All outputs are git-ignored names.
+# Builds every page the tests open. Runs from any folder (sh build_pages.sh). All outputs are git-ignored names.
 # build.sh uses fixed temp names (_s1.html ...), so never run two builds at the same time.
 set -e
+cd "$(dirname "$0")"
 # trial build (harness.py default)                       -> stage.html, stage_full.html
 ./build.sh stage.html test >/dev/null
 python3 wrap.py stage.html stage_full.html

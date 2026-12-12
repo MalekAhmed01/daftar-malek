@@ -1,9 +1,10 @@
+import testclock  # today() in Cairo, see testclock.py
 from harness import *
 # the «التسكات» view shows only the first 6 rows of a long area list; open every «عرض N كمان» so the row under test is on the page
 def more(pg):
     while pg.locator('[data-more][aria-expanded="false"]').count(): pg.locator('[data-more][aria-expanded="false"]').first.click(); pg.wait_for_timeout(100)
 import datetime
-dow=(datetime.date.today().weekday()+1)%7   # python Mon=0 -> js Sun=0
+dow=(testclock.today().weekday()+1)%7   # python Mon=0 -> js Sun=0
 other=(dow+2)%7
 with page(420,900) as pg:
     pg.tab("all"); pg.evaluate("openEditor(null)"); pg.fill("#f-title","الجيم"); pg.select_option("#f-area","personal"); pg.dispatch_event("#f-area","change")

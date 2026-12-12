@@ -6,7 +6,7 @@ so run this once after cloning:   cd tests && python3 make_fixtures.py
 Dates are relative to today, so the board always has overdue / today / upcoming / done items.
 Re-running overwrites db_live/. Edit the lists below to add more cases for your own features.
 """
-import json, os, random, shutil, datetime as dt
+import json, os, random, shutil, zoneinfo, datetime as dt
 
 random.seed(7)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db_live")
@@ -14,9 +14,10 @@ shutil.rmtree(OUT, ignore_errors=True)
 for c in ("tasks", "notes", "routine", "clients", "focus"):
     os.makedirs(os.path.join(OUT, c))
 
-today = dt.date.today()
+ZONE = zoneinfo.ZoneInfo("Africa/Cairo")   # the same zone as testclock.py: the test browsers run on Cairo time
+today = dt.datetime.now(ZONE).date()
 def day(n): return (today + dt.timedelta(days=n)).isoformat()
-def ms(n): return int(dt.datetime.combine(today + dt.timedelta(days=n), dt.time(10, 0)).timestamp() * 1000)
+def ms(n): return int(dt.datetime.combine(today + dt.timedelta(days=n), dt.time(10, 0), tzinfo=ZONE).timestamp() * 1000)
 
 def put(coll, key, obj):
     json.dump(obj, open(os.path.join(OUT, coll, key + ".json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)

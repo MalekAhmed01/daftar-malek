@@ -15,6 +15,7 @@ VIEWS=["today","upcoming","all","area:work","clients","proj","PROJECT","focus","
 @contextlib.contextmanager
 def page(w,h,touch,scheme):
     HTML=open(f"{S}/../stage_full.html",encoding="utf8").read()
+    testclock.fresh()
     data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine","clients","focus"]}
     gh=FakeGitHub(); gh.seed(data)
     with sync_playwright() as p:

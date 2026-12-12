@@ -1,3 +1,4 @@
+import re
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 from playwright.sync_api import sync_playwright
 import json
@@ -5,8 +6,8 @@ SITE="https://malekahmed01.github.io/daftar-malek/demo/"
 HTML=open("../demo_full.html",encoding="utf8").read()
 # The shared-assistant URL is baked in at build time from dev/appscript/demo_url.txt, a private file that is not in the repo,
 # so a fresh build has DEMO_AI_URL="" and no assistant. Put a fake script URL in the served page, exactly where the build would.
-_E='const DEMO_AI_URL="";'; assert HTML.count(_E)==1, "build changed: DEMO_AI_URL line not found"
-HTML=HTML.replace(_E,'const DEMO_AI_URL="https://script.google.com/macros/s/TEST/exec";')
+_E=re.compile(r'const DEMO_AI_URL="[^"]*";'); assert len(_E.findall(HTML))==1, "build changed: DEMO_AI_URL line not found"
+HTML=_E.sub('const DEMO_AI_URL="https://script.google.com/macros/s/TEST/exec";',HTML)   # also replaces a real URL baked in on the owner's machine
 fails=[];CALLS=[]
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
 def gs(route):
