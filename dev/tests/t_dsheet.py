@@ -100,7 +100,7 @@ with page(1280,800,build=B) as pg:
     pg.evaluate("dsOpen()"); pg.wait_for_timeout(300)
     heads=pg.evaluate("[...document.querySelectorAll('#dsheet h3')].map(h=>h.textContent)")
     ok("الورد والروتين" in heads,"sheet has one routine section: %s"%heads)
-    pg.evaluate("routineItems=[...DS_PRAY.map(p=>({...p})),{id:'ward',t:'الورد'}];dsPaint()")
+    pg.evaluate("routineItems=[...DS_PRAY.map(p=>({...p})),{id:'ward',t:'الورد'}];routineDays[evWd()]={d:evWd(),done:{}};dsPaint()")   # start from a day with nothing ticked: the fixtures tick «ward» on some days
     ok("الصلاة: اتعمل 0 من 5" in pg.inner_text("#dsheet") and "الروتين: اتعمل 0 من 1" in pg.inner_text("#dsheet"),"summary counts prayers and rest from the Daftar")
     pg.evaluate("routineDays[evWd()]={d:evWd(),done:{p_fajr:true,p_dhuhr:true,ward:true}};dsPaint()")
     ok("الصلاة: اتعمل 2 من 5" in pg.inner_text("#dsheet") and "الروتين: اتعمل 1 من 1" in pg.inner_text("#dsheet"),"ticked items on Today show up in the sheet without asking")
