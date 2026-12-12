@@ -293,8 +293,12 @@ const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=5*1024*1024, BT_MAXROWS=5000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
 const btStr=x=>x==null||typeof x==="string", btIs=(x,re)=>x==null||x===""||(typeof x==="string"&&re.test(x));
+/* review round: ids inside a row (checklist items, course chapters and lessons, money rows, …) go into HTML attributes too,
+   so every "id" at any depth must be a plain id; a book's total and page must be numbers */
+const btIds=(v,d)=>{if(d>8)return false;if(Array.isArray(v))return v.every(x=>btIds(x,d+1));if(v&&typeof v==="object")return Object.entries(v).every(([k,x])=>(k!=="id"||(typeof x==="string"&&BT_ID.test(x))||typeof x==="number")&&btIds(x,d+1));return true};
+const btNum=x=>x==null||x===""||(typeof x==="number"&&isFinite(x));
 const BT_ROW={
-  tasks:v=>btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
+  tasks:v=>(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
   notes:v=>btStr(v.title)&&btStr(v.text)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,/^\d{4}-\d\d-\d\d$/)&&btIs(v.time,/^\d\d:\d\d$/),
   clients:v=>btStr(v.name)};
@@ -302,14 +306,14 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من 5 ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
-  const rows=[];for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)||!docs||typeof docs!=="object"||Array.isArray(docs))continue;
+  const rows=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)||!docs||typeof docs!=="object"||Array.isArray(docs))continue;
     for(const [id,v] of Object.entries(docs)){if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
-      if(typeof id==="string"&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&(!BT_ROW[col]||BT_ROW[col](v))&&rows.length<BT_MAXROWS)rows.push({user_id:db.uid,col,id,data:v})}}
-  if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف.",true);return}
+      if(typeof id==="string"&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&rows.length<BT_MAXROWS){if(btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v)))rows.push({user_id:db.uid,col,id,data:v});else skipped++}}}
+  if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+(skipped?" اتساب "+skipped+" صف شكلهم غلط.":""),true);return}
   if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
-  btMsg("بيتضاف "+rows.length+"…");
+  btMsg("بيتضاف "+rows.length+"…"+(skipped?" (اتساب "+skipped+" صف شكلهم غلط)":""));
   try{for(let i=0;i<rows.length;i+=300){const r=await sbRest("docs?on_conflict=user_id,col,id",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(rows.slice(i,i+300))});if(!r.ok)throw new Error("http")}
-    sbLS.set("sbdb:"+db.uid+":cache",null);btMsg("اتضافوا. الصفحة هتتفتح من جديد.");setTimeout(()=>location.reload(),900)}
+    sbLS.set("sbdb:"+db.uid+":cache",null);btMsg("اتضافوا"+(skipped?" واتساب "+skipped+" صف شكلهم غلط":"")+". الصفحة هتتفتح من جديد.");setTimeout(()=>location.reload(),skipped?2500:900)}
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 function btWipeLocal(){const uid=db.uid;sbLS.set(SB_SESS,null);sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}

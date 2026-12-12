@@ -44,12 +44,17 @@ with sync_playwright() as p:
                   "tpri": T("لون مش لون", pri=XB),
                   "tpri2": T("لون مصفوفة", pri=["red"]),
                   "ttitle": T({"a": 1}),
-                  "tnotes": T("ملاحظات مش نص", notes=[XA])},
+                  "tnotes": T("ملاحظات مش نص", notes=[XA]),
+                  "tyel": T("لون قديم", pri="yellow"),                                  # the old name for blue: accepted
+                  "tnest": T("كورس فيه رقم غريب", course={"chapters": [{"id": XB, "t": "فصل", "lessons": []}]}),
+                  "tbook": T("كتاب صفحاته مش رقم", book={"total": XB, "page": 1})},
         "notes": {"nok1": {"text": "نوت عادية من الملف", "color": "mint", "createdAt": 1, "d": TODAY},
                   "ntext": {"text": "نوت فيها " + XA + XB, "labels": [XA], "createdAt": 1, "d": TODAY},
                   "ncol": {"text": "لون مش من الألوان", "color": XB, "createdAt": 1, "d": TODAY},
                   "ntxt": {"text": 42, "createdAt": 1, "d": TODAY},
-                  "nlab": {"text": "ليبلز مش نص", "labels": [{"x": 1}], "createdAt": 1, "d": TODAY}},
+                  "nlab": {"text": "ليبلز مش نص", "labels": [{"x": 1}], "createdAt": 1, "d": TODAY},
+                  "nitem": {"text": "قايمة", "items": [{"id": XB, "t": "بند", "done": False}], "createdAt": 1, "d": TODAY},
+                  "nitemok": {"text": "قايمة عادية", "items": [{"id": "i1", "t": "بند", "done": False}], "createdAt": 1, "d": TODAY}},
         "meetings": {"mok1": {"title": "ميتنج عادي من الملف", "date": TODAY, "time": "23:30", "createdAt": 1},
                      "mdate": {"title": "تاريخ مش تاريخ", "date": TODAY + "-" + XB, "time": "23:30", "createdAt": 1},
                      "mtime": {"title": "ساعة مش ساعة", "date": TODAY, "time": "23:30:" + XB, "createdAt": 1}},
@@ -58,12 +63,20 @@ with sync_playwright() as p:
     }}
     open("beta_imp_sec.json", "w", encoding="utf8").write(json.dumps(imp, ensure_ascii=False))
     pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
-    pg.set_input_files("#bt-imp", "beta_imp_sec.json"); pg.wait_for_timeout(3200)
+    pg.set_input_files("#bt-imp", "beta_imp_sec.json")
+    try: pg.wait_for_function("(document.getElementById('bt-ae')||{}).textContent?.includes('اتساب')", timeout=4000, polling=50); said = True
+    except Exception: said = False
+    pg.wait_for_timeout(2400)
     os.remove("beta_imp_sec.json")
     t, n, m, c = sb.rows_of(A, "tasks"), sb.rows_of(A, "notes"), sb.rows_of(A, "meetings"), sb.rows_of(A, "clients")
     ok(t.get("tok1", {}).get("pri") == "red" and n.get("nok1", {}).get("color") == "mint" and m.get("mok1", {}).get("time") == "23:30", "import: normal rows come in with their colour and time")
     ok("ttext" in t and "ntext" in n and "cok1" in c, "import: rows with HTML inside ordinary text still come in (it is only text)")
-    ok("tpri" not in t and "tpri2" not in t, "import: a task whose pri is not red/blue/black is refused " + str(sorted(t)))
+    ok("tpri" not in t and "tpri2" not in t, "import: a task whose pri is not red/blue/black (or the old yellow) is refused " + str(sorted(t)))
+    ok("tyel" in t, "import: the old pri name yellow is still accepted " + str(sorted(t)))
+    ok("tnest" not in t and "nitem" not in n, "import: a row with a nested id that is not a plain id is refused " + str(sorted(t)) + str(sorted(n)))
+    ok("nitemok" in n, "import: a checklist with plain item ids comes in " + str(sorted(n)))
+    ok("tbook" not in t, "import: a book whose total is not a number is refused " + str(sorted(t)))
+    ok(said, "import: the message says some rows were skipped")
     ok("ttitle" not in t and "tnotes" not in t, "import: a task whose title or notes is not text is refused " + str(sorted(t)))
     ok("ncol" not in n, "import: a note whose colour is not in the palette is refused " + str(sorted(n)))
     ok("ntxt" not in n and "nlab" not in n, "import: a note whose text or labels are not text is refused " + str(sorted(n)))

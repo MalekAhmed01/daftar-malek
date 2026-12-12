@@ -27,6 +27,7 @@ SEEN_IN = {"today": "تاسك لونه غريب", "all": "تاسك أب", "clien
 with page(1366, 860) as pg:
     merge(pg, "tasks", {
         "x-pri": task("تاسك لونه غريب", pri=XB),
+        "x-book": task("كتاب صفحاته غريبة", planDate="", book={"total": XB, "page": XA, "log": []}),   # review round: book.total went raw into value= and text
         "x-par": task("تاسك أب " + XA, notes=XB + XA, client=XB, kind=XB, stage=XA),
         "x-sub": task("تاسك فرعي " + XA, pri=XB, parentId="x-par", planDate=""),
         "x-done": task("تاسك خلصان " + XB, pri=XB, status="done", doneDate=TODAY, doneAt=1700000001000),
@@ -73,6 +74,21 @@ with page(1366, 860) as pg:
     c = pg.evaluate("()=>{const e=document.querySelector('#kmodal .kmod');return e?e.getAttribute('data-c'):null}")
     ok(clean(r) and c == "", f"open note: colour attribute is empty and nothing runs: {c!r} {'' if clean(r) else r}")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+
+    # ---------- esc() on its own: a bad pri / colour put straight into memory (the load-time check cannot clean it)
+    pg.evaluate("""()=>{const t=tasks.find(x=>x.id==='x-pri');t.pri='"><svg onload="window.__xss=(window.__xss||0)+1">';window.__xss=0;goView('today')}"""); r = leaked(pg)
+    cls = pg.evaluate("""()=>{const b=document.querySelector('[data-edit="x-pri"],[data-toggle="x-pri"]');const r=b&&b.closest('.task,.sub');return r?r.className:null}""")
+    ok(clean(r) and cls is not None and cls.startswith('task p-"><svg'), f"a bad pri in memory stays inside the row class (escaped, no element made) {cls!r} {'' if clean(r) else r}")
+    pg.evaluate("""()=>{const n=notes.find(x=>x.id==='x-note');n.color='"><svg onload="window.__xss=(window.__xss||0)+1">';window.__xss=0;goView('notes')}"""); r = leaked(pg)
+    ok(clean(r), f"a bad note colour in memory is escaped on the card {'' if clean(r) else r}")
+    pg.evaluate("window.__xss=0"); pg.click('[data-nid="x-note"]'); r = leaked(pg)
+    ok(clean(r), f"a bad note colour in memory is escaped in the open note {'' if clean(r) else r}")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+
+    # ---------- book: a total or page that is not a number
+    ok(pg.evaluate("(()=>{const b=(tasks.find(t=>t.id==='x-book')||{}).book||{};return b.total===0&&b.page===0})()"), "a book total/page that is not a number is read as 0")
+    pg.evaluate("window.__xss=0;goView('project:x-book')"); r = leaked(pg)
+    ok(clean(r) and "كتاب صفحاته غريبة" in pg.inner_text("body"), f"book page with a hostile total: nothing runs {'' if clean(r) else r}")
 
     # ---------- meeting date/time: the edit form
     pg.evaluate("goView('today')"); pg.wait_for_timeout(250)
