@@ -290,13 +290,21 @@ async function btWaitSaved(){for(let i=0;i<30&&db.busy();i++)await new Promise(r
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
 const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts"]);
 const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=5*1024*1024, BT_MAXROWS=5000;
+/* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
+   Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
+const btStr=x=>x==null||typeof x==="string", btIs=(x,re)=>x==null||x===""||(typeof x==="string"&&re.test(x));
+const BT_ROW={
+  tasks:v=>btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
+  notes:v=>btStr(v.title)&&btStr(v.text)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
+  meetings:v=>btStr(v.title)&&btIs(v.date,/^\d{4}-\d\d-\d\d$/)&&btIs(v.time,/^\d\d:\d\d$/),
+  clients:v=>btStr(v.name)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من 5 ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const rows=[];for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)||!docs||typeof docs!=="object"||Array.isArray(docs))continue;
     for(const [id,v] of Object.entries(docs)){if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
-      if(typeof id==="string"&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&rows.length<BT_MAXROWS)rows.push({user_id:db.uid,col,id,data:v})}}
+      if(typeof id==="string"&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&(!BT_ROW[col]||BT_ROW[col](v))&&rows.length<BT_MAXROWS)rows.push({user_id:db.uid,col,id,data:v})}}
   if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف.",true);return}
   if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
   btMsg("بيتضاف "+rows.length+"…");
