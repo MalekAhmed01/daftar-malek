@@ -11,13 +11,16 @@ rep('''if(el){el.value=keepVal;el.focus()}''', '''if(el){el.value=keepVal;el.foc
 rep('''}else if(view==="notes"){v.innerHTML=notesView();''', '''}else if(view==="notes"){v.innerHTML=notesTabs()+(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView());if(notesMode==="journal")jAfter();''')
 
 before_section(r"""// ---------- markdown → html (small, safe: everything is escaped first)
-function mdInline(s){
-  return s.replace(/`([^`]+)`/g,"<code>$1</code>")
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>`<a href="#" class="wl" data-wl="${a}">${b||a}</a>`)
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+// 12 Dec (review 1.8): code spans and the tags of links / wikilinks are set aside (\0n\0) before the emphasis and #tag rules run,
+// then put back. A page name or an address never holds a set-aside piece ([^\0]), so nothing set aside lands inside an attribute. Before, those rules also fired inside data-wl="…" and href="…" and the #tag rule put raw quotes in them.
+function mdInline(s){const keep=[],put=h=>"\0"+(keep.push(h)-1)+"\0";
+  return s.replace(/\0/g,"").replace(/`([^`]+)`/g,(m,a)=>put(`<code>${a}</code>`))
+    .replace(/\[\[([^\]|\0]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>put(`<a href="#" class="wl" data-wl="${a}">`)+(b||put(a))+put("</a>"))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)\0]+)\)/g,(m,a,b)=>put(`<a href="${b}" target="_blank" rel="noopener">`)+a+put("</a>"))
     .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>")
     .replace(/~~([^~]+)~~/g,"<s>$1</s>").replace(/==([^=]+)==/g,"<mark>$1</mark>")
-    .replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu,'$1<span class="md-tag" dir="ltr">#$2</span>')}
+    .replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu,'$1<span class="md-tag" dir="ltr">#$2</span>')
+    .replace(/\0(\d+)\0/g,(m,i)=>keep[i])}
 function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
   if(src.startsWith("---\n")){const e=src.indexOf("\n---",4);if(e>0)src=src.slice(src.indexOf("\n",e+1)+1||src.length)}
   const L=esc(src).split("\n");let out=[],i=0;
