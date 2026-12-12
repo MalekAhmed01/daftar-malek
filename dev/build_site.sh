@@ -8,9 +8,10 @@
 # The live page is built with DAFTAR_OWN=1 (the owner's own notebook gets the sleep calendar); beta never is.
 # build.sh uses fixed temporary names, so never run two builds at the same time.
 set -e
-cd "$(dirname "$0")"
 OUT="${1:?usage: sh build_site.sh OUT [preview]}"; MODE="${2:-full}"
+# a relative OUT is relative to where the script was called from, so resolve it before changing folder
 case "$OUT" in /*) ;; *) OUT="$(pwd)/$OUT" ;; esac
+cd "$(dirname "$0")"
 rm -rf "$OUT"; mkdir -p "$OUT"
 assets() { cp pwa/"$1"/icon-180.png pwa/"$1"/icon-192.png pwa/"$1"/icon-512.png pwa/"$1"/manifest.webmanifest "$2"/; }
 
