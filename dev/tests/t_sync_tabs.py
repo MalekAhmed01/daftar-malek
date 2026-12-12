@@ -53,4 +53,20 @@ with page() as a:
     ok(a.evaluate("(db.pending.tasks||[]).length") == 0, "tab A knows its edit was sent by tab B: " + str(a.evaluate("(db.pending.tasks||[]).map(o=>o.id)")))
     a.evaluate("delete db.flushSoon;db.flush('tasks')"); a.wait_for_timeout(1500)
     ok(a.gh.load_json("tasks").get("zzD", {}).get("title") == "اتعدل في التاب التاني", "tab A does not send its old edit again over the newer one: " + str(a.gh.load_json("tasks").get("zzD", {}).get("title")))
+# tab A still has the old, dead key; tab B was reconnected with a new one. tab B sends tab A's edits once,
+# and the two tabs must not then hand the same edit back and forth (one commit every 5 s, forever)
+with page() as a:
+    b = a.context.new_page(); b.goto(SITE); b.wait_for_timeout(1200)
+    a.gh.token = "new-token"
+    b.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'new-token'}))"); b.reload(); b.wait_for_timeout(1500)
+    a.evaluate(ADD, ["zzE1", "بالمفتاح القديم", T]); a.wait_for_timeout(1500)
+    ok(a.evaluate("db.authBad") and not b.evaluate("db.authBad"), "tab A's key is dead, tab B's works")
+    a.evaluate(ADD, ["zzE2", "تاني بالمفتاح القديم", T]); a.wait_for_timeout(500)
+    tc = lambda: len([c for c in a.gh.commits if c[0] == "data/tasks.json"])
+    n = []
+    for i in range(12):
+        b.clock.fast_forward(6000); b.wait_for_timeout(500); n.append(tc())
+    tt = a.gh.load_json("tasks")
+    ok("zzE1" in tt and "zzE2" in tt, "tab B sent both edits of the tab with the dead key")
+    ok(n[-1] == n[3], f"after that no more commits (commits per 6 s round: {n})")
 done()

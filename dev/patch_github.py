@@ -138,12 +138,13 @@ class GitHubDB{
   /* the queue in localStorage is shared by every open tab, so before using it: take in what other tabs added (and show it),
      drop what they already sent, and keep this tab's own unsent edits even if another tab wrote the key without them
      (only edits never seen in the stored queue: one that was there and is gone was sent by another tab, sending it again could undo a newer edit).
+     an edit is put back at most once: it then counts as seen, so a tab that cannot send (dead key) and a tab that sends it do not pass it back and forth forever.
      later = called from the storage event: send the other tab's edits from here too, but only after 5 s, in case that tab was closed before it could. */
   sync(later){if(this.lsBad)return;const st=ghLoad(GH_PENDING_KEY)||{};let put=false;
     for(const name of new Set([...Object.keys(st),...Object.keys(this.pending)])){
       const mine=this.pending[name]||[],has=new Set(mine.map(o=>o.k)),in_st=new Set((st[name]||[]).map(o=>o.k)),f=this.files[name];let got=false;
       for(const op of st[name]||[])if(!has.has(op.k)){got=true;if(f)this.apply(f.docs,op,name)}
-      const lost=mine.filter(o=>this.own.has(o.k)&&!in_st.has(o.k)&&!this.seen.has(o.k));if(lost.length)put=true;in_st.forEach(k=>this.seen.add(k));
+      const lost=mine.filter(o=>this.own.has(o.k)&&!in_st.has(o.k)&&!this.seen.has(o.k));if(lost.length)put=true;lost.forEach(o=>this.seen.add(o.k));in_st.forEach(k=>this.seen.add(k));
       this.pending[name]=(st[name]||[]).concat(lost);
       if(got&&f){this.emit(name);if(later&&!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
     if(put)this.savePending()}
