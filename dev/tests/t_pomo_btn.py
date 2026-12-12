@@ -1,0 +1,26 @@
+from harness import *
+with page() as pg:
+    pg.evaluate("()=>{window.__r=0;const o=renderInner;window.renderInner=function(){window.__r++;return o.apply(this,arguments)}}")
+    # start from today row
+    pg.locator('[data-pomo]').first.dispatch_event('click'); pg.wait_for_timeout(300)
+    ok(pg.is_visible("#pomo"),"bottom bar shows on today")
+    print("bar:",pg.inner_text("#pomo-in").replace("\n"," | "))
+    r0=pg.evaluate("window.__r"); pg.wait_for_timeout(5000); print("renders in 5s while running:",pg.evaluate("window.__r")-r0)
+    pg.click("#pomo [data-pomo-pause]"); pg.wait_for_timeout(200); print("after pause bar:",pg.inner_text("#pomo-in").replace("\n"," | "))
+    ok(pg.evaluate("!!pomo.pausedAt"),"bar pause works")
+    pg.click("#pomo [data-pomo-resume]"); pg.wait_for_timeout(200); ok(pg.evaluate("!pomo.pausedAt"),"bar resume works")
+    pg.tab("focus"); print("focus card:",pg.inner_text(".fcard").replace("\n"," | "))
+    for i in range(4):
+        b=pg.locator(".fcard [data-pomo-pause], .fcard [data-pomo-resume]").first; txt=b.inner_text(); b.click(); pg.wait_for_timeout(150)
+        print("clicked",txt,"-> paused?",pg.evaluate("!!pomo.pausedAt"))
+    pg.keyboard.press("Space"); pg.wait_for_timeout(100); print("space -> paused?",pg.evaluate("!!pomo.pausedAt"))
+    pg.keyboard.press("Space"); pg.wait_for_timeout(100); print("space -> paused?",pg.evaluate("!!pomo.pausedAt"))
+    pg.evaluate("()=>{pomo.start-=3*60000;savePomo()}")
+    pg.click(".fcard [data-pomo-skip]"); pg.wait_for_timeout(300); print("after خلّصت:",pg.inner_text(".fcard").replace("\n"," | "))
+    pg.click(".fcard [data-pomo-break]"); pg.wait_for_timeout(1200); print("break:",pg.inner_text(".fcard").replace("\n"," | "))
+    pg.click(".fcard [data-pomo-skip]"); pg.wait_for_timeout(300); print("after end break:",pg.inner_text(".fcard").replace("\n"," | "))
+    pg.screenshot(path=S+"/pomo-after.png")
+    pg.click("[data-fstart]"); pg.wait_for_timeout(300); pg.click(".fcard [data-pomo-cancel]"); pg.wait_for_timeout(200); print("after cancel:",pg.evaluate("pomo"))
+    pg.click('[data-fmode="short"]'); pg.wait_for_timeout(100); pg.click("[data-fbreak]"); pg.wait_for_timeout(1100); print("idle break:",pg.inner_text(".fcard").replace("\n"," | "))
+    pg.click('.flinks [data-pomo-plus]'); pg.wait_for_timeout(100); print("+5:",pg.inner_text("#f-big"))
+done()

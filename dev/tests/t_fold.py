@@ -1,0 +1,15 @@
+from harness import *
+with page() as pg:
+    pg.tab("all")
+    ok(pg.locator("[data-fold]").count()==5,"5 section arrows")
+    n0=pg.locator("#view .task").count()
+    pg.click('[data-fold="work"]'); pg.wait_for_timeout(100)
+    ok(pg.get_attribute('[data-fold="work"]',"aria-expanded")=="false" and pg.locator("#view .task").count()<n0,"work folds")
+    pg.reload(); pg.wait_for_timeout(900); pg.tab("all")
+    ok(pg.get_attribute('[data-fold="work"]',"aria-expanded")=="false","stays folded after reload")
+    pg.screenshot(path=S+"/fold.png")
+    pg.click('[data-fold="work"]'); pg.wait_for_timeout(100)
+    ok(pg.locator("#view .task").count()==n0,"unfolds")
+    pg.click('#chips [data-area="work"]'); pg.wait_for_timeout(100)
+    ok(pg.locator("[data-fold]").count()==0,"single-section filter has no arrow")
+done()

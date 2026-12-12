@@ -1,0 +1,26 @@
+from harness import *
+with page(420,900) as pg:
+    pg.tab("focus"); pg.wait_for_timeout(150)
+    ok(pg.locator(".goal-hint").count()==1,"focus shows a hint when no goals")
+    pg.click(".goal-hint [data-goto-goals]"); pg.wait_for_timeout(300)
+    ok(pg.locator("#goals-set [data-goalon]").count()==1,"settings opened with a first goal")
+    pg.select_option('[data-goalon="0"]',"kind:study:cyber"); pg.wait_for_timeout(200)
+    pg.fill('[data-goalh="0"]',"4"); pg.press('[data-goalh="0"]',"Tab"); pg.wait_for_timeout(200)
+    pg.click("[data-goaladd]"); pg.wait_for_timeout(200)
+    g=pg.evaluate("goals")
+    ok(len(g)==2 and g[0]["on"]=="kind:study:cyber" and g[0]["h"]==4,"goal saved: "+str(g))
+    # log 90 min on a cyber task
+    tid=pg.evaluate("(tasks.find(t=>t.status!=='done'&&t.area==='study'&&t.kind==='cyber')||{}).id")
+    pg.evaluate(f"""sesCol.doc('ftest1').set({{taskId:'{tid}',title:'x',area:'study',client:'',min:90,date:today(),at:Date.now()}})"""); pg.wait_for_timeout(400)
+    st=pg.evaluate("goalStats(goals[0])")
+    ok(st["m"]>=90,"session counted "+str(st))
+    pg.tab("focus"); pg.wait_for_timeout(200)
+    txt=pg.inner_text("#view")
+    ok("أهداف الأسبوع" in txt and "فاضل" in txt,"focus shows goals")
+    pg.locator(".goals").scroll_into_view_if_needed(); pg.screenshot(path=S+"/goals_focus.png")
+    pg.tab("today"); pg.wait_for_timeout(200)
+    ok(pg.locator(".goal-pill").count()==2,"today pills")
+    pg.screenshot(path=S+"/goals_today.png")
+    pg.tab("settings") if False else None
+    pg.evaluate("document.getElementById('open-settings').click()"); pg.wait_for_timeout(200); pg.locator("#goals-set").scroll_into_view_if_needed(); pg.screenshot(path=S+"/goals_set.png")
+done()

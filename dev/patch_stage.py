@@ -1,0 +1,17 @@
+# the trial copy (daftar-malek/test/): data from the "test" branch of the data repo, and its own browser storage,
+# so nothing done there can reach the real notebook. The GitHub key (gh-cfg) is shared so it doesn't ask again.
+import sys
+src = open(sys.argv[1], encoding="utf8").read()
+def rep(old, new, count=1):
+    global src
+    n = src.count(old); assert n == count, (n, old[:80]); src = src.replace(old, new)
+n = src.count("localStorage."); assert n > 10, n
+src = src.replace("localStorage.", "LS.")
+rep("<script>\n", '''<script>
+const LS=(()=>{const k=x=>x==="gh-cfg"?x:"test:"+x;return{getItem:x=>localStorage.getItem(k(x)),setItem:(x,v)=>localStorage.setItem(k(x),v),removeItem:x=>localStorage.removeItem(k(x))}})();
+''')
+rep("constructor(cfg){this.cfg=cfg;", 'constructor(cfg){this.cfg={...cfg,branch:"test"};')
+rep('<meta name="apple-mobile-web-app-title" content="دفتر مالك">','<meta name="apple-mobile-web-app-title" content="دفتر تجربة"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="mobile-web-app-capable" content="yes">')
+rep('<link rel="manifest" href="manifest.webmanifest">','<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes">')
+src = src.replace("%232747A0", "%23E07A1F").replace("%231B3478", "%23B35A10")
+open(sys.argv[2], "w", encoding="utf8").write(src); print("ok")

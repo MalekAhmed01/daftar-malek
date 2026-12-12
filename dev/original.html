@@ -1,0 +1,581 @@
+<title>دفتر مالك</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* Layout: a graph-paper notebook page — one narrow column, header, view switcher, task rows ruled like a pad. Priority = the four pen colors Malek already uses. */
+:root{
+  --paper:#F2F4F1; --sheet:#FBFCFA; --grid:#DFE4DE; --ink:#1D2430; --muted:#5E6876; --line:#C9D0C8;
+  --accent:#2747A0; --accent-soft:#E3E8F6;
+  --red:#C2313B; --yellow:#C98A0C; --blue:#2F6DB5; --black:#2A2F38;
+  --done:#3F7D4E;
+  --f-display:"Reem Kufi","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#15181E; --sheet:#1B1F27; --grid:#252A34; --ink:#E6E9EE; --muted:#9AA3B1; --line:#343A46;
+  --accent:#8EA6F0; --accent-soft:#252E48;
+  --red:#F06A72; --yellow:#E8B240; --blue:#6FA6E8; --black:#C3C9D3; --done:#74C08A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#15181E; --sheet:#1B1F27; --grid:#252A34; --ink:#E6E9EE; --muted:#9AA3B1; --line:#343A46;
+  --accent:#8EA6F0; --accent-soft:#252E48;
+  --red:#F06A72; --yellow:#E8B240; --blue:#6FA6E8; --black:#C3C9D3; --done:#74C08A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-display);font-weight:700;font-size:30px;margin:0;line-height:1.2;text-wrap:balance}
+.date{color:var(--muted);font-size:14px}
+.counts{display:flex;gap:14px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.counts b{color:var(--ink);font-size:18px;font-weight:600;margin-inline-end:4px}
+
+.tabs{display:flex;gap:4px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:4px;overflow-x:auto}
+.tabs button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;padding:8px 12px;border-radius:7px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:14px;font-weight:500;padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.btn:focus-visible,.tabs button:focus-visible,.chip:focus-visible,.check:focus-visible,.mini:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:4px 11px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:12px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:22px 22px;background-position:-1px -1px}
+.section{padding:6px 0}
+.section h2{font-family:var(--f-display);font-weight:500;font-size:17px;margin:0;padding:12px 16px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.section h2 small{font-family:var(--f-body);font-size:12px;color:var(--muted);font-weight:400}
+.empty{padding:10px 16px 16px;color:var(--muted);font-size:14px}
+
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 16px;border-top:1px solid var(--line);background:var(--sheet)}
+.task:first-of-type{border-top:0}
+.check{width:22px;height:22px;margin-top:2px;border:2px solid var(--pc,var(--black));border-radius:5px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--sheet);padding:0}
+.task.is-done .check{background:var(--done);border-color:var(--done)}
+.task.is-done .title{text-decoration:line-through;color:var(--muted)}
+.body{min-width:0;cursor:pointer}
+.title{font-weight:500;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:var(--muted);margin-top:2px}
+.tag{display:inline-flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--pc)}
+.late{color:var(--red);font-weight:500}
+.mini{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:3px 9px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.mini.on{color:var(--accent);border-color:var(--accent)}
+.p-red{--pc:var(--red)} .p-yellow{--pc:var(--yellow)} .p-blue{--pc:var(--blue)} .p-black{--pc:var(--black)}
+
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted)}
+
+/* week view */
+.week{padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.wrow{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font-size:14px}
+.track{height:10px;background:var(--grid);border-radius:5px;overflow:hidden}
+.fill{height:100%;background:var(--accent);border-radius:5px}
+.wrow.zero .name{color:var(--red)}
+.wrow span:last-child{font-variant-numeric:tabular-nums;text-align:end}
+@media (max-width:440px){.wrow{grid-template-columns:100px 1fr 24px}}
+
+/* projects */
+.proj{border-top:1px solid var(--line);background:var(--sheet);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.proj:first-child{border-top:0;border-radius:12px 12px 0 0}
+.proj-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.proj-head h3{font-family:var(--f-display);font-weight:500;font-size:19px;margin:0}
+.proj-goal{font-size:13.5px;color:var(--muted);margin:0}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.prog .track{flex:1}
+.prog .fill{background:var(--done)}
+.next{font-size:13.5px;background:var(--accent-soft);color:var(--ink);border-radius:8px;padding:7px 10px}
+.next b{color:var(--accent);font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:start;padding:6px 0;border-top:1px dashed var(--line)}
+.step .check{width:19px;height:19px;border-color:var(--muted);font-size:12px}
+.step.on .check{background:var(--done);border-color:var(--done)}
+.step.on .st{text-decoration:line-through;color:var(--muted)}
+.st{overflow-wrap:anywhere;font-size:14px}
+.x{border:0;background:transparent;color:var(--muted);cursor:pointer;font:inherit;font-size:16px;line-height:1;padding:2px 4px}
+.inline{display:flex;gap:6px}
+.inline input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.log{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.log li{display:flex;gap:8px}
+.log time{color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums}
+details.more summary{cursor:pointer;font-size:13px;color:var(--accent)}
+.proj-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* routine + notes */
+.routine{display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 14px}
+.rt{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:6px 14px 6px 10px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.rt .box{width:18px;height:18px;border:2px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-size:11px;color:var(--sheet)}
+.rt.on{border-color:var(--done)}
+.rt.on .box{background:var(--done);border-color:var(--done)}
+.rt.on span:last-child{color:var(--muted)}
+.hint{display:block;margin:0 16px 12px;padding:8px 12px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:13.5px;border:0;text-align:start;cursor:pointer;width:calc(100% - 32px)}
+.note-card{border-top:1px solid var(--line);background:var(--sheet);padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.note-card.review{box-shadow:inset -3px 0 0 var(--yellow)}
+.note-top{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:var(--muted);align-items:center}
+.by{font-weight:600;color:var(--ink)}
+.by.claude{color:var(--accent)}
+.note-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
+.note-actions{display:flex;gap:6px;flex-wrap:wrap}
+.compose{padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--sheet);border-radius:12px 12px 0 0}
+.compose textarea{font:inherit;font-size:14.5px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:70px;resize:vertical;width:100%}
+.compose-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.compose-row select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+
+/* editor */
+.overlay{position:fixed;inset:0;background:rgba(10,14,22,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;
+  padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
+.editor{background:var(--sheet);color:var(--ink);width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+@media (min-width:640px){.overlay{align-items:center}.editor{border-radius:14px}}
+.editor h3{font-family:var(--f-display);font-weight:500;margin:0;font-size:20px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label,.lab{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+.editor input,.editor select,.editor textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.editor textarea{min-height:64px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:440px){.row2{grid-template-columns:1fr}}
+.pris{display:flex;gap:6px;flex-wrap:wrap}
+.pris button{flex:1 1 0;min-width:90px;font:inherit;font-size:13px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:7px 6px;border-radius:8px;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center}
+.pris button[aria-pressed="true"]{border-color:var(--pc);background:var(--paper)}
+.actions{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.actions .grow{display:flex;gap:8px}
+.danger{color:var(--red)}
+.note{font-size:13px;color:var(--muted)}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--sheet);padding:9px 16px;border-radius:8px;font-size:14px;z-index:30}
+.paper-out{width:100%;min-height:200px;font:inherit;font-size:14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap}
+@media (prefers-reduced-motion:no-preference){.task{transition:background .15s}.check{transition:background .15s}}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header>
+    <div>
+      <h1>دفتر مالك</h1>
+      <div class="date" id="today-label"></div>
+    </div>
+    <div class="counts" id="counts"></div>
+  </header>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="today" aria-selected="true">النهارده</button>
+    <button role="tab" data-view="all" aria-selected="false">كل التسكات</button>
+    <button role="tab" data-view="personal" aria-selected="false">شخصي</button>
+    <button role="tab" data-view="projects" aria-selected="false">المشاريع</button>
+    <button role="tab" data-view="notes" aria-selected="false">النوتس</button>
+    <button role="tab" data-view="week" aria-selected="false">الأسبوع</button>
+    <button role="tab" data-view="done" aria-selected="false">خلص</button>
+  </div>
+
+  <div class="bar">
+    <button class="btn primary" id="add-btn" type="button">+ تاسك جديد</button>
+    <button class="btn" id="paper-btn" type="button">انسخ للورقة</button>
+    <div class="legend">
+      <span class="tag p-red"><i class="dot"></i>لازم النهارده</span>
+      <span class="tag p-yellow"><i class="dot"></i>تقدّم فيه</span>
+      <span class="tag p-blue"><i class="dot"></i>تقدّم فيه</span>
+      <span class="tag p-black"><i class="dot"></i>ممكن يتأجل</span>
+    </div>
+  </div>
+
+  <div class="chips" id="chips" hidden></div>
+  <main id="view" class="sheet"><div class="empty">بيحمّل التسكات…</div></main>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <form class="editor" id="editor" autocomplete="off">
+    <h3 id="ed-title">تاسك جديد</h3>
+    <div class="field"><label for="f-title">التاسك</label><input id="f-title" required maxlength="160" placeholder="مثلاً: تسليم فيديو الطعمية"></div>
+    <div class="row2">
+      <div class="field"><label for="f-area">القسم</label><select id="f-area"></select></div>
+      <div class="field"><label for="f-client">العميل أو المشروع</label><input id="f-client" maxlength="60" placeholder="اختياري" list="clients-list"><datalist id="clients-list"></datalist></div>
+    </div>
+    <div class="field"><span class="lab">الأولوية</span><div class="pris" id="f-pri"></div></div>
+    <div class="row2">
+      <div class="field" id="stage-wrap"><label for="f-stage">المرحلة</label>
+        <select id="f-stage"><option value="">—</option><option value="draft">درافت</option><option value="edits">تعديلات</option><option value="delivery">تسليم</option></select></div>
+      <div class="field"><label for="f-due">الديدلاين</label><input id="f-due" type="date"></div>
+    </div>
+    <div class="row2">
+      <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-today" style="width:auto"> حطه في خطة النهارده</label>
+      <div class="field"><label for="f-done">خلص يوم</label><input id="f-done" type="date" aria-describedby="f-done-hint"><span class="note" id="f-done-hint" style="font-size:12px">سيبه فاضي لو لسه مخلصش</span></div>
+    </div>
+    <div class="field"><label for="f-notes">ملاحظات</label><textarea id="f-notes" maxlength="1000"></textarea></div>
+    <div class="actions">
+      <div class="grow"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" id="ed-cancel">إلغاء</button></div>
+      <button class="btn danger" type="button" id="ed-delete" hidden>امسح</button>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="paper-ov" hidden>
+  <div class="editor">
+    <h3>خطة النهارده للورقة</h3>
+    <p class="note" style="margin:0">انقلها على الدفتر كده، أو انسخها.</p>
+    <textarea class="paper-out" id="paper-text" readonly></textarea>
+    <div class="actions"><div class="grow"><button class="btn primary" type="button" id="paper-copy">انسخ</button><button class="btn" type="button" id="paper-close">قفل</button></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const AREAS=[
+  ["clients","شغل العملاء"],["leads","كلاينتس جداد"],["content","المحتوى بتاعي"],
+  ["edit","مذاكرة الإيديت"],["cyber","سايبر سيكيوريتي"],["spices","البهارات"],
+  ["cake","الكيك"],["claude","تدريب كلود"],["personal","عيلة ومشاوير"],["health","صحة ورياضة"]];
+const PERSONAL=new Set(["personal","health"]);
+const AREA=Object.fromEntries(AREAS);
+const PRI=[["red","لازم النهارده"],["yellow","تقدّم فيه"],["blue","تقدّم فيه"],["black","ممكن يتأجل"]];
+const PRI_RANK={red:0,yellow:1,blue:2,black:3};
+const STAGE={draft:"درافت",edits:"تعديلات",delivery:"تسليم"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ymd=d=>d.toLocaleDateString("en-CA");
+const today=()=>ymd(new Date());
+const fmtDay=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(e){return s}};
+
+let projects=[], projCol=null, pendingRender=false;
+let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null;
+let notes=[], notesCol=null;
+document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=document.activeElement;if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
+let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="yellow";
+
+function setTabs(){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===view))}
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2200)}
+
+const sortTasks=a=>a.slice().sort((x,y)=>(PRI_RANK[x.pri]??9)-(PRI_RANK[y.pri]??9)||(x.due||"9999").localeCompare(y.due||"9999")||(x.createdAt||0)-(y.createdAt||0));
+const isOpen=t=>t.status!=="done";
+const inToday=t=>isOpen(t)&&t.planDate&&t.planDate<=today();
+
+function row(t,{showPlan=true}={}){
+  const done=t.status==="done";
+  const late=!done&&t.planDate&&t.planDate<today();
+  const overdue=!done&&t.due&&t.due<today();
+  const meta=[`<span class="tag">${esc(AREA[t.area]||"")}</span>`];
+  if(t.client)meta.push(`<span class="tag">${esc(t.client)}</span>`);
+  if(t.stage)meta.push(`<span class="tag">${esc(STAGE[t.stage])}</span>`);
+  if(t.due)meta.push(`<span class="tag ${overdue?"late":""}">ديدلاين ${esc(fmtDay(t.due))}</span>`);
+  if(done&&t.doneDate&&t.doneDate!==today())meta.push(`<span class="tag">خلص ${esc(fmtDay(t.doneDate))}</span>`);
+  if(late)meta.push(`<span class="tag late">متأجل من ${esc(fmtDay(t.planDate))}</span>`);
+  const planned=t.planDate&&t.planDate>=today();
+  const planBtn=(!done&&showPlan)?`<button class="mini ${planned||late?"on":""}" data-plan="${t.id}" type="button">${planned||late?"شيل من النهارده":"للنهارده"}</button>`:"";
+  return `<div class="task p-${t.pri||"black"} ${done?"is-done":""}">
+    <button class="check" data-toggle="${t.id}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}">${done?"✓":""}</button>
+    <div class="body" data-edit="${t.id}"><div class="title">${esc(t.title)}</div><div class="meta">${meta.join("")}</div></div>
+    ${planBtn}</div>`;
+}
+
+function section(title,list,opts,emptyMsg){
+  return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?list.map(t=>row(t,opts)).join(""):`<div class="empty">${emptyMsg}</div>`}</section>`;
+}
+
+function render(){
+  $("#today-label").textContent=fmtDay(today());
+  const todayList=tasks.filter(inToday);
+  const doneToday=tasks.filter(t=>t.status==="done"&&t.doneDate===today());
+  $("#counts").innerHTML=`<span><b>${todayList.length}</b>فاضل النهارده</span><span><b>${doneToday.length}</b>خلص النهارده</span><span><b>${tasks.filter(isOpen).length}</b>مفتوح</span>`;
+  $("#chips").hidden=view!=="all";
+  const v=$("#view");
+  if(!loaded){return}
+  if(view==="today"){
+    const must=sortTasks(todayList.filter(t=>t.pri==="red"));
+    const rest=sortTasks(todayList.filter(t=>t.pri!=="red"&&!PERSONAL.has(t.area)));
+    const mine=sortTasks(todayList.filter(t=>t.pri!=="red"&&PERSONAL.has(t.area)));
+    const rd=(routineDays[today()]||{}).done||{};
+    const pendingReview=notes.filter(n=>n.review&&!n.resolved).length;
+    v.innerHTML=`<section class="section"><h2>الروتين الثابت<small>${routineItems.filter(i=>rd[i.id]).length}/${routineItems.length}</small></h2>
+      <div class="routine">${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
+      ${pendingReview?`<button type="button" class="hint" data-goto="notes">عندك ${pendingReview} حاجة محتاجة مراجعة في النوتس</button>`:""}</section>`+
+      section("لازم يخلص",must,{},"مفيش حاجة حمرا النهارده.")+
+      section("الشغل",rest,{},todayList.length?"مفيش شغل تاني في الخطة.":"الخطة فاضية. افتح «كل التسكات» واختار اللي هتعمله النهارده، أو قول لكلود «صحيت» وهو يرتبها.")+
+      section("شخصي",mine,{},`مفيش حاجة شخصية في خطة النهارده. <button type="button" class="mini" data-goto="personal">افتح شخصي</button>`)+
+      (doneToday.length?section("خلص النهارده",doneToday,{showPlan:false},""):"");
+  }else if(view==="all"){
+    const open=tasks.filter(isOpen);
+    const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
+    v.innerHTML=areas.map(a=>section(AREA[a],sortTasks(open.filter(t=>t.area===a)),{},"مفيش تسكات مفتوحة هنا.")).join("");
+  }else if(view==="personal"){
+    const open=tasks.filter(isOpen);
+    const since=ymd(new Date(Date.now()-6*864e5));
+    const recent=tasks.filter(t=>PERSONAL.has(t.area)&&t.status==="done"&&t.doneDate>=since).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+    v.innerHTML=section("عيلة ومشاوير",sortTasks(open.filter(t=>t.area==="personal")),{},"مفيش حاجة مفتوحة. اضغط «+ تاسك جديد» واختار القسم ده.")+
+      section("صحة ورياضة",sortTasks(open.filter(t=>t.area==="health")),{},"مفيش حاجة مفتوحة.")+
+      (recent.length?section("خلص الأسبوع ده",recent,{showPlan:false},""):"");
+  }else if(view==="projects"){
+    const areaOpts=AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+    const list=projects.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+    v.innerHTML=(list.length?list.map(projCard).join(""):`<div class="empty" style="padding-top:16px">مفيش مشاريع لسه. المشروع هو أي حاجة ليها خطوات ونسبة تقدم، زي الموقع أو دراسة البهارات.</div>`)+
+      `<form class="proj" id="new-proj"><div class="proj-head"><h3>مشروع جديد</h3></div>
+        <div class="inline"><input id="np-name" placeholder="اسم المشروع" maxlength="60" required><select id="np-area" class="btn" style="padding:7px 8px">${areaOpts}</select></div>
+        <div class="inline"><input id="np-goal" placeholder="الهدف في سطر (اختياري)" maxlength="160"><button class="btn primary" type="submit">أضف</button></div></form>`;
+  }else if(view==="notes"){
+    const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+    const rev=notes.filter(n=>n.review&&!n.resolved).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    const rest=notes.filter(n=>!(n.review&&!n.resolved)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,80);
+    const card=n=>`<article class="note-card ${n.review&&!n.resolved?"review":""}">
+      <div class="note-top"><span class="by ${n.by==="claude"?"claude":""}">${n.by==="claude"?"كلود":"أنا"}</span><span>${esc(fmtShort(n.d||""))}</span>${n.area?`<span>${esc(AREA[n.area]||"")}</span>`:""}${n.review&&!n.resolved?`<span style="color:var(--yellow)">محتاج مراجعة</span>`:""}${n.resolved?`<span>اتراجع</span>`:""}</div>
+      <div class="note-text">${esc(n.text)}</div>
+      <div class="note-actions">
+        ${n.review&&!n.resolved?`<button class="mini" type="button" data-nresolve="${n.id}">راجعته</button><button class="mini" type="button" data-ntoday="${n.id}">مراجعة النهارده</button>`:""}
+        ${!n.review&&!n.resolved?`<button class="mini" type="button" data-nflag="${n.id}">محتاج مراجعة</button>`:""}
+        <button class="mini danger" type="button" data-ndel="${n.id}">امسح</button></div></article>`;
+    v.innerHTML=`<form class="compose" id="note-form">
+        <textarea id="n-text" maxlength="2000" placeholder="مثلاً: ذاكرت الـ subnetting بس مش فاهمه كويس، هراجعه تاني" aria-label="نوت جديدة"></textarea>
+        <div class="compose-row"><select id="n-area" aria-label="القسم">${areaOpts}</select>
+          <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="n-review"> محتاج أراجعه بعدين</label>
+          <span style="flex:1"></span><button class="btn primary" type="submit">احفظ النوت</button></div>
+        <div class="note">كلود بيقرا النوتس دي، وبيكتب هنا هو كمان.</div></form>`+
+      `<section class="section"><h2>محتاج مراجعة<small>${rev.length}</small></h2>${rev.length?rev.map(card).join(""):`<div class="empty">مفيش حاجة مستنية مراجعة.</div>`}</section>`+
+      `<section class="section"><h2>كل النوتس<small>${rest.length}</small></h2>${rest.length?rest.map(card).join(""):`<div class="empty">لسه مفيش نوتس.</div>`}</section>`;
+  }else if(view==="week"){
+    const since=ymd(new Date(Date.now()-6*864e5));
+    const days=[...Array(7)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
+    const routineRows=routineItems.map(i=>[i.t,days.filter(d=>((routineDays[d]||{}).done||{})[i.id]).length]);
+    const done=tasks.filter(t=>t.status==="done"&&t.doneDate&&t.doneDate>=since);
+    const counts=AREAS.map(([k,n])=>[k,n,done.filter(t=>t.area===k).length]);
+    const max=Math.max(1,...counts.map(c=>c[2]));
+    v.innerHTML=`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
+      <div class="week">${counts.map(([k,n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${n}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>`).join("")}</div>
+      <div class="empty">الأقسام اللي بالأحمر ماخدتش أي وقت الأسبوع ده.</div></section>
+      <section class="section"><h2>الروتين الثابت<small>آخر 7 أيام</small></h2>
+      <div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div></section>`;
+  }else{
+    const done=tasks.filter(t=>t.status==="done").sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,60);
+    v.innerHTML=section("آخر اللي خلص",done,{showPlan:false},"لسه مفيش حاجة خلصت.");
+  }
+}
+
+function projCard(p){
+  const steps=p.steps||[];
+  const done=steps.filter(s=>s.done).length;
+  const pct=steps.length?Math.round(done/steps.length*100):0;
+  const next=steps.find(s=>!s.done);
+  const linked=new Set(tasks.filter(t=>isOpen(t)&&t.projectId===p.id&&t.planDate).map(t=>t.stepId));
+  const log=(p.log||[]).slice(-3).reverse();
+  const olderLog=(p.log||[]).slice(0,-3).reverse();
+  const li=l=>`<li><time>${esc(fmtShort(l.d))}</time><span>${esc(l.t)}</span></li>`;
+  return `<article class="proj" data-proj="${p.id}">
+    <div class="proj-head"><h3>${esc(p.name)}</h3><span class="tag" style="font-size:12.5px;color:var(--muted)">${esc(AREA[p.area]||"")}</span></div>
+    ${p.goal?`<p class="proj-goal">${esc(p.goal)}</p>`:""}
+    <div class="prog"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span>${done}/${steps.length} · ${pct}%</span></div>
+    ${next?`<div class="next"><b>الخطوة الجاية:</b> ${esc(next.t)}</div>`:(steps.length?`<div class="next"><b>خلص كل الخطوات.</b></div>`:"")}
+    <ul class="steps">${steps.map(s=>`<li class="step ${s.done?"on":""}">
+      <button class="check" type="button" data-step="${p.id}|${s.id}" aria-label="${s.done?"رجّعها":"خلصت"}">${s.done?"✓":""}</button>
+      <span class="st">${esc(s.t)}</span>
+      ${s.done?"<span></span>":`<button class="mini ${linked.has(s.id)?"on":""}" type="button" data-steptoday="${p.id}|${s.id}">${linked.has(s.id)?"في خطة النهارده":"للنهارده"}</button>`}
+      <button class="x" type="button" data-stepdel="${p.id}|${s.id}" aria-label="امسح الخطوة">×</button></li>`).join("")}</ul>
+    <form class="inline" data-addstep="${p.id}"><input placeholder="خطوة جديدة" maxlength="160" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>
+    <div class="lab">سجل التقدم</div>
+    ${log.length?`<ul class="log">${log.map(li).join("")}</ul>`:`<div class="note">اكتب سطر كل ما تشتغل عليه: عملت إيه ووقفت فين.</div>`}
+    ${olderLog.length?`<details class="more"><summary>أقدم (${olderLog.length})</summary><ul class="log">${olderLog.map(li).join("")}</ul></details>`:""}
+    <form class="inline" data-addlog="${p.id}"><input placeholder="النهارده عملت…" maxlength="240" aria-label="سطر تقدم"><button class="btn" type="submit">سجّل</button></form>
+    <div class="proj-foot"><span></span><button class="mini danger" type="button" data-projdel="${p.id}">امسح المشروع</button></div>
+  </article>`;
+}
+const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
+const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+async function writeProj(id,data,isNew){
+  if(!projCol){toast("الحفظ مش متاح هنا");return}
+  try{ isNew?await projCol.doc(id).set(data):await projCol.doc(id).update(data) }
+  catch(e){toast("ماتحفظش، جرّب تاني")}
+}
+async function setStep(pid,stepId,doneVal){
+  const p=projects.find(x=>x.id===pid);if(!p)return;
+  const steps=(p.steps||[]).map(s=>s.id===stepId?{...s,done:doneVal,doneDate:doneVal?today():null}:{...s});
+  await writeProj(pid,{steps,updatedAt:Date.now()});
+}
+
+document.addEventListener("submit",async e=>{
+  const f=e.target;
+  if(f.id==="new-proj"){e.preventDefault();
+    const name=$("#np-name").value.trim();if(!name)return;document.activeElement&&document.activeElement.blur();
+    await writeProj("p"+sid(),{name,area:$("#np-area").value,goal:$("#np-goal").value.trim(),steps:[],log:[],createdAt:Date.now(),updatedAt:Date.now()},true);
+    toast("المشروع اتضاف");return}
+  if(f.dataset.addstep){e.preventDefault();const inp=f.querySelector("input");const t=inp.value.trim();if(!t)return;
+    const p=projects.find(x=>x.id===f.dataset.addstep);if(!p)return;
+    inp.value="";inp.blur();await writeProj(p.id,{steps:[...(p.steps||[]),{id:"s"+sid(),t,done:false,doneDate:null}],updatedAt:Date.now()});return}
+  if(f.dataset.addlog){e.preventDefault();const inp=f.querySelector("input");const t=inp.value.trim();if(!t)return;
+    const p=projects.find(x=>x.id===f.dataset.addlog);if(!p)return;
+    inp.value="";inp.blur();await writeProj(p.id,{log:[...(p.log||[]),{d:today(),t}].slice(-60),updatedAt:Date.now()});toast("اتسجل");return}
+});
+
+document.addEventListener("click",async e=>{
+  const st=e.target.closest("[data-step]");
+  if(st){const [pid,s]=st.dataset.step.split("|");const p=projects.find(x=>x.id===pid);const step=p&&(p.steps||[]).find(x=>x.id===s);if(!step)return;
+    const val=!step.done;await setStep(pid,s,val);
+    const t=tasks.find(x=>x.projectId===pid&&x.stepId===s&&(val?isOpen(x):x.status==="done"));
+    if(t)await write(t.id,{status:val?"done":"open",doneAt:val?Date.now():null,doneDate:val?today():null});return}
+  const td=e.target.closest("[data-steptoday]");
+  if(td){const [pid,s]=td.dataset.steptoday.split("|");const p=projects.find(x=>x.id===pid);const step=p&&(p.steps||[]).find(x=>x.id===s);if(!step)return;
+    const t=tasks.find(x=>isOpen(x)&&x.projectId===pid&&x.stepId===s);
+    if(t){await write(t.id,{planDate:t.planDate?"":today()});toast(t.planDate?"اتشال من النهارده":"اتحط في خطة النهارده");return}
+    await write("t"+sid(),{title:step.t,area:p.area,pri:"yellow",client:p.name,stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,projectId:pid,stepId:s},true);
+    toast("اتحط في خطة النهارده");return}
+  const sd=e.target.closest("[data-stepdel]");
+  if(sd){const [pid,s]=sd.dataset.stepdel.split("|");const p=projects.find(x=>x.id===pid);if(!p)return;
+    if(sd.dataset.sure!=="1"){sd.dataset.sure="1";sd.textContent="؟";setTimeout(()=>{sd.dataset.sure="";sd.textContent="×"},2500);return}
+    await writeProj(pid,{steps:(p.steps||[]).filter(x=>x.id!==s),updatedAt:Date.now()});return}
+  const pd=e.target.closest("[data-projdel]");
+  if(pd){if(pd.dataset.sure!=="1"){pd.dataset.sure="1";pd.textContent="متأكد؟ اضغط تاني";setTimeout(()=>{pd.dataset.sure="";pd.textContent="امسح المشروع"},3000);return}
+    try{await projCol.doc(pd.dataset.projdel).delete();toast("اتمسح")}catch(_){toast("ماتمسحش، جرّب تاني")}}
+});
+
+async function toggleRoutine(id){
+  if(!routCol){toast("الحفظ مش متاح هنا");return}
+  const cur={...((routineDays[today()]||{}).done||{})};
+  if(cur[id])delete cur[id];else cur[id]=true;
+  try{await routCol.doc(today()).set({d:today(),done:cur})}catch(e){toast("ماتحفظش، جرّب تاني")}
+}
+async function writeNote(id,data,isNew){
+  if(!notesCol){toast("الحفظ مش متاح هنا");return}
+  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data)}catch(e){toast("ماتحفظش، جرّب تاني")}
+}
+document.addEventListener("click",async e=>{
+  const r=e.target.closest("[data-rt]");if(r){toggleRoutine(r.dataset.rt);return}
+  const g=e.target.closest("[data-goto]");if(g){view=g.dataset.goto;setTabs();render();return}
+  const nr=e.target.closest("[data-nresolve]");if(nr){await writeNote(nr.dataset.nresolve,{resolved:true,resolvedAt:Date.now()});toast("تمام");return}
+  const nf=e.target.closest("[data-nflag]");if(nf){await writeNote(nf.dataset.nflag,{review:true});return}
+  const nt=e.target.closest("[data-ntoday]");if(nt){const n=notes.find(x=>x.id===nt.dataset.ntoday);if(!n)return;
+    const short=n.text.length>70?n.text.slice(0,70)+"…":n.text;
+    await write("t"+sid(),{title:"مراجعة: "+short,area:n.area||"personal",pri:"yellow",client:"",stage:"",due:"",notes:n.text,status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,noteId:n.id},true);
+    toast("اتحطت في خطة النهارده");return}
+  const nd=e.target.closest("[data-ndel]");if(nd){if(nd.dataset.sure!=="1"){nd.dataset.sure="1";nd.textContent="متأكد؟";setTimeout(()=>{nd.dataset.sure="";nd.textContent="امسح"},2500);return}
+    try{await notesCol.doc(nd.dataset.ndel).delete()}catch(_){toast("ماتمسحش")}}
+});
+document.addEventListener("submit",async e=>{
+  if(e.target.id!=="note-form")return;e.preventDefault();
+  const text=$("#n-text").value.trim();if(!text)return;
+  const data={text,area:$("#n-area").value,review:$("#n-review").checked,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
+  $("#n-text").value="";$("#n-text").blur();
+  await writeNote("n"+sid(),data,true);toast("النوت اتحفظت");
+});
+
+function renderChips(){
+  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${n}</button>`).join("");
+}
+
+async function write(id,data,isNew){
+  if(!col){toast("الحفظ مش متاح هنا");return}
+  try{ isNew?await col.doc(id).set(data):await col.doc(id).update(data) }
+  catch(e){ if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,600+Math.random()*600));try{isNew?await col.doc(id).set(data):await col.doc(id).update(data);return}catch(e2){}}
+    toast(e&&e.code==="quota_exceeded"?"المساحة اتملت، امسح تسكات قديمة":"ماتحفظش، جرّب تاني") }
+}
+
+document.addEventListener("click",e=>{
+  const tg=e.target.closest("[data-toggle]");
+  if(tg){const t=tasks.find(x=>x.id===tg.dataset.toggle);if(!t)return;
+    const done=t.status!=="done";
+    write(t.id,{status:done?"done":"open",doneAt:done?Date.now():null,doneDate:done?today():null})
+      .then(()=>{if(t.projectId&&t.stepId)return setStep(t.projectId,t.stepId,done)})
+      .then(()=>{if(done&&t.noteId&&notes.some(n=>n.id===t.noteId))return writeNote(t.noteId,{resolved:true,resolvedAt:Date.now()})});return}
+  const pl=e.target.closest("[data-plan]");
+  if(pl){const t=tasks.find(x=>x.id===pl.dataset.plan);if(!t)return;
+    const on=t.planDate&&t.planDate<=today()||t.planDate>today();
+    write(t.id,{planDate:on?"":today()});toast(on?"اتشال من النهارده":"اتحط في خطة النهارده");return}
+  const ed=e.target.closest("[data-edit]");
+  if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
+  const ch=e.target.closest("[data-area]");
+  if(ch){areaFilter=ch.dataset.area;renderChips();render();return}
+  const tb=e.target.closest("#tabs button");
+  if(tb){view=tb.dataset.view;setTabs();render();try{localStorage.setItem("view",view)}catch(_){}}
+});
+
+function paintPri(){$("#f-pri").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===edPri))}
+function syncStage(){$("#stage-wrap").style.visibility=$("#f-area").value==="clients"?"visible":"hidden"}
+function openEditor(t){
+  editing=t||null;
+  $("#ed-title").textContent=t?"تعديل التاسك":"تاسك جديد";
+  $("#f-title").value=t?.title||"";
+  $("#f-area").value=t?.area||(view==="personal"?"personal":(areaFilter||"clients"));
+  $("#f-client").value=t?.client||"";
+  $("#f-stage").value=t?.stage||"";
+  $("#f-due").value=t?.due||"";
+  $("#f-notes").value=t?.notes||"";
+  $("#f-done").value=t?.status==="done"?(t.doneDate||""):"";
+  $("#f-today").checked=t?!!(t.planDate&&t.planDate<=today()):view==="today";
+  edPri=t?.pri||"yellow";paintPri();syncStage();
+  $("#ed-delete").hidden=!t;
+  const names=[...new Set(tasks.map(x=>x.client).filter(Boolean))];
+  $("#clients-list").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+  $("#overlay").hidden=false;setTimeout(()=>$("#f-title").focus(),30);
+}
+function closeEditor(){$("#overlay").hidden=true;editing=null}
+
+$("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+$("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${k}" data-p="${k}" aria-pressed="false"><i class="dot"></i>${k==="yellow"?"أصفر":k==="blue"?"أزرق":n}</button>`).join("");
+$("#f-pri").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b){edPri=b.dataset.p;paintPri()}});
+$("#f-area").addEventListener("change",syncStage);
+$("#add-btn").addEventListener("click",()=>openEditor(null));
+$("#ed-cancel").addEventListener("click",closeEditor);
+$("#overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeEditor()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeEditor();$("#paper-ov").hidden=true}});
+$("#ed-delete").addEventListener("click",async()=>{
+  const b=$("#ed-delete");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="متأكد؟ اضغط تاني";setTimeout(()=>{b.dataset.sure="";b.textContent="امسح"},3000);return}
+  const id=editing.id;closeEditor();try{await col.doc(id).delete();toast("اتمسح")}catch(e){toast("ماتمسحش، جرّب تاني")}
+});
+$("#editor").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const title=$("#f-title").value.trim();if(!title)return;
+  const area=$("#f-area").value;
+  const wantToday=$("#f-today").checked;
+  const data={title,area,pri:edPri,client:$("#f-client").value.trim(),stage:area==="clients"?$("#f-stage").value:"",due:$("#f-due").value,notes:$("#f-notes").value.trim()};
+  const doneOn=$("#f-done").value;
+  if(doneOn){const was=editing&&editing.status==="done"&&editing.doneDate===doneOn;
+    if(!was)Object.assign(data,{status:"done",doneDate:doneOn,doneAt:doneOn===today()?Date.now():new Date(doneOn+"T20:00").getTime()});}
+  else if(editing&&editing.status==="done"){Object.assign(data,{status:"open",doneDate:null,doneAt:null});}
+  if(editing){
+    const was=!!(editing.planDate&&editing.planDate<=today());
+    if(wantToday!==was)data.planDate=wantToday?today():"";
+    const id=editing.id;closeEditor();await write(id,data,false);toast("اتحفظ");
+  }else{
+    Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
+    const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    closeEditor();await write(id,data,true);toast("اتضاف");
+  }
+});
+
+function paperText(){
+  const list=tasks.filter(inToday);
+  const lines=[`خطة ${fmtDay(today())}`,"","الروتين:",...routineItems.map(i=>`☐ ${i.t}`),""];
+  const groups=[["red","لازم يخلص"],["yellow","أصفر"],["blue","أزرق"],["black","لو فضل وقت"]];
+  for(const [p,n] of groups){const g=sortTasks(list.filter(t=>t.pri===p));if(!g.length)continue;
+    lines.push(n+":");g.forEach(t=>lines.push(`☐ ${t.title}${t.client?" — "+t.client:""}`));lines.push("")}
+  if(!list.length)lines.push("(الخطة فاضية)");
+  return lines.join("\n").trim();
+}
+$("#paper-btn").addEventListener("click",()=>{$("#paper-text").value=paperText();$("#paper-ov").hidden=false});
+$("#paper-close").addEventListener("click",()=>$("#paper-ov").hidden=true);
+$("#paper-ov").addEventListener("click",e=>{if(e.target.id==="paper-ov")$("#paper-ov").hidden=true});
+$("#paper-copy").addEventListener("click",()=>{
+  const ta=$("#paper-text");
+  const fallback=()=>{ta.focus();ta.select();toast("اتعلّم، اعمل نسخ")};
+  try{navigator.clipboard.writeText(ta.value).then(()=>toast("اتنسخ"),fallback)}catch(e){fallback()}
+});
+
+try{const v=localStorage.getItem("view");if(v&&["today","all","personal","projects","notes","week","done"].includes(v))view=v}catch(_){}
+setTabs();renderChips();render();
+
+(async()=>{
+  db=window.claude?.use?await window.claude.use("db"):null;
+  if(!db){loaded=true;$("#view").innerHTML=`<div class="empty">التسكات مش متاحة في العرض ده. افتح الصفحة من حسابك على claude.ai.</div>`;return}
+  col=db.collection("tasks");
+  col.onSnapshot(snap=>{
+    tasks=snap.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render();
+  },err=>{loaded=true;$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اعمل ريفريش للصفحة.</div>`});
+  const keepTyping=()=>{const a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="projects"||view==="notes")};
+  routCol=db.collection("routine");
+  routCol.where("d",">=",ymd(new Date(Date.now()-13*864e5))).onSnapshot(snap=>{
+    routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});render();
+  },()=>{});
+  db.doc("config/routine").onSnapshot(d=>{const items=d.exists&&d.data().items;if(Array.isArray(items)&&items.length){routineItems=items;render()}},()=>{});
+  notesCol=db.collection("notes");
+  notesCol.onSnapshot(snap=>{notes=snap.docs.map(d=>({id:d.id,...d.data()}));if(keepTyping())pendingRender=true;else render()},()=>{});
+  projCol=db.collection("projects");
+  projCol.onSnapshot(snap=>{
+    const active=document.activeElement;const keep=active&&active.tagName==="INPUT"&&view==="projects";
+    projects=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(keep)pendingRender=true;else render();
+  },()=>{});
+})();
+</script>
