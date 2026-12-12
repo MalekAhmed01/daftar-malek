@@ -11,13 +11,16 @@ rep('''if(el){el.value=keepVal;el.focus()}''', '''if(el){el.value=keepVal;el.foc
 rep('''}else if(view==="notes"){v.innerHTML=notesView();''', '''}else if(view==="notes"){v.innerHTML=notesTabs()+(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView());if(notesMode==="journal")jAfter();''')
 
 before_section(r"""// ---------- markdown → html (small, safe: everything is escaped first)
-function mdInline(s){
-  return s.replace(/`([^`]+)`/g,"<code>$1</code>")
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>`<a href="#" class="wl" data-wl="${a}">${b||a}</a>`)
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+// 12 Dec (review 1.8): code spans and the tags of links / wikilinks are set aside (\0n\0) before the emphasis and #tag rules run,
+// then put back. A page name or an address never holds a set-aside piece ([^\0]), so nothing set aside lands inside an attribute. Before, those rules also fired inside data-wl="…" and href="…" and the #tag rule put raw quotes in them.
+function mdInline(s){const keep=[],put=h=>"\0"+(keep.push(h)-1)+"\0";
+  return s.replace(/\0/g,"").replace(/`([^`]+)`/g,(m,a)=>put(`<code>${a}</code>`))
+    .replace(/\[\[([^\]|\0]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>put(`<a href="#" class="wl" data-wl="${a}">`)+(b||a)+put("</a>"))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)\0]+)\)/g,(m,a,b)=>put(`<a href="${b}" target="_blank" rel="noopener">`)+a+put("</a>"))
     .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>")
     .replace(/~~([^~]+)~~/g,"<s>$1</s>").replace(/==([^=]+)==/g,"<mark>$1</mark>")
-    .replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu,'$1<span class="md-tag" dir="ltr">#$2</span>')}
+    .replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu,'$1<span class="md-tag" dir="ltr">#$2</span>')
+    .replace(/\0(\d+)\0/g,(m,i)=>keep[i])}
 function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
   if(src.startsWith("---\n")){const e=src.indexOf("\n---",4);if(e>0)src=src.slice(src.indexOf("\n",e+1)+1||src.length)}
   const L=esc(src).split("\n");let out=[],i=0;
@@ -181,7 +184,15 @@ function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=fa
 let mammothP=null;
 function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mammoth)return res(window.mammoth);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";s.integrity="sha384-/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y";s.crossOrigin="anonymous";s.onload=()=>res(window.mammoth);s.onerror=()=>{mammothP=null;rej(new Error("load"))};document.head.appendChild(s)});
   return mammothP.then(async m=>{const r=await m.convertToHtml({arrayBuffer:await blob.arrayBuffer()});const d=new DOMParser().parseFromString(r.value,"text/html");
-    d.querySelectorAll("script,style,iframe,object,embed").forEach(x=>x.remove());d.querySelectorAll("*").forEach(el=>[...el.attributes].forEach(a=>{if(/^on/i.test(a.name)||(a.name==="href"&&!/^https?:/i.test(a.value)))el.removeAttribute(a.name)}));
+    /* 12 Dec (review 1.9): an allowlist, not a blocklist. Kept: text elements, a[href=http(s)], img[src=data:image/…] (mammoth embeds pictures that way), colspan/rowspan.
+       script/style/frames/svg/math go with their content; any other element (div, span, form, …) is replaced by what is inside it; every other attribute is removed. */
+    const DX_OK=/^(p|h[1-6]|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|b|strong|i|em|u|s|sup|sub|br|a|img)$/,DX_DROP=/^(script|style|iframe|object|embed|svg|math|template|noscript|title|select|textarea)$/;
+    d.body.querySelectorAll("*").forEach(el=>{if(!el.isConnected)return;const t=el.localName;
+      if(el.namespaceURI!=="http://www.w3.org/1999/xhtml"||DX_DROP.test(t)){el.remove();return}
+      if(!DX_OK.test(t)){el.replaceWith(...el.childNodes);return}
+      [...el.attributes].forEach(a=>{const n=a.name,v=a.value;
+        if(!((t==="a"&&n==="href"&&/^https?:\/\//i.test(v))||(t==="img"&&(n==="alt"||(n==="src"&&/^data:image\//i.test(v))))||((t==="td"||t==="th")&&(n==="colspan"||n==="rowspan")&&/^\d+$/.test(v))))el.removeAttribute(n)});
+      if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
 async function fSave(){if(!fOpen||!fEdit)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;
   try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}

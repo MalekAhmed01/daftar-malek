@@ -5,7 +5,7 @@ def gem(route):
     r=route.request; h={"access-control-allow-origin":"*","content-type":"application/json"}
     u=r.url
     if "/models?" in u and r.method=="GET":
-        if "key=bad" in u: return route.fulfill(status=400,body='{"error":{}}',headers=h)
+        if r.headers.get("x-goog-api-key")=="bad": return route.fulfill(status=400,body='{"error":{}}',headers=h)
         return route.fulfill(status=200,headers=h,body=json.dumps({"models":[{"name":"models/gemini-3.8-flash","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-3.5-flash-lite","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-embedding-2","supportedGenerationMethods":["embedContent"]}]}))
     if MODE.get("nojson") and "application/json" in (r.headers.get("content-type") or ""): return route.abort("failed")
     body=json.loads(r.post_data); CALLS.append((u.split("/models/")[1].split(":")[0],body))
