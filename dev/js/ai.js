@@ -12,7 +12,8 @@ try{aiMsgs=JSON.parse(localStorage.getItem("ai-chat")||"[]").slice(-20)}catch(_)
 const aiKeep=()=>{try{localStorage.setItem("ai-chat",JSON.stringify(aiMsgs.slice(-20).map(m=>({...m,actions:(m.actions||[]).map(a=>({...a}))}))))}catch(_){}};
 
 async function aiModels(c){
-  if(c.prov==="gemini"){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(c.key)}&pageSize=200`);
+  /* the key goes in the x-goog-api-key header, never in the address: addresses end up in proxy logs, HAR files and "Copy as cURL" */
+  if(c.prov==="gemini"){const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":c.key}});
     if(!r.ok){let m="";try{m=((await r.json()).error||{}).message||""}catch(_){}throw aiErr(r.status===400||r.status===403||r.status===401?"key":"net",r.status+": "+m)}const j=await r.json();
     return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/flash|gemma/i.test(m.name)&&!/image|tts|audio|live|embed/i.test(m.name)).map(m=>m.name.replace(/^models\//,""))}
   const r=await fetch("https://openrouter.ai/api/v1/models");if(!r.ok)throw new Error("net");const j=await r.json();
@@ -80,10 +81,10 @@ async function aiOnce(msgs,model){let raw="";
   }
   if(aiCfg.prov==="gemini"){
     const body={systemInstruction:{parts:[{text:msgs[0].content}]},contents:msgs.slice(1).map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{responseMimeType:"application/json",temperature:.4}};
-    const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiCfg.key)}`;
+    const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     let r;
-    try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}
-    catch(_){try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(body)})}catch(e2){throw aiErr("net","مش قادر يوصل لـ generativelanguage.googleapis.com ("+(e2.message||"fetch")+")")}}
+    try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":aiCfg.key},body:JSON.stringify(body)})}
+    catch(_){try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","x-goog-api-key":aiCfg.key},body:JSON.stringify(body)})}catch(e2){throw aiErr("net","مش قادر يوصل لـ generativelanguage.googleapis.com ("+(e2.message||"fetch")+")")}}
     if(!r.ok){let m="";try{m=((await r.json()).error||{}).message||""}catch(_){}
       if(r.status===429)throw aiErr("limit",m);if(r.status>=500)throw aiErr("busy",m);if(r.status===404)throw aiErr("model",m);
       if(r.status===400&&/api key|API_KEY/i.test(m))throw aiErr("key",m);if(r.status===403)throw aiErr("key",m);throw aiErr("net",r.status+": "+m)}
