@@ -267,6 +267,8 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+#newver{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}
+#newver .btn{min-height:44px}
 html body .mny-top{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.mny-tabs .ds-c{min-width:56px}
 .mny-sec{margin:0 0 22px}.mny-sec h2{font-size:17px;margin:0 0 8px}.mny-rate{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
 .mny-rate input{font:inherit;width:120px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
@@ -321,6 +323,7 @@ html body .chip[data-theme-set][aria-pressed="true"]{background:var(--ink);color
 .ev-sheet h2{font-size:16px;margin:0}.ev-sheet p{margin:0;color:var(--muted);font-size:13px}
 .ev-sheet .btn{width:100%;min-height:44px}.ev-sheet .btn[disabled]{opacity:.5}
 .ev-sheet label{display:flex;flex-direction:column;gap:4px;font-size:13px}.ev-sheet input,.ev-sheet select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.ev-sheet .ev-chips{display:flex;flex-wrap:wrap;gap:6px}.ev-sheet .ev-chips .ds-c{font:inherit;font-size:13px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
 .ev-sheet .ev-row{display:flex;gap:8px}.ev-sheet .ev-row .btn{flex:1}
 @media (min-width:960px){html body.dz.has-pomo .pomo{right:56px}
 html body.dz.lists-on.has-pomo .pomo{right:256px}}
@@ -3229,7 +3232,9 @@ function todayView(todayList,doneToday){
     grp("t:late","متأخر",sortTasks(late),{timer:true,lateRow:true},"",`<button type="button" class="late-all" data-lateall="1">كلهم للنهارده</button>`)+
     grp("t:plan","النهارده",plan,{timer:true})+
     grp("t:mine","شخصي",mine,{timer:true})+
-    (doneShown.length?foldSection("t:done",`<span class="h-t">خلص النهارده</span>`,doneShown,{showPlan:false},""):"")}
+    (doneShown.length?foldSection("t:done",`<span class="h-t">خلص النهارده</span>`,doneShown,{showPlan:false},""):"")+
+    (()=>{const T=today(),dl=tasks.filter(t=>t.status==="done"&&t.dropped&&!t.doneDate&&t.droppedDate===T&&!tasks.some(p=>p.id===t.parentId&&p.dropped&&p.droppedDate===T));
+      return dl.length?foldSection("t:drop",`<span class="h-t">اتشالت النهارده</span>`,dl,{showPlan:false},""):""})()}
 
 document.addEventListener("click",async e=>{
   const rm=e.target.closest("[data-rowmenu]");if(rm){const t=tasks.find(x=>x.id===rm.dataset.rowmenu);if(!t)return;const onT=inToday(t)||(t.planDate&&t.planDate>today());
@@ -6103,7 +6108,8 @@ function evSheetCap(){try{const x=JSON.parse(localStorage.getItem("ev-sheets")||
    Counted at read time (evCountFrom) and ALSO written once as a `rescheduled` event {auto:true,src:"auto"}, id ea_<task>_<day>, so the log and the analytics see it.
    Analytics: one rescheduled per (task, from-day); prefer the explicit one when both exist. */
 function evAutoLog(){
-  if(!evActive())return;let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
+  if(!evActive())return;
+  tasks.forEach(t=>{if(t.status==="done"&&!t.dropped&&t.doneDate&&/^اتشال بعد \d+ تأجيلات/.test(t.closeNote||"")){const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})}});let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
   const y=evAdd(today(),-1);let w=0;
   tasks.forEach(t=>{
     if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
@@ -6137,12 +6143,12 @@ function evSheet(t,mode,keep){
 `;
   else if(mode==="split")body=`<label>أصغر خطوة تبدأ بيها؟<input id="ev-in" maxlength="160" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="split">ضيف الخطوة النهارده</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="hour")body=`<label>اليوم<select id="ev-day"><option value="0">النهارده</option><option value="1">بكره</option></select></label><label>الساعة<input id="ev-time" type="time" value="${keep&&keep.time||"20:00"}"></label><div class="ev-row"><button type="button" class="btn" data-evgo="hour">ثبّت</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
-  else if(mode==="drop")body=`<p>التاسك هيتقفل بنوت «اتشال بعد ${n} تأجيلات». مش بيتمسح.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">أيوه، شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
+  else if(mode==="drop")body=`<label>ليه بتشيله؟ (لازم سبب قصير)<input id="ev-in" maxlength="200" autocomplete="off" placeholder="اكتب السبب بكلامك"></label><p>التاسك بيتقفل بالسبب ده ومش بيتمسح. ومش بيتحسب إنه خلص النهارده.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   else if(mode==="park")body=`<label>ليه بتركنه؟ (اختياري)<input id="ev-in" maxlength="120" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="park">اركنه</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
   el.innerHTML=`<div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-h">${head}${body}</div>`;
   el.dataset.tid=t.id;const f=el.querySelector("input,select,button");if(f)f.focus()}
 async function evDecide(t,kind){
-  const n=evCount(t),T=today();window.evSrc="decision";let ok=false;
+  const n=evCount(t),T=today();window.evSrc="decision";let ok=false;const dropWhy=kind==="drop"?(($("#ev-in")||{}).value||"").trim():"";
   try{
     if(kind==="split"){const title=($("#ev-in")||{}).value.trim();if(!title)return false;
       ok=await write("t"+sid(),{title:title.slice(0,160),area:t.area,kind:t.kind||"",pri:t.pri||"blue",client:t.client||"",stage:"",due:"",notes:"",status:"open",planDate:T,createdAt:Date.now(),doneAt:null,doneDate:null,parentId:t.parentId||t.id},true)
@@ -6150,10 +6156,12 @@ async function evDecide(t,kind){
     else if(kind==="hour"){const date=$("#ev-day").value==="1"?plusDays(1):T,tm=$("#ev-time").value||"20:00";
       const [h,m]=tm.split(":").map(Number),e=String(Math.min(23,h+1)).padStart(2,"0")+":"+String(m).padStart(2,"0");
       ok=await write(t.id,{planDate:date,slot:{date,start:tm,end:e},ppFrom:T})}
-    else if(kind==="drop")ok=await applyDone(t,true,{closeNote:"اتشال بعد "+n+" تأجيلات",ppFrom:T});
+    else if(kind==="drop"){const why=($("#ev-in")||{}).value.trim();if(!why){toast("اكتب سبب قصير الأول");return false}
+      /* 11 Dec: a dropped task is closed but is NOT «done today»: doneDate stays empty so no done list / counter / chart counts it; droppedDate keeps the day */
+      ok=await applyDone(t,true,{closeNote:"اتشال بعد "+n+" تأجيلات: "+why,dropped:true,droppedDate:T,dropReason:why,doneDate:null,doneAt:null,ppFrom:T})}
     else if(kind==="park"){const why=($("#ev-in")||{}).value.trim();ok=await write(t.id,{planDate:"",park:{at:Date.now(),why},ppFrom:T})}
   }finally{window.evSrc=null}
-  if(ok){evSave(evBase({split:"split",hour:"slot",drop:"dropped",park:"parked"}[kind],t,{decision:kind,n,src:"sheet"}));
+  if(ok){evSave(evBase({split:"split",hour:"slot",drop:"dropped",park:"parked"}[kind],t,{decision:kind,n,src:"sheet",...(kind==="drop"?{reasonText:dropWhy}:{})}));
     const s=document.getElementById("ev-sheet");if(s)s.remove();render();toast({split:"اتضافت الخطوة",hour:"اتثبتت الساعة",drop:"اتقفل بنوت",park:"اتركن"}[kind]);setTimeout(evCheckSheet,400)}
   return ok}
 document.addEventListener("click",async e=>{
@@ -6212,7 +6220,7 @@ document.addEventListener("change",async e=>{
 const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",type:"external"},{k:"tired",t:"تعب أو عين",type:"internal"},{k:"sleep",t:"نوم",type:"internal"},{k:"otherwork",t:"شغل تاني أخد اليوم",type:"internal"},{k:"unsure",t:"مش عارف",type:"unknown"}];
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
-let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false;
+let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false,dsRoutOpen=false;
 const dsOn=()=>evActive()&&!!db;
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
 const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
@@ -6224,7 +6232,7 @@ const dsSnz=d=>{try{const x=JSON.parse(localStorage.getItem("ds-snooze")||"null"
 const dsClosed=dr=>dr.status==="done"||dr.status==="closed"||dr.status==="partial";
 function dsStats(d){
   const ids=new Set(),done=new Set();
-  tasks.forEach(t=>{if(t.repeat||!isTop(t)||t.park)return;
+  tasks.forEach(t=>{if(t.repeat||!isTop(t)||t.park||(t.dropped&&t.status==="done"))return;
     if(t.planDate===d||(t.pp||[]).includes(d)||t.doneDate===d)ids.add(t.id);
     if(t.status==="done"&&t.doneDate===d)done.add(t.id)});
   const planned=ids.size,dn=[...ids].filter(i=>done.has(i)).length,h=dsHd();
@@ -6233,13 +6241,13 @@ function dsMissed(d){return tasks.filter(t=>t.status!=="done"&&!t.repeat&&isTop(
 function dsAnswers(dr){
   const st=dsStats(dr.d),sk=dr.skip||{},miss=dsMissed(dr.d),ext=dr.dayReason&&dr.dayReason.type==="external";
   const rd=(routineDays[dr.d]||{}).done||{};
-  return {routine:!!sk.routine||routineItems.some(i=>rd[i.id]),pray:!!sk.pray||!routineItems.some(i=>/^p_/.test(i.id))||routineItems.some(i=>/^p_/.test(i.id)&&rd[i.id]),feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
+  return {feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
     why:!!sk.why||ext||!st.low||!!dr.dayReason,sum:!!sk.sum||!!dr.sum.k}}
 function dsSave(dr,now){dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return db.collection("daysheet").doc(dr.d).set(JSON.parse(JSON.stringify(dr)))}catch(_){}};
   if(now)return go();dsSave.t=setTimeout(go,500)}
 function dsEmit(dr){
   if(dr.emitted)return;dr.emitted=true;
-  Object.entries(dr.reasons||{}).forEach(([id,k])=>{const t=tasks.find(x=>x.id===id);if(t)evSave(evBase("reason_set",t,{reason:k,day:dr.d,src:"sheet"}))});
+  Object.entries(dr.reasons||{}).forEach(([id,k])=>{const t=tasks.find(x=>x.id===id);if(t&&String(k).trim())evSave(evBase("reason_set",t,{reason:"free",reasonText:String(k).trim(),day:dr.d,src:"sheet"}))});
   if(dr.dayReason)evSave(evBase("day_reason_set",null,{reason:dr.dayReason.k,rtype:dr.dayReason.type,text:dr.dayReason.text||"",day:dr.d,src:"sheet"}))}
 function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hardDays={...evCfg.hardDays,[d]:true};try{db.collection("config").doc("eventlog").update({hardDays:evCfg.hardDays})}catch(_){}}}
 function dsListen(){
@@ -6279,9 +6287,7 @@ function dsSettingsRow(){
   <label>يوم إنجاز منخفض: مخطط على الأقل <input type="number" id="ds-min" min="1" max="50" value="${h.min}"></label><label>ومنجز أقل من % <input type="number" id="ds-pct" min="1" max="100" value="${h.pct}"></label></div></div>`}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
-  d=d||dsTarget()||evWd();dsWhyOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
-  let last="";try{last=localStorage.getItem("ds-last")||""}catch(_){}
-  if(last)dsMissed(d).forEach(t=>{if(!dsDraft.reasons[t.id])dsDraft.reasons[t.id]=last});
+  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${k}|${i+1}" data-k="s-${k}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
@@ -6292,13 +6298,16 @@ function dsHtml(){
   const full=Object.values(a).every(Boolean);
   const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${x.k}" data-k="d-${x.k}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
     ${dr.dayReason?`<input class="ds-in" id="ds-dtext" maxlength="140" placeholder="تفصيل (اختياري)" value="${esc(dr.dayReason.text||"")}" aria-label="تفصيل سبب اليوم">`:""}`:"";
-  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><span>${esc(clip(t.title,50))}</span><div class="ds-chips" role="group" aria-label="سبب تأجيل ${esc(clip(t.title,30))}">${[...evCfg.reasons,{k:"unsure",t:"ضغط اليوم / مش عارف"}].map(r=>`<button type="button" class="ds-c" data-dsrs="${t.id}|${r.k}" data-k="r-${t.id}-${r.k}" aria-pressed="${dr.reasons[t.id]===r.k}">${esc(r.t)}</button>`).join("")}</div></div>`).join("");
+  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><label for="dsrt-${t.id}">${esc(clip(t.title,50))}</label><input class="ds-in" id="dsrt-${t.id}" data-dsrt="${t.id}" maxlength="240" autocomplete="off" placeholder="اكتب ليه اتأجل بكلامك" value="${esc(dr.reasons[t.id]||"")}"></div>`).join("");
   const nset=miss.filter(t=>dr.reasons[t.id]).length;
   const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
     <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
-    ${(()=>{const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
-      return (pr.length?dsSec("pray","الصلاة",`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`):"")+dsSec("routine",pr.length?"باقي الروتين":"الروتين",`<div class="ds-chips">${rest.map(chip).join("")||'<span class="ds-dim">مفيش</span>'}</div>`)})()}
+    ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
+      /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
+      const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
+      const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");
+      return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
     ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}`)}
     ${dsSec("why","السبب",why)}
     ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${k}" data-k="m-${k}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
@@ -6335,17 +6344,17 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dsx]"))){const {openedFrom,...clean}=dr;dsSave(clean,true);dsDocs[dr.d]=clean;dsClose();return}
   if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
   if((b=g("[data-dsr]"))){const id=b.dataset.dsr,cur={...((routineDays[dr.d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;
     routineDays[dr.d]={d:dr.d,done:cur};dsPaint();if(routCol)try{await routCol.doc(dr.d).set({d:dr.d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}return}
   if((b=g("[data-dsday]"))){const k=b.dataset.dsday,r=DS_DAYR.find(x=>x.k===k);dr.dayReason=dr.dayReason&&dr.dayReason.k===k?null:{k,type:r.type,text:(dr.dayReason||{}).text||""};dsSave(dr);dsPaint();return}
   if((b=g("[data-dswhy]"))){dsWhyOpen=!dsWhyOpen;dsPaint();return}
-  if((b=g("[data-dsrs]"))){const [id,k]=b.dataset.dsrs.split("|");dr.reasons[id]=dr.reasons[id]===k?"":k;if(!dr.reasons[id])delete dr.reasons[id];else try{localStorage.setItem("ds-last",k)}catch(_){}dsSave(dr);dsPaint();return}
   if((b=g("[data-dssum]"))){const k=b.dataset.dssum;dr.sum.k=dr.sum.k===k?"":k;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsfin]"))){await dsFinish();return}
   if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
 document.addEventListener("input",e=>{
   const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
-  if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
+  if(t.dataset&&t.dataset.dsrt){const v=t.value.trim();if(v)dr.reasons[t.dataset.dsrt]=v;else delete dr.reasons[t.dataset.dsrt]}else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
   dsSave(dr)});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;
@@ -6511,6 +6520,25 @@ document.addEventListener("click",e=>{
   if(b.dataset.slcp){if(!slCfg.key){toast("اعمل مفتاح الأول");return}
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
+/* ===== new-version bar (11 Dec) ===== */
+const NV_ID="1797071751";
+(function(){
+  if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
+  let shown=false,last=0;
+  async function nvCheck(force){
+    if(shown||document.hidden||!force&&Date.now()-last<300000)return;last=Date.now();
+    try{const r=await fetch(location.pathname,{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const NV_ID="(\d+)"/);
+      if(m&&m[1]!==NV_ID){shown=true;nvShow()}}catch(_){}}
+  function nvShow(){
+    if(document.getElementById("newver"))return;const d=document.createElement("div");d.id="newver";d.setAttribute("role","status");
+    d.innerHTML='<span>فيه نسخة جديدة من الدفتر</span><button type="button" class="btn primary" id="newver-go">حدّث</button>';
+    document.body.appendChild(d);
+    document.getElementById("newver-go").onclick=()=>{try{if(db&&db.busy&&db.busy()){toast("استنى لحظة، لسه بيحفظ…");return}}catch(_){}location.reload()}}
+  window.nvCheck=nvCheck;
+  setTimeout(()=>nvCheck(true),4000);setInterval(()=>nvCheck(false),900000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)nvCheck(false)});
+})();
+
 function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
@@ -7038,7 +7066,7 @@ async function writeRaw(id,data,isNew){
   catch(e){ if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,600+Math.random()*600));try{isNew?await col.doc(id).set(data):await col.doc(id).update(data);return patch()}catch(e2){}}
     toast(e&&e.code==="quota_exceeded"?"المساحة اتملت، امسح تسكات قديمة":"ماتحفظش، جرّب تاني");return false }
 }
-const doneFields=d=>d?{status:"done",doneAt:Date.now(),doneDate:today()}:{status:"open",doneAt:null,doneDate:null};
+const doneFields=d=>d?{status:"done",doneAt:Date.now(),doneDate:today()}:{status:"open",doneAt:null,doneDate:null,dropped:false,droppedDate:null};
 async function applyDone(t,done,extra={}){
   if(!await write(t.id,{...doneFields(done),...extra}))return false;
   if(t.projectId&&t.stepId)await setStep(t.projectId,t.stepId,done);
