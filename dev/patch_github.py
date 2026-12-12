@@ -49,8 +49,9 @@ r'''/* ===== storage on GitHub =====
 const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache";
 const ghLoad=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}};
 const ghSave=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
-/* every GitHub call gives up after 20 s without an answer (then 60 s for the body), so a request that never settles cannot leave a file stuck on «بيحفظ…» */
-const ghFetch=async(url,opt)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+/* every GitHub call gives up after 20 s without an answer (then 60 s for the body), so a request that never settles cannot leave a file stuck on «بيحفظ…».
+   the 20 s include sending the request, so a big file gets 1 s more per 50 KB over the first 100 KB (a slow upload is not cut off on every try) */
+const ghFetch=async(url,opt)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000+Math.max(0,((opt&&opt.body)||"").length-100000)/50);
   try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(()=>c.abort(),60000)}};
 /* why a call failed, in words the user can act on. wait = ms before the next try (none = normal back-off), 0 = a retry cannot help */
 function ghErr(r,name,write){const s=r.status,h=k=>r.headers.get(k);let m,wait;
