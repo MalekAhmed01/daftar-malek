@@ -6223,7 +6223,7 @@ document.addEventListener("change",async e=>{
 const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",type:"external"},{k:"tired",t:"تعب أو عين",type:"internal"},{k:"sleep",t:"نوم",type:"internal"},{k:"otherwork",t:"شغل تاني أخد اليوم",type:"internal"},{k:"unsure",t:"مش عارف",type:"unknown"}];
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
-let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false;
+let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false,dsRoutOpen=false;
 const dsOn=()=>evActive()&&!!db;
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
 const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
@@ -6244,7 +6244,7 @@ function dsMissed(d){return tasks.filter(t=>t.status!=="done"&&!t.repeat&&isTop(
 function dsAnswers(dr){
   const st=dsStats(dr.d),sk=dr.skip||{},miss=dsMissed(dr.d),ext=dr.dayReason&&dr.dayReason.type==="external";
   const rd=(routineDays[dr.d]||{}).done||{};
-  return {routine:!!sk.routine||routineItems.some(i=>rd[i.id]),pray:!!sk.pray||!routineItems.some(i=>/^p_/.test(i.id))||routineItems.some(i=>/^p_/.test(i.id)&&rd[i.id]),feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
+  return {feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
     why:!!sk.why||ext||!st.low||!!dr.dayReason,sum:!!sk.sum||!!dr.sum.k}}
 function dsSave(dr,now){dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return db.collection("daysheet").doc(dr.d).set(JSON.parse(JSON.stringify(dr)))}catch(_){}};
   if(now)return go();dsSave.t=setTimeout(go,500)}
@@ -6290,7 +6290,7 @@ function dsSettingsRow(){
   <label>يوم إنجاز منخفض: مخطط على الأقل <input type="number" id="ds-min" min="1" max="50" value="${h.min}"></label><label>ومنجز أقل من % <input type="number" id="ds-pct" min="1" max="100" value="${h.pct}"></label></div></div>`}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
-  d=d||dsTarget()||evWd();dsWhyOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
+  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${k}|${i+1}" data-k="s-${k}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
@@ -6306,8 +6306,11 @@ function dsHtml(){
   const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
     <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
-    ${(()=>{const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
-      return (pr.length?dsSec("pray","الصلاة",`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`):"")+dsSec("routine",pr.length?"باقي الروتين":"الروتين",`<div class="ds-chips">${rest.map(chip).join("")||'<span class="ds-dim">مفيش</span>'}</div>`)})()}
+    ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
+      /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
+      const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
+      const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");
+      return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
     ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}`)}
     ${dsSec("why","السبب",why)}
     ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${k}" data-k="m-${k}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
@@ -6344,6 +6347,7 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dsx]"))){const {openedFrom,...clean}=dr;dsSave(clean,true);dsDocs[dr.d]=clean;dsClose();return}
   if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
   if((b=g("[data-dsr]"))){const id=b.dataset.dsr,cur={...((routineDays[dr.d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;
     routineDays[dr.d]={d:dr.d,done:cur};dsPaint();if(routCol)try{await routCol.doc(dr.d).set({d:dr.d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}return}
   if((b=g("[data-dsday]"))){const k=b.dataset.dsday,r=DS_DAYR.find(x=>x.k===k);dr.dayReason=dr.dayReason&&dr.dayReason.k===k?null:{k,type:r.type,text:(dr.dayReason||{}).text||""};dsSave(dr);dsPaint();return}
@@ -6520,7 +6524,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="1796983354";
+const NV_ID="1797071747";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
