@@ -51,7 +51,7 @@ with page(420,900) as pg:
     ok(pg.evaluate("evCount(tasks.find(t=>t.id==='hard1'))")==0,"counter reset after the decision")
     ok(pg.evaluate(EVS+".filter(e=>e.type==='split'&&e.task==='hard1').length")==1,"split event")
     # 5b) park / hour / drop
-    for tid,kind in (("pk1","park"),("hr1","hour"),("dr1","drop")):
+    for tid,kind in (("pk1","park"),("hr1","hour"),("dr1","drop"),("nd1","nodate")):
         pg.wait_for_timeout(700); mk(pg,tid); pg.evaluate("writeRaw('%s',{planDate:plusDays(-3)})"%tid)
         pg.evaluate("LS.removeItem('ev-sheets');evCheckSheet()"); pg.wait_for_timeout(200)
         ok(pg.locator("#ev-sheet").count()==1,"sheet for "+tid+" "+str(pg.evaluate("[evActive(),evSheetCap(),tasks.filter(t=>t.status!=='done'&&evCount(t)>=3).map(t=>t.id+':'+evCount(t)+':'+!!t.park)]")))
@@ -62,6 +62,8 @@ with page(420,900) as pg:
             ok(pg.locator("[data-evwhy]").count()==0,"no preset reasons, free text only"); pg.fill("#ev-in","اتحل بطريقة تانية")
         pg.click('[data-evgo="%s"]'%kind); pg.wait_for_timeout(400)
     ok(pg.evaluate("tasks.find(t=>t.id==='pk1').park&&tasks.find(t=>t.id==='pk1').planDate===''"),"parked")
+    ok(pg.evaluate("(()=>{const t=tasks.find(x=>x.id==='nd1');return t.status==='open'&&!t.planDate&&!t.due&&!t.dropped&&!t.doneDate&&evCount(t)==0})()"),"nodate: still open, plan day and deadline cleared, counter at zero, not done/dropped")
+    ok(pg.evaluate(EVS+".filter(e=>e.type==='deadline_cleared'&&e.task==='nd1').length")==1,"deadline_cleared event")
     ok(pg.evaluate("tasks.find(t=>t.id==='hr1').slot.start")=="20:00","slot saved")
     ok(pg.evaluate("tasks.find(t=>t.id==='dr1').status")=="done" and "اتشال" in pg.evaluate("tasks.find(t=>t.id==='dr1').closeNote"),"dropped with a note, not deleted")
     ok(pg.evaluate("(()=>{const t=tasks.find(x=>x.id==='dr1');return t.dropped===true&&!t.doneDate&&t.droppedDate===today()&&/: /.test(t.closeNote)&&!!t.dropReason})()"),"dropped: flagged, reason in the note, NOT counted as done today (doneDate empty)")
@@ -106,7 +108,7 @@ with page(1366,800) as pg:
     pg.evaluate("LS.removeItem('ev-sheets');evCheckSheet()"); pg.wait_for_timeout(250)
     ok(pg.locator("#ev-sheet").count()==1,"forced sheet on laptop")
     ok(pg.locator('[data-evd="hard"]').count()==0 and "يوم صعب" not in pg.inner_text("#ev-sheet"),"forced sheet has no hard-day option")
-    ok(pg.locator("#ev-sheet [data-evd]").count()==4,"forced sheet: split / hour / drop / park only")
+    ok(pg.locator("#ev-sheet [data-evd]").count()==5,"forced sheet: split / hour / drop / park / nodate only")
     pg.screenshot(path=S+"/evsheet_laptop.png")
     pg.click('[data-evd="hour"]'); pg.wait_for_timeout(150)
     pg.screenshot(path=S+"/evsheet_laptop_hour.png")
