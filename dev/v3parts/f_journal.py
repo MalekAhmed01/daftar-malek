@@ -184,7 +184,15 @@ function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=fa
 let mammothP=null;
 function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mammoth)return res(window.mammoth);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";s.integrity="sha384-/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y";s.crossOrigin="anonymous";s.onload=()=>res(window.mammoth);s.onerror=()=>{mammothP=null;rej(new Error("load"))};document.head.appendChild(s)});
   return mammothP.then(async m=>{const r=await m.convertToHtml({arrayBuffer:await blob.arrayBuffer()});const d=new DOMParser().parseFromString(r.value,"text/html");
-    d.querySelectorAll("script,style,iframe,object,embed").forEach(x=>x.remove());d.querySelectorAll("*").forEach(el=>[...el.attributes].forEach(a=>{if(/^on/i.test(a.name)||(a.name==="href"&&!/^https?:/i.test(a.value)))el.removeAttribute(a.name)}));
+    /* 12 Dec (review 1.9): an allowlist, not a blocklist. Kept: text elements, a[href=http(s)], img[src=data:image/…] (mammoth embeds pictures that way), colspan/rowspan.
+       script/style/frames/svg/math go with their content; any other element (div, span, form, …) is replaced by what is inside it; every other attribute is removed. */
+    const DX_OK=/^(p|h[1-6]|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|b|strong|i|em|u|s|sup|sub|br|a|img)$/,DX_DROP=/^(script|style|iframe|object|embed|svg|math|template|noscript|title|select|textarea)$/;
+    d.body.querySelectorAll("*").forEach(el=>{if(!el.isConnected)return;const t=el.localName;
+      if(el.namespaceURI!=="http://www.w3.org/1999/xhtml"||DX_DROP.test(t)){el.remove();return}
+      if(!DX_OK.test(t)){el.replaceWith(...el.childNodes);return}
+      [...el.attributes].forEach(a=>{const n=a.name,v=a.value;
+        if(!((t==="a"&&n==="href"&&/^https?:\/\//i.test(v))||(t==="img"&&(n==="alt"||(n==="src"&&/^data:image\//i.test(v))))||((t==="td"||t==="th")&&(n==="colspan"||n==="rowspan")&&/^\d+$/.test(v))))el.removeAttribute(n)});
+      if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
 async function fSave(){if(!fOpen||!fEdit)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;
   try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}
