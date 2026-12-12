@@ -7,6 +7,7 @@
 #   PYTHON=../../venv/bin/python T=180 sh suite.sh     another interpreter / per-test timeout in seconds
 #   STRICT=1 sh suite.sh         a skipped test counts as a failure (use it where every dependency is installed)
 #   NO_BUILD=1 sh suite.sh       do not rebuild the pages first
+#   SHARD=2/4 sh suite.sh        run only every 4th test of the list, starting at the 2nd (CI splits the list over parallel jobs)
 # Needs: python3 with playwright, node (for "parser"), and GNU timeout (macOS: brew install coreutils gives gtimeout).
 # t_demo is back in the list (11 Dec 2026): its two races are fixed. It still tests the retired demo build; drop it when patch_demo.py goes.
 cd "$(dirname "$0")"
@@ -16,6 +17,11 @@ elif command -v gtimeout >/dev/null 2>&1; then TO=gtimeout
 else echo "suite.sh: no 'timeout' or 'gtimeout' command found (macOS: brew install coreutils)"; exit 1; fi
 LIST="t_fold t_days t_pomo_btn t_pomo2 t_pick t_cal t_notes t_cl t_promote t_set t_over t_ux t_partial t_rep t_ai t_demo t_demo_ai t_areas t_edge t_ux2 t_kind stage_test t_v3a t_course2 t_goals t_secs t_lib t_shell t_today4 t_donedate t_fixes25 t_search t_books t_team t_lesfix t_keepdrag t_keep2 t_projpage t_projmeta t_worktabs t_resp t_keep3 t_routes t_ios t_calm t_detail t_longlists t_lighter t_beta t_tour t_dock t_beta_views t_sidefold t_edmore t_cleanup1 t_nov26 t_taskfix t_content t_hierfix t_undo t_harden t_harden_beta t_whatsnew t_menu t_barfix t_dayother t_pomosub t_pomoretask t_eventlog t_silent t_evui t_evmain t_evmain_guard t_theme t_menuall t_a11y t_aiauth t_dsheet t_sleepcal t_habits t_money t_newver t_sec_esc t_sec_import t_sec_md t_sec_docx t_sec_urls t_sec_aikey gh parser"
 [ $# -gt 0 ] && LIST="$*"
+if [ -n "$SHARD" ]; then
+  k=${SHARD%/*}; n=${SHARD#*/}; i=0; picked=""
+  for t in $LIST; do i=$((i+1)); [ $(( (i-1) % n + 1 )) = "$k" ] && picked="$picked $t"; done
+  LIST="$picked"
+fi
 # always test fresh pages: a stale stage_full.html would hide a broken source (set NO_BUILD=1 to skip)
 if [ -z "$NO_BUILD" ]; then sh ../build_pages.sh || { echo "BUILD FAILED"; exit 1; }; fi
 pass=0; bad=""; skipped=""

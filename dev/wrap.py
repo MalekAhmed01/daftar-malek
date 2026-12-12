@@ -8,4 +8,12 @@ HEAD_TAGS = r'<title>[^<]*</title>\n?|<link rel="(?:icon|apple-touch-icon|manife
 moved = "".join(m.group(0) if m.group(0).endswith("\n") else m.group(0) + "\n" for m in re.finditer(HEAD_TAGS, body))
 body = re.sub(HEAD_TAGS, "", body)
 assert h.count("</head>") == 1
-open(sys.argv[2], "w", encoding="utf8").write(h.replace("</head>", moved + "</head>") + body + t)
+page = h.replace("</head>", moved + "</head>") + body + t
+# the new-version id: a hash of the finished page with the placeholder in place, so it changes only when the page changes
+# (12 digits; never the placeholder itself). Pages already open read it with /const NV_ID="(\d+)"/.
+import hashlib
+NV_PLACE = 'const NV_ID="1000000000";'
+if page.count(NV_PLACE) == 1:
+    nv = str(int(hashlib.sha256(page.encode("utf8")).hexdigest()[:15], 16) % 10**12).rjust(12, "1")
+    page = page.replace(NV_PLACE, 'const NV_ID="%s";' % nv)
+open(sys.argv[2], "w", encoding="utf8").write(page)

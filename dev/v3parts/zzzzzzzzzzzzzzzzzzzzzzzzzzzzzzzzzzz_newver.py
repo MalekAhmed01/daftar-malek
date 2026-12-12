@@ -1,6 +1,9 @@
 # 11 Dec 2026: «نسخة جديدة» bar, ALL builds. The notebook is a plain web page: a tab left open for hours keeps running the OLD code (on 10 Dec the daily sheet was deployed at 17:55 and the tab opened before it never showed it at 21:00).
-# Every build carries an id (NV_ID, the build time). The page re-reads itself (no-store) shortly after load, every 15 min and when the tab comes back to the front; a different id -> a small bar with «حدّث». It never reloads by itself (nothing typed is lost) and it waits while a save is pending.
-_nv_id = str(int(__import__("time").time()))
+# Every build carries an id (NV_ID, a hash of the page since 12 Dec; see below). The page re-reads itself (no-store) shortly after load, every 15 min and when the tab comes back to the front; a different id -> a small bar with «حدّث». It never reloads by itself (nothing typed is lost) and it waits while a save is pending.
+# 12 Dec 2026: the id is no longer the build time. The part writes a fixed placeholder and wrap.py replaces it with a hash of the
+# finished page, so the same source always gives the same id: rebuilding an unchanged page (every deploy rebuilds all of them)
+# no longer shows «نسخة جديدة» to everyone. Digits only: pages already open compare it with /const NV_ID="(\d+)"/.
+_nv_id = "1000000000"
 before_section(r'''/* ===== new-version bar (11 Dec) ===== */
 const NV_ID="''' + _nv_id + r'''";
 (function(){

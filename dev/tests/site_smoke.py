@@ -1,0 +1,32 @@
+"""Smoke check of a built site folder before it is published (used by the deploy and preview workflows).
+Serves the folder on localhost with no outside network, opens each page and fails if a page does not load,
+throws a script error, lacks its manifest, or does not show its first screen.
+  python3 site_smoke.py SITE_DIR            full site: /, /test/, /beta/
+  python3 site_smoke.py SITE_DIR preview    one trial build at /
+"""
+import sys, threading, http.server, functools
+from playwright.sync_api import sync_playwright
+root = sys.argv[1]
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+H = functools.partial(Quiet, directory=root)
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); port = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+bad = 0
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    PAGES = [("/", "github")] if sys.argv[2:] == ["preview"] else [("/", "github"), ("/test/", "github"), ("/beta/", "bt-email")]
+    for path, want in PAGES:
+        ctx = b.new_context(); pg = ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        ctx.route("https://**", lambda r: r.abort())   # no outside network: only the page itself
+        r = pg.goto(f"http://127.0.0.1:{port}{path}"); pg.wait_for_timeout(1500)
+        man = pg.evaluate("(document.querySelector('link[rel=manifest]')||{}).href||''")
+        mr = pg.request.get(man) if man else None
+        html = pg.content()
+        ok = r.ok and not errs and (want in html) and mr is not None and mr.ok
+        bad += not ok
+        print(("OK  " if ok else "BAD ") + path, "status", r.status, "errors", errs[:2], "manifest", mr.status if mr else None, "screen-marker", want in html)
+        ctx.close()
+    b.close()
+srv.shutdown(); print(bad, "bad"); sys.exit(1 if bad else 0)
