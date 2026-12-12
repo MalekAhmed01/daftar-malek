@@ -3,7 +3,7 @@
 # After the fix (patch_beta.py, BT_ROW): such rows are refused; rows with HTML inside ordinary TEXT still come in and are shown as text.
 # The "refused" and "nothing runs" checks FAILED on the build before the fix.
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
-import os, json, datetime as dt
+import os, json
 from playwright.sync_api import sync_playwright
 from sb_mock import FakeSupabase
 S = os.path.dirname(os.path.abspath(__file__))
@@ -14,7 +14,7 @@ fails = []
 def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
 XA = '<img src=x onerror="window.__xss=(window.__xss||0)+1">'
 XB = '"><svg onload="window.__xss=(window.__xss||0)+1">'
-TODAY = dt.date.today().isoformat()
+TODAY = testclock.today().isoformat()   # the test browser's day, not the machine's
 def leaked(pg):
     pg.wait_for_timeout(350)
     return pg.evaluate("()=>({x:window.__xss||0,img:document.querySelectorAll('img[src=\"x\"]').length,svg:document.querySelectorAll('svg[onload]').length,att:[...document.querySelectorAll('[onerror],[onload]')].length})")

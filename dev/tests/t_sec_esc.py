@@ -3,11 +3,11 @@
 # The hostile rows are written straight into the fake data repo, the way a tampered file or a crafted import would arrive.
 # Each check FAILED on the build before the fix (v3parts/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sec_esc.py).
 from harness import *
-import json, datetime as dt
+import json, testclock
 
 XA = '<img src=x onerror="window.__xss=(window.__xss||0)+1">'
 XB = '"><svg onload="window.__xss=(window.__xss||0)+1">'
-TODAY = dt.date.today().isoformat()
+TODAY = testclock.today().isoformat()   # the test browser's day, not the machine's
 
 def leaked(pg):
     pg.wait_for_timeout(350)
