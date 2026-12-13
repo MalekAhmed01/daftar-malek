@@ -1,0 +1,14 @@
+# Changelog
+
+Notable changes, newest first. Add a line in the same PR as any change a user would notice.
+
+## 2026-12-12
+
+- **Deploys are automatic.** Merging into `main` builds and publishes the live notebook, the trial copy and the beta through
+  GitHub Actions; every pull request gets a preview. (#4, #5)
+- **Security fixes:** stored values can no longer inject code into the page; the Gemini key is sent in a header, not in the
+  address; safer markdown links and Word preview; Apps Script links from data are checked; stricter beta import that names
+  skipped rows. (#2)
+- «أجّله وشيل الديدلاين» in the postpone decision; the daily sheet reads prayers and routine from the notebook. (#3)
+- The «نسخة جديدة» bar appears only when the page really changed (the build id is now a hash of the page). (#4)
+- Tests run on synthetic data and report failures honestly. (#1)
