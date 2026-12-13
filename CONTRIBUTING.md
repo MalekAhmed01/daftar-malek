@@ -4,8 +4,15 @@ How a change goes from idea to production. Agents follow the same steps (see `CL
 
 ## 1. Start from an issue
 
-Open an issue (templates: bug or feature) with the goal and a **"Done when"** list: what must be true for the work to count as
-finished. Small, clear issues make small, reviewable PRs.
+Work is tracked on the **[Daftar roadmap](https://github.com/users/mwarith/projects/1)** board (Ideas → Needs design → Ready →
+In progress → Done). Every card is an issue in this repo.
+
+- Pick an issue from **Ready**, assign yourself, and move it to **In progress**. Items in Ideas or Needs design are not built yet.
+- New work: open an issue (templates: bug or feature) with the goal and a **"Done when"** list, and add it to the board. Early
+  ideas and discussion go in the planning Google Doc first.
+- Issues are public: no money figures, journal content, real names or private links in them.
+
+Small, clear issues make small, reviewable PRs.
 
 ## 2. Branch
 
@@ -34,7 +41,7 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 
 ## 5. Open the pull request
 
-- Into `main`, using the template. Say what changed, why, and how you checked it.
+- Into `main`, using the template. Say what changed, why, and how you checked it, and add `Closes #<n>` for its issue.
 - UI changes: screenshots (phone 400px and laptop, light and dark when relevant).
 - Update `dev/README.md` (and `CHANGELOG.md` for anything a user would notice) in the same PR.
 - CI must be green (`tests`). Try the change on the PR preview: `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`.
