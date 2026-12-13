@@ -1,6 +1,6 @@
 # Contributing
 
-How a change goes from idea to production. Agents follow the same steps (see `CLAUDE.md` and the `new-task` skill).
+How a change goes from idea to production. Agents follow the same steps (see `CLAUDE.md`).
 
 ## 1. Start from an issue
 

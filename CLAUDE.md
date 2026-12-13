@@ -29,7 +29,7 @@ Full guide: `dev/README.md`.
 
 ## Working on a task
 
-Use the `new-task` skill (`.claude/skills/new-task/`). In short:
+Steps in order (details in `CONTRIBUTING.md`):
 
 1. Read the issue (`gh issue view <n>`). If there is no issue, write the goal and a "Done when" list first.
 2. Plan in `.claude/tasks/YYYY-MM-DD_<short-name>.md` (git-ignored): the goal, "Done when", the files involved, rejected options.
