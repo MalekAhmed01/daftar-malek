@@ -1,7 +1,7 @@
 from harness import *
 EVS="Object.values(db.files).filter(f=>f.name.startsWith('events-')).flatMap(f=>Object.values(f.docs))"
 def mk(pg,id,extra=""):
-    pg.evaluate("write('%s',{title:'تاسك %s',area:'study',kind:'',pri:'red',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null%s},true)"%(id,id,extra))
+    pg.evaluate("write('%s',{title:'تاسك %s',area:'study',kind:'',pri:'red',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now()-5*864e5,doneAt:null,doneDate:null%s},true)"%(id,id,extra))
 with page(420,900) as pg:
     pg.wait_for_timeout(500)
     ok(pg.evaluate("evActive()"),"event log active on the test branch, since auto-set")
@@ -30,6 +30,11 @@ with page(420,900) as pg:
         mk(pg,"lt%d"%i,",planDate:plusDays(-2)")
     pg.evaluate("Promise.all([writeRaw('lt1',{planDate:plusDays(-2)}),writeRaw('lt2',{planDate:plusDays(-2)})])")
     ok(pg.evaluate("evCount(tasks.find(t=>t.id==='lt1'))")==2,"auto roll-over counted from planDate (2 missed days)")
+    # 13 Dec: a task created today with an old planDate/due never counts the days before it existed
+    mk(pg,"newold",",planDate:plusDays(-2),createdAt:Date.now()"); mk(pg,"newdue",",planDate:'',due:plusDays(-2),createdAt:Date.now()")
+    ok(pg.evaluate("evCount(tasks.find(t=>t.id==='newold'))")==0 and pg.evaluate("evCount(tasks.find(t=>t.id==='newdue'))")==0,"created today with an old plan/due date: counter starts at 0")
+    mk(pg,"oldtask",",planDate:'',due:plusDays(-2),createdAt:Date.now()-3*864e5")
+    ok(pg.evaluate("evCount(tasks.find(t=>t.id==='oldtask'))")==2,"created 3 days ago, due 2 days ago: still counts the 2 missed days")
     pg.evaluate("window.evSrc='bulk'"); pg.evaluate("write('lt1',{planDate:today()})"); pg.evaluate("window.evSrc=null"); pg.wait_for_timeout(300)
     ok(pg.locator("#ev-why").count()==0,"bulk postpone: no chips")
     b=pg.evaluate(EVS+".filter(e=>e.type==='rescheduled'&&e.task==='lt1')")

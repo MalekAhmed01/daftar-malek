@@ -41,11 +41,13 @@ function evBase(type,t,extra){const ts=Date.now();
   return {id:"e_"+evDev()+"_"+ts+"_"+Math.random().toString(36).slice(2,5),schema:1,source:"daftar",dev:evDev(),ts,tz:-new Date().getTimezoneOffset(),wd:evWd(ts),type,
     task:t?t.id:null,series:null,parent:(t&&t.parentId)||null,area:(t&&t.area)||"",pri:(t&&t.pri)||"",src:window.evSrc||"ui",hardDay:!!evCfg.hardDays[today()],private:true,...(extra||{})}}
 /* the counter: days the task was planned and not done = explicit pushes (task.pp) + the days it silently rolled over since planDate */
+/* 13 Dec: days before the task was created can never be postponements (a task added today with an old due date started at 0) */
+const evFloor=t=>t&&t.createdAt?evWd(t.createdAt):"";
 function evCountFrom(t){
   if(!t||t.status==="done"||t.repeat)return 0;const s=new Set(t.pp||[]);
   const s0=t.planDate||t.due;/* 10 Dec: a task with only a due date counts from that day (its due day passed without it being done) */
   if(s0&&s0<today()&&!isLong(t))evDays(s0,evAdd(today(),-1)).forEach(d=>s.add(d));
-  let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&!evCfg.hardDays[d])n++});return n}
+  const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d])n++});return n}
 const evCount=t=>evOn()&&evCfg.since?evCountFrom(t):0;
 function evChip(t){
   if(!evOn()||!evReady||!evCfg.since||!t||t.status==="done")return "";
@@ -94,9 +96,9 @@ function evAutoLog(){
   const y=evAdd(today(),-1);let w=0;
   tasks.forEach(t=>{
     if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
-    let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&!evCfg.hardDays[d]).length;
+    const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]).length;
     evDays(s0,y).forEach(d=>{
-      if(d<evCfg.since||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
+      if(d<evCfg.since||d<fl||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
       const hard=!!evCfg.hardDays[d];if(!hard)c++;
       const id="ea_"+t.id+"_"+d;if(seen[id]||w>=40)return;w++;seen[id]=1;
       const e=evBase("rescheduled",t,{from:d,to:evAdd(d,1),n:c,auto:true,reasonText:""});
