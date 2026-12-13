@@ -19,6 +19,14 @@ no findings.
 | 7 | **Failure modes and observability** | Make every network or storage call fail (401, 403, 404, 409, 422, 429, 5xx, timeout, full `localStorage`): fail open or closed? Is data lost silently? Does the status pill or a toast tell the user? No "saved" while nothing was saved. |
 | 8 | **Usability and UI/UX** | Empty, loading and error states; RTL and mixed Latin text; a 400px phone and a laptop; dark mode; long titles; keyboard and focus; 44px touch targets; copy a user understands; a change the user cannot find or undo. Try it on the PR preview. A diff with nothing user-facing gets "no user-facing change". |
 
+## Optional tools
+
+Use them when they are installed (see `CONTRIBUTING.md`); the review works without them:
+- `mattpocock-skills:tdd` and `mattpocock-skills:code-review` for dimensions 2, 3 and 6.
+- gstack `/cso --diff` for dimension 1 when the diff touches storage, login, imports or links.
+- gstack `/design-review` or `/qa` on the PR preview for dimension 8.
+Report a tool that could not run as not run.
+
 ## Steps
 
 1. **Fix the scope.** `git fetch origin`; review only `git diff origin/<base>...HEAD` (the base is the PR's base, usually `main`).

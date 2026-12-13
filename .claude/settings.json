@@ -6,5 +6,8 @@
       "Bash(git push -f*)",
       "Read(./dev/appscript/**)"
     ]
+  },
+  "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": true
   }
 }

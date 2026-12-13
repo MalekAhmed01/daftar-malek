@@ -44,6 +44,22 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 A human merges with **Squash** when `tests` is green and the change was tried. Merging deploys `/`, `/test/` and `/beta/`
 automatically. To undo, open a revert PR.
 
+## Recommended tools for AI-assisted work
+
+Optional. Nothing in the repo depends on them, and each person installs and updates them on their own machine.
+
+- **mattpocock-skills** (Claude Code plugin): enabled in `.claude/settings.json`, so Claude Code offers to install it when you open
+  the repo. Useful here: `mattpocock-skills:tdd` (red, green, refactor, matching the test-first rule) and
+  `mattpocock-skills:code-review`.
+- **gstack** (skills for Claude Code, needs Git and [Bun](https://bun.sh/)). Install once:
+
+  ```sh
+  git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup
+  ```
+
+  Useful here: `/qa` and `/design-review` for UI changes (run them on the PR preview), `/cso --diff` before a PR that touches
+  storage, login, imports or links, and `/review` for a quick look at a diff.
+
 ## Never
 
 - Push to `main`, or edit the built files (`index.html`, `test/`, `beta/`, `demo/`) by hand.
