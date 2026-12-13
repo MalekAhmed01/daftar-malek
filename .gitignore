@@ -1,0 +1,7 @@
+# agent and editor files that stay on each machine
+.claude/tasks/
+.claude/worktrees/
+.claude/settings.local.json
+# macOS
+.DS_Store
+._*

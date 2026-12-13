@@ -82,10 +82,13 @@ own private data repo and token for your own test copy.
 
 ## Workflow (everything through branches + PRs)
 
-1. `git switch -c feat/short-name` (or `fix/short-name`) from `main`.
-2. Change code in `dev/`, run the relevant tests, build and look at it.
-3. Open a PR to `main`. Describe what changed and how you checked it.
-4. The owner reviews and merges. The owner publishes to `test/`, then to beta/live.
+1. Start from an issue (or write the goal and a "Done when" list). Agents: use the `new-task` skill.
+2. `git switch -c feat/short-name origin/main` (or `fix/…`, `docs/…`, `chore/…`). A `git worktree` keeps `main` clean.
+3. Build test-first: a failing test, the smallest fix, then clean up. Run the relevant tests locally.
+4. Before the PR: run the `full-review` skill and fix what it finds.
+5. Open a PR into `main` with the template. CI runs the whole list; the PR gets a preview link to try it for real.
+6. A human merges when `tests` is green. Merging deploys `/`, `/test/` and `/beta/` automatically.
 
-Rules: never push directly to `main`; never commit tokens, keys, real names or real user data; do not edit the built
-files (`index.html`, `test/index.html`, `beta/index.html`) by hand — they are build output.
+Rules (full list in `CLAUDE.md` and `CONTRIBUTING.md`): never push directly to `main`; never commit tokens, keys, real names or
+real user data; do not edit the built files (`index.html`, `test/`, `beta/`) by hand; update this README in the same PR as any
+change to a command, path, setting or behaviour.
