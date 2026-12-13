@@ -1,6 +1,8 @@
 ## What and why
 
-<!-- What changed, and the problem it solves. Link the issue: Closes #… -->
+<!-- What changed, and the problem it solves. -->
+
+Closes #
 
 ## How I checked
 

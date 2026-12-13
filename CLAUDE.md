@@ -27,17 +27,36 @@ Full guide: `dev/README.md`.
 6. **Ask before anything outward-facing or hard to undo:** merging, pushing to someone else's branch, changing repository
    settings, deleting branches or data.
 
+## Where the work is tracked
+
+- **Board:** [Daftar roadmap](https://github.com/users/mwarith/projects/1) (GitHub Projects, private; Malek and Mohamed). Every card
+  is an issue in this repo. Columns:
+  - **Ideas:** suggested, not agreed. Do not build.
+  - **Needs design:** a design and Malek's OK come first. Do not write code for it.
+  - **Ready:** agreed and designed. This is where work is picked from.
+  - **In progress:** someone is on it, or a PR is open.
+  - **Done:** merged or closed.
+- **Issues:** `gh issue list --repo MalekAhmed01/daftar-malek --label <label>`; labels include `bug`, `enhancement`,
+  `needs-design`, `idea`, `review-fix`, `accessibility`, `performance`, `chore`, `documentation`.
+- **Ideas and discussion** start in the planning Google Doc («دفتر مالك: قايمة الفيتشرز والتاسكات»). Once agreed, an item becomes an
+  issue on the board.
+- Issues are public. Keep money figures, journal content, real names and private links out of them, and write "details in the
+  planning doc" instead. Only an admin can delete an issue.
+- Moving cards needs the `project` scope on your `gh` login (`gh auth refresh -s project`); otherwise ask a human to move them.
+
 ## Working on a task
 
 Steps in order (details in `CONTRIBUTING.md`):
 
-1. Read the issue (`gh issue view <n>`). If there is no issue, write the goal and a "Done when" list first.
+1. Take an issue from **Ready** (`gh issue view <n>`), assign yourself, and move its card to **In progress**. If there is no issue,
+   write the goal and a "Done when" list first and open one.
 2. Plan in `.claude/tasks/YYYY-MM-DD_<short-name>.md` (git-ignored): the goal, "Done when", the files involved, rejected options.
 3. Branch from `main` (a `git worktree` beside the main checkout is best, so `main` stays clean).
 4. Build test-first (rule 4). Keep changes small: no drive-by refactors, no new abstractions without need.
 5. Run the relevant tests locally, then let CI run the whole list on the PR.
 6. Run the `full-review` skill (8 dimensions) on the branch and fix what it finds, test-first.
-7. Open the PR with the template: what changed, how it was checked, screenshots for UI changes, the preview link.
+7. Open the PR with the template: what changed, how it was checked, screenshots for UI changes, the preview link. Put
+   `Closes #<n>` in the PR body, so merging closes the issue and moves the card to **Done**.
 8. Stop. A human merges.
 
 ## How to change the app
