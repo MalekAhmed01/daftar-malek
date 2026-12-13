@@ -82,7 +82,7 @@ own private data repo and token for your own test copy.
 
 ## Workflow (everything through branches + PRs)
 
-1. Start from an issue (or write the goal and a "Done when" list).
+1. Start from an issue in the **Ready** column of the [Daftar roadmap](https://github.com/users/mwarith/projects/1) board (or open one with the goal and a "Done when" list).
 2. `git switch -c feat/short-name origin/main` (or `fix/…`, `docs/…`, `chore/…`). A `git worktree` keeps `main` clean.
 3. Build test-first: a failing test, the smallest fix, then clean up. Run the relevant tests locally.
 4. Before the PR: run the `full-review` skill and fix what it finds.

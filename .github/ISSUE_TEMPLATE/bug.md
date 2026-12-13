@@ -2,6 +2,7 @@
 name: Bug
 about: Something does not work as it should
 labels: bug
+projects: ["mwarith/1"]
 ---
 
 ## What happens

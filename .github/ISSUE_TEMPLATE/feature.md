@@ -2,6 +2,7 @@
 name: Feature
 about: A new behaviour or an improvement
 labels: enhancement
+projects: ["mwarith/1"]
 ---
 
 ## Goal
