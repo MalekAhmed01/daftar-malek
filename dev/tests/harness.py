@@ -32,4 +32,9 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build="stage_full.
         yield pg
         ok(pg.errs==[],"no script errors "+str(pg.errs))
         b.close()
+def until(pg,js,timeout=5000):
+    """Wait until the JS expression is truthy; False on timeout. Use it instead of a fixed sleep: tests run several at once
+    (suite.sh JOBS), and under load a fixed sleep is too short."""
+    try: pg.wait_for_function(js,timeout=timeout); return True
+    except Exception: return False
 def done(): print(len(fails),"failures")

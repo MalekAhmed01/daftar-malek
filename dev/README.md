@@ -42,9 +42,13 @@ sh suite.sh                     # builds every page, then runs the main list
 sh suite.sh t_fold t_days       # only these
 STRICT=1 sh suite.sh            # a skipped test counts as a failure
 PYTHON=/path/to/python T=180 sh suite.sh   # another interpreter, per-test timeout in seconds
+JOBS=4 sh suite.sh              # 4 tests at once (about one per CPU core); lines then come in finishing order
 ```
 
 - `suite.sh` first runs `build_pages.sh` (trial, live, demo and beta pages; all git-ignored names), so tests never run on a stale page. `NO_BUILD=1` skips it.
+- `JOBS` is safe because every test has its own browser and in-page fakes, and `suite.sh` refreshes the fixtures once before
+  starting. A test must therefore not write a file another test reads, and must wait for a result (`wait_for_function`, a locator)
+  rather than sleep a fixed time: under load a fixed sleep is too short.
 - A test passes only when it exits 0 and prints `0 failures`. A crash, a timeout or a missing file is reported as a failure with its last output lines, and `suite.sh` exits 1 when anything failed. Skipped tests are listed by name at the end and are not counted as passed.
 - `suite.sh` needs `node` (meeting-parser test) and GNU `timeout` (macOS: `brew install coreutils`).
 - `testclock.py` starts every test browser at 12:00 Cairo time on today's Cairo date, whatever zone your machine is in. The app changes with the hour (the end-of-day sheet opens by itself from 21:00 to 05:00), so the result must not depend on when or where you run. Fixtures are regenerated when the day changes or `make_fixtures.py` is edited. In a test, take "today" from `testclock.today()`, never from `datetime.date.today()`.
@@ -60,7 +64,11 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 ## CI, previews and deploy (GitHub Actions)
 
 - **CI** (`.github/workflows/ci.yml`): on every pull request and every push to `main`/`dev`, builds every page and runs the whole
-  list with `STRICT=1`, split over 4 parallel jobs (`SHARD=k/4`). The required check is the job named `tests`.
+  list with `STRICT=1`, split over 4 parallel jobs (`SHARD=k/4`), each running 4 tests at once (`JOBS=4`) inside Microsoft's
+  Playwright image (`mcr.microsoft.com/playwright/python`, same version as the pip package, browsers preinstalled). When every
+  changed file is docs (`*.md`, `LICENSE`, issue/PR templates, `CODEOWNERS`), the test jobs are skipped. The required check is the
+  job named `tests`; it passes when every shard passed or the change is docs only. Bumping Playwright means changing the version in
+  both the image tag and the `pip install` line.
 - **Preview** (`preview.yml`): every pull request from this repo gets a trial build at
   `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (data from the `test` branch of the data repo, its own browser
   storage). It is removed when the pull request closes. Pull requests from forks get no preview.
