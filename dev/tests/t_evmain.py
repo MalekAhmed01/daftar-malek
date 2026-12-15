@@ -17,7 +17,7 @@ with page(1280,800,build="site_full.html",site=LIVE) as pg:
     pg.evaluate("write('uitask',{title:'تاسك الاختبار الحقيقي',area:'study',kind:'',pri:'red',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null},true)"); pg.wait_for_timeout(300)
     pg.tab("today"); pg.wait_for_timeout(300)
     pg.evaluate("try{dsClose()}catch(e){}")
-    row=pg.locator('button[data-plan="uitask"]')
+    row=pg.locator('button[data-tomorrow="uitask"]')
     ok(row.count()==1 and row.inner_text().strip()=="أجّل","real «أجّل» button is on the Today row")
     for day in (1,2,3):
         # put the task back on today's plan (as the user would on the day), click the REAL button
@@ -25,13 +25,16 @@ with page(1280,800,build="site_full.html",site=LIVE) as pg:
         pg.tab("today")
         pg.screenshot(path=S+"/evui_day%d_before.png"%day)
         pg.evaluate("try{dsClose()}catch(e){}")  # the daily sheet is on main now: its catch-up overlay is not what this test is about
-        pg.locator('button[data-plan="uitask"]').click(); pg.wait_for_timeout(400)
+        pg.locator('button[data-tomorrow="uitask"]').click(); pg.wait_for_timeout(1500)
         i=info(pg); print("after click",day,i, "toast:",pg.evaluate("(document.querySelector('#toast')||{}).innerText"))
         pg.screenshot(path=S+"/evui_day%d_after.png"%day)
         tx=pg.evaluate("document.querySelector('#toast').innerText")
-        exp={1:"اتأجل مرة",2:"اتأجل مرتين",3:"3 مرات"}[day]
+        # 15 Dec (#91): «أجّل» now moves to tomorrow with «رجوع»; the count warning joins that toast from the 2nd time on
+        exp={1:"بكره",2:"المرة الجاية هتحتاج قرار",3:"لازم قرار"}[day]
         ok(exp in tx and not pg.evaluate("document.querySelector('#toast').hidden"),"real click %d: visible toast says '%s' (got: %s)"%(day,exp,tx))
         ok(i["n"]==day,"real click %d: counter = %d"%(day,day))
+        if day==3: until(pg,"!!document.getElementById('ev-sheet')",9000)
+        else: pg.wait_for_timeout(5600)
         ok(pg.locator("#ev-sheet").count()==(1 if day==3 else 0),"real click %d: forced sheet %s"%(day,"opens" if day==3 else "does not open"))
         ok("يوم صعب" not in pg.inner_text("body") and pg.locator("[data-evhard]").count()==0,"no «يوم صعب» button/text on screen")
         # next day: shift the task's recorded miss one day back to emulate a day passing
