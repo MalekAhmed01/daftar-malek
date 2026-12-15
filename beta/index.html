@@ -135,7 +135,8 @@ h1{font-family:var(--f-display);font-weight:700;font-size:30px;margin:0;line-hei
 .bt-err{min-height:20px;color:var(--red);font-size:14px;line-height:1.5}
 .bt-row{display:flex;gap:10px}.bt-row .btn{flex:1;justify-content:center;min-height:46px}
 .wl-card .btn{min-height:46px;justify-content:center}
-.bt-danger-zone{border-top:1px solid var(--line);padding-top:12px;display:flex}.bt-danger-zone .btn{flex:1}
+.bt-danger-zone{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.bt-delbox{display:flex;flex-direction:column;gap:8px}.bt-delbox[hidden]{display:none}.bt-delbox p{margin:0;color:var(--red);font-size:14px}.bt-delbox p:empty{display:none}
 .btn.bt-danger{color:var(--red);border-color:var(--red)}
 #bt-login,#bt-acc,#bt-fb{overflow:auto}
 html body [data-nav="files"]{display:none!important}
@@ -6536,7 +6537,7 @@ document.addEventListener("click",async e=>{
   if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),list=k==="job"?d.jobs:d.exp,i=list.findIndex(r=>r.id===id);if(i<0)return;
     const gone=list.splice(i,1)[0];await mnySave(d);render();toast("اتشال",async()=>{const d2=mnyDoc(m);(k==="job"?d2.jobs:d2.exp).splice(i,0,gone);await mnySave(d2);render()})}});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="299358973622";
+const NV_ID="703796797810";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7624,7 +7625,11 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <button class="btn" type="button" data-bt="tour">شوف الجولة التعريفية</button>
     <div class="bt-row"><button class="btn" type="button" data-bt="export">نزّل داتاي</button><button class="btn" type="button" data-bt="import">رجّع داتا من ملف</button><input type="file" id="bt-imp" accept=".json,application/json" hidden></div>
     <div class="bt-row"><button class="btn" type="button" data-bt="logout">اخرج</button></div>
-    <div class="bt-danger-zone"><button class="btn bt-danger" type="button" data-bt="del">امسح حسابي وكل داتاي</button></div>
+    <div class="bt-danger-zone"><button class="btn bt-danger" type="button" data-bt="del">امسح حسابي وكل داتاي</button>
+      <div class="bt-delbox" id="bt-delbox" hidden><p id="bt-delwarn">هيتمسح الحساب وكل الداتا اللي فيه (تاسكات، نوتس، عملاء، يوميات…)، ومش هترجع. لو عايز نسخة، دوس «نزّل داتاي» الأول.</p>
+        <label>اكتب «امسح» للتأكيد<input class="bt-in" id="bt-delw" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="bt-delwarn"></label>
+        <p class="bt-err" id="bt-dele" role="alert"></p>
+        <div class="bt-row"><button class="btn" type="button" data-bt="del-no">لا، خلاص</button><button class="btn bt-danger" type="button" data-bt="del-go" disabled>امسح نهائياً</button></div></div></div>
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`)}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 async function btWaitSaved(){for(let i=0;i<30&&db.busy();i++)await new Promise(r=>setTimeout(r,200));return !db.busy()}
@@ -7661,11 +7666,15 @@ function btWipeLocal(){const uid=db.uid;sbLS.set(SB_SESS,null);sbLS.set("sbdb:"+
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
   const le=typeof db!=="undefined"&&db&&db.lastErr;toast(le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
+/* 15 Dec (#90): the delete-account word. Hamza forms of alef, tatweel, short vowels, direction marks and the «» from the label
+   do not count against the user. */
+const BT_DELW="امسح";let btDeleting=false;
+const btDelOk=v=>String(v||"").normalize("NFC").replace(/[\u064B-\u0652\u0640\u200B-\u200F\u061C\u2066-\u2069«»"']/g,"").replace(/[أإآٱ]/g,"ا").trim()===BT_DELW;
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b)return;const a=b.dataset.bt;
   if(a==="feedback"){btFeedback();return}
   if(a==="account"){btAccount();return}
   if(a==="close-fb"){btClose("bt-fb");return}
-  if(a==="close-acc"){btClose("bt-acc");return}
+  if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
   if(a==="logout"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}btWipeLocal();location.reload();return}
   if(a==="chpw"){const p=document.getElementById("bt-newpw").value;if(p.length<6){btMsg("الباسورد لازم 6 حروف على الأقل.",true);return}
@@ -7675,10 +7684,18 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
       const a2=document.createElement("a");a2.href=URL.createObjectURL(new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email:sbSess.user.email,data:out},null,1)],{type:"application/json"}));a2.download="daftar-data-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a2);a2.click();a2.remove();btMsg("الملف نزل.")}
     catch(_){btMsg("معرفتش أنزّل الداتا. جرّب تاني.",true)}return}
   if(a==="import"){const i=document.getElementById("bt-imp");if(i){i.value="";i.click()}return}
-  if(a==="del"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="متأكد؟ كل داتاك هتتمسح ومش هترجع. دوس تاني للتأكيد";return}
+  /* 15 Dec (#90): a double tap on the old two-tap button deleted everything. The first tap now only opens a box; deleting
+     needs the typed word (btDelOk) and a different button, and the box is locked while the request runs. */
+  if(a==="del"){document.getElementById("bt-delbox").hidden=false;b.hidden=true;const w=document.getElementById("bt-delw");w.value="";
+    document.querySelector('[data-bt="del-go"]').disabled=true;document.getElementById("bt-dele").textContent="";w.focus();return}
+  if(a==="del-no"){if(btDeleting)return;document.getElementById("bt-delbox").hidden=true;const d=document.querySelector('[data-bt="del"]');d.hidden=false;d.focus();return}
+  if(a==="del-go"){const w=document.getElementById("bt-delw"),no=document.querySelector('[data-bt="del-no"]'),lbl=b.textContent;
+    if(btDeleting||!btDelOk(w.value))return;btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
     try{const r=await sbRest("rpc/delete_my_account",{method:"POST",body:"{}"});if(!r.ok)throw new Error("http");btWipeLocal();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
-    catch(_){btMsg("معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.",true)}return}
+    catch(err){btDeleting=false;b.textContent=lbl;b.disabled=false;no.disabled=false;w.readOnly=false;
+      const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";b.focus()}return}
 });
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="bt-delw"){const g=document.querySelector('[data-bt="del-go"]');if(g)g.disabled=btDeleting||!btDelOk(e.target.value)}});
 /* ===== storage on GitHub =====
    each collection is one JSON file in the private data repo: data/<collection>.json = {"<doc id>": {...}}.
    writes apply on screen at once, then go to GitHub in one commit per file (debounced);
