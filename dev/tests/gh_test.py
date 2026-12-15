@@ -42,16 +42,17 @@ with sync_playwright() as p:
     pg.wait_for_load_state(); settle(800)
     ok(pg.inner_text("#view-title")=="النهارده" and pg.is_visible("#tabs"), "after connect the notebook loads")
     ok(pg.evaluate("localStorage.getItem('gh-cfg')").count("good-token") == 1, "token kept in this browser")
-    ok("اتحفظ" in pg.inner_text("#sync"), "status shows saved")
+    # 15 Dec (#93): on phones the status text is hidden (only the dot shows); read the text itself, not what is visible
+    ok("اتحفظ" in pg.text_content("#sync"), "status shows saved")
     n_open = pg.evaluate("document.querySelectorAll('#view .task').length"); ok(n_open >= 3 and pg.locator('[data-toggle="d1018-3"]').count() == 1, f"the seeded tasks are on screen ({n_open}): the fixtures plan 3 open tasks today, and the late group is folded")
 
     # --- write: tick a task, one commit
     c0 = len(gh.commits)
     pg.click('[data-toggle="d1018-3"]'); pg.wait_for_timeout(100)
-    ok("بيحفظ" in pg.inner_text("#sync"), "status shows saving right after a change")
+    ok("بيحفظ" in pg.text_content("#sync"), "status shows saving right after a change")
     settle()
     ok(gh.load_json("tasks")["d1018-3"]["status"] == "done" and len([c for c in gh.commits[c0:] if "events-" not in c[0]]) == 1, "tick reaches GitHub in one commit (the event log file is a separate, expected commit)")
-    ok("اتحفظ" in pg.inner_text("#sync"), "status back to saved")
+    ok("اتحفظ" in pg.text_content("#sync"), "status back to saved")
 
     # --- several quick changes, one commit
     c0 = len(gh.commits)
@@ -85,7 +86,7 @@ with sync_playwright() as p:
     # --- offline: change, close, reopen offline, come back online
     gh.offline = True
     tab("all"); pg.locator('[data-plan="s08"]').first.dispatch_event('click'); settle(900)
-    ok("مش متصل" in pg.inner_text("#sync"), "offline: status says not connected")
+    ok("مش متصل" in pg.text_content("#sync"), "offline: status says not connected")
     ok("s08" in (pg.evaluate("localStorage.getItem('gh-pending')") or ""), "offline: the change is kept in the browser")
     pg.evaluate("window.onbeforeunload=null"); pg.reload(); settle(800)
     ok("سيشن مذاكرة كورس الإيديت" in view(), "offline reopen: notebook shows from the saved copy, with the change")
@@ -117,11 +118,11 @@ with sync_playwright() as p:
     tab("today")
     if not pg.locator('[data-rt="ward"]').is_visible(): pg.click(".rt-strip .rt-l"); pg.wait_for_timeout(150)
     pg.click('[data-rt="ward"]'); settle()
-    ok("المفتاح مش شغال" in pg.inner_text("#sync"), "revoked token: status says the key stopped working")
+    ok("المفتاح مش شغال" in pg.text_content("#sync"), "revoked token: status says the key stopped working")
     pg.click("#sync"); pg.wait_for_timeout(150)
     pg.fill("#gh-token", "rotated"); pg.click("#gh-form button[type=submit]"); pg.wait_for_load_state(); settle(1600)
     ok(bool(gh.load_json("routine")[T]["done"].get("ward")) != ward0, "new key: the change made while the key was broken is saved")
-    ok("اتحفظ" in pg.inner_text("#sync"), "new key: waiting change is sent, status saved")
+    ok("اتحفظ" in pg.text_content("#sync"), "new key: waiting change is sent, status saved")
 
     # --- layout
     for scheme in ["light", "dark"]:
