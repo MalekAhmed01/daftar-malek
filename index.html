@@ -3815,7 +3815,7 @@ document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.re
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sidewide]");if(!b)return;setWide(!sideWide);const n=document.querySelector("[data-sidewide]");if(n){n.setAttribute("aria-expanded",String(sideWide));n.focus()}});
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");
 // 30 Oct: the lists stay on every page and hold everything the old side list had (Malek compared it with the old one)
-const LISTV=k=>["focus","notes","journal","files","week","proj","content"].includes(k);
+const LISTV=k=>["focus","notes","journal","files","week","proj","content","habits","money"].includes(k);
 let listsHidden=false;try{listsHidden=localStorage.getItem("listsHidden")==="1"}catch(_){}
 const SPARK='<svg viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor" stroke="none"/></svg>';
 function paintRail2(){const r=document.getElementById("rail");if(!r)return;const cur=navKey();
@@ -6539,7 +6539,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="587463678213";
+const NV_ID="726069494775";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
