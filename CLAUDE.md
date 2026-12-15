@@ -78,12 +78,14 @@ Steps in order (details in `CONTRIBUTING.md`):
   `testclock.today()`, never `datetime.date.today()`.
 - Test data is synthetic (`dev/tests/make_fixtures.py`). A test that needs a document adds it there with invented content, and
   must not depend on the day of the week or the hour.
+- Tests run several at once (`JOBS`), so wait for results instead of fixed sleeps, and never write a file another test reads.
 - New test files are named `t_<feature>.py` and are added to the `LIST` in `dev/tests/suite.sh`.
 - Do not run two `suite.sh` at once in one checkout (builds and fixtures are shared files). Use a separate worktree.
 
 ## CI and deploy
 
-- `ci.yml`: every PR runs the whole list over 4 parallel jobs; the required check is `tests`.
+- `ci.yml`: every PR runs the whole list over 4 parallel jobs, 4 tests at a time in each; docs-only PRs skip the tests. The
+  required check is `tests`.
 - `preview.yml`: every PR gets a trial build at `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (test data
   branch, never real data). Use it to try a change for real before merging.
 - `deploy.yml`: after CI passes on `main`, builds `/`, `/test/`, `/beta/` and publishes them to `gh-pages`.

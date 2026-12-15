@@ -30,10 +30,12 @@ with page(420,900) as pg:
         mk(pg,"lt%d"%i,",planDate:plusDays(-2)")
     pg.evaluate("Promise.all([writeRaw('lt1',{planDate:plusDays(-2)}),writeRaw('lt2',{planDate:plusDays(-2)})])")
     ok(pg.evaluate("evCount(tasks.find(t=>t.id==='lt1'))")==2,"auto roll-over counted from planDate (2 missed days)")
-    pg.evaluate("window.evSrc='bulk'"); pg.evaluate("write('lt1',{planDate:today()})"); pg.evaluate("window.evSrc=null"); pg.wait_for_timeout(300)
+    pg.evaluate("window.evSrc='bulk'"); pg.evaluate("write('lt1',{planDate:today()})"); pg.evaluate("window.evSrc=null")
+    until(pg,EVS+".some(e=>e.type==='rescheduled'&&e.task==='lt1')",10000)
     ok(pg.locator("#ev-why").count()==0,"bulk postpone: no chips")
     b=pg.evaluate(EVS+".filter(e=>e.type==='rescheduled'&&e.task==='lt1')")
     ok(len(b)==1 and b[0]["src"]=="bulk" and b[0]["reason"] is None,"bulk event saved at once, src=bulk")
+    if not (len(b)==1 and b[0]["src"]=="bulk"): print("  saved events:",[(e.get("src"),e.get("reason")) for e in b])
     ok(pg.evaluate("evCount(tasks.find(t=>t.id==='lt1'))")==2,"bulk move keeps the missed days (locked into pp)")
     # 5) forced sheet at 3
     mk(pg,"hard1")

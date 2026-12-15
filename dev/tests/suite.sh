@@ -7,6 +7,7 @@
 #   PYTHON=../../venv/bin/python T=180 sh suite.sh     another interpreter / per-test timeout in seconds
 #   STRICT=1 sh suite.sh         a skipped test counts as a failure (use it where every dependency is installed)
 #   NO_BUILD=1 sh suite.sh       do not rebuild the pages first
+#   JOBS=4 sh suite.sh           run 4 tests at once (default 1)
 #   SHARD=2/4 sh suite.sh        run only every 4th test of the list, starting at the 2nd (CI splits the list over parallel jobs)
 # Needs: python3 with playwright, node (for "parser"), and GNU timeout (macOS: brew install coreutils gives gtimeout).
 # t_demo is back in the list (11 Dec 2026): its two races are fixed. It still tests the retired demo build; drop it when patch_demo.py goes.
@@ -24,30 +25,25 @@ if [ -n "$SHARD" ]; then
 fi
 # always test fresh pages: a stale stage_full.html would hide a broken source (set NO_BUILD=1 to skip)
 if [ -z "$NO_BUILD" ]; then sh ../build_pages.sh || { echo "BUILD FAILED"; exit 1; }; fi
+# JOBS>1 runs that many tests at once. Each test has its own browser and in-page fakes (no ports, no shared
+# output files); the one shared input, db_live/, is refreshed here once so no two tests regenerate it together.
+"$PY" -c 'import testclock; testclock.fresh()' || { echo "FIXTURES FAILED"; exit 1; }
+[ -f sample.md ] || "$PY" make_fixtures.py >/dev/null || { echo "FIXTURES FAILED"; exit 1; }
+RES=$(mktemp -d); trap 'rm -rf "$RES"' EXIT
+export TO T PY RES
+JOBS="${JOBS:-1}"
+if [ "$JOBS" -gt 1 ]; then
+  # each line is printed whole when its test ends, so lines come in finishing order, not list order
+  for t in $LIST; do echo "$t"; done | xargs -P "$JOBS" -I{} sh run_one.sh {}
+else
+  for t in $LIST; do sh run_one.sh "$t"; done
+fi
 pass=0; bad=""; skipped=""
 for t in $LIST; do
-  case "$t" in
-    gh)     out=$("$TO" "$T" "$PY" gh_test.py ../site2.html 2>&1); code=$? ;;
-    parser) out=$("$TO" "$T" node meet_t.js 2>&1); code=$? ;;
-    *)      out=$("$TO" "$T" "$PY" "$t.py" 2>&1); code=$? ;;
-  esac
-  sum=$(printf '%s\n' "$out" | grep -E '^[0-9]+ failures$' | tail -1)
-  nfail=$(printf '%s\n' "$out" | grep -c '^FAIL')
-  # a skip is only a skip when nothing ran: one SKIP line, no PASS and no FAIL line, exit 0
-  if [ "$code" = 124 ]; then st="TIMEOUT after ${T}s"
-  elif [ "$code" = 0 ] && [ "$nfail" = 0 ] && printf '%s\n' "$out" | grep -q '^SKIP' && ! printf '%s\n' "$out" | grep -q '^PASS'; then st="SKIP"
-  elif [ "$code" != 0 ]; then st="CRASH (exit $code)"
-  elif [ -z "$sum" ]; then st="NO RESULT (no 'N failures' line)"
-  elif [ "$sum" != "0 failures" ] || [ "$nfail" != 0 ]; then st="FAIL"
-  else st="ok"; fi
-  case "$st" in
-    ok)   pass=$((pass+1)); echo "$t: ok" ;;
-    SKIP) skipped="$skipped $t"; echo "$t: $(printf '%s\n' "$out" | grep '^SKIP' | head -1)" ;;
-    *)    bad="$bad $t"
-          why=$(printf '%s\n' "$out" | grep -E '^FAIL|Error' | head -4 | cut -c1-200 | tr '\n' ' ')
-          # no FAIL or Error line: show the last lines so the reason is never empty
-          [ -z "$why" ] && why=$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -3 | cut -c1-200 | tr '\n' ' ')
-          echo "$t: $st ${why:-(no output)}" ;;
+  case "$(cat "$RES/$t" 2>/dev/null)" in
+    ok)   pass=$((pass+1)) ;;
+    skip) skipped="$skipped $t" ;;
+    *)    bad="$bad $t" ;;
   esac
 done
 echo "---"

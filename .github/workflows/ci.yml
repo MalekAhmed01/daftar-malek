@@ -1,5 +1,6 @@
 # Tests on every pull request and on every push to main and dev.
-# The required check for the main ruleset is the job named "tests": it passes only when every shard passed.
+# The required check for the main ruleset is the job named "tests": it passes only when every shard passed, or when the
+# change touches docs only (Markdown, issue and PR templates, CODEOWNERS), where the shards are skipped.
 name: CI
 
 on:
@@ -17,10 +18,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: what changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Docs only, or code too?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # Run the tests unless every changed file is docs. When in doubt (manual run, merge queue, new branch,
+          # unknown base, empty diff), run them.
+          code=true
+          if { [ "$EVENT" = pull_request ] || [ "$EVENT" = push ]; } && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE...$HEAD")
+            echo "Changed files:"; printf '%s\n' "$files"
+            rest=$(printf '%s\n' "$files" | grep -vE '\.md$|^LICENSE$|^\.github/ISSUE_TEMPLATE/|^\.github/pull_request_template\.md$|^\.github/CODEOWNERS$' || true)
+            if [ -n "$files" ] && [ -z "$rest" ]; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Run the tests: $code"
+
   shard:
     name: tests ${{ matrix.shard }}/4
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Microsoft's Playwright image already has Chromium, WebKit and their system libraries (same version as the pip package)
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.66.0-noble
+      options: --ipc=host --init
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -29,34 +65,22 @@ jobs:
       TZ: Africa/Cairo
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: "3.12"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - name: Install Python packages
-        run: pip install "playwright==1.66.0"
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-1.66.0-chromium-webkit-${{ runner.os }}
-      - name: Install browsers and their system libraries
-        run: |
-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then python -m playwright install-deps chromium webkit
-          else python -m playwright install --with-deps chromium webkit; fi
+        run: pip install --break-system-packages "playwright==1.66.0"
       - name: Install test-only npm packages (mammoth stub, axe-core)
         run: npm install --no-save --prefix dev/tests/npmm mammoth@1.8.0 axe-core@4.10.2
       - name: Build every page
         run: sh dev/build_pages.sh
-      - name: Run tests (shard ${{ matrix.shard }} of 4)
+      - name: Run tests (shard ${{ matrix.shard }} of 4, 4 at a time)
         env:
           SHARD: ${{ matrix.shard }}/4
+          JOBS: "4"
           STRICT: "1"
           NO_BUILD: "1"
-          PYTHON: python
+          PYTHON: python3
           T: "300"
         run: sh dev/tests/suite.sh
       - name: Keep screenshots of a failed run
@@ -72,8 +96,14 @@ jobs:
 
   tests:
     if: always()
-    needs: shard
+    needs: [changes, shard]
     runs-on: ubuntu-24.04
     steps:
-      - name: Every shard passed
-        run: test "${{ needs.shard.result }}" = "success"
+      - name: Every shard passed (or docs only)
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          SHARDS: ${{ needs.shard.result }}
+        run: |
+          test "$CHANGES" = success
+          if [ "$CODE" = true ]; then test "$SHARDS" = success; else echo "Docs-only change: tests not needed."; fi
