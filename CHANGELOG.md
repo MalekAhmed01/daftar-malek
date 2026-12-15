@@ -2,6 +2,10 @@
 
 Notable changes, newest first. Add a line in the same PR as any change a user would notice.
 
+## 2026-12-15
+
+- **Beta: deleting your account needs a real confirmation.** A double tap used to delete the account and all its data. Now the first tap opens a box where you type «امسح» and press a separate button. (#90)
+
 ## 2026-12-12
 
 - **Deploys are automatic.** Merging into `main` builds and publishes the live notebook, the trial copy and the beta through
