@@ -1,33 +1,34 @@
-# دفتر مالك
+# Daftar Malek
 
-دفتر التسكات اليومي بتاع مالك: تسكات اليوم، والتسكات الفرعية، والمشاريع والكورسات والكتب، والعملاء، والبومودورو، والنوتس والجورنال، ومتابعة الأسبوع.
+Malek's daily task notebook: today's tasks and subtasks, projects, courses and books, clients, Pomodoro, notes and journal, and a weekly review. The app itself is in Arabic (right-to-left).
 
-- **الموقع:** https://malekahmed01.github.io/daftar-malek/ (ونسخة التجربة على `/test/`، والبيتا على `/beta/`)
-- **الكود:** صفحة واحدة (HTML و CSS و JavaScript من غير مكتبات) بتتبني من المصدر اللي في `dev/`.
-- **الداتا:** مش في الريبو ده. محفوظة في ريبو خاص (`daftar-malek-data`)، والصفحة بتوصله بمفتاح بيتحفظ في متصفح صاحب الدفتر بس. البيتا بتحفظ في Supabase بحساب لكل واحد.
+- **Site:** https://malekahmed01.github.io/daftar-malek/ (trial build at `/test/`, beta at `/beta/`)
+- **Code:** one page (HTML, CSS and JavaScript, no libraries), built from the source in `dev/`.
+- **Data:** not in this repository. It lives in a private repository (`daftar-malek-data`); the page reaches it with a key stored only in the owner's browser. The beta stores data in Supabase, with one account per user.
 
-## للمطورين
+## For developers
 
-| الملف | فيه إيه |
+| File | What it covers |
 |---|---|
-| [`dev/README.md`](dev/README.md) | دليل البيلد والاختبارات والنشر |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | إزاي تشتغل على تعديل لحد الـ PR |
-| [`CLAUDE.md`](CLAUDE.md) | القواعد لأي AI agent بيشتغل في الريبو |
-| [`SECURITY.md`](SECURITY.md) | الأسرار والداتا، وإزاي تبلّغ عن ثغرة |
-| [`CHANGELOG.md`](CHANGELOG.md) | التعديلات المهمة بالترتيب |
+| [`dev/README.md`](dev/README.md) | Build, tests and deploy guide |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to take a change from issue to pull request |
+| [`CLAUDE.md`](CLAUDE.md) | Rules for any AI agent working in the repository |
+| [`SECURITY.md`](SECURITY.md) | Secrets and data, and how to report a vulnerability |
+| [`CHANGELOG.md`](CHANGELOG.md) | Notable changes, in order |
 
-## التعديل والنشر
+Work is tracked on the [Daftar roadmap board](https://github.com/users/mwarith/projects/1).
 
-- كل تعديل على branch جديد من `main`، وبعدين Pull Request. ممنوع push مباشر على `main`.
-- كل PR بيتعمله اختبارات تلقائي، ونسخة تجربة على `/pr-preview/pr-<رقم>/` بداتا تجريبية.
-- بعد الدمج على `main`، GitHub Actions بيبني الموقع والبيتا ونسخة التجربة وبينشرهم على `gh-pages` لوحده.
+## Changing and deploying
 
-## شكل الداتا
+- Every change goes on a new branch from `main`, then a pull request. Never push directly to `main`.
+- Every pull request runs the tests automatically and gets a preview at `/pr-preview/pr-<number>/` with synthetic data.
+- After a merge to `main`, GitHub Actions builds the site, the beta and the trial build, and deploys them to `gh-pages`.
 
-كل مجموعة ملف JSON في `data/` جوه ريبو الداتا: `tasks`، `notes`، `routine`، `clients`، `focus`، `settings`، `config`، وغيرهم. كل ملف عبارة عن `{"<id>": {...}}`.
+## Data format
 
-## الترخيص
+Each collection is one JSON file in `data/` inside the data repository: `tasks`, `notes`, `routine`, `clients`, `focus`, `settings`, `config` and others. Each file is an object of the form `{"<id>": {...}}`.
 
-© 2026 مالك أحمد. كل الحقوق محفوظة (All rights reserved).
-الكود منشور للاستخدام عن طريق الموقع فقط. ممنوع نسخه أو تعديله أو إعادة نشره أو بيعه أو استخدامه في خدمة تانية من غير إذن مكتوب من صاحبه.
-Copyright (c) 2026 Malek Ahmed. All rights reserved. No permission is granted to copy, modify, redistribute, sell or reuse this code without written permission.
+## License
+
+Copyright (c) 2026 Malek Ahmed. All rights reserved.
+The code is published for use through the site only. No permission is granted to copy, modify, redistribute, sell or reuse this code, or use it in another service, without written permission from the owner.
