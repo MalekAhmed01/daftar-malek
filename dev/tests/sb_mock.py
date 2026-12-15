@@ -20,6 +20,7 @@ class FakeSupabase:
         self.offline = False
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
+        self.fail_delete = False   # rpc/delete_my_account answers 500
 
     def add_user(self, email, password):
         uid = str(uuid.uuid4()); self.users[email] = {"id": uid, "password": password}; return uid
@@ -94,6 +95,7 @@ class FakeSupabase:
                 return out(204)
             if t == "feedback" and m == "POST":
                 self.feedback.append({"user_id": uid, **body}); return out(201)
+            if t == "rpc/delete_my_account" and m == "POST" and self.fail_delete: return out(500, {"message": "delete boom"})
             if t == "rpc/delete_my_account" and m == "POST":
                 self.users = {e: x for e, x in self.users.items() if x["id"] != uid}
                 self.docs = {k: v for k, v in self.docs.items() if k[0] != uid}

@@ -143,9 +143,24 @@ with sync_playwright() as p:
     ok(sb.rows_of(A, "tasks").get("timp1", {}).get("title") == "من الملف", "import adds new tasks")
     ok(json.dumps(sb.rows_of(A, "tasks")[old_id], ensure_ascii=False) == old and (sb.rows_of(A, "config").get("app") or {}).get("name") != "غلط" and not sb.rows_of(A, "evil"), "import keeps existing ids, skips config/app and unknown collections")
     pg.wait_for_timeout(1500); pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
-    pg.click('[data-bt="del"]'); pg.wait_for_timeout(200)
-    ok("sara@example.com" in sb.users, "delete needs a second confirming tap")
-    pg.click('[data-bt="del"]'); pg.wait_for_timeout(800)
+    # 15 Dec (#90): a double tap used to delete everything. Now the first tap only opens a confirm box where the word «امسح»
+    # must be typed before a separate button works.
+    pg.dblclick('[data-bt="del"]'); pg.wait_for_selector("#bt-delw", state="visible"); pg.wait_for_timeout(300)
+    ok("sara@example.com" in sb.users, "a double tap on delete deletes nothing")
+    ok(pg.locator('[data-bt="del"]').is_hidden() and pg.locator('[data-bt="del-go"]').is_disabled(), "delete opens a confirm box in place of the button; its button is off until the word is typed")
+    pg.fill("#bt-delw", "امس"); ok(pg.locator('[data-bt="del-go"]').is_disabled(), "a wrong word keeps the delete button off")
+    pg.fill("#bt-delw", "إمسح"); ok(pg.locator('[data-bt="del-go"]').is_enabled(), "«إمسح» (hamza) also counts as the word")
+    pg.click('[data-bt="del-no"]'); pg.wait_for_selector("#bt-delw", state="hidden")
+    ok("sara@example.com" in sb.users, "«لا، خلاص» closes the box and keeps the account")
+    pg.click('[data-bt="del"]'); pg.wait_for_selector("#bt-delw", state="visible")
+    ok(pg.input_value("#bt-delw") == "" and pg.locator('[data-bt="del-go"]').is_disabled(), "reopening the box starts empty, with the delete button off")
+    # a failed delete keeps the account, says so inside the box, and lets the user try again
+    sb.fail_delete = True; pg.fill("#bt-delw", " امسح ")
+    ok(pg.locator('[data-bt="del-go"]').is_enabled(), "typing «امسح» turns the delete button on")
+    pg.click('[data-bt="del-go"]'); pg.wait_for_function("document.getElementById('bt-dele').textContent.length>0", timeout=10000)
+    ok("sara@example.com" in sb.users and pg.locator("#bt-dele").is_visible() and pg.locator('[data-bt="del-go"]').is_enabled(), "a failed delete: account kept, message in the box, button back on")
+    sb.fail_delete = False
+    pg.click('[data-bt="del-go"]'); pg.wait_for_function("!document.getElementById('bt-acc')", timeout=10000)
     ok("sara@example.com" not in sb.users and not sb.rows_of(A) and sb.rows_of(B, "tasks"), "delete account: A and all of A's rows are gone, B untouched")
     ok(pg.errs == [], "no script errors " + str(pg.errs))
     b.close()
