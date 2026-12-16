@@ -267,6 +267,11 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+@media (max-width:440px){
+html body header #sync-t{display:inline-block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html body header #sync.err{min-width:32px;min-height:32px;justify-content:center}
+html body header #sync.err i{width:18px;height:18px;display:grid;place-items:center}
+html body header #sync.err i::after{content:"!";color:#fff;font:700 12px/1 system-ui,sans-serif}}
 @media (pointer:coarse){.kbd-hint{display:none}}
 .big-empty.all-done{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 #newver{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}
@@ -6553,7 +6558,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="608596433082";
+const NV_ID="994726412507";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7360,6 +7365,7 @@ const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(
 const clone=o=>JSON.parse(JSON.stringify(o));
 var ghScreen=false;
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
+  if(state==="err"&&text!==setSync._err&&matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}setSync._err=state==="err"?text:"";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghLoad(GH_PENDING_KEY)||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;
