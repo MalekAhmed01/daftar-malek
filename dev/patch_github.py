@@ -52,6 +52,7 @@ const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(
 const clone=o=>JSON.parse(JSON.stringify(o));
 var ghScreen=false;
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
+  if(state==="err"&&text!==setSync._err&&matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}setSync._err=state==="err"?text:"";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghLoad(GH_PENDING_KEY)||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;
