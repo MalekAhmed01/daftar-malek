@@ -31,6 +31,10 @@ with page(1280,900) as pg:
     ok(undo(pg),"the «أجّل» toast has «رجوع»")
     ok(until(pg,"(tasks.find(t=>t.id==='pp1')||{}).planDate===today()"),"«رجوع» puts it back on today")
     ok(until(pg,f"evCount(tasks.find(t=>t.id==='pp1'))==={c0}"),"«رجوع» also takes back the postponement count")
+    # 1b) keyboard: Ctrl+Z presses the «رجوع» on screen
+    row.hover(); btn.first.click(); until(pg,"(tasks.find(t=>t.id==='pp1')||{}).planDate===plusDays(1)")
+    pg.mouse.click(5,5); pg.keyboard.press("Control+z")
+    ok(until(pg,"(tasks.find(t=>t.id==='pp1')||{}).planDate===today()"),"Ctrl+Z undoes the last move while «رجوع» is on screen")
     # 2) a task postponed once before: the warning joins the toast, the «رجوع» stays, and undo still works
     mk(pg,"pp3",",pp:[plusDays(-1)],ppFrom:plusDays(-5)"); pg.tab("today")
     c3=cnt(pg,"pp3"); r3=pg.locator('.task:has([data-edit="pp3"])').first; r3.hover(); r3.locator('button.mini:has-text("أجّل")').click()
@@ -66,6 +70,7 @@ with page(1280,900) as pg:
     # 7) another day («يوم تاني…» → setDay): undo
     pg.tab("today"); pg.evaluate("setDay('pp2',plusDays(4))")
     ok(until(pg,"(tasks.find(t=>t.id==='pp2')||{}).planDate===plusDays(4)"),"another day: moved")
+    ok("لـال" not in pg.inner_text("#toast"),"no «لـال» in the toast: "+pg.inner_text("#toast"))
     ok("اتنقل" in pg.inner_text("#toast") and undo(pg) and until(pg,"(tasks.find(t=>t.id==='pp2')||{}).planDate===today()"),"another day: toast says where, and «رجوع» puts it back")
     # 8) a step planned for a later day keeps its old button: «أجّل» must never pull it earlier
     mk(pg,"pp6"); pg.evaluate("write('pp6s',{title:'خطوة بعدين',area:'study',kind:'',pri:'blue',client:'',stage:'',due:'',notes:'',status:'open',planDate:plusDays(5),parentId:'pp6',createdAt:Date.now(),doneAt:null,doneDate:null},true)")
@@ -74,7 +79,7 @@ with page(1280,900) as pg:
     # 9) quick add for another day: undo deletes the new task
     pg.fill("#qa-title","حاجة تجربة للتراجع بكره"); pg.press("#qa-title","Enter")
     ok(until(pg,"tasks.some(t=>t.title==='حاجة تجربة للتراجع')"),"quick add «… بكره» adds the task")
-    ok("بكره" in pg.inner_text("#toast"),"…the toast says tomorrow")
+    ok("اتضاف لبكره" in pg.inner_text("#toast"),"…the toast says «اتضاف لبكره»: "+pg.inner_text("#toast"))
     ok(undo(pg) and until(pg,"!tasks.some(t=>t.title==='حاجة تجربة للتراجع')"),"…«رجوع» removes the task just added")
     # 10) a meeting from quick add: undo removes it and says to check the calendar
     pg.context.on("page",lambda p:p.close())   # no calendar set: quick add opens a Google Calendar tab

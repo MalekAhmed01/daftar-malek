@@ -26,6 +26,8 @@ rep('''if(push){setTimeout(evCheckSheet,300);if((window.evSrc||"ui")==="ui")try{
 
 # one undo for any move: puts back the day, skip and the postponement days, logged as «undone»
 rep('''const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;''','''const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;
+/* «لـ» + a word: «الأحد» → «للأحد», «بكره» → «لبكره», «20 ديسمبر» → «لـ20 ديسمبر» */
+const lTo=x=>/^ال/.test(x)?"لل"+x.slice(2):/^[0-9٠-٩]/.test(x)?"لـ"+x:"ل"+x;
 function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])]};
   return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;await p;render()}}''')
 
@@ -52,7 +54,7 @@ rep('''write(t.id,{planDate:on?"":today()});toast(on?"اتشال من النها
 rep('''  if(!await write(id,{planDate:d},false))return;
   if(inEd){const c=$("#f-today");if(c)c.checked=!!(d&&d<=today());try{paintEd()}catch(_){}}
   toast(d?(d===today()?"اتحط في النهارده":"اتنقل لـ"+dayLabel(d)):"اتشال من يومه");render()}''',
-    '''  toast(d?(d===today()?"اتحط في النهارده":"اتنقل لـ"+dayLabel(d)):"اتشال من يومه",undoMove(t),id);
+    '''  toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))):"اتشال من يومه",undoMove(t),id);
   if(!await write(id,{planDate:d},false))return;
   if(inEd){const c=$("#f-today");if(c)c.checked=!!(d&&d<=today());try{paintEd()}catch(_){}}
   render()}''')
@@ -60,7 +62,7 @@ rep('''  if(!await write(id,{planDate:d},false))return;
 # quick add: undo deletes the task just added (logged as «deleted»); no toast when the save failed (writeRaw said so)
 rep('''await write("t"+sid(),{title,area:$("#qa-area").value''','''const nid="t"+sid();await write(nid,{title,area:$("#qa-area").value''')
 rep('''render();paintQa();toast(qaDay===today()?"اتضاف للنهارده":qaDay?`اتضاف لـ${dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)}`:"اتضاف لـ«"+(AREA[$("#qa-area").value]||"")+"»");''',
-    '''render();paintQa();if(tasks.some(x=>x.id===nid))toast(qaDay===today()?"اتضاف للنهارده":qaDay?`اتضاف لـ${dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)}`:"اتضاف لـ«"+(AREA[$("#qa-area").value]||"")+"»",
+    '''render();paintQa();if(tasks.some(x=>x.id===nid))toast(qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[$("#qa-area").value]||"")+"»",
     async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();
       try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}await col.doc(nid).delete();tasks=tasks.filter(x=>x.id!==nid&&x.parentId!==nid);render()},nid);''')
 
@@ -75,3 +77,10 @@ rep('''toast(t.calId?"اتعدل على الكالندر ✓":"الميتنج ا
 # the forced decision sheet never covers a «رجوع» that is still on screen: it checks again once the toast is gone
 rep('''function evCheckSheet(){''','''function evCheckSheet(){const tu=window.toastUndo,te=document.getElementById("toast");
   if(tu&&te&&!te.hidden){setTimeout(evCheckSheet,800);return}''')
+
+# 16 Dec (UI check): a keyboard user could not reach «رجوع» before the toast closed (it sits at the end of the page). Ctrl+Z (⌘Z),
+# or Z outside a text field, presses the «رجوع» that is on screen; the button says so to screen readers.
+rep('''b.onclick=()=>{window.toastUndo=null;t.hidden=true;undo()};''','''b.onclick=()=>{window.toastUndo=null;t.hidden=true;undo()};b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";''')
+before_section(r"""document.addEventListener("keydown",e=>{const te=document.getElementById("toast"),b=te&&!te.hidden&&te.querySelector(".toast-undo");if(!b)return;
+  const inField=e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]");
+  if(e.code==="KeyZ"&&!inField&&!e.shiftKey&&!e.altKey){e.preventDefault();b.click()}});""")  # KeyZ: the physical key, so it works on an Arabic layout too)
