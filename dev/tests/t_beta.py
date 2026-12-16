@@ -92,8 +92,7 @@ with sync_playwright() as p:
     ok(any(v.get("title") == "رغم فشل القراءة" for v in sb.rows_of(A, "tasks").values()), "re-read fails: the task is still saved")
     sb.fail_rebase = False; sb.fail_post = True
     pg.click("#qa-title"); pg.fill("#qa-title", "هيفشل حفظه"); pg.press("#qa-title", "Enter"); pg.wait_for_timeout(2300)
-    # 15 Dec (#93): on phones the status text is hidden (only the dot shows); read the text itself, not what is visible
-    ok("مش متصل" in pg.text_content("#sync"), "save fails: the pill says not connected")
+    ok("مش متصل" in pg.inner_text("#sync"), "save fails: the pill says not connected")
     pg.click("#sync"); pg.wait_for_timeout(200)
     ok("http 500" in pg.inner_text("#toast") and "post boom" in pg.inner_text("#toast"), "clicking the pill shows the reason: " + pg.inner_text("#toast")[:80])
     ok(pg.locator("#gh-form").count() == 0 and "وصّل الدفتر" not in pg.inner_text("body"), "the pill does not open the GitHub connect screen")

@@ -51,7 +51,8 @@ const b64enc=s=>{const b=new TextEncoder().encode(s);let bin="";for(let i=0;i<b.
 const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,"")),c=>c.charCodeAt(0)));
 const clone=o=>JSON.parse(JSON.stringify(o));
 var ghScreen=false;
-function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;el.title=text;el.setAttribute("aria-label",text);
+function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
+  if(state==="err"&&text!==setSync._err&&matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}setSync._err=state==="err"?text:"";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghLoad(GH_PENDING_KEY)||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;
