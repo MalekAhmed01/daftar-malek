@@ -267,6 +267,15 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+@media (max-width:600px){
+html body .pj-bh{flex-wrap:wrap;row-gap:2px}
+html body .pj-bh .fold{flex:1 1 100%}
+html body .pj-bh .pj-t{flex:1 1 auto;min-width:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}
+html body .pj-bh .pj-next{flex:1 1 0;min-width:0}
+html body .pj-bh .pj-go{margin-inline-start:auto}
+html body .rd-bar .rd-t{order:3;flex:1 1 100%}
+html body .rd-bar .rd-t b{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere;word-break:break-word}
+html body .mny-t th,html body .mny-t td{padding-inline:8px}}
 @media (max-width:440px){
 html body header #sync-t{display:inline-block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html body header #sync.err{min-width:32px;min-height:32px;justify-content:center}
@@ -6558,7 +6567,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="994726412507";
+const NV_ID="217643378785";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;

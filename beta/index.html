@@ -305,6 +305,15 @@ h1{font-weight:700;font-size:32px;letter-spacing:0}
 .fold:hover .arr{background:var(--paper);color:var(--ink)}
 .fold[aria-expanded="false"] .arr{transform:rotate(90deg)}
 .section.folded{padding-bottom:4px}
+@media (max-width:600px){
+html body .pj-bh{flex-wrap:wrap;row-gap:2px}
+html body .pj-bh .fold{flex:1 1 100%}
+html body .pj-bh .pj-t{flex:1 1 auto;min-width:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}
+html body .pj-bh .pj-next{flex:1 1 0;min-width:0}
+html body .pj-bh .pj-go{margin-inline-start:auto}
+html body .rd-bar .rd-t{order:3;flex:1 1 100%}
+html body .rd-bar .rd-t b{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere;word-break:break-word}
+html body .mny-t th,html body .mny-t td{padding-inline:8px}}
 @media (max-width:440px){
 html body header #sync-t{display:inline-block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html body header #sync.err{min-width:32px;min-height:32px;justify-content:center}
@@ -6556,7 +6565,7 @@ document.addEventListener("click",async e=>{
   if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),list=k==="job"?d.jobs:d.exp,i=list.findIndex(r=>r.id===id);if(i<0)return;
     const gone=list.splice(i,1)[0];await mnySave(d);render();toast("اتشال",async()=>{const d2=mnyDoc(m);(k==="job"?d2.jobs:d2.exp).splice(i,0,gone);await mnySave(d2);render()})}});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="144781454235";
+const NV_ID="175515672098";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
