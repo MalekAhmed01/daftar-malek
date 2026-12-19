@@ -4,6 +4,7 @@ site.html
 site2.html
 demo.html
 _s*.html
+_stage.html
 __pycache__/
 tests/npmm/node_modules/
 tests/*.png

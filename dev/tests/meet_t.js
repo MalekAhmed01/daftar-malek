@@ -1,4 +1,4 @@
-const {parseMeet}=require("../js/meet.js");
+const {parseMeet}=require("../src/js/02_meet.js");
 const now=new Date(2026,9,20,12,15); // Tue 20 Oct 12:15
 const cases=[
  ["ميتنج مع محمد بكره الساعة 5",{title:"ميتنج مع محمد",date:"2026-10-21",time:"17:00"}],
