@@ -23,20 +23,25 @@ def rd(p):
 if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "test"):
     fail("usage: build.py OUT [test]  (got: %s)" % " ".join(sys.argv[1:]))
 out = sys.argv[1]
+# a failed build must not leave the previous page behind for a caller to publish by mistake
+if os.path.exists(out): os.remove(out)
 test = len(sys.argv) == 3
+if os.environ.get("DAFTAR_OWN", "") not in ("", "1"):
+    fail("DAFTAR_OWN must be 1 or unset (got %r)" % os.environ["DAFTAR_OWN"])
 owner = test or os.environ.get("DAFTAR_OWN") == "1"
 MARK = {"@@owner@@": owner, "@@test@@": test, "@@notest@@": not test}
 PLACE = re.compile(r"@@(css/(base|app)\.css|js)@@")
 
-def lines_of(path, body):
-    """Apply the line markers to one source file; refuse any other "@@" (named by file:line)."""
-    rel = os.path.relpath(path, S); kept = []
+def lines_of(rel):
+    """Read src/<rel>, apply the line markers, refuse any other "@@" (named by file:line).
+    Only index.html may hold the placeholders."""
+    body = rd(os.path.join(S, rel)); kept = []
     for n, line in enumerate(body.split("\n"), 1):
         m = next((m for m in MARK if line.startswith(m)), None)
         if m:
             if not MARK[m]: continue
             line = line[len(m):]
-        if "@@" in PLACE.sub("", line):
+        if "@@" in (PLACE.sub("", line) if rel == "index.html" else line):
             fail("%s:%d: \"@@\" outside a marker at the start of the line: %s" % (rel, n, line.strip()[:120]))
         kept.append(line)
     return "\n".join(kept)
@@ -50,24 +55,23 @@ for f in sorted(glob.glob(os.path.join(S, "js", "*"))):
     body = rd(f)
     if not body.endswith("\n"):
         fail("js/%s: must end with a newline (files are joined as they are)" % name)
-    js += lines_of(f, body)
+    js += lines_of(os.path.join("js", name))
 # 02_meet.js ends with a node hook so tests/meet_t.js can require() it; the page never needs it
 HOOK = 'if(typeof module!=="undefined")module.exports={parseMeet};\n'
 if js.count(HOOK) != 1: fail("expected the meet.js node hook once in src/js, found %d" % js.count(HOOK))
 js = js.replace(HOOK, "")
 
-page = lines_of(os.path.join(S, "index.html"), rd(os.path.join(S, "index.html")))
-for ph, text in (("@@css/base.css@@", lines_of(os.path.join(S, "css", "base.css"), rd(os.path.join(S, "css", "base.css")))),
-                 ("@@css/app.css@@", lines_of(os.path.join(S, "css", "app.css"), rd(os.path.join(S, "css", "app.css")))),
-                 ("@@js@@", js)):
-    if page.count(ph) != 1: fail("index.html must hold %s exactly once" % ph)
-    page = page.replace(ph, text)
+page = lines_of("index.html")
+parts = {"@@css/base.css@@": lines_of("css/base.css"), "@@css/app.css@@": lines_of("css/app.css"), "@@js@@": js}
+for ph in parts:
+    if page.count(ph) != 1: fail("index.html must hold %s exactly once (found %d)" % (ph, page.count(ph)))
+page = PLACE.sub(lambda m: parts[m.group(0)], page)   # one pass: inserted text is never searched again
 
 if owner:
     p = os.path.join(D, "appscript", "sleep_url.txt")
     url = rd(p).strip() if os.path.exists(p) else ""
     if page.count('const SL_URL="";') != 1: fail('owner build: expected const SL_URL=""; once in src/js')
-    page = page.replace('const SL_URL="";', "const SL_URL=" + json.dumps(url) + ";")
+    page = page.replace('const SL_URL="";', "const SL_URL=" + json.dumps(url).replace("</", "<\\/") + ";")
 
 if not test:
     with open(out, "w", encoding="utf8") as f: f.write(page)

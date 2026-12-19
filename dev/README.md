@@ -50,7 +50,8 @@ python3 wrap.py stage.html stage_full.html   # wrap fragment into a full page
 ```
 
 Open `stage_full.html` in a browser. Generated files (`*_full.html`, `stage.html`, `site.html`, `own.html`, `_*.html`) are
-git-ignored. `own.html` holds the private sleep script link when `appscript/sleep_url.txt` exists: never share it.
+git-ignored. When `appscript/sleep_url.txt` exists, the owner and trial builds (`own.html`, `stage.html`, and the deployed
+`/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
 ## Tests
 

@@ -4,8 +4,11 @@ import sys
 src = open(sys.argv[1], encoding="utf8").read()
 def rep(old, new, count=1):
     global src
-    n = src.count(old); assert n == count, (n, old[:80]); src = src.replace(old, new)
-n = src.count("localStorage."); assert n > 10, n
+    n = src.count(old)
+    if n != count: sys.exit("%s: expected %d match(es), found %d: %s" % (__file__.rsplit("/", 1)[-1], count, n, old[:80]))
+    src = src.replace(old, new)
+n = src.count("localStorage.")
+if n <= 10: sys.exit("%s: expected more than 10 localStorage. uses, found %d" % (__file__.rsplit("/", 1)[-1], n))
 src = src.replace("localStorage.", "LS.")
 rep("<script>\n", '''<script>
 const LS=(()=>{const k=x=>x==="gh-cfg"?x:"test:"+x;return{getItem:x=>localStorage.getItem(k(x)),setItem:(x,v)=>localStorage.setItem(k(x),v),removeItem:x=>localStorage.removeItem(k(x))}})();

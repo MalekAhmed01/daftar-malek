@@ -7,7 +7,7 @@ body = open(sys.argv[1], encoding="utf8").read()
 HEAD_TAGS = r'<title>[^<]*</title>\n?|<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\n?|<meta name="theme-color"[^>]*>\n?'
 moved = "".join(m.group(0) if m.group(0).endswith("\n") else m.group(0) + "\n" for m in re.finditer(HEAD_TAGS, body))
 body = re.sub(HEAD_TAGS, "", body)
-assert h.count("</head>") == 1
+if h.count("</head>") != 1: sys.exit("wrap.py: wrap_head.html must hold </head> once")
 page = h.replace("</head>", moved + "</head>") + body + t
 # the new-version id: a hash of the finished page with the placeholder in place, so it changes only when the page changes
 # (12 digits; never the placeholder itself). Pages already open read it with /const NV_ID="(\d+)"/.

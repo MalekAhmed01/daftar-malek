@@ -6,12 +6,12 @@ cd "$(dirname "$0")"
 # trial build (harness.py default)                       -> stage.html, stage_full.html
 ./build.sh stage.html test >/dev/null
 python3 wrap.py stage.html stage_full.html
-# live build (t_evmain, t_evmain_guard)                  -> site.html, site_full.html
-./build.sh site.html >/dev/null
+# plain build, no owner parts (t_evmain, t_evmain_guard) -> site.html, site_full.html
+env -u DAFTAR_OWN ./build.sh site.html >/dev/null
 python3 wrap.py site.html site_full.html
-# live build, unwrapped fragment (suite.sh "gh": gh_test.py ../site2.html wraps it itself)
+# plain build, unwrapped fragment (suite.sh "gh": gh_test.py ../site2.html wraps it itself)
 cp site.html site2.html
-# retired demo = live build + patch_demo (t_demo, t_demo_ai) -> demo.html, demo_full.html
+# retired demo = plain build + patch_demo (t_demo, t_demo_ai) -> demo.html, demo_full.html
 python3 patch_demo.py site.html demo.html >/dev/null
 python3 wrap.py demo.html demo_full.html
 # friends' beta = demo + patch_beta (t_beta, t_beta_views, t_harden_beta, t_whatsnew, t_aiauth) -> beta_full.html

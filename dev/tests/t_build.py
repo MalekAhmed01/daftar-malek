@@ -10,21 +10,49 @@ def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
 rd = lambda p: open(p, encoding="utf8").read()
 
 # ---- 1. the built pages
-site, stage, beta = rd(f"{DEV}/site.html"), rd(f"{DEV}/stage.html"), rd(f"{DEV}/beta_full.html")
-for name, page in (("live build", site), ("beta", beta)):
-    ok("slSettingsRow" not in page and "SL_URL" not in page, f"{name}: no owner-only code (sleep calendar)")
+site, stage, beta, demo = (rd(f"{DEV}/{f}") for f in ("site.html", "stage.html", "beta_full.html", "demo.html"))
+# every owner-only line in src/ (a *.owner.js file, or a line after @@owner@@), and every trial-only line (@@test@@)
+SRC = f"{DEV}/src"; owner_lines, test_lines = [], []
+for root, _, files in os.walk(SRC):
+    for fn in files:
+        for line in rd(os.path.join(root, fn)).split("\n"):
+            if fn.endswith(".owner.js"): owner_lines.append(line)
+            elif line.startswith("@@owner@@"): owner_lines.append(line[len("@@owner@@"):])
+            elif line.startswith("@@test@@"): test_lines.append(line[len("@@test@@"):])
+# only lines distinctive enough to search for: long, and not also found in the shared (non-owner) source
+shared = "".join(rd(os.path.join(r, f)) for r, _, fs in os.walk(SRC) for f in fs if not f.endswith(".owner.js"))
+distinct = lambda ls: [l for l in ls if len(l.strip()) >= 25 and shared.count(l) <= 1]
+OWN, TST = distinct(owner_lines), distinct(test_lines)
+ok(len(OWN) >= 20 and len(TST) >= 2, "found owner-only (%d) and trial-only (%d) lines to look for" % (len(OWN), len(TST)))
+# Malek's own notebook (the deployed live page): owner parts, no trial parts. Built here into a temporary folder.
+t = tempfile.mkdtemp()
+try:
+    subprocess.run([sys.executable, f"{DEV}/build.py", f"{t}/own.html"], check=True, env={**os.environ, "DAFTAR_OWN": "1"})
+    own = rd(f"{t}/own.html")
+finally: shutil.rmtree(t)
+for name, page in (("plain build", site), ("demo", demo), ("beta", beta)):
+    # named by hand too: if a marker or a .owner suffix is lost, the source no longer says the line is owner-only
+    ok("slSettingsRow" not in page and "SL_URL" not in page, f"{name}: no sleep calendar (slSettingsRow, SL_URL)")
     ok('class="test-flag" title=' not in page and "دفتر مالك تجربة" not in page, f"{name}: no trial banner or title")
+    leak = [l for l in OWN if l in page]
+    ok(not leak, f"{name}: no owner-only line" + (": " + leak[0].strip()[:80] if leak else ""))
+for name, page in (("plain build", site), ("demo", demo), ("beta", beta), ("owner build", own)):
+    leak = [l for l in TST if l in page]
+    ok(not leak, f"{name}: no trial-only line" + (": " + leak[0].strip()[:80] if leak else ""))
+ok(all(l in own for l in OWN), "owner build: has every owner-only line")
 ok("slSettingsRow()}" in stage and 'const SL_URL=' in stage, "trial: has the owner-only code")
 ok('class="test-flag" title=' in stage and "<title>دفتر مالك تجربة</title>" in stage, "trial: has its banner and title")
-ok("<title>دفتر مالك</title>" in site, "live build: normal title")
-for name, page in (("live build", site), ("trial", stage), ("beta", beta)):
+ok('branch:"test"' in stage, "trial: reads the test data branch")
+ok("<title>دفتر مالك</title>" in site and "<title>دفتر مالك</title>" in own, "plain and owner builds: normal title")
+for name, page in (("plain build", site), ("owner build", own), ("trial", stage), ("beta", beta)):
     ok("@@" not in page, f"{name}: no build marker left")
     ok("module.exports" not in page, f"{name}: no node test hook")
 
 # ---- 2. build.py on a fake src/
-def fake(files, args=(), env=None):
+def fake(files, args=(), env=None, old_out=False):
     t = tempfile.mkdtemp()
     try:
+        if old_out: open(f"{t}/out.html", "w").write("OLD PAGE")
         shutil.copy(f"{DEV}/build.py", t); shutil.copy(f"{DEV}/patch_stage.py", t)
         for p, body in files.items():
             os.makedirs(os.path.dirname(f"{t}/src/{p}"), exist_ok=True); open(f"{t}/src/{p}", "w", encoding="utf8").write(body)
@@ -44,6 +72,7 @@ BASE = {
 code, msg, out, _ = fake(BASE)
 ok(code == 0 and out is not None, "fake src builds: " + msg[-200:])
 out = out or ""
+ok(out == "<title>A</title>\n<style>b{}</style><style>a{}</style>\n<script>\nlet one=1;\nlet three=3;\n</script>\n", "plain build: exact output %r" % out[:200])
 ok("<title>A</title>" in out and "<title>B</title>" not in out, "plain build: @@notest@@ line kept, @@test@@ line dropped")
 ok("own=1" not in out and "SL_URL" not in out, "plain build: no @@owner@@ line, no *.owner.js file")
 ok("module.exports" not in out and "let three=3;\n</script>" in out, "the node test hook is dropped")
@@ -57,8 +86,8 @@ ok(code == 0 and "<title>B</title>" in out and "<title>A</title>" not in out and
 ok('branch:"test"' in out and "LS." in out, "test: patch_stage.py ran (its own storage and data branch)")
 ok(sorted(left) == ["build.py", "out.html", "patch_stage.py", "src"], "test: no temporary file left behind: %s" % sorted(left))
 
-def refused(files, args, want, label, env=None):
-    code, msg, out, _ = fake(files, args, env)
+def refused(files, args, want, label, env=None, old_out=False):
+    code, msg, out, _ = fake(files, args, env, old_out)
     ok(code != 0 and out is None and all(w in msg for w in want), f"refused: {label} ({msg.strip().splitlines()[-1][:160] if msg.strip() else 'no message'})")
 nl = dict(BASE); nl["js/01_one.js"] = "let one=1;"
 refused(nl, (), ["01_one.js", "newline"], "a JS file without a final newline")
@@ -73,5 +102,21 @@ refused(cp, (), ["01_one copy.js"], "an editor's copy of a file")
 refused(BASE, ("tset",), ["tset"], "an unknown build mode")
 nosl = dict(BASE); del nosl["js/02_two.owner.js"]
 refused(nosl, (), ["SL_URL"], "an owner build with no SL_URL slot", env={"DAFTAR_OWN": "1"})
-ok(not re.search(r"\bassert\b", rd(f"{DEV}/build.py")), "build.py does not rely on assert (python -O drops them)")
+for f in ("build.py", "patch_stage.py", "patch_demo.py", "patch_beta.py", "wrap.py"):
+    ok(not re.search(r"\bassert\b", rd(f"{DEV}/{f}")), f"{f} does not rely on assert (python -O drops them)")
+refused(BASE, ("test",), ["patch_stage.py"], "a trial build whose patch_stage.py step fails")
+code, msg, out, left = fake(BASE, ("test",))
+ok(sorted(left) == ["build.py", "patch_stage.py", "src"], "failed trial build leaves no file behind: %s" % sorted(left))
+nh = dict(BASE); nh["js/03_three.js"] = "let three=3;\n"
+refused(nh, (), ["node hook"], "the meet.js node hook missing")
+refused(nh, (), ["node hook"], "a failed build removes the old output, so no stale page is used", old_out=True)
+refused(BASE, ("test",), ["patch_stage.py"], "a failed trial build removes the old output too", old_out=True)
+refused(BASE, (), ["DAFTAR_OWN"], "DAFTAR_OWN set to something other than 1", env={"DAFTAR_OWN": "true"})
+dh = dict(BASE); dh["js/04_four.js"] = BASE["js/03_three.js"]
+refused(dh, (), ["node hook"], "the meet.js node hook twice")
+for p, body in (("js/04_four.js", 'let s="@@js@@";\n'), ("js/04_four.js", 'let s="@@css/app.css@@";\n'), ("css/app.css", "/* @@css/base.css@@ */")):
+    st = dict(BASE); st[p] = body
+    refused(st, (), [p.split("/")[-1] + ":1"], f"a placeholder outside index.html ({p})")
+ph = dict(BASE); ph["index.html"] = BASE["index.html"] + "@@js@@\n"
+refused(ph, (), ["index.html", "@@js@@"], "a placeholder twice in index.html")
 print(len(fails), "failures")
