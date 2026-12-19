@@ -17,14 +17,23 @@ Inside `dev/`:
 - `src/` — **the app's source. Edit these files directly.**
   - `index.html` — the page markup. `@@css/base.css@@`, `@@css/app.css@@` and `@@js@@` mark where the stylesheets and the script go.
   - `css/base.css`, `css/app.css` — the two stylesheets (`app.css` holds the feature styles; later rules win, as in any stylesheet).
-  - `js/NN_<feature>.js` — the script, one file per feature, joined in name order into one `<script>`. They share one global
-    scope, so a function in `08_today.js` can call one in `01_core.js`. A new feature goes in the file it belongs to, or in a new
-    file numbered where it should run.
+  - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
+    `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
+    numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
+  - **The files share one global scope, and the order matters.** Much of the code came from the old patch chain, which added
+    features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Some wrappers sit in
+    a file before the function they wrap (for example `openEditor` lives in `29_tasks_editor.js` and is wrapped in
+    `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
+    `function` into a `const`, and re-run the whole test list after moving code between files.
+  - Some files still hold small pieces of other features where the old patches put them (for example `okScriptUrl` is in
+    `26_newversion.js`, `mdInline` in `05_assistant.js`). Search all of `src/js/` before changing a helper.
   - `js/*.owner.js` — only in Malek's own copies (the live notebook with `DAFTAR_OWN=1`, and the trial copy); never in the beta.
   - A line in any `src/` file can start with `@@owner@@` (owner and trial builds only), `@@test@@` (trial build only) or
-    `@@notest@@` (every build except trial). The marker is removed from the output.
+    `@@notest@@` (every build except trial). The marker is removed from the output. Any other `@@` stops the build with the
+    file and line (write `"@"+"@"` in code that really needs it). `tests/t_build.py` checks that owner and trial parts stay
+    out of the plain build and the beta.
   - `js/02_meet.js` ends with a `module.exports` line so `tests/meet_t.js` can load it in node; `build.py` drops that line.
-- `build.py` — joins `src/` into one HTML fragment; `build.sh` wraps it (`build.sh OUT [test]`).
+- `build.py` — joins `src/` into one HTML fragment and, for the trial copy, runs `patch_stage.py`; `build.sh OUT [test]` calls it.
 - `patch_stage.py`, `patch_demo.py`, `patch_beta.py` — turn the built page into the trial copy, the demo and the friends' beta
   (their own storage, data source and names). These still use `rep(old, new)`, which fails the build unless `old` appears exactly once.
 - `pwa/` — icons and manifests.
@@ -35,12 +44,13 @@ Inside `dev/`:
 ```sh
 cd dev
 ./build.sh stage.html test          # trial build (adds the trial banner)
-./build.sh site.html                # live build without the owner's extras (what the demo and beta start from)
+./build.sh site.html                # plain build: no owner-only parts (what the demo and beta start from)
 DAFTAR_OWN=1 ./build.sh own.html    # Malek's own notebook (adds src/js/*.owner.js and the sleep script link)
 python3 wrap.py stage.html stage_full.html   # wrap fragment into a full page
 ```
 
-Open `stage_full.html` in a browser. Generated files (`*_full.html`, `stage.html`, `site.html`) are git-ignored.
+Open `stage_full.html` in a browser. Generated files (`*_full.html`, `stage.html`, `site.html`, `own.html`, `_*.html`) are
+git-ignored. `own.html` holds the private sleep script link when `appscript/sleep_url.txt` exists: never share it.
 
 ## Tests
 

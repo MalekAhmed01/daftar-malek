@@ -16,4 +16,4 @@ Closes #
 - [ ] UI changes: screenshots (phone and laptop; dark mode, RTL, long text if relevant)
 - [ ] `dev/README.md` updated (commands, paths, settings, behaviour); `CHANGELOG.md` for user-visible changes
 - [ ] No tokens, keys, private links, real names or real user data
-- [ ] No hand edits to built files (`index.html`, `test/`, `beta/`, `demo/`)
+- [ ] No hand edits to built files (`index.html`, `test/`, `beta/`, `demo/` at the repo root; edit `dev/src/` instead)

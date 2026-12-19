@@ -3,8 +3,9 @@ stage.html
 site.html
 site2.html
 demo.html
-_s*.html
-_stage.html
+_*.html
+own.html
+*.pre-stage
 __pycache__/
 tests/npmm/node_modules/
 tests/*.png
