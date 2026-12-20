@@ -6,7 +6,9 @@ import sys, json, re
 src = open(sys.argv[1], encoding="utf8").read()
 def rep(old, new, count=1):
     global src
-    n = src.count(old); assert n == count, (n, old[:80]); src = src.replace(old, new)
+    n = src.count(old)
+    if n != count: sys.exit("%s: expected %d match(es), found %d: %s" % (__file__.rsplit("/", 1)[-1], count, n, old[:80]))
+    src = src.replace(old, new)
 
 import os
 SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co")  # your own Supabase project (optional; only for the friends-beta build)
@@ -46,7 +48,8 @@ src = re.sub(r'<div class="wl-pick".*?</div>', '', src, count=1, flags=re.S)
 rep("setTimeout(demoWelcome,0);\n", "")
 
 # ---------- not in the beta (yet): the file library (its content lives in one browser only) and the Google Calendar link (needs the owner's own script) ----------
-src, n = re.subn(r'<section class="section"><h2>الكالندر</h2>.*?</section>', '', src, count=1, flags=re.S); assert n == 1
+src, n = re.subn(r'<section class="section"><h2>الكالندر</h2>.*?</section>', '', src, count=1, flags=re.S)
+if n != 1: sys.exit("patch_beta.py: the calendar settings section was not found")
 # 19 Nov: a friend opened «اربطه عشان يتضاف لوحده» from the meeting line and Google refused the Apps Script step.
 # The beta has no calendar link-up, so that link goes; instead every meeting gets a calendar button that opens
 # Google Calendar with the meeting filled in (a real link, so phone pop-up blockers don't eat it). He presses Save there.

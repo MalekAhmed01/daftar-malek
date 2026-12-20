@@ -5,9 +5,9 @@ Rules for AI coding agents (Claude Code and others) working in this repo. Humans
 ## The project in one paragraph
 
 Daftar (دفتر) is a single-page Arabic (RTL) tasks and notes app that ships as **one static HTML file**. There is no framework
-and no bundler: `dev/original.html` is run through the `dev/patch_*.py` scripts in the order in `dev/build.sh`, and
-`dev/patch_v3.py` applies every `dev/v3parts/*.py` in alphabetical order. Each patch uses `rep(old, new)`, which fails the build
-unless `old` appears exactly once. Data lives in the user's own private GitHub repo (owner) or in Supabase (friends' beta).
+and no bundler: the source is plain files in `dev/src/` (`index.html`, `css/*.css`, `js/NN_<feature>.js`), and `dev/build.py`
+joins them into one page. `dev/patch_stage.py`, `patch_demo.py` and `patch_beta.py` then make the trial, demo and beta copies.
+Data lives in the user's own private GitHub repo (owner) or in Supabase (friends' beta).
 Full guide: `dev/README.md`.
 
 ## Hard rules
@@ -61,14 +61,14 @@ Steps in order (details in `CONTRIBUTING.md`):
 
 ## How to change the app
 
-- **A new feature or fix in the page:** add a new part file in `dev/v3parts/` whose name sorts after the last one, starting with
-  a dated comment that says what and why, then `rep()` calls against the final code. Edit an older patch only when no later
-  `rep()` anchor depends on the text you change (the build fails loudly if one does).
+- **A new feature or fix in the page:** edit the files in `dev/src/` directly: markup in `index.html`, styles in `css/`, script in
+  the `js/NN_<feature>.js` file it belongs to (all script files share one global scope and are joined in name order). Code only
+  for Malek's own copies goes in a `*.owner.js` file or on a line starting with `@@owner@@` (`dev/README.md` explains the markers).
 - **User-facing text** is Egyptian Arabic, in the app's existing tone. Check RTL, long titles, a 400px phone, dark mode, empty and
   error states, and keyboard use.
 - **Anything that goes into HTML** passes through `esc()`, including values you think are safe (ids, colours, dates).
   Links from data must be checked (see `okScriptUrl`).
-- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `dev/patch_github.py`, Supabase store in
+- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `dev/src/js/30_github_store.js`, Supabase store in
   `dev/patch_beta.py`); never touch `localStorage` keys of another build.
 
 ## Tests

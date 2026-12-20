@@ -6,7 +6,7 @@
 #   appscript/demo_url.txt, appscript/sleep_url.txt   Apps Script links (written from CI secrets in the pipeline)
 #   DAFTAR_SB_URL, DAFTAR_SB_KEY                     the beta's Supabase project
 # The live page is built with DAFTAR_OWN=1 (the owner's own notebook gets the sleep calendar); beta never is.
-# build.sh uses fixed temporary names, so never run two builds at the same time.
+# This script uses fixed temporary names (_live.html, _site.html, ...), so never run two at the same time in one checkout.
 set -e
 OUT="${1:?usage: sh build_site.sh OUT [preview]}"; MODE="${2:-full}"
 # a relative OUT is relative to where the script was called from, so resolve it before changing folder

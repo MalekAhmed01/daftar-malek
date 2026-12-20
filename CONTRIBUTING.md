@@ -27,7 +27,7 @@ The main checkout stays on `main`.
 ## 3. Build test-first
 
 1. Write a test (`dev/tests/t_<feature>.py`) for the behaviour, run it, and watch it **fail for the right reason**.
-2. Make the smallest change that makes it pass (usually a new part in `dev/v3parts/`, see `dev/README.md`).
+2. Make the smallest change that makes it pass (edit the files in `dev/src/`, see `dev/README.md`).
 3. Clean up, rebuild (`sh dev/build_pages.sh`), and run the relevant tests: `sh dev/tests/suite.sh t_<feature> t_<related>`.
 4. Add the new test to `LIST` in `dev/tests/suite.sh`.
 

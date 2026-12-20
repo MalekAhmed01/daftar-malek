@@ -1,7 +1,7 @@
 # Daftar (دفتر) — developer guide
 
 A single-page Arabic (RTL) task/notes app. The whole app ships as ONE static HTML file. There is no framework and no bundler:
-a base page plus a chain of Python patch scripts that rewrite it.
+the page is kept as plain HTML, CSS and JS files in `dev/src/`, and `dev/build.py` joins them into one file.
 
 ## Layout of this repo
 
@@ -14,10 +14,29 @@ a base page plus a chain of Python patch scripts that rewrite it.
 
 Inside `dev/`:
 
-- `original.html` — the base page.
-- `patch_*.py` — run in order by `build.sh` (each reads the previous output, `rep(old,new)` asserts the text exists exactly once).
-- `v3parts/*.py` — feature modules applied by `patch_v3.py` in **alphabetical order** (that is why names are `zzz…`: later = applied later). Add a new feature as a new file that sorts last.
-- `js/`, `pwa/` — script snippets and icons/manifests.
+- `src/` — **the app's source. Edit these files directly.**
+  - `index.html` — the page markup. `@@css/base.css@@`, `@@css/app.css@@` and `@@js@@` mark where the stylesheets and the script go.
+  - `css/base.css`, `css/app.css` — the two stylesheets (`app.css` holds the feature styles; later rules win, as in any stylesheet).
+  - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
+    `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
+    numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
+  - **The files share one global scope, and the order matters.** Much of the code came from the old patch chain, which added
+    features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Some wrappers sit in
+    a file before the function they wrap (for example `openEditor` lives in `29_tasks_editor.js` and is wrapped in
+    `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
+    `function` into a `const`, and re-run the whole test list after moving code between files.
+  - Some files still hold small pieces of other features where the old patches put them (for example `okScriptUrl` is in
+    `26_newversion.js`, `mdInline` in `05_assistant.js`). Search all of `src/js/` before changing a helper.
+  - `js/*.owner.js` — only in Malek's own copies (the live notebook with `DAFTAR_OWN=1`, and the trial copy); never in the beta.
+  - A line in any `src/` file can start with `@@owner@@` (owner and trial builds only), `@@test@@` (trial build only) or
+    `@@notest@@` (every build except trial). The marker is removed from the output. Any other `@@` stops the build with the
+    file and line (write `"@"+"@"` in code that really needs it). `tests/t_build.py` checks that owner and trial parts stay
+    out of the plain build and the beta.
+  - `js/02_meet.js` ends with a `module.exports` line so `tests/meet_t.js` can load it in node; `build.py` drops that line.
+- `build.py` — joins `src/` into one HTML fragment and, for the trial copy, runs `patch_stage.py`; `build.sh OUT [test]` calls it.
+- `patch_stage.py`, `patch_demo.py`, `patch_beta.py` — turn the built page into the trial copy, the demo and the friends' beta
+  (their own storage, data source and names). These still use `rep(old, new)`, which fails the build unless `old` appears exactly once.
+- `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 
 ## Build
@@ -25,10 +44,14 @@ Inside `dev/`:
 ```sh
 cd dev
 ./build.sh stage.html test          # trial build (adds the trial banner)
+./build.sh site.html                # plain build: no owner-only parts (what the demo and beta start from)
+DAFTAR_OWN=1 ./build.sh own.html    # Malek's own notebook (adds src/js/*.owner.js and the sleep script link)
 python3 wrap.py stage.html stage_full.html   # wrap fragment into a full page
 ```
 
-Open `stage_full.html` in a browser. Generated files (`*_full.html`, `stage.html`, `site.html`) are git-ignored.
+Open `stage_full.html` in a browser. Generated files (`*_full.html`, `stage.html`, `site.html`, `own.html`, `_*.html`) are
+git-ignored. When `appscript/sleep_url.txt` exists, the owner and trial builds (`own.html`, `stage.html`, and the deployed
+`/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
 ## Tests
 
