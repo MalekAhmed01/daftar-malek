@@ -41,7 +41,7 @@ with page(1280,800,build=B) as pg:
     ok(until(pg,"cdnItems.length===1"),"added"); c=card(pg,"رحلة")
     ok(c.locator(".cdn-n").inner_text().split()[0]=="5" and "باقي" in c.inner_text() and "أيام" in c.inner_text(),"shows 5 days left: "+c.inner_text().replace("\n"," "))
     ok(pg.evaluate("document.activeElement.matches('[data-cdn-add]')"),"focus goes back to the add button")
-    add(pg,"بداية",day(-506),bg="sand"); c=card(pg,"بداية")
+    add(pg,"بداية",day(-506),bg="red"); c=card(pg,"بداية")
     ok("506" in c.locator(".cdn-n").inner_text() and "عدّى" in c.inner_text(),"shows 506 days since")
     c.locator("[data-cdn-unit]").click()
     ok(until(pg,"cdnItems.some(x=>x.unit==='w')"),"the unit is switched"); t=card(pg,"بداية").locator(".cdn-n").inner_text()
@@ -95,7 +95,7 @@ with page(1280,800,build=B) as pg:
 for scheme in ("light","dark"):
     with page(400,850,scheme=scheme,build=B) as pg:
         until(pg,"loaded")
-        pg.evaluate("""([a,b,c])=>db.collection("config").doc("countdowns").set({on:true,items:[{id:"a",t:"اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر عشان تتقري كلها",d:a,rep:"",unit:"d",bg:"",time:"",pin:true},{id:"b",t:"بداية",d:b,rep:"",unit:"w",bg:"sand",time:""},{id:"c",t:"ليلة",d:c,rep:"year",unit:"d",bg:"night",time:"20:00"},{id:"d",t:"بحر",d:c,rep:"",unit:"d",bg:"sea",time:""},{id:"e",t:"أزرق",d:c,rep:"",unit:"d",bg:"blue",time:""},{id:"f",t:"أخضر",d:c,rep:"",unit:"d",bg:"green",time:""},{id:"g",t:"وردي",d:c,rep:"",unit:"d",bg:"rose",time:""}]})""",[day(12345),day(-506),day(40)])
+        pg.evaluate("""([a,b,c])=>db.collection("config").doc("countdowns").set({on:true,items:[{id:"a",t:"اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر عشان تتقري كلها",d:a,rep:"",unit:"d",bg:"",time:"",pin:true},{id:"b",t:"بداية",d:b,rep:"",unit:"w",bg:"red",time:""},{id:"c",t:"ليلة",d:c,rep:"year",unit:"d",bg:"black",time:"20:00"},{id:"d",t:"بحر",d:c,rep:"",unit:"d",bg:"orange",time:""},{id:"e",t:"أزرق",d:c,rep:"",unit:"d",bg:"blue",time:""},{id:"f",t:"قديم",d:c,rep:"",unit:"d",bg:"sand",time:""}]})""",[day(12345),day(-506),day(40)])
         pg.tab("countdown")
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),scheme+": no horizontal scroll on a phone")
         small=pg.evaluate("[...document.querySelectorAll('#view button')].filter(b=>b.offsetParent&&(b.offsetHeight<44||b.offsetWidth<44)).map(b=>b.outerHTML.slice(0,80))")

@@ -5,7 +5,7 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 ## 2026-12-21
 
 - **New page «العد التنازلي»** (optional, turn it on in Settings): cards that count the days to a date or since it, in days or weeks,
-  with weekly or yearly repeats and ready backgrounds. One card can sit on top of «النهارده». (#110)
+  with weekly or yearly repeats, on paper or in one of the notebook's pen colours. One card can sit on top of «النهارده». (#110)
 
 ## 2026-12-15
 
