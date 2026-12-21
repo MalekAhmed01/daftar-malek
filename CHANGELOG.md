@@ -5,7 +5,12 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 ## 2026-12-21
 
 - **New page «العد التنازلي»** (optional, turn it on in Settings): cards that count the days to a date or since it, in days or weeks,
-  with weekly or yearly repeats, on paper or in one of the notebook's pen colours. One card can sit on top of «النهارده». (#110)
+  with weekly or yearly repeats, on paper or in one of the notebook's pen colours. Each one has its own
+  look (big number, clock, calendar leaf, a dot for each day) and colour, with a preview while you make it, and opens as a full page.
+  «افتحهم كلهم» shows them all on one page that can be sent as a link.
+  One card can sit on top of «النهارده». (#110)
+- **Share a countdown:** «ابعت لينك» on a card gives a link that opens a live, full-screen countdown for anyone, without the
+  notebook. The link is a fixed copy and cannot be withdrawn. (#110)
 
 ## 2026-12-15
 

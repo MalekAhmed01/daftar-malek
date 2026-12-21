@@ -36,6 +36,11 @@ Inside `dev/`:
 - `build.py` — joins `src/` into one HTML fragment and, for the trial copy, runs `patch_stage.py`; `build.sh OUT [test]` calls it.
 - `patch_stage.py`, `patch_demo.py`, `patch_beta.py` — turn the built page into the trial copy, the demo and the friends' beta
   (their own storage, data source and names). These still use `rep(old, new)`, which fails the build unless `old` appears exactly once.
+- `share/countdown.html` + `build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/test/c/`, `/beta/c/`,
+  and in previews). It shows the countdown written after `#` in its address, or all of someone's on one page (`v:2`); nothing is stored or sent. It takes its date code
+  from `src/js/28_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
+  (`share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
+  the notebook, so its policy (CSP) allows only its own script: do not loosen it.
 - `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 

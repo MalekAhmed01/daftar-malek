@@ -28,5 +28,12 @@ with sync_playwright() as p:
         bad += not ok
         print(("OK  " if ok else "BAD ") + path, "status", r.status, "errors", errs[:2], "manifest", mr.status if mr else None, "screen-marker", want in html)
         ctx.close()
+    # the shared-countdown page, next to each copy: one good link must show its card (the policy blocks a changed script, which shows here)
+    for path in ["/c/"] if sys.argv[2:] == ["preview"] else ["/c/", "/test/c/", "/beta/c/"]:
+        ctx = b.new_context(); pg = ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        r = pg.goto(f"http://127.0.0.1:{port}{path}#eyJ2IjoxLCJ0Ijoic21va2UiLCJkIjoiMjAzMC0wMS0wMSJ9"); pg.wait_for_timeout(300)
+        ok = r.ok and not errs and pg.locator("#t").inner_text() == "smoke" and pg.locator("#card").is_visible()
+        bad += not ok; print(("OK  " if ok else "BAD ") + path, "status", r.status, "errors", errs[:2]); ctx.close()
     b.close()
 srv.shutdown(); print(bad, "bad"); sys.exit(1 if bad else 0)

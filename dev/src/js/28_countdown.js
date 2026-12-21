@@ -1,15 +1,18 @@
 /* ===== countdown (#110): cards that count the days to or since a date =====
-   Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,bg,pin}]}. */
-let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null;
+   Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,look,bg,pin}]}. */
+let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="";
+/* share:start */
+// everything up to share:end is also put into the shared page (share/countdown.html) by build_share.py: keep it free of the rest of the app
 const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];
 const CDN_BG=[["","ورق"],["blue","أزرق"],["red","أحمر"],["black","أسود"],["orange","برتقالي"]];
+const CDN_LOOK=[["","رقم كبير"],["clock","ساعة"],["leaf","ورقة نتيجة"],["dots","نقط الأيام"]];
 // dates are plain calendar days: the maths runs in UTC, so a daylight-saving change never adds or loses a day
 const cdnMs=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
 const cdnDay=ms=>new Date(ms).toISOString().slice(0,10);
 const cdnValid=s=>typeof s==="string"&&/^[12]\d{3}-\d\d-\d\d$/.test(s)&&!isNaN(cdnMs(s))&&cdnDay(cdnMs(s))===s;
 function cdnClean(list){
   return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&x.id&&String(x.t||"").trim()&&cdnValid(x.d)).map(x=>({id:String(x.id),t:String(x.t).trim().slice(0,80),d:x.d,
-    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
+    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
 /* the date the card counts to: a repeating one that has passed moves to its next turn (29 February falls on the 28th in a short year) */
 function cdnNext(it,T){
   if(!it.rep||it.d>=T)return it.d;
@@ -18,32 +21,77 @@ function cdnNext(it,T){
   return on(y)>=T?on(y):on(y+1)}
 const cdnLeft=(it,T)=>Math.round((cdnMs(cdnNext(it,T))-cdnMs(T))/864e5);
 const cdnDayW=n=>n>=3&&n<=10?"أيام":"يوم";
+// how far a zone is from UTC at a moment, in ms
+function cdnZone(ms,tz){const p={};new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}).formatToParts(ms).forEach(x=>{p[x.type]=+x.value});
+  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000}
+// the moment a card counts to: with a zone it is the same moment everywhere, without one it is on this device's own clock
+function cdnEnd(it,d,tz){const [y,m,dd]=d.split("-").map(Number),[h,mi]=(it.time||"0:0").split(":").map(Number);
+  if(!tz)return new Date(y,m-1,dd,h,mi).getTime();
+  const g=Date.UTC(y,m-1,dd,h,mi);return g-cdnZone(g-cdnZone(g,tz),tz)}
+// whole days on the calendar, then hours, minutes and seconds
+function cdnParts(now,end){const step=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return d.getTime()};
+  let n=Math.floor((end-now)/864e5)+1;while(n>0&&step(n)>end)n--;const s=Math.floor((end-step(n))/1000);
+  return [n,Math.floor(s/3600),Math.floor(s/60)%60,s%60]}
+// «نقط الأيام»: a dot for each day, or for each week when there are too many days to see
+const cdnDots=(n,max)=>n<=max?[n,"يوم"]:[Math.min(Math.ceil(n/7),max),"أسبوع"];
 const cdnWeekW=n=>n>=3&&n<=10?"أسابيع":"أسبوع";
-const cdnDate=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric"})}catch(_){return s}};
+const cdnDate=(ms,time)=>new Date(ms).toLocaleString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric",...(time?{hour:"numeric",minute:"2-digit"}:{})});
+const cdnEl=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+/* one countdown as a small poster: the same in the notebook, in the preview and on the page that shows them all.
+   Built from text nodes only. Sizes are in cqw, so it looks the same at any width. */
+function cdnTile(it,tz,href){
+  const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),end=cdnEnd(it,cdnNext(it,T),tz),left=cdnLeft(it,T),a=Math.abs(left),el=cdnEl;
+  const n=el("div","cdn-n"),size=(e,v)=>{e.style.setProperty("--len",Math.max(2,String(v).length));return e},num=(v,w)=>[size(el("b","",String(v)),v),el("small","",w)];
+  if(!left&&!(it.look==="clock"&&end>now))n.append(el("b","cdn-now","النهارده"));
+  else if(it.look==="clock"&&end>now){const u=cdnParts(now,end),g=size(el("div","cdn-four"),u[0]);
+    [[u[0],cdnDayW(u[0])],[u[1],"ساعة"],[u[2],"دقيقة"],[u[3],"ثانية"]].forEach(([v,w],i)=>g.append(el("span","",el("b","",i?String(v).padStart(2,"0"):String(v)),el("small","",w))));n.append(g)}
+  else if(it.look==="leaf")n.append(el("div","cdn-leaf",el("div","cdn-band"),...num(a,cdnDayW(a))));
+  else if(it.look==="dots"){const [c]=cdnDots(a,120);let cols=Math.ceil(Math.sqrt(c*1.7));while(cols<c&&(84/cols>9||Math.ceil(c/cols)*84/cols>42))cols++;
+    const d=el("div","cdn-dots",...Array.from({length:c},()=>el("i","")));d.setAttribute("aria-hidden","true");d.style.setProperty("--cols",cols);d.style.setProperty("--cell",Math.min(9,84/cols)+"cqw");
+    n.append(el("div","cdn-cap",...num(a,cdnDayW(a))),d)}
+  else if(it.unit==="w"&&a>=7){const w=Math.floor(a/7),r=a%7;n.append(...num(w,cdnWeekW(w)+(r?" و"+(r===1?"يوم":r===2?"يومين":r+" "+cdnDayW(r)):"")))}
+  else n.append(...num(a,cdnDayW(a)));
+  const e=el(href?"a":"div","cdn-tile"+(it.look?" cdn-l-"+it.look:"")+(it.bg?" cdn-pic cdn-"+it.bg:""),el("h2","",...(left||end>now?[el("small","",end>now?"باقي على":"عدّى على")," "]:[]),el("span","",it.t)),n,el("p","",cdnDate(end,it.time)));
+  if(href)e.href=href;return e}
+/* what a link carries: the card's own details, nothing else */
+function cdnPack(it,tz){const o={t:it.t,d:it.d};if(it.time){o.time=it.time;if(tz)o.tz=tz}for(const k of ["rep","bg","look"])if(it[k])o[k]=it[k];return o}
+const cdnHash=o=>"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+/* share:end */
 function cdnNum(it,n){const a=Math.abs(n);if(!n)return `<b class="cdn-now">النهارده</b>`;
   const part=(v,w)=>`<span class="cdn-u"><b>${v}</b> <small>${w}</small></span>`;
   if(it.unit!=="w"||a<7)return part(a,cdnDayW(a));
   const w=Math.floor(a/7),d=a%7;return part(w,cdnWeekW(w))+(d?" "+part(d,cdnDayW(d)):"")}
-function cdnWhen(it,n){const at=cdnDate(cdnNext(it,today()))+(it.time?" · "+fmtTime(it.time):"");return n>0?"باقي لحد "+at:n<0?"عدّى من "+at:at}
 function cdnSorted(){const T=today();return cdnItems.map(it=>[it,cdnLeft(it,T)]).sort((a,b)=>(a[1]<0)-(b[1]<0)||Math.abs(a[1])-Math.abs(b[1])).map(x=>x[0])}
-function cdnCard(it){const n=cdnLeft(it,today()),can=Math.abs(n)>=7,num=cdnNum(it,n);
-  const rep=it.rep?`<span class="cdn-tag">${CDN_REP.find(r=>r[0]===it.rep)[1]}</span>`:"",pin=it.pin?`<span class="cdn-tag">في النهارده</span>`:"";
-  return `<li class="cdn-card ${it.bg?"cdn-pic cdn-"+it.bg:""}"><h3>${esc(it.t)}</h3>
-    ${can?`<button type="button" class="cdn-n" data-cdn-unit="${esc(it.id)}" title="${it.unit==="w"?"اعرض بالأيام":"اعرض بالأسابيع"}">${num}</button>`:`<div class="cdn-n">${num}</div>`}
-    <p>${esc(cdnWhen(it,n))}</p><div class="cdn-foot">${rep}${pin}<button type="button" class="cdn-ed" data-cdn-edit="${esc(it.id)}" aria-label="عدّل ${esc(it.t)}">عدّل</button></div></li>`}
+const cdnUrl=()=>new URL("c/",location.origin+location.pathname).href;
+const cdnTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(_){return ""}};
+const cdnLink=it=>cdnUrl()+cdnHash({v:1,...cdnPack(it,cdnTz())});
+const cdnAllLink=()=>cdnUrl()+cdnHash({v:2,l:cdnSorted().slice(0,60).map(it=>cdnPack(it,cdnTz()))});
+/* the poster opens as a full page; what you can do with it sits under it */
+function cdnCard(it){const a=cdnTile(it,"",cdnLink(it));a.target="_blank";a.rel="noopener";a.title="افتحه كبير";
+  const weeks=!it.look&&Math.abs(cdnLeft(it,today()))>=7,tags=(it.rep?`<span class="cdn-tag">${CDN_REP.find(r=>r[0]===it.rep)[1]}</span>`:"")+(it.pin?`<span class="cdn-tag">في النهارده</span>`:"");
+  return `<li class="cdn-card" data-cdn-card="${esc(it.id)}">${a.outerHTML}<div class="cdn-foot"><button type="button" class="cdn-ed" data-cdn-edit="${esc(it.id)}" aria-label="عدّل ${esc(it.t)}">عدّل</button><button type="button" class="cdn-ed" data-cdn-share="${esc(it.id)}" aria-label="ابعت لينك ${esc(it.t)}">ابعت لينك</button>${weeks?`<button type="button" class="cdn-ed" data-cdn-unit="${esc(it.id)}">${it.unit==="w"?"بالأيام":"بالأسابيع"}</button>`:""}${tags}</div></li>`}
+const cdnSample=()=>{const x=cdnClean([{...cdnDraft,id:"x",t:cdnDraft.t.trim()||"اسم العد"}])[0];return x?`<div class="cdn-card">${cdnTile(x,"").outerHTML}</div>`:`<p class="cdn-hint">اختار التاريخ، وهتشوف شكله هنا.</p>`}
 function cdnForm(){const x=cdnDraft;
   return `<form id="cdn-form" class="cdn-form" novalidate aria-label="${x.id?"تعديل العد":"عد جديد"}">
     <label>الاسم<input id="cdn-t" data-cdnf="t" maxlength="80" autocomplete="off" placeholder="مستني إيه؟" value="${esc(x.t)}"></label>
     <div class="cdn-2"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" value="${esc(x.d)}"></label>
       <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
       <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
+    <fieldset class="cdn-looks"><legend>الشكل</legend>${CDN_LOOK.map(([k,t])=>`<label><input type="radio" name="cdn-look" data-cdnf="look" value="${k}" ${x.look===k?"checked":""}><span class="cdn-th cdn-th-${k||"big"}" aria-hidden="true">${k==="clock"?"<b>5</b><b>08</b><b>30</b>":k==="dots"?"<i></i>".repeat(12):"<b>5</b>"}</span>${t}</label>`).join("")}</fieldset>
     <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}</fieldset>
     <label class="sw cdn-pinl"><input type="checkbox" id="cdn-p" data-cdnf="pin" ${x.pin?"checked":""}> اظهره في «النهارده»</label>
+    <div id="cdn-prev" role="group" aria-label="شكله هيبقى كده">${cdnSample()}</div>
     <div class="cdn-err" id="cdn-err" role="alert"></div>
     <div class="actions"><div class="grow"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-cdn-cancel="1">إلغاء</button></div>${x.id?`<button class="btn danger" type="button" data-cdn-del="${esc(x.id)}">امسح</button>`:""}</div></form>`}
+/* the link carries the card itself after «#», which browsers never send to a server; c/ is the small page that reads it */
+function cdnShareBox(it){return `<section id="cdn-share" class="cdn-form" aria-label="لينك «${esc(it.t)}»"><b>لينك «${esc(it.t)}»</b>
+    <p>أي حد معاه اللينك هيشوف الاسم والتاريخ، ومينفعش تلغيه بعد ما تبعته. ولو عدّلت العد هنا، اللينك القديم مش هيتغير: ابعت واحد جديد.</p>
+    <label>اللينك<input id="cdn-link" dir="ltr" readonly value="${esc(cdnLink(it))}"></label>
+    <div class="actions"><div class="grow"><button class="btn primary" type="button" data-cdn-copy="1">انسخ اللينك</button><button class="btn" type="button" data-cdn-shut="1">اقفل</button></div></div></section>`}
 function countdownView(){
-  const head=`<div class="cdn-head"><button type="button" class="btn" data-cdn-add="1">+ عد جديد</button></div>`;
-  return `<div id="cdn">${cdnDraft?cdnForm():head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(cdnCard).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
+  const sh=cdnShare&&!cdnDraft&&cdnItems.find(x=>x.id===cdnShare);
+  const head=`<div class="cdn-head"><button type="button" class="btn primary" data-cdn-add="1">+ عد جديد</button>${cdnItems.length>1?`<a class="btn" data-cdn-all="1" href="${esc(cdnAllLink())}" target="_blank" rel="noopener">افتحهم كلهم</a>`:""}</div>`;
+  return `<div id="cdn">${cdnDraft?cdnForm():sh?cdnShareBox(sh):head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(x=>cdnCard(x)).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
 /* the one pinned card, on top of «النهارده» */
 function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const n=cdnLeft(it,today());
   return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown"><span class="cdn-pt">${esc(it.t)}</span><span class="cdn-pw">${n>0?"باقي":n<0?"عدّى":""}</span><span class="cdn-n">${cdnNum(it,n)}</span></button>`}
@@ -57,9 +105,15 @@ async function cdnSave(){
   if(!cdnReady){toast("لسه بيحمّل، جرّب تاني");return false}
   try{await db.collection("config").doc("countdowns").set({on:cdnOn,items:cdnItems.map(x=>({...x}))});return true}catch(_){toast("ماتحفظش، جرّب تاني");return false}}
 const cdnFocus=s=>{const e=document.querySelector(s);if(e)e.focus()};
+function cdnShut(){const id=cdnShare;cdnShare="";render();cdnFocus(`[data-cdn-share="${CSS.escape(id)}"]`)}
 function cdnClose(id){cdnDraft=null;render();cdnFocus(id?`[data-cdn-edit="${CSS.escape(id)}"]`:"[data-cdn-add]")}
 function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnDraft)return;
-  if(t.type==="radio"&&!t.checked)return;cdnDraft[f]=t.type==="checkbox"?t.checked:t.value}
+  if(t.type==="radio"&&!t.checked)return;cdnDraft[f]=t.type==="checkbox"?t.checked:t.value;
+  const p=document.getElementById("cdn-prev");if(p)p.innerHTML=cdnSample()}
+/* «ساعة» cards move by themselves; only their numbers are repainted */
+function cdnTick(){if(document.hidden||!cdnOn||view!=="countdown")return;
+  document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-l-clock").forEach(c=>{const it=cdnItems.find(x=>x.id===c.closest(".cdn-card").dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
+setInterval(cdnTick,1000);
 document.addEventListener("input",cdnRead);
 document.addEventListener("change",async e=>{cdnRead(e);
   if(!e.target||e.target.id!=="cdn-on")return;
@@ -76,11 +130,14 @@ document.addEventListener("submit",async e=>{
   cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved)toast("اتحفظ ✓")});
 document.addEventListener("click",async e=>{
   if(view!=="countdown"||!e.target.closest)return;let b;
-  if(e.target.closest("[data-cdn-add]")){cdnDraft={id:"",t:"",d:"",time:"",rep:"",unit:"d",bg:"",pin:false};render();cdnFocus("#cdn-t");return}
-  if((b=e.target.closest("[data-cdn-edit]"))){const it=cdnItems.find(x=>x.id===b.dataset.cdnEdit);if(!it)return;cdnDraft={...it};render();scrollTo(0,0);cdnFocus("#cdn-t");return}
+  if((b=e.target.closest("[data-cdn-share]"))){cdnShare=b.dataset.cdnShare;cdnDraft=null;render();scrollTo(0,0);cdnFocus("[data-cdn-copy]");return}
+  if(e.target.closest("[data-cdn-shut]")){cdnShut();return}
+  if(e.target.closest("[data-cdn-copy]")){const i=document.getElementById("cdn-link");try{await navigator.clipboard.writeText(i.value);toast("اللينك اتنسخ ✓")}catch(_){i.focus();i.select();toast("اتعلّم عليه، اعمل نسخ")}return}
+  if(e.target.closest("[data-cdn-add]")){cdnShare="";cdnDraft={id:"",t:"",d:"",time:"",rep:"",unit:"d",look:"",bg:"",pin:false};render();cdnFocus("#cdn-t");return}
+  if((b=e.target.closest("[data-cdn-edit]"))){const it=cdnItems.find(x=>x.id===b.dataset.cdnEdit);if(!it)return;cdnShare="";cdnDraft={...it};render();scrollTo(0,0);cdnFocus("#cdn-t");return}
   if(e.target.closest("[data-cdn-cancel]")){cdnClose(cdnDraft&&cdnDraft.id);return}
   if((b=e.target.closest("[data-cdn-unit]"))){const id=b.dataset.cdnUnit,it=cdnItems.find(x=>x.id===id);if(!it)return;it.unit=it.unit==="w"?"d":"w";await cdnSave();render();cdnFocus(`[data-cdn-unit="${CSS.escape(id)}"]`);return}
   if((b=e.target.closest("[data-cdn-del]"))){const at=cdnItems.findIndex(x=>x.id===b.dataset.cdnDel);if(at<0)return;const [it]=cdnItems.splice(at,1);
     cdnDraft=null;await cdnSave();cdnClose("");
     toast("اتمسح",async()=>{if(cdnItems.some(x=>x.id===it.id))return;if(it.pin&&cdnItems.some(x=>x.pin))it.pin=false;cdnItems.splice(at,0,it);await cdnSave();render()})}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cdnDraft&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-form")){e.preventDefault();cdnClose(cdnDraft.id)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cdnShare&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-share")){e.preventDefault();cdnShut();return}if(e.key==="Escape"&&cdnDraft&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-form")){e.preventDefault();cdnClose(cdnDraft.id)}});
