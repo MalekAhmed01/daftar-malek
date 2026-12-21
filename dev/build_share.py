@@ -2,7 +2,9 @@
   python3 build_share.py OUT.html
 The date code and the backgrounds come from the notebook's own source, so the two pages cannot drift apart:
   @@shared@@       src/js/28_countdown.js, between «share:start» and «share:end»
-  @@backgrounds@@  the .cdn-<name>{...} lines of src/css/app.css
+  @@backgrounds@@  the .cdn-blue{...}… line (all the pen colours) of src/css/app.css
+  @@font@@         share/readex-pro.woff2, inside the page so it loads nothing: Readex Pro (SIL Open Font License 1.1,
+                   github.com/ThomasJockin/readexpro), cut down to Arabic, basic Latin and digits with pyftsubset
   @@hash@@         the hash of the page's one script, for its Content-Security-Policy
 """
 import base64, hashlib, os, re, sys
@@ -11,12 +13,14 @@ read = lambda p: open(os.path.join(here, p), encoding="utf8").read()
 page = read("share/countdown.html")
 shared = re.findall(r"/\* share:start \*/\n(.*?)/\* share:end \*/", read("src/js/28_countdown.js"), re.S)
 assert len(shared) == 1, "build_share: share:start/share:end not found once in 28_countdown.js"
-backgrounds = re.findall(r"^\.cdn-(?:blue|sand|night|sea)\{.*$", read("src/css/app.css"), re.M)
-assert len(backgrounds) == 4, "build_share: background rules not found in app.css"
+backgrounds = re.findall(r"^\.cdn-blue\{.*$", read("src/css/app.css"), re.M)
+assert len(backgrounds) == 1, "build_share: background rules not found in app.css"
 def put(page, mark, text):
     assert page.count(mark) == 1, f"build_share: {mark} must be there once"
     return page.replace(mark, text)
 page = put(page, "@@shared@@", shared[0].strip())
+font = base64.b64encode(open(os.path.join(here, "share/readex-pro.woff2"), "rb").read()).decode()
+page = put(page, "@@font@@", "data:font/woff2;base64," + font)
 page = put(page, "@@backgrounds@@", "\n".join(backgrounds))
 script = re.findall(r"<script>(.*?)</script>", page, re.S)
 assert len(script) == 1, "build_share: the page must have exactly one script"

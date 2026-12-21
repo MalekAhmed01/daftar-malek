@@ -4,7 +4,7 @@ let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="";
 /* share:start */
 // everything up to share:end is also put into the shared page (share/countdown.html) by build_share.py: keep it free of the rest of the app
 const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];
-const CDN_BG=[["","من غير"],["blue","أزرق"],["green","أخضر"],["rose","وردي"],["sand","ساعة رملية"],["night","ليل"],["sea","بحر"]];
+const CDN_BG=[["","ورق"],["blue","أزرق"],["red","أحمر"],["black","أسود"],["orange","برتقالي"]];
 // dates are plain calendar days: the maths runs in UTC, so a daylight-saving change never adds or loses a day
 const cdnMs=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
 const cdnDay=ms=>new Date(ms).toISOString().slice(0,10);
@@ -40,7 +40,7 @@ function cdnForm(){const x=cdnDraft;
     <div class="cdn-2"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" value="${esc(x.d)}"></label>
       <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
       <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
-    <fieldset class="cdn-bgs"><legend>الخلفية</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}</fieldset>
+    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}</fieldset>
     <label class="sw cdn-pinl"><input type="checkbox" id="cdn-p" data-cdnf="pin" ${x.pin?"checked":""}> اظهره في «النهارده»</label>
     <div class="cdn-err" id="cdn-err" role="alert"></div>
     <div class="actions"><div class="grow"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-cdn-cancel="1">إلغاء</button></div>${x.id?`<button class="btn danger" type="button" data-cdn-del="${esc(x.id)}">امسح</button>`:""}</div></form>`}

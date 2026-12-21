@@ -2,31 +2,51 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@hash@@'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@hash@@'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>العد التنازلي</title>
 <link rel="icon" href="data:,">
 <style>
-:root{--paper:#F2F4F1;--sheet:#FBFCFA;--ink:#1D2430;--muted:#56606E;--line:#C9D0C8;--accent:#2747A0;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--paper:#15181E;--sheet:#1B1F27;--ink:#E6E9EE;--muted:#9AA3B1;--line:#343A46;--accent:#8EA6F0}}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:16px;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
-main{width:100%;max-width:560px}[hidden]{display:none!important}
-#card,#bad{text-align:center;padding:44px 16px;border:1px solid var(--line);border-radius:20px;background-color:var(--sheet)}
-h1{margin:0 0 18px;font-size:24px;line-height:1.45;overflow-wrap:anywhere}
-#n{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 6px;color:var(--accent)}
-#n span{flex:1 1 0;min-width:0;max-width:130px;display:flex;flex-direction:column}
-#n span:first-child{flex-basis:100%;max-width:none}#n span:first-child b{font-size:72px}#n b{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}#n small{font-size:14px}#n span:first-child .now{font-size:44px}
-#w{margin:20px 0 0;font-size:15px;color:var(--muted)}
-#card.cdn-pic{border-color:transparent;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);background-size:cover;background-position:center}.cdn-pic #n,.cdn-pic #w{color:#fff}
+/* A page of the notebook: its paper, dots, pens and font. The count is the page; there is no card. */
+@font-face{font-family:"Readex Pro";src:url(@@font@@) format("woff2");font-weight:160 700}
+:root{--paper:#FBF8F1;--ink:#24201B;--muted:#6E665A;--pen:#2557B8;--dot:rgba(60,40,10,.075);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--paper:#17181A;--ink:#F5F6F8;--muted:#B3B7BE;--pen:#8DB6F7;--dot:rgba(255,255,255,.045)}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.1px,transparent 1.4px);background-size:22px 22px;color:var(--ink);font:500 17px/1.5 "Readex Pro",system-ui,Tahoma,sans-serif}
 @@backgrounds@@
+body.cdn-pic{--ink:currentColor;--muted:currentColor;--pen:currentColor;--dot:rgba(255,255,255,.09)}
+main{min-height:100vh;min-height:100svh;display:grid;padding:clamp(18px,4.5vmin,56px) clamp(16px,4.5vmin,64px)}
+#card{display:grid;grid-template-rows:auto 1fr auto;min-width:0;text-align:center}
+h1{margin:0;font-size:clamp(20px,min(7.6vw,6.2svh),60px);font-weight:600;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+h1 small{display:block;font-size:max(15px,.42em);font-weight:500;color:var(--muted);margin-bottom:.35em}h1 small:empty{display:none}
+#n{align-self:center;min-width:0;padding:1svh 0}
+#n .big{display:block;color:var(--pen)}
+/* as large as the page allows: --len is the number of characters, .64em the widest digit */
+#n .big b{display:block;font-weight:700;line-height:1;font-size:min(48svh,calc((100vw - 2*clamp(16px,4.5vmin,64px))/(var(--len)*.64)));letter-spacing:-.01em}
+#n .big small{display:block;font-size:clamp(20px,5svh,48px);font-weight:600;line-height:1.3}
+#n .clock{display:flex;justify-content:center;gap:clamp(16px,5.5vw,88px);margin-top:3svh}
+#n .clock span{display:flex;flex-direction:column;align-items:center}
+#n .clock b{font-size:clamp(26px,min(14.5vw,10.5svh),112px);font-weight:600;line-height:1.1;display:flex;direction:ltr}
+#n .clock i{font-style:normal;width:.64em;text-align:center}
+#n .clock small{font-size:clamp(14px,2.4svh,20px);color:var(--muted)}
+/* a wide screen: the word sits beside the number, so the number can be taller */
+@media (min-aspect-ratio:1/1){
+  #n .big{display:flex;align-items:baseline;justify-content:center;gap:3svh}
+  #n .big b{font-size:min(56svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 36svh)/(var(--len)*.64)))}
+  #n .big small{font-size:14svh;line-height:1}#n .big small:empty{display:none}
+  #n .clock{margin-top:0}
+}
+/* a phone on its side */
+@media (max-height:430px){main{padding-block:10px}#n .big b{font-size:min(44svh,calc((100vw - 32px - 36svh)/(var(--len)*.64)))}h1 small{margin-bottom:0;font-size:13px}#w{font-size:14px}}
+#w{margin:0;font-size:clamp(15px,2.6svh,22px);color:var(--muted)}
+#bad{align-self:center;text-align:center}#bad p{color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
-  <section id="card" hidden><h1 id="t"></h1><div id="n" role="timer"></div><p id="w"></p></section>
+  <section id="card" hidden><h1><small id="k"></small><span id="t"></span></h1><div id="n" role="timer"></div><p id="w"></p></section>
   <section id="bad" hidden><h1>اللينك ده ناقص أو بايظ</h1><p>اطلب من اللي بعتهولك ينسخه ويبعته تاني.</p></section>
 </main>
 <script>
@@ -56,11 +76,15 @@ function draw(){
     const s=Math.floor((end-step(now,n))/1000);u=[[n,cdnDayW(n)],[Math.floor(s/3600),"ساعة"],[Math.floor(s/60)%60,"دقيقة"],[s%60,"ثانية"]]}
   else u=left===0?null:[[-left,cdnDayW(-left)]];
   const when=new Date(end).toLocaleString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric",...(it.time?{hour:"numeric",minute:"2-digit"}:{})});
-  $("w").textContent=(end>now?"باقي لحد ":left===0?"":"عدّى من ")+when;
+  $("w").textContent=when;$("k").textContent=end>now?"باقي على":left===0?"":"عدّى على";
   const key=JSON.stringify(u);if(key===drawn)return;drawn=key;
-  $("n").replaceChildren(...(u||[["النهارده",""]]).map(([v,w])=>{const s=document.createElement("span"),b=document.createElement("b"),m=document.createElement("small");b.textContent=v;m.textContent=w;if(!u){b.className="now";s.style.maxWidth="none"}s.append(b,m);return s}))}
-function open(){it=read();drawn="";$("card").hidden=!it;$("bad").hidden=!!it;if(!it){document.title="العد التنازلي";return}
-  $("t").textContent=it.t;document.title=it.t+" · العد التنازلي";$("card").className=it.bg?"cdn-pic cdn-"+it.bg:"";draw()}
+  const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+  const [v,w]=u?u[0]:["النهارده",""],big=el("div","big",el("b","",String(v)),el("small","",w));
+  big.style.setProperty("--len",u?Math.max(2,String(v).length):6.6); // «النهارده» is about as wide as 6.6 digits
+  $("n").replaceChildren(big);
+  if(u&&u.length>1)$("n").append(el("div","clock",...u.slice(1).map(([x,y])=>el("span","",el("b","",...String(x).padStart(2,"0").split("").map(c=>el("i","",c))),el("small","",y)))))}
+function open(){it=read();drawn="";$("card").hidden=!it;$("bad").hidden=!!it;if(!it){document.title="العد التنازلي";document.body.className="";return}
+  $("t").textContent=it.t;document.title=it.t+" · العد التنازلي";document.body.className=it.bg?"cdn-pic cdn-"+it.bg:"";draw()}
 addEventListener("hashchange",open);document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});open();setInterval(draw,1000);
 </script>
 </body>
