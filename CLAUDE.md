@@ -68,7 +68,7 @@ Steps in order (details in `CONTRIBUTING.md`):
   error states, and keyboard use.
 - **Anything that goes into HTML** passes through `esc()`, including values you think are safe (ids, colours, dates).
   Links from data must be checked (see `okScriptUrl`).
-- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `dev/src/js/30_github_store.js`, Supabase store in
+- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `dev/src/js/31_github_store.js`, Supabase store in
   `dev/patch_beta.py`); never touch `localStorage` keys of another build.
 
 ## Tests

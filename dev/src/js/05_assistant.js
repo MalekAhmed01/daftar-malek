@@ -354,6 +354,7 @@ function appSetHtml(){return `<section class="section"><h2>الدفتر</h2><div
 @@owner@@  ${slSettingsRow()}
   <div class="srow" role="group" aria-label="الفلوس"><label class="sw"><input type="checkbox" id="mny-on" ${mnyOn?"checked":""}> الفلوس: الدخل والمصاريف لكل شهر وملخص السنة (قسم إضافي في «المزيد»)</label></div>
   <div class="srow" role="group" aria-label="العادات"><label class="sw"><input type="checkbox" id="hb-on" ${hbOn?"checked":""}> العادات: جدول شهري للروتين والصلوات (قسم إضافي في «المزيد»)</label></div>
+  <div class="srow" role="group" aria-label="العد التنازلي"><label class="sw"><input type="checkbox" id="cdn-on" ${cdnOn?"checked":""}> العد التنازلي: باقي كام يوم على حاجة مستنيها (قسم إضافي في «المزيد»)</label></div>
   <div class="srow" role="group" aria-label="المظهر"><span>المظهر</span>${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" class="chip" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>
   <div class="srow"><span>مش فاكر القوايم بتعمل إيه؟</span><button type="button" class="mini" data-tour="1">شوف الجولة التعريفية</button></div>
   <div class="srow dk-set"><span>تفاصيل التاسك على الشاشات الكبيرة</span><select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select></div></div></section>`}

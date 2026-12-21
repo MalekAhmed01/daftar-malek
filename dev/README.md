@@ -22,7 +22,7 @@ Inside `dev/`:
     numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
   - **The files share one global scope, and the order matters.** Much of the code came from the old patch chain, which added
     features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Some wrappers sit in
-    a file before the function they wrap (for example `openEditor` lives in `29_tasks_editor.js` and is wrapped in
+    a file before the function they wrap (for example `openEditor` lives in `30_tasks_editor.js` and is wrapped in
     `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
     `function` into a `const`, and re-run the whole test list after moving code between files.
   - Some files still hold small pieces of other features where the old patches put them (for example `okScriptUrl` is in
@@ -58,7 +58,7 @@ git-ignored. When `appscript/sleep_url.txt` exists, the owner and trial builds (
 ```sh
 cd dev/tests
 pip install 'playwright>=1.45' && playwright install chromium   # 1.45 or newer: the tests use its clock API
-mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0 axe-core@4.10.2)   # mammoth stubs a CDN script; axe-core is used by t_habits and t_money
+mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0 axe-core@4.10.2)   # mammoth stubs a CDN script; axe-core is used by t_habits, t_countdown and t_money
 python3 make_fixtures.py        # writes SYNTHETIC data into tests/db_live and four sample files (git-ignored)
 python3 t_eventlog.py           # one test (needs ../stage_full.html: run `sh build_pages.sh` in dev/ first)
 sh suite.sh                     # builds every page, then runs the main list

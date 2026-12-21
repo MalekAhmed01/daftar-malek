@@ -2,6 +2,11 @@
 
 Notable changes, newest first. Add a line in the same PR as any change a user would notice.
 
+## 2026-12-21
+
+- **New page «العد التنازلي»** (optional, turn it on in Settings): cards that count the days to a date or since it, in days or weeks,
+  with weekly or yearly repeats and ready backgrounds. One card can sit on top of «النهارده». (#110)
+
 ## 2026-12-15
 
 - **Beta: deleting your account needs a real confirmation.** A double tap used to delete the account and all its data. Now the first tap opens a box where you type «امسح» and press a separate button. (#90)
