@@ -1680,3 +1680,33 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .fset input[type=range]{width:140px;padding:0}
 @media (max-width:480px){.task>.tools{grid-column:2/-1;justify-content:flex-start}.quick input{flex:1 1 100%}.tabs button{padding:8px 11px;font-size:14px}}
 .frow b{font-weight:500;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+/* countdown (#110) */
+.cdn-head{display:flex;margin-bottom:12px}.cdn-head .btn{min-height:44px}
+.cdn-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.cdn-card{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:16px 14px 8px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:var(--ink);min-width:0}
+.cdn-card h3{margin:0;font-size:16px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;max-width:100%}
+.cdn-card p{margin:0;font-size:13px;color:var(--muted)}
+.cdn-n{font:inherit;color:var(--accent);background:none;border:0;padding:4px 10px;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 10px;border-radius:10px}
+button.cdn-n{cursor:pointer}.cdn-n b{font-size:64px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}.cdn-n b.cdn-now{font-size:32px}.cdn-n small{font-size:14px}
+.cdn-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:auto}
+.cdn-tag{font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 9px}
+.cdn-ed{font:inherit;font-size:13px;min-height:44px;min-width:44px;padding:4px 12px;background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.cdn-n:focus-visible,.cdn-ed:focus-visible,.cdn-pin:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.cdn-pic{border-color:transparent}
+.cdn-pic p,.cdn-pic .cdn-n{color:inherit}
+/* the notebook's own pens (paper is the default). One line: the shared page takes it from here */
+.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-orange{background-color:#E07A2E;color:#24201B}
+.cdn-form{display:flex;flex-direction:column;gap:12px;padding:16px;margin-bottom:14px;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
+.cdn-form>label:not(.sw),.cdn-2>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.cdn-form input:not([type=radio]):not([type=checkbox]),.cdn-form select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.cdn-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cdn-bgs{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0}.cdn-bgs legend{font-size:13px;color:var(--muted);padding:0;margin-bottom:4px}
+.cdn-bgs label{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;cursor:pointer}
+.cdn-sw{width:36px;height:24px;border-radius:6px;border:1px solid var(--line);background-color:var(--paper)}
+.cdn-sw.cdn-blue{background-color:#2557B8}.cdn-sw.cdn-red{background-color:#B83024}.cdn-sw.cdn-black{background-color:#2B2824}.cdn-sw.cdn-orange{background-color:#E07A2E}
+.cdn-pinl{min-height:44px;display:flex;align-items:center;gap:8px}.cdn-err{color:var(--red,#B3261E);font-size:14px}.cdn-err:empty{display:none}
+.cdn-form .btn{min-height:44px}
+.cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
+.cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}
+.cdn-pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cdn-pin .cdn-n{min-height:0;padding:0;flex-wrap:nowrap}.cdn-pin .cdn-n b{font-size:22px}.cdn-pin .cdn-n b.cdn-now{font-size:16px}.cdn-pw{font-size:13px}.cdn-pw:empty{display:none}

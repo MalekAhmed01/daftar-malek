@@ -84,6 +84,8 @@ function renderInner(){
     v.innerHTML=calSetupView("");
   }else if(view==="money"){
     v.innerHTML=moneyView();
+  }else if(view==="countdown"){
+    v.innerHTML=countdownView();
   }else if(view==="habits"){
     v.innerHTML=habitsView();
   }else if(view==="week"){

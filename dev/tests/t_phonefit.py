@@ -21,5 +21,6 @@ for w in (320,400):
         pg.click('.fr-main >> nth=0'); pg.wait_for_selector(".rd-t b")
         fb=pg.evaluate("(b=>{const lh=parseFloat(getComputedStyle(b).lineHeight)||20;return [b.clientWidth,Math.round(b.clientHeight/lh)]})(document.querySelector('.rd-t b'))")
         ok(fb[0]>=0.6*w and fb[1]>=2,f"{w}px: the open file's long name gets its own line and wraps: {fb}")
-        b=pg.locator("[data-fback]").bounding_box(); ok(b and b["x"]>=0 and b["x"]+b["width"]<=w,f"{w}px: «‹ الملفات» stays on screen")
+        # read in one step: the page can repaint between finding the button and measuring it, and bounding_box() is then None
+        b=pg.evaluate("(()=>{const r=document.querySelector('[data-fback]').getBoundingClientRect();return {x:r.x,width:r.width}})()"); ok(b["width"]>0 and b["x"]>=0 and b["x"]+b["width"]<=w,f"{w}px: «‹ الملفات» stays on screen")
 done()
