@@ -1892,6 +1892,36 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .fset input[type=range]{width:140px;padding:0}
 @media (max-width:480px){.task>.tools{grid-column:2/-1;justify-content:flex-start}.quick input{flex:1 1 100%}.tabs button{padding:8px 11px;font-size:14px}}
 .frow b{font-weight:500;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+/* countdown (#110) */
+.cdn-head{display:flex;margin-bottom:12px}.cdn-head .btn{min-height:44px}
+.cdn-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.cdn-card{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:16px 14px 8px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:var(--ink);min-width:0}
+.cdn-card h3{margin:0;font-size:16px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;max-width:100%}
+.cdn-card p{margin:0;font-size:13px;color:var(--muted)}
+.cdn-n{font:inherit;color:var(--accent);background:none;border:0;padding:4px 10px;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 10px;border-radius:10px}
+button.cdn-n{cursor:pointer}.cdn-n b{font-size:64px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}.cdn-n b.cdn-now{font-size:32px}.cdn-n small{font-size:14px}
+.cdn-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:auto}
+.cdn-tag{font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 9px}
+.cdn-ed{font:inherit;font-size:13px;min-height:44px;min-width:44px;padding:4px 12px;background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.cdn-n:focus-visible,.cdn-ed:focus-visible,.cdn-pin:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.cdn-pic{border-color:transparent}
+.cdn-pic p,.cdn-pic .cdn-n{color:inherit}
+/* the notebook's own pens (paper is the default). One line: the shared page takes it from here */
+.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-orange{background-color:#E07A2E;color:#24201B}
+.cdn-form{display:flex;flex-direction:column;gap:12px;padding:16px;margin-bottom:14px;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
+.cdn-form>label:not(.sw),.cdn-2>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.cdn-form input:not([type=radio]):not([type=checkbox]),.cdn-form select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.cdn-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cdn-bgs{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0}.cdn-bgs legend{font-size:13px;color:var(--muted);padding:0;margin-bottom:4px}
+.cdn-bgs label{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;cursor:pointer}
+.cdn-sw{width:36px;height:24px;border-radius:6px;border:1px solid var(--line);background-color:var(--paper)}
+.cdn-sw.cdn-blue{background-color:#2557B8}.cdn-sw.cdn-red{background-color:#B83024}.cdn-sw.cdn-black{background-color:#2B2824}.cdn-sw.cdn-orange{background-color:#E07A2E}
+.cdn-pinl{min-height:44px;display:flex;align-items:center;gap:8px}.cdn-err{color:var(--red,#B3261E);font-size:14px}.cdn-err:empty{display:none}
+.cdn-form .btn{min-height:44px}
+.cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
+.cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}
+.cdn-pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cdn-pin .cdn-n{min-height:0;padding:0;flex-wrap:nowrap}.cdn-pin .cdn-n b{font-size:22px}.cdn-pin .cdn-n b.cdn-now{font-size:16px}.cdn-pw{font-size:13px}.cdn-pw:empty{display:none}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -2866,6 +2896,7 @@ function appSetHtml(){return `<section class="section"><h2>الدفتر</h2><div
   ${slSettingsRow()}
   <div class="srow" role="group" aria-label="الفلوس"><label class="sw"><input type="checkbox" id="mny-on" ${mnyOn?"checked":""}> الفلوس: الدخل والمصاريف لكل شهر وملخص السنة (قسم إضافي في «المزيد»)</label></div>
   <div class="srow" role="group" aria-label="العادات"><label class="sw"><input type="checkbox" id="hb-on" ${hbOn?"checked":""}> العادات: جدول شهري للروتين والصلوات (قسم إضافي في «المزيد»)</label></div>
+  <div class="srow" role="group" aria-label="العد التنازلي"><label class="sw"><input type="checkbox" id="cdn-on" ${cdnOn?"checked":""}> العد التنازلي: باقي كام يوم على حاجة مستنيها (قسم إضافي في «المزيد»)</label></div>
   <div class="srow" role="group" aria-label="المظهر"><span>المظهر</span>${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" class="chip" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>
   <div class="srow"><span>مش فاكر القوايم بتعمل إيه؟</span><button type="button" class="mini" data-tour="1">شوف الجولة التعريفية</button></div>
   <div class="srow dk-set"><span>تفاصيل التاسك على الشاشات الكبيرة</span><select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select></div></div></section>`}
@@ -3144,6 +3175,7 @@ const NI={ // nav icons, 18px strokes
   focus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4"/></svg>',
   week:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
   money:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
+  countdown:'<svg viewBox="0 0 24 24"><path d="M6 3.5h12M6 20.5h12M7.5 3.5v3.2c0 2.2 4.5 3.6 4.5 5.3s-4.5 3.1-4.5 5.3v3.2M16.5 3.5v3.2c0 2.2-4.5 3.6-4.5 5.3s4.5 3.1 4.5 5.3v3.2"/></svg>',
   habits:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5l2.5 2.5 4.5-5"/></svg>',
   notes:'<svg viewBox="0 0 24 24"><path d="M5 3.5h10l4 4V20.5H5z"/><path d="M14.5 3.5v4.5H19M8.5 12.5h7M8.5 16h5"/></svg>',
   journal:'<svg viewBox="0 0 24 24"><path d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5a2 2 0 0 1 2-2h11M9.5 8h5M9.5 11.5h5"/></svg>',
@@ -3172,16 +3204,16 @@ function navCounts(){const open=tasks.filter(isOpen);
 function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
   paintRail();const desk=isDesk(),rail=document.body.classList.contains("side-rail");
   const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
-  const MORE=["week","journal","files","habits","money"];
+  const MORE=["week","journal","files","habits","money","countdown"];
   const grp=(key,ic,name,inner,here)=>{if(!desk)return `<div class="nh">${name}</div>${inner}`;
     const open=!rail&&(sideOpenG[key]||here);
     return `<button type="button" class="nv nv-g" data-sidegroup="${key}" aria-expanded="${open}" ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${name}</span><span class="g-arr" aria-hidden="true">${ARR}</span></button>${open?`<div class="ng-in">${inner}</div>`:""}`};
   box.innerHTML=`<div class="ng">${it("today","today","النهارده",c.today)}${it("upcoming","upcoming","الجاي",0)}${it("all","all","كل التسكات",0)}</div>
     <div class="ng">${grp("areas","area","الأقسام",AREAS.map(([k,n])=>it("area:"+k,"area",n,0)).join(""),cur.startsWith("area:"))}</div>
     <div class="ng">${it("clients","clients","العملاء",0)}${team.length?it("team","team","الفريق",0):""}${(NI.projects?it("proj","projects","المشاريع",0):"")}${it("focus","focus","تركيز",0)}${it("notes","notes","النوتس",0)}${mnHidden("content")?"":it("content","content","المحتوى",0)}</div>
-    <div class="ng">${grp("more","more","المزيد",it("week","week","الأسبوع",0)+it("journal","journal","يوميات",0)+it("files","files","ملفات",0)+it("habits","habits","العادات",0)+it("money","money","الفلوس",0),MORE.includes(cur))}</div>
+    <div class="ng">${grp("more","more","المزيد",it("week","week","الأسبوع",0)+it("journal","journal","يوميات",0)+it("files","files","ملفات",0)+it("habits","habits","العادات",0)+it("money","money","الفلوس",0)+it("countdown","countdown","العد التنازلي",0),MORE.includes(cur))}</div>
     <div class="ng ng-foot">${it("settings","settings","الإعدادات",0)}</div>`;
-  const titles={team:"الفريق",proj:"المشاريع",today:"النهارده",upcoming:"الجاي",all:"كل التسكات",clients:"العملاء",focus:"تركيز",week:"الأسبوع",notes:"النوتس",content:"المحتوى",journal:"يوميات",files:"ملفات",habits:"العادات",money:"الفلوس",settings:"الإعدادات"};
+  const titles={team:"الفريق",proj:"المشاريع",today:"النهارده",upcoming:"الجاي",all:"كل التسكات",clients:"العملاء",focus:"تركيز",week:"الأسبوع",notes:"النوتس",content:"المحتوى",journal:"يوميات",files:"ملفات",habits:"العادات",money:"الفلوس",countdown:"العد التنازلي",settings:"الإعدادات"};
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);vt.textContent=pt?pt.title:cur.startsWith("area:")?(AREA[areaFilter]||"قسم"):(titles[cur]||"");vt.tabIndex=-1}
   const tl=document.getElementById("today-label");if(tl)tl.textContent=view==="today"?fmtDay(today()):view==="all"?`${areaFilter?c.areas[areaFilter]||0:c.all} مفتوح`:"";
   const cn=document.getElementById("counts");if(cn)cn.hidden=view!=="today";
@@ -3262,7 +3294,7 @@ function todayView(todayList,doneToday){
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   const pendingReview=notes.filter(n=>n.by==="claude"&&!n.resolved).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
-  return dsBar()+dsCards()+meetStrip()+quickAdd2()+
+  return dsBar()+dsCards()+cdnPin()+meetStrip()+quickAdd2()+
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
@@ -3813,7 +3845,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${t.id}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${t.id}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
-const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",settings:"settings"};
+const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings"};
 function routeKey(){if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
   if(view==="notes")return notesMode==="notes"?"notes":notesMode;return ROUTES[view]||view}
 function keyFromHash(h){const p=(h||"").replace(/^#\/?/,"").split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(_){return x}});if(!p.length)return null;
@@ -3840,7 +3872,7 @@ document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.re
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sidewide]");if(!b)return;setWide(!sideWide);const n=document.querySelector("[data-sidewide]");if(n){n.setAttribute("aria-expanded",String(sideWide));n.focus()}});
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");
 // 30 Oct: the lists stay on every page and hold everything the old side list had (Malek compared it with the old one)
-const LISTV=k=>["focus","notes","journal","files","week","proj","content","habits","money"].includes(k);
+const LISTV=k=>["focus","notes","journal","files","week","proj","content","habits","money","countdown"].includes(k);
 let listsHidden=false;try{listsHidden=LS.getItem("listsHidden")==="1"}catch(_){}
 const SPARK='<svg viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor" stroke="none"/></svg>';
 function paintRail2(){const r=document.getElementById("rail");if(!r)return;const cur=navKey();
@@ -3859,7 +3891,7 @@ function paintLists(){const box=document.getElementById("side-list");if(!box)ret
   box.innerHTML=`<div class="ng">${it("today",NI.today,"النهارده",c.today)}${it("upcoming",NI.upcoming,"الجاي",c.upcoming||0)}${it("all",NI.all,"كل التسكات",c.all)}</div>
     ${secHead("areas","الأقسام")}${sideFold.areas?"":`<div class="ng">${AREAS.map(([k,n])=>it("area:"+k,'<b class="hash">#</b>',n,c.areas[k]||0)).join("")}</div>`}
     <div class="ng">${it("clients",NI.clients,"العملاء",0)}${team.length?it("team",NI.team,"الفريق",0):""}${it("proj",NI.projects||NI.all,"المشاريع",0)}${it("focus",NI.focus,"تركيز",0)}${it("notes",NI.notes,"النوتس",0)}${mnHidden("content")?"":it("content",NI.content,"المحتوى",0)}</div>
-    ${secHead("more","المزيد")}${sideFold.more?"":`<div class="ng">${it("week",NI.week,"الأسبوع",0)}${it("journal",NI.journal,"يوميات",0)}${it("files",NI.files,"ملفات",0)}${it("habits",NI.habits,"العادات",0)}${it("money",NI.money,"الفلوس",0)}</div>`}`}
+    ${secHead("more","المزيد")}${sideFold.more?"":`<div class="ng">${it("week",NI.week,"الأسبوع",0)}${it("journal",NI.journal,"يوميات",0)}${it("files",NI.files,"ملفات",0)}${it("habits",NI.habits,"العادات",0)}${it("money",NI.money,"الفلوس",0)}${it("countdown",NI.countdown,"العد التنازلي",0)}</div>`}`}
 function paintShell2(){const desk=isDesk();const cur=navKey();
   document.body.classList.toggle("dz",desk);
   if(!desk){document.body.classList.remove("lists-on","dock-on");return}
@@ -5970,7 +6002,7 @@ document.addEventListener("beforeinput",e=>{
   if(t==="historyUndo"){e.preventDefault();ctUndo(-1)}else if(t==="historyRedo"){e.preventDefault();ctUndo(1)}
 },true);
 let menuHide=new Set();
-const mnHidden=k=>k==="habits"?!hbOn:k==="money"?!mnyOn:menuHide.has(k);
+const mnHidden=k=>k==="habits"?!hbOn:k==="money"?!mnyOn:k==="countdown"?!cdnOn:menuHide.has(k);
 function mnApply(d){
   const x=d&&d.exists&&d.data?d.data():null,h=x&&Array.isArray(x.hidden)?x.hidden.filter(k=>typeof k==="string"):[];
   menuHide=new Set(h);
@@ -6570,7 +6602,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="222041505863";
+const NV_ID="301557140591";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6678,6 +6710,8 @@ function renderInner(){
     v.innerHTML=calSetupView("");
   }else if(view==="money"){
     v.innerHTML=moneyView();
+  }else if(view==="countdown"){
+    v.innerHTML=countdownView();
   }else if(view==="habits"){
     v.innerHTML=habitsView();
   }else if(view==="week"){
@@ -6790,6 +6824,92 @@ document.addEventListener("submit",async e=>{
     async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();
       try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}await col.doc(nid).delete();tasks=tasks.filter(x=>x.id!==nid&&x.parentId!==nid);render()},nid);
 });
+/* ===== countdown (#110): cards that count the days to or since a date =====
+   Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,bg,pin}]}. */
+let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null;
+const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];
+const CDN_BG=[["","ورق"],["blue","أزرق"],["red","أحمر"],["black","أسود"],["orange","برتقالي"]];
+// dates are plain calendar days: the maths runs in UTC, so a daylight-saving change never adds or loses a day
+const cdnMs=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
+const cdnDay=ms=>new Date(ms).toISOString().slice(0,10);
+const cdnValid=s=>typeof s==="string"&&/^[12]\d{3}-\d\d-\d\d$/.test(s)&&!isNaN(cdnMs(s))&&cdnDay(cdnMs(s))===s;
+function cdnClean(list){
+  return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&x.id&&String(x.t||"").trim()&&cdnValid(x.d)).map(x=>({id:String(x.id),t:String(x.t).trim().slice(0,80),d:x.d,
+    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
+/* the date the card counts to: a repeating one that has passed moves to its next turn (29 February falls on the 28th in a short year) */
+function cdnNext(it,T){
+  if(!it.rep||it.d>=T)return it.d;
+  if(it.rep==="week"){const gap=Math.round((cdnMs(T)-cdnMs(it.d))/864e5)%7;return cdnDay(cdnMs(T)+(gap?7-gap:0)*864e5)}
+  const on=y=>{const s=y+it.d.slice(4);return cdnValid(s)?s:y+"-02-28"},y=+T.slice(0,4);
+  return on(y)>=T?on(y):on(y+1)}
+const cdnLeft=(it,T)=>Math.round((cdnMs(cdnNext(it,T))-cdnMs(T))/864e5);
+const cdnDayW=n=>n>=3&&n<=10?"أيام":"يوم";
+const cdnWeekW=n=>n>=3&&n<=10?"أسابيع":"أسبوع";
+const cdnDate=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric"})}catch(_){return s}};
+function cdnNum(it,n){const a=Math.abs(n);if(!n)return `<b class="cdn-now">النهارده</b>`;
+  const part=(v,w)=>`<span class="cdn-u"><b>${v}</b> <small>${w}</small></span>`;
+  if(it.unit!=="w"||a<7)return part(a,cdnDayW(a));
+  const w=Math.floor(a/7),d=a%7;return part(w,cdnWeekW(w))+(d?" "+part(d,cdnDayW(d)):"")}
+function cdnWhen(it,n){const at=cdnDate(cdnNext(it,today()))+(it.time?" · "+fmtTime(it.time):"");return n>0?"باقي لحد "+at:n<0?"عدّى من "+at:at}
+function cdnSorted(){const T=today();return cdnItems.map(it=>[it,cdnLeft(it,T)]).sort((a,b)=>(a[1]<0)-(b[1]<0)||Math.abs(a[1])-Math.abs(b[1])).map(x=>x[0])}
+function cdnCard(it){const n=cdnLeft(it,today()),can=Math.abs(n)>=7,num=cdnNum(it,n);
+  const rep=it.rep?`<span class="cdn-tag">${CDN_REP.find(r=>r[0]===it.rep)[1]}</span>`:"",pin=it.pin?`<span class="cdn-tag">في النهارده</span>`:"";
+  return `<li class="cdn-card ${it.bg?"cdn-pic cdn-"+it.bg:""}"><h3>${esc(it.t)}</h3>
+    ${can?`<button type="button" class="cdn-n" data-cdn-unit="${esc(it.id)}" title="${it.unit==="w"?"اعرض بالأيام":"اعرض بالأسابيع"}">${num}</button>`:`<div class="cdn-n">${num}</div>`}
+    <p>${esc(cdnWhen(it,n))}</p><div class="cdn-foot">${rep}${pin}<button type="button" class="cdn-ed" data-cdn-edit="${esc(it.id)}" aria-label="عدّل ${esc(it.t)}">عدّل</button></div></li>`}
+function cdnForm(){const x=cdnDraft;
+  return `<form id="cdn-form" class="cdn-form" novalidate aria-label="${x.id?"تعديل العد":"عد جديد"}">
+    <label>الاسم<input id="cdn-t" data-cdnf="t" maxlength="80" autocomplete="off" placeholder="مستني إيه؟" value="${esc(x.t)}"></label>
+    <div class="cdn-2"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" value="${esc(x.d)}"></label>
+      <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
+      <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
+    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}</fieldset>
+    <label class="sw cdn-pinl"><input type="checkbox" id="cdn-p" data-cdnf="pin" ${x.pin?"checked":""}> اظهره في «النهارده»</label>
+    <div class="cdn-err" id="cdn-err" role="alert"></div>
+    <div class="actions"><div class="grow"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-cdn-cancel="1">إلغاء</button></div>${x.id?`<button class="btn danger" type="button" data-cdn-del="${esc(x.id)}">امسح</button>`:""}</div></form>`}
+function countdownView(){
+  const head=`<div class="cdn-head"><button type="button" class="btn" data-cdn-add="1">+ عد جديد</button></div>`;
+  return `<div id="cdn">${cdnDraft?cdnForm():head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(cdnCard).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
+/* the one pinned card, on top of «النهارده» */
+function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const n=cdnLeft(it,today());
+  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown"><span class="cdn-pt">${esc(it.t)}</span><span class="cdn-pw">${n>0?"باقي":n<0?"عدّى":""}</span><span class="cdn-n">${cdnNum(it,n)}</span></button>`}
+function cdnBoot(d){const x=d.exists?d.data():{},on=!!x.on,items=cdnClean(x.items),same=cdnReady&&on===cdnOn&&JSON.stringify(items)===JSON.stringify(cdnItems);
+  cdnReady=true;cdnItems=items;cdnOn=on;if(same)return; // config/ is re-read every minute: repaint only when something changed
+  if(!on){cdnDraft=null;if(view==="countdown")view="today"}
+  render()}
+// a tab left open past midnight counts again when you come back to it
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&cdnOn&&view==="countdown"&&!cdnDraft)render()});
+async function cdnSave(){
+  if(!cdnReady){toast("لسه بيحمّل، جرّب تاني");return false}
+  try{await db.collection("config").doc("countdowns").set({on:cdnOn,items:cdnItems.map(x=>({...x}))});return true}catch(_){toast("ماتحفظش، جرّب تاني");return false}}
+const cdnFocus=s=>{const e=document.querySelector(s);if(e)e.focus()};
+function cdnClose(id){cdnDraft=null;render();cdnFocus(id?`[data-cdn-edit="${CSS.escape(id)}"]`:"[data-cdn-add]")}
+function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnDraft)return;
+  if(t.type==="radio"&&!t.checked)return;cdnDraft[f]=t.type==="checkbox"?t.checked:t.value}
+document.addEventListener("input",cdnRead);
+document.addEventListener("change",async e=>{cdnRead(e);
+  if(!e.target||e.target.id!=="cdn-on")return;
+  if(!cdnReady){e.target.checked=cdnOn;toast("لسه بيحمّل، جرّب تاني");return}
+  cdnOn=e.target.checked;await cdnSave();render()});
+document.addEventListener("submit",async e=>{
+  if(!e.target||e.target.id!=="cdn-form")return;e.preventDefault();const x=cdnDraft;if(!x)return;
+  const bad=(m,id)=>{document.getElementById("cdn-err").textContent=m;cdnFocus(id)};
+  if(!x.t.trim())return bad("اكتب اسم الحاجة اللي مستنيها.","#cdn-t");
+  if(!cdnValid(x.d))return bad("اختار تاريخ صح.","#cdn-d");
+  const id=x.id,it=cdnClean([{...x,id:id||"c"+sid()}])[0];
+  if(it.pin)cdnItems.forEach(y=>{y.pin=false});
+  const at=cdnItems.findIndex(y=>y.id===it.id);if(at<0)cdnItems.push(it);else cdnItems[at]=it;
+  cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved)toast("اتحفظ ✓")});
+document.addEventListener("click",async e=>{
+  if(view!=="countdown"||!e.target.closest)return;let b;
+  if(e.target.closest("[data-cdn-add]")){cdnDraft={id:"",t:"",d:"",time:"",rep:"",unit:"d",bg:"",pin:false};render();cdnFocus("#cdn-t");return}
+  if((b=e.target.closest("[data-cdn-edit]"))){const it=cdnItems.find(x=>x.id===b.dataset.cdnEdit);if(!it)return;cdnDraft={...it};render();scrollTo(0,0);cdnFocus("#cdn-t");return}
+  if(e.target.closest("[data-cdn-cancel]")){cdnClose(cdnDraft&&cdnDraft.id);return}
+  if((b=e.target.closest("[data-cdn-unit]"))){const id=b.dataset.cdnUnit,it=cdnItems.find(x=>x.id===id);if(!it)return;it.unit=it.unit==="w"?"d":"w";await cdnSave();render();cdnFocus(`[data-cdn-unit="${CSS.escape(id)}"]`);return}
+  if((b=e.target.closest("[data-cdn-del]"))){const at=cdnItems.findIndex(x=>x.id===b.dataset.cdnDel);if(at<0)return;const [it]=cdnItems.splice(at,1);
+    cdnDraft=null;await cdnSave();cdnClose("");
+    toast("اتمسح",async()=>{if(cdnItems.some(x=>x.id===it.id))return;if(it.pin&&cdnItems.some(x=>x.pin))it.pin=false;cdnItems.splice(at,0,it);await cdnSave();render()})}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cdnDraft&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-form")){e.preventDefault();cdnClose(cdnDraft.id)}});
 /* ===== pomodoro =====
    sessions: one db document per logged block of focus (task, minutes, day) — the source for every total.
    the running timer lives in this browser (localStorage), settings live in the db. */
@@ -7533,6 +7653,7 @@ document.addEventListener("click",e=>{
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});
   db.collection("moneymonths").onSnapshot(s=>{let ch=false;s.docs.forEach(x=>{const dd=x.data(),c=mnyM[x.id];if(!c||(+dd.upd||0)>(+c.upd||0)){mnyM[x.id]=dd;ch=true}});if(ch&&view==="money"&&!mnyBusy())render()},()=>{});
+  db.doc("config/countdowns").onSnapshot(d=>{cdnBoot(d)},()=>{});
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
   db.doc("config/notelabels").onSnapshot(d=>{const l=d.exists&&d.data().list;kLabStore=Array.isArray(l)?l.filter(x=>typeof x==="string"&&x):[];if(view==="notes"&&$("#klab").hidden)render()},()=>{});
