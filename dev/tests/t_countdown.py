@@ -68,6 +68,22 @@ with page(1280,800,build=B) as pg:
     # --- delete + undo
     card(pg,"امتحان").locator("[data-cdn-edit]").click(); pg.click("[data-cdn-del]"); ok(until(pg,"cdnItems.length===3"),"deleted")
     pg.click("#toast button"); ok(until(pg,"cdnItems.length===4") and pg.evaluate("cdnItems[2].t")=="امتحان","undo puts it back in its place")
+    # --- each card has its own look, seen while making it
+    pg.click("[data-cdn-add]"); ok(pg.locator("#cdn-prev .cdn-card").count()==0,"no preview before there is a date")
+    pg.fill("#cdn-t","معرض"); pg.fill("#cdn-d",day(9)); ok("معرض" in pg.locator("#cdn-prev .cdn-card").inner_text() and pg.evaluate("document.activeElement.id")=="cdn-d","the preview follows the form and does not take the focus")
+    for look in ("clock","leaf","dots"):
+        pg.check(f'input[name="cdn-look"][value="{look}"]',force=True); ok(pg.locator(f"#cdn-prev .cdn-l-{look}").count()==1,"preview: "+look)
+    ok(pg.locator("#cdn-prev .cdn-dots i").count()==9,"one dot for each day left"); ok(pg.locator("#cdn-prev button,#cdn-prev a").count()==0,"nothing to press in the preview")
+    pg.check('input[name="cdn-bg"][value="red"]',force=True); ok(pg.locator("#cdn-prev .cdn-red").count()==1,"preview: colour")
+    pg.screenshot(path=S+"/countdown_make.png",full_page=True)
+    pg.click("#cdn-form button[type=submit]"); until(pg,"cdnItems.length===5"); ok([(x["look"],x["bg"]) for x in stored(pg)["items"] if x["t"]=="معرض"]==[("dots","red")],"look and colour are stored")
+    ok(card(pg,"رحلة أسوان").locator(".cdn-dots").count()==0,"the other cards keep theirs")
+    a=card(pg,"معرض").locator("a.cdn-ed"); ok("c/#" in a.get_attribute("href") and a.get_attribute("target")=="_blank" and "noopener" in a.get_attribute("rel"),"any card opens as a full page")
+    card(pg,"معرض").locator("[data-cdn-edit]").click(); pg.check('input[name="cdn-look"][value="clock"]',force=True); pg.click("#cdn-form button[type=submit]")
+    ok(until(pg,"document.querySelectorAll('.cdn-l-clock').length===1") and [int(x) for x in card(pg,"معرض").locator(".cdn-n b").all_inner_texts()][0]==8,"clock: 8 days and some hours from noon")
+    ok("ساعة" in card(pg,"معرض").inner_text() and "دقيقة" in card(pg,"معرض").inner_text(),"clock shows hours and minutes")
+    pg.evaluate("document.querySelector('.cdn-l-clock .cdn-n b').textContent='0';cdnTick()"); ok(card(pg,"معرض").locator(".cdn-n b").first.inner_text()=="8","the clock card moves by itself")
+    card(pg,"معرض").locator("[data-cdn-edit]").click(); pg.click("[data-cdn-del]"); until(pg,"cdnItems.length===4")
     # --- escape closes the form
     pg.click("[data-cdn-add]"); pg.keyboard.press("Escape"); ok(pg.locator("#cdn-form").count()==0,"Escape closes the form")
     pg.click("[data-cdn-add]"); pg.add_script_tag(content=AX)
@@ -95,7 +111,7 @@ with page(1280,800,build=B) as pg:
 for scheme in ("light","dark"):
     with page(400,850,scheme=scheme,build=B) as pg:
         until(pg,"loaded")
-        pg.evaluate("""([a,b,c])=>db.collection("config").doc("countdowns").set({on:true,items:[{id:"a",t:"اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر عشان تتقري كلها",d:a,rep:"",unit:"d",bg:"",time:"",pin:true},{id:"b",t:"بداية",d:b,rep:"",unit:"w",bg:"red",time:""},{id:"c",t:"ليلة",d:c,rep:"year",unit:"d",bg:"black",time:"20:00"},{id:"d",t:"بحر",d:c,rep:"",unit:"d",bg:"orange",time:""},{id:"e",t:"أزرق",d:c,rep:"",unit:"d",bg:"blue",time:""},{id:"f",t:"قديم",d:c,rep:"",unit:"d",bg:"sand",time:""}]})""",[day(12345),day(-506),day(40)])
+        pg.evaluate("""([a,b,c])=>db.collection("config").doc("countdowns").set({on:true,items:[{id:"a",t:"اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر عشان تتقري كلها",d:a,rep:"",unit:"d",bg:"",time:"",pin:true},{id:"b",t:"بداية",d:b,rep:"",unit:"w",bg:"red",look:"leaf",time:""},{id:"c",t:"ليلة",d:c,rep:"year",unit:"d",bg:"black",look:"clock",time:"20:00"},{id:"d",t:"بحر",d:c,rep:"",unit:"d",bg:"orange",look:"dots",time:""},{id:"e",t:"اسم طويل لحاجة مستنيها من زمان ومحتاجة سطرين",d:c,rep:"",unit:"d",bg:"",look:"leaf",time:""},{id:"f",t:"قديم",d:c,rep:"",unit:"d",bg:"sand",time:""}]})""",[day(12345),day(-506),day(40)])
         pg.tab("countdown")
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),scheme+": no horizontal scroll on a phone")
         small=pg.evaluate("[...document.querySelectorAll('#view button')].filter(b=>b.offsetParent&&(b.offsetHeight<44||b.offsetWidth<44)).map(b=>b.outerHTML.slice(0,80))")

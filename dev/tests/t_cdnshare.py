@@ -11,12 +11,12 @@ mk=lambda **k:enc({"v":1,"t":"رحلة","d":day(5),**k})
 URL="https://malekahmed01.github.io/daftar-malek/c/"
 with page(1280,800) as pg:
     until(pg,"loaded")
-    pg.evaluate("""d=>db.collection("config").doc("countdowns").set({on:true,items:[{id:"a",t:"رحلة & <b>",d:d,rep:"year",unit:"d",bg:"blue",time:"18:30",pin:false}]})""",day(5))
+    pg.evaluate("""d=>db.collection("config").doc("countdowns").set({on:true,items:[{id:"a",t:"رحلة & <b>",d:d,rep:"year",unit:"d",bg:"blue",look:"clock",time:"18:30",pin:false}]})""",day(5))
     pg.tab("countdown"); pg.click("[data-cdn-share]")
     ok("الاسم والتاريخ" in pg.locator("#cdn-share").inner_text() and "مش هيتغير" in pg.locator("#cdn-share").inner_text(),"it says what the link shows and that it is a fixed copy, before copying")
     link=pg.input_value("#cdn-link"); ok(link.startswith(SITE+"c/#"),"the link is next to the notebook: "+link[:70])
     got=json.loads(base64.urlsafe_b64decode(link.split("#")[1]+"==").decode())
-    ok(got=={"v":1,"t":"رحلة & <b>","d":day(5),"time":"18:30","tz":testclock.TZ,"rep":"year","bg":"blue"},"only the card's own details are in it %s"%got)
+    ok(got=={"v":1,"t":"رحلة & <b>","d":day(5),"time":"18:30","tz":testclock.TZ,"rep":"year","bg":"blue","look":"clock"},"only the card's own details are in it %s"%got)
     pg.context.grant_permissions(["clipboard-read","clipboard-write"]); pg.click("[data-cdn-copy]")
     ok(until(pg,"document.querySelector('#toast').textContent.includes('اتنسخ')") and pg.evaluate("navigator.clipboard.readText()")==link,"copied")
     pg.add_script_tag(content=AX); r=pg.evaluate("axe.run({include:[['#view']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: share box %s"%r)
@@ -50,6 +50,18 @@ with sync_playwright() as p:
         for bg,W,H in (("",320,640),("red",1440,800),("orange",740,340),("black",1024,1366)):
             pg=view(mk(t="اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر",d=day(12345),bg=bg,time="20:00",tz=testclock.TZ),w=W,h=H,scheme=scheme)
             ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1"),f"{scheme} {bg or 'plain'}: fits {W}x{H}"); ok(pg.evaluate("(()=>{const c=document.getElementById('card').getBoundingClientRect(),r=[...document.querySelectorAll('#n b')].map(b=>{const g=document.createRange();g.selectNodeContents(b);const x=g.getBoundingClientRect(),y=b.getBoundingClientRect();return {left:x.left,right:x.right,top:y.top,bottom:y.bottom}});return r.every((a,i)=>a.left>=c.left&&a.right<=c.right&&r.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))})()"),"the numbers do not run into each other"); pg.screenshot(path=S+f"/share_{scheme}_{bg or 'plain'}.png"); shut(pg,scheme+bg)
+    # --- the looks, on every kind of screen
+    FIT="""(()=>{const e=document.documentElement;if(e.scrollWidth>innerWidth||e.scrollHeight>innerHeight+1)return 'page scrolls';
+      for(const b of document.querySelectorAll('#n b,#n .dots i,#t')){const g=document.createRange();g.selectNodeContents(b);const r=(b.tagName==='I'?b:g).getBoundingClientRect();if(r.left<-1||r.right>innerWidth+1)return b.tagName+' is cut'}return ''})()"""
+    for look in ("clock","leaf","dots"):
+        for d,W,H,bg,sch in ((5,390,800,"","light"),(130,1440,800,"","light"),(506,1024,1366,"blue","light"),(12345,320,640,"","dark"),(90,740,340,"orange","light"),(-506,390,800,"red","light")):
+            pg=view(mk(look=look,d=day(d),bg=bg,t="رحلة أسوان"),w=W,h=H,scheme=sch); r=pg.evaluate(FIT); ok(r=="",f"{look} {d} {W}x{H}: {r or 'fits'}")
+            if look=="clock" and d>0: ok(num(pg)[0]==d-1 and len(num(pg))==4,"clock: days, hours, minutes, seconds")
+            if look!="clock": ok(str(abs(d)) in pg.locator("#card").inner_text(),f"{look}: says the number of days")
+            if look=="dots" and abs(d)<=400: ok(pg.locator(".dots i").count()==abs(d),"dots: one for each day")
+            pg.screenshot(path=S+f"/look_{look}_{W}.png"); shut(pg,look)
+        pg=view(mk(look=look,d=day(0))); ok("النهارده" in pg.locator("#n").inner_text(),look+": the day itself"); shut(pg,look)
+    pg=view(mk(look="nope")); ok(pg.locator(".big").count()==1,"an unknown look falls back to the big number"); shut(pg,"unknown look")
     ctx=b.new_context(viewport={"width":400,"height":850},bypass_csp=True); testclock.install(ctx); ctx.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE)); pg=ctx.new_page(); pg.goto(URL+"#"+mk()); pg.add_script_tag(content=AX)
     r=pg.evaluate("axe.run().then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: shared page %s"%r)
     b.close()
