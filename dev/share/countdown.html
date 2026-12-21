@@ -11,14 +11,17 @@
 <style>
 /* A page of the notebook: its paper, dots, pens and font. The count is the page; there is no card. */
 @font-face{font-family:"Readex Pro";src:url(@@font@@) format("woff2");font-weight:160 700}
-:root{--paper:#FBF8F1;--ink:#24201B;--muted:#6E665A;--pen:#2557B8;--dot:rgba(60,40,10,.075);color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--paper:#17181A;--ink:#F5F6F8;--muted:#B3B7BE;--pen:#8DB6F7;--dot:rgba(255,255,255,.045)}}
+:root{--paper:#FBF8F1;--ink:#24201B;--muted:#6E665A;--pen:#2557B8;--accent:#2557B8;--sheet:#FFFDF8;--line:#E4DCCD;--dot:rgba(60,40,10,.075);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--paper:#17181A;--ink:#F5F6F8;--muted:#B3B7BE;--pen:#8DB6F7;--accent:#8DB6F7;--sheet:#1F2124;--line:#34373C;--dot:rgba(255,255,255,.045)}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.1px,transparent 1.4px);background-size:22px 22px;color:var(--ink);font:500 17px/1.5 "Readex Pro",system-ui,Tahoma,sans-serif}
 @@backgrounds@@
 body.cdn-pic{--ink:currentColor;--muted:currentColor;--pen:currentColor;--dot:rgba(255,255,255,.09)}
 main{min-height:100vh;min-height:100svh;display:grid;padding:clamp(18px,4.5vmin,56px) clamp(16px,4.5vmin,64px)}
 #card{display:grid;grid-template-rows:auto 1fr auto;min-width:0;text-align:center}
+#board{width:100%;max-width:1180px;margin:0 auto}#board h1{font-size:clamp(24px,4vw,38px);margin-bottom:clamp(16px,3vw,32px)}#board .cdn-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:clamp(12px,1.6vw,20px)}
+@media (max-width:560px){#board .cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}}
+#back{position:absolute;top:10px;inset-inline-start:10px;min-height:44px;padding:4px 14px;font:inherit;font-size:14px;color:inherit;background:none;border:0;border-radius:10px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}#back:focus-visible{outline:2px solid currentColor}#back:not([hidden])~#card{padding-top:34px}
 h1{margin:0;font-size:clamp(20px,min(7.6vw,6.2svh),60px);font-weight:600;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
 h1 small{display:block;font-size:max(15px,.42em);font-weight:500;color:var(--muted);margin-bottom:.35em}h1 small:empty{display:none}
 #n{align-self:center;min-width:0;padding:1svh 0}
@@ -63,6 +66,8 @@ body.cdn-pic #n .leaf{color:#24201B}body.cdn-pic #n .leaf .band{background-color
 </head>
 <body>
 <main>
+  <button type="button" id="back" hidden>كل العدادات</button>
+  <section id="board" hidden><h1>العد التنازلي</h1><ul id="list" class="cdn-grid"></ul></section>
   <section id="card" hidden><h1><small id="k"></small><span id="t"></span></h1><div id="n" role="timer"></div><p id="w"></p></section>
   <section id="bad" hidden><h1>اللينك ده ناقص أو بايظ</h1><p>اطلب من اللي بعتهولك ينسخه ويبعته تاني.</p></section>
 </main>
@@ -71,15 +76,18 @@ body.cdn-pic #n .leaf{color:#24201B}body.cdn-pic #n .leaf .band{background-color
 /* This page is on the same origin as the notebook, whose key is in localStorage. So: values from the link only ever go in as text,
    nothing is loaded from outside, and the policy above allows this one script only. */
 @@shared@@
-const $=id=>document.getElementById(id);
-let it=null,tz="",drawn="";
+const $=id=>document.getElementById(id),el=cdnEl;
+let it=null,tz="",drawn="",list=null,all="",day="";
+const one=x=>{const c=cdnClean([{...x,id:"x"}])[0];if(!c)return null;
+  let z="";if(c.time&&typeof x.tz==="string")try{new Date().toLocaleDateString("en",{timeZone:x.tz});z=x.tz}catch(_){}
+  return [c,z]};
+// a link holds one countdown {v:1,…} or all of someone's {v:2,l:[…]}
 function read(){
-  try{const h=location.hash.slice(1);if(!h||h.length>4000)return null;
+  try{const h=location.hash.slice(1);if(!h||h.length>40000)return null;
     const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
-    if(!x||x.v!==1)return null;const c=cdnClean([{...x,id:"x"}])[0];if(!c)return null;
-    tz="";if(c.time&&typeof x.tz==="string")try{new Date().toLocaleDateString("en",{timeZone:x.tz});tz=x.tz}catch(_){}
-    return c}catch(_){return null}}
-const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+    if(x&&x.v===1)return one(x);
+    if(x&&x.v===2&&Array.isArray(x.l)){const l=x.l.slice(0,60).map(one).filter(Boolean);return l.length?{l}:null}
+    return null}catch(_){return null}}
 const len=(e,n)=>{e.style.setProperty("--len",n);return e};
 const cells=v=>el("b","",...String(v).padStart(2,"0").split("").map(c=>el("i","",c))); // a cell for each digit, so nothing shakes every second
 const unit=([v,w])=>el("span","",cells(v),el("small","",w));
@@ -97,15 +105,23 @@ function fit(){const d=document.querySelector(".dots");if(!d)return;const w=d.cl
   while(c>4&&Math.ceil(n/Math.floor(w/c))*c>h)c--;d.style.setProperty("--cell",c+"px")}
 function draw(){
   if(!it)return;const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),d=cdnNext(it,T),end=cdnEnd(it,d,tz),left=cdnLeft(it,T),u=end>now?cdnParts(now,end):null;
-  $("w").textContent=new Date(end).toLocaleString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric",...(it.time?{hour:"numeric",minute:"2-digit"}:{})});
+  $("w").textContent=cdnDate(end,it.time);
   // on the day itself a timed one still counts its hours; the looks that only show days say «النهارده»
   const today=left===0&&(!u||it.look==="leaf"||it.look==="dots");
   $("k").textContent=today?"":end>now?"باقي على":left===0?"":"عدّى على";
   const live=it.look===""||it.look==="clock",key=JSON.stringify([left,today,live&&u]);if(key===drawn)return;drawn=key;
   $("n").replaceChildren(...(today?[word()]:LOOKS[it.look](left,u)));fit()}
-function open(){it=read();drawn="";$("card").hidden=!it;$("card").className=it&&it.look?"l-"+it.look:"";$("bad").hidden=!!it;if(!it){document.title="العد التنازلي";document.body.className="";return}
-  $("t").textContent=it.t;document.title=it.t+" · العد التنازلي";document.body.className=it.bg?"cdn-pic cdn-"+it.bg:"";draw()}
-addEventListener("hashchange",open);addEventListener("resize",fit);document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});open();setInterval(draw,1000);
+function board(){const now=new Date().toDateString();
+  if(now!==day){day=now;$("list").replaceChildren(...list.map(([c,z])=>el("li","cdn-card",cdnTile(c,z,cdnHash({v:1,...cdnPack(c,z)})))));return}
+  document.querySelectorAll("#list .cdn-tile").forEach((t,i)=>{if(list[i][0].look==="clock")t.querySelector(".cdn-n").replaceWith(cdnTile(...list[i]).querySelector(".cdn-n"))})}
+function tick(){if(list)board();else draw()}
+function open(){const r=read();list=r&&r.l||null;[it,tz]=r&&!list?r:[null,""];drawn=day="";
+  $("board").hidden=!list;$("card").hidden=!it;$("bad").hidden=!!r;$("back").hidden=!it||!all;
+  $("card").className=it&&it.look?"l-"+it.look:"";document.body.className=it&&it.bg?"cdn-pic cdn-"+it.bg:"";
+  document.title=(it?it.t+" · ":"")+"العد التنازلي";if(it)$("t").textContent=it.t;
+  if(list)all=location.hash;tick();scrollTo(0,0)}
+$("back").onclick=()=>{location.hash=all};
+addEventListener("hashchange",open);addEventListener("resize",fit);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});open();setInterval(()=>{if(!document.hidden)tick()},1000);
 </script>
 </body>
 </html>
