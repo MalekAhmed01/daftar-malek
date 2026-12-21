@@ -1,0 +1,25 @@
+"""Builds the shared-countdown page (published as c/ next to every copy of the notebook).
+  python3 build_share.py OUT.html
+The date code and the backgrounds come from the notebook's own source, so the two pages cannot drift apart:
+  @@shared@@       src/js/28_countdown.js, between «share:start» and «share:end»
+  @@backgrounds@@  the .cdn-<name>{...} lines of src/css/app.css
+  @@hash@@         the hash of the page's one script, for its Content-Security-Policy
+"""
+import base64, hashlib, os, re, sys
+here = os.path.dirname(os.path.abspath(__file__))
+read = lambda p: open(os.path.join(here, p), encoding="utf8").read()
+page = read("share/countdown.html")
+shared = re.findall(r"/\* share:start \*/\n(.*?)/\* share:end \*/", read("src/js/28_countdown.js"), re.S)
+assert len(shared) == 1, "build_share: share:start/share:end not found once in 28_countdown.js"
+backgrounds = re.findall(r"^\.cdn-(?:blue|sand|night|sea)\{.*$", read("src/css/app.css"), re.M)
+assert len(backgrounds) == 4, "build_share: background rules not found in app.css"
+def put(page, mark, text):
+    assert page.count(mark) == 1, f"build_share: {mark} must be there once"
+    return page.replace(mark, text)
+page = put(page, "@@shared@@", shared[0].strip())
+page = put(page, "@@backgrounds@@", "\n".join(backgrounds))
+script = re.findall(r"<script>(.*?)</script>", page, re.S)
+assert len(script) == 1, "build_share: the page must have exactly one script"
+page = put(page, "@@hash@@", "sha256-" + base64.b64encode(hashlib.sha256(script[0].encode()).digest()).decode())
+os.makedirs(os.path.dirname(os.path.abspath(sys.argv[1])), exist_ok=True)
+open(sys.argv[1], "w", encoding="utf8").write(page)

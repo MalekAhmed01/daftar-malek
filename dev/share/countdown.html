@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@hash@@'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>العد التنازلي</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--paper:#F2F4F1;--sheet:#FBFCFA;--ink:#1D2430;--muted:#56606E;--line:#C9D0C8;--accent:#2747A0;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--paper:#15181E;--sheet:#1B1F27;--ink:#E6E9EE;--muted:#9AA3B1;--line:#343A46;--accent:#8EA6F0}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:16px;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{width:100%;max-width:560px}[hidden]{display:none!important}
+#card,#bad{text-align:center;padding:44px 16px;border:1px solid var(--line);border-radius:20px;background-color:var(--sheet)}
+h1{margin:0 0 18px;font-size:24px;line-height:1.45;overflow-wrap:anywhere}
+#n{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 6px;color:var(--accent)}
+#n span{flex:1 1 0;min-width:0;max-width:130px;display:flex;flex-direction:column}
+#n span:first-child{flex-basis:100%;max-width:none}#n span:first-child b{font-size:72px}#n b{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}#n small{font-size:14px}#n span:first-child .now{font-size:44px}
+#w{margin:20px 0 0;font-size:15px;color:var(--muted)}
+#card.cdn-pic{border-color:transparent;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);background-size:cover;background-position:center}.cdn-pic #n,.cdn-pic #w{color:#fff}
+@@backgrounds@@
+</style>
+</head>
+<body>
+<main>
+  <section id="card" hidden><h1 id="t"></h1><div id="n" role="timer"></div><p id="w"></p></section>
+  <section id="bad" hidden><h1>اللينك ده ناقص أو بايظ</h1><p>اطلب من اللي بعتهولك ينسخه ويبعته تاني.</p></section>
+</main>
+<script>
+"use strict";
+/* This page is on the same origin as the notebook, whose key is in localStorage. So: values from the link only ever go in as text,
+   nothing is loaded from outside, and the policy above allows this one script only. */
+@@shared@@
+const $=id=>document.getElementById(id);
+let it=null,tz="",drawn="";
+function read(){
+  try{const h=location.hash.slice(1);if(!h||h.length>4000)return null;
+    const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
+    if(!x||x.v!==1)return null;const c=cdnClean([{...x,id:"x"}])[0];if(!c)return null;
+    tz="";if(c.time&&typeof x.tz==="string")try{new Date().toLocaleDateString("en",{timeZone:x.tz});tz=x.tz}catch(_){}
+    return c}catch(_){return null}}
+// how far a zone is from UTC at a moment, in ms
+function zoneOff(ms){const p={};new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}).formatToParts(ms).forEach(x=>{p[x.type]=+x.value});
+  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000}
+// the moment it counts to: a timed one is the same moment everywhere, a whole day starts at the viewer's own midnight
+function moment(d){const [y,m,dd]=d.split("-").map(Number),[h,mi]=(it.time||"0:0").split(":").map(Number);
+  if(!tz)return new Date(y,m-1,dd,h,mi).getTime();
+  const g=Date.UTC(y,m-1,dd,h,mi);return g-zoneOff(g-zoneOff(g))}
+function step(ms,n){const d=new Date(ms);d.setDate(d.getDate()+n);return d.getTime()}
+function draw(){
+  if(!it)return;const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),d=cdnNext(it,T),end=moment(d),left=cdnLeft(it,T);let u;
+  if(end>now){let n=Math.floor((end-now)/864e5)+1;while(n>0&&step(now,n)>end)n--;
+    const s=Math.floor((end-step(now,n))/1000);u=[[n,cdnDayW(n)],[Math.floor(s/3600),"ساعة"],[Math.floor(s/60)%60,"دقيقة"],[s%60,"ثانية"]]}
+  else u=left===0?null:[[-left,cdnDayW(-left)]];
+  const when=new Date(end).toLocaleString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric",...(it.time?{hour:"numeric",minute:"2-digit"}:{})});
+  $("w").textContent=(end>now?"باقي لحد ":left===0?"":"عدّى من ")+when;
+  const key=JSON.stringify(u);if(key===drawn)return;drawn=key;
+  $("n").replaceChildren(...(u||[["النهارده",""]]).map(([v,w])=>{const s=document.createElement("span"),b=document.createElement("b"),m=document.createElement("small");b.textContent=v;m.textContent=w;if(!u){b.className="now";s.style.maxWidth="none"}s.append(b,m);return s}))}
+function open(){it=read();drawn="";$("card").hidden=!it;$("bad").hidden=!!it;if(!it){document.title="العد التنازلي";return}
+  $("t").textContent=it.t;document.title=it.t+" · العد التنازلي";$("card").className=it.bg?"cdn-pic cdn-"+it.bg:"";draw()}
+addEventListener("hashchange",open);document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});open();setInterval(draw,1000);
+</script>
+</body>
+</html>

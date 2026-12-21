@@ -48,7 +48,7 @@ with page(1280,800,build=B) as pg:
     ok("72" in t and "2" in t.split("72")[1] and "أسبوع" in t,"506 days = 72 weeks and 2 days: "+t.replace("\n"," "))
     add(pg,"امتحان",T,time="18:30"); ok("النهارده" in card(pg,"امتحان").inner_text(),"the day itself")
     ok([x["t"] for x in stored(pg)["items"]]==["رحلة","بداية","امتحان"] and stored(pg)["on"]==True,"everything is stored in config/countdowns")
-    names=pg.locator(".cdn-card h3").all_inner_texts()
+    names=pg.locator(".cdn-card h2").all_inner_texts()
     ok(names==["امتحان","رحلة","بداية"],"nearest first, past ones last %s"%names)
     # --- bad input
     pg.click("[data-cdn-add]"); pg.fill("#cdn-t","   "); pg.fill("#cdn-d",day(3)); pg.click("#cdn-form button[type=submit]")

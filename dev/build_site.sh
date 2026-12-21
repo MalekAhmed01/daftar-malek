@@ -18,7 +18,7 @@ assets() { cp pwa/"$1"/icon-180.png pwa/"$1"/icon-192.png pwa/"$1"/icon-512.png 
 # trial copy: data from the "test" branch of the data repo, its own browser storage (patch_stage.py)
 ./build.sh stage.html test >/dev/null
 if [ "$MODE" = preview ]; then
-  python3 wrap.py stage.html "$OUT/index.html"; assets test "$OUT"; touch "$OUT/.nojekyll"
+  python3 wrap.py stage.html "$OUT/index.html"; assets test "$OUT"; python3 build_share.py "$OUT/c/index.html"; touch "$OUT/.nojekyll"
   echo "built preview into $OUT"; exit 0
 fi
 mkdir -p "$OUT/test" "$OUT/beta"
@@ -27,6 +27,9 @@ python3 wrap.py stage.html "$OUT/test/index.html"; assets test "$OUT/test"
 # live notebook
 DAFTAR_OWN=1 ./build.sh _live.html >/dev/null
 python3 wrap.py _live.html "$OUT/index.html"; assets live "$OUT"
+
+# the shared-countdown page, next to each copy: its links are relative to the notebook that made them
+for d in "$OUT" "$OUT/test" "$OUT/beta"; do python3 build_share.py "$d/c/index.html"; done
 
 # friends' beta = live build (without the owner's extras) + demo + beta (Supabase)
 env -u DAFTAR_OWN ./build.sh _site.html >/dev/null

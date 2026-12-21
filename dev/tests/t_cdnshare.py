@@ -1,0 +1,56 @@
+# 21 Dec 2026 (#110): a countdown share link: a small page of its own (c/), fed only by what is after # in the address.
+import sys, json, base64, subprocess, tempfile, datetime, os
+from harness import *
+import testclock
+AX=open(S+"/npmm/node_modules/axe-core/axe.min.js",encoding="utf8").read()
+OUT=tempfile.mkdtemp(); subprocess.run([sys.executable,S+"/../build_share.py",OUT+"/index.html"],check=True)
+PAGE=open(OUT+"/index.html",encoding="utf8").read()
+D0=testclock.today(); day=lambda n:(D0+datetime.timedelta(days=n)).isoformat()
+enc=lambda o:base64.urlsafe_b64encode(json.dumps(o,ensure_ascii=False).encode()).decode().rstrip("=")
+mk=lambda **k:enc({"v":1,"t":"رحلة","d":day(5),**k})
+URL="https://malekahmed01.github.io/daftar-malek/c/"
+with page(1280,800) as pg:
+    until(pg,"loaded")
+    pg.evaluate("""d=>db.collection("config").doc("countdowns").set({on:true,items:[{id:"a",t:"رحلة & <b>",d:d,rep:"year",unit:"d",bg:"sea",time:"18:30",pin:false}]})""",day(5))
+    pg.tab("countdown"); pg.click("[data-cdn-share]")
+    ok("الاسم والتاريخ" in pg.locator("#cdn-share").inner_text() and "مش هيتغير" in pg.locator("#cdn-share").inner_text(),"it says what the link shows and that it is a fixed copy, before copying")
+    link=pg.input_value("#cdn-link"); ok(link.startswith(SITE+"c/#"),"the link is next to the notebook: "+link[:70])
+    got=json.loads(base64.urlsafe_b64decode(link.split("#")[1]+"==").decode())
+    ok(got=={"v":1,"t":"رحلة & <b>","d":day(5),"time":"18:30","tz":testclock.TZ,"rep":"year","bg":"sea"},"only the card's own details are in it %s"%got)
+    pg.context.grant_permissions(["clipboard-read","clipboard-write"]); pg.click("[data-cdn-copy]")
+    ok(until(pg,"document.querySelector('#toast').textContent.includes('اتنسخ')") and pg.evaluate("navigator.clipboard.readText()")==link,"copied")
+    pg.add_script_tag(content=AX); r=pg.evaluate("axe.run({include:[['#view']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: share box %s"%r)
+    pg.keyboard.press("Escape"); ok(pg.locator("#cdn-share").count()==0 and pg.evaluate("document.activeElement.matches('[data-cdn-share]')"),"Escape closes it and focus goes back")
+    shared=link.split("#")[1]
+with sync_playwright() as p:
+    b=p.chromium.launch()
+    def view(frag,w=400,h=850,scheme="light",tz=testclock.TZ,now=None):
+        ctx=b.new_context(viewport={"width":w,"height":h},color_scheme=scheme,timezone_id=tz,reduced_motion="reduce",bypass_csp=False); pg=ctx.new_page(); pg.errs=[]; pg.reqs=[]
+        pg.on("pageerror",lambda e:pg.errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and pg.errs.append(m.text)); pg.on("request",lambda r:pg.reqs.append(r.url))
+        ctx.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE))
+        pg.clock.install(time=now) if now else testclock.install(ctx)
+        pg.goto(URL+"#"+frag); pg.wait_for_timeout(150); return pg
+    def shut(pg,name): ok(pg.errs==[] and [u for u in pg.reqs if u.startswith("http") and u.split("#")[0]!=URL]==[],name+": no errors, nothing else is loaded %s %s"%(pg.errs,pg.reqs[1:])); pg.context.close()
+    num=lambda pg:[int(x) for x in pg.locator("#n b").all_inner_texts()]
+    U=datetime.timezone.utc; at=lambda *a:datetime.datetime(*a,tzinfo=U)
+    pg=view(shared); ok(pg.locator("#t").inner_text()=="رحلة & <b>" and pg.locator("b",has_text="رحلة").count()==0,"the name is plain text"); ok(num(pg)[:2]==[5,6],"5 days 6 hours to 18:30 from noon %s"%num(pg)); ok("رحلة" in pg.title(),"title"); shut(pg,"shared card")
+    pg=view(enc({"v":1,"t":"x","d":"2026-12-26"}),now=at(2026,12,21,9,59,50)); a=num(pg); ok(a[:2]==[4,12],"to midnight in the viewer's zone %s"%a); pg.clock.run_for(3000); ok(num(pg)!=a,"it is live"); shut(pg,"live")
+    E={"v":1,"t":"x","d":"2026-12-26","time":"18:30","tz":"Africa/Cairo"}
+    pg=view(enc(E),tz="Asia/Dubai",now=at(2026,12,26,15,30,0)); ok(num(pg)[:2]==[0,1] or num(pg)==[0,0,59,59],"a time is the same moment for someone in another country %s"%num(pg)); shut(pg,"zones")
+    pg=view(enc({**E,"d":"2026-04-25","tz":"Africa/Cairo"}),now=at(2026,4,23,16,29,50)); ok(num(pg)[:2]==[2,0],"daylight saving does not add an hour %s"%num(pg)); shut(pg,"dst")
+    pg=view(enc({"v":1,"t":"x","d":day(0)})); ok("النهارده" in pg.locator("#n").inner_text(),"the day itself"); shut(pg,"today")
+    pg=view(enc({"v":1,"t":"x","d":"2025-08-02"}),now=at(2026,12,21,10,0,0)); ok(num(pg)==[506],"506 days since %s"%num(pg)); shut(pg,"past")
+    pg=view(enc({"v":1,"t":"x","d":"2020-12-20","rep":"year"}),now=at(2026,12,21,10,0,0)); ok(num(pg)[0]==363 and "2027" in pg.locator("#w").inner_text(),"a yearly one moves on %s"%num(pg)); shut(pg,"yearly")
+    for name,f in {"nothing":"","junk":"%%%","not json":enc("x")[:-1],"null":enc(None),"no date":enc({"v":1,"t":"x"}),"bad date":enc({"v":1,"t":"x","d":"2026-02-31"}),"huge":"A"*50000}.items():
+        pg=view(f); ok(pg.locator("#bad").is_visible() and not pg.locator("#card").is_visible(),"broken link (%s) shows a message"%name); shut(pg,name)
+    pg=view(mk(t="<img src=x onerror=window.pwn=1>",bg='x" onclick="',tz="Nope/Zone",time="10:00")); ok(pg.evaluate("window.pwn===undefined") and pg.locator("img").count()==0 and pg.locator("#card").is_visible(),"hostile values stay harmless"); shut(pg,"hostile")
+    ok("unsafe-eval" not in PAGE and "script-src 'sha256-" in PAGE and "default-src 'none'" in PAGE,"locked down: this page shares an origin with the notebook and its key")
+    pg=view(mk()); r=pg.evaluate("""()=>new Promise(r=>{const s=document.createElement('script');s.textContent='window.inj=1';document.body.append(s);setTimeout(()=>r(window.inj),50)})"""); ok(r is None,"an injected script does not run"); pg.context.close()
+    for scheme in ("light","dark"):
+        for bg in ("","sand","night"):
+            pg=view(mk(t="اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر",d=day(12345),bg=bg,time="20:00",tz=testclock.TZ),w=320,scheme=scheme)
+            ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),f"{scheme} {bg or 'plain'}: fits 320px"); ok(pg.evaluate("(()=>{const c=document.getElementById('card').getBoundingClientRect(),r=[...document.querySelectorAll('#n b')].map(b=>{const g=document.createRange();g.selectNodeContents(b);return g.getBoundingClientRect()});return r.every((a,i)=>a.left>=c.left&&a.right<=c.right&&r.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))})()"),"the numbers do not run into each other"); pg.screenshot(path=S+f"/share_{scheme}_{bg or 'plain'}.png"); shut(pg,scheme+bg)
+    ctx=b.new_context(viewport={"width":400,"height":850},bypass_csp=True); testclock.install(ctx); ctx.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE)); pg=ctx.new_page(); pg.goto(URL+"#"+mk()); pg.add_script_tag(content=AX)
+    r=pg.evaluate("axe.run().then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: shared page %s"%r)
+    b.close()
+done()
