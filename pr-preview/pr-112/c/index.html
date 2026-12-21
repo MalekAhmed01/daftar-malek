@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ruxvJYDdce6FxlKVhplBL/zbzD2X4cPImSHQfBG5s5U='; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ph/e2ow9JDrIwypRpch9PX++ax7qKnK9xhdAIa4DnuA='; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -31,12 +31,29 @@ h1 small{display:block;font-size:max(15px,.42em);font-weight:500;color:var(--mut
 #n .clock b{font-size:clamp(26px,min(14.5vw,10.5svh),112px);font-weight:600;line-height:1.1;display:flex;direction:ltr}
 #n .clock i{font-style:normal;width:.64em;text-align:center}
 #n .clock small{font-size:clamp(14px,2.4svh,20px);color:var(--muted)}
+/* «ساعة»: four equal numbers, two by two on a tall screen */
+#n .four{display:grid;grid-template-columns:1fr 1fr;gap:4svh 0;color:var(--pen)}
+#n .four span{display:flex;flex-direction:column;align-items:center;min-width:0}
+#n .four b{display:flex;direction:ltr;font-weight:700;line-height:1.05;font-size:min(21svh,calc((50vw - clamp(16px,4.5vmin,64px) - 8px)/(var(--len)*.64)))}
+#n .four i{font-style:normal;width:.64em;text-align:center}#n .four small{font-size:clamp(16px,2.8svh,28px);font-weight:600;color:var(--muted)}
+/* «ورقة نتيجة»: the leaf of a wall calendar */
+#n .leaf{--w:min(84vw,54svh);width:var(--w);margin:auto;padding-bottom:calc(var(--w)*.07);border-radius:calc(var(--w)*.05);background:#FFFDF8;color:#2557B8;overflow:hidden;box-shadow:0 1px 0 rgba(36,32,27,.25),0 7px 0 -3px #EFE8DA,0 8px 0 -3px rgba(36,32,27,.3)}
+#n .leaf .band{height:calc(var(--w)*.16);background:radial-gradient(circle at 50% 50%,var(--hole) calc(var(--w)*.022),transparent calc(var(--w)*.024)) 0 0/25% 100% #B83024;--hole:#FBF8F1}
+body.cdn-pic #n .leaf{color:#24201B}body.cdn-pic #n .leaf .band{background-color:#24201B}
+#n .leaf b{display:block;font-weight:700;line-height:1.1;font-size:min(calc(var(--w)*.68),calc(var(--w)*.9/(var(--len)*.64)))}#n .leaf small{display:block;font-size:calc(var(--w)*.1);font-weight:600;line-height:1.3}
+/* «نقط الأيام»: the notebook's dots, inked in, one for each day */
+#card.l-dots #n{align-self:stretch;display:flex;flex-direction:column;gap:2svh;padding:2svh 0}
+#n .cap{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 .3em;color:var(--pen);font-size:clamp(22px,5svh,44px);font-weight:600;line-height:1.1}#n .cap b{font-size:2em}#n .cap small{flex-basis:100%;font-size:15px;font-weight:500;color:var(--muted);line-height:1.6}
+#n .dots{flex:1;min-height:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center}
+#n .dots i{width:var(--cell,12px);height:var(--cell,12px);background:radial-gradient(circle,var(--pen) 0 36%,transparent 38%)}
 /* a wide screen: the word sits beside the number, so the number can be taller */
 @media (min-aspect-ratio:1/1){
   #n .big{display:flex;align-items:baseline;justify-content:center;gap:3svh}
   #n .big b{font-size:min(56svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 36svh)/(var(--len)*.64)))}
   #n .big small{font-size:14svh;line-height:1}#n .big small:empty{display:none}
   #n .clock{margin-top:0}
+  #n .four{display:flex;justify-content:center;gap:clamp(12px,3.5vw,64px)}
+  #n .four b{font-size:min(44svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 3*clamp(12px,3.5vw,64px))/((var(--len) + 6)*.64)))}
 }
 /* a phone on its side */
 @media (max-height:430px){main{padding-block:10px}#n .big b{font-size:min(44svh,calc((100vw - 32px - 36svh)/(var(--len)*.64)))}h1 small{margin-bottom:0;font-size:13px}#w{font-size:14px}}
@@ -56,13 +73,14 @@ h1 small{display:block;font-size:max(15px,.42em);font-weight:500;color:var(--mut
 // everything up to share:end is also put into the shared page (share/countdown.html) by build_share.py: keep it free of the rest of the app
 const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];
 const CDN_BG=[["","ورق"],["blue","أزرق"],["red","أحمر"],["black","أسود"],["orange","برتقالي"]];
+const CDN_LOOK=[["","رقم كبير"],["clock","ساعة"],["leaf","ورقة نتيجة"],["dots","نقط الأيام"]];
 // dates are plain calendar days: the maths runs in UTC, so a daylight-saving change never adds or loses a day
 const cdnMs=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
 const cdnDay=ms=>new Date(ms).toISOString().slice(0,10);
 const cdnValid=s=>typeof s==="string"&&/^[12]\d{3}-\d\d-\d\d$/.test(s)&&!isNaN(cdnMs(s))&&cdnDay(cdnMs(s))===s;
 function cdnClean(list){
   return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&x.id&&String(x.t||"").trim()&&cdnValid(x.d)).map(x=>({id:String(x.id),t:String(x.t).trim().slice(0,80),d:x.d,
-    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
+    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
 /* the date the card counts to: a repeating one that has passed moves to its next turn (29 February falls on the 28th in a short year) */
 function cdnNext(it,T){
   if(!it.rep||it.d>=T)return it.d;
@@ -71,6 +89,19 @@ function cdnNext(it,T){
   return on(y)>=T?on(y):on(y+1)}
 const cdnLeft=(it,T)=>Math.round((cdnMs(cdnNext(it,T))-cdnMs(T))/864e5);
 const cdnDayW=n=>n>=3&&n<=10?"أيام":"يوم";
+// how far a zone is from UTC at a moment, in ms
+function cdnZone(ms,tz){const p={};new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}).formatToParts(ms).forEach(x=>{p[x.type]=+x.value});
+  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000}
+// the moment a card counts to: with a zone it is the same moment everywhere, without one it is on this device's own clock
+function cdnEnd(it,d,tz){const [y,m,dd]=d.split("-").map(Number),[h,mi]=(it.time||"0:0").split(":").map(Number);
+  if(!tz)return new Date(y,m-1,dd,h,mi).getTime();
+  const g=Date.UTC(y,m-1,dd,h,mi);return g-cdnZone(g-cdnZone(g,tz),tz)}
+// whole days on the calendar, then hours, minutes and seconds
+function cdnParts(now,end){const step=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return d.getTime()};
+  let n=Math.floor((end-now)/864e5)+1;while(n>0&&step(n)>end)n--;const s=Math.floor((end-step(n))/1000);
+  return [n,Math.floor(s/3600),Math.floor(s/60)%60,s%60]}
+// «نقط الأيام»: a dot for each day, or for each week when there are too many days to see
+const cdnDots=(n,max)=>n<=max?[n,"يوم"]:[Math.min(Math.ceil(n/7),max),"أسبوع"];
 const $=id=>document.getElementById(id);
 let it=null,tz="",drawn="";
 function read(){
@@ -79,30 +110,33 @@ function read(){
     if(!x||x.v!==1)return null;const c=cdnClean([{...x,id:"x"}])[0];if(!c)return null;
     tz="";if(c.time&&typeof x.tz==="string")try{new Date().toLocaleDateString("en",{timeZone:x.tz});tz=x.tz}catch(_){}
     return c}catch(_){return null}}
-// how far a zone is from UTC at a moment, in ms
-function zoneOff(ms){const p={};new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}).formatToParts(ms).forEach(x=>{p[x.type]=+x.value});
-  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000}
-// the moment it counts to: a timed one is the same moment everywhere, a whole day starts at the viewer's own midnight
-function moment(d){const [y,m,dd]=d.split("-").map(Number),[h,mi]=(it.time||"0:0").split(":").map(Number);
-  if(!tz)return new Date(y,m-1,dd,h,mi).getTime();
-  const g=Date.UTC(y,m-1,dd,h,mi);return g-zoneOff(g-zoneOff(g))}
-function step(ms,n){const d=new Date(ms);d.setDate(d.getDate()+n);return d.getTime()}
+const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+const len=(e,n)=>{e.style.setProperty("--len",n);return e};
+const cells=v=>el("b","",...String(v).padStart(2,"0").split("").map(c=>el("i","",c))); // a cell for each digit, so nothing shakes every second
+const unit=([v,w])=>el("span","",cells(v),el("small","",w));
+// the four looks: each gets the days on the calendar (0 = today, below 0 = since) and, before the moment, [days,hours,minutes,seconds]
+const word=()=>len(el("div","big",el("b","","النهارده"),el("small","")),6.6); // «النهارده» is about as wide as 6.6 digits
+const LOOKS={
+  "":(left,u)=>{const n=u?u[0]:Math.abs(left),r=[len(el("div","big",el("b","",String(n)),el("small","",cdnDayW(n))),Math.max(2,String(n).length))];
+    if(u)r.push(el("div","clock",...[[u[1],"ساعة"],[u[2],"دقيقة"],[u[3],"ثانية"]].map(unit)));return r},
+  clock:(left,u)=>u?[len(el("div","four",...[[u[0],cdnDayW(u[0])],[u[1],"ساعة"],[u[2],"دقيقة"],[u[3],"ثانية"]].map(unit)),Math.max(2,String(u[0]).length))]:LOOKS[""](left,u),
+  leaf:left=>{const n=Math.abs(left);return [len(el("div","leaf",el("div","band"),el("b","",String(n)),el("small","",cdnDayW(n))),Math.max(2,String(n).length))]},
+  dots:left=>{const n=Math.abs(left),[c,w]=cdnDots(n,400),d=el("div","dots",...Array.from({length:c},()=>el("i","")));d.setAttribute("aria-hidden","true");
+    return [el("div","cap",el("b","",String(n)),el("span","",cdnDayW(n)),...(w==="يوم"?[]:[el("small","","كل نقطة أسبوع")])),d]}};
+// the biggest dots that fill the space they have
+function fit(){const d=document.querySelector(".dots");if(!d)return;const w=d.clientWidth,h=d.clientHeight,n=d.children.length;let c=Math.min(96,Math.floor(Math.sqrt(w*h/n)));
+  while(c>4&&Math.ceil(n/Math.floor(w/c))*c>h)c--;d.style.setProperty("--cell",c+"px")}
 function draw(){
-  if(!it)return;const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),d=cdnNext(it,T),end=moment(d),left=cdnLeft(it,T);let u;
-  if(end>now){let n=Math.floor((end-now)/864e5)+1;while(n>0&&step(now,n)>end)n--;
-    const s=Math.floor((end-step(now,n))/1000);u=[[n,cdnDayW(n)],[Math.floor(s/3600),"ساعة"],[Math.floor(s/60)%60,"دقيقة"],[s%60,"ثانية"]]}
-  else u=left===0?null:[[-left,cdnDayW(-left)]];
-  const when=new Date(end).toLocaleString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric",...(it.time?{hour:"numeric",minute:"2-digit"}:{})});
-  $("w").textContent=when;$("k").textContent=end>now?"باقي على":left===0?"":"عدّى على";
-  const key=JSON.stringify(u);if(key===drawn)return;drawn=key;
-  const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
-  const [v,w]=u?u[0]:["النهارده",""],big=el("div","big",el("b","",String(v)),el("small","",w));
-  big.style.setProperty("--len",u?Math.max(2,String(v).length):6.6); // «النهارده» is about as wide as 6.6 digits
-  $("n").replaceChildren(big);
-  if(u&&u.length>1)$("n").append(el("div","clock",...u.slice(1).map(([x,y])=>el("span","",el("b","",...String(x).padStart(2,"0").split("").map(c=>el("i","",c))),el("small","",y)))))}
-function open(){it=read();drawn="";$("card").hidden=!it;$("bad").hidden=!!it;if(!it){document.title="العد التنازلي";document.body.className="";return}
+  if(!it)return;const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),d=cdnNext(it,T),end=cdnEnd(it,d,tz),left=cdnLeft(it,T),u=end>now?cdnParts(now,end):null;
+  $("w").textContent=new Date(end).toLocaleString("ar-u-nu-latn",{day:"numeric",month:"long",year:"numeric",...(it.time?{hour:"numeric",minute:"2-digit"}:{})});
+  // on the day itself a timed one still counts its hours; the looks that only show days say «النهارده»
+  const today=left===0&&(!u||it.look==="leaf"||it.look==="dots");
+  $("k").textContent=today?"":end>now?"باقي على":left===0?"":"عدّى على";
+  const live=it.look===""||it.look==="clock",key=JSON.stringify([left,today,live&&u]);if(key===drawn)return;drawn=key;
+  $("n").replaceChildren(...(today?[word()]:LOOKS[it.look](left,u)));fit()}
+function open(){it=read();drawn="";$("card").hidden=!it;$("card").className=it&&it.look?"l-"+it.look:"";$("bad").hidden=!!it;if(!it){document.title="العد التنازلي";document.body.className="";return}
   $("t").textContent=it.t;document.title=it.t+" · العد التنازلي";document.body.className=it.bg?"cdn-pic cdn-"+it.bg:"";draw()}
-addEventListener("hashchange",open);document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});open();setInterval(draw,1000);
+addEventListener("hashchange",open);addEventListener("resize",fit);document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});open();setInterval(draw,1000);
 </script>
 </body>
 </html>
