@@ -31,23 +31,29 @@ const NEWS=[
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
 function newsClose(){const w=document.getElementById("news");if(w)w.remove()}
-function newsRead(){newsClose();try{Promise.resolve(db.collection("config").doc("app").update({seenRelease:newsLast()})).catch(()=>{})}catch(_){}}
+function newsRead(){newsClose();clearTimeout(newsT);try{Promise.resolve(db.collection("config").doc("app").update({seenRelease:newsLast()})).catch(()=>{})}catch(_){}}
 /* seen = the last release this account closed; never closed one: only the latest, not the whole history */
 function newsShow(seen){
   const fresh=typeof seen==="string"&&seen?NEWS.filter(r=>r.id>seen):NEWS.slice(-1);   // ids are dates, so this also holds on a page older than the mark
-  if(!fresh.length){newsClose();return}if(document.getElementById("news"))return;
+  newsClose();if(!fresh.length)return;
   const w=document.createElement("section");w.id="news";w.setAttribute("role","status");w.setAttribute("aria-label","جديد في دفترك");
   w.innerHTML=`<h2>جديد في دفترك</h2><ul>${fresh.map(newsItems).join("")}</ul><div class="news-b"><button type="button" class="btn primary" id="news-ok">تمام</button><button type="button" class="btn" id="news-all">كل الجديد</button></div>`;
   document.body.appendChild(w)}
-/* Malek's own notebook; the beta calls newsShow itself, after its welcome and tour */
-function newsBoot(d){newsShow(d.exists?d.data().seenRelease:"")}
+/* Called with config/app every time it changes. The first copy comes from this device's cache and may be older than a «read» mark made on
+   another device, so the card waits a moment for the fresh one; an open card goes away when the mark arrives. */
+let newsSeen="",newsT=null;
+function newsBoot(d){const x=d.exists?d.data():{};newsSeen=x.seenRelease||"";clearTimeout(newsT);
+  if(document.getElementById("news")||newsSeen===newsLast())newsShow(newsSeen);else newsT=setTimeout(()=>newsShow(newsSeen),1500)}
 document.addEventListener("click",e=>{if(!e.target.closest)return;
   if(e.target.closest("#news-ok"))newsRead();
   else if(e.target.closest("#news-all")){newsRead();goView("settings");setGo("news")}});
-document.addEventListener("keydown",e=>{const w=e.key==="Escape"&&document.getElementById("news"),a=document.activeElement;
-  if(w&&(w.contains(a)||!a||a===document.body))newsRead()});
+// Escape only while the keyboard is in the card: Escape (or the phone's Back button) for another window must not mark the news as read
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.closest&&e.target.closest("#news"))newsRead()});
+/* what is open in the list survives a redraw of the page */
+const newsOpen=new Set([newsLast().slice(0,10)]);
+document.addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.news;if(k&&e.target.isConnected)e.target.open?newsOpen.add(k):newsOpen.delete(k)},true);
 /* Settings: one line per day, newest open; the older ones fold away so the list never makes the page long */
 function newsSetHtml(){
   const days=new Map();NEWS.slice().reverse().forEach(r=>{const d=r.id.slice(0,10);days.set(d,newsItems(r)+(days.get(d)||""))});
-  const L=[...days].map(([d,li],i)=>`<details class="news-rel" ${i?"":"open"}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
-  return L.slice(0,3).join("")+(L.length>3?`<details class="news-old"><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
+  const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
+  return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}

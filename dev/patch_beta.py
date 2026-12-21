@@ -221,7 +221,8 @@ async function bootBeta(){
   const ft=document.getElementById("foot");if(ft){ft.hidden=false;ft.innerHTML='<button type="button" data-bt="feedback">ابعت رأيك</button><button type="button" data-bt="account">حسابي</button>'}
   setSync("busy","بيحمّل…");
   setTimeout(()=>{let seen=false;const off=d.doc("config/app").onSnapshot(s=>{if(seen)return;seen=true;setTimeout(()=>{try{off&&off()}catch(_){}},0);
-    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro();else newsShow(x.seenRelease)})},0);
+    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro()});
+    d.doc("config/app").onSnapshot(s=>{const x=s.exists?s.data():{};if(x.welcomed&&x.introDone)newsBoot(s)})},0);
   return d}
 
 

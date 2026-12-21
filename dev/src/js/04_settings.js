@@ -49,7 +49,7 @@ let setPick="";
 function setHere(pick){if(view!=="settings")return;const secs=[...document.querySelectorAll("[data-setsec]")];if(!secs.length)return;if(pick)setPick=pick;
   const k=setPick||(secs.filter(s=>s.getBoundingClientRect().top<innerHeight*.3).pop()||secs[0]).dataset.setsec;
   document.querySelectorAll("[data-setgo]").forEach(b=>b.dataset.setgo===k?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"))}
-["wheel","touchmove","keydown"].forEach(t=>addEventListener(t,()=>{setPick=""},{passive:true}));
+["wheel","touchmove","keydown","pointerdown"].forEach(t=>addEventListener(t,()=>{setPick=""},{passive:true}));
 addEventListener("scroll",()=>setHere(),{passive:true});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setgo]");if(b)setGo(b.dataset.setgo)});
 function settingsGroups(){

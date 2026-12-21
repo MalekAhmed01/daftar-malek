@@ -23,6 +23,7 @@ with page(390,844,build=B) as pg:
 
 with page(390,800,scheme="light",build=B) as pg:
     pg.tab("settings"); pg.wait_for_timeout(400)
-    off=pg.evaluate("[...document.querySelectorAll('.set-nav .chip')].filter(e=>{const b=e.getBoundingClientRect();return b.left<-1||b.right>innerWidth+1}).length")
+    off=pg.evaluate("[...document.querySelectorAll('.set-nav button')].filter(e=>{const b=e.getBoundingClientRect();return b.left<-1||b.right>innerWidth+1}).length")
+    ok(pg.locator(".set-nav button").count()>=8,"the settings index is there")
     ok(off==0,"settings section chips all visible on a phone, off-screen: %s"%off)
 done()
