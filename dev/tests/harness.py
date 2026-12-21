@@ -8,12 +8,15 @@ SITE="https://malekahmed01.github.io/daftar-malek/test/"
 fails=[]
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
 @contextlib.contextmanager
-def page(w=400,h=900,scheme="light",init=None,motion="reduce",build="stage_full.html",site=None):
+def page(w=400,h=900,scheme="light",init=None,motion="reduce",build="stage_full.html",site=None,news="seen"):
     SITE_=site or SITE
     testclock.fresh()
     HTML=open("../"+build,encoding="utf8").read()
     HTML=re.sub(r's\.integrity="sha384-[^"]*";s\.crossOrigin="anonymous";',"",HTML)  # tests serve the npm copy of mammoth, whose bytes differ from the CDN file the hash was made for
     data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine","clients","focus"]}
+    # the «جديد في دفترك» card counts as read, so it does not sit on top of what a test clicks; news=None is a notebook that has not read it
+    ids=re.findall(r'\{id:"(\d{4}-\d\d-\d\d[a-z]?)",items:',HTML)
+    if news and ids: data["config"]={"app":{"seenRelease":ids[-1]}}
     gh=FakeGitHub(); gh.seed(data)
     with sync_playwright() as p:
         b=p.chromium.launch(); ctx=b.new_context(viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion=motion,timezone_id=testclock.TZ)

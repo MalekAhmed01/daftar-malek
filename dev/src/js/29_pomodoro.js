@@ -136,15 +136,6 @@ function focusView(){
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
-  const settings=pomoSetHtml=`<details class="fset" id="fset-box"${fsetOpen?" open":""}><summary>الإعدادات</summary><div class="grid">
-    <label>التركيز (دقيقة)<input id="ps-focus" type="number" min="1" max="600" value="${pset.focus}"></label>
-    <label>الاستراحة<input id="ps-brk" type="number" min="1" max="60" value="${pset.brk}"></label>
-    <label>الاستراحة الطويلة<input id="ps-long" type="number" min="1" max="90" value="${pset.long}"></label>
-    <label>كل كام جلسة<input id="ps-every" type="number" min="2" max="12" value="${pset.every}"></label>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input id="ps-auto" type="checkbox" ${pset.auto?"checked":""} style="width:auto"> الاستراحة تبدأ لوحدها</label>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input id="ps-autoFocus" type="checkbox" ${pset.autoFocus?"checked":""} style="width:auto"> التركيز يبدأ لوحده بعد الاستراحة</label>
-    <label>صوت المنبّه ${pset.vol??80}%<input id="ps-vol" type="range" min="0" max="100" step="10" value="${pset.vol??80}"></label>
-    <button class="mini" type="button" data-ptest="1">جرّب الصوت</button></div></details>`;
   const td=sessions.filter(s=>s.date===today()).sort((a,b)=>(b.at||0)-(a.at||0));
   if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||"";
   const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
@@ -156,7 +147,14 @@ function focusView(){
   const mode=pomo?(pomo.kind==="break"?"break":"focus"):(fmode==="focus"?"focus":"break");
   return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart(false)+focusBySection();
 }
-let fsetOpen=false, pomoSetHtml="";
+function pomoSetHtml(){
+  return setNum("التركيز","",`id="ps-focus" min="1" max="600" value="${esc(pset.focus)}"`,"دقيقة")
+  +setNum("الاستراحة","",`id="ps-brk" min="1" max="60" value="${esc(pset.brk)}"`,"دقيقة")
+  +setNum("الاستراحة الطويلة","",`id="ps-long" min="1" max="90" value="${esc(pset.long)}"`,"دقيقة")
+  +setNum("الاستراحة الطويلة كل","",`id="ps-every" min="2" max="12" value="${esc(pset.every)}"`,"جلسات")
+  +setSwitch("الاستراحة تبدأ لوحدها","",'id="ps-auto"',pset.auto)
+  +setSwitch("التركيز يبدأ لوحده بعد الاستراحة","",'id="ps-autoFocus"',pset.autoFocus)
+  +setRow("صوت المنبّه","",`<input id="ps-vol" type="range" min="0" max="100" step="10" value="${esc(pset.vol??80)}" aria-label="صوت المنبّه"><span class="set-u">${esc(pset.vol??80)}%</span><button class="mini" type="button" data-ptest="1">جرّب الصوت</button>`,"set-vol")}
 function focusChart(toggle){
   const days=[...Array(14)].map((_,i)=>daysAgo(13-i));
   const per=days.map(d=>sumMin(sessions.filter(s=>s.date===d)));
@@ -212,7 +210,7 @@ document.addEventListener("change",async e=>{
     const bad=["focus","brk","long","every"].find(k=>{const v=parseInt($("#ps-"+k).value,10);return !(v>=+$("#ps-"+k).min&&v<=+$("#ps-"+k).max)});
     if(bad&&e.type==="change"){toast("الرقم ده مش مقبول، بين "+$("#ps-"+bad).min+" و"+$("#ps-"+bad).max)}
     const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100)};
-    pset=next;fsetOpen=true;
+    pset=next;
     if(setCol){try{await setCol.doc("pomo").set(next)}catch(_){toast("الإعدادات ماتحفظتش")}}
     render();return}
 });
@@ -225,8 +223,7 @@ document.addEventListener("keydown",e=>{
     else if(pomo.kind==="focus")pomo.pausedAt?resumePomo():pausePomo();return}
   if(e.code==="KeyS"){e.preventDefault();skipPomo()}
 });
-document.addEventListener("toggle",e=>{if(e.target.id==="fset-box")fsetOpen=e.target.open},true);
-document.addEventListener("click",e=>{if(e.target.closest("[data-goto-set]")){view="settings";setDraft=null;setTabs();render();setTimeout(()=>{const f=document.getElementById("fset-box");if(f)f.scrollIntoView({block:"start"})},0)}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-goto-set]")){view="settings";setDraft=null;setTabs();render();setTimeout(()=>setGo("timer"),0)}});
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="f-manual")return;e.preventDefault();
   const m=parseInt($("#ma-min").value,10);if(!maTask||!(m>=1)){toast("اختار التاسك واكتب الدقايق");return}

@@ -79,7 +79,7 @@ function renderInner(){
   }else if(view==="focus"){
     v.innerHTML=focusView();
   }else if(view==="settings"){
-    v.innerHTML=settingsIndex(settingsView());
+    v.innerHTML=settingsPage();setHere();
   }else if(view==="calendar"){
     v.innerHTML=calSetupView("");
   }else if(view==="money"){

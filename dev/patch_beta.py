@@ -48,8 +48,8 @@ src = re.sub(r'<div class="wl-pick".*?</div>', '', src, count=1, flags=re.S)
 rep("setTimeout(demoWelcome,0);\n", "")
 
 # ---------- not in the beta (yet): the file library (its content lives in one browser only) and the Google Calendar link (needs the owner's own script) ----------
-src, n = re.subn(r'<section class="section"><h2>الكالندر</h2>.*?</section>', '', src, count=1, flags=re.S)
-if n != 1: sys.exit("patch_beta.py: the calendar settings section was not found")
+src, n = re.subn(r'    setRow\("الكالندر",.*\n', '', src)
+if n != 1: sys.exit("patch_beta.py: the calendar row in settings was not found")
 # 19 Nov: a friend opened «اربطه عشان يتضاف لوحده» from the meeting line and Google refused the Apps Script step.
 # The beta has no calendar link-up, so that link goes; instead every meeting gets a calendar button that opens
 # Google Calendar with the meeting filled in (a real link, so phone pop-up blockers don't eat it). He presses Save there.
@@ -221,49 +221,12 @@ async function bootBeta(){
   const ft=document.getElementById("foot");if(ft){ft.hidden=false;ft.innerHTML='<button type="button" data-bt="feedback">ابعت رأيك</button><button type="button" data-bt="account">حسابي</button>'}
   setSync("busy","بيحمّل…");
   setTimeout(()=>{let seen=false;const off=d.doc("config/app").onSnapshot(s=>{if(seen)return;seen=true;setTimeout(()=>{try{off&&off()}catch(_){}},0);
-    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro();else btWhatsNew(x.seenRelease)})},0);
+    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro();else newsShow(x.seenRelease)})},0);
   return d}
 
 
 /* ----- first run: the guided tour (startTour is in the shared parts), shown once per account ----- */
-function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,seenRelease:BT_RELEASES[BT_RELEASES.length-1].id})}})}
-
-/* 30 Nov: «اللي جد»: after an update, an account that already did the tour sees ONE card with what changed, once (config/app.seenRelease).
-   A brand-new account gets the tour instead and the current release counts as seen. To announce a change: add a release at the END of this list (id = date, items = plain sentences). */
-const BT_RELEASES=[
-  {id:"2026-11-30",items:[
-    "«المحتوى»: قسم جديد في القايمة. لوحة لفيديوهاتك بحالاتها (فكرة، سكريبت، تصوير، مونتاج، نشر)، ولكل فيديو صفحة سكريبت بتكتب فيها زي نوشن، وزرار يحطه في النهارده. ولو مش عايزه، تقدر تخبّيه من الإعدادات وبياناتك بتفضل محفوظة.",
-    "لو حطيت تاسك على «بكره» وبعدين عدّلت ملاحظاته، اليوم مابقاش بيتمسح.",
-    "لما ترجّع تاسك فرعي من المحذوفات، التاسك الأساسي بيتفتح معاه.",
-    "«رجّع داتا من ملف» (من «حسابي») بقى بيرجّع الفيديوهات والسكريبتات كمان، ومابيقبلش ملف أكبر من 5 ميجا.",
-    "تغيير اسم الدفتر مابقاش بيرجّع رسالة الترحيب والجولة.",
-    "أسماء الأقسام والأنواع بتظهر زي ما كتبتها بالظبط."]},
-  {id:"2026-12-03",items:[
-    "«شغل» بقى ليه تابات بتقسّمه (مثلاً شغل الشركة وشغل خاص). تقدر تضيف تاب جديد، وتختار نوع التاسك من نافذته أو من الخانة السريعة، وتضيف نوع جديد من نفس القايمة.",
-    "المشروع ليه هدف وديدلاين بيظهروا في صفحته وفي قايمة المشاريع.",
-    "على أي خطوة في مشروع تقدر تكتب «مستني فلان»، والدفتر بيعرض بقاله كام يوم."]},
-  {id:"2026-12-03b",items:[
-    "التركيز: لو التاسك ليه خطوات، بتختار الخطوة اللي هتشتغل عليها من قايمة جنبه. وفيه زرار «افتح التاسك» و«غيّر التاسك» قبل الجلسة وأثناءها وبعدها (والجلسة اللي خلصت بتتنقل للتاسك الصح).",
-    "«يوم تاني» في قايمة اليوم رجع يشتغل، والقايمة بقت أخف: النهارده، ويوم تاني، ومن غير يوم.",
-    "شريط التايمر اللي تحت بقى مابيغطيش القايمة الجانبية."]},
-  {id:"2026-12-09",items:[
-    "من الإعدادات تقدر تختار المظهر: تلقائي (زي جهازك) أو فاتح أو غامق.",
-    "من الإعدادات تقدر تخبّي أي قسم مش بتستخدمه من القايمة (العملاء، المشاريع، تركيز، النوتس…). بياناتك بتفضل محفوظة وترجّعه وقت ما تحب.",
-    "تحسينات لسهولة الاستخدام بالكيبورد وقارئ الشاشة: زرار «تخطّي للمحتوى»، ونافذة التاسك بتحبس التنقل جواها وترجّعك لمكانك، وعناوين مترتبة، ووصف لشاشة الدخول والجولة.",
-    "أيقونة الإعدادات بقت ترس واضح."]}
-];
-function btWhatsNew(seen){
-  const L=BT_RELEASES,last=L[L.length-1].id;if(seen===last||document.getElementById("bt-new"))return;
-  const i=L.findIndex(r=>r.id===seen),fresh=i<0?[L[L.length-1]]:L.slice(i+1);
-  const items=fresh.flatMap(r=>r.items);if(!items.length)return;
-  const off=()=>{const w=document.getElementById("bt-new");if(w)w.remove();document.removeEventListener("keydown",key,true);
-    try{db.collection("config").doc("app").update({seenRelease:last})}catch(_){}};
-  const key=e=>{if(e.key==="Escape"){e.stopPropagation();off()}};
-  const w=btAsk("bt-new",`<div class="wl-card"><div class="wl-top"><h2>اتحدّث دفترك</h2><p class="bt-sub">دي اللي اتغيّر من آخر مرة فتحته.</p></div>
-    <ul class="bt-new-l">${items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
-    <button class="btn primary" type="button" id="bt-new-ok">تمام</button></div>`);
-  document.addEventListener("keydown",key,true);
-  const ok=w.querySelector("#bt-new-ok");ok.addEventListener("click",off);setTimeout(()=>ok.focus(),50)}
+function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,seenRelease:newsLast()})}})}
 
 /* ----- feedback and account ----- */
 const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
@@ -369,7 +332,6 @@ css = """
 .wl-card textarea.bt-in{resize:vertical;min-height:110px;line-height:1.6}
 .wl-card .bt-in:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .bt-sub{margin:0;color:var(--muted);font-size:14px;text-align:center;line-height:1.6}
-.bt-new-l{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.7;max-height:52vh;overflow:auto}
 .bt-note{margin:0;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
 .bt-err{min-height:20px;color:var(--red);font-size:14px;line-height:1.5}
 .bt-row{display:flex;gap:10px}.bt-row .btn{flex:1;justify-content:center;min-height:46px}

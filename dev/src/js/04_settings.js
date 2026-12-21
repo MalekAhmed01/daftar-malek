@@ -33,7 +33,26 @@ function applyAreaCfg(){const c=areaCfg||{};
   Object.keys(KINDS).forEach(k=>{const l=(c.kinds&&c.kinds[k])||BASE_KINDS[k]||[];KINDS[k].length=0;l.filter(_okKey).forEach(x=>KINDS[k].push([x[0],String(x[1]??"")]))});
   KHIDE=new Set(c.hidden||[]);
   const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
-function settingsView(){
+/* 22 Dec: one card per group, one row per setting: the name (and a line about it) on one side, the control on the other.
+   setSec = a group (k: its key in the index, nav: its short name there); setRow = any control; setSwitch = on/off, the whole row is the label. */
+const setSec=(k,nav,title,body,o={})=>({k,nav,html:`<section class="section set-sec" id="${o.id||"set-"+k}" data-setsec="${k}" tabindex="-1" aria-label="${title}"><h2>${title}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
+const setText=(name,desc)=>`<span class="set-t"><span>${name}</span>${desc?`<small>${desc}</small>`:""}</span>`;
+const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${cls}" role="group" aria-label="${name}">${setText(name,desc)}<div class="set-c">${ctl}</div></div>`;
+const setSwitch=(name,desc,attrs,on)=>`<label class="set-row">${setText(name,desc)}<input type="checkbox" role="switch" class="swt" ${attrs} ${on?"checked":""}></label>`;
+const setNum=(name,desc,attrs,unit="")=>`<label class="set-row">${setText(name,desc)}<span class="set-c"><input type="number" ${attrs}>${unit?`<span class="set-u">${unit}</span>`:""}</span></label>`;
+function settingsPage(){const L=settingsGroups();
+  return `<div class="set-page"><div class="set-wrap"><nav class="set-nav" aria-label="أجزاء الإعدادات">${L.map(g=>`<button type="button" data-setgo="${g.k}">${g.nav}</button>`).join("")}</nav><div class="set-main">${L.map(g=>g.html).join("")}</div></div></div>`}
+function setGo(k){const s=document.querySelector(`[data-setsec="${k}"]`);if(!s)return;
+  s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});s.focus({preventScroll:true});setHere(k)}
+/* the index marks the group on screen: the last one whose top passed the upper part of the window. A group picked from the index stays marked until the next scroll by hand (the last groups are too short to reach the top). */
+let setPick="";
+function setHere(pick){if(view!=="settings")return;const secs=[...document.querySelectorAll("[data-setsec]")];if(!secs.length)return;if(pick)setPick=pick;
+  const k=setPick||(secs.filter(s=>s.getBoundingClientRect().top<innerHeight*.3).pop()||secs[0]).dataset.setsec;
+  document.querySelectorAll("[data-setgo]").forEach(b=>b.dataset.setgo===k?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"))}
+["wheel","touchmove","keydown"].forEach(t=>addEventListener(t,()=>{setPick=""},{passive:true}));
+addEventListener("scroll",()=>setHere(),{passive:true});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-setgo]");if(b)setGo(b.dataset.setgo)});
+function settingsGroups(){
   if(!setDraft)setDraft={list:AREAS.map(a=>[a[0],a[1]]),kinds:JSON.parse(JSON.stringify(KINDS)),hidden:[...KHIDE],routine:routineItems.map(i=>({...i})),moves:{},ask:-1};
   const d=setDraft;
   const FIXED={work:"كل نوع هنا بيبقى تاب جوه «شغل».",personal:"«شخصي» بيظهر لوحده تحت تسكات اليوم."};
@@ -49,24 +68,33 @@ function settingsView(){
         <span class="ar-n">${open?`${open} مفتوح`:"فاضي"}</span>
         <span class="ar-btns"><button type="button" class="x" data-saup="${i}" aria-label="حرّك «${esc(name)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-sadown="${i}" aria-label="حرّك «${esc(name)}» لتحت" ${i<d.list.length-1?"":"disabled"}>↓</button>
         ${FIXED[k]?`<span class="x ghost" title="القسم ده أساسي ومينفعش يتمسح"></span>`:`<button type="button" class="x del" data-sadel="${i}" aria-label="امسح قسم «${esc(name)}»" title="امسح القسم">${TRASH}</button>`}</span></div>
-      ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="srow"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
-  const rtHtml=d.routine.map((it,i)=>`<div class="srow"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="عنصر الروتين" maxlength="40">
-      <button type="button" class="x" data-srtup="${i}" aria-label="لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيله">×</button></div>`).join("");
+      ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="set-add"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
+  const rtHtml=d.routine.map((it,i)=>`<div class="set-row set-ed"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="عنصر الروتين" maxlength="40">
+      <button type="button" class="x" data-srtup="${i}" aria-label="حرّك «${esc(it.t)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيل «${esc(it.t)}»">×</button></div>`).join("");
   const now=Date.now();
   const tr=trash.slice().sort((a,b)=>b.deletedAt-a.deletedAt);
-  focusView();const pomoBox=pomoSetHtml.replace(/<details class="fset" id="fset-box"[^>]*>/,'<details class="fset" id="fset-box" open>').replace("<summary>الإعدادات</summary>","<summary>التايمر</summary>");
-  return appSetHtml()+`<section class="section"><h2>الأقسام وأنواعها</h2><div class="sets">${areasHtml}
-      <div class="note">أي تعديل بيتحفظ لوحده. الأنواع اللي بتخبّيها مش بتظهر في التسكات الجديدة، والتسكات القديمة بتفضل زي ما هي.</div></div></section>
-    <section class="section"><h2>الروتين الثابت</h2><div class="sets">${rtHtml}<div class="srow"><button type="button" class="mini" data-srtadd="1">+ عنصر</button><button type="button" class="mini" data-srtpray="1">+ الصلوات الخمس</button></div></div></section>
-
-    ${goalsSetHtml()}
-    <section class="section">${pomoBox}</section>
-    <section class="section"><h2>المساعد</h2><div class="sets"><div class="srow"><span style="flex:1">${aiCfg&&aiCfg.key?`متربط ✓ (${esc(AI_PROV[aiCfg.prov]?.name||"")} · ${esc(aiCfg.model||"")})`:"مش متربط. محتاج مفتاح مجاني مرة واحدة."}</span><button class="mini" type="button" data-aisetopen="1">${aiCfg&&aiCfg.key?"عدّل":"اربط"}</button></div></div></section>
-    <section class="section"><h2>الكالندر</h2><div class="sets"><div class="srow"><span style="flex:1">${calCfg?"متربط ✓ الميتنجات بتتضاف لوحدها.":"مش متربط. الميتنجات بتفتح الكالندر متكتبة."}</span><button class="mini" type="button" data-calsetup="1">${calCfg?"عدّل":"اربط"}</button></div></div></section>
-    <section class="section"><h2>المحذوفات<small>${tr.length}</small></h2>
-      <div class="note" style="padding:0 16px 8px">أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها.</div>
-      ${tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));return `<div class="trash-row"><span class="tt">${esc(clip(x.title||"",70))}<small>${x.kind==="note"?"نوت":x.kind==="video"?"فيديو":"تاسك"}${(x.subs||[]).length?` ومعاه ${x.subs.length} فرعي`:""} · هيتمسح خالص بعد ${left===1?"يوم":left+" أيام"}</small></span><button class="mini" type="button" data-restore="${x.id}">رجّعه</button></div>`}).join(""):`<div class="empty">مفيش حاجة ممسوحة.</div>`}</section>
-    <section class="section"><h2>GitHub</h2><div class="sets"><div class="srow"><span style="flex:1">الداتا بتتحفظ في ريبو daftar-malek-data.</span><button class="mini" type="button" data-ghset="1">الاتصال بـ GitHub</button></div></div></section>`;
+  const trHtml=tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));
+    return `<div class="set-row trash-row"><span class="set-t"><span dir="auto">${esc(clip(x.title||"",70))}</span><small>${x.kind==="note"?"نوت":x.kind==="video"?"فيديو":"تاسك"}${(x.subs||[]).length?` ومعاه ${x.subs.length} فرعي`:""} · هيتمسح خالص بعد ${left===1?"يوم":left+" أيام"}</small></span><button class="mini" type="button" data-restore="${esc(x.id)}">رجّعه</button></div>`}).join(""):`<div class="set-empty">مفيش حاجة ممسوحة.</div>`;
+  const link=(on,yes,no)=>`<span class="set-st ${on?"on":""}">${on?"متربط ✓":"مش متربط."}</span> ${on?yes:no}`;
+  const links=[
+    setRow("المساعد",link(aiCfg&&aiCfg.key,`${esc(AI_PROV[aiCfg&&aiCfg.prov]?.name||"")} · ${esc(aiCfg&&aiCfg.model||"")}`,"محتاج مفتاح مجاني مرة واحدة."),`<button class="mini" type="button" data-aisetopen="1">${aiCfg&&aiCfg.key?"عدّل":"اربط"}</button>`),
+    setRow("الكالندر",link(calCfg,"الميتنجات بتتضاف لوحدها.","الميتنجات بتفتح الكالندر متكتبة."),`<button class="mini" type="button" data-calsetup="1">${calCfg?"عدّل":"اربط"}</button>`),
+@@owner@@    slSettingsRow(),
+    setRow("GitHub","الداتا بتتحفظ في ريبو daftar-malek-data.",`<button class="mini" type="button" data-ghset="1">الاتصال بـ GitHub</button>`),
+  ].join("");
+  const ds=dsSettingsRow();
+  return [
+    setSec("app","الدفتر","الدفتر",appSetHtml()),
+    setSec("menu","القايمة","الأقسام اللي تظهر في القايمة",menuSetHtml(),{note:"لو شيلت قسم، بياناته بتفضل محفوظة وتقدر ترجّعه في أي وقت."}),
+    setSec("areas","الأقسام","الأقسام وأنواعها",areasHtml,{note:"أي تعديل بيتحفظ لوحده. الأنواع اللي بتخبّيها مش بتظهر في التسكات الجديدة، والتسكات القديمة بتفضل زي ما هي."}),
+    setSec("routine","الروتين","الروتين الثابت",`${rtHtml}<div class="set-add"><button type="button" class="mini" data-srtadd="1">+ عنصر</button><button type="button" class="mini" data-srtpray="1">+ الصلوات الخمس</button></div>`),
+    ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
+    goalsSetHtml(),
+    setSec("timer","التايمر","التايمر",pomoSetHtml()),
+    setSec("links","الربط","الربط بخدمات تانية",links),
+    setSec("news","الجديد","الجديد في الدفتر",newsSetHtml()),
+    setSec("trash","المحذوفات","المحذوفات",trHtml,{small:tr.length||"",note:"أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها."}),
+  ].filter(Boolean);
 }
 document.addEventListener("input",e=>{if(!setDraft)return;const t=e.target;
   if(t.dataset.sname!==undefined)setDraft.list[+t.dataset.sname][1]=t.value;
