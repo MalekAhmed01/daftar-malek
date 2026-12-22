@@ -12,4 +12,9 @@ ok(sorted(sum(parts, [])) == sorted(whole), "the machines together run every tes
 t = {b: int(a) for a, b in (l.split() for l in open(f"{S}/times.txt", encoding="utf8") if l.strip() and l[0] != "#")}; w = lambda x: t.get(x, 30)
 load = [sum(map(w, p)) for p in parts]; ok(max(load) <= min(load) * 1.15, "about the same work on each: %s" % load)
 ok(all([w(x) for x in p] == sorted((w(x) for x in p), reverse=True) for p in parts), "the longest start first")
+empty = subprocess.run(["sh", f"{S}/suite.sh"], env={**os.environ, "PLAN": "1", "SHARD": f"{n + 1}/{n}"}, capture_output=True, text=True)
+ok(empty.returncode == 1 and "no tests" in empty.stdout, "a list that comes out empty is a failure, not a pass")
+# the shared harness counts the newest release as read, also with an id from changes/: or the news card covers what every other test clicks
+pat = re.search(r"ids=re\.findall\(r'([^']+)'", open(f"{S}/harness.py", encoding="utf8").read())[1]
+ok(re.findall(pat, 'NEWS=[{id:"2026-12-22g",items:[]}\n,{id:"2026-12-24-undo-team",items:[]}')[-1:] == ["2026-12-24-undo-team"], "the harness knows the ids of changes/")
 print(len(fails), "failures")

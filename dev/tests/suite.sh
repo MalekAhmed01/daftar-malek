@@ -25,6 +25,8 @@ LIST=$({ ls t_*.py | sed 's/\.py$//' | grep -vx t_metrics; printf 'stage_test\ng
 if [ -n "$SHARD" ]; then
   LIST=$(printf '%s\n' $LIST | secs | awk -v k="${SHARD%/*}" -v n="${SHARD#*/}" '{m=1;for(i=2;i<=n;i++)if(w[i]+0<w[m]+0)m=i;w[m]+=$1;if(m==k)print $2}')
 fi
+# a list that came out empty (times.txt gone, a wrong SHARD) must not look like a pass
+[ -n "$LIST" ] || [ $# -gt 0 ] || { echo "suite.sh: no tests to run"; exit 1; }
 if [ -n "$PLAN" ]; then printf '%s\n' $LIST; exit 0; fi   # PLAN=1: only say what would run
 # always test fresh pages: a stale stage_full.html would hide a broken source (set NO_BUILD=1 to skip)
 if [ -z "$NO_BUILD" ]; then sh ../build_pages.sh || { echo "BUILD FAILED"; exit 1; }; fi

@@ -45,7 +45,7 @@ function newsClose(){const w=document.getElementById("news");if(w)w.remove()}
    late is found too: two changes can be announced for the same day, and the second to land may sort before the one already read.
    Never closed one: only the latest, not the whole history. */
 const newsFresh=(seen,ids)=>!(typeof seen==="string"&&seen)?NEWS.slice(-1):Array.isArray(ids)&&ids.length?NEWS.filter(r=>!ids.includes(r.id)&&r.id>ids[0]):NEWS.filter(r=>r.id>seen);
-/* the mark after reading everything here. It only grows: a page older than the one that wrote it must not make newer pages show the news again */
+/* the mark after reading everything here. It adds to what this page knows of the account's mark, so a page older than the one that wrote it does not make newer pages show the news again */
 const newsMark=()=>({seenRelease:newsSeen>newsLast()?newsSeen:newsLast(),seenNews:[...new Set([...(newsIds||[]),...NEWS.map(r=>r.id)])].sort().slice(-40)});
 function newsRead(){newsClose();clearTimeout(newsT);if(newsSeen&&!newsFresh(newsSeen,newsIds).length)return;const m=newsMark();newsSeen=m.seenRelease;newsIds=m.seenNews;
   try{Promise.resolve(db.collection("config").doc("app").update(m)).catch(()=>{})}catch(_){}}

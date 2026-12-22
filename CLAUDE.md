@@ -87,7 +87,7 @@ Steps in order (details in `CONTRIBUTING.md`):
 
 ## CI and deploy
 
-- `ci.yml`: every PR runs the whole list over 6 parallel jobs, 4 tests at a time in each; docs-only PRs skip the tests. The
+- `ci.yml`: every PR runs the whole list over 6 parallel jobs, 4 tests at a time in each; docs-only PRs skip the tests (`changes/` is not docs: it is in the page). The
   required check is `tests`.
 - `preview.yml`: every PR gets a trial build at `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (test data
   branch, never real data). Use it to try a change for real before merging.

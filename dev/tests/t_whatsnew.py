@@ -138,7 +138,8 @@ fails += [x for x in harness.fails if x not in fails]
 
 # ---------- two changes announced for the same days: the one that lands later is seen too, although its id sorts before the newest one
 with page(1280, 900, news=None) as pg:
-    until(pg, "document.getElementById('news')"); pg.click("#news-ok"); until(pg, "!db.busy()")
+    until(pg, "document.getElementById('news')"); pg.evaluate("NEWS.splice(0,NEWS.length,...['2026-12-21','2026-12-22c','2026-12-22g'].map(id=>({id,items:['خبر '+id]})))")   # its own short list
+    pg.click("#news-ok"); until(pg, "!db.busy()")
     app = pg.gh.load_json("config")["app"]
     ok(app["seenRelease"] == pg.evaluate("newsLast()") and app.get("seenNews", [])[-1:] == [app["seenRelease"]], "the account keeps which releases it has read")
     late = "2026-12-22z-late"; pg.evaluate("id=>{NEWS.push({id:'2099-01-01',items:['اللي نزل الأول']});newsRead();NEWS.splice(NEWS.length-1,0,{id,items:['اللي نزل بعده']})}", late); until(pg, "!db.busy()")

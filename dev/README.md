@@ -106,7 +106,7 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 - **CI** (`.github/workflows/ci.yml`): on every pull request and every push to `main`/`dev`, builds every page and runs the whole
   list with `STRICT=1`, split over 6 parallel jobs of about the same length (`SHARD=k/6`, from the seconds in `tests/times.txt`), each running 4 tests at once (`JOBS=4`) inside Microsoft's
   Playwright image (`mcr.microsoft.com/playwright/python`, same version as the pip package, browsers preinstalled). When every
-  changed file is docs (`*.md`, `LICENSE`, issue/PR templates, `CODEOWNERS`), the test jobs are skipped. The required check is the
+  changed file is docs (`*.md` outside `changes/`, which is part of the page, `LICENSE`, issue/PR templates, `CODEOWNERS`), the test jobs are skipped. The required check is the
   job named `tests`; it passes when every shard passed or the change is docs only. Bumping Playwright means changing the version in
   both the image tag and the `pip install` line.
 - **Preview** (`preview.yml`): every pull request from this repo gets a trial build at
@@ -118,7 +118,7 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `dev/appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the beta's Supabase project).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
-- **News for users:** every pull request adds one file to `changes/` (see its README); `build.py` puts its «## news» lines at `@@news@@` in
+- **News for users:** every pull request that changes the app adds one file to `changes/` (see its README); `build.py` puts its «## news» lines at `@@news@@` in
   `src/js/26_news.js`. After an update every account (own notebook, trial, beta) sees them once. `config/app` remembers the newest release read
   (`seenRelease`) and which ones (`seenNews`), so one that lands after a newer one is still shown.
   In tests the harness marks it as read; `page(news=None)` opens a notebook that has not.

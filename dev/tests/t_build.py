@@ -84,7 +84,10 @@ code, msg, out, _ = fake(NEWS)
 ok(code == 0 and '\n,{id:"2026-12-24-b",items:["جملة «ب» \\"هنا\\"","جملة تانية"]}\n];' in (out or "") and "2026-12-23-a" not in (out or "") and "2026-12-25" not in (out or ""), "news: each file is a release, owner ones stay out of the plain build %s" % (msg or out or "")[-300:])
 code, msg, out, _ = fake(NEWS, env={"DAFTAR_OWN": "1"}); o = out or ""
 ok(0 < o.find('id:"2026-12-23-a"') < o.find('id:"2026-12-24-b"'), "news: in the order of the days, owner ones in the owner build")
-for name, body, want in (("2026-12-24 b.md", "x\n\n## news\n- a\n", "changes/2026-12-24 b.md"), ("2026-12-24-x.md", "- X.\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\nمن غير شرطة\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\n- a @@owner@@ b\n", "2026-12-24-x.md")):
+code, msg, out, _ = fake({**NEWS, "../../changes/2026-12-24-b-more.md": "x\n\n## news\n- <!-- <script> </script>\n", "../../changes/2026-12-26-crlf.md": "x\r\n\r\n## news\r\n- سطر\r\n"}); o = out or ""
+ok(code == 0 and re.findall(r'\{id:"(2026-12-2[4-9][^"]*)"', o) == ["2026-12-24-b", "2026-12-24-b-more", "2026-12-26-crlf"], "news: in the order of the ids, not of the file names; Windows line ends are fine %s" % msg[-200:])
+ok("\\u003c!-- \\u003cscript> \\u003c/script>" in o and "<!--" not in o, "news: text that looks like tags cannot break the page's script")
+for name, body, want in (("2026-12-22-old.md", "x\n\n## news\n- a\n", "2026-12-23 or later"), ("2026-13-45-x.md", "x\n\n## news\n- a\n", "not a day"), ("2026-12-24-x.txt", "x\n", "2026-12-24-x.txt"), ("2026-12-24 b.md", "x\n\n## news\n- a\n", "changes/2026-12-24 b.md"), ("2026-12-24-x.md", "- X.\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\nمن غير شرطة\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\n- a @@owner@@ b\n", "2026-12-24-x.md")):
     code, msg, out, _ = fake({**NEWS, "../../changes/" + name: body}); ok(code != 0 and out is None and want in msg, f"refused: a change file that is not right ({msg.strip()[-140:]})")
 code, msg, out, _ = fake(BASE, env={"DAFTAR_OWN": "1"})
 out = out or ""

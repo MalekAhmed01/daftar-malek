@@ -16,7 +16,7 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build="stage_full.
     HTML=re.sub(r's\.integrity="sha384-[^"]*";s\.crossOrigin="anonymous";',"",HTML)  # tests serve the npm copy of mammoth, whose bytes differ from the CDN file the hash was made for
     data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine","clients","focus"]}
     # the «جديد في دفترك» card counts as read, so it does not sit on top of what a test clicks; news=None is a notebook that has not read it
-    ids=re.findall(r'\{id:"(\d{4}-\d\d-\d\d[a-z]?)",items:',HTML)
+    ids=re.findall(r'\{id:"(\d{4}-\d\d-\d\d[0-9a-z-]*)",items:',HTML)
     if news and ids: data["config"]={"app":{"seenRelease":ids[-1]}}
     gh=FakeGitHub(); gh.seed(data)
     with sync_playwright() as p:

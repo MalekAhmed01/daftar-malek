@@ -1,6 +1,6 @@
 # Tests on every pull request and on every push to main and dev.
 # The required check for the main ruleset is the job named "tests": it passes only when every shard passed, or when the
-# change touches docs only (Markdown, issue and PR templates, CODEOWNERS), where the shards are skipped.
+# change touches docs only (Markdown outside changes/, issue and PR templates, CODEOWNERS), where the shards are skipped.
 name: CI
 
 on:
@@ -45,6 +45,12 @@ jobs:
             # changes/*.md is part of the page: its «## news» lines are shown to users
             if printf '%s\n' "$files" | grep -q '^changes/'; then rest=changes; fi
             if [ -n "$files" ] && [ -z "$rest" ]; then code=false; fi
+          fi
+          # a pull request that changes the app says what changed (changes/README.md)
+          if [ "$EVENT" = pull_request ] && printf '%s\n' "$files" | grep -qE '^dev/(src/|patch_)' &&
+             ! git diff --name-only --diff-filter=A "$BASE...$HEAD" -- changes | grep -q '\.md$'; then
+            echo "::error::This changes the app but adds no file in changes/. See changes/README.md (a change users do not notice says «no news: why»)."
+            exit 1
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Run the tests: $code"
