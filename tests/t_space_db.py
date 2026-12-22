@@ -225,6 +225,12 @@ db.rpc(u1, "delete_my_account"); roles = {m["name"]: (m["role"], m["removed"]) f
 ok(roles == {"أول": ("partner", True), "تاني": ("owner", False), "تالت": ("partner", False)}, f"the oldest partner becomes the owner {roles}")
 ok(db.rpc(u2, "space_invite_create", p_space=s4)["token"] and any(r["changes"].get("role") == ["partner", "owner"] for r in db.sql(u3, "select * from public.space_log where entity='member'")["rows"]), "can invite and close it, and the log says so")
 db.rpc(u3, "delete_my_account"); db.rpc(u2, "delete_my_account"); ok(db.admin(f"select 1 from public.space_members where space_id='{s4}' and removed_at is null")["rows"] == [], "the last one out leaves it empty, without an error")
+# the only one in a space deletes the account while a link and an email invite are open: nobody can walk into what is left
+alone, late, mailed = (db.user(f"{m}@example.invalid") for m in ("alone", "late", "mailed")); s5 = new(); db.rpc(alone, "space_create", p_id=s5, p_name="مساحة وحيدة", p_my_name="وحيد")
+open_link = db.rpc(alone, "space_invite_create", p_space=s5)["token"]; db.rpc(alone, "space_invite_email", p_space=s5, p_email="mailed@example.invalid"); db.rpc(alone, "delete_my_account")
+refused(410, lambda: db.rpc(late, "space_invite_accept", p_token=open_link, p_name="متأخر"), "an open link dies with the last account in the space", "invite_dead")
+ok(db.rpc(None, "space_invite_peek", p_token=open_link) is None and db.rpc(mailed, "space_invites_mine") == [], "so does an email invite, and neither shows the space's name")
+ok(db.admin(f"select 1 from public.spaces where id='{s5}' and archived_at is null")["rows"] == [] and db.admin(f"select 1 from public.space_invites where space_id='{s5}' and email is not null")["rows"] == [], "the space is closed and the invited address is not kept")
 
 # ----- an invite by email: seen by that one account only, inside the page
 lina, omar, sara2 = (db.user(f"{m}@example.invalid") for m in ("lina", "omar", "sara2")); s6 = new(); db.rpc(nour, "space_create", p_id=s6, p_name="مساحة بالإيميل", p_my_name="نور")
