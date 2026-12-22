@@ -50,7 +50,7 @@ for name, page in (("plain build", site), ("owner build", own), ("trial", stage)
 
 # ---- 2. build.py on a fake src/
 def fake(files, args=(), env=None, old_out=False):
-    t = tempfile.mkdtemp()
+    top = tempfile.mkdtemp(); t = top + "/dev"; os.makedirs(t)
     try:
         if old_out: open(f"{t}/out.html", "w").write("OLD PAGE")
         shutil.copy(f"{DEV}/build.py", t); shutil.copy(f"{DEV}/patch_stage.py", t)
@@ -60,7 +60,7 @@ def fake(files, args=(), env=None, old_out=False):
         r = subprocess.run([sys.executable, f"{t}/build.py", f"{t}/out.html", *args], capture_output=True, text=True, env=e)
         out = rd(f"{t}/out.html") if os.path.exists(f"{t}/out.html") else None
         return r.returncode, r.stdout + r.stderr, out, os.listdir(t)
-    finally: shutil.rmtree(t)
+    finally: shutil.rmtree(top)
 STAGE_NEEDS = 'constructor(cfg){this.cfg=cfg;<meta name="apple-mobile-web-app-title" content="دفتر مالك"><link rel="manifest" href="manifest.webmanifest">' + 'localStorage.a;' * 11
 BASE = {
     "index.html": "@@notest@@<title>A</title>\n@@test@@<title>B</title>\n<style>@@css/base.css@@</style><style>@@css/app.css@@</style>\n<script>\n@@js@@</script>\n",
@@ -76,6 +76,19 @@ ok(out == "<title>A</title>\n<style>b{}</style><style>a{}</style>\n<script>\nlet
 ok("<title>A</title>" in out and "<title>B</title>" not in out, "plain build: @@notest@@ line kept, @@test@@ line dropped")
 ok("own=1" not in out and "SL_URL" not in out, "plain build: no @@owner@@ line, no *.owner.js file")
 ok("module.exports" not in out and "let three=3;\n</script>" in out, "the node test hook is dropped")
+# news of each change comes from its own file in changes/ (22 Dec: pull requests no longer meet on one line)
+NEWS = {**BASE, "js/04_news.js": "const NEWS=[{id:\"2026-12-22g\"}\n@@news@@\n];\n",
+        "../../changes/2026-12-24-b.md": "- **B.** text\n\n## news\n- جملة «ب» \"هنا\"\n- جملة تانية\n", "../../changes/2026-12-23-a.md": "- **A.**\n\n## news: owner\n- للمالك بس\n",
+        "../../changes/2026-12-25-c.md": "- **C.**\n\nno news: tests only\n", "../../changes/README.md": "about this folder\n"}
+code, msg, out, _ = fake(NEWS)
+ok(code == 0 and '\n,{id:"2026-12-24-b",items:["جملة «ب» \\"هنا\\"","جملة تانية"]}\n];' in (out or "") and "2026-12-23-a" not in (out or "") and "2026-12-25" not in (out or ""), "news: each file is a release, owner ones stay out of the plain build %s" % (msg or out or "")[-300:])
+code, msg, out, _ = fake(NEWS, env={"DAFTAR_OWN": "1"}); o = out or ""
+ok(0 < o.find('id:"2026-12-23-a"') < o.find('id:"2026-12-24-b"'), "news: in the order of the days, owner ones in the owner build")
+code, msg, out, _ = fake({**NEWS, "../../changes/2026-12-24-b-more.md": "x\n\n## news\n- <!-- <script> </script>\n", "../../changes/2026-12-26-crlf.md": "x\r\n\r\n## news\r\n- سطر\r\n"}); o = out or ""
+ok(code == 0 and re.findall(r'\{id:"(2026-12-2[4-9][^"]*)"', o) == ["2026-12-24-b", "2026-12-24-b-more", "2026-12-26-crlf"], "news: in the order of the ids, not of the file names; Windows line ends are fine %s" % msg[-200:])
+ok("\\u003c!-- \\u003cscript> \\u003c/script>" in o and "<!--" not in o, "news: text that looks like tags cannot break the page's script")
+for name, body, want in (("2026-12-22-old.md", "x\n\n## news\n- a\n", "2026-12-23 or later"), ("2026-13-45-x.md", "x\n\n## news\n- a\n", "not a day"), ("2026-12-24-x.txt", "x\n", "2026-12-24-x.txt"), ("2026-12-24 b.md", "x\n\n## news\n- a\n", "changes/2026-12-24 b.md"), ("2026-12-24-x.md", "- X.\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\nمن غير شرطة\n", "2026-12-24-x.md"), ("2026-12-24-x.md", "- X.\n\n## news\n- a @@owner@@ b\n", "2026-12-24-x.md")):
+    code, msg, out, _ = fake({**NEWS, "../../changes/" + name: body}); ok(code != 0 and out is None and want in msg, f"refused: a change file that is not right ({msg.strip()[-140:]})")
 code, msg, out, _ = fake(BASE, env={"DAFTAR_OWN": "1"})
 out = out or ""
 ok(code == 0 and "let own=1;" in out and 'const SL_URL="";' in out and "<title>A</title>" in out, "DAFTAR_OWN=1: owner parts in, no trial title")

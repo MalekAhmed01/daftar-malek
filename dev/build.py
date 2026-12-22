@@ -11,8 +11,9 @@
 # A line can start with a marker; the marker is removed and the line is kept only in some builds:
 #   @@owner@@   owner and trial builds      @@test@@   trial build only      @@notest@@   every build except trial
 # "@@" anywhere else stops the build (write "@"+"@" in code that really needs it).
+# A line that is only @@news@@ (26_news.js) becomes one release per file in ../changes/: see changes/README.md.
 # Owner and trial builds also get the sleep script link from appscript/sleep_url.txt (git-ignored; optional).
-import os, re, sys, json, glob, subprocess
+import os, re, sys, json, glob, datetime, subprocess
 D = os.path.dirname(os.path.abspath(__file__))
 S = os.path.join(D, "src")
 
@@ -32,11 +33,36 @@ owner = test or os.environ.get("DAFTAR_OWN") == "1"
 MARK = {"@@owner@@": owner, "@@test@@": test, "@@notest@@": not test}
 PLACE = re.compile(r"@@(css/(base|app)\.css|js)@@")
 
+def news():
+    """The releases of «جديد في دفترك» that changes/*.md announce, as lines of the NEWS list. Every file is checked, also in builds that leave
+    it out. One file per change: pull requests that announce something never touch the same line."""
+    out_ = []; C = os.path.join(D, "..", "changes")
+    # sorted without «.md»: that is the id, and «a-b.md» sorts before «a.md» but «a-b» after «a»
+    for name in sorted(os.listdir(C) if os.path.isdir(C) else [], key=lambda n: n.removesuffix(".md")):
+        if name == "README.md" or name.startswith("."): continue
+        bad = lambda why: fail("changes/%s: %s (see changes/README.md)" % (name, why))
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d-[a-z0-9-]{1,60}\.md", name): bad("the name must be YYYY-MM-DD-short-name.md")
+        try: day = datetime.date.fromisoformat(name[:10])
+        except ValueError: bad("%s is not a day" % name[:10])
+        if day < datetime.date(2026, 12, 23): bad("the day must be 2026-12-23 or later: an earlier one sorts before news people have already read")
+        text = rd(os.path.join(C, name)); m = re.search(r"^## news(: owner)?\n(.*)\Z", text, re.S | re.M)
+        if not m:
+            if not re.search(r"^no news: \S", text, re.M): bad("say what is new for users under «## news», or «no news: why»")
+            continue
+        items = [l for l in m[2].split("\n") if l.strip()]
+        if not items or not all(re.match(r"- \S", l) for l in items): bad("under «## news» every line is a sentence that starts with «- »")
+        if "@@" in text: bad("no build markers here")
+        if m[1] and not owner: continue
+        line = ",{id:%s,items:%s}" % (json.dumps(name[:-3]), json.dumps([l[2:].strip() for l in items], ensure_ascii=False, separators=(",", ":")))
+        out_.append(line.replace("<", "\\u003c"))   # «<!--» or «</script» in the text must not reach the page's script tag
+    return out_
+
 def lines_of(rel):
     """Read src/<rel>, apply the line markers, refuse any other "@@" (named by file:line).
     Only index.html may hold the placeholders."""
     body = rd(os.path.join(S, rel)); kept = []
     for n, line in enumerate(body.split("\n"), 1):
+        if line == "@@news@@" and rel.startswith("js"): kept += news(); continue
         m = next((m for m in MARK if line.startswith(m)), None)
         if m:
             if not MARK[m]: continue
