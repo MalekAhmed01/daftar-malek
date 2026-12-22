@@ -67,6 +67,7 @@ beta = r'''/* ===== beta: accounts and storage on Supabase =====
    then go out in one request per collection (debounced); unsent changes stay in this browser and go out on the next open.
    The key below is the publishable one; what a user can read or change is decided by Row Level Security on the server. */
 const SB_URL=__URL__, SB_KEY=__KEY__, SB_SESS="daftar-beta-session";
+/* share:start (build_space.py puts this part in the shared space's page too: one session code for both) */
 const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
 let sbSess=sbLS.get(SB_SESS);
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
@@ -106,6 +107,7 @@ async function sbRest(path,opt,again){
     sbAdopt();if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}
     return sbRest(path,opt,false)}
   return r}
+/* share:end */
 async function sbHttp(r){let t="";try{t=(await r.text()).slice(0,200)}catch(_){}throw new Error("http "+r.status+" "+t)}
 class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
