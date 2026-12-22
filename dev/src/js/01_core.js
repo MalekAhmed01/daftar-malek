@@ -145,5 +145,6 @@ function nightFix(t){
   if(t.doneDate===prevDay(real))return `<button class="mini night on" type="button" data-nday="${t.id}" data-to="${real}" title="محسوب على اليوم اللي قبله">رجّعه لـ${esc(dayName(real))}</button>`;
   return "";
 }
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday]");if(!b)return;
-  if(await write(b.dataset.nday,{doneDate:b.dataset.to}))toast("اتحسب على "+dayName(b.dataset.to))});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday]");if(!b)return;const t=tasks.find(x=>x.id===b.dataset.nday);
+  /* dayAt = the doneAt this choice was made for: tells the daily sheet the day was picked by hand (dsDoneDay) */
+  if(await write(b.dataset.nday,{doneDate:b.dataset.to,...(evOn()&&t?{dayAt:t.doneAt}:{})}))toast("اتحسب على "+dayName(b.dataset.to))});

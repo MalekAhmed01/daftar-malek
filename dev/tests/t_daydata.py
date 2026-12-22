@@ -10,10 +10,13 @@ KEY="k"*48
 calls=[]; mode={"v":"ok"}
 NONE={day(4)}                                    # the calendar has no sleep block that day
 BAD={day(5)}                                     # a broken answer
+ERR={}                                           # day -> "reply" (the script says no) or "html" (it crashed: an error page)
 def script(route):
     b=json.loads(route.request.post_data or "{}"); calls.append(b.get("day"))
     if mode["v"]=="down": return route.abort("internetdisconnected")
+    if ERR.get(b["day"],ERR.get("all"))=="html": return route.fulfill(status=200,content_type="text/html",body="<html>error</html>",headers={"access-control-allow-origin":"*"})
     if b.get("key")!=KEY: out={"ok":False,"err":"forbidden"}
+    elif ERR.get(b["day"],ERR.get("all"))=="reply": out={"ok":False,"err":"quota"}
     elif b["day"] in NONE: out={"ok":True,"day":b["day"],"sleep":None}
     elif b["day"] in BAD: out={"ok":True,"day":b["day"],"sleep":{"from":"<b>1</b>","to":"x","cuts":0}}
     else: out={"ok":True,"day":b["day"],"sleep":{"from":"01:00","to":"09:00","pieces":2,"cuts":1,"minutes":450}}
@@ -56,7 +59,7 @@ with page(1280,900,build=B) as pg:
     until(pg,"!db.busy()",10000)
     ok(len(set(calls))==59 and max(calls)==day(1) and min(calls)==day(60),"the last 60 days are covered (%d)"%len(set(calls)))
     ok(len(calls)==len(set(calls)),"a day without a sleep block is not asked for again right away")
-    n=len(calls); pg.reload(); until(pg,"dsLoaded&&!!slCfg.key"); pg.wait_for_timeout(500)
+    n=len(calls); pg.reload(); ok(until(pg,"dsLoaded&&!!slCfg.key&&slNext>0&&!slFilling"),"a round ran after the reload")
     ok(len(calls)==n,"nor after a reload")
     # settings: how much data there is
     pg.evaluate("goView('settings')"); ok(until(pg,"!!document.querySelector('#sl-state')"),"settings has the data line")
@@ -73,6 +76,8 @@ with page(400,900,build=B) as pg:                # a rejected key: one try, and 
     ok("المفتاح" in pg.inner_text("#sl-state"),"settings says the key is wrong")
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),"no sideways scroll on a phone")
     pg.fill("#sl-key",KEY); pg.dispatch_event("#sl-key","change")
+    until(pg,IDLE+"&&slNext>Date.now()",15000); pg.evaluate("slErr='key';slTry=Date.now()-61000;slNext=Date.now()+36e5"); n=len(calls); pg.evaluate("dsTick()")
+    ok(until(pg,"!slErr&&!slFilling") and len(calls)>n,"while Settings is open a rejected key is tried again each minute")
     ok(until(pg,"!slErr&&((dsDocs['%s']||{}).sleep||{}).from==='01:00'"%day(1),15000),"the right key starts it at once")
     ok(until(pg,"!document.querySelector('#sl-state').textContent.includes('مرفوض')"),"and the line is updated in place")
 
@@ -85,7 +90,7 @@ with page(1280,900,build=B) as pg:               # no connection to the script: 
     ok(until(pg,"((dsDocs['%s']||{}).sleep||{}).from==='01:00'"%day(1),15000),"works again on the next round")
     # sleep that arrives while that day's sheet is open is kept when the sheet is saved
     until(pg,IDLE,10000)
-    pg.evaluate("""()=>{const d='%s';dsOpen(d);dsDraft.sleep={from:'',to:'',cuts:0};slPut([[d,{from:'02:00',to:'08:00',cuts:0,auto:true}]])}"""%day(4))
+    pg.evaluate("""()=>{const d='%s';dsOpen(d);dsDraft.sleep={from:'',to:'',cuts:0};slGot=[[d,{from:'02:00',to:'08:00',cuts:0,auto:true}]];slFlush()}"""%day(4))
     pg.click("[data-dsset='mood|5']"); pg.click("[data-dsset='energy|5']"); pg.click("[data-dsfin]"); until(pg,"!document.querySelector('#dsheet')&&!db.busy()",10000)
     x=stored(pg).get(day(4),{}); ok(x.get("mood")==5 and x["sleep"]["from"]=="02:00","an open sheet keeps the sleep that arrived meanwhile")
 
@@ -98,10 +103,47 @@ with page(1280,900,build=B) as pg:               # after midnight: the work day 
              {...b,id:'c',planDate:d,doneDate:n,doneAt:at(n,'06:30')},          // the next work day
              {...b,id:'e',planDate:'',doneDate:n,doneAt:at(n,'20:00')},
              {...b,id:'f',planDate:'',doneDate:d,doneAt:at(n,'01:00')},         // moved to d by hand
-             {...b,id:'g',planDate:'',doneDate:n,doneAt:null}];
+             {...b,id:'g',planDate:'',doneDate:n,doneAt:null},
+             {...b,id:'h',planDate:n,doneDate:n,doneAt:at(n,'01:30')},          // planned for n after midnight, finished before n's work day began
+             {...b,id:'i',planDate:'',doneDate:n,doneAt:at(n,'02:30'),dayAt:at(n,'02:30')}];  // put back on n by hand («رجّعه»)
       return [dsStats(d),dsStats(n)].map(s=>[s.planned,s.done])}""",[day(3),day(2)])
-    ok(r[0]==[4,3],"2 am counts for the day before, 6:30 does not %s"%r[0])
-    ok(r[1]==[3,3],"and is not counted twice %s"%r[1])
+    ok(r[0]==[5,4],"2 am counts for the day before, 6:30 does not %s"%r[0])
+    ok(r[1]==[4,4],"no task is left on the next day as not done, and a day chosen by hand is kept %s"%r[1])
+    # the night button itself records the choice
+    pg.evaluate("n=>writeRaw('nt1',{title:'مخترع',area:'work',pri:'blue',status:'done',planDate:'',doneDate:n,doneAt:new Date(n+'T02:00').getTime(),createdAt:1},true)",day(2))
+    until(pg,"tasks.some(t=>t.id==='nt1')")
+    pg.evaluate("()=>{const t=tasks.find(t=>t.id==='nt1');document.body.insertAdjacentHTML('beforeend',nightFix(t))}")
+    D="dsDoneDay(tasks.find(t=>t.id==='nt1'))"
+    ok(pg.evaluate(D)==day(3),"2 am: the evening before")
+    pg.evaluate("document.querySelector('body>.night').click()"); until(pg,"tasks.find(t=>t.id==='nt1').doneDate==='%s'"%day(3))
+    pg.evaluate("()=>{document.querySelector('body>.night').remove();document.body.insertAdjacentHTML('beforeend',nightFix(tasks.find(t=>t.id==='nt1')))}")
+    pg.evaluate("document.querySelector('body>.night').click()")
+    ok(until(pg,D+"==='%s'"%day(2)),"«رجّعه» is respected by the sheet")
+
+with page(1280,900,build=B) as pg:               # the script fails on some days, or on all
+    pg.context.route("https://script.google.com/**",script)
+    ERR.update({day(1):"reply",day(2):"html"}); seed(pg)
+    ok(until(pg,"((dsDocs['%s']||{}).sleep||{}).from==='01:00'"%day(7),15000),"a day the script fails on does not hold back the others")
+    until(pg,IDLE); ok(pg.evaluate("slErr")=="" and pg.evaluate("Object.keys(slNone()).length")==2,"it is not remembered as «no sleep» (only the 2 days that answered so are)")
+    ERR.clear(); pg.reload(); ok(until(pg,"[1,2].every(i=>slHas(evAdd(evWd(),-i)))",15000),"and is asked for again on the next open")
+    until(pg,IDLE); ERR["all"]="reply"; seed(pg); ok(until(pg,"dsLoaded&&slErr==='net'",10000),"the script failing on every day is said in Settings")
+    ok(len(calls)<=3 and pg.evaluate("Object.keys(slNone()).length")==0,"after three failures the round stops, nothing is remembered (%d)"%len(calls))
+    ERR.clear()
+
+with page(400,900,build=B) as pg:                # the page is closed in the middle of a round
+    pg.context.route("https://script.google.com/**",script)
+    seed(pg); until(pg,"dsLoaded&&!!slCfg.key&&slNext>0&&!slFilling&&!db.busy()",15000)
+    r=pg.evaluate("""d=>{slGot=[[d,{from:'02:00',to:'08:00',cuts:0,auto:true}]];Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));return [slHas(d),slGot.length]}""",day(4))
+    ok(r==[True,0],"what already came is saved when the page is hidden")
+    ok(until(pg,"!db.busy()") and stored(pg)[day(4)]["sleep"]["from"]=="02:00","and reaches GitHub")
+
+with page(1280,900,build=B) as pg:               # sleep-only days must not make the sheet start closing days for someone who does not use it
+    pg.context.route("https://script.google.com/**",script)
+    seed(pg); until(pg,"dsLoaded&&!!slCfg.key&&slNext>0&&!slFilling&&!db.busy()",15000)
+    r=pg.evaluate("""([a,b])=>{const n=()=>{dsAutoClose();return Object.values(dsDocs).filter(x=>x.status==='partial').length},s={from:'01:00',to:'09:00',cuts:0};
+      dsDocs={[a]:{d:a,sleep:s}};const alone=n();dsDocs={[a]:{d:a,sleep:s},[b]:{...dsBlank(b),status:'done'}};return [alone,n()]}""",[day(7),day(5)])
+    ok(r==[0,2],"sleep alone closes nothing; with a real sheet the two old days close %s"%r)
 
 HTML=open("../beta_full.html",encoding="utf8").read() if os.path.exists("../beta_full.html") else ""
 ok(HTML and "slFill" not in HTML and "sl-state" not in HTML,"none of the calendar part is in the beta")

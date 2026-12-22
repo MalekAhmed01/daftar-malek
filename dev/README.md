@@ -123,8 +123,8 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - `energy` or `mood` 0 means "not recorded" (a sheet that closed by itself), never a low score.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
   `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
-  sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A rejected key or an
-  unreachable script is said in Settings under «النوم من الكالندر».
+  sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
+  fails on is left for 6 hours. A rejected key or a script that is down is said in Settings under «النوم من الكالندر».
 
 ## Workflow (everything through branches + PRs)
 
