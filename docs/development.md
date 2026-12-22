@@ -195,8 +195,9 @@ The database half of phase 1A. **Nothing here runs by itself:** the SQL is appli
 - `space_state(space, rev)` answers with everything the page shows, or `null` when nothing changed since `rev`.
 - Two people changing one thing: every save carries what the person was looking at (`rev`, the agreement's `version`, or the stage) and
   is refused with 409 when it is no longer so. Errors are an HTTP status plus one word (`not_member`, `not_yours`, `changed`, `gone`, ...).
-- Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). Starting a new agreement
-  freezes the old one's videos (`deal_id`). Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
+- Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). The first day of the current
+  agreement splits them: delivered before it they stay with the closed agreement (`deal_id`), from that day on they count on the current
+  one, even when the renewal is written late. Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
 - **Tests:** `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
   rule as an owner, a partner, an outsider and a visitor. It has one connection, so it does not prove the locking under parallel writes.
 

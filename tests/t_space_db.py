@@ -120,10 +120,11 @@ db.rpc(nour, "space_item_archive", p_space=sp, p_id=N["p_id"], p_on=True); refus
 stage(nour, v1, "changes", "delivered")
 refused(409, lambda: db.rpc(nour, "space_item_archive", p_space=sp, p_id=v1, p_on=True), "a delivered video cannot be archived out of the counter", "finished")
 
-# ----- the next agreement starts from zero, even on the same day
+# ----- the next agreement: its first day splits the videos. Delivered before it = the old one's, from that day on = the new one's
 early = add(nour, "اتسلم قبل الاتفاق", [me_n]); stage(nour, early, "todo", "delivered"); db.admin(f"update public.space_items set done_on='{day(-11)}' where id='{early}'")
+db.admin(f"update public.space_items set done_on='{day(-1)}' where id='{v1}'")   # delivered yesterday: the old agreement's
 d2 = new(); db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d2, p_replaces=d1, **{**D, "p_starts": day(0), "p_ends": day(30)})
-ok(deal()["id"] == d2 and counted(tarek) == 0, "videos of the old agreement are not counted in the new one")
+ok(deal()["id"] == d2 and counted(tarek) == 0, "videos delivered before the new one starts are not counted in it")
 ok(item(nour, v1)["deal_id"] == d1 and item(nour, early)["deal_id"] is None, "only the ones it counted stay with it, not one delivered before it began")
 refused(409, lambda: db.rpc(tarek, "space_deal_approve", p_space=sp, p_id=d1, p_version=2), "a closed agreement is not approved", "changed")
 v2 = add(nour, "فيديو الاتفاق الجديد", [me_n]); stage(nour, v2, "todo", "delivered"); ok(counted(tarek) == 1, "a new delivery is")
@@ -147,7 +148,21 @@ mv = [r for r in log("item") if r["entity_id"] == v1 and "due_on" in r["changes"
 ok(mv and mv[0]["changes"]["due_on"] == [day(3), day(5)] and mv[0]["member_id"] == me_n and mv[0]["client_id"] == c1, "a moved deadline is in the log: from, to, by whom")
 ok([r["changes"]["price"] for r in log("price")][:2] == [[None, 100], [100, 150]] and not any("price" in r["changes"] for r in log("deal")), "a price change is logged on its own, apart from the agreement")
 ok({"invite", "member", "client", "deal", "approval", "price", "item"} <= {r["entity"] for r in db.sql(nour, "select entity from public.space_log")["rows"]}, "every part writes to the log")
-ok(all(r["member_id"] for r in db.sql(nour, "select member_id, entity_id from public.space_log")["rows"] if r["entity_id"] != early), "every line has a name")   # early: moved above by hand, as no person
+nameless = [r["entity_id"] for r in db.sql(nour, "select member_id, entity_id from public.space_log")["rows"] if not r["member_id"]]
+ok(sorted(nameless) == sorted([early, v1]), "every line has a name, except the two days moved above by hand, as no person")
+
+# ----- a renewal written late: what was delivered since its first day counts on it, and moving that day moves the line
+c9 = new(); db.rpc(nour, "space_client_save", p_space=sp, p_id=c9, p_name="عميل الشهر")
+jan = new(); db.rpc(nour, "space_deal_save", p_space=sp, p_client=c9, p_id=jan, **{**D, "p_starts": day(-35), "p_ends": day(-5)})
+def done_on(n):
+    i = add(nour, f"فيديو يوم {n}", [me_n], c=c9); stage(nour, i, "todo", "delivered"); db.admin(f"update public.space_items set done_on='{day(n)}' where id='{i}'"); return i
+a1, a2, a3 = done_on(-10), done_on(-3), done_on(-2)
+where = lambda: [item(tarek, i)["deal_id"] for i in (a1, a2, a3)]
+feb = new(); F = dict(p_space=sp, p_client=c9, p_id=feb); db.rpc(nour, "space_deal_save", p_replaces=jan, **F, **{**D, "p_starts": day(-4), "p_ends": day(26)})
+ok(where() == [jan, None, None], f"two videos delivered after the new first day count on the new agreement {where()}")
+db.rpc(nour, "space_deal_save", p_version=1, **F, **{**D, "p_starts": day(-2), "p_ends": day(26)}); ok(where() == [jan, jan, None], f"a later first day gives the earlier one back {where()}")
+db.rpc(nour, "space_deal_save", p_version=2, **F, **{**D, "p_starts": day(-12), "p_ends": day(26)}); ok(where() == [None, None, None], f"an earlier first day takes them {where()}")
+
 for uid, who in [(nour, "the owner"), (tarek, "a partner")]:
     for t in TABLES:
         for q in [f"update public.{t} set space_id = space_id" if t != "spaces" else "update public.spaces set name = 'x'", f"delete from public.{t}", f"insert into public.{t} default values", f"truncate public.{t} cascade"]:
