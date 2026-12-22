@@ -39,6 +39,9 @@ const cases=[
  ["اجتماع يوم الغد الساعة 5",{title:"اجتماع",date:"2026-10-21",time:"17:00"}],
  ["مقابلة على غدا الساعة 2",{title:"مقابلة على غدا",date:"2026-10-20",time:"14:00"}],
  ["اجتماع اليوم الخميس الساعة 5",{title:"اجتماع",date:"2026-10-22",time:"17:00"}],
+ ["ميتنج لغداً الساعة 5",{title:"ميتنج",date:"2026-10-21",time:"17:00"}],
+ ["ميتنج لغدا الساعة 5",{title:"ميتنج",date:"2026-10-21",time:"17:00"}],
+ ["ميتنج لغد الساعة 5",{title:"ميتنج",date:"2026-10-21",time:"17:00"}],
  ["ميتنج لبكره الساعة 5",{title:"ميتنج ل",date:"2026-10-21",time:"17:00"}],                         // as before this change
 ];
 let f=0;for(const [i,want] of cases){const got=parseMeet(i,now);const g=JSON.stringify(got),w=JSON.stringify(want);if(g!==w){f++;console.log("FAIL",i,"\n  got ",g,"\n  want",w)}else console.log("PASS",i)}

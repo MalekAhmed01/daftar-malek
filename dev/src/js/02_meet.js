@@ -8,16 +8,17 @@ const AR_MONTHS={"يناير":1,"فبراير":2,"مارس":3,"ابريل":4,"أ
    Two of them also mean something else, so they are read with more care:
    «غدا» is also "lunch" («غدا مع سارة»، «عزومة على غدا») and «اليوم» is also "the day" («اليوم الوطني»، «طول اليوم»، «اليوم 5»).
    In a task they count only as the last word or before a part of the day; «اليوم» also as the first word. In a meeting they count anywhere. */
-const dayRe=w=>new RegExp("(^|\\s)و?(?:"+w+")(?=[\\s،,.؟?!！]|$)[،,.؟?]*");
+const dayRe=w=>new RegExp("(^|\\s)[ول]?(?:"+w+")(?=[\\s،,.؟?!！]|$)[،,.؟?]*");
 const RE_AFTER_TOM=dayRe("بعد (?:الغد|غد(?:اً|ًا|ا|ٍ)?)"),RE_TOM=dayRe("(?:يوم )?غد(?:اً|ًا|ٍ)?|يوم الغد"),RE_GHADA=dayRe("غدا"),RE_TODAY=dayRe("اليوم");
-const DAY_PART=/^(الساع[ةه]|الصبح|صباح|الظهر|الضهر|العصر|المغرب|المسا|مساء|الليل|بالليل|[إا]ن شاء)/;
-const NOT_TODAY=/(^|\s)[لو]?(نهاية|باقي|آخر|اخر|أول|اول|بداية|نص|نصف|منتصف|وسط|طول|طوال|خلال|كل|قبل|بعد|من|في|هذا|خطة|ملخص|جدول|مهام|تقرير|مواعيد)$/;
+const DAY_PART=/^(?:(?:بعد|قبل|في) )?(?:الساع[ةه]|الصبح|صباح[ًا]*|الفجر|الظهر|الضهر|العصر|المغرب|العشاء?|المساء?|مساء[ًا]*|الليل|بالليل|ليل[ًا]*|[إا]ن شاء)(?=[\s،,.؟?!！]|$)/;
+const FOOD=/(^|\s)(على|[إا]?طلب|عزوم[ةه]|تجهيز|[إا]?جهز|تحضير|[إا]?حضر|طبخ|[إا]?طبخ|[إا]?عمل|شراء|[إا]?شتري)$/;
+const NOT_TODAY=/(^|\s)[لوب]?(نهاية|باقي|بقي[ةه]|آخر|اخر|أول|اول|بداية|نص|نصف|منتصف|وسط|طول|طوال|مدار|خلال|أثناء|اثناء|معظم|نفس|كل|قبل|بعد|من|في|هذا|خطة|ملخص|جدول|قايمة|قائمة|مهام|تسكات|أهداف|اهداف|روتين|تقرير|مواعيد|أخبار|اخبار|المصري)$/;
 function arDayWord(s){
   const parts=m=>[s.slice(0,m.index).trim(),s.slice(m.index+m[0].length).trim()],join=p=>p.join(" ").trim();
   let m=s.match(RE_AFTER_TOM);if(m)return [2,join(parts(m))];
   m=s.match(RE_TOM);if(m)return [1,join(parts(m))];
   const free=MEET_RE.test(s),ends=after=>!after.replace(/[!！\s]/g,"")||DAY_PART.test(after);
-  m=s.match(RE_GHADA);if(m){const p=parts(m);if(!/(^|\s)على$/.test(p[0])&&(free||ends(p[1])))return [1,join(p)]}
+  m=s.match(RE_GHADA);if(m){const p=parts(m);if(!FOOD.test(p[0])&&(free||ends(p[1])))return [1,join(p)]}
   m=s.match(RE_TODAY);if(m){const p=parts(m),part=DAY_PART.test(p[1]);
     if(!NOT_TODAY.test(p[0])&&(part||!/^(ال|كله|كامل|[0-9٠-٩])/.test(p[1]))&&(free||!p[0]||ends(p[1])))return [0,join(p)]}
   return null}
