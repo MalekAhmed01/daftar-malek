@@ -1,7 +1,7 @@
 /* ===== sleep from calendar (daily sheet), test branch only ===== */
 const SL_URL="";
 let slCfg={url:SL_URL,key:""},slBusy=false,slSub=false;
-function slLoad(){if(!dsOn()||slSub)return;slSub=true;try{db.collection("settings").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="sleepcal");if(d){const x=d.data()||{};slCfg={url:okScriptUrl(x.url)?x.url:SL_URL,key:x.key||""}}},()=>{})}catch(_){slSub=false}}
+function slLoad(){if(!dsOn()||slSub)return;slSub=true;try{db.collection("settings").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="sleepcal");if(d){const x=d.data()||{},k=slCfg.key;slCfg={url:okScriptUrl(x.url)?x.url:SL_URL,key:x.key||""};slCfg.key!==k?slAgain():slFill()}},()=>{})}catch(_){slSub=false}}
 function slSave(){try{db.collection("settings").doc("sleepcal").set({url:slCfg.url||SL_URL,key:slCfg.key||""})}catch(_){}}
 /* المدة بالساعات والدقايق بالمصري (للتحليلات ولعرض النوم لما نحتاجه، مش ظاهرة في الشيت دلوقتي): 4 ساعات ونص، 3 ساعات و25 دقيقة، ساعتين، 45 دقيقة */
 function slHrs(m){m=Math.round(+m||0);if(m<=0)return"";const h=Math.floor(m/60),r=m%60;
@@ -14,26 +14,60 @@ function slKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return 
 async function slFetch(day){
   if(!slCfg.url||!slCfg.key)throw new Error("setup");
   const r=await fetch(slCfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sleep",day,key:slCfg.key})});
-  const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.err)||"fail");return j.sleep}
+  const j=await r.json();if(!j||!j.ok){const e=new Error((j&&j.err)||"fail");e.reply=true;throw e}return j.sleep}
 async function slGet(){
   slLoad();
   for(let i=0;i<20&&!slCfg.key;i++)await new Promise(r=>setTimeout(r,250));
   const dr=dsDraft;if(!dr||slBusy||dr.sleep.from||dr.sleep.to||!slCfg.key)return;
   slBusy=true;
-  try{const s=await slFetch(dr.d);
+  try{const s=slClean(await slFetch(dr.d));
     if(!s||!dsDraft||dsDraft.d!==dr.d||dsDraft.sleep.from||dsDraft.sleep.to)return;
-    dsDraft.sleep={from:s.from,to:s.to,cuts:Math.max(0,+s.cuts||0),auto:true};dsSave(dsDraft)}
+    dsDraft.sleep=s;dsSave(dsDraft)}
   catch(_){}finally{slBusy=false}}
+/* 22 Dec: sleep of finished days comes from the calendar by itself, also for a day whose sheet was never opened. Newest first, a few days
+   a round, on the sheet's own minute tick. Only an empty sleep is filled; the round is saved together (one commit), with update() so
+   the rest of the sheet is never touched. A day with no sleep block is remembered in this browser and asked for again later. */
+const SL_DAYS=60,SL_BATCH=10,SL_NONE="sl-none",SL_HM=/^([01]\d|2[0-3]):[0-5]\d$/;
+let slNext=0,slErr="",slFilling=false;
+const slHas=d=>{const s=(dsDocs[d]||{}).sleep||{};return !!(s.from||s.to)};
+function slClean(s){
+  if(!s||!SL_HM.test(s.from)||!SL_HM.test(s.to))return null;const m=Math.round(+s.minutes);
+  return {from:s.from,to:s.to,cuts:Math.max(0,Math.round(+s.cuts)||0),...(m>0&&m<=1440?{min:m}:{}),auto:true}}
+function slNone(){try{const x=JSON.parse(localStorage.getItem(SL_NONE)||"{}");return x&&typeof x==="object"?x:{}}catch(_){return {}}}
+function slPut(list){list.forEach(([d,s])=>{
+  if(slHas(d))return;if(dsDraft&&dsDraft.d===d&&!dsDraft.sleep.from&&!dsDraft.sleep.to)dsDraft.sleep=s;
+  db.collection("daysheet").doc(d).update({d,sleep:s})})}
+async function slFill(){
+  slLoad();/* first: a loaded store answers at once and may start a round itself */
+  if(slFilling||document.hidden||!dsOn()||!dsLoaded||Date.now()<slNext||!slCfg.key||!slCfg.url)return;
+  const T=evWd(),none=slNone(),want=[],got=[];
+  for(let i=1;i<=SL_DAYS&&want.length<SL_BATCH;i++){const d=evAdd(T,-i);if(!slHas(d)&&Date.now()-(+none[d]||0)>(i<=3?6*36e5:14*864e5))want.push(d)}
+  if(!want.length){slNext=Date.now()+36e5;return}
+  slFilling=true;const key=slCfg.key;let err="",d="";
+  try{for(d of want){const s=slClean(await slFetch(d));if(s)got.push([d,s]);else none[d]=Date.now()}}
+  catch(e){err=e.message==="forbidden"?"key":"net";if(e.reply&&err==="net")none[d]=Date.now()}/* one day the script fails on must not hold back the others */
+  const old=evAdd(T,-SL_DAYS);Object.keys(none).forEach(k=>{if(k<old)delete none[k]});
+  try{localStorage.setItem(SL_NONE,JSON.stringify(none))}catch(_){}
+  slPut(got);slFilling=false;
+  if(slCfg.key!==key){slAgain();return}
+  slErr=err;slNext=Date.now()+(err==="net"?18e5:!err&&want.length===SL_BATCH?6e4:36e5);slPaint()}
+function slAgain(){slNext=0;slErr="";slPaint();slFill()}
+function slState(){
+  const T=evWd(),days=Array.from({length:14},(_,i)=>evAdd(T,-1-i)),feel=days.filter(d=>{const x=dsDocs[d]||{};return x.energy>0&&x.mood>0}).length;/* 0 = not recorded */
+  return (!slCfg.key?"اعمل مفتاح عشان النوم يتجاب لوحده من الكالندر.":slErr==="key"?"المفتاح مرفوض من السكربت. اتأكد إنه نفس SLEEP_KEY.":slErr?"مقدرتش أوصل لسكربت النوم، هجرّب تاني بعد شوية.":"النوم بيتجاب لوحده من الكالندر، حتى لو ما فتحتش الشيت.")+
+    ` متسجل من آخر 14 يوم: المود والطاقة في ${feel}، والنوم في ${days.filter(slHas).length}.`}
+function slPaint(){const p=document.getElementById("sl-state");if(p)p.textContent=slState()}
 function slSettingsRow(){
   if(!dsOn())return "";slLoad();
   return `<div class="srow" role="group" aria-label="النوم من الكالندر"><span>النوم من الكالندر</span><div class="ds-set"><label>مفتاح النوم <input type="text" id="sl-key" autocomplete="off" spellcheck="false" dir="ltr" style="width:min(100%,320px)" value="${esc(slCfg.key)}" placeholder="اضغط «اعمل مفتاح»"></label>
   <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button></div>
-  <p class="ds-dim">الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.</p></div>`}
+  <p class="ds-dim">الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.</p><p class="ds-dim" id="sl-state" role="status">${esc(slState())}</p></div>`}
+{const _t=dsTick;dsTick=function(){_t();slFill();slPaint()}}
 {const _o=dsOpen;dsOpen=function(d){_o(d);setTimeout(slGet,50)}}
 slLoad();
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("[data-slmk],[data-slcp]");if(!b||!dsOn())return;
-  if(b.dataset.slmk){if(slCfg.key&&!confirm("ده هيبدّل المفتاح الحالي، ولازم تحط الجديد في السكربت. تكمّل؟"))return;slCfg.key=slKeyNew();slSave();render();toast("اتعمل مفتاح جديد، انسخه وحطه في السكربت");return}
+  if(b.dataset.slmk){if(slCfg.key&&!confirm("ده هيبدّل المفتاح الحالي، ولازم تحط الجديد في السكربت. تكمّل؟"))return;slCfg.key=slKeyNew();slSave();render();slAgain();toast("اتعمل مفتاح جديد، انسخه وحطه في السكربت");return}
   if(b.dataset.slcp){if(!slCfg.key){toast("اعمل مفتاح الأول");return}
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
-document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
+document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;const k=t.value.trim();if(k===slCfg.key)return;slCfg.key=k;slSave();slAgain();toast("اتحفظ ✓")});

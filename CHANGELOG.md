@@ -2,6 +2,12 @@
 
 Notable changes, newest first. Add a line in the same PR as any change a user would notice.
 
+## 2026-12-22
+
+- **Sleep comes from the calendar by itself** (Malek's copies only): any of the last 60 finished days with no sleep stored is filled from the
+  Google Calendar script, even when that day's sheet was never opened. Settings shows how many of the last 14 days have data. (#74, #76)
+- A task finished after midnight now counts for the evening before in the daily sheet, so that day is not called a low day by mistake. (#76)
+
 ## 2026-12-21
 
 - **New page «العد التنازلي»** (optional, turn it on in Settings): cards that count the days to a date or since it, in days or weeks,

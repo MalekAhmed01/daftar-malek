@@ -2,6 +2,7 @@
 const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",type:"external"},{k:"tired",t:"تعب أو عين",type:"internal"},{k:"sleep",t:"نوم",type:"internal"},{k:"otherwork",t:"شغل تاني أخد اليوم",type:"internal"},{k:"unsure",t:"مش عارف",type:"unknown"}];
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
+const DS_HIST=400;/* days of sheets kept in the page, for the analytics (the file is read whole anyway) */
 let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false,dsRoutOpen=false;
 const dsOn=()=>evActive()&&!!db;
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
@@ -12,11 +13,14 @@ const dsDoc=d=>{const x=dsDocs[d]||{};return {...dsBlank(d),...x,sleep:{...dsBla
 const dsDue=ts=>{const m=dsMin(ts);return (m>=dsSheetMin()||m<300)&&evWd(ts)>=evCfg.since};
 const dsSnz=d=>{try{const x=JSON.parse(localStorage.getItem("ds-snooze")||"null");return x&&x.d===d?x:{d,until:0,n:0}}catch(_){return {d,until:0,n:0}}};
 const dsClosed=dr=>dr.status==="done"||dr.status==="closed"||dr.status==="partial";
+/* 22 Dec: the work day a task was finished in. It starts at 06:00 like the sheet's day, so a task finished at 2 am belongs to the
+   evening before. A done date the user chose (another day than doneAt) is kept as it is. */
+const dsDoneDay=t=>t.doneAt&&t.doneDate===ymd(new Date(t.doneAt))?evWd(t.doneAt):t.doneDate||"";
 function dsStats(d){
   const ids=new Set(),done=new Set();
   tasks.forEach(t=>{if(t.repeat||!isTop(t)||t.park||(t.dropped&&t.status==="done"))return;
-    if(t.planDate===d||(t.pp||[]).includes(d)||t.doneDate===d)ids.add(t.id);
-    if(t.status==="done"&&t.doneDate===d)done.add(t.id)});
+    const dd=dsDoneDay(t);if(t.planDate===d||(t.pp||[]).includes(d)||dd===d)ids.add(t.id);
+    if(t.status==="done"&&dd===d)done.add(t.id)});
   const planned=ids.size,dn=[...ids].filter(i=>done.has(i)).length,h=dsHd();
   return {planned,done:dn,low:planned>=h.min&&dn/planned*100<h.pct,titles:[...done].map(i=>(tasks.find(t=>t.id===i)||{}).title).filter(Boolean)}}
 function dsMissed(d){return tasks.filter(t=>t.status!=="done"&&!t.repeat&&isTop(t)&&!t.park&&((t.pp||[]).includes(d)||t.planDate===d)).slice(0,8)}
@@ -34,7 +38,7 @@ function dsEmit(dr){
 function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hardDays={...evCfg.hardDays,[d]:true};try{db.collection("config").doc("eventlog").update({hardDays:evCfg.hardDays})}catch(_){}}}
 function dsListen(){
   if(dsListening||!dsOn())return;dsListening=true;
-  db.collection("daysheet").where("d",">=",evAdd(today(),-14)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsTick()},()=>{});
+  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsTick()},()=>{});
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
   if(y>=evCfg.since&&!dsClosed(dsDoc(y)))o.push(y);
