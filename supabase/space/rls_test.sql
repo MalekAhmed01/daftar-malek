@@ -6,7 +6,7 @@ declare
   a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid(); d uuid := gen_random_uuid();   -- owner, partner, client, outsider
   top uuid := gen_random_uuid(); kid uuid := gen_random_uuid(); sib uuid := gen_random_uuid(); solo uuid := gen_random_uuid(); s2 uuid := gen_random_uuid();
   it uuid := gen_random_uuid(); dl uuid := gen_random_uuid(); d2 uuid := gen_random_uuid(); inv uuid;
-  tables text[] := array['projects','project_members','project_deals','project_prices','project_approvals','project_items','project_log'];
+  tables text[] := array['projects','project_members','project_deals','project_prices','project_approvals','project_items','project_log','project_invites'];
   t text; col text; link text; dead text; ma uuid; mb uuid; mc uuid; n int; failed text := '';
 begin
   insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, email_confirmed_at, created_at, updated_at)
@@ -37,6 +37,8 @@ begin
   begin perform public.project_state(top); failed := failed || ' [outsider opens the project]'; exception when others then null; end;
   begin perform public.project_item_stage(kid, it, 'todo', 'doing'); failed := failed || ' [outsider moves a video]'; exception when others then null; end;
 
+  begin execute 'select 1 from public.people'; failed := failed || ' [accounts are readable]'; exception when insufficient_privilege then null; end;
+
   -- the partner joins the parent: sees everything under it, not the owner's notebook; cannot write to tables
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   link := public.project_invite_create(top) ->> 'token';
@@ -47,7 +49,8 @@ begin
   foreach t in array tables loop
     col := case when t = 'projects' then 'id' else 'project_id' end;
     execute format('select count(*) from (select 1 from public.%I) x', t) into n;
-    if n = 0 then failed := failed || format(' [partner does not see %s]', t); end if;
+    if n = 0 and t <> 'project_invites' then failed := failed || format(' [partner does not see %s]', t); end if;
+    if n <> 0 and t = 'project_invites' then failed := failed || ' [partner reads the invites]'; end if;
     begin execute format('delete from public.%I', t); failed := failed || format(' [partner deletes from %s]', t); exception when insufficient_privilege then null; end;
   end loop;
   select count(*) into n from public.docs;
@@ -141,7 +144,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
   foreach t in array tables loop
-    begin execute format('select 1 from public.%I', t); failed := failed || format(' [visitor reads %s]', t); exception when insufficient_privilege then null; end;
+    begin execute format('select 1 from (select 1 from public.%I) x', t); failed := failed || format(' [visitor reads %s]', t); exception when insufficient_privilege then null; end;
   end loop;
   begin perform public.project_list(); failed := failed || ' [visitor calls project_list]'; exception when insufficient_privilege then null; end;
 

@@ -189,28 +189,35 @@ Nothing in the app uses it yet.
 - **To apply:** Supabase > SQL Editor, the beta's project: run `supabase/space/schema.sql` (after
   `supabase/beta/schema.sql`; safe to run again), then `supabase/space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.
 - **Two levels and no more:** `projects(id, parent_id)` and `project_members(project_id, user_id, role)`. A member of a parent sees
-  the parent and every project under it, also ones added later. A member of a project under it sees that one only: not the parent,
-  not the others, not people who are not on it, and not that a parent exists. A trigger refuses a third level. The price of an
+  the parent and every project under it, also ones added later. A member of a project under it sees that one only: nothing of the
+  parent or the others, and no people who are not on it (`money: false` does tell them that they are not of the top level). A trigger refuses a third level. The price of an
   agreement, and changing or approving the agreement, are for the people of the top level (the parent, or a project with none).
 - **Owner:** one per project; under a parent it is the parent's owner. Inviting, moving, archiving and removing are the owner's.
-  A member of a parent may add a project under it, and any member of the parent may rename it.
+  Only the owner puts the first project under another; after that any member of that parent may add more, and rename any of them.
+  Names are one per person among people who see each other (`name_taken`, also on a move).
 - **Ten people at most** on any project, the inherited ones counted; an owner has at most 100 projects without a parent, a parent 200 under it.
 - **Moving** (`project_move`) is asked twice: without `p_confirm` it only answers who would start (`gains`) and who would stop (`loses`)
-  seeing the project, with `check`; sending `check` back does it. The page must say that the new people also see the old work and log.
+  seeing the project, and who would start seeing its price (`sees_price`), with `check`; sending `check` back does it. The page must
+  say that the new people also see the old work and log, and show `sees_price` before asking.
 - **Losing access** (moved out, removed, left, account deleted): what was on the person is on nobody; their name stays on old work.
   `project_member_remove` and `project_leave` answer `still_sees` (they still have it through the parent) and `also_on`.
+  Invites that would bring them back are cancelled.
 - **A deleted account** that owned a parent hands it to the member of the parent who has been there longest. Someone on one project
-  under it only is never made an owner: with nobody else on the parent, the parent is closed and such a project goes on without one.
+  under it only is never made an owner: with nobody else on the parent, the parent is closed and such a project goes on without one. Its price and agreement are then closed
+  to everyone, and nobody can invite or archive it. A project that was archived with its parent stays archived. The deleted owner's
+  open invites are cancelled.
 - **Reading** is decided by row level security. **Writing** goes only through the `project_*` functions; no table can be written
   directly, so nobody can write in another person's name, and the log cannot be changed. The helpers the rules use are
   `security definer` functions with an empty `search_path` in `share_private`, which the API does not expose.
 - **Coming in:** a link for one person, or an email address, to a parent or to one project; it names only that one. The email invite waits
   inside the page for the account that has that (confirmed) address; **no message is sent**, and the answer never tells whether the
   address has an account. This is safe only while «Confirm email» is **on** in Supabase > Authentication.
+- `project_archived()` lists what its owner archived, to bring it back with `project_archive(id, false)`.
 - `project_list()` lists what I can reach; `project_state(project, rev)` answers with everything the page shows of one, or `null` when
   nothing changed since `rev`.
 - Two people changing one thing: every save carries what the person was looking at (`rev`, a `version`, or the stage) and
-  is refused with 409 when it is no longer so. Errors are an HTTP status plus one word (`not_member`, `not_owner`, `not_yours`, `changed`, `gone`, ...).
+  is refused with 409 when it is no longer so. A save whose answer got lost can therefore get 409 when
+  sent again: on 409 or 403 the page reads again and compares before it says that something failed. Errors are an HTTP status plus one word (`not_member`, `not_owner`, `not_yours`, `changed`, `gone`, ...).
 - Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). The first day of the current
   agreement splits them: delivered before it they stay with the closed agreement (`deal_id`), from that day on they count on the current
   one, even when the renewal is written late. Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.

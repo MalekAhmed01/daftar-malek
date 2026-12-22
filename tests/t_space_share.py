@@ -136,7 +136,7 @@ join(owner, co, client, "عميل أ")     # on «a» by themself, and now on th
 ta = item(owner, a, "على العميل في أ", [ids["client"]])
 r = remove(owner, a, ids["client"])
 ok(r == {"still_sees": True, "also_on": []} and a in listed(client) and items(owner, a)[ta]["assignees"] == [ids["client"]], "removed from a child they also inherit: it says they still see it, and nothing is unassigned")
-refused(409, lambda: remove(owner, a, ids["client"]), "there is nothing to remove from a child they only inherit", "inherited")
+refused(409, lambda: remove(owner, a, ids["partner"]), "there is nothing to remove from a child they only inherit", "inherited")
 refused(409, lambda: db.rpc(client, "project_leave", p_project=a), "nor to leave", "inherited")
 join(owner, co, other, "عميل ب")     # on «b» by themself, and now on the parent too
 tb = item(owner, b, "على التاني في ب", [ids["other"]]); ta2 = item(owner, a, "على التاني في أ", [ids["other"]])
@@ -203,6 +203,82 @@ ok(items(c2, k2)[work]["assignees"] == [], "what was on the deleted account is o
 refused(403, lambda: db.rpc(c2, "project_invite_create", p_project=k2), "so nobody invites", "not_owner")
 ok(db.rpc(None, "project_invite_peek", p_token=link) is None, "and no open link is left")
 ok(db.admin(f"select 1 from public.projects where id in ('{t2}','{empty}') and archived_at is null and parent_id is null")["rows"] == [], "the parent with nobody is closed, the empty child hidden with it")
+
+# ===== found by the review =====
+def fresh(*n): return [db.user(f"{x}@example.invalid") for x in n]
+def family(o, *members):
+    top = make(o, "عيلة", me="صاحب"); kid = make(o, "ابنها", top)
+    for uid, p, name in members: join(o, top if p == "top" else kid, uid, name)
+    return top, kid
+def priced(o, p): db.rpc(o, "project_deal_save", p_project=p, p_id=new(), p_count=1, p_starts=day(-1), p_ends=day(9), p_price=999, p_currency="USD")
+price = lambda uid, p: state(uid, p)["deals"][0]["price"]
+waiting = lambda uid: [w["project"] for w in db.rpc(uid, "project_invites_mine")]
+invite = lambda o, p, mail: db.rpc(o, "project_invite_email", p_project=p, p_email=f"{mail}@example.invalid")
+
+# an account deletion never opens the price, or an archived project, to who is on one project only
+o, c = fresh("ra", "rb"); top, kid = family(o, (c, "kid", "عميل")); priced(o, kid); db.rpc(o, "delete_my_account")
+ok(price(c, kid) is None and rows(c, "project_prices", kid) == [] and not state(c, kid)["money"], "a project left without an owner does not show its members the price")
+refused(403, lambda: db.rpc(c, "project_save", p_id=kid, p_name="x", p_version=0), "nor let them rename it", "not_yours")
+ok([r for r in rows(c, "project_log", kid) if "owner" in r["changes"]], "and the log says it lost its owner")
+o, c = fresh("rc", "rd"); top, kid = family(o, (c, "kid", "عميل")); db.rpc(o, "project_archive", p_project=top, p_on=True); db.rpc(o, "delete_my_account")
+ok(listed(c) == {}, "deleting the account does not bring an archived family back")
+
+# invites do not outlive the reason for them
+o, z = fresh("re", "rf"); top, kid = family(o); invite(o, kid, "rf"); join(o, top, z, "زائر")
+remove(o, top, pid(z, top)); ok(waiting(z) == [], "removing someone also cancels the invites waiting for them under it")
+o, z = fresh("rg", "rh"); top, kid = family(o); join(o, kid, z, "زائر"); invite(o, top, "rh"); remove(o, kid, pid(z, kid))
+ok(waiting(z) == [], "and, removed from a child, the one to its parent")
+o, m = fresh("ri", "rj"); top, kid = family(o, (m, "top", "زميل")); link = db.rpc(o, "project_invite_create", p_project=kid)["token"]; move(o, kid, None)
+ok(db.rpc(None, "project_invite_peek", p_token=link) is None, "moving a project out cancels the link someone who lost it may hold")
+o, h, late = fresh("rk", "rl", "rm"); top, kid = family(o, (h, "top", "شريك")); link = db.rpc(o, "project_invite_create", p_project=top)["token"]; invite(o, kid, "rm"); db.rpc(o, "delete_my_account")
+ok(db.rpc(None, "project_invite_peek", p_token=link) is None and waiting(late) == [], "a deleted owner's invites do not let people into the new owner's projects")
+
+# moving out says who starts seeing the price; names stay one per person
+o, c = fresh("rn", "ro"); top, kid = family(o, (c, "kid", "عميل"))
+ok(db.rpc(o, "project_move", p_project=kid, p_parent=None)["sees_price"] == ["عميل"], "moving out says who will start seeing the price")
+seen = db.rpc(o, "project_move", p_project=kid, p_parent=None); db.rpc(o, "project_move", p_project=kid, p_parent=None, p_confirm=seen["check"])
+ok(db.rpc(o, "project_move", p_project=kid, p_parent=None, p_confirm=seen["check"])["moved"], "a confirmed move sent again (the answer got lost) is fine")
+o, x, y = fresh("rp", "rq", "rr"); top, kid = family(o, (x, "top", "علي")); solo2 = make(o, "تاني", me="صاحب"); join(o, solo2, y, "علي")
+refused(409, lambda: db.rpc(o, "project_move", p_project=solo2, p_parent=top), "a move that puts two people with one name together is refused", "name_taken")
+refused(409, lambda: join(o, kid, y, "علي"), "a name on the parent is taken under it", "name_taken")
+refused(409, lambda: join(o, kid, y, "صاحب"), "so is the owner's", "name_taken")
+refused(409, lambda: db.rpc(o, "project_save", p_id=top, p_name="عيلة", p_my_name="علي"), "the owner cannot take a member's name by sending the project again", "name_taken")
+db.rpc(x, "project_save", p_id=top, p_name="اسم جديد", p_version=0)
+refused(409, lambda: db.rpc(o, "project_save", p_id=top, p_name="عيلة", p_my_name="صاحب"), "nor does a late resend undo a rename", "changed")
+refused(422, lambda: db.rpc(o, "project_move", p_project=None, p_parent=top), "moving nothing is refused", "bad_project")
+
+# a member of one project learns nothing from how a call is refused; only the owner makes a project a parent
+o, c, m = fresh("rs", "rt", "ru"); top, kid = family(o, (c, "kid", "عميل")); lone = make(o, "لوحده", me="صاحب"); join(o, lone, m, "عضو")
+for uid, p, what in [(c, kid, "a member of a child"), (m, lone, "a member of a project by itself")]:
+    refused(403, lambda: make(uid, "x", p), f"{what} does not put a project under it", "not_owner")
+    ok(not db.rpc(uid, "project_save", p_id=p, p_name=state(uid, p)["name"]), f"{what} sending it again gets the same answer")
+
+# a deleted account keeps its name on old work under the parent; who came back counts from when they came back
+o, a, b = fresh("rv", "rw", "rx"); top, kid = family(o, (a, "top", "أول"), (b, "top", "تاني")); aid = pid(a, top)
+w = item(a, kid, "شغله", [aid]); db.rpc(a, "project_item_stage", p_project=kid, p_id=w, p_from="todo", p_to="delivered"); db.rpc(a, "delete_my_account")
+ok([x["name"] for x in state(o, kid)["members"] if x["id"] == aid] == ["أول"], "a deleted parent member keeps their name on the work under it")
+o, a, b = fresh("ry", "rz", "sa"); top, kid = family(o, (a, "top", "أول"), (b, "top", "تاني")); remove(o, top, pid(a, top)); join(o, top, a, "أول"); db.rpc(o, "delete_my_account")
+ok(listed(b)[top]["role"] == "owner" and listed(a)[top]["role"] == "member", "the one who has been there longest without a break takes over")
+
+# removal keeps the name, and a repeated removal answers the same
+o, m = fresh("sb", "sc"); top, kid = family(o, (m, "top", "زميل")); mid = pid(m, top); join(o, lone := make(o, "آخر", me="صاحب"), m, "زميل")
+item(o, kid, "له", [mid]); rev = state(o, kid)["rev"]; remove(o, top, mid)
+ok([x["name"] for x in state(o, kid)["members"] if x["id"] == mid and x["removed"]] == ["زميل"] and state(o, kid)["rev"] > rev, "their name stays on work under the parent, and it is news there")
+ok(remove(o, top, mid) == {"still_sees": False, "also_on": []}, "removing again (the answer got lost) is fine")
+o, m = fresh("sd", "se"); top, kid = family(o, (m, "kid", "ابن")); join(o, top, m, "ابن"); mid = pid(m, top)
+remove(o, kid, mid); ok(remove(o, kid, mid)["still_sees"], "so is removing again from a child they still inherit")
+
+# the log, the revisions and the archive
+o, m = fresh("sf", "sg"); top, kid = family(o, (m, "top", "زميل")); free = make(o, "حر", me="صاحب")
+before = state(o, top)["rev"]; move(o, free, top)
+ok([r for r in rows(m, "project_log", top) if r["entity_id"] == free] and state(o, top)["rev"] > before, "a move is written in the parent's log")
+ok([r for r in rows(o, "project_log", top) if r["entity"] == "invite"] and not [r for r in rows(m, "project_log", top) if r["entity"] == "invite"], "who was invited is in the owner's log only")
+link = db.rpc(o, "project_invite_create", p_project=kid)["token"]; invite(o, kid, "sh"); db.rpc(o, "project_archive", p_project=kid, p_on=True)
+ok(db.admin(f"select 1 from public.project_invites where project_id='{kid}' and used_at is null and revoked_at is null")["rows"] == [], "archiving cancels the invites")
+ok([x["id"] for x in db.rpc(o, "project_archived")] == [kid] and db.rpc(m, "project_archived") == [], "the owner, only, can list what is archived, to bring it back")
+db.rpc(o, "project_archive", p_project=top, p_on=True)
+refused(409, lambda: db.rpc(o, "project_archive", p_project=kid, p_on=False), "nothing is brought back under an archived parent", "gone")
+ok([x["id"] for x in db.rpc(o, "project_archived")] == [top], "which is listed for the parent only")
 
 # ----- closed by default
 ok(db.admin("select relname from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity")["rows"] == [], "row level security is on for every table")

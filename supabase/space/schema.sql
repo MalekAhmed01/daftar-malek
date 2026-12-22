@@ -159,18 +159,22 @@ create or replace function share_private.me() returns uuid
 language sql stable security definer set search_path = '' as $$
   select id from public.people where user_id = (select auth.uid())
 $$;
--- what I can reach: what I am on, and what is under it; nothing archived or under something archived
+-- what I can reach: what I am on, and what is under it; nothing archived or under something archived.
+-- It starts from my own rows, so its cost does not grow with other people's projects.
 create or replace function share_private.visible() returns setof uuid
 language sql stable security definer set search_path = '' as $$
+  with mine as (select project_id from public.project_members where user_id = (select auth.uid()) and removed_at is null)
   select p.id from public.projects p left join public.projects up on up.id = p.parent_id
   where p.archived_at is null and up.archived_at is null
-    and exists (select 1 from public.project_members m where m.project_id in (p.id, p.parent_id) and m.user_id = (select auth.uid()) and m.removed_at is null)
+    and p.id in (select project_id from mine union all select c.id from public.projects c join mine on c.parent_id = mine.project_id)
 $$;
 -- where I am one of the people of the top level: the parent, or a project that has none. Money and agreements are theirs.
+-- A top level without an owner (its owner's account was deleted) may have been under a parent, so nobody there counts.
 create or replace function share_private.rooted() returns setof uuid
 language sql stable security definer set search_path = '' as $$
   select p.id from public.projects p join public.project_members m on m.project_id = coalesce(p.parent_id, p.id)
   where m.user_id = (select auth.uid()) and m.removed_at is null and p.id in (select share_private.visible())
+    and exists (select 1 from public.project_members o where o.project_id = m.project_id and o.role = 'owner' and o.removed_at is null)
 $$;
 create or replace function share_private.owned() returns setof uuid
 language sql stable security definer set search_path = '' as $$
@@ -178,10 +182,12 @@ language sql stable security definer set search_path = '' as $$
   where p.id in (select share_private.visible())
     and exists (select 1 from public.project_members m where m.project_id in (p.id, p.parent_id) and m.user_id = (select auth.uid()) and m.removed_at is null and m.role = 'owner')
 $$;
--- the parent's id, only for someone who can reach the parent: everybody else must not learn that there is one
+-- the parent's id, only for someone who can reach the parent: everybody else learns nothing about it
 create or replace function share_private.parent_of(p_project uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
-  select parent_id from public.projects where id = p_project and parent_id in (select share_private.visible())
+  select p.parent_id from public.projects p join public.projects up on up.id = p.parent_id
+  where p.id = p_project and up.archived_at is null
+    and exists (select 1 from public.project_members m where m.project_id = up.id and m.user_id = (select auth.uid()) and m.removed_at is null)
 $$;
 -- who is on a project now: its own members and its parent's
 create or replace function share_private.people_on(p_project uuid) returns setof uuid
@@ -230,7 +236,8 @@ create policy project_prices_select    on public.project_prices    for select to
 create policy project_approvals_select on public.project_approvals for select to authenticated using (project_id in (select share_private.visible()));
 create policy project_items_select     on public.project_items     for select to authenticated using (project_id in (select share_private.visible()));
 create policy project_log_select       on public.project_log       for select to authenticated using (project_id in (select share_private.visible())
-                                                                   and (entity <> 'price' or project_id in (select share_private.rooted())));
+                                                                   and (entity <> 'price' or project_id in (select share_private.rooted()))
+                                                                   and (entity <> 'invite' or project_id in (select share_private.owned())));
 
 -- These two run as the person asking (security invoker), so the rules above decide what is in the answer.
 create or replace function public.project_list() returns jsonb
@@ -250,6 +257,7 @@ begin
   if v_rev = p_rev then return null; end if;
   return jsonb_build_object(
     'id', v_id, 'name', v_name, 'version', v_version, 'rev', v_rev, 'parent_id', share_private.parent_of(v_id), 'me', share_private.me(),
+    'money', v_id in (select share_private.rooted()),   -- false: the price is not mine to see, which is not «no price»
     'members', share_private.roster(v_id),
     'invite',  (select jsonb_build_object('expires_at', expires_at) from public.project_invites
                 where project_id = v_id and used_at is null and revoked_at is null and expires_at > now() and email is null order by created_at desc limit 1),
@@ -316,6 +324,22 @@ language sql stable security definer set search_path = '' as $$
           and i.revoked_at is null and i.expires_at > now() and i.email is not null) else 0 end > 10)
 $$;
 
+-- two people who see each other cannot carry one name: here, above and below
+create or replace function share_private.name_taken(p_project uuid, p_person uuid, p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.projects p join public.projects q on q.id in (p.id, p.parent_id) or q.parent_id = p.id
+    join public.project_members m on m.project_id = q.id
+    where p.id = p_project and m.removed_at is null and m.person_id <> p_person and lower(m.name) = lower(p_name))
+$$;
+
+-- the invites by email waiting for this person on these projects
+create or replace function share_private.uninvite(p_person uuid, p_projects uuid[]) returns void
+language sql security definer set search_path = '' as $$
+  update public.project_invites set revoked_at = now(), email = null
+  where project_id = any(p_projects) and used_at is null and revoked_at is null
+    and email = (select lower(u.email) from public.people w join auth.users u on u.id = w.user_id where w.id = p_person)
+$$;
+
 -- Someone can no longer reach these projects: what was on them is on nobody, and where their name is on old work it stays.
 create or replace function share_private.lose(p_person uuid, p_projects uuid[], p_name text) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -338,6 +362,9 @@ begin
   -- they may hold an open link
   update public.project_invites set revoked_at = now() where project_id in (select id from public.projects where id = p_project or parent_id = p_project)
     and used_at is null and revoked_at is null and email is null;
+  -- nor may an invite waiting for them bring them back
+  perform share_private.uninvite(p_person, array(select q.id from public.projects q, public.projects p
+    where p.id = p_project and (q.id = p.id or q.parent_id = p.id or q.id = p.parent_id)));
   select coalesce(array_agg(q.id), '{}') into gone from public.projects q
     where (q.id = p_project or q.parent_id = p_project) and p_person not in (select share_private.people_on(q.id));
   perform share_private.lose(p_person, gone, nm);
@@ -397,14 +424,21 @@ create trigger project_log after insert or update of name, archived_at on public
 -- nobody else on the parent, such a project goes on by itself, without an owner, and the parent is closed.
 create or replace function share_private.account_gone() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare me uuid; top uuid; heir uuid; family uuid[];
+declare me uuid; top uuid; heir uuid; family uuid[]; r record;
 begin
   select id into me from public.people where user_id = old.id;
   if me is null then return old; end if;
+  perform 1 from public.projects where id in (select coalesce(p.parent_id, p.id) from public.project_members m join public.projects p on p.id = m.project_id
+    where m.person_id = me and m.removed_at is null) order by id for update;
+  -- on a parent: their name stays on the old work under it
+  for r in select project_id, name from public.project_members where person_id = me and removed_at is null loop
+    perform share_private.lose(me, array(select id from public.projects where parent_id = r.project_id), r.name);
+  end loop;
   for top in select p.id from public.projects p join public.project_members m on m.project_id = p.id
              where p.parent_id is null and m.person_id = me and m.role = 'owner' and m.removed_at is null order by p.id loop
-    perform 1 from public.projects where id = top for update;
     select array_agg(id) into family from public.projects where id = top or parent_id = top;
+    -- the invites were this owner's to give, not the next one's
+    update public.project_invites set revoked_at = now(), email = null where project_id = any(family) and used_at is null and revoked_at is null;
     select person_id into heir from public.project_members
       where project_id = top and removed_at is null and person_id <> me and user_id is not null order by joined_at, person_id limit 1;
     if heir is not null then
@@ -413,9 +447,12 @@ begin
         select f, m.person_id, m.user_id, m.name, 'owner' from unnest(family) f, public.project_members m where m.project_id = top and m.person_id = heir
         on conflict (project_id, person_id) do update set role = 'owner', removed_at = null, name = case when x.removed_at is null then x.name else excluded.name end;
     else
-      update public.project_invites set revoked_at = now(), email = null where project_id = any(family) and used_at is null and revoked_at is null;
-      update public.projects c set parent_id = null where c.parent_id = top
-        and exists (select 1 from public.project_members m where m.project_id = c.id and m.removed_at is null and m.person_id <> me);
+      insert into public.project_log (project_id, member_id, entity, entity_id, action, changes)
+        select c.id, me, 'project', c.id, 'update', '{"owner": [true, false]}' from public.projects c where c.parent_id = top
+          and exists (select 1 from public.project_members m where m.project_id = c.id and m.removed_at is null and m.person_id <> me);
+      -- one that was hidden by an archived parent stays archived
+      update public.projects c set parent_id = null, archived_at = coalesce(c.archived_at, (select u.archived_at from public.projects u where u.id = top)), rev = c.rev + 1
+        where c.parent_id = top and exists (select 1 from public.project_members m where m.project_id = c.id and m.removed_at is null and m.person_id <> me);
       update public.projects set archived_at = coalesce(archived_at, now()) where id = top;
     end if;
   end loop;
@@ -423,8 +460,7 @@ begin
   update public.project_items set assignees = array_remove(assignees, me), rev = rev + 1 where me = any(assignees);
   return old;
 end $$;
-drop trigger if exists share_account_gone on auth.users;
-create trigger share_account_gone before delete on auth.users for each row execute function share_private.account_gone();
+create or replace trigger share_account_gone before delete on auth.users for each row execute function share_private.account_gone();
 
 -- ---------- writing: projects ----------
 -- The page makes the ids, so a request that is sent twice (the answer got lost) makes one row. The same id with other content is not a
@@ -432,7 +468,7 @@ create trigger share_account_gone before delete on auth.users for each row execu
 -- p_version empty = a new project, under p_parent or by itself. p_my_name is needed by itself only: under a parent its owner is the owner.
 create or replace function public.project_save(p_id uuid, p_name text, p_parent uuid default null, p_my_name text default null, p_version int default null) returns void
 language plpgsql security definer set search_path = '' as $$
-declare me uuid; nm text := share_private.txt(p_name, 120); p public.projects;
+declare me uuid; nm text := share_private.txt(p_name, 120); mine text; p public.projects;
 begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
   if p_version is not null then
@@ -444,16 +480,23 @@ begin
   end if;
   if p_parent is not null then
     me := share_private.enter(p_parent);
+    -- only the owner makes a project a parent. The answer is the same for a project under a parent, which never has any under it,
+    -- so it tells its members nothing
+    if p_parent not in (select share_private.owned()) and not exists (select 1 from public.projects where parent_id = p_parent) then
+      raise exception using errcode = 'PT403', message = 'not_owner'; end if;
     if (select parent_id from public.projects where id = p_parent) is not null then raise exception using errcode = 'PT422', message = 'one_level'; end if;
   end if;
   select * into p from public.projects where id = p_id;
   if found then
-    if p.parent_id is null and p_parent is null and p_id in (select share_private.owned()) then   -- sent again: the names may have been corrected meanwhile
+    -- sent again with no rename since: the names may have been corrected meanwhile
+    if p.parent_id is null and p_parent is null and p.version = 0 and p_id in (select share_private.owned()) then
+      me := share_private.me(); mine := share_private.txt(p_my_name, 40);
+      if share_private.name_taken(p_id, me, mine) then raise exception using errcode = 'PT409', message = 'name_taken'; end if;
       update public.projects set name = nm where id = p_id;
-      update public.project_members set name = share_private.txt(p_my_name, 40) where project_id = p_id and user_id = auth.uid();
+      update public.project_members set name = mine where person_id = me and project_id in (select id from public.projects where id = p_id or parent_id = p_id);
       return;
     end if;
-    if p.parent_id is not distinct from p_parent and p.name = nm and p_id in (select share_private.visible()) then return; end if;
+    if share_private.parent_of(p_id) is not distinct from p_parent and p.name = nm and p_id in (select share_private.visible()) then return; end if;
     raise exception using errcode = 'PT409', message = 'changed';
   end if;
   me := share_private.person();
@@ -468,15 +511,18 @@ begin
     insert into public.project_members (project_id, person_id, user_id, name, role)
       select p_id, person_id, user_id, name, 'owner' from public.project_members where project_id = p_parent and role = 'owner';
   end if;
+exception when unique_violation then raise exception using errcode = 'PT409', message = 'changed';   -- the same request twice at one moment
 end $$;
 
 -- Under another parent, or out (p_parent empty). Nothing moves without p_confirm: the first call answers who would start and who
--- would stop seeing the project, with «check»; the second sends it back, and is refused if the answer has changed since.
+-- would stop seeing the project, and who would start seeing its price, with «check»; the second sends it back, and is refused
+-- if the answer has changed since.
 create or replace function public.project_move(p_project uuid, p_parent uuid, p_confirm text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare old_parent uuid; before uuid[]; after uuid[]; gain uuid[]; lost uuid[]; mark text; answer jsonb; who uuid;
+declare old_parent uuid; before uuid[]; after uuid[]; gain uuid[]; lost uuid[]; priced uuid[]; mark text; answer jsonb; who uuid;
 begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
+  if p_project is null then raise exception using errcode = 'PT422', message = 'bad_project'; end if;
   if p_project not in (select share_private.visible()) then raise exception using errcode = 'PT403', message = 'not_member'; end if;
   if p_project not in (select share_private.owned()) then raise exception using errcode = 'PT403', message = 'not_owner'; end if;
   select parent_id into old_parent from public.projects where id = p_project;
@@ -486,9 +532,21 @@ begin
     if p_parent = p_project or (select parent_id from public.projects where id = p_parent) is not null
        or exists (select 1 from public.projects where parent_id = p_project) then raise exception using errcode = 'PT422', message = 'one_level'; end if;
   end if;
-  perform 1 from public.projects where id in (p_project, old_parent, p_parent) order by id for update;
+  -- tops first, as every other write does, so a move and an edit never wait for each other in a circle
+  perform 1 from public.projects where id in (p_project, old_parent, p_parent) order by parent_id is not null, id for update;
   if old_parent is distinct from (select parent_id from public.projects where id = p_project) or p_project not in (select share_private.owned())
      or (p_parent is not null and p_parent not in (select share_private.owned())) then raise exception using errcode = 'PT409', message = 'changed'; end if;
+  -- already where it was asked to go: the same confirmation, sent again
+  if p_confirm is not null and old_parent is not distinct from p_parent then
+    return jsonb_build_object('moved', true, 'check', p_confirm, 'gains', '[]'::jsonb, 'loses', '[]'::jsonb, 'sees_price', '[]'::jsonb); end if;
+  if old_parent is distinct from p_parent then
+    if p_parent is not null and (select count(*) from public.projects where parent_id = p_parent) >= 200
+       or p_parent is null and (select count(*) from public.projects x where x.parent_id is null and x.id in (select share_private.owned())) >= 100 then
+      raise exception using errcode = 'PT409', message = 'too_many'; end if;
+    if exists (select 1 from public.project_members a join public.project_members b on lower(b.name) = lower(a.name) and b.person_id <> a.person_id
+               where a.project_id = p_project and a.removed_at is null and b.project_id = p_parent and b.removed_at is null) then
+      raise exception using errcode = 'PT409', message = 'name_taken'; end if;
+  end if;
 
   select coalesce(array_agg(distinct person_id order by person_id), '{}') into before from public.project_members
     where project_id in (p_project, old_parent) and removed_at is null;
@@ -497,16 +555,24 @@ begin
   if cardinality(after) > 10 then raise exception using errcode = 'PT409', message = 'full'; end if;
   gain := array(select unnest(after) except select unnest(before) order by 1);
   lost := array(select unnest(before) except select unnest(after) order by 1);
-  mark := encode(sha256(convert_to(concat_ws('|', p_project, coalesce(old_parent::text, '-'), coalesce(p_parent::text, '-'), gain::text, lost::text), 'UTF8')), 'hex');
+  -- the price is for the people of the top level, which changes with the move
+  priced := array(select person_id from public.project_members where project_id = coalesce(p_parent, p_project) and removed_at is null
+                  except select person_id from public.project_members where project_id = coalesce(old_parent, p_project) and removed_at is null order by 1);
+  mark := encode(sha256(convert_to(concat_ws('|', p_project, coalesce(old_parent::text, '-'), coalesce(p_parent::text, '-'), gain::text, lost::text, priced::text), 'UTF8')), 'hex');
   answer := jsonb_build_object('moved', p_confirm is not null, 'check', mark,
     'gains', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = p_parent and person_id = any(gain) and removed_at is null),
-    'loses', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = old_parent and person_id = any(lost) and removed_at is null));
+    'loses', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = old_parent and person_id = any(lost) and removed_at is null),
+    'sees_price', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = coalesce(p_parent, p_project) and person_id = any(priced) and removed_at is null));
   if p_confirm is null then return answer; end if;
   if p_confirm <> mark then raise exception using errcode = 'PT409', message = 'changed'; end if;
   if old_parent is not distinct from p_parent then return answer; end if;
 
   update public.projects set parent_id = p_parent, rev = rev + 1 where id = p_project;
+  if cardinality(lost) > 0 then   -- one of them may hold an open link, or have an invite waiting
+    update public.project_invites set revoked_at = now() where project_id = p_project and used_at is null and revoked_at is null and email is null;
+  end if;
   foreach who in array lost loop
+    perform share_private.uninvite(who, array[p_project]);
     perform share_private.lose(who, array[p_project], (select name from public.project_members where project_id = old_parent and person_id = who));
   end loop;
   insert into public.project_log (project_id, member_id, entity, entity_id, action, changes)
@@ -519,12 +585,11 @@ end $$;
 -- «Delete» is archive, by the owner. Archiving a parent takes what is under it with it, and bringing it back brings them back.
 create or replace function public.project_archive(p_project uuid, p_on boolean) returns void
 language plpgsql security definer set search_path = '' as $$
-declare up uuid; me uuid := share_private.me(); mine text;
+declare up uuid; me uuid := share_private.me();
 begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
   select parent_id into up from public.projects where id = p_project;
   -- an archived project is not «visible», so the membership is read here
-  select min(role) filter (where role = 'member') into mine from public.project_members where project_id in (p_project, up) and user_id = auth.uid() and removed_at is null;
   if not exists (select 1 from public.project_members where project_id in (p_project, up) and user_id = auth.uid() and removed_at is null) then
     raise exception using errcode = 'PT403', message = 'not_member'; end if;
   perform share_private.lock(p_project);
@@ -543,6 +608,14 @@ begin
   end if;
   update public.projects set rev = rev + 1 where parent_id = p_project;
 end $$;
+
+-- archived projects are read by no rule, so their owner asks for them here, to bring one back
+create or replace function public.project_archived() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.archived_at, p.id), '[]')
+  from public.projects p join public.project_members m on m.project_id = p.id left join public.projects up on up.id = p.parent_id
+  where m.user_id = (select auth.uid()) and m.removed_at is null and m.role = 'owner' and p.archived_at is not null and up.archived_at is null
+$$;
 
 -- ---------- writing: people ----------
 -- One open link at a time for one project, for one person. The link is in this answer only.
@@ -589,12 +662,10 @@ begin
   nm := share_private.txt(p_name, 40);
   me := share_private.person();
   if not share_private.fits(inv.project_id, me) then raise exception using errcode = 'PT409', message = 'full'; end if;
-  -- two people who see each other cannot carry one name: here, above and below
-  if exists (select 1 from public.projects p join public.projects q on q.id in (p.id, p.parent_id) or q.parent_id = p.id
-             join public.project_members m on m.project_id = q.id where p.id = inv.project_id and m.removed_at is null and m.person_id <> me and lower(m.name) = lower(nm)) then
-    raise exception using errcode = 'PT409', message = 'name_taken'; end if;
-  insert into public.project_members (project_id, person_id, user_id, name) values (inv.project_id, me, auth.uid(), nm)
-    on conflict (project_id, person_id) do update set removed_at = null, name = excluded.name, user_id = excluded.user_id;
+  if share_private.name_taken(inv.project_id, me, nm) then raise exception using errcode = 'PT409', message = 'name_taken'; end if;
+  insert into public.project_members as x (project_id, person_id, user_id, name) values (inv.project_id, me, auth.uid(), nm)
+    on conflict (project_id, person_id) do update set removed_at = null, name = excluded.name, user_id = excluded.user_id,
+      joined_at = case when x.removed_at is null then x.joined_at else now() end;   -- who came back counts from now
   update public.project_invites set used_at = now(), used_by = me, email = null where id = inv.id;
   update public.project_invites set revoked_at = now(), email = null where project_id = inv.project_id and used_at is null and revoked_at is null and email = share_private.my_email();   -- the other way in
   return inv.project_id;
@@ -652,15 +723,18 @@ end $$;
 -- after removing from a parent, which projects under it they were added to by themselves («also_on»).
 create or replace function public.project_member_remove(p_project uuid, p_person uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := share_private.enter(p_project, true); r text;
+declare r text;
 begin
+  perform share_private.enter(p_project, true);
   select role into r from public.project_members where project_id = p_project and person_id = p_person and removed_at is null;
-  if r = 'owner' or p_person = me then raise exception using errcode = 'PT422', message = 'owner_stays'; end if;
+  if r = 'owner' then raise exception using errcode = 'PT422', message = 'owner_stays'; end if;
   if r is null then
-    if p_person in (select share_private.people_on(p_project)) then raise exception using errcode = 'PT409', message = 'inherited'; end if;
-    return jsonb_build_object('still_sees', false, 'also_on', '[]'::jsonb);
+    -- never added here by themself, and on it through the parent: there is nothing to remove
+    if p_person in (select share_private.people_on(p_project))
+       and not exists (select 1 from public.project_members where project_id = p_project and person_id = p_person) then
+      raise exception using errcode = 'PT409', message = 'inherited'; end if;
   end if;
-  return share_private.take_off(p_project, p_person);
+  return share_private.take_off(p_project, p_person);   -- also when already removed: the same answer to the same request
 end $$;
 
 create or replace function public.project_leave(p_project uuid) returns jsonb
