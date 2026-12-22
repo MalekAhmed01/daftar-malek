@@ -1879,10 +1879,15 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .cdn-bgs{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;min-width:0}.cdn-bgs legend{font-size:13px;color:var(--muted);padding:0;margin-bottom:4px}
 .cdn-pinl{min-height:44px;display:flex;align-items:center;gap:8px}.cdn-err{color:var(--red,#B3261E);font-size:14px}.cdn-err:empty{display:none}
 .cdn-form .btn{min-height:44px}
-.cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
+.cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
 .cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}
-.cdn-pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.cdn-pin .cdn-n{min-height:0;padding:0;flex-wrap:nowrap}.cdn-pin .cdn-n b{font-size:22px}.cdn-pin .cdn-n b.cdn-now{font-size:16px}.cdn-pw{font-size:13px}.cdn-pw:empty{display:none}
+.cdn-pt{flex:1;min-width:0}.cdn-pt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
+/* the main column is for the tasks: with the side panel open these two are in it */
+body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:18px}#dock-empty :is(.ds-bar,.cdn-pin){margin:0}
+/* the number and its words, first from the right; the width is held so the name does not move as it counts */
+.cdn-pk{flex:none;display:flex;flex-direction:column;justify-content:center;min-width:104px;max-width:55%;padding-inline-end:14px;border-inline-end:1px solid var(--line);line-height:1.3}.cdn-pin.cdn-pic .cdn-pk{border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.cdn-ps{font-size:13px;color:var(--muted)}.cdn-pin.cdn-pic .cdn-ps{color:inherit}
+.cdn-pin .cdn-n{min-height:0;padding:0;flex-wrap:nowrap}.cdn-pin .cdn-n b{font-size:27px;line-height:1.15;font-variant-numeric:tabular-nums}.cdn-pin .cdn-n b.cdn-now{font-size:16px}.cdn-pw{font-size:13px;color:var(--muted)}.cdn-pin.cdn-pic .cdn-pw{color:inherit}.cdn-pw:empty{display:none}
 #cdn-share p{margin:0;font-size:14px;color:var(--ink)}
 /* countdown looks */
 .cdn-looks{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;min-width:0}.cdn-looks legend{font-size:13px;color:var(--muted);padding:0;margin-bottom:4px}
@@ -1905,8 +1910,6 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 #cdn-prev{padding:16px;border-radius:12px;background-color:var(--paper)}#cdn-prev .cdn-card{max-width:320px;margin:auto}
 .cdn-pin .cdn-n{display:flex;align-items:center;gap:0 10px;color:var(--accent)}.cdn-pin.cdn-pic .cdn-n{color:inherit}.cdn-pin .cdn-n small{font-size:14px}
 .cdn-pt small{display:block;font-size:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}.cdn-pin.cdn-pic .cdn-pt small{color:inherit}
-.cdn-pu{direction:ltr;display:flex;gap:5px}.cdn-pu span{display:flex;flex-direction:column;align-items:center;min-width:50px;box-sizing:border-box;padding:4px 6px 3px;border-radius:9px;background:color-mix(in srgb,currentColor 12%,transparent)}.cdn-pin.cdn-pic .cdn-pu span{background:rgba(0,0,0,.16)}.cdn-pin.cdn-orange .cdn-pu span{background:rgba(255,255,255,.22)}
-.cdn-pin .cdn-pu b{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}.cdn-pin .cdn-pu small{font-size:12px;line-height:1.3}
 /* share:start */
 /* everything up to share:end also goes into the shared page (build_share.py). The notebook's own pens; paper is the default. */
 .cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-orange{background-color:#E07A2E;color:#24201B}
@@ -2022,7 +2025,7 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 #pk button[aria-pressed=true],#pk button[aria-pressed=true]:hover{background:var(--brand);color:var(--brand-ink);font-weight:700}#pk button[aria-pressed=true]:focus-visible{outline-color:var(--ink)}
 #pk .pk-out{color:var(--muted)}
 .pk-head{display:flex;align-items:center;gap:4px}#pk .pk-ttl{flex:1;font-weight:700;font-size:16px}#pk .pk-ttl:disabled{opacity:1;color:var(--ink)}#pk .pk-nav{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft);color:var(--ink)}
-#pk .pk-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#pk .pk-nav:hover:not(:disabled){background:var(--brand);color:var(--brand-ink)}#pk .pk-nav:active{transform:scale(.94)}
+#pk .pk-nav svg,.dnav>button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#pk .pk-nav:hover:not(:disabled){background:var(--brand);color:var(--brand-ink)}#pk .pk-nav:active{transform:scale(.94)}
 .pk-prev{animation:pkin .16s ease-out;--pk-x:8px}.pk-next{animation:pkin .16s ease-out;--pk-x:-8px}@keyframes pkin{from{opacity:.2;transform:translateX(var(--pk-x))}}
 .pk-dow,.pk-days{display:grid;grid-template-columns:repeat(7,1fr)}.pk-dow{font-size:12.5px;color:var(--muted);text-align:center;padding:6px 0 4px}
 .pk-three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0}#pk .pk-three button{min-height:50px}
@@ -2280,9 +2283,9 @@ function doneDayView(){
   const d=doneDay&&doneDay<today()?doneDay:today();
   const l=tasks.filter(t=>t.status==="done"&&isTop(t)&&t.doneDate===d).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   return `<section class="section"><h2><span class="h-t">اللي خلص${d<today()?`<button type="button" class="h-link" data-dday="0">ارجع للنهارده</button>`:""}</span><small>${l.length}</small></h2><div class="dnav">
-    <button type="button" data-dday="-1" aria-label="اليوم اللي قبله">›</button>
+    <button type="button" data-dday="-1" aria-label="اليوم اللي قبله">${pkArr(-1)}</button>
     <span class="dlab"><button type="button" data-dpick="1" title="اختار يوم">${esc(dayName(d))} <span aria-hidden="true" class="car">▾</span></button><input type="date" id="dpick" max="${today()}" value="${d}" aria-label="اختار يوم" tabindex="-1"></span>
-    <button type="button" data-dday="1" aria-label="اليوم اللي بعده" ${d>=today()?"disabled":""}>‹</button></div>
+    <button type="button" data-dday="1" aria-label="اليوم اللي بعده" ${d>=today()?"disabled":""}>${pkArr(1)}</button></div>
     ${l.length?l.map(t=>row(t,{showPlan:false,noDone:true})).join(""):`<div class="empty">مفيش حاجة خلصت ${d===today()?"النهارده لسه":"اليوم ده"}.</div>`}</section>`;
 }
 document.addEventListener("click",e=>{if(!e.target.closest("[data-dpick]"))return;const i=$("#dpick");if(pkOpen(i))return;try{i.showPicker()}catch(_){i.style.pointerEvents="auto";i.focus();i.click()}});
@@ -3430,7 +3433,7 @@ function todayView(todayList,doneToday){
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   const pendingReview=notes.filter(n=>n.by==="claude"&&!n.resolved).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
-  return dsBar()+dsCards()+cdnPin()+meetStrip()+quickAdd2()+
+  return dsBar()+dsCards()+meetStrip()+quickAdd2()+
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
@@ -3441,7 +3444,7 @@ function todayView(todayList,doneToday){
     grp("t:mine","شخصي",mine,{timer:true})+
     (doneShown.length?foldSection("t:done",`<span class="h-t">خلص النهارده</span>`,doneShown,{showPlan:false},""):"")+
     (()=>{const T=today(),dl=tasks.filter(t=>t.status==="done"&&t.dropped&&!t.doneDate&&t.droppedDate===T&&!tasks.some(p=>p.id===t.parentId&&p.dropped&&p.droppedDate===T));
-      return dl.length?foldSection("t:drop",`<span class="h-t">اتشالت النهارده</span>`,dl,{showPlan:false},""):""})()}
+      return dl.length?foldSection("t:drop",`<span class="h-t">اتشالت النهارده</span>`,dl,{showPlan:false},""):""})()+cdnPin()}   // the sheet's reminder and the countdown show here only without the side panel (app.css); with it they are in dockSummary
 
 document.addEventListener("click",async e=>{
   const rm=e.target.closest("[data-rowmenu]");if(rm){const t=tasks.find(x=>x.id===rm.dataset.rowmenu);if(!t)return;const onT=inToday(t)||(t.planDate&&t.planDate>today());
@@ -4239,7 +4242,7 @@ function dockSummary(){
   const nts=notes.filter(n=>!n.resolved).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,3);
   const when=d=>d===t0?"النهارده":d===plusDays(1)?"بكره":fmtShort(d);
   return `<div class="ds"><div class="ds-top"><button type="button" class="mini dk-hide" data-dkhide="1" title="اخفي اللوحة اللي في الجنب">اخفي</button><b>ملخص النهارده</b><span>${esc(fmtDay(t0))}</span></div>
-    ${m?`<div class="ds-card"><span><small>الميتنج الجاي</small><b>${esc(m.title)}</b><small>${when(m.date)} · ${fmtTime(m.time)}</small></span></div>`:""}
+    ${dsBar()}${cdnPin()}${m?`<div class="ds-card"><span><small>الميتنج الجاي</small><b>${esc(m.title)}</b><small>${when(m.date)} · ${fmtTime(m.time)}</small></span></div>`:""}
     ${tmin?`<button type="button" class="ds-card" data-nav="focus"><span><small>التركيز</small><b>اشتغلت ${dkMin(tmin)} النهارده</b>${wmin?`<small>${dkMin(wmin)} آخر 7 أيام</small>`:""}</span></button>`:""}
     ${dl.length?`<div class="ds-sec"><h2>أقرب ديدلاين</h2>${dl.map(t=>`<button type="button" class="ds-row" data-edit="${t.id}"><i class="ds-dot ds-${PRI_KEY(t)}"></i><span>${esc(clip(t.title,36))}</span><small class="${t.due<t0?"ds-late":""}">${when(t.due)}</small></button>`).join("")}</div>`:""}
     <div class="ds-sec"><h2>فكرة في بالك؟</h2><textarea id="ds-idea" rows="2" maxlength="1000" placeholder="اكتبها هنا وهتتحفظ في النوتس" aria-label="فكرة سريعة"></textarea>
@@ -6485,7 +6488,7 @@ function dsTick(){
     let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
     if(seen!==d+":"+s.n){try{localStorage.setItem("ds-opened",d+":"+s.n)}catch(_){}dsOpen()}}
   const sig=[dsShowBar(),Object.keys(dsDocs).length,(dsDocs[evAdd(evWd(),-1)]||{}).upd,evWd()].join("|");
-  if(sig!==dsSig){dsSig=sig;if(view==="today")render()}}
+  if(sig!==dsSig){dsSig=sig;if(view==="today")render();else paintDock()}}
 const dsBar=()=>dsShowBar()&&!document.getElementById("dsheet")?`<div class="ds-bar" role="region" aria-label="الشيت اليومي"><span>${dsTarget()===evWd()?"الشيت اليومي لسه ما اتملاش":"شيت امبارح لسه ما اتملاش"}</span><button type="button" class="btn" data-dsopen="1">املاه</button></div>`:"";
 function dsCards(){
   if(!dsOn()||!dsLoaded)return "";const p=evAdd(evWd(),-1),dr=dsDoc(p);let h="";
@@ -6764,7 +6767,7 @@ const NEWS=[
     "كل إضافة جديدة في الدفتر هتوصلك في إشعار زي ده، وتلاقي اللي فات كله في الإعدادات تحت «الجديد في الدفتر»."]},
   {id:"2026-12-22c",items:[
     "على الكمبيوتر، أي خانة تاريخ أو ساعة بتفتح تقويم وساعة بالعربي وبألوان الدفتر.",
-    "«العد التنازلي»: كل رقم بقى في مربع لوحده، والأيام أو الساعات اللي تخلص بتختفي والباقي بيكبر. واللي تختار تظهره في «النهارده» بيعد قدامك بالساعات والدقايق."]}
+    "«العد التنازلي»: كل رقم بقى في مربع لوحده، والأيام أو الساعات اللي تخلص بتختفي والباقي بيكبر. واللي تختار تظهره في «النهارده» بيبان برقم كبير في «ملخص النهارده» اللي في الجنب (وعلى الموبايل تحت التاسكات)، وكل ما ميعاده يقرّب يبان بالساعات والدقايق."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6800,7 +6803,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="288347101136";
+const NV_ID="151573291707";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7122,14 +7125,22 @@ function countdownView(){
   const sh=cdnShare&&!cdnDraft&&cdnItems.find(x=>x.id===cdnShare);
   const head=`<div class="cdn-head"><button type="button" class="btn primary" data-cdn-add="1">+ عد جديد</button>${cdnItems.length>1?`<a class="btn" data-cdn-all="1" href="${esc(cdnAllLink())}" target="_blank" rel="noopener">افتحهم كلهم</a>`:""}</div>`;
   return `<div id="cdn">${cdnDraft?cdnForm():sh?cdnShareBox(sh):head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(x=>cdnCard(x)).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
-/* the one pinned card, on top of «النهارده»: a countdown, not only a word. With a time it moves by itself: hours, minutes and seconds on the
-   last day, days and hours before it. Under the name: when it is */
+/* the one pinned card, in «ملخص النهارده» beside the tasks, or under them when there is no side panel (Malek, 22 Dec: boxes read from the right said «20 hours, 9 days»). One big number beside the name, and
+   more detail the closer it gets: a week or more, days; then days and hours; on the last day hours and minutes; in the last hour it runs by the second.
+   [the number, its word, the small line under it, what a screen reader hears] */
+function cdnNear([d,h,m,s]){
+  const few=(n,one,many)=>n>=3&&n<=10?many:one,H=few(h,"ساعة","ساعات"),M=few(m,"دقيقة","دقايق");
+  const and=(n,one,two,w)=>!n?"":n===1?"و"+one:n===2?"و"+two:"و"+n+" "+w,ah=and(h,"ساعة","ساعتين",H),am=and(m,"دقيقة","دقيقتين",M);
+  const r=(n,w,sub)=>[n,w,sub,n+" "+w+(sub?" "+sub:"")];
+  if(d)return r(d,cdnDayW(d),d<7?ah:"");
+  if(h)return r(h,H,am);
+  return m?[m+":"+String(s).padStart(2,"0"),M,"",m+" "+M]:[s,few(s,"ثانية","ثواني"),"","أقل من دقيقة"]}
 function cdnPinIn(it){
-  const T=today(),d=cdnNext(it,T),n=cdnLeft(it,T),end=cdnEnd(it,d),now=Date.now(),l=it.time&&end>now?cdnUnits(cdnParts(now,end)):null,show=l&&(l.length>3?l.slice(0,2):l);
+  const T=today(),d=cdnNext(it,T),n=cdnLeft(it,T),end=cdnEnd(it,d),now=Date.now(),l=it.time&&end>now?cdnNear(cdnParts(now,end)):null;
   const when=n===0||n===1?(n?"بكره":"النهارده")+(it.time?" "+fmtTime(it.time):""):cdnDate(end,it.time),past=!n&&it.time&&!l;
-  const num=show?cdnFour("cdn-pu",show,v=>cdnEl("b","",v)).outerHTML:past?`<b class="cdn-now">جه وقته</b>`:cdnNum(it,n),word=l||n>0?"باقي":n<0?"عدّى":"";
-  return {html:`<span class="cdn-pt">${esc(it.t)}${n||it.time?`<small>${esc(when)}</small>`:""}</span><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>`,
-    say:[it.t,l?word+" "+show.slice(0,2).map(x=>+x[0]+" "+x[1]).join("، "):past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
+  const num=l?`<span class="cdn-u"><b>${esc(l[0])}</b> <small>${l[1]}</small></span>`:past?`<b class="cdn-now">جه وقته</b>`:cdnNum(it,n),word=l||n>0?"باقي":n<0?"عدّى":"";
+  return {html:`<span class="cdn-pk"><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>${l&&l[2]?`<span class="cdn-ps">${l[2]}</span>`:""}</span><span class="cdn-pt"><b>${esc(it.t)}</b>${n||it.time?`<small>${esc(when)}</small>`:""}</span>`,
+    say:[it.t,l?word+" "+l[3]:past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
 function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
   return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown" aria-label="${esc(p.say)}">${p.html}</button>`}
 function cdnBoot(d){const x=d.exists?d.data():{},on=!!x.on,items=cdnClean(x.items),same=cdnReady&&on===cdnOn&&JSON.stringify(items)===JSON.stringify(cdnItems);
@@ -7149,8 +7160,8 @@ function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnD
   const p=document.getElementById("cdn-prev");if(p)p.innerHTML=cdnSample()}
 /* cards with hours on them, and the one in «النهارده», move by themselves; only their numbers are repainted */
 function cdnTick(){if(document.hidden||!cdnOn)return;
-  if(view==="today"){const b=document.querySelector(".cdn-pin"),it=b&&cdnItems.find(x=>x.pin&&x.time);if(!it)return;const p=cdnPinIn(it);
-    if(p.html!==b.pinHtml){b.pinHtml=p.html;b.innerHTML=p.html}if(b.getAttribute("aria-label")!==p.say)b.setAttribute("aria-label",p.say);return}
+  const pins=document.querySelectorAll(".cdn-pin"),pin=pins.length&&cdnItems.find(x=>x.pin&&x.time);   // in the side panel, or on the page when there is none
+  if(pin){const p=cdnPinIn(pin);pins.forEach(b=>{if(p.html!==b.pinHtml){b.pinHtml=p.html;b.innerHTML=p.html}if(b.getAttribute("aria-label")!==p.say)b.setAttribute("aria-label",p.say)})}
   if(view!=="countdown")return;
   document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-four").forEach(f=>{const c=f.closest(".cdn-card"),it=cdnItems.find(x=>x.id===c.dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
 setInterval(cdnTick,1000);
