@@ -1890,7 +1890,7 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .cdn-looks label{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
 .cdn-looks input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .cdn-looks label:has(:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}.cdn-looks label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
-.cdn-th{height:52px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);line-height:1}.cdn-th-big b{font-size:48px}.cdn-th-clock{direction:ltr}.cdn-th-clock b{font-size:20px}
+.cdn-th{height:52px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);line-height:1}.cdn-th-big b{font-size:48px}.cdn-th-clock{direction:ltr}.cdn-th-clock{gap:4px}.cdn-th-clock b{font-size:17px;padding:7px 5px;border-radius:7px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .cdn-th-leaf b{width:44px;font-size:28px;text-align:center;padding:4px 0;border:1px solid var(--line);border-top:10px solid #B83024;border-radius:5px;background:var(--sheet)}
 .cdn-th-dots{display:grid;grid-template-columns:repeat(4,9px);align-content:center;gap:5px}.cdn-th-dots i{width:9px;height:9px;border-radius:50%;background:currentColor}
 .cdn-n:focus-visible,.cdn-ed:focus-visible,.cdn-pin:focus-visible{outline:2px solid currentColor;outline-offset:2px}
@@ -1905,6 +1905,9 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 @media (min-width:1000px){#cdn-form{position:relative;padding-inline-end:328px}#cdn-form #cdn-prev{position:absolute;top:16px;inset-inline-end:16px;width:296px}}
 #cdn-prev{padding:16px;border-radius:12px;background-color:var(--paper)}#cdn-prev .cdn-card{max-width:320px;margin:auto}
 .cdn-pin .cdn-n{display:flex;align-items:center;gap:0 10px;color:var(--accent)}.cdn-pin.cdn-pic .cdn-n{color:inherit}.cdn-pin .cdn-n small{font-size:14px}
+.cdn-pt small{display:block;font-size:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}.cdn-pin.cdn-pic .cdn-pt small{color:inherit}
+.cdn-pu{direction:ltr;display:flex;gap:5px}.cdn-pu span{display:flex;flex-direction:column;align-items:center;min-width:50px;box-sizing:border-box;padding:4px 6px 3px;border-radius:9px;background:color-mix(in srgb,currentColor 12%,transparent)}.cdn-pin.cdn-pic .cdn-pu span{background:rgba(0,0,0,.16)}.cdn-pin.cdn-orange .cdn-pu span{background:rgba(255,255,255,.22)}
+.cdn-pin .cdn-pu b{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}.cdn-pin .cdn-pu small{font-size:12px;line-height:1.3}
 /* share:start */
 /* everything up to share:end also goes into the shared page (build_share.py). The notebook's own pens; paper is the default. */
 .cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-orange{background-color:#E07A2E;color:#24201B}
@@ -1924,7 +1927,8 @@ a.cdn-tile:hover{transform:translateY(-2px)}a.cdn-tile:active{transform:scale(.9
 .cdn-tile .cdn-n{align-self:center;min-width:0;color:var(--pen)}
 .cdn-tile .cdn-n b{display:block;font-weight:700;line-height:1;font-size:min(50cqw,calc(86cqw/(var(--len,2)*.64)))}.cdn-tile .cdn-n b.cdn-now{font-size:20cqw;line-height:1.3}
 .cdn-tile .cdn-n small{display:block;font-size:clamp(15px,8cqw,34px);font-weight:600;line-height:1.35}
-.cdn-tile .cdn-four{display:grid;grid-template-columns:1fr 1fr;gap:3cqw 0}.cdn-tile .cdn-four b{font-size:min(20cqw,calc(42cqw/(var(--len)*.64)));font-variant-numeric:tabular-nums}.cdn-tile .cdn-four small{font-size:clamp(12px,4.4cqw,18px);font-weight:500}
+.cdn-tile .cdn-four{--c:var(--k);--cap:18cqw;direction:ltr;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:3cqw}.cdn-tile .cdn-four[data-k="4"]{--c:2}.cdn-tile .cdn-four[data-k="2"]{--cap:30cqw}.cdn-tile .cdn-four[data-k="1"]{--cap:44cqw}.cdn-tile .cdn-four span{min-width:0;padding:2.4cqw 1.5cqw;border-radius:4cqw;background:color-mix(in srgb,var(--pen) 10%,transparent)}.cdn-tile.cdn-pic .cdn-four span{background:rgba(0,0,0,.16)}.cdn-tile.cdn-orange .cdn-four span{background:rgba(255,255,255,.22)}
+.cdn-tile .cdn-four b{font-size:min(var(--cap),calc(((88cqw - (var(--c) - 1)*3cqw)/var(--c) - 4cqw)/(var(--len)*.64)));font-variant-numeric:tabular-nums}.cdn-tile .cdn-four small{font-size:clamp(12px,4.4cqw,18px);font-weight:500}
 .cdn-tile .cdn-leaf{width:58cqw;margin:auto;padding-bottom:2.5cqw;border-radius:3cqw;overflow:hidden;background:#FFFDF8;color:#2557B8;box-shadow:0 0 0 1px rgba(36,32,27,.14),0 1.6cqw 0 -.6cqw #EFE8DA,0 1.6cqw 0 calc(-.6cqw + 1px) rgba(36,32,27,.18)}.cdn-tile.cdn-pic .cdn-leaf{color:#24201B}
 .cdn-tile .cdn-band{height:9cqw;background:radial-gradient(circle,#FBF8F1 1.2cqw,transparent 1.35cqw) 0 0/25% 100% #B83024}.cdn-tile.cdn-pic .cdn-band{background-color:#24201B}
 .cdn-tile .cdn-leaf b{line-height:1.12;font-size:min(36cqw,calc(52cqw/(var(--len)*.64)))}.cdn-tile .cdn-leaf small{font-size:clamp(13px,6cqw,24px);line-height:1.2}
@@ -2000,6 +2004,36 @@ html body.has-pomo #news{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){html body #news{left:12px;right:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom))}html body.has-pomo #news{bottom:calc(180px + env(safe-area-inset-bottom,0px))}}
 @media (pointer:coarse){html body #view .set-card :is(.mini,.x,select,input:not([type=checkbox]):not([type=range]):not(.kc input)),.set-seg button{min-height:44px}html body #view .set-card .x{min-width:40px}}
 @media (prefers-reduced-motion:reduce){#news{animation:none}.swt,.swt::after,.news-rel summary::before{transition:none}}
+
+/* ===== date and time picker (22 Dec, 28_picker.js): only where the main pointer is a mouse (html.pk-on) ===== */
+/* the field: its value in Arabic over the browser's dd/mm/yyyy, which comes back while typing in it */
+html.pk-on input:is([type=date],[type=time]):not(#dpick,#f-due){position:relative;cursor:pointer;min-width:min(11.5em,100%);direction:rtl}html.pk-on input[type=time]:not(#dpick,#f-due){min-width:min(9.5em,100%)}html.pk-on .pop-date{white-space:nowrap}html.pk-on .pop .pop-date input:not(#dpick){min-width:10.5em}html.pk-on .meet-ed #me-title{flex:1 1 12em}
+html.pk-on input:is([type=date],[type=time])::-webkit-calendar-picker-indicator{display:none}
+html.pk-on input:is([type=date],[type=time]):not(.pk-typing)::-webkit-datetime-edit{opacity:0}
+html.pk-on input:is([type=date],[type=time]):not(.pk-typing)::before{content:attr(data-pkv);content:attr(data-pkv)/"";direction:rtl;position:absolute;inset:0;display:flex;align-items:center;padding:0 10px 0 32px;white-space:nowrap;overflow:hidden;pointer-events:none}
+html.pk-on input:is([type=date],[type=time]).pk-empty:not(.pk-typing)::before{color:var(--muted)}
+html.pk-on input:is([type=date],[type=time])::after{content:"";position:absolute;left:10px;top:calc(50% - 8px);width:16px;height:16px;background:var(--muted);pointer-events:none;
+  -webkit-mask:var(--pk-ic) center/contain no-repeat;mask:var(--pk-ic) center/contain no-repeat;--pk-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E")}
+html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E")}
+#pk{position:fixed;z-index:120;box-sizing:border-box;width:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:10px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.2);font-family:var(--f-body);font-size:15px;animation:popin .12s ease-out;outline:0}
+#pk .pk-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#pk button{all:unset;box-sizing:border-box;cursor:pointer;min-height:38px;border-radius:9px;text-align:center;font-variant-numeric:tabular-nums}
+#pk button:hover:not(:disabled){background:var(--accent-soft)}#pk button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#pk button:disabled{color:var(--muted);opacity:.45;cursor:default}
+#pk button[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);font-weight:700}
+#pk button[aria-pressed=true],#pk button[aria-pressed=true]:hover{background:var(--brand);color:var(--brand-ink);font-weight:700}#pk button[aria-pressed=true]:focus-visible{outline-color:var(--ink)}
+#pk .pk-out{color:var(--muted)}
+.pk-head{display:flex;align-items:center;gap:4px}#pk .pk-ttl{flex:1;font-weight:700;font-size:16px}#pk .pk-ttl:disabled{opacity:1;color:var(--ink)}#pk .pk-nav{width:38px;font-size:22px;line-height:1;color:var(--muted)}
+.pk-dow,.pk-days{display:grid;grid-template-columns:repeat(7,1fr)}.pk-dow{font-size:12.5px;color:var(--muted);text-align:center;padding:6px 0 4px}
+.pk-three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0}#pk .pk-three button{min-height:50px}
+/* the time: columns five lines high (a line is 36px, PK_H in 28_picker.js), faded towards the ends; the band in the middle is what is chosen */
+#pk.pk-t{width:230px}.pk-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:4px}
+.pk-wheel::before{content:"";position:absolute;inset:72px 0;border-radius:10px;background:var(--accent-soft)}
+.pk-wheel b{position:relative;font-size:19px}.pk-col{position:relative;flex:1;height:180px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:72px 0;box-sizing:border-box;border-radius:10px;outline:0;
+  -webkit-mask:linear-gradient(transparent,#000 40% 60%,transparent);mask:linear-gradient(transparent,#000 40% 60%,transparent)}.pk-col::-webkit-scrollbar{display:none}
+.pk-col [data-v]{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;cursor:pointer;color:var(--muted);font-variant-numeric:tabular-nums}.pk-col [data-v]:hover{color:var(--ink)}
+.pk-col [aria-selected=true]{font-size:19px;font-weight:700;color:var(--ink)}.pk-col:focus-visible [aria-selected=true]{box-shadow:inset 0 0 0 2px var(--accent);border-radius:10px}
+.pk-foot{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#pk .pk-foot button{padding:0 14px;color:var(--muted)}#pk .pk-foot .pk-main{margin-inline-start:auto;color:var(--accent);font-weight:700}
+@media (prefers-reduced-motion:reduce){#pk{animation:none}}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -2150,7 +2184,7 @@ function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.n
   let pkg=null;if(c&&c.mode!=="single"&&c.target>0){const since=c.since||"";
     pkg={target:c.target,since,done:done.filter(t=>t.kind!=="leads"&&!t.noPkg&&(!since||(t.doneDate||"")>=since)).length}}
   return {c,open,done,pkg}}
-document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=document.activeElement;if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
+document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
 function setTabs(){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===view));const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
@@ -2252,7 +2286,7 @@ function doneDayView(){
     <button type="button" data-dday="1" aria-label="اليوم اللي بعده" ${d>=today()?"disabled":""}>‹</button></div>
     ${l.length?l.map(t=>row(t,{showPlan:false,noDone:true})).join(""):`<div class="empty">مفيش حاجة خلصت ${d===today()?"النهارده لسه":"اليوم ده"}.</div>`}</section>`;
 }
-document.addEventListener("click",e=>{if(!e.target.closest("[data-dpick]"))return;const i=$("#dpick");try{i.showPicker()}catch(_){i.style.pointerEvents="auto";i.focus();i.click()}});
+document.addEventListener("click",e=>{if(!e.target.closest("[data-dpick]"))return;const i=$("#dpick");if(pkOpen(i))return;try{i.showPicker()}catch(_){i.style.pointerEvents="auto";i.focus();i.click()}});
 document.addEventListener("change",e=>{if(e.target.id!=="dpick"||!e.target.value)return;doneDay=e.target.value>=today()?"":e.target.value;render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dday]");if(!b||b.disabled)return;const k=+b.dataset.dday;
   const d=doneDay&&doneDay<today()?doneDay:today();doneDay=k===0?"":k<0?prevDay(d):nextDay(d);if(doneDay>=today())doneDay="";
@@ -2330,7 +2364,7 @@ function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const
     const b=$("#meet-alert");if(b){b.innerHTML=`<span>${esc(txt)}</span><button type="button" class="x" data-meetok="1" aria-label="تمام">×</button>`;b.hidden=false}
     try{beep()}catch(_){}try{if("Notification" in window&&Notification.permission==="granted")new Notification("ميتنج",{body:txt})}catch(_){}});
   if(due.length)try{LS.setItem("meetAlerted",JSON.stringify([...alerted].slice(-50)))}catch(_){}}
-setInterval(()=>{meetAlerts();if(view==="today"&&meetings.length&&!document.activeElement?.closest?.("#view form"))render()},30000);
+setInterval(()=>{meetAlerts();if(view==="today"&&meetings.length&&!focusEl()?.closest?.("#view form"))render()},30000);
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-meetok]")){$("#meet-alert").hidden=true;return}
   const ed=e.target.closest("[data-meetedit]");if(ed){meetEdit=ed.dataset.meetedit;render();const i=$("#me-title");i&&i.focus();return}
@@ -3341,7 +3375,7 @@ document.addEventListener("click",e=>{if(!menuEl)return;if(menuEl.contains(e.tar
   if(menuAnchor&&menuAnchor.contains(e.target))return;closeMenu(true)},true);
 document.addEventListener("keydown",e=>{if(!menuEl)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeMenu();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const b=[...menuEl.querySelectorAll("button")];const i=b.indexOf(document.activeElement);b[(i+(e.key==="ArrowDown"?1:-1)+b.length)%b.length].focus()}},true);
-addEventListener("resize",()=>closeMenu(true));addEventListener("scroll",()=>{if(menuEl&&!menuEl.contains(document.activeElement))closeMenu(true)},true);
+addEventListener("resize",()=>closeMenu(true));addEventListener("scroll",()=>{if(menuEl&&!menuEl.contains(focusEl()))closeMenu(true)},true);
 const mi=(attrs,label,{checked,dot,hint}={})=>`<button type="button" role="menuitemradio" aria-checked="${!!checked}" ${attrs}>${dot?`<i class="pdot ${dot}"></i>`:""}<span>${label}</span>${hint?`<small>${hint}</small>`:""}${checked?'<b class="ck" aria-hidden="true">✓</b>':""}</button>`;
 
 const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"};
@@ -3519,7 +3553,7 @@ document.addEventListener("submit",async e=>{const f=e.target.closest("[data-pja
   await write(id,{title,area:course?"study":"side",kind:"",pri:"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,...(course?{course:{chapters:[]}}:{long:true})},true);
   goView("project:"+id)},true);
 
-function paintDoneSum(){const v=$("#f-done").value,s=$("#done-sum");if(s)s.textContent=!v?"—":v===today()?"النهارده":fmtDay(v)}
+function paintDoneSum(){pkSync();const v=$("#f-done").value,s=$("#done-sum");if(s)s.textContent=!v?"—":v===today()?"النهارده":fmtDay(v)}
 document.addEventListener("input",e=>{if(e.target.id==="f-done")paintDoneSum()});
 function pmFix(date,time){if(!date||!time)return time;const [h,mi]=time.split(":").map(Number);
   if(h>=1&&h<12){const at=meetAt({date,time}),now=Date.now();if(at<now&&at+12*3600e3>now)return String(h+12).padStart(2,"0")+":"+String(mi).padStart(2,"0")}
@@ -4065,7 +4099,7 @@ document.addEventListener("keydown",e=>{if(e.target.id==="ed-subin"&&e.key==="En
   else if(e.target.id==="f-title"&&e.key==="Enter"&&editing){e.preventDefault();edSave(true);e.target.blur()}});
 document.addEventListener("click",e=>{
   if(e.target.closest("#ed-close")){closeEditor();return}
-  if(e.target.closest("#ed-due-b")){const i=$("#f-due");try{i.showPicker()}catch(_){i.focus()}return}
+  if(e.target.closest("#ed-due-b")){const i=$("#f-due");if(pkOpen(i))return;try{i.showPicker()}catch(_){i.focus()}return}
   if(e.target.closest("#ed-due-x")){$("#f-due").value="";paintEd();if(editing)edSave(true);return}
   if(e.target.closest("#ed-today")&&editing&&!editing.repeat){edDayMenu($("#ed-today"),editing.id);return}
   if(e.target.closest("#ed-today")){const c=$("#f-today");c.checked=!c.checked;paintEd();if(editing)edSave(true);return}
@@ -4999,7 +5033,7 @@ function ctTplHtml(cfg,isModal){
 }
 
 function ctSmartRepaint(stageOnly){
-  const ae=document.activeElement;
+  const ae=focusEl();
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");
@@ -6220,7 +6254,9 @@ function evBoot(d){
   if(!evOn())return;
   if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
     if(view==="today")render();setTimeout(()=>{try{evAutoLog()}catch(_){}if(view==="today")evCheckSheet()},2500)}
-  else if(!evInit){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{db.collection("config").doc("eventlog").set(evCfg)}catch(_){}}
+  /* 12 Dec 2026 (review 3.2): the defaults are written only when GitHub itself says the doc is missing, never from the saved copy
+     (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
+  else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
 }
 const evShard=ts=>{const d=new Date(ts||Date.now());return "events-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+evDev()};
 function evSave(e){if(!evActive())return;if(e.type==="rescheduled"&&e.reason===undefined)e.reason=null;try{db.collection(evShard(e.ts)).doc(e.id).set(e)}catch(_){}}
@@ -6726,7 +6762,10 @@ const NEWS=[
     "«العد التنازلي»: صفحة جديدة بتعد الأيام لحاجة مستنيها أو من يوم فات، بأشكال وألوان، ومنها تبعت لينك يفتح عند أي حد. شغّلها من الإعدادات."]},
   {id:"2026-12-22",items:[
     "صفحة الإعدادات اترتبت من جديد: كل مجموعة في كارت لوحدها، وفهرس يوصّلك للي عايزه على طول.",
-    "كل إضافة جديدة في الدفتر هتوصلك في إشعار زي ده، وتلاقي اللي فات كله في الإعدادات تحت «الجديد في الدفتر»."]}
+    "كل إضافة جديدة في الدفتر هتوصلك في إشعار زي ده، وتلاقي اللي فات كله في الإعدادات تحت «الجديد في الدفتر»."]},
+  {id:"2026-12-22c",items:[
+    "على الكمبيوتر، أي خانة تاريخ أو ساعة بتفتح تقويم وساعة بالعربي وبألوان الدفتر.",
+    "«العد التنازلي»: كل رقم بقى في مربع لوحده، والأيام أو الساعات اللي تخلص بتختفي والباقي بيكبر. واللي تختار تظهره في «النهارده» بيعد قدامك بالساعات والدقايق."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6762,7 +6801,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="155487892446";
+const NV_ID="396271709281";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6789,11 +6828,11 @@ function section(title,list,opts,emptyMsg){
 }
 
 function render(){
-  const ae=document.activeElement;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
+  const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
-  if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;el.focus();if(kSel)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
+  if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
 }
 function renderInner(){
   $("#today-label").textContent=fmtDay(today());
@@ -7020,6 +7059,11 @@ function cdnEnd(it,d,tz){const [y,m,dd]=d.split("-").map(Number),[h,mi]=(it.time
 function cdnParts(now,end){const step=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return d.getTime()};
   let n=Math.floor((end-now)/864e5)+1;while(n>0&&step(n)>end)n--;const s=Math.floor((end-step(n))/1000);
   return [n,Math.floor(s/3600),Math.floor(s/60)%60,s%60]}
+// what is left, biggest unit first. A unit that has run out goes away («00 يوم» says nothing); a zero between two others stays, so the numbers do not jump
+function cdnUnits(u){const w=(n,one,few)=>n>=3&&n<=10?few:one,a=[[u[0],cdnDayW(u[0])],[u[1],w(u[1],"ساعة","ساعات")],[u[2],w(u[2],"دقيقة","دقايق")],[u[3],w(u[3],"ثانية","ثواني")]];
+  while(a.length>1&&!a[0][0])a.shift();return a.map(([v,t],i)=>[i?String(v).padStart(2,"0"):String(v),t])}
+// the «ساعة» look: a box for each unit, left to right like a digital clock. k is how many, so what is left gets the space (app.css, countdown.html)
+function cdnFour(cls,l,num){const g=cdnEl("div",cls,...l.map(([v,w])=>cdnEl("span","",num(v),cdnEl("small","",w))));g.dataset.k=l.length;g.style.setProperty("--k",l.length);g.style.setProperty("--len",Math.max(2,l[0][0].length));return g}
 // «نقط الأيام»: a dot for each day, or for each week when there are too many days to see
 const cdnDots=(n,max)=>n<=max?[n,"يوم"]:[Math.min(Math.ceil(n/7),max),"أسبوع"];
 const cdnWeekW=n=>n>=3&&n<=10?"أسابيع":"أسبوع";
@@ -7030,9 +7074,8 @@ const cdnEl=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.cla
 function cdnTile(it,tz,href){
   const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),end=cdnEnd(it,cdnNext(it,T),tz),left=cdnLeft(it,T),a=Math.abs(left),el=cdnEl;
   const n=el("div","cdn-n"),size=(e,v)=>{e.style.setProperty("--len",Math.max(2,String(v).length));return e},num=(v,w)=>[size(el("b","",String(v)),v),el("small","",w)];
-  if(!left&&!(it.look==="clock"&&end>now))n.append(el("b","cdn-now","النهارده"));
-  else if(it.look==="clock"&&end>now){const u=cdnParts(now,end),g=size(el("div","cdn-four"),u[0]);
-    [[u[0],cdnDayW(u[0])],[u[1],"ساعة"],[u[2],"دقيقة"],[u[3],"ثانية"]].forEach(([v,w],i)=>g.append(el("span","",el("b","",i?String(v).padStart(2,"0"):String(v)),el("small","",w))));n.append(g)}
+  if(!left&&!((it.look==="clock"||!it.look)&&end>now))n.append(el("b","cdn-now","النهارده"));
+  else if((it.look==="clock"||!it.look&&!left)&&end>now)n.append(cdnFour("cdn-four",cdnUnits(cdnParts(now,end)),v=>el("b","",v)));
   else if(it.look==="leaf")n.append(el("div","cdn-leaf",el("div","cdn-band"),...num(a,cdnDayW(a))));
   else if(it.look==="dots"){const [c]=cdnDots(a,120);let cols=Math.ceil(Math.sqrt(c*1.7));while(cols<c&&(84/cols>9||Math.ceil(c/cols)*84/cols>42))cols++;
     const d=el("div","cdn-dots",...Array.from({length:c},()=>el("i","")));d.setAttribute("aria-hidden","true");d.style.setProperty("--cols",cols);d.style.setProperty("--cell",Math.min(9,84/cols)+"cqw");
@@ -7080,9 +7123,16 @@ function countdownView(){
   const sh=cdnShare&&!cdnDraft&&cdnItems.find(x=>x.id===cdnShare);
   const head=`<div class="cdn-head"><button type="button" class="btn primary" data-cdn-add="1">+ عد جديد</button>${cdnItems.length>1?`<a class="btn" data-cdn-all="1" href="${esc(cdnAllLink())}" target="_blank" rel="noopener">افتحهم كلهم</a>`:""}</div>`;
   return `<div id="cdn">${cdnDraft?cdnForm():sh?cdnShareBox(sh):head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(x=>cdnCard(x)).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
-/* the one pinned card, on top of «النهارده» */
-function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const n=cdnLeft(it,today());
-  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown"><span class="cdn-pt">${esc(it.t)}</span><span class="cdn-pw">${n>0?"باقي":n<0?"عدّى":""}</span><span class="cdn-n">${cdnNum(it,n)}</span></button>`}
+/* the one pinned card, on top of «النهارده»: a countdown, not only a word. With a time it moves by itself: hours, minutes and seconds on the
+   last day, days and hours before it. Under the name: when it is */
+function cdnPinIn(it){
+  const T=today(),d=cdnNext(it,T),n=cdnLeft(it,T),end=cdnEnd(it,d),now=Date.now(),l=it.time&&end>now?cdnUnits(cdnParts(now,end)):null,show=l&&(l.length>3?l.slice(0,2):l);
+  const when=n===0||n===1?(n?"بكره":"النهارده")+(it.time?" "+fmtTime(it.time):""):cdnDate(end,it.time),past=!n&&it.time&&!l;
+  const num=show?cdnFour("cdn-pu",show,v=>cdnEl("b","",v)).outerHTML:past?`<b class="cdn-now">جه وقته</b>`:cdnNum(it,n),word=l||n>0?"باقي":n<0?"عدّى":"";
+  return {html:`<span class="cdn-pt">${esc(it.t)}${n||it.time?`<small>${esc(when)}</small>`:""}</span><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>`,
+    say:[it.t,l?word+" "+show.slice(0,2).map(x=>+x[0]+" "+x[1]).join("، "):past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
+function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
+  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown" aria-label="${esc(p.say)}">${p.html}</button>`}
 function cdnBoot(d){const x=d.exists?d.data():{},on=!!x.on,items=cdnClean(x.items),same=cdnReady&&on===cdnOn&&JSON.stringify(items)===JSON.stringify(cdnItems);
   cdnReady=true;cdnItems=items;cdnOn=on;if(same)return; // config/ is re-read every minute: repaint only when something changed
   if(!on){cdnDraft=null;if(view==="countdown")view="today"}
@@ -7098,9 +7148,12 @@ function cdnClose(id){cdnDraft=null;render();cdnFocus(id?`[data-cdn-edit="${CSS.
 function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnDraft)return;
   if(t.type==="radio"&&!t.checked)return;cdnDraft[f]=t.type==="checkbox"?t.checked:t.value;
   const p=document.getElementById("cdn-prev");if(p)p.innerHTML=cdnSample()}
-/* «ساعة» cards move by themselves; only their numbers are repainted */
-function cdnTick(){if(document.hidden||!cdnOn||view!=="countdown")return;
-  document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-l-clock").forEach(c=>{const it=cdnItems.find(x=>x.id===c.closest(".cdn-card").dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
+/* cards with hours on them, and the one in «النهارده», move by themselves; only their numbers are repainted */
+function cdnTick(){if(document.hidden||!cdnOn)return;
+  if(view==="today"){const b=document.querySelector(".cdn-pin"),it=b&&cdnItems.find(x=>x.pin&&x.time);if(!it)return;const p=cdnPinIn(it);
+    if(p.html!==b.pinHtml){b.pinHtml=p.html;b.innerHTML=p.html}if(b.getAttribute("aria-label")!==p.say)b.setAttribute("aria-label",p.say);return}
+  if(view!=="countdown")return;
+  document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-four").forEach(f=>{const c=f.closest(".cdn-card"),it=cdnItems.find(x=>x.id===c.dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
 setInterval(cdnTick,1000);
 document.addEventListener("input",cdnRead);
 document.addEventListener("change",async e=>{cdnRead(e);
@@ -7129,6 +7182,137 @@ document.addEventListener("click",async e=>{
     cdnDraft=null;await cdnSave();cdnClose("");
     toast("اتمسح",async()=>{if(cdnItems.some(x=>x.id===it.id))return;if(it.pin&&cdnItems.some(x=>x.pin))it.pin=false;cdnItems.splice(at,0,it);await cdnSave();render()})}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cdnShare&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-share")){e.preventDefault();cdnShut();return}if(e.key==="Escape"&&cdnDraft&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-form")){e.preventDefault();cdnClose(cdnDraft.id)}});
+
+/* ===== date and time picker (22 Dec) =====
+   On a computer the browser's grey popup is English, left to right and ignores the notebook's colours. This is ours, for every
+   <input type=date|time> on the page without touching the field: the value is still written in the input, followed by the usual input and
+   change events. The field shows its value in Arabic (data-pkv, drawn by app.css); reached with Tab, or typed in, it shows itself for typing.
+   Where the main pointer is a finger nothing changes: the phone's own picker is better there. */
+const PK_SEL="input[type=date],input[type=time]",PK_DOW=["س","ح","ن","ث","ر","خ","ج"];
+const PK_KEEP=["dpick","ds-time","ev-time","qa-date-in","me-date","me-time"];   // empty means nothing in these, so no «امسح»
+const PK_HID=["dpick","f-due"];   // these are never seen themselves, a button opens them
+const pkFine=matchMedia("(pointer:fine)"),pkIs=e=>!!(e&&e.matches&&e.matches(PK_SEL));
+let pkI=null,pkShut=null,pkEl=null,pkFrom=null,pkView="d",pkDay="",pkTm="",pkTouch=false,pkBuf="",pkBufT=0,pkTab=false;   // the open field, its popup, what had focus before, d/m/y or t, the day in focus, the time in the middle
+                                   // pkTouch: the time was changed here; pkBuf: digits typed so far; pkShut: the field whose popup this very press has just closed
+// the field someone is in: while the popup is open that is its field, though the focus itself is in the popup. For every «do not redraw while typing»
+const focusEl=()=>pkI||document.activeElement;
+const pkFmt=(d,o)=>new Date(cdnMs(d)).toLocaleDateString("ar-u-nu-latn",{timeZone:"UTC",...o});
+const pkLong=d=>pkFmt(d,{day:"numeric",month:"long",year:"numeric"});
+const pkAdd=(d,n)=>cdnDay(cdnMs(d)+n*864e5);
+const pkWk=d=>(new Date(cdnMs(d)).getUTCDay()+1)%7;   // Saturday = 0
+// the same day n months later; the 31st falls on the last day of a shorter month
+function pkMon(d,n){const [y,m,dd]=d.split("-").map(Number),a=new Date(Date.UTC(y,m-1+n,1)),last=new Date(Date.UTC(y,m+n,0)).getUTCDate();return cdnDay(a.getTime()+(Math.min(dd,last)-1)*864e5)}
+const pkMin=()=>cdnValid(pkI.min)?pkI.min:"1000-01-01",pkMax=()=>cdnValid(pkI.max)?pkI.max:"2999-12-31";
+const pkClamp=d=>d<pkMin()?pkMin():d>pkMax()?pkMax():d;
+function pkSync(){document.querySelectorAll(PK_SEL).forEach(i=>{
+  const v=!i.value?(i.type==="date"?"اختار يوم":"اختار الساعة"):i.type==="time"?fmtTime(i.value):cdnValid(i.value)?pkLong(i.value):`راجع السنة (${+i.value.split("-")[0]})`;
+  if(i.dataset.pkv!==v)i.dataset.pkv=v;i.classList.toggle("pk-empty",!i.value)})}
+/* the field may have been drawn again while the popup was open */
+function pkLive(){if(!pkI||pkI.isConnected)return pkI;const n=pkI.id&&document.getElementById(pkI.id);return pkIs(n)?(pkI=n):null}
+function pkDays(){const first=pkDay.slice(0,8)+"01",s=pkAdd(first,-pkWk(first)),T=today(),m=pkDay.slice(0,7);
+  return `<div class="pk-dow" aria-hidden="true">${PK_DOW.map(x=>`<span>${x}</span>`).join("")}</div><div class="pk-grid pk-days">${Array.from({length:42},(_,i)=>{const d=pkAdd(s,i);
+    return `<button type="button" data-pkd="${d}" tabindex="${d===pkDay?0:-1}" class="${d.slice(0,7)===m?"":"pk-out"}" aria-pressed="${d===pkI.value}" ${d===T?'aria-current="date"':""} ${d<pkMin()||d>pkMax()?"disabled":""} aria-label="${esc(pkFmt(d,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}">${+d.slice(8)}</button>`}).join("")}</div>`}
+function pkMonths(){const y=pkDay.slice(0,4);return `<div class="pk-grid pk-three">${Array.from({length:12},(_,i)=>{const m=y+"-"+String(i+1).padStart(2,"0");
+  return `<button type="button" data-pkm="${i+1}" aria-pressed="${m===pkDay.slice(0,7)}" ${m<pkMin().slice(0,7)||m>pkMax().slice(0,7)?"disabled":""}>${esc(pkFmt(m+"-01",{month:"long"}))}</button>`}).join("")}</div>`}
+const pkY0=()=>Math.floor(+pkDay.slice(0,4)/12)*12;
+function pkYears(){return `<div class="pk-grid pk-three">${Array.from({length:12},(_,i)=>{const y=pkY0()+i;
+  return `<button type="button" data-pky="${y}" aria-pressed="${y===+pkDay.slice(0,4)}" ${y<+pkMin().slice(0,4)||y>+pkMax().slice(0,4)?"disabled":""}>${y}</button>`}).join("")}</div>`}
+/* the time (Malek, 22 Dec: a grid of every hour and minute was too much at once): three columns that turn, hour, minute and ص/م, and the line in the
+   middle is the time. ص/م is never guessed or changed by the other two. A minute between the fives is typed. PK_H is the height of a line (app.css) */
+const PK_H=36,PK_COL={h:"الساعة",m:"الدقيقة",p:"صباحًا أو مساءً"};
+const pkVals=()=>{const [h,m]=pkTm.split(":").map(Number);return {h:h%12||12,m,p:h>=12?1:0}};
+const pkOpts=k=>k==="h"?Array.from({length:12},(_,i)=>i+1):k==="p"?[0,1]:[...new Set([...Array.from({length:12},(_,i)=>i*5),pkVals().m])].sort((a,b)=>a-b);
+const pkLines=k=>pkOpts(k).map(v=>`<div role="option" id="pk-${k}-${v}" data-v="${v}" ${k==="p"?`aria-label="${v?"مساءً":"صباحًا"}"`:""}>${k==="p"?(v?"م":"ص"):k==="m"?String(v).padStart(2,"0"):v}</div>`).join("");
+const pkCol=k=>`<div class="pk-col" role="listbox" tabindex="0" data-pkc="${k}" aria-label="${PK_COL[k]}">${pkLines(k)}</div>`;
+const pkClock=()=>`<div class="pk-wheel" dir="ltr">${pkCol("h")}<b aria-hidden="true">:</b>${pkCol("m")}${pkCol("p")}</div>`;
+// marks what is chosen and brings it to the middle; not in the column that is being turned by hand
+function pkTurn(by){const x=pkVals();pkEl.querySelectorAll(".pk-col").forEach(c=>{const k=c.dataset.pkc;
+  if(k==="m"&&by!=="m"&&!c.querySelector(`[data-v="${x.m}"]`))c.innerHTML=pkLines("m");
+  [...c.children].forEach((o,n)=>{const on=+o.dataset.v===x[k];o.setAttribute("aria-selected",on);if(on){c.setAttribute("aria-activedescendant",o.id);if(by!==k)c.scrollTop=n*PK_H}})})}
+function pkPut(k,v,by){const x=pkVals();if(x[k]===v)return;x[k]=v;pkTouch=true;pkTm=String(x.h%12+x.p*12).padStart(2,"0")+":"+String(x.m).padStart(2,"0");pkTurn(by)}
+// turned by hand: the line that stands in the middle
+function pkRead(c){const o=c.children[Math.min(c.children.length-1,Math.round(c.scrollTop/PK_H))];if(o)pkPut(c.dataset.pkc,+o.dataset.v,c.dataset.pkc)}
+function pkType(k,d){const now=Date.now(),b=now-pkBufT<1200?pkBuf+d:d,ok=t=>k==="h"?+t>=1&&+t<=12:t.length<3&&+t<60;pkBuf=ok(b)?b:d;pkBufT=now;if(ok(pkBuf))pkPut(k,+pkBuf)}
+/* a screen reader hears a change only in an element that stays: the new month */
+const pkSay=t=>{const l=pkEl.lastChild;if(l.textContent!==t)l.textContent=t};
+/* foc: what gets the focus after drawing */
+function pkDraw(foc){
+  const time=pkView==="t",clear=pkI.value&&!PK_KEEP.includes(pkI.id)&&!pkI.dataset.setdayin,T=today();
+  const nav=(n,t,l)=>`<button type="button" class="pk-nav" data-pknav="${n}" aria-label="${l}">${t}</button>`,what=pkView==="d"?["الشهر اللي قبله","الشهر اللي بعده"]:pkView==="m"?["السنة اللي قبلها","السنة اللي بعدها"]:["السنين اللي قبلها","السنين اللي بعدها"];
+  const ttl=pkView==="d"?pkFmt(pkDay,{month:"long",year:"numeric"}):pkView==="m"?pkDay.slice(0,4):`${pkY0()} لـ ${pkY0()+11}`;
+  pkEl.firstChild.innerHTML=(time?"":`<div class="pk-head">${nav(-1,"›",what[0])}<button type="button" class="pk-ttl" ${pkView==="y"?"disabled":""}>${esc(ttl)}</button>${nav(1,"‹",what[1])}</div>`)+
+    (time?pkClock():pkView==="d"?pkDays():pkView==="m"?pkMonths():pkYears())+
+    `<div class="pk-foot">${clear?'<button type="button" data-pkclear="1">امسح</button>':""}${time?'<button type="button" class="pk-main" data-pkok="1">تمام</button>':T<pkMin()||T>pkMax()?"":'<button type="button" class="pk-main" data-pktoday="1">النهارده</button>'}</div>`;
+  if(time)pkTurn();else pkSay(ttl);
+  const f=foc&&pkEl.querySelector(foc);if(f&&!f.disabled)f.focus({preventScroll:true});else if(!pkEl.contains(document.activeElement))(pkEl.querySelector("button:not(:disabled)")||pkEl).focus({preventScroll:true})}
+function pkPlace(){const i=pkLive();if(!i){pkClose(false);return}
+  const r=i.getBoundingClientRect(),w=pkEl.offsetWidth,h=pkEl.offsetHeight;let top=r.bottom+6;if(top+h>innerHeight-8)top=r.top-6-h;
+  pkEl.style.left=Math.max(8,Math.min(r.right-w,innerWidth-8-w))+"px";pkEl.style.top=Math.max(8,Math.min(top,innerHeight-8-h))+"px"}
+const pkFocusDay=()=>`[data-pkd="${pkDay}"]`;
+/* false: not ours to open (a touch screen), the caller goes on with the browser's own */
+function pkOpen(i){
+  if(!pkFine.matches||!pkIs(i)||i.disabled||i.readOnly)return false;
+  if(pkShut===i){pkShut=null;return true}   // pressing the button or the label again closes it
+  if(pkEl)pkClose(true);
+  const a=document.activeElement;pkFrom=a&&a!==document.body?a:i;pkI=i;
+  pkEl=document.createElement("div");pkEl.id="pk";pkEl.dir="rtl";pkEl.tabIndex=-1;pkEl.setAttribute("role","dialog");pkEl.setAttribute("aria-modal","true");pkEl.innerHTML='<div></div><span class="pk-live" role="status"></span>';pkEl.setAttribute("aria-label",i.type==="time"?"اختار الساعة":"اختار يوم");
+  document.body.appendChild(pkEl);
+  if(i.type==="time"){pkView="t";pkTouch=false;pkBuf="";pkEl.className="pk-t";pkTm=i.value.slice(0,5)||String((new Date().getHours()+1)%24).padStart(2,"0")+":00";pkDraw('[data-pkc="h"]')}
+  else{pkView="d";pkDay=pkClamp(cdnValid(i.value)?i.value:today());pkDraw(pkFocusDay())}
+  pkPlace();return true}
+/* save: a time changed here is written, one that only stood there is not (unless «تمام» or Enter took it); a day is written by pkSet as soon as it is chosen */
+function pkClose(save,take){if(!pkEl)return;if(pkView==="t"&&save)pkEl.querySelectorAll(".pk-col").forEach(pkRead);pkSet(pkLive(),pkView==="t"&&save&&(take||pkTouch)?pkTm:null)}
+function pkSet(i,v){const from=pkFrom&&pkFrom.isConnected?pkFrom:i,back=pkEl.contains(document.activeElement);
+  pkEl.remove();pkEl=pkI=pkFrom=null;pkTab=false;if(back&&from)from.focus({preventScroll:true});
+  if(!i||v===null||v===i.value)return;
+  i.value=v;["input","change"].forEach(t=>i.dispatchEvent(new Event(t,{bubbles:true})))}
+const pkPick=v=>pkSet(pkLive(),v);
+function pkClick(b){const d=b.dataset;
+  if(d.pkd)return pkPick(d.pkd);
+  if(d.pktoday)return pkPick(today());
+  if(d.pkclear)return pkPick("");
+  if(d.pkok)return pkClose(true,true);
+  if(b.classList.contains("pk-ttl")){pkView=pkView==="d"?"m":"y";return pkDraw("[aria-pressed=true]")}
+  if(d.pknav){pkDay=pkClamp(pkMon(pkDay,d.pknav*(pkView==="d"?1:pkView==="m"?12:144)));return pkDraw(`[data-pknav="${d.pknav}"]`)}
+  if(d.pkm){pkDay=pkClamp(pkMon(pkDay,d.pkm-+pkDay.slice(5,7)));pkView="d";return pkDraw(pkFocusDay())}
+  if(d.pky){pkDay=pkClamp(pkMon(pkDay,(d.pky-+pkDay.slice(0,4))*12));pkView="m";return pkDraw("[aria-pressed=true]")}}
+function pkKey(e){const k=e.key,a=document.activeElement,go=f=>{e.preventDefault();f()};
+  if(k==="Escape")return go(()=>pkClose(false));
+  if(k==="Tab"){const l=[...pkEl.querySelectorAll("button:not(:disabled):not([tabindex='-1']),.pk-col")],n=l.indexOf(a)+(e.shiftKey?-1:1);return go(()=>l[(n+l.length)%l.length].focus())}
+  if(a.matches(".pk-col")){const c=a.dataset.pkc,l=pkOpts(c),up={ArrowUp:-1,ArrowDown:1}[k],side={ArrowLeft:-1,ArrowRight:1}[k],n=l.indexOf(pkVals()[c]);
+    if(k==="Enter")go(()=>pkClose(true,true));
+    else if(up)go(()=>pkPut(c,c==="p"?(up>0?1:0):l[(n+up+l.length)%l.length]));
+    else if(side)go(()=>{const cs=[...pkEl.querySelectorAll(".pk-col")],t=cs[cs.indexOf(a)+side];if(t)t.focus()});
+    else if(c==="p"){if("صaA".includes(k))go(()=>pkPut("p",0));else if("مpP".includes(k))go(()=>pkPut("p",1))}
+    else if(/^[0-9٠-٩]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey)go(()=>pkType(c,k>"9"?String(k.charCodeAt(0)-1632):k));
+    return}
+  // digits typed over the calendar go to the field, as they would without it
+  if(pkView!=="t"&&/^[0-9]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const i=pkLive();if(!i||PK_HID.includes(i.id))return;pkClose(false);i.focus();i.classList.add("pk-typing");return}
+  const step={ArrowLeft:1,ArrowRight:-1,ArrowUp:-7,ArrowDown:7}[k];
+  if(a.dataset.pkd){const to=step?pkAdd(pkDay,step):k==="PageUp"?pkMon(pkDay,-1):k==="PageDown"?pkMon(pkDay,1):k==="Home"?pkAdd(pkDay,-pkWk(pkDay)):k==="End"?pkAdd(pkDay,6-pkWk(pkDay)):"";
+    if(to)go(()=>{pkDay=pkClamp(to);pkDraw(pkFocusDay())});return}
+  const g=step&&a.closest(".pk-grid");if(!g)return;
+  const l=[...g.children],n=l[l.indexOf(a)+(Math.abs(step)===1?step:Math.sign(step)*3)];go(()=>{if(n&&!n.disabled)n.focus()})}
+/* everything that happens inside the popup stays inside: a menu or a window under it would read a click or a key there as its own */
+function pkEvent(e){
+  if(!pkEl||!pkEl.contains(e.target))return false;e.stopPropagation();
+  if(e.type==="click"){const b=e.target.closest("button");if(b&&!b.disabled)pkClick(b);const o=e.target.closest(".pk-col [data-v]");if(o)pkPut(o.parentNode.dataset.pkc,+o.dataset.v)}
+  else if(e.type==="keydown")pkKey(e);
+  return true}
+["click","keydown","keyup","input","change","mousedown","mouseup","pointerup"].forEach(t=>addEventListener(t,pkEvent,true));
+addEventListener("pointerdown",e=>{pkTab=false;pkShut=null;if(pkEvent(e)||!pkEl||e.target===pkI)return;pkShut=pkLive();pkClose(true)},true);
+addEventListener("click",e=>{if(!pkIs(e.target)||!pkFine.matches)return;
+  if(pkEl&&e.target===pkI){e.preventDefault();pkClose(true)}else if(pkOpen(e.target))e.preventDefault()},true);
+addEventListener("keydown",e=>{pkTab=e.key==="Tab";pkShut=null;if(!pkIs(e.target)||pkEl)return;
+  if(e.key===" "||e.key==="F4"||(e.altKey&&e.key==="ArrowDown")){if(pkOpen(e.target)){e.preventDefault();e.stopPropagation()}return}
+  if(!["Tab","Escape","Enter","Shift","Alt","Control","Meta"].includes(e.key))e.target.classList.add("pk-typing")},true);
+addEventListener("focusin",e=>{if(pkTab&&pkIs(e.target))e.target.classList.add("pk-typing")});
+addEventListener("focusout",e=>{if(pkIs(e.target))e.target.classList.remove("pk-typing")});
+["input","change"].forEach(t=>addEventListener(t,e=>{if(pkIs(e.target))pkSync()},true));
+addEventListener("scroll",e=>{if(!pkEl)return;if(!pkEl.contains(e.target))pkPlace();else if(e.target.matches(".pk-col"))pkRead(e.target)},true);addEventListener("resize",()=>{if(pkEl)pkPlace()});
+const pkMode=()=>{document.documentElement.classList.toggle("pk-on",pkFine.matches);if(!pkFine.matches)pkClose(false)};
+pkMode();pkFine.addEventListener("change",pkMode);
+new MutationObserver(()=>{pkSync();if(pkEl&&!pkLive())pkClose(false)}).observe(document.body,{childList:true,subtree:true});pkSync();
 /* ===== pomodoro =====
    sessions: one db document per logged block of focus (task, minutes, day) — the source for every total.
    the running timer lives in this browser (localStorage), settings live in the db. */
@@ -7704,96 +7888,219 @@ setTabs();renderChips();render();
    each collection is one JSON file in the private data repo: data/<collection>.json = {"<doc id>": {...}}.
    writes apply on screen at once, then go to GitHub in one commit per file (debounced);
    a conflict (someone else committed first) re-reads the file and replays our changes on top.
-   unsent changes are kept in this browser and sent on the next open. */
+   unsent changes are kept in this browser and sent on the next open.
+   12 Dec 2026 (review 7.1-7.8, 3.1-3.3): a failure never empties the notebook and is named in the pill; retries back off and stop;
+   every call has a timeout; the unsent queue is shared safely between tabs. */
 const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache";
 const ghLoad=k=>{try{return JSON.parse(LS.getItem(k)||"null")}catch(_){return null}};
-const ghSave=(k,v)=>{try{v==null?LS.removeItem(k):LS.setItem(k,JSON.stringify(v))}catch(_){}};
+const ghSave=(k,v)=>{try{v==null?LS.removeItem(k):LS.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
+/* every GitHub call gives up after 20 s without an answer (then 60 s for the body), so a request that never settles cannot leave a file stuck on «بيحفظ…».
+   the 20 s include sending the request, so a big file gets 1 s more per 50 KB over the first 100 KB (a slow upload is not cut off on every try) */
+const ghFetch=async(url,opt)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000+Math.max(0,((opt&&opt.body)||"").length-100000)/50);
+  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(()=>c.abort(),60000)}};
+/* why a call failed, in words the user can act on. wait = ms before the next try (none = normal back-off), 0 = a retry cannot help */
+function ghErr(r,name,write){const s=r.status,h=k=>r.headers.get(k);let m,wait;
+  if(s===429||(s===403&&(h("retry-after")||h("x-ratelimit-remaining")==="0"))){const ra=+h("retry-after")*1000,rs=+h("x-ratelimit-reset")*1000-Date.now();
+    m="GitHub بيقول استنى شوية، هيحاول تاني";wait=Math.min(Math.max(ra||rs||0,60000),3600000)}
+  else if(s===403){m=write?"المفتاح مش مسموحله يكتب في الريبو":"المفتاح مش مسموحله يدخل على الريبو";wait=0}
+  else if(s===404){m="مش لاقي الريبو، أو المفتاح مش مسموحله يدخل عليه";wait=0}
+  else if(s===422){m="GitHub رفض الحفظ ("+name+")";wait=0}
+  else m=(s>=500?"GitHub واقع":"GitHub رد بغلط")+" ("+s+")، هيحاول تاني";
+  return Object.assign(new Error("http "+s),{status:s,m,wait})}
 const b64enc=s=>{const b=new TextEncoder().encode(s);let bin="";for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)};
 const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,"")),c=>c.charCodeAt(0)));
 const clone=o=>JSON.parse(JSON.stringify(o));
-var ghScreen=false;
+var ghScreen=false,ghLeaving=false;
+/* a reload the user asked for (reconnect, «رجوع», disconnect) or that settings in another tab need: no "leave site?" question,
+   except when the browser storage is full: the waiting edits are then only in memory. lose = the user already agreed to drop them */
+const ghReload=lose=>{ghLeaving=!!lose||!(typeof db!=="undefined"&&db&&db.lsBad);setTimeout(()=>{ghLeaving=false},5000);location.reload()};
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
-  if(state==="err"&&text!==setSync._err&&matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}setSync._err=state==="err"?text:"";
+  /* phones hide the pill text, so a new reason is shown once as a toast; the count of waiting edits changes on every edit and is not a new reason
+     (a toast per edit would also cover the app's own toast and its «رجوع») */
+  const why=String(text).replace(/، \d+ تعديل مستني$/,"").replace(/، هيحاول تاني$/,"");
+  /* an open «رجوع» toast is never covered: the reason is shown when it closes, if it is still true. only «اتحفظ» ends a reason, «بيحفظ…» between tries does not */
+  clearTimeout(setSync._w);
+  if(state==="err"&&why!==setSync._err){
+    if(window.toastUndo&&!$("#toast").hidden)setSync._w=setTimeout(()=>{if(el.classList.contains("err"))setSync("err",$("#sync-t").textContent)},1000);
+    else{setSync._err=why;if(matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}}}
+  if(!state)setSync._err="";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
-  constructor(cfg){this.cfg={...cfg,branch:"test"};this.files={};this.pending=ghLoad(GH_PENDING_KEY)||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;
+  constructor(cfg){this.cfg={...cfg,branch:"test"};this.files={};this.pending=ghLoad(GH_PENDING_KEY)||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.until=0;this.own=new Set();this.seen=new Set();
     this.api=`https://api.github.com/repos/${cfg.repo}`;
-    setInterval(()=>this.poll(),60000);
-    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")this.poll()});
-    addEventListener("beforeunload",e=>{if(this.busy()){e.preventDefault();e.returnValue=""}});}
+    setInterval(()=>{if(!document.hidden)this.poll()},60000);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
+    addEventListener("online",()=>this.resume());
+    /* another tab of the notebook changed the shared queue or the offline copy */
+    addEventListener("storage",e=>{
+      /* another tab changed the repo or disconnected, or the browser data was cleared (key null): this tab must not put the old repo's edits back (gone() also stops every write until the reload) */
+      if(this.gone()){ghReload(true);return}
+      if(!e.key)return;
+      if(e.key.endsWith(GH_PENDING_KEY))this.sync(true);
+      else if(e.key.endsWith(GH_CACHE_KEY)){const c=ghLoad(GH_CACHE_KEY)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}
+      else if(e.key===GH_CFG_KEY){const c=ghLoad(GH_CFG_KEY)||{};if(c.token&&c.token!==this.cfg.token)this.takeKey(c.token)}});
+    addEventListener("beforeunload",e=>{if(!ghLeaving&&this.busy()){e.preventDefault();e.returnValue=""}});}
+  /* a new key for the same repo, without a reload: load what the dead key could not, send what waits */
+  takeKey(token){this.cfg.token=token;this.authBad=false;this.until=0;
+    for(const n in this.files){const f=this.files[n];clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;if(f.fresh)this.flushSoon(n,300);else this.load(n)}
+    this.note()}
+  /* the stored settings no longer point at this tab's repo */
+  gone(){const c=ghLoad(GH_CFG_KEY);return !c||!c.repo||c.repo.toLowerCase()!==this.cfg.repo.toLowerCase()}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
-  async req(path,opt={}){
-    const r=await fetch(this.api+path,{cache:"no-store",...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+this.cfg.token,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});
-    if(r.status===401){this.authBad=true;setSync("err","المفتاح مش شغال");}
+  async req(path,opt={}){const key=this.cfg.token;
+    const r=await ghFetch(this.api+path,{cache:"no-store",...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+key,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});
+    if(r.status===401&&key===this.cfg.token){this.authBad=true;this.note()}
     return r;
   }
+  /* the pill tells the worst thing that is true: dead key, full browser storage, a failed file, saving, saved; with how many edits still wait in this browser */
+  note(){const n=Object.values(this.pending).reduce((a,l)=>a+(l?l.length:0),0),w=n?"، "+n+" تعديل مستني":"",bad=this.fatal()||Object.values(this.files).find(f=>f.why);
+    if(this.gone())setSync("err","الدفتر اتفصل من المتصفح ده. افتح الصفحة من جديد"+w);
+    else if(this.authBad)setSync("err","المفتاح مش شغال"+w);
+    else if(this.lsBad&&n)setSync("err","مساحة المتصفح مليانة، ماتقفلش الصفحة"+w);
+    else if(bad)setSync("err",bad.why+w);
+    else if(n&&this.until>Date.now())setSync("err","GitHub بيقول استنى شوية"+w);
+    else if(this.busy())setSync("busy","بيحفظ…");
+    else setSync("","اتحفظ")}
+  /* a file a retry cannot help (no permission, repo or branch gone, refused, broken) */
+  fatal(){return Object.values(this.files).find(f=>f.why&&f.fatal)}
+  /* true while edits can only stay in this browser: the "saved" toasts say so */
+  held(){return this.authBad||navigator.onLine===false||(this.until>Date.now()&&Object.values(this.pending).some(l=>l&&l.length))||Object.values(this.files).some(f=>f.why&&(this.pending[f.name]||[]).length)}
   file(name){if(!this.files[name]){const c=this.cache[name];
       this.files[name]={name,docs:c?c.docs:{},sha:c?c.sha:null,subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0};
       if(c)setTimeout(()=>this.emit(name),0);
-      this.fetch(name).then(()=>this.flushSoon(name,10)).catch(e=>this.fail(name,e));}
+      this.load(name);}
     return this.files[name]}
+  load(name){if(this.hold(name))return Promise.resolve();return this.fetch(name).then(()=>{this.files[name].retry=0;this.flushSoon(name,10)}).catch(e=>this.fail(name,e))}
+  /* GitHub also answers 404 when the key lost the repo, the repo was renamed or the branch is gone.
+     a missing file is a new file only when the branch is listed (or the repo has no branch yet: a brand-new empty repo).
+     asked at most once a minute and shared by every file that got a 404. */
+  branch(){const br=this.cfg.branch||"main";
+    if(!this.brP||Date.now()-this.brAt>60000){this.brAt=Date.now();
+      this.brP=this.req("/branches?per_page=100").then(async r=>{if(!r.ok)throw ghErr(r);const l=await r.json();
+        if(l.length&&!l.some(b=>b.name===br))throw Object.assign(new Error("branch"),{status:404,m:"الفرع "+br+" مش موجود في الريبو",wait:0})});
+      this.brP.catch(()=>{this.brP=null})}
+    return this.brP}
   async fetch(name){
     const f=this.files[name];const r=await this.req(`/contents/data/${name}.json?ref=${encodeURIComponent(this.cfg.branch||"main")}`);
-    if(r.status===404){f.docs={};f.sha=null}
-    else if(!r.ok)throw new Error("http "+r.status);
+    if(r.status===404){await this.branch();f.docs={};f.sha=null}
+    else if(!r.ok)throw ghErr(r,name);
     else{const j=await r.json();let txt;
       if(j.content&&j.encoding==="base64")txt=b64dec(j.content);
       else{const b=await this.req(`/git/blobs/${j.sha}`);if(!b.ok)throw new Error("blob "+b.status);txt=b64dec((await b.json()).content)}
-      f.docs=txt.trim()?JSON.parse(txt):{};f.sha=j.sha}
-    this.replay(name);f.loaded=true;this.remember(name);this.emit(name);
-    if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())setSync("","اتحفظ");
+      /* a file that is not a JSON object is named and left alone: no retry, and it is never written over */
+      let d;try{d=txt.trim()?JSON.parse(txt):{}}catch(_){}
+      if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
+      f.docs=d;f.sha=j.sha}
+    this.sync();this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);this.emit(name);
+    if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
-  replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op)}
-  apply(docs,op){if(op.t==="set")docs[op.id]=clone(op.d);else if(op.t==="update")docs[op.id]={...(docs[op.id]||{}),...clone(op.d)};else if(op.t==="delete")delete docs[op.id]}
-  remember(name){const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};ghSave(GH_CACHE_KEY,this.cache)}
-  fail(name,e){const f=this.files[name];setSync("err","مش متصل، هيحاول تاني");f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
-    clearTimeout(f.retryT);f.retryT=setTimeout(()=>this.fetch(name).then(()=>this.flushSoon(name,10)).catch(err=>this.fail(name,err)),15000)}
+  waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
+  /* GitHub said how long to wait (429 / rate limit), and the limit is on the key, not on one file: nothing goes out before then */
+  hold(name){const f=this.files[name],left=this.until-Date.now();if(left<=0)return false;
+    if(!f.retryT)f.retryT=setTimeout(()=>{f.retryT=null;this.go(name)},left);this.note();return true}
+  replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
+  /* update never creates: an edit that arrives after the document was deleted (here or on another device) is dropped,
+     not turned into a document with only the edited fields. settings docs (config) are never deleted and are first written with update, so there it still creates.
+     create writes only when the document is absent (default settings must not replace real ones on replay). */
+  apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
+    else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
+    else if(op.t==="update"){if(docs[op.id]||name==="config")docs[op.id]={...(docs[op.id]||{}),...clone(op.d)}}
+    else if(op.t==="delete")delete docs[op.id]}
+  /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
+  remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
+    if(!ghSave(GH_CACHE_KEY,this.cache)){ghSave(GH_CACHE_KEY,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}}
+  savePending(){if(this.gone())return;if(ghSave(GH_PENDING_KEY,this.pending)){this.lsBad=false;return}
+    ghSave(GH_CACHE_KEY,null);this.noCache=true;this.lsBad=!ghSave(GH_PENDING_KEY,this.pending)}
+  /* the queue in localStorage is shared by every open tab, so before using it: take in what other tabs added (and show it),
+     drop what they already sent, and keep this tab's own unsent edits even if another tab wrote the key without them
+     (only edits never seen in the stored queue: one that was there and is gone was sent by another tab, sending it again could undo a newer edit).
+     an edit is put back at most once: it then counts as seen, so a tab that cannot send (dead key) and a tab that sends it do not pass it back and forth forever.
+     later = called from the storage event: send the other tab's edits from here too, but only after 5 s, in case that tab was closed before it could. */
+  sync(later){if(this.lsBad||this.gone())return;const st=ghLoad(GH_PENDING_KEY)||{};let put=false;
+    for(const name of new Set([...Object.keys(st),...Object.keys(this.pending)])){
+      const mine=this.pending[name]||[],has=new Set(mine.map(o=>o.k)),in_st=new Set((st[name]||[]).map(o=>o.k)),f=this.files[name];let got=false;
+      for(const op of st[name]||[])if(!has.has(op.k)){got=true;if(f)this.apply(f.docs,op,name)}
+      const lost=mine.filter(o=>this.own.has(o.k)&&!in_st.has(o.k)&&!this.seen.has(o.k));if(lost.length)put=true;lost.forEach(o=>this.seen.add(o.k));in_st.forEach(k=>this.seen.add(k));
+      this.pending[name]=(st[name]||[]).concat(lost);
+      if(got&&f){this.emit(name);if(later&&!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
+    if(put)this.savePending()}
+  /* one place for every failed read or write: say why, retry with back-off (2 s doubling, about 8.5 min in all) and stop after 8 tries.
+     wait 0 = a retry cannot help (no permission, repo or branch gone, broken file). the red pill opens the connect screen.
+     tries start again on a new edit, when the network comes back, or when the tab is shown again (resume). */
+  fail(name,e){const f=this.files[name];f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
+    if(this.authBad){this.note();return}
+    this.lastErr={file:name,status:(e&&e.status)||0,msg:String(e&&(e.m||e.message)),at:Date.now()};
+    clearTimeout(f.retryT);f.retryT=null;f.retry++;f.why=(e&&e.m)||"مش متصل، هيحاول تاني";f.fatal=!!(e&&e.wait===0);
+    this.waitFor(e);
+    if(f.fatal||(f.retry>8&&!(e&&e.wait))){f.stuck=true;f.why=(e&&e.m)?f.why.replace("، هيحاول تاني",""):"مش متصل"}
+    else f.retryT=setTimeout(()=>{f.retryT=null;this.go(name)},(e&&e.wait)||Math.min(1000*2**f.retry,300000));
+    this.note()}
+  go(name){const f=this.files[name];if(f.fresh)this.flush(name);else this.load(name)}
+  /* try again now (tab shown again, network back, red pill), unless GitHub asked to wait */
+  resume(){if(this.until>Date.now())return;for(const name in this.files){const f=this.files[name];
+    if(f.stuck||f.retryT){clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;this.go(name)}}}
   emit(name){const f=this.files[name];if(!f.loaded&&!this.cache[name])return;
     for(const s of f.subs)this.deliver(f,s)}
   deliver(f,s){
-    if(s.docId){const d=f.docs[s.docId];s.fn({id:s.docId,exists:!!d,data:()=>d?clone(d):undefined});return}
+    /* fromCache: this answer is the saved copy, GitHub has not answered yet (defaults must not be seeded from it).
+       all settings docs share one file, so a doc subscriber is called only when its own doc changed. */
+    if(s.docId){const d=f.docs[s.docId],sig=(f.fresh?"s":"c")+JSON.stringify(d);if(s.sig===sig)return;s.sig=sig;
+      s.fn({id:s.docId,exists:!!d,fromCache:!f.fresh,data:()=>d?clone(d):undefined});return}
     let ids=Object.keys(f.docs);if(s.where){const [k,op,v]=s.where;ids=ids.filter(id=>{const x=f.docs[id][k];return op===">="?x>=v:op==="=="?x===v:op==="<="?x<=v:true})}
     s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
-  write(name,op){const f=this.file(name);(this.pending[name]=this.pending[name]||[]).push(op);ghSave(GH_PENDING_KEY,this.pending);
-    this.apply(f.docs,op);this.remember(name);this.emit(name);this.flushSoon(name,700);return Promise.resolve()}
-  flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},ms);setSync("busy","بيحفظ…")}
+  write(name,op){const f=this.file(name);this.sync();op.k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);this.own.add(op.k);
+    (this.pending[name]=this.pending[name]||[]).push(op);this.savePending();
+    this.apply(f.docs,op,name);this.remember(name);this.emit(name);f.retry=0;this.flushSoon(name,700);return Promise.resolve()}
+  flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;
+    if(this.authBad){this.note();return}
+    clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},ms);this.note()}
   async flush(name){
-    const f=this.files[name];if(!f.loaded||this.authBad)return;
+    const f=this.files[name];if(!f.loaded||this.authBad||this.gone())return;
     if(f.inflight){f.again=true;return}
-    const ops=(this.pending[name]||[]).slice();if(!ops.length)return;
-    f.inflight=true;setSync("busy","بيحفظ…");
+    if(this.hold(name))return;
+    this.sync();
+    const ops=(this.pending[name]||[]).slice();if(!ops.length){if(f.fresh){f.why="";f.stuck=f.fatal=false}if(!this.busy())this.note();return}
+    f.inflight=true;clearTimeout(f.retryT);f.retryT=null;this.note();
     try{
       const body={message:`دفتر: ${name} (${ops.length} تعديل)`,content:b64enc(JSON.stringify(f.docs,null,1)+"\n"),branch:this.cfg.branch||"main"};
       if(f.sha)body.sha=f.sha;
       const r=await this.req(`/contents/data/${name}.json`,{method:"PUT",body:JSON.stringify(body)});
-      if(r.status===409||r.status===422){await this.fetch(name);f.inflight=false;return this.flush(name)}
-      if(!r.ok)throw new Error("http "+r.status);
-      const j=await r.json();f.sha=j.content.sha;
-      this.pending[name]=(this.pending[name]||[]).slice(ops.length);ghSave(GH_PENDING_KEY,this.pending);this.remember(name);
-      f.retry=0;f.inflight=false;
+      /* someone else committed first: 409 (our sha is old), or 422 when we sent no sha for a file that exists by now.
+         re-read and put our edits on top, at most 3 times in a row. any other 422 is a refusal, not a conflict. */
+      if((r.status===409||(r.status===422&&!body.sha))&&(f.clash=(f.clash||0)+1)<=3){await this.fetch(name);f.inflight=false;return this.flush(name)}
+      if(!r.ok)throw ghErr(r,name,true);
+      const j=await r.json();f.sha=j.content.sha;f.clash=0;
+      const sent=new Set(ops.map(o=>o.k));this.sync();
+      this.pending[name]=(this.pending[name]||[]).filter(o=>!sent.has(o.k));this.savePending();this.remember(name);
+      f.retry=0;f.why="";f.stuck=f.fatal=false;f.inflight=false;
       if(f.again||(this.pending[name]||[]).length){f.again=false;return this.flush(name)}
-      if(!this.busy())setSync("","اتحفظ");
-    }catch(e){f.inflight=false;if(this.authBad)return;f.retry=Math.min(f.retry+1,5);setSync("err","مش متصل، هيحاول تاني");
-      clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},2000*2**f.retry)}
+      if(!this.busy())this.note();
+    }catch(e){f.inflight=false;f.clash=0;this.fail(name,e)}
   }
   async poll(){
-    if(this.authBad||!Object.keys(this.files).length)return;
-    try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)return;
+    if(this.authBad||this.until>Date.now()||!Object.keys(this.files).length)return;
+    try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
       const list=await r.json();for(const it of list){const name=it.name.replace(/\.json$/,"");const f=this.files[name];
         if(f&&f.loaded&&f.sha!==it.sha&&!f.inflight&&!f.timer&&!(this.pending[name]||[]).length){await this.fetch(name)}}
-      if(!this.busy())setSync("","اتحفظ");
-    }catch(_){}
+      if(!this.busy())this.note();
+    }catch(e){this.waitFor(e)}
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
     return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
 }
+/* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
+{const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
+  if(typeof m==="string"&&m.indexOf("اتحفظ")===0&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
+    m=db.authBad?"اتسجّل هنا، هيتبعت لما تحط مفتاح جديد":db.fatal()?"اتسجّل هنا، ومش هيتبعت قبل ما تحل اللي في الخانة الحمرا"
+      :navigator.onLine===false||Object.values(db.files).some(f=>/^مش متصل/.test(f.why||""))?"اتسجّل هنا، هيتبعت لما الاتصال يرجع":"اتسجّل هنا، هيتبعت لما GitHub يرد";
+  return _toast(m,...rest)}}
 async function ghCheck(cfg){
-  try{const r=await fetch(`https://api.github.com/repos/${cfg.repo}`,{cache:"no-store",headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+cfg.token}});
+  try{const r=await ghFetch(`https://api.github.com/repos/${cfg.repo}`,{cache:"no-store",headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+cfg.token}});
     if(r.status===401)return"المفتاح غلط أو انتهى. اعمل مفتاح جديد.";
     if(r.status===404||r.status===403)return"مش لاقي الريبو، أو المفتاح مش مسموحله يدخل عليه. اتأكد من اسم الريبو، وإن المفتاح مختار عليه الريبو ده.";
     if(!r.ok)return"GitHub مردش ("+r.status+"). جرّب تاني.";
@@ -7801,6 +8108,8 @@ async function ghCheck(cfg){
     return"";
   }catch(_){return"مفيش نت، أو GitHub مش بيرد. جرّب تاني."}
 }
+/* edits that are still only in this browser (review 7.6: changing the repo or disconnecting deletes them, so say how many first) */
+const ghWaiting=()=>Object.values((typeof db!=="undefined"&&db&&db.pending)||ghLoad(GH_PENDING_KEY)||{}).reduce((a,l)=>a+(Array.isArray(l)?l.length:0),0);
 function ghConnectView(msg){
   const cfg=ghLoad(GH_CFG_KEY)||{};ghScreen=true;$("#tabs").hidden=!cfg.token;$("#foot").hidden=true;
   $("#chips").hidden=true;const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=true;
@@ -7829,14 +8138,28 @@ document.addEventListener("submit",async e=>{
   if(!cfg.token){ghConnectView("حط المفتاح.");return}
   const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="بيتأكد…";
   const err=await ghCheck(cfg);if(err){ghConnectView(err);return}
-  if(old.repo&&old.repo!==cfg.repo){ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null)}
-  ghSave(GH_CFG_KEY,cfg);location.reload();
+  /* GitHub repo names ignore case: the same repo typed in other letters keeps the waiting edits.
+     another repo with edits waiting: the first press only warns (the form keeps what was typed), the second switches */
+  if(old.repo&&old.repo.toLowerCase()!==cfg.repo.toLowerCase()){const n=ghWaiting(),typed=$("#gh-token").value;
+    if(n&&e.target.dataset.sure!==cfg.repo){ghConnectView(`فيه ${n} تعديل ماتبعتش للريبو القديم لسه، ولو غيّرت الريبو هيتمسحوا. لو متأكد دوس «اتصل» تاني.`);
+      $("#gh-repo").value=cfg.repo;$("#gh-token").value=typed;$("#gh-form").dataset.sure=cfg.repo;return}
+    /* the settings first: another open tab that sees the queue go must already see that the repo changed (gone()) */
+    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);ghReload(true);return}
+  ghSave(GH_CFG_KEY,cfg);
+  /* full browser storage: the waiting edits are only in this page's memory, a reload would lose them */
+  if(old.repo&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.lsBad){db.takeKey(cfg.token);ghScreen=false;$("#tabs").hidden=$("#foot").hidden=false;setTabs();render();return}
+  ghReload();
 });
 document.addEventListener("click",e=>{
-  if(e.target.id==="gh-settings"||(e.target.closest&&e.target.closest("#sync.err"))){ghConnectView("");return}
-  if(e.target.id==="gh-back"){location.reload();return}
-  if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="متأكد؟ اضغط تاني";return}
-    ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);location.reload()}
+  if(e.target.id==="gh-settings"){ghConnectView("");return}
+  if(e.target.closest&&e.target.closest("#sync.err")){
+    if(typeof db!=="undefined"&&db instanceof GitHubDB&&!db.authBad&&!db.fatal()&&!db.gone()){const left=db.until-Date.now();
+      if(left>0)toast("GitHub طالب نستنى. هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)));
+      else{db.resume();toast(db.lsBad?"بيحاول تاني. مساحة المتصفح مليانة، ماتقفلش الصفحة":"بيحاول تاني")}return}
+    ghConnectView($("#sync-t").textContent);return}
+  if(e.target.id==="gh-back"){ghReload();return}
+  if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
+    ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);ghReload(true)}
 });
 
 (async()=>{
@@ -7849,7 +8172,7 @@ document.addEventListener("click",e=>{
   col.onSnapshot(snap=>{
     tasks=snap.docs.map(d=>{const x=normArea({id:d.id,...d.data()});if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;render();if(first&&pomo)paintPomo();
   },err=>{if(loaded)return;loaded=true;$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
-  const keepTyping=()=>{const a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="projects"||view==="notes"||view==="content")};
+  const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="projects"||view==="notes"||view==="content")};
   routCol=db.collection("routine");
   routCol.where("d",">=",ymd(new Date(Date.now()-99*864e5))).onSnapshot(snap=>{
     routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});render();
@@ -7883,7 +8206,7 @@ document.addEventListener("click",e=>{
   notesCol.onSnapshot(snap=>{notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(keepTyping())pendingRender=true;else render()},()=>{});
   projCol=db.collection("projects");
   projCol.onSnapshot(snap=>{
-    const active=document.activeElement;const keep=active&&active.tagName==="INPUT"&&view==="projects";
+    const active=focusEl();const keep=active&&active.tagName==="INPUT"&&view==="projects";
     projects=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];return x});
     if(keep)pendingRender=true;else render();
   },()=>{});
