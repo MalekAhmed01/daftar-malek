@@ -1,6 +1,7 @@
 # 30 Nov 2026: beta hardening from the audit. These checks FAILED on the build before the fixes.
 #  1. renaming the notebook keeps «welcomed» and «introDone» in config/app (it used .set and wiped them)
 #  2. «رجّع داتا من ملف» brings back videos and videoscripts too, and refuses bad ids, arrays and oversized files
+#  3. (22 Dec) a token the server refuses before its time (a phone with a slow clock) is renewed; it used to ask for the password
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import os, json
 from playwright.sync_api import sync_playwright
@@ -62,6 +63,12 @@ with sync_playwright() as p:
     pg.set_input_files("#bt-imp", "beta_big.json"); pg.wait_for_timeout(1200)
     ok("tbig" not in sb.rows_of(A, "tasks") and "كبير" in pg.inner_text("body"), "import: a file over 5 MB is refused with a message")
     os.remove("beta_big.json")
+
+    # ---------- 3. refused token, good refresh token: renew once, save, and never show the sign-in
+    n = sb.refresh_calls; sb.expire_access()
+    pg.evaluate("db.collection('tasks').doc('t401').set({title:'بعد الرفض',status:'open',area:'work'})"); pg.wait_for_timeout(2500)
+    ok(sb.rows_of(A, "tasks").get("t401", {}).get("title") == "بعد الرفض", "a refused token is renewed and the change is saved")
+    ok(sb.refresh_calls == n + 1 and pg.locator("#bt-login").count() == 0, "with one renewal, without asking for the password")
     ok(pg.errs == [], "no script errors " + str(pg.errs))
     b.close()
 print(len(fails), "failures")

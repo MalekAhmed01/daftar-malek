@@ -101,7 +101,10 @@ async function sbToken(){
 async function sbRest(path,opt,again){
   const t=await sbToken();
   const r=await fetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false){throw new Error("auth")}sbSess.expires_at=0;return sbRest(path,opt,false)}
+  if(r.status===401){if(again===false){throw new Error("auth")}
+    /* mark it as over in storage too, or sbAdopt() takes the same dead token back; a newer one from another tab is used as it is */
+    sbAdopt();if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}
+    return sbRest(path,opt,false)}
   return r}
 async function sbHttp(r){let t="";try{t=(await r.text()).slice(0,200)}catch(_){}throw new Error("http "+r.status+" "+t)}
 class SupabaseDB{

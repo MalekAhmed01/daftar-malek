@@ -12,6 +12,8 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 - **«جديد في دفترك» for every notebook:** after an update each account gets one small notification with what is new, on the page without
   blocking it, once per account. It used to exist only in the beta. The whole list is in Settings under «الجديد في الدفتر».
 - **Postponement counter starts when the task was created.** A task added today with an old date no longer shows «اتأجل» for days before it existed. (#7)
+- **Beta: no needless sign-in.** When the server refused a session before its time (a phone whose clock is behind), the beta asked for the
+  password although it could renew the session by itself. Now it renews it.
 
 ## 2026-12-21
 
