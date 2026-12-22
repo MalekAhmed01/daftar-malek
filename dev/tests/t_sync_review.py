@@ -14,7 +14,6 @@ TASK = {"title": "تاسك تجربة", "area": "work", "kind": "", "pri": "", "
 def edit(pg, i):
     pg.evaluate("([id,d])=>{db.collection('tasks').doc(id).set(d)}", ["zz" + str(i), dict(TASK, title="تاسك تجربة " + str(i))])
 puts = lambda pg: pg.gh.count("PUT", "data/tasks.json")
-pill = lambda pg: pg.inner_text("#sync-t")
 
 # --- 1. Retry-After is kept
 with page() as pg:
@@ -26,7 +25,7 @@ with page() as pg:
     edit(pg, 2); pg.wait_for_timeout(1800)
     ok(puts(pg) == 1, "429: a new edit does not send before the wait is over either: %d PUTs" % puts(pg))
     pg.gh.rules.clear(); pg.clock.fast_forward(601000)
-    until(pg, "true", 100); pg.wait_for_timeout(1500)
+    pg.wait_for_timeout(1500)
     ok("zz1" in pg.gh.load_json("tasks") and "zz2" in pg.gh.load_json("tasks"), "429: after the wait both edits are sent")
 
 # --- 2. phone: no error toast per edit while saving fails

@@ -126,13 +126,13 @@ own private data repo and token for your own test copy.
 - An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
 - A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
-- Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) is always kept.
+- Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
 - They start again:
   - on a new edit, when the network comes back, or when the tab is shown again;
-  - after a good 60 s check;
   - when the red pill is tapped (for passing failures).
-- A dead key, no permission, or a missing repo or branch opens the connect screen instead.
-- Two open tabs share the waiting edits. A tab reloads when another tab changes or removes the GitHub settings.
+- A dead key, no permission, a missing repo or branch, a refused save (422) or a broken file opens the connect screen instead.
+- Two open tabs share the waiting edits. A tab reloads, without putting its edits back, when another tab
+  changes the repo or disconnects; a new key saved there is taken in place.
 - Changing the repo or disconnecting with edits still waiting asks first.
 - Tests: `t_sync_*.py`, against the fake GitHub in `tests/gh_mock.py` (`gh.fail()` forces an answer: a status, headers, or no answer).
 
