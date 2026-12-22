@@ -6,6 +6,7 @@
 --   * Writing: nobody can write to a table. Every change goes through a function below, which checks who is asking, so nobody can
 --     write in someone else's name. The personal table (docs) is not touched and stays closed to its owner.
 --   * The log is written by triggers, and no function or grant can change it.
+--   * An invite by email is for the account with that address, so «Confirm email» must be ON in Supabase > Authentication.
 -- Errors the page understands: the HTTP status is in the code (PT403 = 403, PostgREST), the reason is one word in the message.
 
 create schema if not exists space_private;

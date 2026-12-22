@@ -131,8 +131,8 @@ The database half of phase 1A. **Nothing here runs by itself:** the SQL is appli
 - **Reading** is decided by row level security: the spaces a person is in now. **Writing** goes only through the `space_*` functions;
   no table can be written directly, so nobody can write in another person's name, and the log cannot be changed.
 - **Coming in:** a link for one person, or an email address. The email invite waits inside the page for the account that has that (confirmed)
-  address; **no message is sent**, and the answer never tells whether the address has an account. This is safe only while open sign-up is off
-  or email confirmation is on in Supabase: otherwise anyone could sign up with somebody else's address and find their invite.
+  address; **no message is sent**, and the answer never tells whether the address has an account. This is safe only while
+  «Confirm email» is **on** in Supabase > Authentication: it is what proves that an address, at sign-up or after a change, belongs to its account.
 - `space_state(space, rev)` answers with everything the page shows, or `null` when nothing changed since `rev`.
 - Two people changing one thing: every save carries what the person was looking at (`rev`, the agreement's `version`, or the stage) and
   is refused with 409 when it is no longer so. Errors are an HTTP status plus one word (`not_member`, `not_yours`, `changed`, `gone`, ...).
