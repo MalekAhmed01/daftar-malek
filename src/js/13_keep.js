@@ -64,7 +64,7 @@ function kcOpen(list){kc={open:true,title:"",text:"",list:!!list,items:[],color:
 async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
   if(has){const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
-    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){kc=d;render()}}   // not saved: open it again as it was
+    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){kc=d;nNewLabels=data.labels;render()}}   // not saved: open it again as it was
   else render()}
 // the note window
 function kOpen(id){const n=notes.find(x=>x.id===id);if(!n)return;kmId=id;kmD={title:n.title||"",text:n.text||"",items:n.items?JSON.parse(JSON.stringify(n.items)):null};kMenu=null;kmPaint();
@@ -84,7 +84,7 @@ async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD;kmId="";kmD
   const ch={};if(d.title.trim()!==(n.title||""))ch.title=d.title.trim();
   if(d.items){const it=d.items.filter(i=>i.t.trim());if(JSON.stringify(it)!==JSON.stringify(n.items||[]))ch.items=it}
   else if(d.text.trim()!==(n.text||""))ch.text=d.text.trim();
-  if(Object.keys(ch).length){ch.editedAt=Date.now();await writeNote(id,ch)}else render();
+  if(Object.keys(ch).length){ch.editedAt=Date.now();if(!await writeNote(id,ch)&&!kmId){kOpen(id);if(kmId===id){kmD=d;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
   const c=document.querySelector(`.kcard[data-nid="${id}"]`);if(c)c.focus()}
 // list editing (composer or window)
 const kItems=s=>s==="kc"?kc.items:kmD&&kmD.items;
@@ -117,7 +117,7 @@ document.addEventListener("click",async e=>{const t=e.target;
     const f=document.querySelector(`.k-pop [data-labnew]`);if(f&&kind==="label")f.focus();return}
   const sw=t.closest("[data-kcolor]");if(sw){const [id,c]=sw.dataset.kcolor.split("|");if(id==="kc"){kc.color=c;kRender();return}await writeNote(id,{color:c});kmId?kmPaint():null;return}
   const cp=t.closest("[data-kcopy]");if(cp){const n=notes.find(x=>x.id===cp.dataset.kcopy);if(!n)return;const {id,...d}=n;kMenu=null;
-    await writeNote("n"+sid(),{...JSON.parse(JSON.stringify(d)),order:kOrd(n)-1,pinned:false,createdAt:Date.now(),editedAt:null,d:today()},true);if(kmId)kClose(false);toast("اتعملت نسخة");return}
+    if(!await writeNote("n"+sid(),{...JSON.parse(JSON.stringify(d)),order:kOrd(n)-1,pinned:false,createdAt:Date.now(),editedAt:null,d:today()},true))return;if(kmId)kClose(false);toast("اتعملت نسخة");return}
   const tg=t.closest("[data-ktoggle]");if(tg){const id=tg.dataset.ktoggle,n=notes.find(x=>x.id===id);if(!n)return;kMenu=null;
     if(kmId===id&&kmD){if(kmD.items){kmD.text=kmD.items.map(i=>i.t).join("\n");kmD.items=null}else{kmD.items=kmD.text.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>({id:"i"+sid(),t:x,done:false}));kmD.text=""}
       await writeNote(id,kmD.items?{items:kmD.items,text:""}:{items:null,text:kmD.text});kmPaint();return}

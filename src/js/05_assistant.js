@@ -131,7 +131,7 @@ async function aiApply(mi){
       else if(a.type==="sub"){const p=tasks.find(x=>x.id===a.parent);if(!p)continue;
         await write("t"+sid(),{title:a.title.trim().slice(0,160),area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
         if(p.status==="done")await applyDone(p,false);expanded.add(p.id);saveExpanded()}
-      else if(a.type==="note"){await writeNote("n"+sid(),{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true)}
+      else if(a.type==="note"){if(!await writeNote("n"+sid(),{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true))continue}
       a.applied=true;n++}catch(_){}
   }
   aiKeep();paintAi();render();toast(n?`اتطبق ${n}`:"مفيش حاجة اتطبقت")}
