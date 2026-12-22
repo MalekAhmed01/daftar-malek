@@ -1904,7 +1904,7 @@ body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:
 .cdn-card{container-type:inline-size;min-width:0;display:flex;flex-direction:column}
 /* two in a row on a phone, so a few of them are seen at once */
 @media (max-width:560px){.cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.cdn-foot{min-height:88px;align-content:flex-start}}
-/* a picture of your own (28_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
+/* a picture of your own (30_countdown_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
 .cdn-photo{--veil:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.57) 40%,rgba(0,0,0,.57) 60%,rgba(0,0,0,.62));background-color:#2B2824;color:#FBF8F1}
 .cdn-tile.cdn-photo,.cdn-pin.cdn-photo{background:#2B2824 var(--veil);background-image:var(--veil),var(--pic,none);background-size:cover;background-position:center}
 /* a small poster: name, count, date */
@@ -1996,7 +1996,7 @@ html body.has-pomo #news{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 @media (pointer:coarse){html body #view .set-card :is(.mini,.x,select,input:not([type=checkbox]):not([type=range]):not(.kc input)),.set-seg button{min-height:44px}html body #view .set-card .x{min-width:40px}}
 @media (prefers-reduced-motion:reduce){#news{animation:none}.swt,.swt::after,.news-rel summary::before{transition:none}}
 
-/* ===== date and time picker (22 Dec, 28_picker.js): only where the main pointer is a mouse (html.pk-on) ===== */
+/* ===== date and time picker (22 Dec, 31_date_picker.js): only where the main pointer is a mouse (html.pk-on) ===== */
 /* the field: its value in Arabic over the browser's dd/mm/yyyy, which comes back while typing in it */
 html.pk-on input:is([type=date],[type=time]):not(#dpick,#f-due){position:relative;cursor:pointer;min-width:min(11.5em,100%);direction:rtl}html.pk-on input[type=time]:not(#dpick,#f-due){min-width:min(9.5em,100%)}html.pk-on .pop-date{white-space:nowrap}html.pk-on .pop .pop-date input:not(#dpick){min-width:10.5em}html.pk-on .meet-ed #me-title{flex:1 1 12em}
 html.pk-on input:is([type=date],[type=time])::-webkit-calendar-picker-indicator{display:none}
@@ -2018,7 +2018,7 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 .pk-prev{animation:pkin .16s ease-out;--pk-x:8px}.pk-next{animation:pkin .16s ease-out;--pk-x:-8px}@keyframes pkin{from{opacity:.2;transform:translateX(var(--pk-x))}}
 .pk-dow,.pk-days{display:grid;grid-template-columns:repeat(7,1fr)}.pk-dow{font-size:13px;color:var(--muted);text-align:center;padding:6px 0 4px}
 .pk-three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0}#pk .pk-three button{min-height:50px}
-/* the time: columns five lines high (a line is 36px, PK_H in 28_picker.js), faded towards the ends; the band in the middle is what is chosen */
+/* the time: columns five lines high (a line is 36px, PK_H in 31_date_picker.js), faded towards the ends; the band in the middle is what is chosen */
 #pk.pk-t{width:230px}.pk-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:4px}
 .pk-wheel::before{content:"";position:absolute;inset:72px 0;border-radius:10px;background:var(--accent-soft)}
 .pk-wheel b{position:relative;font-size:20px}.pk-col{position:relative;flex:1;height:180px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:72px 0;box-sizing:border-box;border-radius:10px;outline:0;
@@ -6887,7 +6887,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="397559056811";
+const NV_ID="457414217828";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7114,7 +7114,7 @@ document.addEventListener("submit",async e=>{
 /* ===== countdown (#110): cards that count the days to or since a date =====
    Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,look,bg,pin}]}. */
 let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="",cdnSending=false;
-const cdnX={}; // what 28_photo.owner.js adds where it exists: field, send, gone, load
+const cdnX={}; // what 30_countdown_photo.owner.js adds where it exists: field, send, gone, load
 /* share:start */
 // everything up to share:end is also put into the shared page (share/countdown.html) by build_share.py: keep it free of the rest of the app
 const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];
@@ -8069,10 +8069,13 @@ var ghScreen=false,ghLeaving=false;
 /* a reload the user asked for (reconnect, «رجوع», disconnect) or that settings in another tab need: no "leave site?" question,
    except when the browser storage is full: the waiting edits are then only in memory. lose = the user already agreed to drop them */
 const ghReload=lose=>{ghLeaving=!!lose||!(typeof db!=="undefined"&&db&&db.lsBad);setTimeout(()=>{ghLeaving=false},5000);location.reload()};
+const syncWhy=t=>String(t).replace(/، \d+ تعديل مستني$/,"").replace(/، هيحاول تاني$/,"");
+/* the reason was asked for by tapping the pill: do not show it again over that answer */
+const syncSeen=()=>{clearTimeout(setSync._w);setSync._err=syncWhy($("#sync-t").textContent)};
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
   /* phones hide the pill text, so a new reason is shown once as a toast; the count of waiting edits changes on every edit and is not a new reason
      (a toast per edit would also cover the app's own toast and its «رجوع») */
-  const why=String(text).replace(/، \d+ تعديل مستني$/,"").replace(/، هيحاول تاني$/,"");
+  const why=syncWhy(text);
   /* an open «رجوع» toast is never covered: the reason is shown when it closes, if it is still true. only «اتحفظ» ends a reason, «بيحفظ…» between tries does not */
   clearTimeout(setSync._w);
   if(state==="err"&&why!==setSync._err){
@@ -8307,7 +8310,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",e=>{
   if(e.target.id==="gh-settings"){ghConnectView("");return}
-  if(e.target.closest&&e.target.closest("#sync.err")){
+  if(e.target.closest&&e.target.closest("#sync.err")){syncSeen();
     if(typeof db!=="undefined"&&db instanceof GitHubDB&&!db.authBad&&!db.fatal()&&!db.gone()){const left=db.until-Date.now();
       if(left>0)toast("GitHub طالب نستنى. هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)));
       else{db.resume();toast(db.lsBad?"بيحاول تاني. مساحة المتصفح مليانة، ماتقفلش الصفحة":"بيحاول تاني")}return}
