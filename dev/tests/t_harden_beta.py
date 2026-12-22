@@ -58,7 +58,7 @@ with sync_playwright() as p:
     ok(not sb.rows_of(A, "notes"), "import: a collection given as an array is skipped")
     # oversized file is refused before it is read
     open("beta_big.json", "w").write('{"data":{"tasks":{"tbig":{"title":"' + "x" * (5 * 1024 * 1024 + 10) + '"}}}}')
-    pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
+    # 22 Dec: the import no longer reloads the page, the account window is still open
     pg.set_input_files("#bt-imp", "beta_big.json"); pg.wait_for_timeout(1200)
     ok("tbig" not in sb.rows_of(A, "tasks") and "كبير" in pg.inner_text("body"), "import: a file over 5 MB is refused with a message")
     os.remove("beta_big.json")

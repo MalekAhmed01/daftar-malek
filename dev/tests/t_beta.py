@@ -86,11 +86,14 @@ with sync_playwright() as p:
     ok(dd.get("notes") == "from device 1" and dd.get("pri") == "red", "two devices: a stale device's edit keeps the other device's change: " + str({k: dd.get(k) for k in ("notes", "pri")}))
     b3.close(); b2.close()
 
-    # ---------- a failing re-read must not stop saving; a failing save explains itself on the red pill
+    # ---------- a failing re-read stops the write and it is retried (12 Dec, review 7.10: it used to send the local copy anyway, see t_beta_store);
+    # a failing save explains itself on the red pill
     sb.fail_rebase = True
     pg.click("#qa-title"); pg.fill("#qa-title", "رغم فشل القراءة"); pg.press("#qa-title", "Enter"); pg.wait_for_timeout(2300)
-    ok(any(v.get("title") == "رغم فشل القراءة" for v in sb.rows_of(A, "tasks").values()), "re-read fails: the task is still saved")
-    sb.fail_rebase = False; sb.fail_post = True
+    ok(not any(v.get("title") == "رغم فشل القراءة" for v in sb.rows_of(A, "tasks").values()) and "مش متصل" in pg.inner_text("#sync") and "رغم فشل القراءة" in pg.inner_text("#view"), "re-read fails: nothing is written yet, the pill says not connected, the task stays on screen")
+    sb.fail_rebase = False; pg.wait_for_timeout(6000)
+    ok(any(v.get("title") == "رغم فشل القراءة" for v in sb.rows_of(A, "tasks").values()), "re-read works again: the task is saved by the retry")
+    sb.fail_post = True
     pg.click("#qa-title"); pg.fill("#qa-title", "هيفشل حفظه"); pg.press("#qa-title", "Enter"); pg.wait_for_timeout(2300)
     ok("مش متصل" in pg.inner_text("#sync"), "save fails: the pill says not connected")
     pg.click("#sync"); pg.wait_for_timeout(200)
@@ -142,7 +145,7 @@ with sync_playwright() as p:
     pg.set_input_files("#bt-imp", "beta_imp.json"); pg.wait_for_timeout(2500)
     ok(sb.rows_of(A, "tasks").get("timp1", {}).get("title") == "من الملف", "import adds new tasks")
     ok(json.dumps(sb.rows_of(A, "tasks")[old_id], ensure_ascii=False) == old and (sb.rows_of(A, "config").get("app") or {}).get("name") != "غلط" and not sb.rows_of(A, "evil"), "import keeps existing ids, skips config/app and unknown collections")
-    pg.wait_for_timeout(1500); pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
+    # 22 Dec: the import no longer reloads the page, the account window is still open
     # 15 Dec (#90): a double tap used to delete everything. Now the first tap only opens a confirm box where the word «امسح»
     # must be typed before a separate button works.
     pg.dblclick('[data-bt="del"]'); pg.wait_for_selector("#bt-delw", state="visible"); pg.wait_for_timeout(300)

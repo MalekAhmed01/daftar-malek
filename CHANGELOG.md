@@ -8,6 +8,10 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   dark, kept on the device. Dark is clearer and has no paper dots. One font (IBM Plex Sans Arabic) and six text sizes on every page of the notebook,
   notes and content included, and the browser's bar takes the paper colour. (#124)
 - **Red is no longer a colour alone:** the box of a «مهم جداً» task has a «!» in it. (#124)
+- **Beta, safer accounts and saving:** logging out ends the session on the server and in the other open tabs; a new password signs the
+  other devices out within an hour; «رجّع داتا من ملف» brings back projects, daily sheets and money months too and names what it leaves out; a failed
+  read never overwrites a newer edit from another device; the once-a-minute check downloads only what changed. An item too big to save is named and no longer blocks the rest, and a crafted
+  file cannot run code in the page. (#11)
 - **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
