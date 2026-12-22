@@ -3,7 +3,7 @@
    remembered in the account (config/app.seenRelease), so it goes away on the person's other devices too. Settings keeps the whole list.
    To announce a feature: add a release at the END (id = the day, "2026-12-22b" for a second one that day; items = plain sentences that also
    say where to find it). Every notebook gets it: own, trial and beta. t_whatsnew.py fails when a CHANGELOG day has no release.
-   Start a new entry with its comma («,{id:…}»): an @@owner@@ line above it is not in the beta, and a comma at its end would go with it. */
+   Start a new entry with its comma («,{id:…}»): an owner-only line above it is not in the beta, and a comma at its end would go with it. */
 const NEWS=[
   {id:"2026-11-30",items:[
     "«المحتوى»: قسم جديد في القايمة. لوحة لفيديوهاتك بحالاتها (فكرة، سكريبت، تصوير، مونتاج، نشر)، ولكل فيديو صفحة سكريبت بتكتب فيها زي نوشن، وزرار يحطه في النهارده. ولو مش عايزه، تقدر تخبّيه من الإعدادات وبياناتك بتفضل محفوظة.",
