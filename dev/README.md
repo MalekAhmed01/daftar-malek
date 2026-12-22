@@ -126,6 +126,17 @@ The app stores user data in a **separate private GitHub repo** through a token t
 never in this repo and you will not have it. Use your own sandbox: either the synthetic fixtures above, or create your
 own private data repo and token for your own test copy.
 
+Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
+
+- The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
+  Routine ticks have no time, so they stay on the calendar date.
+- A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
+- `energy` or `mood` 0 means "not recorded" (a sheet that closed by itself), never a low score.
+- `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
+  `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
+  sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
+  fails on is left for 6 hours. A rejected key or a script that is down is said in Settings under «النوم من الكالندر».
+
 ### Saving to GitHub (owner and trial copies)
 
 `dev/src/js/31_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
