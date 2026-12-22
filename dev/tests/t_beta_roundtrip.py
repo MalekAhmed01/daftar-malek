@@ -1,0 +1,46 @@
+# 12 Dec 2026, review 3.8: «نزّل داتاي» then «رجّع داتا من ملف» into a new account brings back every collection the notebook uses
+# (projects, daily sheets and money months were dropped without a word), and the message names what was left out.
+import tempfile
+from beta_harness import *
+A = user("sara@example.com", "pass-a-123"); C = user("nour@example.com", "pass-c-789")
+SEED = {
+    "tasks":       {"t1": {"title": "تاسك للتصدير", "area": "work", "pri": "blue", "status": "open", "planDate": "", "createdAt": 1}},
+    "projects":    {"pj1": {"name": "مشروع للتصدير", "area": "work", "createdAt": 1}},
+    "daysheet":    {"2026-12-01": {"d": "2026-12-01", "upd": 1}},
+    "moneymonths": {"2026-11": {"m": "2026-11", "jobs": [], "upd": 1}},
+    "notes":       {"n1": {"text": "نوت للتصدير", "createdAt": 1}},
+    "oldstuff":    {"x1": {"a": 1}},          # a collection this version of the notebook does not know
+}
+for col, docs in SEED.items():
+    for i, d in docs.items(): sb.put(A, col, i, d)
+KNOWN = [c for c in SEED if c != "oldstuff"]
+
+with sync_playwright() as p:
+    b, ctx = context(p); pg = open_page(ctx); login(pg, "sara@example.com", "pass-a-123")
+    pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
+    with pg.expect_download() as dl: pg.click('[data-bt="export"]')
+    f = os.path.join(tempfile.mkdtemp(), "daftar-export.json"); dl.value.save_as(f); j = json.load(open(f, encoding="utf8"))
+    ok(all(j["data"].get(c) == SEED[c] for c in SEED), "export has every collection of the account: " + ",".join(sorted(j["data"])))
+    b.close()
+
+    b, ctx = context(p); pg = open_page(ctx); login(pg, "nour@example.com", "pass-c-789")
+    pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
+    pg.add_init_script("window.__reloaded=1")
+    pg.set_input_files("#bt-imp", f)
+    pg.wait_for_function("document.getElementById('bt-ae')&&/اتضاف/.test(document.getElementById('bt-ae').textContent)&&!/…/.test(document.getElementById('bt-ae').textContent)", timeout=15000)
+    msg = pg.inner_text("#bt-ae")
+    for c in KNOWN:
+        ok(sb.rows_of(C, c) == SEED[c], "import brings back «%s»: %s" % (c, json.dumps(sb.rows_of(C, c), ensure_ascii=False)[:80]))
+    ok(not sb.rows_of(C, "oldstuff"), "a collection the notebook does not know is not imported")
+    ok("oldstuff" in msg and "مش عارفها فاتسابت" in msg, "the message names the collection that was left out: " + msg)
+    pg.wait_for_function("window.__reloaded===1", timeout=15000); loaded(pg)
+    pg.evaluate("goView('projects')"); pg.wait_for_timeout(400)
+    ok("مشروع للتصدير" in pg.inner_text("#view"), "after the import the project is on screen")
+    # a file with nothing the notebook knows: the «nothing to add» message names what it left out too
+    f2 = os.path.join(tempfile.mkdtemp(), "only-old.json"); json.dump({"data": {"oldstuff": {"x1": {"a": 1}}}}, open(f2, "w", encoding="utf8"))
+    pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.set_input_files("#bt-imp", f2); pg.wait_for_timeout(600)
+    msg = pg.inner_text("#bt-ae")
+    ok("مفيش حاجة" in msg and "oldstuff" in msg, "nothing to add: the message names the collection that was left out: " + msg)
+    ok(pg.errs == [], "no script errors " + str(pg.errs))
+    b.close()
+done()

@@ -1,6 +1,13 @@
 -- Daftar beta: run ONCE in Supabase > SQL Editor (project daftar-beta).
 -- One generic table: every collection of the app (tasks, notes, routine, ...) is a set of rows (user_id, col, id, data).
 -- Row Level Security: a signed-in user can only see and change their own rows. Nobody who is not signed in can do anything.
+--
+-- REQUIRED DASHBOARD SETTING (review 1.3): Authentication > Sign In / Providers > User Signups > turn OFF "Allow new users to sign up".
+-- It is ON by default in a new project. Every policy below trusts the whole "authenticated" role, and the project URL and the
+-- publishable key are public in beta/index.html, so with sign-ups on anyone can call /auth/v1/signup, become "authenticated",
+-- fill these tables and use the shared assistant quota. Accounts are made by the owner only (Authentication > Users > Add user).
+-- Nothing in this file can enforce that setting: rls_test.sql starts with the command that checks it. Check it again after
+-- any change in the Authentication settings.
 
 create table if not exists public.docs (
   user_id    uuid        not null default auth.uid() references auth.users(id) on delete cascade,
@@ -24,6 +31,13 @@ create policy docs_insert on public.docs for insert to authenticated with check 
 create policy docs_update on public.docs for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy docs_delete on public.docs for delete to authenticated using (user_id = (select auth.uid()));
 
+-- Size limit (review 1.3): one row holds at most 256 KB of JSON, so one account cannot fill the free project with a few huge rows.
+-- The notebook's own rows are far smaller (a task is under 1 KB, a long video script a few tens of KB). "not valid" means: checked on
+-- every new write, rows already in the table are not re-checked, so this is safe to run on a table that has data.
+-- There is no limit on the NUMBER of rows per account yet: that needs a trigger and a number the owner chooses.
+alter table public.docs drop constraint if exists docs_data_size;
+alter table public.docs add constraint docs_data_size check (octet_length(data::text) <= 262144) not valid;
+
 -- Feedback from testers: they can write and read their own; Malek reads everything from Table Editor.
 create table if not exists public.feedback (
   id         bigint generated always as identity primary key,
@@ -42,6 +56,13 @@ drop policy if exists feedback_select on public.feedback;
 drop policy if exists feedback_insert on public.feedback;
 create policy feedback_select on public.feedback for select to authenticated using (user_id = (select auth.uid()));
 create policy feedback_insert on public.feedback for insert to authenticated with check (user_id = (select auth.uid()));
+
+-- Length limits on the two free-text columns the page fills by itself (review 1.3). The page sends the account email and
+-- "view | width x height". The email is whatever the client sends: it is not checked against the account, user_id is the real sender.
+alter table public.feedback drop constraint if exists feedback_email_len;
+alter table public.feedback add constraint feedback_email_len check (email is null or length(email) <= 320) not valid;
+alter table public.feedback drop constraint if exists feedback_page_len;
+alter table public.feedback add constraint feedback_page_len check (page is null or length(page) <= 200) not valid;
 
 -- "Delete my account": removes the signed-in user; rows in docs and feedback go with it (on delete cascade).
 create or replace function public.delete_my_account()

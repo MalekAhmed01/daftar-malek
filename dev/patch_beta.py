@@ -28,6 +28,12 @@ rep('''const KINDS={work:[],
   personal:[["family","عيلة ومشاوير"],["health","صحة ورياضة"]]};''')
 rep('placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !"', 'placeholder="ضيف تاسك… مثلاً: اشتري هدية بكره !"')
 # 9 Dec 2026: the assistant script now checks who is asking. The request carries the account's session token; the script asks Supabase whether it is valid and counts per account.
+# 12 Dec 2026 (review 1.6), WHICH TOKEN: `token` is the signed-in account's Supabase ACCESS token (sbSess.access_token, a JWT that lives
+# about an hour). It is NOT the refresh token and not the publishable key. Until it expires it is a bearer credential for every row of
+# that account (RLS lets its holder read and change them), and it is posted together with the open tasks to the Apps Script web app in
+# DEMO_AI_URL. That script's source is not in this repo (dev/appscript/ is private), so it cannot be reviewed here: it must only pass
+# the token to Supabase /auth/v1/user to check it, and never log or store the request body. Moving the call to a Supabase Edge
+# Function (the platform checks the JWT, the token never leaves Supabase) is the owner's decision; nothing in the request changed here.
 rep('const body={action:"ai",system:msgs[0].content,', 'const body={action:"ai",token:(typeof sbToken==="function"&&sbSess)?await sbToken().catch(()=>""):"",system:msgs[0].content,')
 rep('throw aiErr(j.err==="limit"?"limit":"net",j.detail||j.err||"")', 'throw aiErr(j.err==="limit"||j.err==="user_limit"||j.err==="auth"?j.err:"net",j.detail||j.err||"")')
 rep('e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":', 'e.message==="user_limit"?"وصلت للحد اليومي للمساعد. كمّل بكره.":e.message==="auth"?"سجّل الدخول تاني عشان المساعد يشتغل.":e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":')
@@ -81,16 +87,26 @@ async function sbSignIn(email,pw){
   return sbKeep(r.j)}
 let sbRefreshing=null;
 /* another tab may have refreshed already (refresh tokens are single-use): adopt its newer session instead of signing out */
-function sbAdopt(){const s=sbLS.get(SB_SESS);if(s&&s.user&&(!sbSess||s.refresh_token!==sbSess.refresh_token||s.expires_at>sbSess.expires_at)){sbSess=s;return true}return false}
-addEventListener("storage",e=>{if(e.key===SB_SESS)sbAdopt()});
+/* 12 Dec (review 3.9): if the stored session belongs to ANOTHER account (someone signed in from another tab), this tab still shows
+   the first account and writes with its id, so it starts again as the new account instead of taking the token (same rule as sbNeedLogin). */
+/* If the user answers Stay to «leave page?» (unsent changes), sbOther stays set and sbToken refuses to go on ("net": the queue is kept
+   and retried, which asks to reload again). It used to refresh the old account and store it over the other tab's new sign-in. */
+let sbOther=false;
+function sbAdopt(){const s=sbLS.get(SB_SESS);
+  {const cur=typeof db!=="undefined"?db:null;if(s&&s.user&&cur&&cur.uid&&s.user.id!==cur.uid){sbOther=true;location.reload();return false}}
+  if(s&&s.user&&(!sbSess||s.refresh_token!==sbSess.refresh_token||s.expires_at>sbSess.expires_at)){sbSess=s;return true}return false}
+/* 12 Dec (review 1.4): when another tab removes the stored session (logout there), this tab drops its copy and goes back to the
+   login screen. It used to keep working and, at its next refresh, store the session again. If this tab still has changes it has not
+   sent, the browser asks before leaving (the beforeunload handler in SupabaseDB), as for any reload. */
+addEventListener("storage",e=>{if(e.key!==SB_SESS)return;if(e.newValue===null&&sbSess){sbSess=null;location.reload();return}sbAdopt()});
 async function sbToken(){
   if(!sbSess)throw new Error("auth");
-  sbAdopt();
+  sbAdopt();if(sbOther)throw new Error("net");
   if(sbSess.expires_at-60>Date.now()/1000)return sbSess.access_token;
   if(!sbRefreshing)sbRefreshing=(async()=>{
     try{const used=sbSess.refresh_token;
       const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
-      if(r.ok){sbKeep(r.j);return}
+      if(r.ok){sbAdopt();if(sbOther)throw new Error("net");sbKeep(r.j);return}
       /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
       if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
       if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
@@ -98,17 +114,18 @@ async function sbToken(){
     catch(e){throw e.message==="auth"?e:new Error("net")}
     finally{sbRefreshing=null}})();
   await sbRefreshing;return sbSess.access_token}
+/* a 401 with a token we thought was good: refresh once and try again. (12 Dec, review 7.11: a parallel call may have dropped the session meanwhile; that is "auth", not a TypeError.) */
 async function sbRest(path,opt,again){
   const t=await sbToken();
   const r=await fetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false){throw new Error("auth")}sbSess.expires_at=0;return sbRest(path,opt,false)}
+  if(r.status===401){if(again===false||!sbSess){throw new Error("auth")}sbSess.expires_at=0;return sbRest(path,opt,false)}
   return r}
 async function sbHttp(r){let t="";try{t=(await r.text()).slice(0,200)}catch(_){}throw new Error("http "+r.status+" "+t)}
 class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
     this.pk="sbdb:"+uid+":pending";this.ck="sbdb:"+uid+":cache";
     this.pending=sbLS.get(this.pk)||{};this.cache=sbLS.get(this.ck)||{};
-    setInterval(()=>this.poll(),60000);
+    setInterval(()=>{if(!document.hidden)this.poll()},60000);   // 12 Dec (review 4.1): not in a hidden tab; the line below polls when it is shown again
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")this.poll()});
     addEventListener("beforeunload",e=>{if(this.busy()){e.preventDefault();e.returnValue=""}});}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
@@ -117,11 +134,24 @@ class SupabaseDB{
       if(c)setTimeout(()=>this.emit(name),0);
       this.fetch(name).then(()=>this.flushSoon(name,10)).catch(e=>this.fail(name,e));}
     return this.files[name]}
-  async rows(name){const out={};let off=0;
-    for(;;){const r=await sbRest("docs?select=id,data&col=eq."+encodeURIComponent(name)+"&order=id.asc&limit=1000&offset="+off);
-      if(!r.ok)await sbHttp(r);const rows=await r.json();rows.forEach(x=>{out[x.id]=x.data});
+  /* 12 Dec (review 4.1): light=true reads only id + updated_at (the poll); the full read also keeps each row's updated_at in f.st */
+  async rows(name,light){const out={},st={};let off=0;
+    for(;;){const r=await sbRest("docs?select=id,"+(light?"":"data,")+"updated_at&col=eq."+encodeURIComponent(name)+"&order=id.asc&limit=1000&offset="+off);
+      if(!r.ok)await sbHttp(r);const rows=await r.json();rows.forEach(x=>{out[x.id]=x.data;st[x.id]=x.updated_at});
       if(rows.length<1000)break;off+=1000}
-    return out}
+    return light?st:(this.files[name].st=st,out)}
+  /* the poll: compare every row's updated_at with the one we hold; download the data of rows that are new or whose stamp differs,
+     drop rows that are gone. Nothing changed = one small request and no comparing of whole collections. The stamps are compared for
+     equality only, so a device with a wrong clock cannot hide a change. */
+  async fetchNew(name){const f=this.files[name];if(!f.st)return this.fetch(name);
+    const st=await this.rows(name,true),old=f.st;
+    const ch=Object.keys(st).filter(id=>st[id]!==old[id]),gone=Object.keys(old).filter(id=>!(id in st));
+    if(ch.length||gone.length){
+      const got=ch.length?await this.rowsByIds(name,ch):{},ids=[...ch,...gone],was=sbStable(ids.map(id=>f.docs[id]));
+      ch.forEach(id=>{if(id in got)f.docs[id]=got[id];else if(id in old)st[id]=old[id];else delete st[id]});gone.forEach(id=>{delete f.docs[id]});
+      f.st=st;this.replay(name);
+      if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);this.emit(name)}}
+    if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())setSync("","اتحفظ")}
   async fetch(name){const f=this.files[name];const docs=await this.rows(name);
     const before=f.loaded?sbStable(f.docs):null;f.docs=docs;this.replay(name);
     const first=!f.loaded;f.loaded=true;
@@ -158,14 +188,20 @@ class SupabaseDB{
     try{
       const ids=[...new Set(ops.map(o=>o.id))],up=[],del=[],fresh={};
       /* re-read the rows we are about to write and apply our changes on top, so an edit made on another device meanwhile is not overwritten by an older copy */
-      let remote;try{remote=await this.rowsByIds(name,ids)}catch(e){if(e&&e.message==="auth")throw e;this.lastErr=String(e&&e.message);remote=null}   // if the re-read fails, write our own copy as before
-
-      ids.forEach(id=>{let d=remote?remote[id]:undefined;if(remote){for(const op of ops)if(op.id===id)d=this.applyOne(d,op)}else d=f.docs[id];fresh[id]=d;
+      /* 12 Dec (review 7.10): if the re-read fails nothing is written. It used to send the whole local copy, which could replace a newer edit
+         from another device while the pill said «اتحفظ». The error goes to the retry below; the queue is kept in this browser. */
+      const remote=await this.rowsByIds(name,ids);
+      ids.forEach(id=>{let d=remote[id];for(const op of ops)if(op.id===id)d=this.applyOne(d,op);fresh[id]=d;
         if(d!==undefined)up.push({user_id:this.uid,col:name,id,data:d,updated_at:new Date().toISOString()});else del.push(id)});
       if(up.length){const r=await sbRest("docs?on_conflict=user_id,col,id",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(up)});if(!r.ok)await sbHttp(r)}
-      if(del.length){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+del.map(i=>'"'+String(i).replace(/"/g,"")+'"').join(",")+")",{method:"DELETE"});if(!r.ok)await sbHttp(r)}
+      /* 12 Dec (review 3.10): 50 ids per request and encoded, like rowsByIds, so a big batch cannot make a URL the server refuses */
+      for(let i=0;i<del.length;i+=50){const part=del.slice(i,i+50).map(x=>'"'+String(x).replace(/"/g,"")+'"').join(",");
+        const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+encodeURIComponent(part)+")",{method:"DELETE"});if(!r.ok)await sbHttp(r)}
       const rest=(this.pending[name]||[]).slice(ops.length),later=new Set(rest.map(o=>o.id));let moved=false;
       ids.forEach(id=>{if(later.has(id))return;if(sbStable(f.docs[id])!==sbStable(fresh[id])){if(fresh[id]===undefined)delete f.docs[id];else f.docs[id]=fresh[id];moved=true}});
+      /* the poll's "gone" check only knows rows in f.st: note the rows just written (stamp unknown = '', so the next poll downloads
+         them once) and forget the deleted ones. Without this a row this tab wrote and another device then deleted stayed on screen. */
+      if(f.st){up.forEach(r=>{f.st[r.id]=""});del.forEach(id=>{delete f.st[id]})}
       this.pending[name]=rest;this.savePending();this.remember(name);if(moved)this.emit(name);
       f.retry=0;f.inflight=false;
       if(f.again||(this.pending[name]||[]).length){f.again=false;return this.flush(name)}
@@ -177,7 +213,7 @@ class SupabaseDB{
   }
   async poll(){
     if(this.authBad||this.busy())return;
-    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded)continue;try{await this.fetch(name)}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}}}
+    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded)continue;try{await this.fetchNew(name)}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}}}
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
@@ -259,7 +295,10 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 async function btWaitSaved(){for(let i=0;i<30&&db.busy();i++)await new Promise(r=>setTimeout(r,200));return !db.busy()}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
-const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts"]);
+/* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
+   sheets and money months were dropped without a word). «files» stays out: the library is not in the beta. A new db.collection("…") in the
+   app needs its name here; anything else in the file is left out and the message names it. */
+const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths"]);
 const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=5*1024*1024, BT_MAXROWS=5000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
@@ -277,14 +316,15 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من 5 ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
-  const rows=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)||!docs||typeof docs!=="object"||Array.isArray(docs))continue;
+  const rows=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
     for(const [id,v] of Object.entries(docs)){if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
       if(typeof id==="string"&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&rows.length<BT_MAXROWS){if(btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v)))rows.push({user_id:db.uid,col,id,data:v});else skipped++}}}
-  if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+(skipped?" اتساب "+skipped+" صف شكلهم غلط.":""),true);return}
+  const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+".":"";
+  if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+(skipped?" اتساب "+skipped+" صف شكلهم غلط.":"")+btLeft,true);return}
   if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
   btMsg("بيتضاف "+rows.length+"…"+(skipped?" (اتساب "+skipped+" صف شكلهم غلط)":""));
   try{for(let i=0;i<rows.length;i+=300){const r=await sbRest("docs?on_conflict=user_id,col,id",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(rows.slice(i,i+300))});if(!r.ok)throw new Error("http")}
-    sbLS.set("sbdb:"+db.uid+":cache",null);btMsg("اتضافوا"+(skipped?" واتساب "+skipped+" صف شكلهم غلط":"")+". الصفحة هتتفتح من جديد.");setTimeout(()=>location.reload(),skipped?2500:900)}
+    sbLS.set("sbdb:"+db.uid+":cache",null);btMsg("اتضافوا"+(skipped?" واتساب "+skipped+" صف شكلهم غلط":"")+"."+btLeft+" الصفحة هتتفتح من جديد.");setTimeout(()=>location.reload(),skipped||left.length?2500:900)}
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 function btWipeLocal(){const uid=db.uid;sbLS.set(SB_SESS,null);sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
@@ -301,9 +341,14 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="close-fb"){btClose("bt-fb");return}
   if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
-  if(a==="logout"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}btWipeLocal();location.reload();return}
+  if(a==="logout"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
+    /* 12 Dec (review 1.4): end this session on the server too, so its refresh token stops working (the other devices of the account stay signed in). With no network, or no answer in 4 seconds, we still sign out here. */
+    try{await Promise.race([sbToken().then(t=>sbAuthReq("logout?scope=local",null,"POST",t)),new Promise(r=>setTimeout(r,4000))])}catch(_){}
+    btWipeLocal();location.reload();return}
   if(a==="chpw"){const p=document.getElementById("bt-newpw").value;if(p.length<6){btMsg("الباسورد لازم 6 حروف على الأقل.",true);return}
-    try{const t=await sbToken();const r=await sbAuthReq("user",{password:p},"PUT",t);btMsg(r.ok?"الباسورد اتغيّر.":"معرفتش أغيّره. جرّب باسورد تاني.",!r.ok);if(r.ok)document.getElementById("bt-newpw").value=""}catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
+    try{const t=await sbToken();const r=await sbAuthReq("user",{password:p},"PUT",t);btMsg(r.ok?"الباسورد اتغيّر.":"معرفتش أغيّره. جرّب باسورد تاني.",!r.ok);if(r.ok){document.getElementById("bt-newpw").value="";
+      /* 12 Dec (review 1.4): a new password signs the other devices out (this one stays in); a failure here does not undo the change */
+      sbAuthReq("logout?scope=others",null,"POST",t).catch(()=>{})}}catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
   if(a==="export"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
     try{const out={};let off=0;for(;;){const r=await sbRest("docs?select=col,id,data&order=col.asc,id.asc&limit=1000&offset="+off);if(!r.ok)throw new Error("http");const rows=await r.json();rows.forEach(x=>{(out[x.col]=out[x.col]||{})[x.id]=x.data});if(rows.length<1000)break;off+=1000}
       const a2=document.createElement("a");a2.href=URL.createObjectURL(new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email:sbSess.user.email,data:out},null,1)],{type:"application/json"}));a2.download="daftar-data-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a2);a2.click();a2.remove();btMsg("الملف نزل.")}
