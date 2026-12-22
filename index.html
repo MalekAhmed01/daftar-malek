@@ -268,7 +268,7 @@ h1{font-weight:700;font-size:26px;letter-spacing:0}
 .quick select{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
 .quick input:focus-visible,.quick select:focus-visible,.inline input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){.task{transition:none}}
-.sync{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--sheet);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sync{font:inherit;font-size:13px;cursor:default;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--sheet);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--done)}
 .sync.busy i{background:var(--blue)}
 .sync.err{color:var(--red);border-color:var(--red);cursor:pointer}
@@ -1841,7 +1841,9 @@ select{-webkit-appearance:none;appearance:none;
 .pomo-go{font-size:12px}
 .ic{display:inline-block;vertical-align:-1px;margin-inline-end:6px}
 .mini .ic{margin-inline-end:4px;width:10px;height:10px}
-body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+/* #144: above the bottom bar (phone) and above the timer, whatever its height */
+@media (max-width:959px){.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}body.has-pomo .toast{bottom:calc(84px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
+@media (min-width:960px){body.has-pomo .toast{bottom:calc(var(--pomo-h,64px) + 16px)}}
 .fcard{padding:4px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .fbig{font-size:64px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .fbig.paused{opacity:.45}
@@ -1876,11 +1878,11 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .cdn-head{display:flex;margin-bottom:12px}.cdn-head .btn{min-height:44px}
 .cdn-tag{font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 9px}
 .cdn-form{display:flex;flex-direction:column;gap:12px;padding:16px;margin-bottom:14px;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
-.cdn-form>label:not(.sw),.cdn-2>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.cdn-form>label:not(.sw),.cdn-2>label,.cdn-f>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
 .cdn-form input:not([type=radio]):not([type=checkbox]),.cdn-form select{font:inherit;font-size:17px;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
 .cdn-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .cdn-bgs{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;min-width:0}.cdn-bgs legend{font-size:13px;color:var(--muted);padding:0;margin-bottom:4px}
-.cdn-pinl{min-height:44px;display:flex;align-items:center;gap:8px}.cdn-err{color:var(--red,#B3261E);font-size:15px}.cdn-err:empty{display:none}
+.cdn-pinl{min-height:44px;display:flex;align-items:center;gap:8px}.cdn-err{color:var(--red,#B3261E);font-size:15px}.cdn-err:empty{display:none}.cdn-f{min-width:0}.cdn-f .cdn-err{margin-top:4px}
 .cdn-form .btn{min-height:44px}
 .cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
 .cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}.cdn-pin.cdn-photo{color:#FBF8F1}
@@ -2057,7 +2059,7 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
       <div class="h-sub"><div class="date" id="today-label"></div></div>
     </div>
     <div class="counts" id="counts"></div>
-    <span class="sync" id="sync" hidden><i></i><span id="sync-t"></span></span>
+    <button type="button" class="sync" id="sync" aria-disabled="true" tabindex="-1" hidden><i></i><span id="sync-t"></span></button><span class="sr-only" id="sync-say" role="status"></span>
     <button type="button" class="ai-fab" id="ai-fab" aria-label="المساعد" title="المساعد"><span aria-hidden="true">✦</span><span class="lbl"> المساعد</span></button>
     <button type="button" class="gear s-open" data-search="1" aria-label="دوّر" title="دوّر"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="gear" id="open-settings" aria-label="الإعدادات" title="الإعدادات"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
@@ -2386,10 +2388,11 @@ const meetAt=m=>{const [y,mo,d]=m.date.split("-").map(Number),[h,mi]=m.time.spli
 const upcoming=()=>meetings.filter(m=>m.date&&m.time&&meetAt(m)+3600e3>Date.now()).sort((a,b)=>meetAt(a)-meetAt(b));
 function inWords(ms){const m=Math.round(ms/60000);if(m<=0)return "دلوقتي";if(m<60)return `بعد ${m} دقيقة`;const h=Math.round(m/60);if(h<24)return `بعد ${h===1?"ساعة":h===2?"ساعتين":h<=10?h+" ساعات":h+" ساعة"}`;const d=Math.round(h/24);return `بعد ${d===1?"يوم":d===2?"يومين":d<=10?d+" أيام":d+" يوم"}`}
 function meetStrip(){const up=upcoming().filter(m=>m.date<=ymd(new Date(Date.now()+6*864e5)));if(!up.length)return "";
-  return `<section class="section meets"><h2>الميتنجات<small>${up.length}</small></h2>${up.map(m=>{const at=meetAt(m),now=Date.now(),live=at<=now;
+  return `<section class="section meets"><h2>الميتنجات<small>${up.length}</small></h2>${up.map(m=>meetRow(m,true)).join("")}</section>`}
+function meetRow(m,showDay){const at=meetAt(m),now=Date.now(),live=at<=now;
     if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${m.id}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
-    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${m.id}"><span class="meet-t">${esc(dayName(m.date))} ${fmtTime(m.time)}</span><span class="meet-n">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
-      <button type="button" class="x" data-meetdel="${m.id}" aria-label="امسح الميتنج">×</button></div>`}).join("")}</section>`}
+    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${m.id}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
+      <button type="button" class="x" data-meetdel="${m.id}" aria-label="امسح الميتنج">×</button></div>`}
 function askNotify(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(_){}}
 let alerted=new Set();try{alerted=new Set(JSON.parse(localStorage.getItem("meetAlerted")||"[]"))}catch(_){}
 function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const at=meetAt(m);return at-now<=15*60000&&at>now-5*60000&&!alerted.has(m.id+m.date+m.time)});
@@ -2397,7 +2400,7 @@ function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const
     const b=$("#meet-alert");if(b){b.innerHTML=`<span>${esc(txt)}</span><button type="button" class="x" data-meetok="1" aria-label="تمام">×</button>`;b.hidden=false}
     try{beep()}catch(_){}try{if("Notification" in window&&Notification.permission==="granted")new Notification("ميتنج",{body:txt})}catch(_){}});
   if(due.length)try{localStorage.setItem("meetAlerted",JSON.stringify([...alerted].slice(-50)))}catch(_){}}
-setInterval(()=>{meetAlerts();if(view==="today"&&meetings.length&&!focusEl()?.closest?.("#view form"))render()},30000);
+setInterval(()=>{meetAlerts();if((view==="today"||view==="upcoming")&&meetings.length&&!meetEdit&&!focusEl()?.closest?.("#view form"))render()},30000);
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-meetok]")){$("#meet-alert").hidden=true;return}
   const ed=e.target.closest("[data-meetedit]");if(ed){meetEdit=ed.dataset.meetedit;render();const i=$("#me-title");i&&i.focus();return}
@@ -2499,7 +2502,7 @@ function notesView(){
     <section class="section"><h2>النوتس<small>${open.length}</small></h2>${open.length?open.map(card).join(""):`<div class="empty">مفيش نوتس مفتوحة.</div>`}</section>
     ${closed.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="notes-done-open" aria-expanded="${!shut}">${ARR}خلصت</button><small>${closed.length}</small></h2>${shut?"":closed.map(card).join("")}</section>`:""}`;
 }
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-nreopen]");if(!b)return;await writeNote(b.dataset.nreopen,{resolved:false,resolvedAt:null});toast("رجعت للنوتس")});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-nreopen]");if(!b)return;if(await writeNote(b.dataset.nreopen,{resolved:false,resolvedAt:null}))toast("رجعت للنوتس")});
 function clientMonthMin(n){const m=today().slice(0,8)+"01";return sessions.filter(s=>cname(s.client)===n&&s.date>=m).reduce((a,s)=>a+(s.min||0),0)}
 function clientLast(n){let d="";tasks.forEach(t=>{if(cname(t.client)!==n)return;const x=t.status==="done"?t.doneDate:ymd(new Date(t.createdAt||0));if(x&&x>d)d=x});
   sessions.forEach(s=>{if(cname(s.client)===n&&s.date>d)d=s.date});return d}
@@ -2846,7 +2849,7 @@ async function aiApply(mi){
       else if(a.type==="sub"){const p=tasks.find(x=>x.id===a.parent);if(!p)continue;
         await write("t"+sid(),{title:a.title.trim().slice(0,160),area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
         if(p.status==="done")await applyDone(p,false);expanded.add(p.id);saveExpanded()}
-      else if(a.type==="note"){await writeNote("n"+sid(),{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true)}
+      else if(a.type==="note"){if(!await writeNote("n"+sid(),{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true))continue}
       a.applied=true;n++}catch(_){}
   }
   aiKeep();paintAi();render();toast(n?`اتطبق ${n}`:"مفيش حاجة اتطبقت")}
@@ -3360,17 +3363,24 @@ function goView(k){if(k==="more"){openSide();return}closeSide();expanded.clear()
   else if(k==="notes"||k==="journal"||k==="files"){view="notes";notesMode=k==="notes"?"notes":k;try{localStorage.setItem("notesMode",notesMode)}catch(_){}if(k!=="notes")vaultBoot()}
   else view=k;
   if(view==="settings")setDraft=null;
+  meetEdit=null;hbMonth="";   // a form left open elsewhere would stop the redraws; habits opens on this month
   try{localStorage.setItem("view",view);localStorage.setItem("areaFilter",areaFilter)}catch(_){}
   setTabs();renderChips&&renderChips();render();paintPomo&&paintPomo();scrollTo(0,0);
   const t=document.getElementById("view-title");if(t&&!document.activeElement?.closest?.("#side"))t.focus({preventScroll:true})}
 function upDays(){const out=[];for(let i=1;i<=14;i++){const d=ymd(new Date(Date.now()+i*864e5));const dow=new Date(d+"T12:00").getDay();
   const l=tasks.filter(t=>isOpen(t)&&(t.repeat?(t.repeat.days||[]).includes(dow):(t.planDate===d||(!t.planDate&&t.due===d))));if(l.length)out.push([d,l])}return out}
-function upcomingView(){const days=upDays();
+/* the tasks of the next two weeks, and every meeting after today, however far (#98) */
+const laterMeets=()=>upcoming().filter(m=>m.date>today());
+function upcomingView(){const by=new Map(upDays().map(([d,l])=>[d,{l,ms:[]}]));
+  for(const m of laterMeets()){if(!by.has(m.date))by.set(m.date,{l:[],ms:[]});by.get(m.date).ms.push(m)}
+  const days=[...by].sort((a,b)=>a[0]<b[0]?-1:1);
   if(!days.length)return `<div class="empty big-empty">مفيش حاجة متخططة للأيام الجاية.<br>افتح أي تاسك واختارله يوم، أو اكتب «بكره» في الخانة السريعة.</div>`;
   const t1=ymd(new Date(Date.now()+864e5));
-  return days.map(([d,l])=>section(`<span class="h-t">${d===t1?"بكره":esc(fmtDay(d).split("،")[0])}<small class="h-date">${esc(fmtShort(d))}</small></span>`,sortTasks(l),{},"")).join("")}
+  return days.map(([d,{l,ms}])=>{const t=`<span class="h-t">${d===t1?"بكره":esc(fmtDay(d).split("،")[0])}<small class="h-date">${esc(fmtShort(d))}${d>plusDays(14)&&d.slice(0,4)!==today().slice(0,4)?" "+d.slice(0,4):""}</small></span>`,rows=ms.map(m=>meetRow(m)).join("");
+    if(!l.length)return `<section class="section meets"><h2>${t}<small>${ms.length}</small></h2>${rows}</section>`;
+    const s=section(t,sortTasks(l),{},"");return ms.length?s.replace(`<small>${l.length}</small></h2>`,()=>`<small>${l.length+ms.length}</small></h2>`+rows):s}).join("")}
 function navCounts(){const open=tasks.filter(isOpen);
-  return {today:tasks.filter(t=>inToday(t)).length,upcoming:upDays().reduce((a,[,l])=>a+l.length,0),all:open.filter(isTop).length,
+  return {today:tasks.filter(t=>inToday(t)).length,upcoming:upDays().reduce((a,[,l])=>a+l.length,0)+laterMeets().length,all:open.filter(isTop).length,
     areas:Object.fromEntries(AREAS.map(([k])=>[k,open.filter(t=>t.area===k&&isTop(t)).length])),notes:notes.filter(n=>!n.resolved).length}}
 function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
   paintRail();const desk=isDesk(),rail=document.body.classList.contains("side-rail");
@@ -3878,7 +3888,7 @@ function kcOpen(list){kc={open:true,title:"",text:"",list:!!list,items:[],color:
 async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
   if(has){const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
-    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];await writeNote("n"+sid(),data,true);toast("النوت اتحفظت")}
+    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){kc=d;nNewLabels=data.labels;render()}}   // not saved: open it again as it was
   else render()}
 // the note window
 function kOpen(id){const n=notes.find(x=>x.id===id);if(!n)return;kmId=id;kmD={title:n.title||"",text:n.text||"",items:n.items?JSON.parse(JSON.stringify(n.items)):null};kMenu=null;kmPaint();
@@ -3898,7 +3908,7 @@ async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD;kmId="";kmD
   const ch={};if(d.title.trim()!==(n.title||""))ch.title=d.title.trim();
   if(d.items){const it=d.items.filter(i=>i.t.trim());if(JSON.stringify(it)!==JSON.stringify(n.items||[]))ch.items=it}
   else if(d.text.trim()!==(n.text||""))ch.text=d.text.trim();
-  if(Object.keys(ch).length){ch.editedAt=Date.now();await writeNote(id,ch)}else render();
+  if(Object.keys(ch).length){ch.editedAt=Date.now();if(!await writeNote(id,ch)&&!kmId){kOpen(id);if(kmId===id){kmD=d;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
   const c=document.querySelector(`.kcard[data-nid="${id}"]`);if(c)c.focus()}
 // list editing (composer or window)
 const kItems=s=>s==="kc"?kc.items:kmD&&kmD.items;
@@ -3931,7 +3941,7 @@ document.addEventListener("click",async e=>{const t=e.target;
     const f=document.querySelector(`.k-pop [data-labnew]`);if(f&&kind==="label")f.focus();return}
   const sw=t.closest("[data-kcolor]");if(sw){const [id,c]=sw.dataset.kcolor.split("|");if(id==="kc"){kc.color=c;kRender();return}await writeNote(id,{color:c});kmId?kmPaint():null;return}
   const cp=t.closest("[data-kcopy]");if(cp){const n=notes.find(x=>x.id===cp.dataset.kcopy);if(!n)return;const {id,...d}=n;kMenu=null;
-    await writeNote("n"+sid(),{...JSON.parse(JSON.stringify(d)),order:kOrd(n)-1,pinned:false,createdAt:Date.now(),editedAt:null,d:today()},true);if(kmId)kClose(false);toast("اتعملت نسخة");return}
+    if(!await writeNote("n"+sid(),{...JSON.parse(JSON.stringify(d)),order:kOrd(n)-1,pinned:false,createdAt:Date.now(),editedAt:null,d:today()},true))return;if(kmId)kClose(false);toast("اتعملت نسخة");return}
   const tg=t.closest("[data-ktoggle]");if(tg){const id=tg.dataset.ktoggle,n=notes.find(x=>x.id===id);if(!n)return;kMenu=null;
     if(kmId===id&&kmD){if(kmD.items){kmD.text=kmD.items.map(i=>i.t).join("\n");kmD.items=null}else{kmD.items=kmD.text.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>({id:"i"+sid(),t:x,done:false}));kmD.text=""}
       await writeNote(id,kmD.items?{items:kmD.items,text:""}:{items:null,text:kmD.text});kmPaint();return}
@@ -4212,7 +4222,7 @@ function startTour(o){o=o||{};if(tourEl)return;
     {sel:"#qa-title",t:"اكتب أي حاجة في دماغك",b:"اكتب التاسك هنا واضغط Enter. اكتب «بكره» أو اسم يوم عشان يتحط في يومه، واكتب «!» في أولها لو مهم جداً."},
     {sel:"#view .task .check",t:"علّم لما تخلص",b:"دوس على الدايرة لما تخلص التاسك. ودوس على التاسك نفسه تفتح تفاصيله وتضيف تاسكات فرعية. الألوان: أحمر مهم جداً، أزرق أقل أهمية، أسود ممكن يتأجل."},
     {sel:nav("today"),t:"النهارده",b:"اللي عليك النهارده بس. الباقي مستني في القوايم التانية."},
-    {sel:nav("upcoming"),t:"الجاي",b:"التسكات اللي ليها معاد في الأسبوعين الجايين."},
+    {sel:nav("upcoming"),t:"الجاي",b:"التسكات اللي ليها معاد في الأسبوعين الجايين، وكل الميتنجات الجاية."},
     {sel:nav("all"),t:desk?"كل التسكات":"التسكات",b:"كل تسكاتك المفتوحة مقسّمة بالأقسام، فتلاقي أي حاجة بسرعة."},
     {sel:nav("focus"),t:"تركيز",b:"تايمر للشغل: اختار تاسك وابدأ، والوقت اللي اشتغلته بيتسجل لوحده."},
     desk?{sel:nav("notes"),t:"وتحتها كمان",b:"النوتس، واليوميات، ومتابعة الأسبوع، والعملاء، والمشاريع. مش لازم تستخدمهم كلهم، استخدم اللي يفيدك."}
@@ -4293,7 +4303,8 @@ function setDetailMode(m){detailMode=m==="popup"?"popup":"side";try{localStorage
 {const _p2=paintShell2;paintShell2=function(){_p2();if(isDesk()&&detailMode==="popup")document.body.classList.remove("dock-on")}}
 {const _ps=paintShell;paintShell=function(){_ps();try{ensureDockToggle();paintDock()}catch(_){}}}
 async function saveIdea(){const i=document.getElementById("ds-idea"),text=((i?i.value:ideaDraft)||"").trim();if(!text)return;ideaDraft="";if(i)i.value="";
-  await writeNote("n"+sid(),{text:text.slice(0,1000),area:"",review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()},true);toast("اتحفظت في النوتس ✓")}
+  if(await writeNote("n"+sid(),{text:text.slice(0,1000),area:"",review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()},true)){toast("اتحفظت في النوتس ✓");return}
+  const b=document.getElementById("ds-idea");if(!ideaDraft){ideaDraft=text;if(b&&!b.value)b.value=text}}   // not saved: the words go back in the box
 document.addEventListener("input",e=>{if(e.target.id==="ds-idea")ideaDraft=e.target.value});
 document.addEventListener("keydown",e=>{if(e.target.id==="ds-idea"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();saveIdea()}});
 document.addEventListener("change",e=>{if(e.target.id==="dock-sel")setDetailMode(e.target.value)});
@@ -6632,7 +6643,7 @@ document.addEventListener("keydown",e=>{
 let hbOn=false,hbMonth="";
 const hbDim=m=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo,0).getDate()};
 const hbShift=(m,n)=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
-const hbMonthName=m=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo-1,1).toLocaleDateString("ar-EG",{month:"long",year:"numeric"})};
+const hbMonthName=m=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo-1,1).toLocaleDateString("ar-EG-u-nu-latn",{month:"long",year:"numeric"})};
 const hbDone=(d,id)=>!!(((routineDays[d]||{}).done||{})[id]);
 function hbStats(it,m){
   const T=today(),n=hbDim(m),last=m===T.slice(0,7)?+T.slice(8):(m<T.slice(0,7)?n:0);let c=0,best=0,run=0;
@@ -6653,6 +6664,13 @@ function habitsView(){
   const rows=items.map((it,i)=>`<tr><th scope="row" class="hb-n">${esc(it.t)}</th>${dayN.map(d=>{const k=dk(d),fut=k>T;return `<td><button type="button" class="hb-c" data-hb="${it.id}|${k}" aria-pressed="${hbDone(k,it.id)}" aria-label="${esc(it.t)}، ${d} ${esc(hbMonthName(m).split(" ")[0])}" ${fut?"disabled":""}${k===T?' data-today="1"':""}></button></td>`}).join("")}<td class="hb-s">${stats[i].c}/${stats[i].last}</td><td class="hb-s">${stats[i].pct}%</td><td class="hb-s">${stats[i].cur}${stats[i].best?` <i>(أفضل ${stats[i].best})</i>`:""}</td></tr>`).join("");
   const dayPct=`<tr class="hb-tot"><th scope="row" class="hb-n">نسبة اليوم</th>${dayN.map(d=>{const k=dk(d);if(k>T)return `<td></td>`;const c=items.filter(it=>hbDone(k,it.id)).length;return `<td class="hb-p">${Math.round(c/items.length*100)}</td>`}).join("")}<td colspan="3"></td></tr>`;
   return head+sum+`<div class="hb-wrap" role="region" aria-label="جدول العادات" tabindex="0"><table class="hb-t"><caption class="sr-only">جدول العادات لشهر ${esc(hbMonthName(m))}. كل صف عادة وكل عمود يوم.</caption><thead><tr><th scope="col" class="hb-n">العادة</th>${dayN.map(d=>`<th scope="col" class="hb-d">${d}</th>`).join("")}<th scope="col" class="hb-s">مكتمل</th><th scope="col" class="hb-s">نسبة</th><th scope="col" class="hb-s">سلسلة</th></tr></thead><tbody>${rows}${dayPct}</tbody></table></div>`}
+/* opens on today's column (#146); a redraw keeps the grid where it was scrolled */
+function hbDraw(v){const old=v.querySelector(".hb-wrap[data-m]"),at=old&&old.dataset.m===hbMonth?old.scrollLeft:null;
+  v.innerHTML=habitsView();const w=v.querySelector(".hb-wrap");if(!w)return;w.dataset.m=hbMonth;
+  if(at!==null){w.scrollLeft=at;return}
+  const c=w.querySelector("[data-today]");if(!c)return;
+  const n=w.querySelector("tbody th").getBoundingClientRect(),b=c.getBoundingClientRect();
+  w.scrollLeft-=(w.getBoundingClientRect().left+n.left)/2-(b.left+b.right)/2}   // the middle of what the sticky names column leaves free
 async function hbToggle(id,d){
   if(!routCol){toast("الحفظ مش متاح هنا");return}
   const cur={...((routineDays[d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;routineDays[d]={d,done:cur};render();
@@ -6668,8 +6686,8 @@ let mnyOn=false,mnyCfg={charity:15},mnyM={},mnyMonth="";
 const mnyBusy=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest("#mny"))};
 const mnyDoc=m=>{const x=mnyM[m]||{};return {m,upd:+x.upd||0,avail:+x.avail||0,exp:Array.isArray(x.exp)?x.exp:[],jobs:Array.isArray(x.jobs)?x.jobs:[]}};
 const mnyN=n=>String(Math.round((+n||0)*100)/100);
-const mnyFmt=n=>(Math.round((+n||0)*100)/100).toLocaleString("ar-EG");
-const mnyMName=(m,w)=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo-1,1).toLocaleDateString("ar-EG",{month:w||"short"})};
+const mnyFmt=n=>(Math.round((+n||0)*100)/100).toLocaleString("ar-EG-u-nu-latn");
+const mnyMName=(m,w)=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo-1,1).toLocaleDateString("ar-EG-u-nu-latn",{month:w||"short"})};
 const mnyMonths=y=>Array.from({length:12},(_,i)=>y+"-"+String(i+1).padStart(2,"0"));
 const mnyJobCh=j=>(+j.paid||0)*(mnyCfg.charity||0)/100;
 function mnyIncome(m){const d=mnyDoc(m);let work=0,paid=0,ch=0;d.jobs.forEach(j=>{work+=+j.price||0;paid+=+j.paid||0;ch+=mnyJobCh(j)});return {work,paid,left:work-paid,ch,after:work-ch,n:d.jobs.length}}
@@ -6867,6 +6885,7 @@ const NEWS=[
     "التاسك المهم جداً عليه «!» في مربعه."]}
 ,{id:"2026-12-23-black-dark-mode",items:["الوضع الغامق بقى أسود بدل الأخضر الغامق، و«ميرمية» و«رمل» باينين في لون الحروف والعلامات بس."]}
 ,{id:"2026-12-23-morning-cards-side",items:["«نوتس من امبارح» وسؤال سبب امبارح بقوا في «ملخص النهارده» اللي في الجنب على الشاشة الكبيرة."]}
+,{id:"2026-12-23-phone-messages",items:["الميتنجات الجاية كلها بقت في «الجاي» في يومها، حتى اللي بعد شهر.","«العادات» بتفتح على عمود النهارده، والعادات والفلوس بأرقام زي باقي الدفتر.","على الموبايل الرسايل بقت فوق البار وشريط التايمر. ولو الحفظ وقف، السبب بيفضل ظاهر شوية، وتقدر تدوس على العلامة الحمرا اللي فوق عشان يحاول تاني."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -6907,7 +6926,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="718861021282";
+const NV_ID="389544262798";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7020,7 +7039,7 @@ function renderInner(){
   }else if(view==="countdown"){
     v.innerHTML=countdownView();
   }else if(view==="habits"){
-    v.innerHTML=habitsView();
+    hbDraw(v);
   }else if(view==="week"){
     const since=ymd(new Date(Date.now()-6*864e5));
     const days=[...Array(7)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
@@ -7217,10 +7236,15 @@ function cdnCard(it){const a=cdnTile(it,"",cdnLink(it));a.target="_blank";a.rel=
   const weeks=!it.look&&Math.abs(cdnLeft(it,today()))>=7,tags=(it.rep?`<span class="cdn-tag">${CDN_REP.find(r=>r[0]===it.rep)[1]}</span>`:"")+(it.pin?`<span class="cdn-tag">في النهارده</span>`:"");
   return `<li class="cdn-card" data-cdn-card="${esc(it.id)}">${a.outerHTML}<div class="cdn-foot"><button type="button" class="cdn-ed" data-cdn-edit="${esc(it.id)}" aria-label="عدّل ${esc(it.t)}">عدّل</button><button type="button" class="cdn-ed" data-cdn-share="${esc(it.id)}" aria-label="ابعت لينك ${esc(it.t)}">ابعت لينك</button>${weeks?`<button type="button" class="cdn-ed" data-cdn-unit="${esc(it.id)}">${it.unit==="w"?"بالأيام":"بالأسابيع"}</button>`:""}${tags}</div></li>`}
 const cdnSample=()=>{const x=cdnClean([{...cdnDraft,id:"x",t:cdnDraft.t.trim()||"اسم العد"}])[0];return x?`<div class="cdn-card">${cdnTile(x,"").outerHTML}</div>`:`<p class="cdn-hint">اختار التاريخ، وهتشوف شكله هنا.</p>`}
+/* what is wrong is written under its own field (#145), and goes when the field changes */
+const cdnErr={};   // kept for the redraws; it belongs to one draft
+const cdnWhy=(x,id)=>cdnErr.x===x&&cdnErr[id]||"";
+function cdnBad(id,m){if(cdnErr.x!==cdnDraft){cdnErr.x=cdnDraft;cdnErr["cdn-t"]=cdnErr["cdn-d"]=""}cdnErr[id]=m;const i=document.getElementById(id),e=document.getElementById(id+"-err");if(!i||!e)return;if(e.textContent!==m)e.textContent=m;if(m)i.setAttribute("aria-invalid","true");else i.removeAttribute("aria-invalid")}
+for(const ev of ["input","change"])document.addEventListener(ev,e=>{if(e.target.id==="cdn-t"||e.target.id==="cdn-d")cdnBad(e.target.id,"")});
 function cdnForm(){const x=cdnDraft;
   return `<form id="cdn-form" class="cdn-form" novalidate aria-label="${x.id?"تعديل العد":"عد جديد"}">
-    <label>الاسم<input id="cdn-t" data-cdnf="t" maxlength="80" autocomplete="off" placeholder="مستني إيه؟" value="${esc(x.t)}"></label>
-    <div class="cdn-2"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" value="${esc(x.d)}"></label>
+    <div class="cdn-f"><label>الاسم<input id="cdn-t" data-cdnf="t" maxlength="80" autocomplete="off" placeholder="مستني إيه؟" aria-describedby="cdn-t-err" ${cdnWhy(x,"cdn-t")?'aria-invalid="true"':""} value="${esc(x.t)}"></label><div class="cdn-err" id="cdn-t-err" role="alert">${cdnWhy(x,"cdn-t")}</div></div>
+    <div class="cdn-2"><div class="cdn-f"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" aria-describedby="cdn-d-err" ${cdnWhy(x,"cdn-d")?'aria-invalid="true"':""} value="${esc(x.d)}"></label><div class="cdn-err" id="cdn-d-err" role="alert">${cdnWhy(x,"cdn-d")}</div></div>
       <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
       <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
     <fieldset class="cdn-looks"><legend>الشكل</legend>${CDN_LOOK.map(([k,t])=>`<label><input type="radio" name="cdn-look" data-cdnf="look" value="${k}" ${x.look===k?"checked":""}><span class="cdn-th cdn-th-${k||"big"}" aria-hidden="true">${k==="clock"?"<b>5</b><b>08</b><b>30</b>":k==="dots"?"<i></i>".repeat(12):"<b>5</b>"}</span>${t}</label>`).join("")}</fieldset>
@@ -7285,9 +7309,9 @@ document.addEventListener("change",async e=>{cdnRead(e);
   cdnOn=e.target.checked;await cdnSave();render()});
 document.addEventListener("submit",async e=>{
   if(!e.target||e.target.id!=="cdn-form")return;e.preventDefault();const x=cdnDraft;if(!x)return;
-  const bad=(m,id)=>{document.getElementById("cdn-err").textContent=m;cdnFocus(id)};
-  if(!x.t.trim())return bad("اكتب اسم الحاجة اللي مستنيها.","#cdn-t");
-  if(!cdnValid(x.d))return bad("اختار تاريخ صح.","#cdn-d");
+  const bad=(m,id)=>{cdnBad(id,m);cdnFocus("#"+id)};
+  if(!x.t.trim())return bad("اكتب اسم الحاجة اللي مستنيها.","cdn-t");
+  if(!cdnValid(x.d))return bad("اختار تاريخ صح.","cdn-d");
   if(cdnSending)return;
   if(cdnX.send){cdnSending=true;const sent=await cdnX.send(x).finally(()=>{cdnSending=false});if(!sent||cdnDraft!==x)return}
   // the background was not touched here: what is stored now stands (another device may have changed it meanwhile)
@@ -7783,14 +7807,15 @@ async function toggleRoutine(id){
   if(cur[id])delete cur[id];else cur[id]=true;
   try{await routCol.doc(today()).set({d:today(),done:cur})}catch(e){toast("ماتحفظش، جرّب تاني")}
 }
+/* true = saved. Say «اتحفظت» only then (#92) */
 async function writeNote(id,data,isNew){
-  if(!notesCol){toast("الحفظ مش متاح هنا");return}
-  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data)}catch(e){toast("ماتحفظش، جرّب تاني")}
+  if(!notesCol){toast("الحفظ مش متاح هنا، والنوت ما اتحفظتش");return false}
+  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data);return true}catch(e){toast("ماتحفظش، جرّب تاني");return false}
 }
 document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-rt]");if(r){toggleRoutine(r.dataset.rt);return}
   const g=e.target.closest("[data-goto]");if(g){goView(g.dataset.goto);return}
-  const nr=e.target.closest("[data-nresolve]");if(nr){const id=nr.dataset.nresolve;await writeNote(id,{resolved:true,resolvedAt:Date.now()});if(kmId===id)kClose(false);toast("اتأرشفت",()=>writeNote(id,{resolved:false,resolvedAt:null}));return}
+  const nr=e.target.closest("[data-nresolve]");if(nr){const id=nr.dataset.nresolve;if(!await writeNote(id,{resolved:true,resolvedAt:Date.now()}))return;if(kmId===id)kClose(false);toast("اتأرشفت",()=>writeNote(id,{resolved:false,resolvedAt:null}));return}
   const nf=e.target.closest("[data-nflag]");if(nf){await writeNote(nf.dataset.nflag,{review:true});return}
   const nt=e.target.closest("[data-ntoday]");if(nt){const n=notes.find(x=>x.id===nt.dataset.ntoday);if(!n)return;
     const had=tasks.find(t=>t.noteId===n.id&&t.status!=="done");if(had){await write(had.id,{planDate:today()});toast("اتحطت في خطة النهارده");return}
@@ -7903,7 +7928,7 @@ document.addEventListener("click",e=>{
     if(t.repeat){if(inToday(t)){write(t.id,{skip:today(),planDate:""});toast("اتشال النهارده بس، وراجع في يومه",un,t.id)}else{write(t.id,{skip:"",planDate:today()});toast("اتحط في خطة النهارده",un,t.id)}return}
     const on=(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today()))||t.planDate>today();
     if(on&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
-      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
+      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);const back=await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
     toast(on?(t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
@@ -8097,14 +8122,18 @@ const syncWhy=t=>String(t).replace(/، \d+ تعديل مستني$/,"").replace(/
 /* the reason was asked for by tapping the pill: do not show it again over that answer */
 const syncSeen=()=>{clearTimeout(setSync._w);setSync._err=syncWhy($("#sync-t").textContent)};
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
+  /* a button only while there is a reason to press it (#143); not «disabled», which would drop the keyboard focus when the next try starts */
+  el.tabIndex=state==="err"?0:-1;el.setAttribute("aria-disabled",String(state!=="err"));
   /* phones hide the pill text, so a new reason is shown once as a toast; the count of waiting edits changes on every edit and is not a new reason
      (a toast per edit would also cover the app's own toast and its «رجوع») */
   const why=syncWhy(text);
+  /* for a screen reader: a new reason, never each save */
+  const say=$("#sync-say");if(say&&(state==="err"?say.textContent!==why:!state))say.textContent=state?why:"";
   /* an open «رجوع» toast is never covered: the reason is shown when it closes, if it is still true. only «اتحفظ» ends a reason, «بيحفظ…» between tries does not */
   clearTimeout(setSync._w);
   if(state==="err"&&why!==setSync._err){
     if(window.toastUndo&&!$("#toast").hidden)setSync._w=setTimeout(()=>{if(el.classList.contains("err"))setSync("err",$("#sync-t").textContent)},1000);
-    else{setSync._err=why;if(matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}}}
+    else{setSync._err=why;if(matchMedia("(max-width:440px)").matches)try{toast(text);clearTimeout(toast._t);toast._t=setTimeout(()=>{$("#toast").hidden=true},6000)}catch(_){}}}
   if(!state)setSync._err="";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
@@ -8277,7 +8306,7 @@ class GitHubDB{
 }
 /* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
 {const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
-  if(typeof m==="string"&&m.indexOf("اتحفظ")===0&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
+  if(typeof m==="string"&&/^(النوت )?اتحفظ/.test(m)&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
     m=db.authBad?"اتسجّل هنا، هيتبعت لما تحط مفتاح جديد":db.fatal()?"اتسجّل هنا، ومش هيتبعت قبل ما تحل اللي في الخانة الحمرا"
       :navigator.onLine===false||Object.values(db.files).some(f=>/^مش متصل/.test(f.why||""))?"اتسجّل هنا، هيتبعت لما الاتصال يرجع":"اتسجّل هنا، هيتبعت لما GitHub يرد";
   return _toast(m,...rest)}}
@@ -8384,7 +8413,7 @@ document.addEventListener("click",e=>{
   db.doc("config/goals").onSnapshot(d=>{const it=d.exists&&d.data().items;goals=Array.isArray(it)?it.filter(g=>g&&g.on):[];if(!(view==="settings"&&document.activeElement&&document.activeElement.closest("#goals-set")))render()},()=>{});
   db.doc("config/routine").onSnapshot(d=>{const items=d.exists&&d.data().items;if(Array.isArray(items)&&items.length){routineItems=items;render()}},()=>{});
   meetCol=db.collection("meetings");
-  meetCol.onSnapshot(snap=>{meetings=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(typeof x.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date="";if(typeof x.time!=="string"||!/^\d\d:\d\d$/.test(x.time))x.time="";return x});meetAlerts();if(view==="today"&&!meetEdit)render()},()=>{});
+  meetCol.onSnapshot(snap=>{meetings=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(typeof x.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date="";if(typeof x.time!=="string"||!/^\d\d:\d\d$/.test(x.time))x.time="";return x});meetAlerts();if((view==="today"||view==="upcoming")&&!meetEdit)render()},()=>{});
   notesCol=db.collection("notes");
   notesCol.onSnapshot(snap=>{notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(keepTyping())pendingRender=true;else render()},()=>{});
   projCol=db.collection("projects");
