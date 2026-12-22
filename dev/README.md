@@ -49,7 +49,8 @@ Inside `dev/`:
   and in previews). It shows the countdown written after `#` in its address, or all of someone's on one page (`v:2`); nothing is stored or sent. It takes its date code
   from `src/js/28_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
   (`share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
-  the notebook, so its policy (CSP) allows only its own script: do not loosen it.
+  the notebook, so its policy (CSP) allows only its own script and requests to its own site (`connect-src 'self'`): do not loosen it further.
+  An open page asks for its own address every 15 minutes, and when you come back to it, and reloads when `share-version` changed.
 - `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 
@@ -128,6 +129,22 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is
 never in this repo and you will not have it. Use your own sandbox: either the synthetic fixtures above, or create your
 own private data repo and token for your own test copy.
+
+### Saving to GitHub (owner and trial copies)
+
+`dev/src/js/31_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
+- An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
+- A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
+- A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
+- Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
+- They start again:
+  - on a new edit, when the network comes back, or when the tab is shown again;
+  - when the red pill is tapped (for passing failures).
+- A dead key, no permission, a missing repo or branch, a refused save (422) or a broken file opens the connect screen instead.
+- Two open tabs share the waiting edits. A tab reloads, without putting its edits back, when another tab
+  changes the repo or disconnects; a new key saved there is taken in place.
+- Changing the repo or disconnecting with edits still waiting asks first.
+- Tests: `t_sync_*.py`, against the fake GitHub in `tests/gh_mock.py` (`gh.fail()` forces an answer: a status, headers, or no answer).
 
 ## Workflow (everything through branches + PRs)
 

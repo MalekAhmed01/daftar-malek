@@ -8,6 +8,7 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   dark, kept on the device. Dark is clearer and has no paper dots. One font (IBM Plex Sans Arabic) and six text sizes on every page of the notebook,
   notes and content included, and the browser's bar takes the paper colour. (#124)
 - **Red is no longer a colour alone:** the box of a «مهم جداً» task has a «!» in it. (#124)
+- **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
 - **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
@@ -16,6 +17,9 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   and when it is, instead of only the word «النهارده».
 - **The news card stays put** while other settings are saved (it no longer flashes or loses the keyboard), and «كل الجديد» and
   «عدّل الأهداف» take you straight to their group in Settings. Index buttons are 44px on touch screens.
+- **Saving to GitHub is safer.** A missing repo or a dead key no longer empties the notebook; an edit to a task deleted on another
+  device no longer brings back a half-empty task; the status pill says why saving failed and stops retrying after a while; two open
+  tabs no longer overwrite each other's unsent edits; no «اتحفظ ✓» while offline. (#9)
 - **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
   control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
