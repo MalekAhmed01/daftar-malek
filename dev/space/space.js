@@ -10,7 +10,7 @@ const bdi=s=>`<bdi>${esc(s)}</bdi>`;
 const okLink=u=>typeof u==="string"&&/^https?:\/\/\S+$/i.test(u);
 const $=id=>document.getElementById(id);
 const POLL=4000, POLL_MAX=30000, LAST="daftar-space-last";
-const S={screen:"load",view:{v:"clients"},tab:"open",sp:null,list:[],off:false,busy:false,ids:{}};
+const S={screen:"load",view:{v:"clients"},tab:"open",sp:null,list:[],off:false,busy:false,ids:{},invites:[]};
 
 /* ---------- talking to the database ---------- */
 class Refused extends Error{}   // message = one word: a reason from schema.sql, or net / auth / server
@@ -43,12 +43,12 @@ const ERR={
   bad_item:"راجع الاسم والميعاد.",bad_who:"اللي اخترته مبقاش في المساحة.",bad_stage:"المرحلة دي مش مظبوطة.",
   has_open:"فيه شغل مفتوح على غيرك عند العميل ده. يتقفل الأول.",
   finished:"رجّعها للمفتوح الأول وبعدين أرشفها.",
-  invite_dead:"اللينك ده مبقاش شغال. اطلب لينك جديد.",
-  full:"المساحة كملت 10.",too_many:"وصلت لأكبر عدد مساحات."};
+  invite_dead:"الدعوة دي مبقتش شغالة. اطلب واحدة جديدة.",bad_email:"الإيميل ده مش مظبوط.",already_in:"ده موجود في المساحة أصلًا.",
+  full:"المساحة كملت 10، باللي مستنيين ردهم.",too_many:"وصلت لأكبر عدد مساحات."};
 
 /* ---------- live: ask «anything after rev?» while the page is on screen ---------- */
 let pullT=null,pulling=null,wait=POLL,drawn="";
-const stamp=()=>JSON.stringify([S.sp&&S.sp.rev,S.off,S.screen,S.relog,today()]);   // what the last drawing was made from
+const stamp=()=>JSON.stringify([S.sp&&S.sp.rev,S.off,S.screen,S.relog,S.invites,today()]);   // what the last drawing was made from
 /* another tab signed out, or in as someone else (S.kept: this browser does keep the session, so a missing one means signed out) */
 const strangers=()=>{sbAdopt();return !sbSess||sbSess.user.id!==S.uid||(S.kept&&!sbLS.get(SB_SESS))};
 addEventListener("storage",e=>{if(e.key===SB_SESS&&S.screen==="space")pull()});
@@ -63,13 +63,18 @@ async function pullOnce(){
     const n=await rpc("space_state",{p_space:id,p_rev:S.sp?S.sp.rev:null});
     if(id!==S.want)return;   // another space was opened while this one answered
     if(n&&(!S.sp||n.rev>S.sp.rev)){S.sp=n;if(!S.busy)settle()}
-    S.off=false;wait=POLL}
+    S.off=false;wait=POLL;
+    if(Date.now()-S.asked>30000)await askInvites()}
   catch(e){
     if(id!==S.want)return;
     if(e.message==="not_member"){S.sp=null;S.want=null;S.screen="out"}
     else if(e.message==="auth")sessionOver();
     else{S.off=e.message;wait=Math.min(wait*2,POLL_MAX)}}
   if(stamp()!==drawn)render()}
+/* invites by email wait here for whoever is signed in: asked for now and then, and at once when they look at the page again */
+async function askInvites(){S.asked=Date.now();try{S.invites=await rpc("space_invites_mine")}catch(_){}}
+const lookAgain=async()=>{if(S.screen==="create"&&!document.hidden){await askInvites();if(S.screen==="create"&&stamp()!==drawn)render()}};
+setInterval(lookAgain,15000);
 /* the partner saved a first agreement while ours is half written: keep our form, and show what is saved now */
 function settle(){const d=S.deal&&S.deal.mode==="first"&&dealOf(S.view.id);if(d)S.deal={mode:"edit",id:d.id,version:d.version,clash:true,form:"first"}}
 /* fresh=true: after a save, an answer that was already on its way may be from before it, so ask again */
@@ -78,7 +83,7 @@ async function pull(fresh){
   clearTimeout(pullT);
   pulling=pullOnce();await pulling;pulling=null;
   clearTimeout(pullT);if(S.screen==="space"&&!S.relog&&!document.hidden)pullT=setTimeout(pull,wait)}
-document.addEventListener("visibilitychange",()=>{if(S.screen!=="space")return;if(document.hidden)clearTimeout(pullT);else pull()});
+document.addEventListener("visibilitychange",()=>{S.asked=0;lookAgain();if(S.screen!=="space")return;if(document.hidden)clearTimeout(pullT);else pull()});
 addEventListener("online",()=>{if(S.screen==="space")pull()});
 
 /* ---------- dates and words ---------- */
@@ -143,7 +148,10 @@ const loginForm=(label)=>`<form class="stack" id="f-login" data-form="login">
   <label>إيميلك<input name="email" type="email" dir="ltr" autocomplete="username" required></label>
   <label>الباسورد<input name="pw" type="password" dir="ltr" autocomplete="current-password" required></label>
   <button class="btn main">${label}</button></form>`;
-const nameField=`<label>اسمك، زي ما شريكك يعرفك<input name="me" maxlength="40" autocomplete="given-name" required></label>`;
+const nameField=(v="")=>`<label>اسمك، زي ما شريكك يعرفك<input name="me" maxlength="40" autocomplete="given-name" value="${esc(v)}" required></label>`;
+const inviteCard=v=>`<form class="card stack" id="f-inv-${esc(v.id)}" data-form="answer" data-id="${esc(v.id)}"><div><h2>${bdi(v.by)} بيدعوك لمساحة «${bdi(v.space)}»</h2>
+  <p class="sm">هتشوف وتكتب في عملاءها واتفاقاتها وشغلها. مش هتشوف دفتر ${bdi(v.by)}، وهو مش هيشوف دفترك. شغالة لحد ${date(cairo(new Date(v.expires_at)))}.</p></div>
+  ${nameField(S.sp?member(S.sp.me).name:"")}<div class="row"><button class="btn main">قبول</button>${btn("decline","لأ",{id:v.id})}</div></form>`;
 const note=()=>S.note?`<p class="warn" role="alert">${S.note}</p>`:"";
 const SCREEN={
   load:()=>`<main class="page"><p class="muted">بيفتح…</p></main>`,
@@ -155,12 +163,13 @@ const SCREEN={
     return `<main class="page narrow">${I.logo(56)}<div><p class="muted">${bdi(v.by)} بيدعوك لمساحة</p><h1 tabindex="-1">${bdi(v.space)}</h1></div>
       <div class="list"><div class="item"><b>هتشوف وتكتب في</b><span class="muted">عملاء المساحة دي، واتفاقاتها وفيديوهاتها وتاسكاتها</span></div>
       <div class="item"><b>مش هتشوف</b><span class="muted">أي حاجة تانية من دفتر ${bdi(v.by)}، وهو مش هيشوف دفترك</span></div></div>${note()}
-      ${sbSess?`<form class="stack" id="f-join" data-form="join">${nameField}<button class="btn main">ادخل المساحة</button><p class="sm">داخل بحساب ${bdi(sbSess.user.email)}. ${btn("logout","مش إنت؟",{cls:"link"})}</p></form>`
+      ${sbSess?`<form class="stack" id="f-join" data-form="join">${nameField()}<button class="btn main">ادخل المساحة</button><p class="sm">داخل بحساب ${bdi(sbSess.user.email)}. ${btn("logout","مش إنت؟",{cls:"link"})}</p></form>`
         :`${loginForm("كمّل")}<p class="sm">الحساب عشان كل واحد فيكم يعرف مين كتب إيه. معندكش حساب؟ اطلبه من ${bdi(v.by)}.</p>`}
       <p class="sm">الدعوة دي ليك إنت بس، وشغالة لحد ${date(cairo(new Date(v.expires_at)))}.</p></main>`},
-  create:()=>`<main class="page narrow">${I.logo(56)}<div><h1 tabindex="-1">اعمل مساحة مشتركة</h1><p class="muted">مكان واحد فيه عملاءكم واتفقتوا على إيه وفاضل إيه. بعدها تبعت لينك لشريكك.</p></div>${note()}
-    <form class="stack" id="f-create" data-form="create"><label>اسم المساحة<input name="name" maxlength="80" placeholder="مثلًا: شغل الفيديوهات" required></label>${nameField}<button class="btn main">اعمل المساحة</button></form>
-    <p class="sm">حد دعاك؟ افتح اللينك اللي بعتهولك. ${btn("logout","اخرج من الحساب",{cls:"link"})}</p></main>`,
+  create:()=>S.invites.length&&!S.own?`<main class="page narrow">${I.logo(56)}<h1 tabindex="-1">${S.invites.length>1?"ليك دعوات":"ليك دعوة"}</h1>${note()}${S.invites.map(inviteCard).join("")}
+    <p class="sm row">مش عايز؟ ${btn("own","اعمل مساحة بتاعتك",{cls:"link"})} ${btn("logout","اخرج من الحساب",{cls:"link"})}</p></main>`:`<main class="page narrow">${I.logo(56)}<div><h1 tabindex="-1">اعمل مساحة مشتركة</h1><p class="muted">مكان واحد فيه عملاءكم واتفقتوا على إيه وفاضل إيه. بعدها تبعت لينك لشريكك.</p></div>${note()}
+    <form class="stack" id="f-create" data-form="create"><label>اسم المساحة<input name="name" maxlength="80" placeholder="مثلًا: شغل الفيديوهات" required></label>${nameField()}<button class="btn main">اعمل المساحة</button></form>
+    <p class="sm">حد دعاك؟ افتح اللينك اللي بعتهولك، ولو دعاك بإيميلك الدعوة هتبان هنا لوحدها. ${btn("logout","اخرج من الحساب",{cls:"link"})}</p></main>`,
   space:()=>`<main class="page">${S.relog?`<section class="card narrow2" id="relog" aria-label="سجّل دخول تاني">${note()}${loginForm("ادخل")}</section>`:""}${S.off&&!S.relog?`<p class="warn" id="off" role="alert">${S.off==="net"?"مش متصل. اللي قدامك آخر نسخة وصلت، والجديد هيبان أول ما النت يرجع.":"المشكلة من عندنا. اللي قدامك آخر نسخة وصلت، وبنحاول تاني لوحدنا."}</p>`:""}${S.view.v==="client"?clientPage():homePage()}</main>`};
 
 function homePage(){
@@ -168,7 +177,7 @@ function homePage(){
   return `<header class="top" id="top">${I.logo(40)}<div class="grow"><h1 tabindex="-1">${bdi(S.sp.name)}</h1><p class="sm">${c.length?num(c.length,"عميل واحد","عميلين","عملاء","عميل"):"لسه مفيش عملاء"} · ${active().length>1?"مساحة مشتركة":"إنت لوحدك لحد دلوقتي"}</p></div>
     ${S.list.length>1?`<label class="sm">المساحة<select data-pick="space">${S.list.map(s=>`<option value="${esc(s.id)}"${s.id===S.sp.id?" selected":""}>${esc(s.name)}</option>`).join("")}</select></label>`:""}
     ${btn("panel","الأعضاء واللينك",{x:` aria-expanded="${!!S.panel}"`})}</header>
-  ${S.panel?panel():""}
+  ${S.panel?panel():""}${S.invites.map(inviteCard).join("")}
   <nav class="tabs" id="tabs" aria-label="أجزاء المساحة"><a href="#/"${me?"":' aria-current="page"'}>العملاء</a><a href="#/mine"${me?' aria-current="page"':""}>اللي عليّا</a></nav>
   ${me?minePage():`<section id="clients" aria-label="العملاء">${c.length?"":`<p class="muted">ضيف أول عميل، واكتب اتفقتوا معاه على كام فيديو ولحد إمتى.</p>`}<div class="list">${c.map(clientRow).join("")}</div>
     <form class="add" id="f-client" data-form="client"><input name="name" aria-label="اسم العميل الجديد" placeholder="ضيف عميل…" maxlength="120" required><button class="btn main">ضيف</button></form>
@@ -190,7 +199,9 @@ function panel(){
   return `<section class="card cols" id="panel" aria-label="الأعضاء واللينك"><div><h2>اللي في المساحة</h2>${active().map(m=>`<div class="who" id="m-${esc(m.id)}"><span class="grow">${bdi(m.name)} <span class="sm">${m.role==="owner"?"صاحب المساحة":"شريك، من "+date(cairo(new Date(m.joined_at)))}${m.id===S.sp.me?" · إنت":""}</span></span>
       ${own&&m.id!==S.sp.me?ask("member:"+m.id,"شيله",`${bdi(m.name)} مش هيشوف المساحة بعدها، وشغله هيفضل باسمه.`,"أيوه، شيله"):""}</div>`).join("")}
       ${own?`<div class="who">${ask("space","امسح المساحة","هتختفي عندك وعند كل اللي فيها.","أيوه، امسحها")}</div>`:""}</div>
-    ${own?`<div><h2>لينك الدعوة</h2>${link?`<p class="sm">لشخص واحد، وشغال لحد ${until}. لازم يدخل بحساب.</p><input id="link" aria-label="لينك الدعوة" dir="ltr" readonly value="${esc(link)}">
+    ${own?`<div><h2>ادعي بالإيميل</h2><form class="add" id="f-mail" data-form="mail"><input name="email" type="email" dir="ltr" maxlength="254" autocomplete="off" aria-label="إيميل اللي هتدعيه" placeholder="name@example.com" required><button class="btn main">ادعيه</button></form>
+      <p class="sm">لازم يكون له حساب بالإيميل ده. الدعوة هتستناه هنا أول ما يدخل، بس مفيش إيميل بيتبعت، فقوله بنفسك.</p>${S.sp.invites.map(v=>`<div class="who" id="v-${esc(v.id)}"><span class="grow"><bdi dir="ltr">${esc(v.email)}</bdi><br><span class="sm">مستنيين رده، لحد ${date(cairo(new Date(v.expires_at)))}</span></span>${ask("mail:"+v.id,"الغيها","الدعوة هتختفي من عنده.","أيوه، الغيها")}</div>`).join("")}</div>
+    <div><h2>أو ابعت لينك</h2>${link?`<p class="sm">لشخص واحد، وشغال لحد ${until}. لازم يدخل بحساب.</p><input id="link" aria-label="لينك الدعوة" dir="ltr" readonly value="${esc(link)}">
         <div class="row">${btn("copy","انسخ اللينك",{cls:"btn main"})}${btn("unlink","الغي اللينك",{cls:"link red"})}</div>`
       :open?`<p class="sm">فيه لينك شغال لحد ${until}. اللينك بيبان مرة واحدة بس، فلو ضاع اعمل جديد والقديم هيتلغي.</p><div class="row">${btn("invite","اعمل لينك جديد",{cls:"btn main"})}${btn("unlink","الغي اللينك",{cls:"link red"})}</div>`
       :`<p class="sm">لشخص واحد، وبيشتغل 7 أيام. لازم يدخل بحساب.</p>${btn("invite","اعمل لينك دعوة",{cls:"btn main"})}`}</div>`:""}
@@ -211,7 +222,7 @@ function clientPage(){
 
 /* bringing back something finished today loses nothing; an older one loses its day, its name and its place in the old agreement */
 function reopenBtn(i){const x=` aria-label="رجّعها: ${esc(i.title)}"`;
-  return i.done_on===today()&&!i.deal_id?btn("reopen","رجّعها",{cls:"link",id:i.id,x}):ask("reopen:"+i.id,"رجّعها",`يومها واسم اللي خلّصها هيتمسحوا.${i.deal_id?" ولو اتسلمت تاني هتتحسب في الاتفاق الجديد.":""}`,"أيوه، رجّعها",x)}
+  return i.done_on===today()&&!i.deal_id?btn("reopen","رجّعها",{cls:"link",id:i.id,x}):ask("reopen:"+i.id,"رجّعها",`تاريخها واسم اللي خلّصها هيتمسحوا.${i.deal_id?" ولو اتسلمت تاني هتتحسب في الاتفاق الجديد.":""}`,"أيوه، رجّعها",x)}
 
 const whoValue=i=>{const a=active();return i.assignees.length===1?i.assignees[0]:i.assignees.length===a.length&&a.every(m=>i.assignees.includes(m.id))?"all":"same"};
 function whoSelect(i){
@@ -302,12 +313,12 @@ function takeOut(){
   settle();render();
   for(const [id,L] of d.L)for(const [name,v] of L){const e=$(id)&&$(id).elements.namedItem(name);if(e)pick(e,v)}}
 async function boot(){
-  clearTimeout(pullT);closeAll();drafts={};S.ids={};S.sp=null;S.want=null;S.link=null;S.relog=S.closed=S.off=false;S.screen="load";render();
+  clearTimeout(pullT);closeAll();drafts={};S.ids={};S.sp=null;S.want=null;S.link=null;S.relog=S.closed=S.off=S.own=false;S.invites=[];S.screen="load";render();
   const token=location.hash.startsWith("#i=")?location.hash.slice(3):"";
   try{
     S.invite=token?{token,info:await peek(token)}:null;
     if(!sbSess){S.screen=token?"invite":"login";return render()}
-    S.uid=sbSess.user.id;S.kept=!!sbLS.get(SB_SESS);S.list=await rpc("space_list");
+    S.uid=sbSess.user.id;S.kept=!!sbLS.get(SB_SESS);S.asked=Date.now();[S.list,S.invites]=await Promise.all([rpc("space_list"),rpc("space_invites_mine")]);
     if(token&&(S.invite.info||!S.list.length)){S.screen="invite";return render()}
     if(token){history.replaceState(null,"","#/");say("لينك الدعوة ده مبقاش شغال. دي مساحتك.")}
     if(!S.list.length){S.screen="create";return render()}
@@ -340,6 +351,7 @@ async function save(fn,args,ok,bad,k){
     else{if(S.sp&&!["net","server"].includes(e.message))await pull(true);if(e.message==="net"&&S.sp)S.off="net";if(bad)bad(e.message);
       if(S.screen==="space")say(ERR[e.message]);else S.note=ERR[e.message]}}
   render();return done}
+const answered=id=>{S.invites=S.invites.filter(v=>v.id!==id)};
 const find=id=>S.sp.items.find(i=>i.id===id);
 function setStage(i,to,ok){return save("space_item_stage",{p_id:i.id,p_from:i.stage,p_to:to},ok)}
 /* undo: back to where it was, unless the partner moved it since (then the database refuses) */
@@ -367,12 +379,15 @@ const DO={
   archive:id=>{const i=find(id);return save("space_item_archive",{p_id:id,p_on:true},()=>{S.edit=null;say(`«${bdi(i.title)}» اتأرشفت.`,()=>save("space_item_archive",{p_id:id,p_on:false},()=>say("رجعت.")))})},
   approve:()=>{const d=dealOf(S.view.id);return save("space_deal_approve",{p_id:d.id,p_version:d.version},()=>say("تمام، موافقتك اتسجلت."))},
   invite:()=>save("space_invite_create",{},r=>{S.link={url:location.origin+location.pathname+"#i="+r.token,until:r.expires_at};render()}),
+  own:()=>{S.own=true},
+  decline:id=>save("space_invite_answer",{p_space:undefined,p_id:id,p_yes:false,p_name:""},()=>{answered(id);say("تمام، الدعوة اتلغت.")},w=>{if(w==="invite_dead")answered(id)}),
   unlink:()=>save("space_invite_revoke",{},()=>{S.link=null;say("اللينك اتلغى. اللي في المساحة فاضلين زي ما هم.")}),
   copy:async()=>{try{await navigator.clipboard.writeText(S.link.url);say("اللينك اتنسخ. ابعته لشريكك.")}catch(_){$("link").select();say("اللينك متعلّم، انسخه من عندك.")}},
   logout:async()=>{try{await sbAuthReq("logout",null,"POST",await sbToken())}catch(_){}sbSess=null;sbLS.set(SB_SESS,null);sbLS.set(LAST,null);location.reload()},
   yes:key=>{const [k,id]=key.split(":");S.ask=null;
     if(k==="member"){const n=nameOf(id);return save("space_member_remove",{p_member:id},()=>{S.link=null;say(`${n} مبقاش في المساحة.`)})}
     if(k==="space"){S.closed=true;return save("space_archive",{},null,()=>{S.closed=false})}   // the next answer is «not a member»: SCREEN.out
+    if(k==="mail")return save("space_invite_revoke",{p_id:id},()=>say("الدعوة اتلغت."));
     if(k==="reopen")return DO.reopen(id);
     if(k==="client"){const c=S.view.id;return save("space_client_archive",{p_id:c,p_on:true},()=>{location.hash="#/";say("العميل اتأرشف.",()=>save("space_client_archive",{p_id:c,p_on:false},()=>say("رجع.")))})}}};
 
@@ -381,6 +396,8 @@ const FORM={
       if(S.relog&&sbSess.user.id===S.uid){say("");S.kept=!!sbLS.get(SB_SESS);await pull(true);render()}else await boot()}
     catch(e){S.note={bad:"الإيميل أو الباسورد مش مظبوط.",rate:"محاولات كتير. استنى دقيقة وجرّب تاني."}[e.message]||"مش عارفين نوصل. اتأكد من النت وجرّب تاني.";render()}},
   join:f=>{S.note="";return save("space_invite_accept",{p_token:S.invite.token,p_name:f.me.value},id=>{history.replaceState(null,"","#/");sbLS.set(LAST,id);boot()},w=>{if(w==="invite_dead")S.invite.info=null})},
+  mail:f=>save("space_invite_email",{p_email:f.email.value},()=>{f.reset();say("الدعوة اتسجلت. قوله يدخل هنا بحسابه.")}),
+  answer:f=>{S.note="";const id=f.dataset.id;return save("space_invite_answer",{p_space:undefined,p_id:id,p_yes:true,p_name:f.me.value},sp=>{history.replaceState(null,"","#/");sbLS.set(LAST,sp);boot()},w=>{if(w==="invite_dead")answered(id)})},
   create:f=>{S.note="";const id=draftId("space");return save("space_create",{p_id:id,p_name:f.name.value,p_my_name:f.me.value},()=>{S.ids={};sbLS.set(LAST,id);boot()})},
   client:f=>save("space_client_save",{p_name:f.elements.name.value},(_,id)=>{f.reset();location.hash="#/c/"+id},null,"client"),
   rename:f=>{const c=S.sp.clients.find(x=>x.id===S.view.id);return save("space_client_save",{p_id:c.id,p_name:f.elements.name.value,p_rev:S.client.rev},()=>{S.client=null;say("اتحفظ.")},

@@ -82,9 +82,9 @@ with sync_playwright() as p:
 
     # ----- a password change with a token the server refuses; a server that never answers
     go(a, "#/", "#tabs"); btn(a, "الأعضاء واللينك").click(); sb.access.clear(); a.fill("#f-pw [name=pw]", PW + "2"); btn(a, "غيّره").click(); ok(toast(a, "الباسورد اتغيّر"), "a password change renews a refused session first"); sb.users["nour@example.invalid"]["password"] = PW
-    hung = []; h = w.open(init=FAST); go(h, "#/c/" + c1); h.route("**/auth/v1/token**", hung.append); sb.access.clear(); h.fill("#f-video [name=title]", "نت معلّق"); btn(h, "ضيف", "#f-video").click()
+    hung = []; h = w.open(init=FAST); go(h, "#/c/" + c1); h.route("**/auth/v1/token**", lambda r: hung.append(r)); sb.access.clear(); h.fill("#f-video [name=title]", "نت معلّق"); btn(h, "ضيف", "#f-video").click()
     ok(toast(h, "مش متأكدين إنه اتحفظ") and h.get_attribute("#app", "aria-busy") is None, "a renewal that never answers does not lock the page"); [r.abort() for r in hung]; hung.clear(); h.context.close()
-    h = person(chrome, sb, HTML, init=FAST); h.goto(SITE); h.route("**/auth/v1/token**", hung.append); w.login(h); ok(sees(h, "مش عارفين نوصل"), "nor does signing in"); [r.abort() for r in hung]; hung.clear(); h.context.close()
+    h = person(chrome, sb, HTML, init=FAST); h.goto(SITE); h.route("**/auth/v1/token**", lambda r: hung.append(r)); w.login(h); ok(sees(h, "مش عارفين نوصل"), "nor does signing in"); [r.abort() for r in hung]; hung.clear(); h.context.close()
     ok(all(pg.errs == [] for pg in (a, b)), "no script errors")
     chrome.close(); sb.db.close()
 print(len(fails), "failures")

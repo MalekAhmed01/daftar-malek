@@ -46,6 +46,7 @@ form.add>input{flex:1;min-width:0}form.add>.more{flex:1 1 100%;display:flex;gap:
 header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .logo{flex:none}.logo .bk{fill:var(--accent)}.logo .mk{stroke:var(--paper)}.logo .rb{fill:var(--ribbon)}
 .cols{display:flex;flex-wrap:wrap;gap:20px 40px}.cols>*{flex:1 1 280px;min-width:0}
+.sm+.who{margin-top:8px}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px;border-top:1px solid var(--line)}
 
 progress{display:block;width:100%;height:5px;margin-top:6px;border:0;border-radius:99px;overflow:hidden;background:var(--line);-webkit-appearance:none;appearance:none}
