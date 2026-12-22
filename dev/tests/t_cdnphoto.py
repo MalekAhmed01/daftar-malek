@@ -33,7 +33,7 @@ with page(1280,800,build=B) as pg:
     ok("blob:" in bgOf(pg,".cdn-card .cdn-tile"),"on its card")
     n=pg.evaluate("""()=>{const l=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
       const g=getComputedStyle(document.querySelector('.cdn-card .cdn-tile')).backgroundImage,a=[...g.matchAll(/rgba\\(0, 0, 0, ([\\d.]+)\\)/g)].map(m=>+m[1]);return a.map(x=>{const v=255*(1-x);return (l([251,248,241])+.05)/(l([v,v,v])+.05)})}""")
-    ok(len(n)>=3 and n[0]>=4.5 and n[-1]>=4.5 and min(n)>=3,"the words can be read even over a white picture %s"%[round(x,1) for x in n])
+    ok(len(n)>=3 and n[0]>=4.5 and n[-1]>=4.5 and min(n)>=4.5,"the words can be read even over a white picture %s"%[round(x,1) for x in n])
     x=link(pg); ok(x["bg"]=="photo" and x["mini"].startswith("data:image/") and len(x["mini"])<1500 and "sha" not in x,"the link has only a tiny copy (%d characters)"%len(x["mini"]))
     ok(max(pg.evaluate("async u=>{const i=new Image();i.src=u;await i.decode();return [i.naturalWidth,i.naturalHeight]}",x["mini"]))<=16,"16 dots at most: its colours, not the picture")
     pg.tab("today"); ok("blob:" in bgOf(pg,".cdn-pin"),"and on the card in Today")
@@ -60,11 +60,32 @@ with page(400,850,scheme="dark",build=B) as pg:
     start(pg); pick(pg,b"not a picture","a.heic","image/heic"); ok(until(pg,"document.getElementById('cdn-err').textContent.includes('JPG')") and pg.evaluate("cdnDraft.bg")=="","a file that is no picture: it says so")
     pick(pg,b"0"*(21*1024*1024)); ok(until(pg,"document.getElementById('cdn-err').textContent.includes('20')"),"too big: it says so")
     pick(pg,photo(pg,900,600)); until(pg,"cdnDraft.bg==='photo'"); ok(pg.inner_text("#cdn-err")=="","the message goes when a good one comes")
-    pg.context.route("https://api.github.com/**/files/cdn/**",lambda r:r.abort()); save(pg); ok(until(pg,"document.getElementById('cdn-err').textContent.includes('الصورة')") and pg.evaluate("!!cdnDraft&&!cdnItems.length"),"no connection: it says so, and the form stays as it was")
+    pg.context.route("https://api.github.com/**/files/cdn/**",lambda r:r.abort()); save(pg); ok(until(pg,"document.getElementById('cdn-err').textContent.includes('ماترفعتش')") and pg.evaluate("!!cdnDraft&&!cdnItems.length"),"no connection: it says so, and the form stays as it was")
     pg.context.unroute("https://api.github.com/**/files/cdn/**"); save(pg); ok(until(pg,"cdnItems.length===1&&!cdnDraft") and len(files(pg))==1,"tried again, it saves")
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),"nothing sticks out on a phone")
     r=pg.evaluate("""cdnClean([{id:'a',t:'x',d:'2026-12-30',bg:'photo',img:'x");}',mini:'data:image/webp;base64,AA'},{id:'b',t:'x',d:'2026-12-30',bg:'photo',img:'abcdef12',mini:'https://evil.example/a.png'},{id:'c',t:'x',d:'2026-12-30',bg:'photo'}]).map(x=>[x.bg,x.img||'',x.mini||''])""")
     ok(r==[["","",""],["photo","abcdef12",""],["","",""]],"a made-up name or address never gets in %s"%r)
+# 22 Dec review: what happens while a picture is still being made or sent
+SLOW="""()=>{const o=blobPut;window._up=0;window.blobPut=blobPut=async(...a)=>{_up++;const r=await o(...a);await new Promise(r=>window._go=r);return r}}"""
+with page(1280,800,build=B) as pg:
+    start(pg); pg.evaluate("()=>{const o=createImageBitmap;window.createImageBitmap=async f=>{await new Promise(r=>window._made=r);return o(f)}}")
+    pick(pg,photo(pg,900,600)); until(pg,"!!window._made"); save(pg); pg.wait_for_timeout(300); pg.evaluate("_made()")
+    ok(until(pg,"cdnItems.length===1&&!cdnDraft") and item(pg)["bg"]=="photo" and len(files(pg))==1,"saved while the picture is being made: it waits for it")
+with page(1280,800,build=B) as pg:
+    start(pg); pick(pg,photo(pg,900,600)); until(pg,"cdnDraft.bg==='photo'"); pg.evaluate(SLOW); save(pg); until(pg,"!!window._go")
+    pick(pg,photo(pg,500,400,"#335577")); pg.wait_for_timeout(500); pg.evaluate("_go()"); until(pg,"cdnItems.length===1&&!cdnDraft"); pg.clock.run_for(9000); pg.wait_for_timeout(400)
+    ok(files(pg)==[f"files/cdn/{item(pg)['img']}.jpg"],"another picture chosen during the upload: the card names the one that was sent %s"%files(pg))
+for name,act in (("cancelled","document.querySelector('[data-cdn-cancel]').click()"),("changed to a colour","(e=>{e.checked=true;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})(document.querySelector('input[name=cdn-bg][value=blue]'))")):
+    with page(1280,800,build=B) as pg:
+        start(pg); pick(pg,photo(pg,900,600)); until(pg,"cdnDraft.bg==='photo'"); pg.evaluate(SLOW); save(pg); until(pg,"!!window._go")
+        pg.evaluate(act); pg.evaluate("_go()"); pg.wait_for_timeout(500); pg.clock.run_for(9000); pg.wait_for_timeout(500)
+        ok(files(pg)==[],"%s during the upload: no picture is left behind %s"%(name,files(pg)))
+with page(1280,800,build=B) as pg:
+    start(pg); pick(pg,photo(pg,900,600)); until(pg,"cdnDraft.bg==='photo'"); a=item(pg) if pg.evaluate("cdnItems.length") else pg.evaluate("cdnDraft.img")
+    save(pg); until(pg,"cdnItems.length===1&&!cdnDraft"); pg.wait_for_timeout(500)
+    ok(pg.evaluate("indexedDB.databases().then(d=>d.some(x=>x.name==='daftar-cdn'))"),"setup: the picture is kept on this device")
+    pg.evaluate("ghConnectView('')"); pg.click("#gh-forget"); pg.click("#gh-forget"); pg.wait_for_timeout(1500)
+    ok(not pg.evaluate("indexedDB.databases().then(d=>d.some(x=>x.name==='daftar-cdn'))"),"«افصل المتصفح ده» takes the pictures off this device too")
 if B=="stage_full.html":
     beta=open("../beta_full.html",encoding="utf8").read(); ok('id="cdn-file"' not in beta,"not in the friends' beta, which keeps no files")
 done(); sys.exit(bool(fails))

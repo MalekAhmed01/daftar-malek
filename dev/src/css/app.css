@@ -1708,7 +1708,7 @@ body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:
 /* two in a row on a phone, so a few of them are seen at once */
 @media (max-width:560px){.cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.cdn-foot{min-height:88px;align-content:flex-start}}
 /* a picture of your own (28_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
-.cdn-photo{--veil:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.5) 40%,rgba(0,0,0,.5) 60%,rgba(0,0,0,.6));background-color:#2B2824;color:#FBF8F1}
+.cdn-photo{--veil:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.57) 40%,rgba(0,0,0,.57) 60%,rgba(0,0,0,.62));background-color:#2B2824;color:#FBF8F1}
 .cdn-tile.cdn-photo,.cdn-pin.cdn-photo{background:#2B2824 var(--veil);background-image:var(--veil),var(--pic,none);background-size:cover;background-position:center}
 /* a small poster: name, count, date */
 .cdn-tile{--soft:var(--muted);--pen:var(--cdn-ink,var(--accent));box-sizing:border-box;width:100%;min-height:96cqw;flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:4cqw;padding:7cqw 6cqw 6.5cqw;border:1px solid var(--line);border-radius:18px;text-align:center;text-decoration:none;background-image:radial-gradient(var(--dot) 1.1px,transparent 1.4px);background-size:22px 22px;transition:transform .18s ease-out}
