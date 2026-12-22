@@ -76,7 +76,7 @@ const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch
 let sbSess=sbLS.get(SB_SESS);
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
 async function sbAuthReq(path,body,method,token){
-  const r=await fetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
+  const r=await fetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
   let j=null;try{j=await r.json()}catch(_){}
   return {ok:r.ok,status:r.status,j}}
 function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};sbLS.set(SB_SESS,sbSess);return sbSess}
@@ -120,11 +120,18 @@ async function sbToken(){
     catch(e){throw e.message==="auth"?e:new Error("net")}
     finally{sbRefreshing=null}})();
   await sbRefreshing;return sbSess.access_token}
-/* a 401 with a token we thought was good: refresh once and try again. (12 Dec, review 7.11: a parallel call may have dropped the session meanwhile; that is "auth", not a TypeError.) */
+/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
+   token back; a newer one from another tab is used as it is */
+function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
+async function sbUser(body){
+  const t=await sbToken(),r=await sbAuthReq("user",body,"PUT",t);
+  if(r.status!==401&&r.status!==403)return r;
+  sbRefused(t);return sbAuthReq("user",body,"PUT",await sbToken())}
 async function sbRest(path,opt,again){
   const t=await sbToken();
   const r=await fetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false||!sbSess){throw new Error("auth")}sbSess.expires_at=0;return sbRest(path,opt,false)}
+  if(r.status===401){if(again===false){throw new Error("auth")}
+    sbRefused(t);return sbRest(path,opt,false)}
   return r}
 /* write rows; returns the ones over the size limit in schema.sql (check violation 23514, or 413). One such row fails the whole request,
    so the batch is halved until only the bad ones are left. Anything else (network, 5xx, another 400) throws and is tried again later. */
@@ -388,8 +395,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="chpw"){const p=document.getElementById("bt-newpw").value;if(p.length<6){btMsg("الباسورد لازم 6 حروف على الأقل.",true);return}
     /* 12 Dec (review 1.4): a new password signs the other devices out (this one stays in). The server ends their sessions; a token they
        already hold works until it runs out, about an hour. */
-    try{const t=await sbToken();const r=await sbAuthReq("user",{password:p},"PUT",t);if(!r.ok){btMsg("معرفتش أغيّره. جرّب باسورد تاني.",true);return}
-      document.getElementById("bt-newpw").value="";let out=false;try{out=(await sbAuthReq("logout?scope=others",null,"POST",t)).ok}catch(_){}
+    try{const r=await sbUser({password:p});if(!r.ok){btMsg("معرفتش أغيّره. جرّب باسورد تاني.",true);return}
+      document.getElementById("bt-newpw").value="";let out=false;try{out=(await sbAuthReq("logout?scope=others",null,"POST",await sbToken())).ok}catch(_){}
       btMsg(out?"الباسورد اتغيّر. الأجهزة التانية هتخرج خلال ساعة.":"الباسورد اتغيّر، بس معرفتش أخرّج الأجهزة التانية. غيّره تاني كمان شوية.",!out)}
     catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
   if(a==="export"){const w=await btSending();if(w){btMsg(w,true);return}
