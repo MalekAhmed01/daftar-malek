@@ -4,6 +4,8 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **The news card stays put** while other settings are saved (it no longer flashes or loses the keyboard), and «كل الجديد» and
+  «عدّل الأهداف» take you straight to their group in Settings. Index buttons are 44px on touch screens.
 - **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
   control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
