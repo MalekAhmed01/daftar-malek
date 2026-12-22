@@ -10,8 +10,8 @@ no findings.
 
 | # | Dimension | What it checks in Daftar |
 |---|-----------|--------------------------|
-| 1 | **Security** | Anything that reaches HTML without `esc()` (ids, colours, dates included); links from data used without a check; keys in URLs or logs; anything that could leak the GitHub token in `localStorage` (same origin for live, test, beta and previews); Supabase rules (`dev/beta/schema.sql`); real data, names or secrets added to this public repo. |
-| 2 | **Best practices** | The repo's rules: `CLAUDE.md`, `CONTRIBUTING.md`, `dev/README.md`, and the conventions of the code around the change (the right `dev/src/js/NN_*.js` file, `@@owner@@`/`.owner.js` for owner-only code, `rep()` anchors in `patch_stage/demo/beta.py`, Egyptian Arabic copy). Docs in sync: README, CHANGELOG, workflow secrets. |
+| 1 | **Security** | Anything that reaches HTML without `esc()` (ids, colours, dates included); links from data used without a check; keys in URLs or logs; anything that could leak the GitHub token in `localStorage` (same origin for live, test, beta and previews); Supabase rules (`supabase/beta/schema.sql`); real data, names or secrets added to this public repo. |
+| 2 | **Best practices** | The repo's rules: `CLAUDE.md`, `CONTRIBUTING.md`, `docs/development.md`, and the conventions of the code around the change (the right `src/js/NN_*.js` file, `@@owner@@`/`.owner.js` for owner-only code, `rep()` anchors in `patch_stage/demo/beta.py`, Egyptian Arabic copy). Docs in sync: README, a file in `changes/`, workflow secrets. |
 | 3 | **Correctness** | Wrong logic and edge cases: empty, whitespace and very long input; duplicates; deleting or renaming while in use; midnight, daylight-saving days and repeating tasks; Arabic text matching; two tabs or two devices editing; offline then online; an old open tab meeting newer data. Check the issue's "Done when" list item by item. |
 | 4 | **Performance** | Work per render or per row that scans all tasks; extra renders per action; extra GitHub or Supabase requests; work in hidden tabs; unbounded caches. |
 | 5 | **Code redundancy** | A helper that already exists (date helpers, `esc`, store calls), dead code (the old patch chain left some), two names for one thing. Point to the code to reuse. |
@@ -45,7 +45,7 @@ Report a tool that could not run as not run.
    against the code yourself. Prove behaviour claims with a test or a small probe when you can. Mark each accepted or rejected
    with a one-line reason.
 5. **Fix** accepted findings test-first on the same branch, unless the user asked only for a review (then report and ask).
-6. **Check.** Rebuild (`sh dev/build_pages.sh`) and run the affected tests; CI runs the whole list on the PR.
+6. **Check.** Rebuild (`sh scripts/build_pages.sh`) and run the affected tests; CI runs the whole list on the PR.
 7. **Record** a "Full review" section in the plan file: per dimension, findings, what was fixed, what was not and why.
 8. **Report** one short block per dimension in the order above: findings, fixed, not fixed (with reason), then check results.
 

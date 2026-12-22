@@ -1,6 +1,6 @@
 # Tests on every pull request and on every push to main and dev.
 # The required check for the main ruleset is the job named "tests": it passes only when every shard passed, or when the
-# change touches docs only (Markdown, issue and PR templates, CODEOWNERS), where the shards are skipped.
+# change touches docs only (Markdown outside changes/, issue and PR templates, CODEOWNERS), where the shards are skipped.
 name: CI
 
 on:
@@ -42,13 +42,25 @@ jobs:
             files=$(git diff --name-only "$BASE...$HEAD")
             echo "Changed files:"; printf '%s\n' "$files"
             rest=$(printf '%s\n' "$files" | grep -vE '\.md$|^LICENSE$|^\.github/ISSUE_TEMPLATE/|^\.github/pull_request_template\.md$|^\.github/CODEOWNERS$' || true)
+            # changes/*.md is part of the page: its «## news» lines are shown to users
+            if printf '%s\n' "$files" | grep -q '^changes/'; then rest=changes; fi
             if [ -n "$files" ] && [ -z "$rest" ]; then code=false; fi
+          fi
+          # everything left dev/ on 23 Dec 2026: a file added there by an older branch would not be built or tested
+          if [ -n "$(git ls-tree -r --name-only "$HEAD" dev | head -1)" ]; then
+            echo "::error::Files in dev/, which is gone (docs/development.md, Layout). Move them:"; git ls-tree -r --name-only "$HEAD" dev; exit 1
+          fi
+          # a pull request that changes the app says what changed (changes/README.md)
+          if [ "$EVENT" = pull_request ] && printf '%s\n' "$files" | grep -qE '^(src/|scripts/patch_)' &&
+             ! git diff --name-only --diff-filter=A "$BASE...$HEAD" -- changes | grep -q '\.md$'; then
+            echo "::error::This changes the app but adds no file in changes/. See changes/README.md (a change users do not notice says «no news: why»)."
+            exit 1
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Run the tests: $code"
 
   shard:
-    name: tests ${{ matrix.shard }}/4
+    name: tests ${{ matrix.shard }}/6
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
@@ -60,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       TZ: Africa/Cairo
     steps:
@@ -71,26 +83,26 @@ jobs:
       - name: Install Python packages
         run: pip install --break-system-packages "playwright==1.66.0"
       - name: Install test-only npm packages (mammoth stub, axe-core, PGlite = Postgres for t_space_db)
-        run: npm install --no-save --prefix dev/tests/npmm mammoth@1.8.0 axe-core@4.10.2 @electric-sql/pglite@0.6.4
+        run: npm install --no-save --prefix tests/npmm mammoth@1.8.0 axe-core@4.10.2 @electric-sql/pglite@0.6.4
       - name: Build every page
-        run: sh dev/build_pages.sh
-      - name: Run tests (shard ${{ matrix.shard }} of 4, 4 at a time)
+        run: sh scripts/build_pages.sh
+      - name: Run tests (part ${{ matrix.shard }}, 4 at a time)
         env:
-          SHARD: ${{ matrix.shard }}/4
+          SHARD: ${{ matrix.shard }}/6
           JOBS: "4"
           STRICT: "1"
           NO_BUILD: "1"
           PYTHON: python3
           T: "300"
-        run: sh dev/tests/suite.sh
+        run: sh tests/suite.sh
       - name: Keep screenshots of a failed run
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screenshots-${{ matrix.shard }}
           path: |
-            dev/tests/*.png
-            dev/tests/out/
+            tests/*.png
+            tests/out/
           if-no-files-found: ignore
           retention-days: 7
 
