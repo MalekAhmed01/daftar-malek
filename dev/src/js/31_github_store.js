@@ -24,9 +24,14 @@ function ghErr(r,name,write){const s=r.status,h=k=>r.headers.get(k);let m,wait;
 const b64enc=s=>{const b=new TextEncoder().encode(s);let bin="";for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)};
 const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,"")),c=>c.charCodeAt(0)));
 const clone=o=>JSON.parse(JSON.stringify(o));
-var ghScreen=false;
+var ghScreen=false,ghLeaving=false;
+/* a reload the user asked for (reconnect, «رجوع», disconnect) or that settings in another tab need: no "leave site?" question */
+const ghReload=()=>{ghLeaving=true;location.reload()};
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
-  if(state==="err"&&text!==setSync._err&&matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}setSync._err=state==="err"?text:"";
+  /* phones hide the pill text, so a new reason is shown once as a toast; the count of waiting edits changes on every edit and is not a new reason
+     (a toast per edit would also cover the app's own toast and its «رجوع») */
+  const why=String(text).replace(/، \d+ تعديل مستني$/,"");
+  if(state==="err"&&why!==setSync._err&&matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}setSync._err=state==="err"?why:"";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghLoad(GH_PENDING_KEY)||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.own=new Set();this.seen=new Set();
@@ -37,8 +42,10 @@ class GitHubDB{
     /* another tab of the notebook changed the shared queue or the offline copy */
     addEventListener("storage",e=>{if(!e.key)return;
       if(e.key.endsWith(GH_PENDING_KEY))this.sync(true);
-      else if(e.key.endsWith(GH_CACHE_KEY)){const c=ghLoad(GH_CACHE_KEY)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}});
-    addEventListener("beforeunload",e=>{if(this.busy()){e.preventDefault();e.returnValue=""}});}
+      else if(e.key.endsWith(GH_CACHE_KEY)){const c=ghLoad(GH_CACHE_KEY)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}
+      /* another tab changed the repo, the key, or disconnected: this tab must not keep writing the old repo's edits into the shared queue */
+      else if(e.key===GH_CFG_KEY){const c=ghLoad(GH_CFG_KEY)||{};if(c.repo!==this.cfg.repo||c.token!==this.cfg.token)ghReload()}});
+    addEventListener("beforeunload",e=>{if(!ghLeaving&&this.busy()){e.preventDefault();e.returnValue=""}});}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
   async req(path,opt={}){
     const r=await ghFetch(this.api+path,{cache:"no-store",...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+this.cfg.token,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});
@@ -109,18 +116,22 @@ class GitHubDB{
       this.pending[name]=(st[name]||[]).concat(lost);
       if(got&&f){this.emit(name);if(later&&!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
     if(put)this.savePending()}
-  /* one place for every failed read or write: say why, retry with back-off (2 s doubling to 5 min) and stop after 8 tries.
+  /* one place for every failed read or write: say why, retry with back-off (2 s doubling, about 8.5 min in all) and stop after 8 tries.
      wait 0 = a retry cannot help (no permission, repo or branch gone, broken file). the red pill opens the connect screen.
      tries start again on a new edit, when the network comes back, or when the tab is shown again (resume). */
   fail(name,e){const f=this.files[name];f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
     if(this.authBad){this.note();return}
     this.lastErr={file:name,status:(e&&e.status)||0,msg:String(e&&(e.m||e.message)),at:Date.now()};
-    clearTimeout(f.retryT);f.retryT=null;f.retry++;f.why=(e&&e.m)||"مش متصل، هيحاول تاني";
-    if((e&&e.wait===0)||f.retry>8){f.stuck=true;f.why=(e&&e.m)?f.why.replace("، هيحاول تاني",""):"مش متصل"}
+    clearTimeout(f.retryT);f.retryT=null;f.retry++;f.why=(e&&e.m)||"مش متصل، هيحاول تاني";f.fatal=!!(e&&e.wait===0);
+    /* GitHub said how long to wait (429 / rate limit): nothing sends before then, not a new edit, the tab coming back or the network */
+    f.until=e&&e.wait?Date.now()+e.wait:0;
+    if(f.fatal||f.retry>8){f.stuck=true;f.why=(e&&e.m)?f.why.replace("، هيحاول تاني",""):"مش متصل"}
     else f.retryT=setTimeout(()=>{f.retryT=null;this.go(name)},(e&&e.wait)||Math.min(1000*2**f.retry,300000));
     this.note()}
   go(name){const f=this.files[name];if(f.fresh)this.flush(name);else this.load(name)}
-  resume(){for(const name in this.files){const f=this.files[name];if(f.stuck||f.retryT){clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;this.go(name)}}}
+  /* try again now; files GitHub asked to wait keep waiting. fatal ones (no permission, repo gone) only with all=true (after a good poll they stay) */
+  resume(all=true){for(const name in this.files){const f=this.files[name];if(f.until>Date.now()||(!all&&f.fatal))continue;
+    if(f.stuck||f.retryT){clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;this.go(name)}}}
   emit(name){const f=this.files[name];if(!f.loaded&&!this.cache[name])return;
     for(const s of f.subs)this.deliver(f,s)}
   deliver(f,s){
@@ -139,6 +150,7 @@ class GitHubDB{
   async flush(name){
     const f=this.files[name];if(!f.loaded||this.authBad)return;
     if(f.inflight){f.again=true;return}
+    if(f.until>Date.now()){if(!f.retryT)f.retryT=setTimeout(()=>{f.retryT=null;this.go(name)},f.until-Date.now());this.note();return}
     this.sync();
     const ops=(this.pending[name]||[]).slice();if(!ops.length){if(f.fresh){f.why="";f.stuck=false}if(!this.busy())this.note();return}
     f.inflight=true;clearTimeout(f.retryT);f.retryT=null;this.note();
@@ -163,7 +175,7 @@ class GitHubDB{
     try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)return;
       const list=await r.json();for(const it of list){const name=it.name.replace(/\.json$/,"");const f=this.files[name];
         if(f&&f.loaded&&f.sha!==it.sha&&!f.inflight&&!f.timer&&!(this.pending[name]||[]).length){await this.fetch(name)}}
-      if(!this.busy())this.note();
+      this.resume(false);if(!this.busy())this.note();
     }catch(_){}
   }
   collection(name){const self=this;
@@ -175,9 +187,10 @@ class GitHubDB{
     return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
 }
 /* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
-{const _toast=toast;toast=function(m,undo){
-  if(typeof m==="string"&&m.indexOf("اتحفظ")===0&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())m="اتسجّل هنا، هيتبعت لما الاتصال يرجع";
-  return _toast(m,undo)}}
+{const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
+  if(typeof m==="string"&&m.indexOf("اتحفظ")===0&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
+    m=db.authBad?"اتسجّل هنا، هيتبعت لما تحط مفتاح جديد":Object.values(db.files).some(f=>f.fatal&&(db.pending[f.name]||[]).length)?"اتسجّل هنا، ومش هيتبعت قبل ما تحل اللي في الخانة الحمرا":"اتسجّل هنا، هيتبعت لما الاتصال يرجع";
+  return _toast(m,...rest)}}
 async function ghCheck(cfg){
   try{const r=await ghFetch(`https://api.github.com/repos/${cfg.repo}`,{cache:"no-store",headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+cfg.token}});
     if(r.status===401)return"المفتاح غلط أو انتهى. اعمل مفتاح جديد.";
@@ -223,14 +236,16 @@ document.addEventListener("submit",async e=>{
     if(n&&e.target.dataset.sure!==cfg.repo){ghConnectView(`فيه ${n} تعديل ماتبعتش للريبو القديم لسه، ولو غيّرت الريبو هيتمسحوا. لو متأكد دوس «اتصل» تاني.`);
       $("#gh-repo").value=cfg.repo;$("#gh-token").value=typed;$("#gh-form").dataset.sure=cfg.repo;return}
     ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null)}
-  ghSave(GH_CFG_KEY,cfg);location.reload();
+  ghSave(GH_CFG_KEY,cfg);ghReload();
 });
 document.addEventListener("click",e=>{
   if(e.target.id==="gh-settings"){ghConnectView("");return}
-  if(e.target.closest&&e.target.closest("#sync.err")){ghConnectView($("#sync-t").textContent);return}
-  if(e.target.id==="gh-back"){location.reload();return}
+  if(e.target.closest&&e.target.closest("#sync.err")){
+    if(typeof db!=="undefined"&&db instanceof GitHubDB&&!db.authBad&&!Object.values(db.files).some(f=>f.fatal)){db.resume();toast("بيحاول تاني");return}
+    ghConnectView($("#sync-t").textContent);return}
+  if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
-    ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);location.reload()}
+    ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);ghReload()}
 });
 
 (async()=>{

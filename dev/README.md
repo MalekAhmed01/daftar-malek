@@ -120,6 +120,22 @@ The app stores user data in a **separate private GitHub repo** through a token t
 never in this repo and you will not have it. Use your own sandbox: either the synthetic fixtures above, or create your
 own private data repo and token for your own test copy.
 
+### Saving to GitHub (owner and trial copies)
+
+`dev/src/js/31_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
+- An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
+- A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
+- A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
+- Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) is always kept.
+- They start again:
+  - on a new edit, when the network comes back, or when the tab is shown again;
+  - after a good 60 s check;
+  - when the red pill is tapped (for passing failures).
+- A dead key, no permission, or a missing repo or branch opens the connect screen instead.
+- Two open tabs share the waiting edits. A tab reloads when another tab changes or removes the GitHub settings.
+- Changing the repo or disconnecting with edits still waiting asks first.
+- Tests: `t_sync_*.py`, against the fake GitHub in `tests/gh_mock.py` (`gh.fail()` forces an answer: a status, headers, or no answer).
+
 ## Workflow (everything through branches + PRs)
 
 1. Start from an issue in the **Ready** column of the [Daftar roadmap](https://github.com/users/mwarith/projects/1) board (or open one with the goal and a "Done when" list).
