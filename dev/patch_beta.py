@@ -327,18 +327,18 @@ rep("else{db=new LocalDB();}", "else{db=await bootBeta();}")
 
 # ---------- styles ----------
 css = """
-.wl-card .bt-in{font:inherit;font-size:16px;font-weight:500;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;box-sizing:border-box;width:100%}
-.wl-card label.bt-show{flex-direction:row;align-items:center;gap:8px;font-weight:500;font-size:14px}
+.wl-card .bt-in{font:inherit;font-size:17px;font-weight:500;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;box-sizing:border-box;width:100%}
+.wl-card label.bt-show{flex-direction:row;align-items:center;gap:8px;font-weight:500;font-size:15px}
 .wl-card label.bt-show input{width:18px;height:18px;margin:0}
 .wl-card textarea.bt-in{resize:vertical;min-height:110px;line-height:1.6}
 .wl-card .bt-in:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.bt-sub{margin:0;color:var(--muted);font-size:14px;text-align:center;line-height:1.6}
+.bt-sub{margin:0;color:var(--muted);font-size:15px;text-align:center;line-height:1.6}
 .bt-note{margin:0;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
-.bt-err{min-height:20px;color:var(--red);font-size:14px;line-height:1.5}
+.bt-err{min-height:20px;color:var(--red);font-size:15px;line-height:1.5}
 .bt-row{display:flex;gap:10px}.bt-row .btn{flex:1;justify-content:center;min-height:46px}
 .wl-card .btn{min-height:46px;justify-content:center}
 .bt-danger-zone{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
-.bt-delbox{display:flex;flex-direction:column;gap:8px}.bt-delbox[hidden]{display:none}.bt-delbox p{margin:0;color:var(--red);font-size:14px}.bt-delbox p:empty{display:none}
+.bt-delbox{display:flex;flex-direction:column;gap:8px}.bt-delbox[hidden]{display:none}.bt-delbox p{margin:0;color:var(--red);font-size:15px}.bt-delbox p:empty{display:none}
 .btn.bt-danger{color:var(--red);border-color:var(--red)}
 #bt-login,#bt-acc,#bt-fb{overflow:auto}
 html body [data-nav="files"]{display:none!important}

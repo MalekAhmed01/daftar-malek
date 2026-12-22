@@ -121,19 +121,19 @@ src = src.replace(".test-flag{", """.welcome{position:fixed;inset:0;z-index:90;b
 .wl-card{background:var(--sheet);color:var(--ink);border-radius:16px;padding:22px 20px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .wl-top{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:6px}
 .wl-logo{width:56px;height:56px;border-radius:16px;background:var(--logo,#D9691F);color:#FFFDF8;display:grid;place-items:center}
-.wl-card h2{margin:0;font-size:24px;font-weight:700;text-align:center}
+.wl-card h2{margin:0;font-size:26px;font-weight:700;text-align:center}
 .wl-steps{display:flex;gap:8px;margin:0;padding:0;list-style:none}
-.wl-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.wl-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:15px;font-weight:600}
 .wl-steps li span{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
-.wl-card label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600}
-.wl-card input#wl-name{font:inherit;font-size:16px;font-weight:500;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;box-sizing:border-box}
+.wl-card label{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--muted);font-weight:600}
+.wl-card input#wl-name{font:inherit;font-size:17px;font-weight:500;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;box-sizing:border-box}
 .wl-pick{display:flex;flex-direction:row;gap:10px}
 .wl-opt{position:relative;flex:1;flex-direction:column!important;align-items:center;gap:8px!important;border:1.5px solid var(--line);border-radius:14px;padding:16px 8px!important;cursor:pointer;font-size:15px;color:var(--ink)!important;background:var(--sheet)}
 .wl-opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .wl-opt span{color:var(--muted);display:grid}
 .wl-opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}.wl-opt:has(input:checked) span{color:var(--accent)}
 .wl-opt:has(input:focus-visible){box-shadow:0 0 0 2px var(--accent)}
-.wl-card .btn{align-self:stretch;justify-content:center;padding:14px;min-height:50px;font-size:16px;font-weight:700}
+.wl-card .btn{align-self:stretch;justify-content:center;padding:14px;min-height:50px;font-size:17px;font-weight:700}
 .test-flag{""", 1)
 # the assistant in the demo talks to whoever is using it, not to Malek
 for a, b in [("انت «المساعد» جوه دفتر مالك. مالك فيديو إيديتور وموشن ديزاينر في مصر.", "انت «المساعد» جوه دفتر تسكات شخصي. صاحب الدفتر بيستخدمه ينظّم شغله ويومه."),

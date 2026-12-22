@@ -4,6 +4,10 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **New calm colours, two looks:** «ميرمية» (sage) is the default and «رمل» (sand) is a choice in Settings under «الدفتر», each in light and
+  dark, kept on the device. Dark is clearer and has no paper dots. One font (IBM Plex Sans Arabic) and six text sizes everywhere,
+  notes and content included, and the browser's bar takes the paper colour. (#124)
+- **Red is no longer a colour alone:** the box of a «مهم جداً» task has a «!» in it. (#124)
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
 - **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
