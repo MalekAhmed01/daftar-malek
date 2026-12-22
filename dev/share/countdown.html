@@ -35,10 +35,12 @@ h1 small{display:block;font-size:max(15px,.42em);font-weight:500;color:var(--mut
 #n .clock i{font-style:normal;width:.64em;text-align:center}
 #n .clock small{font-size:clamp(14px,2.4svh,20px);color:var(--muted)}
 /* «ساعة»: four equal numbers, two by two on a tall screen */
-#n .four{display:grid;grid-template-columns:1fr 1fr;gap:4svh 0;color:var(--pen)}
-#n .four span{display:flex;flex-direction:column;align-items:center;min-width:0}
-#n .four b{display:flex;direction:ltr;font-weight:700;line-height:1.05;font-size:min(21svh,calc((50vw - clamp(16px,4.5vmin,64px) - 8px)/(var(--len)*.64)))}
-#n .four i{font-style:normal;width:.64em;text-align:center}#n .four small{font-size:clamp(16px,2.8svh,28px);font-weight:600;color:var(--muted)}
+#n .four{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:var(--pen)}
+/* each number sits in its own box, so days, hours, minutes and seconds never read as one long number */
+#n .four span{display:flex;flex-direction:column;align-items:center;min-width:0;padding:1.6svh 8px;border-radius:clamp(14px,2vw,28px);background:color-mix(in srgb,var(--pen) 10%,transparent)}
+body.cdn-pic #n .four span{background:rgba(0,0,0,.16)}body.cdn-orange #n .four span{background:rgba(255,255,255,.22)}
+#n .four b{display:flex;direction:ltr;font-weight:700;line-height:1.05;font-size:min(18svh,calc((50vw - clamp(16px,4.5vmin,64px) - 24px)/(var(--len)*.64)))}
+#n .four i{font-style:normal;width:.64em;text-align:center}#n .four small{font-size:clamp(16px,3.4svh,34px);font-weight:600;color:var(--ink)}
 /* «ورقة نتيجة»: the leaf of a wall calendar */
 #n .leaf{--w:min(84vw,54svh);width:var(--w);margin:auto;padding-bottom:calc(var(--w)*.07);border-radius:calc(var(--w)*.05);background:#FFFDF8;color:#2557B8;overflow:hidden;box-shadow:0 1px 0 rgba(36,32,27,.25),0 7px 0 -3px #EFE8DA,0 8px 0 -3px rgba(36,32,27,.3)}
 #n .leaf .band{height:calc(var(--w)*.16);background:radial-gradient(circle at 50% 50%,var(--hole) calc(var(--w)*.022),transparent calc(var(--w)*.024)) 0 0/25% 100% #B83024;--hole:#FBF8F1}
@@ -55,8 +57,8 @@ body.cdn-pic #n .leaf{color:#24201B}body.cdn-pic #n .leaf .band{background-color
   #n .big b{font-size:min(56svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 36svh)/(var(--len)*.64)))}
   #n .big small{font-size:14svh;line-height:1}#n .big small:empty{display:none}
   #n .clock{margin-top:0}
-  #n .four{display:flex;justify-content:center;gap:clamp(12px,3.5vw,64px)}
-  #n .four b{font-size:min(44svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 3*clamp(12px,3.5vw,64px))/((var(--len) + 6)*.64)))}
+  #n .four{display:flex;justify-content:center;gap:clamp(10px,1.8vw,32px)}#n .four span{padding:3svh 1.4vw}
+  #n .four b{font-size:min(44svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 3*clamp(10px,1.8vw,32px) - 11.4vw)/((var(--len) + 6)*.64)))}
 }
 /* a phone on its side */
 @media (max-height:430px){main{padding-block:10px}#n .big b{font-size:min(44svh,calc((100vw - 32px - 36svh)/(var(--len)*.64)))}h1 small{margin-bottom:0;font-size:13px}#w{font-size:14px}}

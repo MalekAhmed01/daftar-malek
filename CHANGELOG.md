@@ -4,6 +4,8 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **Countdown, «ساعة» look:** days, hours, minutes and seconds each sit in their own box, in the notebook and on the shared page, so they
+  no longer read as one long number.
 - **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
   control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».

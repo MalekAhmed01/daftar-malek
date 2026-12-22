@@ -32,6 +32,13 @@ with sync_playwright() as p:
         pg.goto(URL+"#"+frag); pg.wait_for_timeout(150); return pg
     def shut(pg,name): ok(pg.errs==[] and [u for u in pg.reqs if u.startswith("http") and u.split("#")[0]!=URL]==[],name+": no errors, nothing else is loaded %s %s"%(pg.errs,pg.reqs[1:])); pg.context.close()
     num=lambda pg:[int("".join(x.split())) for x in pg.locator("#n b").all_inner_texts()]
+    # 22 Dec: the four numbers read as four, each in its own box
+    for W,H,scheme,bg in ((1280,700,"dark",""),(400,850,"light",""),(400,850,"dark","orange"),(850,400,"light","red")):
+        pg=view(mk(look="clock",time="18:30",tz=testclock.TZ,bg=bg),w=W,h=H,scheme=scheme)
+        g=pg.evaluate("""()=>{const s=[...document.querySelectorAll('#n .four>span')],r=s.map(e=>e.getBoundingClientRect());let gap=1e9;
+          r.forEach((a,i)=>r.slice(i+1).forEach(b=>{gap=Math.min(gap,Math.max(a.left-b.right,b.left-a.right,a.top-b.bottom,b.top-a.bottom))}));
+          return {n:s.length,gap,box:s.every(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'),inside:s.every((e,i)=>[...e.children].every(c=>{const q=c.getBoundingClientRect();return q.left>=r[i].left&&q.right<=r[i].right+.5})),fits:document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1}}""")
+        ok(g["n"]==4 and g["gap"]>=8 and g["box"] and g["inside"] and g["fits"],"clock %dx%d %s: four separate boxes %s"%(W,H,bg or "paper",g)); pg.screenshot(path=S+"/clock_%d_%s.png"%(W,bg or scheme)); shut(pg,"clock boxes")
     U=datetime.timezone.utc; at=lambda *a:datetime.datetime(*a,tzinfo=U)
     pg=view(shared); ok(pg.locator("#t").inner_text()=="رحلة & <b>" and pg.locator("b",has_text="رحلة").count()==0,"the name is plain text"); ok(num(pg)[:2]==[5,6],"5 days 6 hours to 18:30 from noon %s"%num(pg)); ok("رحلة" in pg.title(),"title"); shut(pg,"shared card")
     pg=view(enc({"v":1,"t":"x","d":"2026-12-26"}),now=at(2026,12,21,9,59,50)); big=pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.big b')).fontSize)/innerHeight"); ok(big>.25,"the count is the page, not a small card (%.2f of the height)"%big); a=num(pg); ok(a[:2]==[4,12],"to midnight in the viewer's zone %s"%a); pg.clock.run_for(3000); ok(num(pg)!=a,"it is live"); shut(pg,"live")
