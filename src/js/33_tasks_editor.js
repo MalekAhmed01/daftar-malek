@@ -58,14 +58,15 @@ async function toggleRoutine(id){
   if(cur[id])delete cur[id];else cur[id]=true;
   try{await routCol.doc(today()).set({d:today(),done:cur})}catch(e){toast("ماتحفظش، جرّب تاني")}
 }
+/* true = saved. Say «اتحفظت» only then (#92) */
 async function writeNote(id,data,isNew){
-  if(!notesCol){toast("الحفظ مش متاح هنا");return}
-  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data)}catch(e){toast("ماتحفظش، جرّب تاني")}
+  if(!notesCol){toast("الحفظ مش متاح هنا، والنوت ما اتحفظتش");return false}
+  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data);return true}catch(e){toast("ماتحفظش، جرّب تاني");return false}
 }
 document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-rt]");if(r){toggleRoutine(r.dataset.rt);return}
   const g=e.target.closest("[data-goto]");if(g){goView(g.dataset.goto);return}
-  const nr=e.target.closest("[data-nresolve]");if(nr){const id=nr.dataset.nresolve;await writeNote(id,{resolved:true,resolvedAt:Date.now()});if(kmId===id)kClose(false);toast("اتأرشفت",()=>writeNote(id,{resolved:false,resolvedAt:null}));return}
+  const nr=e.target.closest("[data-nresolve]");if(nr){const id=nr.dataset.nresolve;if(!await writeNote(id,{resolved:true,resolvedAt:Date.now()}))return;if(kmId===id)kClose(false);toast("اتأرشفت",()=>writeNote(id,{resolved:false,resolvedAt:null}));return}
   const nf=e.target.closest("[data-nflag]");if(nf){await writeNote(nf.dataset.nflag,{review:true});return}
   const nt=e.target.closest("[data-ntoday]");if(nt){const n=notes.find(x=>x.id===nt.dataset.ntoday);if(!n)return;
     const had=tasks.find(t=>t.noteId===n.id&&t.status!=="done");if(had){await write(had.id,{planDate:today()});toast("اتحطت في خطة النهارده");return}
@@ -178,7 +179,7 @@ document.addEventListener("click",e=>{
     if(t.repeat){if(inToday(t)){write(t.id,{skip:today(),planDate:""});toast("اتشال النهارده بس، وراجع في يومه",un,t.id)}else{write(t.id,{skip:"",planDate:today()});toast("اتحط في خطة النهارده",un,t.id)}return}
     const on=(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today()))||t.planDate>today();
     if(on&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
-      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
+      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);const back=await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
     toast(on?(t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}

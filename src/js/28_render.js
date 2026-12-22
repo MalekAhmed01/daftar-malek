@@ -89,7 +89,7 @@ function renderInner(){
   }else if(view==="countdown"){
     v.innerHTML=countdownView();
   }else if(view==="habits"){
-    v.innerHTML=habitsView();
+    hbDraw(v);
   }else if(view==="week"){
     const since=ymd(new Date(Date.now()-6*864e5));
     const days=[...Array(7)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
