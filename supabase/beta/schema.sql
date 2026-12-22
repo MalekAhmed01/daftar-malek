@@ -47,6 +47,7 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $$ begin new.updated_at := clock_timestamp(); return new; end; $$;
+revoke all on function public.docs_touch() from public, anon, authenticated;   -- only the trigger runs it
 drop trigger if exists docs_touch on public.docs;
 create trigger docs_touch before insert or update on public.docs for each row execute function public.docs_touch();
 

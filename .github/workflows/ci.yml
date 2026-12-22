@@ -82,8 +82,8 @@ jobs:
           node-version: "22"
       - name: Install Python packages
         run: pip install --break-system-packages "playwright==1.66.0"
-      - name: Install test-only npm packages (mammoth stub, axe-core)
-        run: npm install --no-save --prefix tests/npmm mammoth@1.8.0 axe-core@4.10.2
+      - name: Install test-only npm packages (mammoth stub, axe-core, PGlite = Postgres for t_space_db)
+        run: npm install --no-save --prefix tests/npmm mammoth@1.8.0 axe-core@4.10.2 @electric-sql/pglite@0.6.4
       - name: Build every page
         run: sh scripts/build_pages.sh
       - name: Run tests (part ${{ matrix.shard }}, 4 at a time)
