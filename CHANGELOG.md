@@ -4,6 +4,8 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **A picture of your own behind a countdown** (Malek's notebook and the trial copy): pick one under «اللون». It is made smaller on the device, without
+  the place and time it was taken, and kept in the private data repo. A shared link carries only its colours, blurred, never the picture.
 - **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.

@@ -47,6 +47,8 @@ Inside `dev/`:
   (`share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
   the notebook, so its policy (CSP) allows only its own script and requests to its own site (`connect-src 'self'`): do not loosen it further.
   An open page asks for its own address every 15 minutes, and when you come back to it, and reloads when `share-version` changed.
+- Pictures behind countdowns (`src/js/28_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
+  (`daftar-cdn`), where the big page on the same device reads them (`img-src blob:`). A shared link carries `mini`, a copy 16 dots wide, not the picture.
 - `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 

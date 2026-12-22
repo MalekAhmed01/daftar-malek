@@ -1,6 +1,7 @@
 /* ===== countdown (#110): cards that count the days to or since a date =====
    Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,look,bg,pin}]}. */
-let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="";
+let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="",cdnSending=false;
+const cdnX={}; // what 28_photo.owner.js adds where it exists: field, send, gone, load
 /* share:start */
 // everything up to share:end is also put into the shared page (share/countdown.html) by build_share.py: keep it free of the rest of the app
 const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];
@@ -10,9 +11,17 @@ const CDN_LOOK=[["","رقم كبير"],["clock","ساعة"],["leaf","ورقة ن
 const cdnMs=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
 const cdnDay=ms=>new Date(ms).toISOString().slice(0,10);
 const cdnValid=s=>typeof s==="string"&&/^[12]\d{3}-\d\d-\d\d$/.test(s)&&!isNaN(cdnMs(s))&&cdnDay(cdnMs(s))===s;
+// a picture of your own: img names its file, mini is a copy 16 dots wide. Both end up in a style, so nothing else gets through
+const cdnPhoto=x=>x.bg==="photo"&&/^[a-z0-9]{6,40}$/.test(x.img||"")?{bg:"photo",img:x.img,mini:/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]{1,3000}={0,2}$/.test(x.mini||"")?x.mini:"",sha:/^[0-9a-f]{40}$/.test(x.sha||"")?x.sha:""}:{};
+const cdnPics={}; // img → the address of the picture itself, once this page has it; until then (or in a link sent to someone) mini stands in
+function cdnBack(e,it){if(it.bg!=="photo")return e;const u=cdnPics[it.img]||it.mini;e.dataset.pic=it.img;e.classList.toggle("cdn-mini",!cdnPics[it.img]);if(u)e.style.setProperty("--pic",`url("${u}")`);else e.style.removeProperty("--pic");return e}
+const cdnShow=img=>document.querySelectorAll(`[data-pic="${img}"]`).forEach(e=>cdnBack(e,{bg:"photo",img}));
+/* the pictures this device has, for the notebook and the big page beside it. Reading never makes the store, so nothing is left on the device of someone who opens a link */
+const cdnKeep=(mode,k,v)=>new Promise((res,rej)=>{const r=indexedDB.open("daftar-cdn",1);r.onupgradeneeded=()=>{if(mode==="put")r.result.createObjectStore("p");else r.transaction.abort()};r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const d=r.result,s=d.transaction("p",mode==="get"?"readonly":"readwrite").objectStore("p"),q=mode==="put"?s.put(v,k):s[mode](k);d.onversionchange=()=>d.close();q.onsuccess=()=>{d.close();res(q.result)};q.onerror=()=>{d.close();rej(q.error)}}});
 function cdnClean(list){
   return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&x.id&&String(x.t||"").trim()&&cdnValid(x.d)).map(x=>({id:String(x.id),t:String(x.t).trim().slice(0,80),d:x.d,
-    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
+    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin,...cdnPhoto(x)}))}
 /* the date the card counts to: a repeating one that has passed moves to its next turn (29 February falls on the 28th in a short year) */
 function cdnNext(it,T){
   if(!it.rep||it.d>=T)return it.d;
@@ -56,9 +65,9 @@ function cdnTile(it,tz,href){
   else if(it.unit==="w"&&a>=7){const w=Math.floor(a/7),r=a%7;n.append(...num(w,cdnWeekW(w)+(r?" و"+(r===1?"يوم":r===2?"يومين":r+" "+cdnDayW(r)):"")))}
   else n.append(...num(a,cdnDayW(a)));
   const e=el(href?"a":"div","cdn-tile"+(it.look?" cdn-l-"+it.look:"")+(it.bg?" cdn-pic cdn-"+it.bg:""),el("h2","",...(left||end>now?[el("small","",end>now?"باقي على":"عدّى على")," "]:[]),el("span","",it.t)),n,el("p","",cdnDate(end,it.time)));
-  if(href)e.href=href;return e}
+  if(href)e.href=href;return cdnBack(e,it)}
 /* what a link carries: the card's own details, nothing else */
-function cdnPack(it,tz){const o={t:it.t,d:it.d};if(it.time){o.time=it.time;if(tz)o.tz=tz}for(const k of ["rep","bg","look"])if(it[k])o[k]=it[k];return o}
+function cdnPack(it,tz){const o={t:it.t,d:it.d};if(it.time){o.time=it.time;if(tz)o.tz=tz}for(const k of ["rep","bg","look","img","mini"])if(it[k])o[k]=it[k];return o}
 const cdnHash=o=>"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 /* share:end */
 function cdnNum(it,n){const a=Math.abs(n);if(!n)return `<b class="cdn-now">النهارده</b>`;
@@ -82,14 +91,14 @@ function cdnForm(){const x=cdnDraft;
       <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
       <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
     <fieldset class="cdn-looks"><legend>الشكل</legend>${CDN_LOOK.map(([k,t])=>`<label><input type="radio" name="cdn-look" data-cdnf="look" value="${k}" ${x.look===k?"checked":""}><span class="cdn-th cdn-th-${k||"big"}" aria-hidden="true">${k==="clock"?"<b>5</b><b>08</b><b>30</b>":k==="dots"?"<i></i>".repeat(12):"<b>5</b>"}</span>${t}</label>`).join("")}</fieldset>
-    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}</fieldset>
+    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}${cdnX.field?cdnX.field(x):""}</fieldset>
     <label class="sw cdn-pinl"><input type="checkbox" id="cdn-p" data-cdnf="pin" ${x.pin?"checked":""}> اظهره في «النهارده»</label>
     <div id="cdn-prev" role="group" aria-label="شكله هيبقى كده">${cdnSample()}</div>
     <div class="cdn-err" id="cdn-err" role="alert"></div>
     <div class="actions"><div class="grow"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-cdn-cancel="1">إلغاء</button></div>${x.id?`<button class="btn danger" type="button" data-cdn-del="${esc(x.id)}">امسح</button>`:""}</div></form>`}
 /* the link carries the card itself after «#», which browsers never send to a server; c/ is the small page that reads it */
 function cdnShareBox(it){return `<section id="cdn-share" class="cdn-form" aria-label="لينك «${esc(it.t)}»"><b>لينك «${esc(it.t)}»</b>
-    <p>أي حد معاه اللينك هيشوف الاسم والتاريخ، ومينفعش تلغيه بعد ما تبعته. ولو عدّلت العد هنا، اللينك القديم مش هيتغير: ابعت واحد جديد.</p>
+    <p>أي حد معاه اللينك هيشوف الاسم والتاريخ، ومينفعش تلغيه بعد ما تبعته. ولو عدّلت العد هنا، اللينك القديم مش هيتغير: ابعت واحد جديد.${it.img?" الصورة نفسها مش بتتبعت: هيشوف ألوانها مموّهة بس.":""}</p>
     <label>اللينك<input id="cdn-link" dir="ltr" readonly value="${esc(cdnLink(it))}"></label>
     <div class="actions"><div class="grow"><button class="btn primary" type="button" data-cdn-copy="1">انسخ اللينك</button><button class="btn" type="button" data-cdn-shut="1">اقفل</button></div></div></section>`}
 function countdownView(){
@@ -105,9 +114,9 @@ function cdnPinIn(it){
   return {html:`<span class="cdn-pt">${esc(it.t)}${n||it.time?`<small>${esc(when)}</small>`:""}</span><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>`,
     say:[it.t,l?word+" "+show.slice(0,2).map(x=>+x[0]+" "+x[1]).join("، "):past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
 function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
-  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown" aria-label="${esc(p.say)}">${p.html}</button>`}
+  const b=cdnBack(cdnEl("button","cdn-pin"+(it.bg?" cdn-pic cdn-"+it.bg:"")),it);b.type="button";b.dataset.nav="countdown";b.setAttribute("aria-label",p.say);b.innerHTML=p.html;return b.outerHTML}
 function cdnBoot(d){const x=d.exists?d.data():{},on=!!x.on,items=cdnClean(x.items),same=cdnReady&&on===cdnOn&&JSON.stringify(items)===JSON.stringify(cdnItems);
-  cdnReady=true;cdnItems=items;cdnOn=on;if(same)return; // config/ is re-read every minute: repaint only when something changed
+  cdnReady=true;cdnItems=items;cdnOn=on;if(cdnX.load)cdnX.load();if(same)return; // config/ is re-read every minute: repaint only when something changed
   if(!on){cdnDraft=null;if(view==="countdown")view="today"}
   render()}
 // a tab left open past midnight counts again when you come back to it
@@ -138,10 +147,12 @@ document.addEventListener("submit",async e=>{
   const bad=(m,id)=>{document.getElementById("cdn-err").textContent=m;cdnFocus(id)};
   if(!x.t.trim())return bad("اكتب اسم الحاجة اللي مستنيها.","#cdn-t");
   if(!cdnValid(x.d))return bad("اختار تاريخ صح.","#cdn-d");
+  if(cdnSending)return;
+  if(cdnX.send){cdnSending=true;const sent=await cdnX.send(x).finally(()=>{cdnSending=false});if(!sent||cdnDraft!==x)return}
   const id=x.id,it=cdnClean([{...x,id:id||"c"+sid()}])[0];
   if(it.pin)cdnItems.forEach(y=>{y.pin=false});
-  const at=cdnItems.findIndex(y=>y.id===it.id);if(at<0)cdnItems.push(it);else cdnItems[at]=it;
-  cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved)toast("اتحفظ ✓")});
+  const at=cdnItems.findIndex(y=>y.id===it.id),old=cdnItems[at];if(at<0)cdnItems.push(it);else cdnItems[at]=it;
+  cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved){toast("اتحفظ ✓");if(cdnX.gone&&old&&old.img!==it.img)cdnX.gone(old)}});
 document.addEventListener("click",async e=>{
   if(view!=="countdown"||!e.target.closest)return;let b;
   if((b=e.target.closest("[data-cdn-share]"))){cdnShare=b.dataset.cdnShare;cdnDraft=null;render();scrollTo(0,0);cdnFocus("[data-cdn-copy]");return}
@@ -152,6 +163,6 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-cdn-cancel]")){cdnClose(cdnDraft&&cdnDraft.id);return}
   if((b=e.target.closest("[data-cdn-unit]"))){const id=b.dataset.cdnUnit,it=cdnItems.find(x=>x.id===id);if(!it)return;it.unit=it.unit==="w"?"d":"w";await cdnSave();render();cdnFocus(`[data-cdn-unit="${CSS.escape(id)}"]`);return}
   if((b=e.target.closest("[data-cdn-del]"))){const at=cdnItems.findIndex(x=>x.id===b.dataset.cdnDel);if(at<0)return;const [it]=cdnItems.splice(at,1);
-    cdnDraft=null;await cdnSave();cdnClose("");
+    cdnDraft=null;const saved=await cdnSave();cdnClose("");if(saved&&cdnX.gone)cdnX.gone(it);
     toast("اتمسح",async()=>{if(cdnItems.some(x=>x.id===it.id))return;if(it.pin&&cdnItems.some(x=>x.pin))it.pin=false;cdnItems.splice(at,0,it);await cdnSave();render()})}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cdnShare&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-share")){e.preventDefault();cdnShut();return}if(e.key==="Escape"&&cdnDraft&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-form")){e.preventDefault();cdnClose(cdnDraft.id)}});
