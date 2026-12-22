@@ -35,9 +35,9 @@ function applyAreaCfg(){const c=areaCfg||{};
   const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
 /* 22 Dec: one card per group, one row per setting: the name (and a line about it) on one side, the control on the other.
    setSec = a group (k: its key in the index, nav: its short name there); setRow = any control; setSwitch = on/off, the whole row is the label. */
-const setSec=(k,nav,title,body,o={})=>({k,nav,html:`<section class="section set-sec" id="${o.id||"set-"+k}" data-setsec="${k}" tabindex="-1" aria-label="${title}"><h2>${title}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
-const setText=(name,desc)=>`<span class="set-t"><span>${name}</span>${desc?`<small>${desc}</small>`:""}</span>`;
-const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${cls}" role="group" aria-label="${name}">${setText(name,desc)}<div class="set-c">${ctl}</div></div>`;
+const setSec=(k,nav,title,body,o={})=>({k,nav:esc(nav),html:`<section class="section set-sec" id="${esc(o.id||"set-"+k)}" data-setsec="${esc(k)}" tabindex="-1" aria-label="${esc(title)}"><h2>${esc(title)}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
+const setText=(name,desc)=>`<span class="set-t"><span>${esc(name)}</span>${desc?`<small>${desc}</small>`:""}</span>`;
+const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${esc(cls)}" role="group" aria-label="${esc(name)}">${setText(name,desc)}<div class="set-c">${ctl}</div></div>`;
 const setSwitch=(name,desc,attrs,on)=>`<label class="set-row">${setText(name,desc)}<input type="checkbox" role="switch" class="swt" ${attrs} ${on?"checked":""}></label>`;
 const setNum=(name,desc,attrs,unit="")=>`<label class="set-row">${setText(name,desc)}<span class="set-c"><input type="number" ${attrs}>${unit?`<span class="set-u">${unit}</span>`:""}</span></label>`;
 function settingsPage(){const L=settingsGroups();
