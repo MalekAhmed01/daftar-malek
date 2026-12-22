@@ -158,7 +158,7 @@ const sbKey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
     this.pk="sbdb:"+uid+":pending";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
-    this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();
+    this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();this.oldKeys={};
     this.pending=this.stored()||{};this.cache=sbLS.get(this.ck)||{};
     /* another tab of this account changed the shared queue or the offline copy */
     addEventListener("storage",e=>{if(e.key===this.pk)this.sync();
@@ -173,16 +173,19 @@ class SupabaseDB{
   sending(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.keys(this.pending).some(n=>this.open(n).length)}
   big(){for(const n in this.files)for(const id in this.files[n].bad)return "«"+this.files[n].bad[id].t+"» كبير أوي ومش بيتحفظ. قصّره أو قسّمه";return ""}
   saved(){if(this.sending())return;const t=this.big();if(t)setSync("err",t);else if(Object.values(this.files).every(x=>x.loaded))setSync("","اتحفظ")}
+  /* ms left of the wait the server asked for. sbWait gives an hour at most, so more than that means the device's clock was put back: the wait is over */
+  left(){const l=this.until-Date.now();if(l>3600000)this.until=0;return l>0&&l<=3600000?l:0}
   /* why nothing goes out now. No minutes in the pill: on a phone every new text there is shown as a toast. tap = asked for by hand, so say how long */
-  why(tap){const left=this.until-Date.now();return sbOther?"فيه حساب تاني مفتوح على المتصفح ده. افتح الصفحة من جديد":this.lsBad&&this.busy()?"مساحة المتصفح مليانة، ماتقفلش الصفحة"
+  why(tap){const left=this.left();return sbOther?"فيه حساب تاني مفتوح على المتصفح ده. افتح الصفحة من جديد":this.lsBad&&this.busy()?"مساحة المتصفح مليانة، ماتقفلش الصفحة"
     :left>0?"السيرفر طالب نستنى"+(tap?". هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)):""):"مش متصل، هيحاول تاني"}
   /* true when waiting a few seconds cannot help (logout, export and import wait for the queue) */
-  held(){return sbOther||(this.lsBad&&this.busy())||this.until>Date.now()}
+  held(){return sbOther||(this.lsBad&&this.busy())||this.left()>0}
   /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here, and is marked
      (old) because a page of that version keeps no list of what it sent */
   stored(){const st=sbLS.get(this.pk);let put=false;if(!st)return null;
-    for(const n in st)for(const o of st[n]||[])if(!o.k){o.k=sbKey();o.old=1;put=true}
-    if(put)sbLS.set(this.pk,st);return st}
+    const seen={};   // in a full storage the keys cannot be stored: remembered here, or each look would give the same edit another key
+    for(const n in st)for(const o of st[n]||[])if(!o.k){const j=n+JSON.stringify(o),i=j+(seen[j]=(seen[j]||0)+1);o.k=this.oldKeys[i]=this.oldKeys[i]||sbKey();o.old=1;put=true}
+    if(put&&this.store(this.pk,st))this.oldKeys={};return st}
   /* a section with waiting edits that this page has not opened (another tab's, or left from the last visit: the daily sheet, a video script) is opened, so they go out */
   openWaiting(){if(!this.authBad)for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
   /* keys of a section's edits that were sent, by any tab: {key: when}, kept for a week in case a frozen tab wakes with one of them. Written only
@@ -213,12 +216,12 @@ class SupabaseDB{
       if(got.length){got.forEach(o=>this.apply(f.docs,o,name));f.w++;this.emit(name);if(!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
     if(put)this.savePending()}
   file(name){if(!this.files[name]){const c=this.cache[name];
-      this.files[name]={name,docs:c?c.docs:{},subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0,w:0,bad:{}};
+      this.files[name]={name,docs:c?c.docs:{},subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0,w:0,bad:{},gone:{},down:false};
       if(c)setTimeout(()=>this.emit(name),0);
       this.load(name);}
     return this.files[name]}
   /* the server said how long to wait, and the limit is on the account or the device, not on one section: nothing is asked for before then */
-  load(name){const f=this.files[name],left=this.until-Date.now();clearTimeout(f.retryT);f.retryT=null;
+  load(name){const f=this.files[name],left=this.left();clearTimeout(f.retryT);f.retryT=null;
     if(left>0){f.retryT=setTimeout(()=>this.load(name),left);return Promise.resolve()}
     return this.fetch(name).then(()=>this.flushSoon(name,10)).catch(e=>this.fail(name,e))}
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -238,16 +241,18 @@ class SupabaseDB{
     if(ch.length||gone.length){
       const got=ch.length?await this.rowsByIds(name,ch):{},ids=[...ch,...gone],was=sbStable(ids.map(id=>f.docs[id]));
       if(f.w!==w)return;   // something was written here while we were reading: this answer is older than the screen, the next poll looks again
-      ch.forEach(id=>{if(id in got)f.docs[id]=got[id];else if(id in old)st[id]=old[id];else delete st[id]});gone.forEach(id=>{delete f.docs[id]});
+      ch.forEach(id=>{if(id in got)f.docs[id]=got[id];else if(id in old)st[id]=old[id];else delete st[id]});const left={...f.docs};gone.forEach(id=>{delete left[id]});this.keepGone(name,left);f.docs=left;
       f.st=st;this.replay(name);
       if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);this.emit(name)}}
     this.saved()}
   async fetch(name){const f=this.files[name];let docs;
     for(let i=0;i<3;i++){const w=f.w;docs=await this.rows(name);if(f.w===w)break}   // written here meanwhile: this answer is older than the screen, read again
-    const before=f.loaded?sbStable(f.docs):null;f.docs=docs;this.replay(name);
+    const before=f.loaded?sbStable(f.docs):null;this.keepGone(name,docs);f.docs=docs;f.down=false;this.replay(name);
     const first=!f.loaded;f.loaded=true;
     if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
     this.saved()}
+  /* a row that is not on the server any more and has an edit waiting here: the copy we had is kept for «رجوع» (see send), also when the page was closed meanwhile */
+  keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if(o.t==="update"&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* 23 Dec (#45 step 3, as in the GitHub store): update never creates. An edit that arrives after the row was deleted (here or on another device) is
      dropped, not turned into a row with only the edited fields. Settings rows (config) are never deleted and are first written with update, so there it still creates. */
@@ -265,7 +270,7 @@ class SupabaseDB{
   savePending(){this.lsBad=!this.store(this.pk,this.pending)}
   fail(name,e){const f=this.files[name];
     if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}
-    this.waitFor(e);this.lastErr=String(e&&e.message);setSync("err",this.why());f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
+    f.down=true;this.waitFor(e);this.lastErr=String(e&&e.message);setSync("err",this.why());f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
     clearTimeout(f.retryT);f.retryT=setTimeout(()=>this.load(name),(e&&e.wait)||15000)}
   emit(name){const f=this.files[name];if(!f.loaded&&!this.cache[name])return;for(const s of f.subs)this.deliver(f,s)}
   deliver(f,s){
@@ -274,12 +279,12 @@ class SupabaseDB{
     s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
   write(name,op){const f=this.file(name);this.sync();op.k=sbKey();(this.pending[name]=this.pending[name]||[]).push(op);f.w++;this.savePending();
     this.apply(f.docs,op,name);this.remember(name);this.emit(name);this.flushSoon(name,700);return Promise.resolve()}
-  flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},ms);if(this.lsBad||this.until>Date.now())setSync("err",this.why());else setSync("busy","بيحفظ…")}
+  flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},ms);if(this.lsBad||this.left()>0)setSync("err",this.why());else setSync("busy","بيحفظ…")}
   flushAll(){Object.keys(this.files).forEach(n=>this.flushSoon(n,10))}
   async flush(name){
     const f=this.files[name];if(!f.loaded||this.authBad)return;
     if(f.inflight){f.again=true;return}
-    const left=this.until-Date.now();
+    const left=this.left();
     if(left>0&&this.open(name).length){clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},left);setSync("err",this.why());return}
     this.sync();clearTimeout(f.timer);f.timer=null;if(!this.open(name).length){this.saved();return}
     f.inflight=true;if(!this.lsBad)setSync("busy","بيحفظ…");
@@ -298,15 +303,17 @@ class SupabaseDB{
     /* re-read the rows we are about to write and apply our changes on top, so an edit made on another device meanwhile is not overwritten by an older copy */
     /* 12 Dec (review 7.10): if the re-read fails nothing is written. It used to send the whole local copy, which could replace a newer edit
        from another device while the pill said «اتحفظ». The error goes to the retry in flush; the queue is kept in this browser. */
-    const remote=await this.rowsByIds(name,ids);
+    const asked=Date.now(),remote=await this.rowsByIds(name,ids);
     /* another tab went ahead while this one was frozen: what was read is older than what that tab wrote. flush starts again with what is left */
     this.sync();{const now=new Set((this.pending[name]||[]).map(o=>o.k));if(ops.some(o=>!now.has(o.k)))return}
+    /* the phone slept between reading and writing: another device may have changed the row meanwhile. Read once more (once: a line can be that slow) */
+    if(Math.abs(Date.now()-asked)>20000&&!f.reread){f.reread=true;return}f.reread=false;
     ids.forEach(id=>{let d=remote[id];for(const op of ops)if(op.id===id)d=this.applyOne(d,op,name);fresh[id]=d;
       if(d!==undefined)up.push({user_id:this.uid,col:name,id,data:d,updated_at:new Date().toISOString()});else if(id in remote)del.push(id)});
     const no=new Set((await sbUpsert(up,"merge-duplicates")).map(r=>r.id));
     for(const part of sbIdParts(del)){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+part+")",{method:"DELETE"});if(!r.ok)await sbHttp(r)}
     /* an edit of a row deleted elsewhere is dropped (see applyOne): say so, and «رجوع» brings the row back as it was here, with the edit */
-    const lost=ids.filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]]).filter(x=>x[1]);
+    const lost=ids.filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);ids.forEach(id=>{delete f.gone[id]});
     if(lost.length){const t=lost.length>1?lost.length+" حاجات اتمسحوا":"«"+String(lost[0][1].title||lost[0][1].name||lost[0][1].text||"").slice(0,30)+"» اتمسح";
       toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>this.write(name,{t:"set",id,d})))}
     /* a refused row keeps its edits in the queue of this browser, and is named in the pill */
@@ -321,7 +328,7 @@ class SupabaseDB{
     this.noteSent(name,sent);
     this.pending[name]=rest;this.savePending();this.remember(name);if(moved)this.emit(name)}
   async poll(){
-    if(this.authBad||this.until>Date.now()||this.sending())return;
+    if(this.authBad||this.left()>0||this.sending())return;
     for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded)continue;try{await this.fetchNew(name)}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return}}
   }
   collection(name){const self=this;
@@ -403,8 +410,8 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`)}
 /* "saved" must not be said while the edit can only stay in this browser (as in the GitHub store) */
 {const _toast=toast;toast=function(m,...rest){const d=sbDb();
-  if(d&&typeof m==="string"&&m.indexOf("اتحفظ")===0&&(d.authBad||d.held()||navigator.onLine===false||Object.values(d.files).some(f=>f.retry&&(d.pending[f.name]||[]).length)))
-    m=d.lsBad?"مساحة المتصفح مليانة: التعديل في الصفحة دي بس، ماتقفلهاش":"اتسجّل هنا، هيتبعت لما "+(d.authBad||sbOther?"تدخل بحسابك تاني":d.until>Date.now()?"السيرفر يرد":"الاتصال يرجع");
+  if(d&&typeof m==="string"&&/^(النوت )?اتحفظ/.test(m)&&(d.authBad||d.held()||navigator.onLine===false||Object.values(d.files).some(f=>(f.retry||f.down)&&(d.pending[f.name]||[]).length)))
+    m=d.lsBad?"مساحة المتصفح مليانة: التعديل في الصفحة دي بس، ماتقفلهاش":"اتسجّل هنا، هيتبعت لما "+(d.authBad||sbOther?"تدخل بحسابك تاني":d.left()>0?"السيرفر يرد":"الاتصال يرجع");
   return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out, with the unsent edits of every open tab in it. "" = all sent, else what to tell the user. */

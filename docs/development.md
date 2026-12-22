@@ -181,6 +181,7 @@ the row security.
   Only `config` rows are created by an update.
 - When the browser storage is full, the offline copy makes room for the waiting edits; if that is not enough, the pill says not to close the page.
 - «اتحفظ» is not said while an edit can only stay in this browser.
+- A tab that slept more than 20 s between reading a row and writing it reads it again first.
 - A row the server refuses (over 256 KB) is named in the pill, stays in the browser and does not stop the others.
 - Every minute, in a visible tab, only ids and stamps are read, then the rows whose stamp changed.
 - Logging out ends the session on the server and in the other tabs, and waits for unsent edits of any tab. A tab never takes over
