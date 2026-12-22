@@ -307,7 +307,7 @@ $$;
 -- What a name looks like, to compare two of them: no letter case, no invisible characters, and one form of each letter.
 create or replace function share_private.name_key(p_text text) returns text
 language sql immutable set search_path = '' as $$
-  select lower(normalize(regexp_replace(p_text, '[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0]', '', 'g'), NFKC))
+  select btrim(regexp_replace(lower(normalize(regexp_replace(p_text, '[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\U000E0000-\U000E007F\U000E0100-\U000E01EF]', '', 'g'), NFKC)), '[[:space:]]+', ' ', 'g'))
 $$;
 -- one clean line of text: no line breaks, control characters or characters that turn the direction of what follows, single spaces, not
 -- empty to the eye, not longer than p_max. The joiners stay: some emoji and some languages are written with them
@@ -315,7 +315,7 @@ create or replace function share_private.txt(p_text text, p_max int) returns tex
 language plpgsql immutable set search_path = '' as $$
 declare t text := btrim(regexp_replace(regexp_replace(coalesce(p_text, ''), '[\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]', '', 'g'), '[[:space:][:cntrl:]]+', ' ', 'g'));
 begin
-  if btrim(share_private.name_key(t)) = '' or length(t) > p_max then raise exception using errcode = 'PT422', message = 'bad_text'; end if;
+  if share_private.name_key(t) = '' or length(t) > p_max then raise exception using errcode = 'PT422', message = 'bad_text'; end if;
   return t;
 end $$;
 
@@ -580,7 +580,7 @@ begin
     'gains', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = p_parent and person_id = any(gain) and removed_at is null),
     'loses', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = old_parent and person_id = any(lost) and removed_at is null),
     'sees_price', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = coalesce(p_parent, p_project) and person_id = any(priced) and removed_at is null),
-    'unassigns', (select count(*) from public.project_items where project_id = p_project and archived_at is null and done_at is null and assignees && lost),
+    'unassigns', (select count(*) from public.project_items where project_id = p_project and archived_at is null and done_at is null and cardinality(assignees) > 0 and assignees <@ lost),
     'cancels', (select count(*) from public.project_invites where moves and project_id = p_project and used_at is null and revoked_at is null and expires_at > now()));
   if p_confirm is null then return answer; end if;
   if p_confirm <> mark then raise exception using errcode = 'PT409', message = 'changed'; end if;
@@ -774,12 +774,12 @@ end $$;
 
 -- ---------- writing: agreements ----------
 -- The first day of the current agreement splits the delivered videos: from it on they are this one's (empty here), before it they are the
--- closed agreement's that had started by then. So a renewal may be written late, or before its first day while the old one still runs.
+-- last closed agreement's that had started by then. So a renewal may be written late, or before its first day while the old one still runs.
 create or replace function share_private.closed_deal(p_project uuid, p_day date) returns uuid
 language sql stable security definer set search_path = '' as $$
   select d.id from public.project_deals d where d.project_id = p_project and d.archived_at is not null and d.starts_on <= p_day
     and p_day < (select c.starts_on from public.project_deals c where c.project_id = p_project and c.archived_at is null)
-  order by d.starts_on desc, d.archived_at desc limit 1
+  order by d.archived_at desc limit 1   -- not the latest first day: that may be one written by mistake and replaced
 $$;
 
 -- By the people of the top level only: who is on one project under a parent reads the agreement, without its price.
@@ -874,6 +874,8 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := share_private.enter(p_project); i public.project_items := share_private.item(p_project, p_id, me);
 begin
   if p_on and i.done_at is not null then raise exception using errcode = 'PT409', message = 'finished'; end if;
+  if not p_on and i.archived_at is not null and (select count(*) from public.project_items where project_id = p_project and archived_at is null) >= 3000 then
+    raise exception using errcode = 'PT409', message = 'too_many'; end if;
   update public.project_items set archived_at = case when p_on then now() end, rev = rev + 1 where id = p_id and (archived_at is null) = p_on;
 end $$;
 
