@@ -48,7 +48,7 @@ const ERR={
 
 /* ---------- live: ask «anything after rev?» while the page is on screen ---------- */
 let pullT=null,pulling=null,wait=POLL,drawn="";
-const stamp=()=>JSON.stringify([S.sp&&S.sp.rev,S.off,S.screen,S.relog,S.invites,today()]);   // what the last drawing was made from
+const stamp=()=>JSON.stringify([S.sp&&S.sp.rev,S.off,S.screen,S.relog,S.invites,S.list,today()]);   // what the last drawing was made from
 /* another tab signed out, or in as someone else (S.kept: this browser does keep the session, so a missing one means signed out) */
 const strangers=()=>{sbAdopt();return !sbSess||sbSess.user.id!==S.uid||(S.kept&&!sbLS.get(SB_SESS))};
 addEventListener("storage",e=>{if(e.key===SB_SESS&&S.screen==="space")pull()});
@@ -71,9 +71,11 @@ async function pullOnce(){
     else if(e.message==="auth")sessionOver();
     else{S.off=e.message;wait=Math.min(wait*2,POLL_MAX)}}
   if(stamp()!==drawn)render()}
-/* invites by email wait here for whoever is signed in: asked for now and then, and at once when they look at the page again */
-async function askInvites(){S.asked=Date.now();try{S.invites=await rpc("space_invites_mine")}catch(_){}}
-const lookAgain=async()=>{if(S.screen==="create"&&!document.hidden){await askInvites();if(S.screen==="create"&&stamp()!==drawn)render()}};
+/* invites by email wait here for whoever is signed in: asked for now and then, and at once when they look at the page again.
+   The list of spaces comes with them: a yes whose answer got lost takes the invite away and adds a space */
+const askMine=async()=>{S.asked=Date.now();[S.list,S.invites]=await Promise.all([rpc("space_list"),rpc("space_invites_mine")])};
+const askInvites=()=>askMine().catch(()=>{});
+const lookAgain=async()=>{if(S.screen==="create"&&!document.hidden){await askInvites();if(S.screen!=="create"||S.busy)return;if(S.list.length)boot();else if(stamp()!==drawn)render()}};
 setInterval(lookAgain,15000);
 /* the partner saved a first agreement while ours is half written: keep our form, and show what is saved now */
 function settle(){const d=S.deal&&S.deal.mode==="first"&&dealOf(S.view.id);if(d)S.deal={mode:"edit",id:d.id,version:d.version,clash:true,form:"first"}}
@@ -318,7 +320,7 @@ async function boot(){
   try{
     S.invite=token?{token,info:await peek(token)}:null;
     if(!sbSess){S.screen=token?"invite":"login";return render()}
-    S.uid=sbSess.user.id;S.kept=!!sbLS.get(SB_SESS);S.asked=Date.now();[S.list,S.invites]=await Promise.all([rpc("space_list"),rpc("space_invites_mine")]);
+    S.uid=sbSess.user.id;S.kept=!!sbLS.get(SB_SESS);await askMine();
     if(token&&(S.invite.info||!S.list.length)){S.screen="invite";return render()}
     if(token){history.replaceState(null,"","#/");say("لينك الدعوة ده مبقاش شغال. دي مساحتك.")}
     if(!S.list.length){S.screen="create";return render()}
