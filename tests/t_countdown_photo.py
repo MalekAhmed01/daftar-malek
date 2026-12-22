@@ -86,6 +86,15 @@ with page(1280,800,build=B) as pg:
     ok(pg.evaluate("indexedDB.databases().then(d=>d.some(x=>x.name==='daftar-cdn'))"),"setup: the picture is kept on this device")
     pg.evaluate("ghConnectView('')"); pg.click("#gh-forget"); pg.click("#gh-forget"); pg.wait_for_timeout(1500)
     ok(not pg.evaluate("indexedDB.databases().then(d=>d.some(x=>x.name==='daftar-cdn'))"),"«افصل المتصفح ده» takes the pictures off this device too")
+with page(1280,800,build=B) as pg:
+    # another device changes the picture while this form is open: saving something else here must not bring the old one back and delete the new one
+    start(pg); pick(pg,photo(pg,900,600)); until(pg,"cdnDraft.bg==='photo'"); save(pg); until(pg,"cdnItems.length===1&&!cdnDraft"); pg.wait_for_timeout(900)
+    other="""async id=>{const old=cdnItems[0];await blobPut('files/cdn/'+id+'.jpg',new Blob(['x']),'');await blobDel('files/cdn/'+old.img+'.jpg',old.sha);
+      cdnBoot({exists:true,data:()=>({on:true,items:[{...old,img:id,sha:''}]})})}"""
+    pg.click("[data-cdn-edit]"); pg.evaluate(other,"otherpic1"); pg.fill("#cdn-t","اسم جديد"); save(pg); until(pg,"!cdnDraft"); pg.wait_for_timeout(900); pg.clock.run_for(9000); pg.wait_for_timeout(500)
+    ok(item(pg)["img"]=="otherpic1" and item(pg)["t"]=="اسم جديد","a new name keeps the other device's picture: %s"%item(pg)["img"]); ok(files(pg)==["files/cdn/otherpic1.jpg"],"and its file is still there %s"%files(pg))
+    pg.click("[data-cdn-edit]"); pg.evaluate("cdnBoot({exists:true,data:()=>({on:true,items:[{...cdnItems[0],bg:'red',img:undefined}]})})"); save(pg); until(pg,"!cdnDraft")
+    ok(item(pg)["bg"]=="red","a colour chosen there, untouched here, stays: %s"%item(pg)["bg"])
 if B=="stage_full.html":
     beta=open("../build/beta_full.html",encoding="utf8").read(); ok('id="cdn-file"' not in beta,"not in the friends' beta, which keeps no files")
 done(); sys.exit(bool(fails))
