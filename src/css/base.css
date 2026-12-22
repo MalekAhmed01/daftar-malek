@@ -21,15 +21,23 @@
   --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#ABABA8;--dot:rgba(0,0,0,0);
   --ct-on-accent:#0E0E0E;--ct-s-0:#ABABA8;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
   --ct-shadow:0 10px 24px rgba(0,0,0,.5);--ct-scrim:rgba(0,0,0,.55);color-scheme:dark;
-  --accent:#B4CBBB;--accent-soft:#272727}
+  --accent:#B4CBBB;--accent-soft:#303030}
 :root:root[data-look="sand"]:not([data-theme="light"]){--accent:#E3C79F}}
 :root:root[data-theme="dark"]{
   --paper:#0E0E0E;--side:#070707;--rail:#070707;--sheet:#181818;--grid:#242424;--ink:#EDEDEB;--muted:#ABABA8;--line:#333333;--hair:#2A2A2A;
   --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#ABABA8;--dot:rgba(0,0,0,0);
   --ct-on-accent:#0E0E0E;--ct-s-0:#ABABA8;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
   --ct-shadow:0 10px 24px rgba(0,0,0,.5);--ct-scrim:rgba(0,0,0,.55);color-scheme:dark;
-  --accent:#B4CBBB;--accent-soft:#272727}
+  --accent:#B4CBBB;--accent-soft:#303030}
 :root:root[data-look="sand"][data-theme="dark"]{--accent:#E3C79F}
+/* dark has no coloured fill, so the main buttons take their edge from the accent, and the tour dims with plain black */
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) body .btn.primary,html:not([data-theme="light"]) body .ct-btn.pri{border-color:var(--accent)!important}
+  html:not([data-theme="light"]) body #tour.tour-dim{background:rgba(0,0,0,.6)}
+  html:not([data-theme="light"]) body #tour .tour-hole{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}}
+html[data-theme="dark"] body .btn.primary,html[data-theme="dark"] body .ct-btn.pri{border-color:var(--accent)!important}
+html[data-theme="dark"] body #tour.tour-dim{background:rgba(0,0,0,.6)}
+html[data-theme="dark"] body #tour .tour-hole{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
 
 *{box-sizing:border-box}
 body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
