@@ -47,8 +47,9 @@ Inside `dev/`:
   (`share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
   the notebook, so its policy (CSP) allows only its own script and requests to its own site (`connect-src 'self'`): do not loosen it further.
   An open page asks for its own address every 15 minutes, and when you come back to it, and reloads when `share-version` changed.
-- `space/` — the shared space (#115): clients, agreements and work that two partners see together. `schema.sql` is its database (tables,
-  row rules, functions, log) and `rls_test.sql` its isolation test. See "Shared space" below.
+- `space/` + `build_space.py` — the shared space (#115): clients, agreements and work that two partners see together. `schema.sql` is its
+  database (tables, row rules, functions, log), `rls_test.sql` its isolation test, `index.html` + `space.css` + `space.js` its page, and
+  `try.py` runs the whole thing on your computer. See "Shared space" below.
 - `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 
@@ -109,7 +110,7 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
   `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (data from the `test` branch of the data repo, its own browser
   storage). It is removed when the pull request closes. Pull requests from forks get no preview.
 - **Deploy** (`deploy.yml`): after CI passes on a push to `main`, builds the site with `sh build_site.sh site` and publishes it to the
-  `gh-pages` branch: `/` (live), `/test/` (trial copy), `/beta/` (friends' beta); `/demo/` is kept as it was and `/pr-preview/` is
+  `gh-pages` branch: `/` (live), `/test/` (trial copy), `/beta/` (friends' beta), `/space/` (the shared space); `/demo/` is kept as it was and `/pr-preview/` is
   left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `dev/appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the beta's Supabase project).
@@ -146,7 +147,11 @@ own private data repo and token for your own test copy.
 
 ## Shared space (`dev/space/`, #115)
 
-The database half of phase 1A. **Nothing here runs by itself:** the SQL is applied to the live Supabase project by hand, by Malek.
+Phase 1A: a database and a standalone page. A merge publishes the page at `/space/`, **but it works only after Malek has run the SQL below
+on the live Supabase project by hand**; until then nobody can open a space on it. Previews leave it out (they have no Supabase project).
+
+- **To try it:** `python3 dev/space/try.py`, then open the address it prints and sign in with the two invented accounts it lists (the second
+  one in a private window). It is the real page over the real rules, in memory.
 
 - **To apply:** Supabase > SQL Editor, the beta's project: run `space/schema.sql` (after `beta/schema.sql`; safe to run again), then
   `space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.
@@ -160,7 +165,23 @@ The database half of phase 1A. **Nothing here runs by itself:** the SQL is appli
   is refused with 409 when it is no longer so. Errors are an HTTP status plus one word (`not_member`, `not_yours`, `changed`, `gone`, ...).
 - Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). Starting a new agreement
   freezes the old one's videos (`deal_id`). Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
-- **Tests:** `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
+- **The page:** `python3 build_space.py OUT.html` (`DAFTAR_SB_URL`, `DAFTAR_SB_KEY`, as for the beta) writes one self-contained file.
+- **Its address:** `/space/` on the notebook's own site to begin with (decided 22 Dec 2026), so it shares an origin with the notebook, which keeps
+  a GitHub token in its storage. A script that ran in the space page could read that token, and a partner writes text into this page. So:
+  - its policy (CSP) allows its own script and style by hash and one address to talk to, `esc()` covers all text, and links are checked.
+    **Do not loosen any of these**; `t_space_safe` fails if you do. The page uses only its own two storage keys (`daftar-space-*`).
+  - **Before an employee or anyone beyond the first partners joins, move it to a separate address.** The page does not know its own address:
+    only the output folder in `build_site.sh` changes, open invite links are made again, and everybody signs in once more. The new host should
+    also send `frame-ancestors 'none'`, which a page cannot set itself.
+  - The sign-in code is the beta's, taken from `patch_beta.py` between `share:start` and `share:end`. Accounts are made by hand in Supabase.
+  - Invites by email are asked for (`space_invites_mine`) on opening, when the person looks at the page again, and every 30 seconds.
+  - Everything is drawn from one `space_state` answer. While the page is on screen it asks every 4 seconds whether anything changed. A
+    change is sent first and shown when the new answer arrives, so nothing looks saved that is not. `morph()` changes only what differs,
+    so the partner's edits never disturb what you are typing. A half-written form stays when you leave its page, when the partner saves first
+    and when the session ends. A new row keeps its id until the save is answered, so sending again never doubles it. Only the session and the last opened space are kept in the browser.
+- **Tests:** `t_space` drives two people in two browsers over the real schema, `t_space_fit` checks the layout and accessibility,
+  `t_space_slips` what happens when a save goes wrong, `t_space_safe` the warnings and the safety of the page, and `t_space_invite` the invite by
+  email. `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
   rule as an owner, a partner, an outsider and a visitor. It has one connection, so it does not prove the locking under parallel writes.
 
 ### Saving in the friends' beta (Supabase)
@@ -185,7 +206,7 @@ the row security.
 3. Build test-first: a failing test, the smallest fix, then clean up. Run the relevant tests locally.
 4. Before the PR: run the `full-review` skill and fix what it finds.
 5. Open a PR into `main` with the template. CI runs the whole list; the PR gets a preview link to try it for real.
-6. A human merges when `tests` is green. Merging deploys `/`, `/test/` and `/beta/` automatically.
+6. A human merges when `tests` is green. Merging deploys `/`, `/test/`, `/beta/` and `/space/` automatically.
 
 Rules (full list in `CLAUDE.md` and `CONTRIBUTING.md`): never push directly to `main`; never commit tokens, keys, real names or
 real user data; do not edit the built files (`index.html`, `test/`, `beta/`) by hand; update this README in the same PR as any

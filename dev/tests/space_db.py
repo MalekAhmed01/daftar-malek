@@ -19,8 +19,8 @@ class SpaceDB:
         st, body = self.ask(**m)
         if st != 200: raise Refused(st, body)
         return body
-    def user(self, email):
-        uid = str(uuid.uuid4()); self._do(op="user", uid=uid, email=email); return uid
+    def user(self, email, uid=None):
+        uid = uid or str(uuid.uuid4()); self._do(op="user", uid=uid, email=email); return uid
     def rpc(self, uid, fn, **args): return self._do(op="rpc", uid=uid, fn=fn, args=args)
     def sql(self, uid, sql): return self._do(op="sql", uid=uid, sql=sql)
     def admin(self, sql): return self._do(op="admin", sql=sql)

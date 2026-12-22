@@ -48,7 +48,7 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 
 ## 6. Merge and deploy
 
-A human merges with **Squash** when `tests` is green and the change was tried. Merging deploys `/`, `/test/` and `/beta/`
+A human merges with **Squash** when `tests` is green and the change was tried. Merging deploys `/`, `/test/`, `/beta/` and `/space/`
 automatically. To undo, open a revert PR.
 
 ## Recommended tools for AI-assisted work
