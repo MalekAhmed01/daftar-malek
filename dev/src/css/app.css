@@ -1671,6 +1671,8 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
 .cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}
 .cdn-pt{flex:1;min-width:0}.cdn-pt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
+/* the main column is for the tasks: with the side panel open these two are in it */
+body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:18px}#dock-empty :is(.ds-bar,.cdn-pin){margin:0}
 /* the number and its words, first from the right; the width is held so the name does not move as it counts */
 .cdn-pk{flex:none;display:flex;flex-direction:column;justify-content:center;min-width:104px;max-width:55%;padding-inline-end:14px;border-inline-end:1px solid var(--line);line-height:1.3}.cdn-pin.cdn-pic .cdn-pk{border-color:color-mix(in srgb,currentColor 35%,transparent)}
 .cdn-ps{font-size:13px;color:var(--muted)}.cdn-pin.cdn-pic .cdn-ps{color:inherit}

@@ -96,7 +96,7 @@ function countdownView(){
   const sh=cdnShare&&!cdnDraft&&cdnItems.find(x=>x.id===cdnShare);
   const head=`<div class="cdn-head"><button type="button" class="btn primary" data-cdn-add="1">+ عد جديد</button>${cdnItems.length>1?`<a class="btn" data-cdn-all="1" href="${esc(cdnAllLink())}" target="_blank" rel="noopener">افتحهم كلهم</a>`:""}</div>`;
   return `<div id="cdn">${cdnDraft?cdnForm():sh?cdnShareBox(sh):head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(x=>cdnCard(x)).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
-/* the one pinned card, on top of «النهارده» (Malek, 22 Dec: boxes read from the right said «20 hours, 9 days»). One big number beside the name, and
+/* the one pinned card, in «ملخص النهارده» beside the tasks, or under them when there is no side panel (Malek, 22 Dec: boxes read from the right said «20 hours, 9 days»). One big number beside the name, and
    more detail the closer it gets: a week or more, days; then days and hours; on the last day hours and minutes; in the last hour it runs by the second.
    [the number, its word, the small line under it, what a screen reader hears] */
 function cdnNear([d,h,m,s]){
@@ -131,8 +131,8 @@ function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnD
   const p=document.getElementById("cdn-prev");if(p)p.innerHTML=cdnSample()}
 /* cards with hours on them, and the one in «النهارده», move by themselves; only their numbers are repainted */
 function cdnTick(){if(document.hidden||!cdnOn)return;
-  if(view==="today"){const b=document.querySelector(".cdn-pin"),it=b&&cdnItems.find(x=>x.pin&&x.time);if(!it)return;const p=cdnPinIn(it);
-    if(p.html!==b.pinHtml){b.pinHtml=p.html;b.innerHTML=p.html}if(b.getAttribute("aria-label")!==p.say)b.setAttribute("aria-label",p.say);return}
+  const pins=document.querySelectorAll(".cdn-pin"),pin=pins.length&&cdnItems.find(x=>x.pin&&x.time);   // in the side panel, or on the page when there is none
+  if(pin){const p=cdnPinIn(pin);pins.forEach(b=>{if(p.html!==b.pinHtml){b.pinHtml=p.html;b.innerHTML=p.html}if(b.getAttribute("aria-label")!==p.say)b.setAttribute("aria-label",p.say)})}
   if(view!=="countdown")return;
   document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-four").forEach(f=>{const c=f.closest(".cdn-card"),it=cdnItems.find(x=>x.id===c.dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
 setInterval(cdnTick,1000);
