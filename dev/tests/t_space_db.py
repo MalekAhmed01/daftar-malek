@@ -45,6 +45,7 @@ c1, c2 = new(), new()
 db.rpc(nour, "space_client_save", p_space=sp, p_id=c1, p_name="أكاديمية سطور"); db.rpc(tarek, "space_client_save", p_space=sp, p_id=c2, p_name="كافيه ركن")
 db.rpc(nour, "space_client_save", p_space=sp, p_id=c1, p_name="أكاديمية سطور")
 ok([c["name"] for c in state(tarek)["clients"]] == ["أكاديمية سطور", "كافيه ركن"], "a client added by one is there for the other, once")
+refused(409, lambda: db.rpc(nour, "space_client_save", p_space=sp, p_id=c1, p_name="عميل تاني"), "the same new id with another name is not taken for the first one", "changed")
 refused(409, lambda: db.rpc(tarek, "space_client_save", p_space=sp, p_id=new(), p_name="كافيه  ركن"), "the same client twice is refused", "name_taken")
 db.rpc(tarek, "space_client_save", p_space=sp, p_id=c1, p_name="سطور", p_rev=0)
 refused(409, lambda: db.rpc(nour, "space_client_save", p_space=sp, p_id=c1, p_name="أكاديمية", p_rev=0), "renaming from an old copy is refused", "changed")
@@ -54,6 +55,10 @@ deal = lambda uid=None: next((x for x in state(uid or nour)["deals"] if x["clien
 appr = lambda: {a["member_id"] for a in deal()["approvals"]}
 ok(deal(tarek)["count"] == 3 and float(deal(tarek)["price"]) == 100 and deal()["currency"] == "USD", "the partner sees the agreement and its price")
 ok(appr() == {me_n}, "who wrote it has agreed, the other has not yet")
+db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, **D); ok(deal()["version"] == 1, "sending the same new agreement twice is fine")
+for diff in [{"p_price": 150}, {"p_count": 4}, {"p_terms": ""}, {"p_link": ""}, {"p_ends": day(21)}]:
+    refused(409, lambda: db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, **{**D, **diff}), f"but not with other words {diff}", "changed")
+refused(409, lambda: db.rpc(nour, "space_deal_save", p_space=sp, p_client=c2, p_id=d1, **D), "nor for another client", "changed")
 db.rpc(tarek, "space_deal_approve", p_space=sp, p_id=d1, p_version=1); db.rpc(tarek, "space_deal_approve", p_space=sp, p_id=d1, p_version=1)
 ok(appr() == {me_n, me_t}, "both agreed")
 db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, p_version=1, **D)
@@ -104,6 +109,11 @@ refused(422, lambda: add(nour, " \n ", [me_n]), "an item needs a title", "bad_te
 gone = add(nour, "غلط", [me_n]); db.rpc(nour, "space_item_archive", p_space=sp, p_id=gone, p_on=True); ok(item(tarek, gone) is None, "an archived item goes away for both")
 ok(db.admin(f"select title from public.space_items where id='{gone}'")["rows"], "and is still in the database")
 db.rpc(nour, "space_item_archive", p_space=sp, p_id=gone, p_on=False); ok(item(tarek, gone) is not None, "and can come back")
+N = dict(p_space=sp, p_client=c1, p_id=new(), p_kind="video", p_title="فيديو  أ", p_assignees=[me_n], p_due=day(1))
+db.rpc(nour, "space_item_save", **N); db.rpc(nour, "space_item_save", **N); ok(sum(x["title"] == "فيديو أ" for x in state(tarek)["items"]) == 1, "sending the same new video twice makes one")
+for diff in [{"p_title": "فيديو ب"}, {"p_client": c2}, {"p_assignees": [me_n, me_t]}, {"p_due": None}, {"p_kind": "task"}]:
+    refused(409, lambda: db.rpc(nour, "space_item_save", **{**N, **diff}), f"another video under the same id is not reported as saved {list(diff)}", "changed")
+db.rpc(nour, "space_item_archive", p_space=sp, p_id=N["p_id"], p_on=True); refused(409, lambda: db.rpc(nour, "space_item_save", **N), "nor one that was archived since", "changed")
 stage(nour, v1, "changes", "delivered")
 refused(409, lambda: db.rpc(nour, "space_item_archive", p_space=sp, p_id=v1, p_on=True), "a delivered video cannot be archived out of the counter", "finished")
 
@@ -117,6 +127,9 @@ stage(nour, v1, "delivered", "changes"); stage(nour, v1, "changes", "delivered")
 refused(403, lambda: db.rpc(tarek, "space_client_archive", p_space=sp, p_id=c1, p_on=True), "a partner does not archive a client the other added", "not_yours")
 tv = add(tarek, "ريل", [me_t], c=c2)
 refused(409, lambda: db.rpc(nour, "space_client_archive", p_space=sp, p_id=c2, p_on=True), "archiving a client must not hide open work of the other", "has_open")
+joint = add(tarek, "على الاتنين", [me_n, me_t], "task", c=c2); stage(tarek, tv, "todo", "delivered")
+refused(409, lambda: db.rpc(tarek, "space_client_archive", p_space=sp, p_id=c2, p_on=True), "nor work that is on both", "has_open")
+stage(tarek, joint, "todo", "done"); stage(tarek, tv, "delivered", "todo")
 db.rpc(tarek, "space_client_archive", p_space=sp, p_id=c2, p_on=True); ok(all(x["id"] != tv for x in state(nour)["items"]) and len(state(nour)["clients"]) == 1, "who added it can archive it")
 refused(409, lambda: add(tarek, "x", [me_t], c=c2), "nothing is added to an archived client", "gone")
 db.rpc(tarek, "space_client_archive", p_space=sp, p_id=c2, p_on=False); ok(item(nour, tv) is not None, "and bring it back with its work")
@@ -196,6 +209,14 @@ refused(403, lambda: db.rpc(tarek, "space_archive", p_space=sp), "a partner cann
 db.rpc(nour, "space_archive", p_space=sp)
 ok(count(tarek, "space_items") == 0 and [s["id"] for s in db.rpc(nour, "space_list")] == [s3], "the owner can: it goes away for both")
 ok(db.admin(f"select 1 from public.space_items where space_id='{sp}'")["rows"], "and stays in the database")
+
+# ----- the owner's account is deleted: the space goes on with the one who has been in it the longest
+u1, u2, u3 = (db.user(f"o{n}@example.invalid") for n in "123"); s4 = new(); db.rpc(u1, "space_create", p_id=s4, p_name="مساحة تالتة", p_my_name="أول")
+for u, n in [(u2, "تاني"), (u3, "تالت")]: db.rpc(u, "space_invite_accept", p_token=db.rpc(u1, "space_invite_create", p_space=s4)["token"], p_name=n)
+db.rpc(u1, "delete_my_account"); roles = {m["name"]: (m["role"], m["removed"]) for m in db.rpc(u3, "space_state", p_space=s4)["members"]}
+ok(roles == {"أول": ("partner", True), "تاني": ("owner", False), "تالت": ("partner", False)}, f"the oldest partner becomes the owner {roles}")
+ok(db.rpc(u2, "space_invite_create", p_space=s4)["token"] and any(r["changes"].get("role") == ["partner", "owner"] for r in db.sql(u3, "select * from public.space_log where entity='member'")["rows"]), "can invite and close it, and the log says so")
+db.rpc(u3, "delete_my_account"); db.rpc(u2, "delete_my_account"); ok(db.admin(f"select 1 from public.space_members where space_id='{s4}' and removed_at is null")["rows"] == [], "the last one out leaves it empty, without an error")
 
 # ----- the file Malek runs on the live project after the schema
 try: db.admin(open("../space/rls_test.sql", encoding="utf8").read()); ok(False, "rls_test.sql must end with an error that rolls it back")

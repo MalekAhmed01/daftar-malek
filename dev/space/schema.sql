@@ -281,15 +281,25 @@ begin
   return null;
 end $$;
 
--- a deleted account (user_id becomes empty) leaves the space like a removed member
+-- a deleted account (user_id becomes empty) leaves the space like a removed member; if it was the owner, the one who has been in the
+-- space the longest takes over, or nobody could invite, remove or close it any more
 create or replace function space_private.left_account() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if new.user_id is null and new.removed_at is null then new.removed_at := now(); end if;
+  if new.user_id is null then new.removed_at := coalesce(new.removed_at, now()); new.role := 'partner'; end if;
   return new;
+end $$;
+create or replace function space_private.next_owner() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.space_members set role = 'owner'
+    where id = (select id from public.space_members where space_id = new.space_id and removed_at is null order by joined_at, id limit 1);
+  return null;
 end $$;
 drop trigger if exists space_left_account on public.space_members;
 create trigger space_left_account before update of user_id on public.space_members for each row execute function space_private.left_account();
+drop trigger if exists space_next_owner on public.space_members;
+create trigger space_next_owner after update of user_id on public.space_members for each row when (old.role = 'owner' and new.user_id is null) execute function space_private.next_owner();
 
 do $$
 declare t text[];
@@ -304,7 +314,8 @@ drop trigger if exists space_log on public.spaces;   -- its first line is the ow
 create trigger space_log after update of name, archived_at on public.spaces for each row execute function space_private.log('space');
 
 -- ---------- writing: the space and its people ----------
--- The page makes the ids, so a request that is sent twice (the answer got lost) makes one row.
+-- The page makes the ids, so a request that is sent twice (the answer got lost) makes one row. The same id with other content is not a
+-- repeat: it is refused as «changed», never answered as if it were saved.
 create or replace function public.space_create(p_id uuid, p_name text, p_my_name text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -386,7 +397,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := space_private.enter(p_space); nm text := space_private.txt(p_name, 120);
 begin
   if p_rev is null then
-    if exists (select 1 from public.space_clients where id = p_id and space_id = p_space) then return; end if;
+    if exists (select 1 from public.space_clients where id = p_id and space_id = p_space and name = nm and archived_at is null) then return; end if;
     if exists (select 1 from public.space_clients where id = p_id) then raise exception using errcode = 'PT409', message = 'changed'; end if;
     insert into public.space_clients (id, space_id, name, created_by) values (p_id, p_space, nm, me);
   else
@@ -396,7 +407,7 @@ begin
 exception when unique_violation then raise exception using errcode = 'PT409', message = 'name_taken';
 end $$;
 
--- By whoever added it, or the owner; never while someone else still has open work there.
+-- By whoever added it, or the owner; never while someone else still has open work there, alone or together with them.
 create or replace function public.space_client_archive(p_space uuid, p_id uuid, p_on boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := space_private.enter(p_space); c public.space_clients;
@@ -404,7 +415,8 @@ begin
   select * into c from public.space_clients where id = p_id and space_id = p_space;
   if not found then raise exception using errcode = 'PT409', message = 'gone'; end if;
   if c.created_by <> me and p_space not in (select space_private.owned()) then raise exception using errcode = 'PT403', message = 'not_yours'; end if;
-  if p_on and exists (select 1 from public.space_items i where i.client_id = p_id and i.archived_at is null and i.done_at is null and not space_private.can_edit(me, i.assignees)) then
+  if p_on and exists (select 1 from public.space_items i join public.space_members m on m.id = any(i.assignees) and m.id <> me and m.removed_at is null
+      where i.client_id = p_id and i.archived_at is null and i.done_at is null) then
     raise exception using errcode = 'PT409', message = 'has_open'; end if;
   update public.space_clients set archived_at = case when p_on then now() end, rev = rev + 1 where id = p_id and (archived_at is null) = p_on;
 exception when unique_violation then raise exception using errcode = 'PT409', message = 'name_taken';
@@ -420,7 +432,8 @@ declare me uuid := space_private.enter(p_space); d public.space_deals; pr public
 begin
   perform space_private.need_client(p_space, p_client);
   if p_version is null then
-    if exists (select 1 from public.space_deals where id = p_id and space_id = p_space) then return; end if;
+    if exists (select 1 from public.space_deals x join public.space_prices y on y.deal_id = x.id where x.id = p_id and x.space_id = p_space and x.client_id = p_client and x.archived_at is null
+      and (x.count, x.starts_on, x.ends_on, x.terms, x.link, y.price, y.currency) is not distinct from (p_count, p_starts, p_ends, tr, ln, p_price::numeric(12,2), p_currency)) then return; end if;
     select id into cur from public.space_deals where client_id = p_client and archived_at is null;
     if cur is distinct from p_replaces or exists (select 1 from public.space_deals where id = p_id) then raise exception using errcode = 'PT409', message = 'changed'; end if;
     if cur is not null then
@@ -462,7 +475,8 @@ begin
   if who is null or cardinality(who) <> (select count(distinct x) from unnest(p_assignees) x) then raise exception using errcode = 'PT422', message = 'bad_who'; end if;
   perform space_private.need_client(p_space, p_client);
   if p_rev is null then
-    if exists (select 1 from public.space_items where id = p_id and space_id = p_space) then return; end if;
+    if exists (select 1 from public.space_items where id = p_id and space_id = p_space and archived_at is null
+      and (client_id, kind, title, assignees, due_on) is not distinct from (p_client, p_kind, t, who, p_due)) then return; end if;
     if exists (select 1 from public.space_items where id = p_id) then raise exception using errcode = 'PT409', message = 'changed'; end if;
     insert into public.space_items (id, space_id, client_id, kind, title, assignees, due_on, created_by) values (p_id, p_space, p_client, p_kind, t, who, p_due, me);
   else

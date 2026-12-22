@@ -4,7 +4,7 @@
 do $$
 declare
   a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid();   -- owner, partner, outsider
-  sp uuid := gen_random_uuid(); cl uuid := gen_random_uuid(); it uuid := gen_random_uuid(); dl uuid := gen_random_uuid();
+  sp uuid := gen_random_uuid(); cl uuid := gen_random_uuid(); it uuid := gen_random_uuid(); dl uuid := gen_random_uuid(); d2 uuid := gen_random_uuid();
   tables text[] := array['spaces','space_members','space_clients','space_deals','space_prices','space_approvals','space_items','space_log'];
   t text; link text; dead text; ma uuid; mb uuid; n int; failed text := '';
 begin
@@ -52,6 +52,22 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
   begin perform public.space_invite_accept(link, 'outsider'); failed := failed || ' [used link works again]'; exception when others then null; end;
 
+  -- the everyday functions once each, so nothing runs for the first time on the live project in real use
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform public.space_deal_approve(sp, dl, 1);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform public.space_client_save(sp, cl, 'renamed client', 0);
+  perform public.space_item_save(sp, cl, it, 'video', 'renamed video', array[ma, mb], '2026-01-05', 0);
+  perform public.space_item_stage(sp, it, 'todo', 'delivered');
+  perform public.space_deal_save(sp, cl, dl, 4, '2026-01-01', '2026-02-01', 150, 'USD', 'terms', 'https://example.com/c', 1);
+  perform public.space_deal_save(sp, cl, d2, 2, '2026-02-02', '2026-03-01', p_replaces => dl);
+  if public.space_state(sp) #>> '{items,0,deal_id}' <> dl::text or public.space_state(sp) #>> '{deals,0,id}' <> d2::text then failed := failed || ' [the next agreement]'; end if;
+  perform public.space_item_stage(sp, it, 'delivered', 'todo');
+  perform public.space_item_archive(sp, it, true);
+  perform public.space_client_archive(sp, cl, true);
+  if public.space_state(sp) -> 'clients' <> '[]' then failed := failed || ' [archiving a client]'; end if;
+  perform public.space_client_archive(sp, cl, false);
+
   -- removed: sees nothing
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform public.space_member_remove(sp, mb);
@@ -60,6 +76,11 @@ begin
     execute format('select count(*) from (select 1 from public.%I) x', t) into n;
     if n <> 0 then failed := failed || format(' [removed member sees %s]', t); end if;
   end loop;
+
+  -- closed: gone for the owner too
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform public.space_archive(sp);
+  if public.space_list() <> '[]' then failed := failed || ' [a closed space is still open]'; end if;
 
   -- a visitor who is not signed in
   reset role;
