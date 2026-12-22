@@ -152,12 +152,14 @@ on the live Supabase project by hand**; until then nobody can open a space on it
     only the output folder in `build_site.sh` changes, open invite links are made again, and everybody signs in once more. The new host should
     also send `frame-ancestors 'none'`, which a page cannot set itself.
   - The sign-in code is the beta's, taken from `patch_beta.py` between `share:start` and `share:end`. Accounts are made by hand in Supabase.
+  - Invites by email are asked for (`space_invites_mine`) on opening, when the person looks at the page again, and every 30 seconds.
   - Everything is drawn from one `space_state` answer. While the page is on screen it asks every 4 seconds whether anything changed. A
     change is sent first and shown when the new answer arrives, so nothing looks saved that is not. `morph()` changes only what differs,
     so the partner's edits never disturb what you are typing. A half-written form stays when you leave its page, when the partner saves first
     and when the session ends. A new row keeps its id until the save is answered, so sending again never doubles it. Only the session and the last opened space are kept in the browser.
-- **Tests:** `t_space` drives two people in two browsers over the real schema, `t_space_slips` what happens when a save goes wrong, and
-  `t_space_safe` the warnings and the safety of the page. `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
+- **Tests:** `t_space` drives two people in two browsers over the real schema, `t_space_fit` checks the layout and accessibility,
+  `t_space_slips` what happens when a save goes wrong, `t_space_safe` the warnings and the safety of the page, and `t_space_invite` the invite by
+  email. `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
   rule as an owner, a partner, an outsider and a visitor. It has one connection, so it does not prove the locking under parallel writes.
 
 ## Workflow (everything through branches + PRs)
