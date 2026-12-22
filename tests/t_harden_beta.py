@@ -1,6 +1,7 @@
 # 30 Nov 2026: beta hardening from the audit. These checks FAILED on the build before the fixes.
 #  1. renaming the notebook keeps «welcomed» and «introDone» in config/app (it used .set and wiped them)
 #  2. «رجّع داتا من ملف» brings back videos and videoscripts too, and refuses bad ids, arrays and oversized files
+#  3. (22 Dec) a token the server refuses before its time (a phone with a slow clock) is renewed; it used to ask for the password
 import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import os, json
@@ -62,6 +63,19 @@ with sync_playwright() as p:
     pg.set_input_files("#bt-imp", "beta_big.json"); pg.wait_for_timeout(1200)
     ok("tbig" not in sb.rows_of(A, "tasks") and "كبير" in pg.inner_text("body"), "import: a file over 5 MB is refused with a message")
     os.remove("beta_big.json")
+
+    # ---------- 3. refused token, good refresh token: renew once, save, and never show the sign-in
+    n = sb.refresh_calls; sb.expire_access()
+    pg.evaluate("db.collection('tasks').doc('t401').set({title:'بعد الرفض',status:'open',area:'work'})"); pg.wait_for_timeout(2500)
+    ok(sb.rows_of(A, "tasks").get("t401", {}).get("title") == "بعد الرفض", "a refused token is renewed and the change is saved")
+    ok(sb.refresh_calls == n + 1 and pg.locator("#bt-login").count() == 0, "with one renewal, without asking for the password")
+    # the password change goes to another address, with the same rule
+    if not pg.locator("#bt-newpw").count(): pg.click('[data-bt="account"]')
+    sb.expire_access(); pg.fill("#bt-newpw", "pass-a-456"); pg.click('[data-bt="chpw"]'); pg.wait_for_timeout(1500)
+    ok(sb.users["sara@example.com"]["password"] == "pass-a-456", "a refused token does not stop a password change")
+    ok(pg.evaluate("""async()=>{const f=window.fetch,keep=sbSess,ls=localStorage.getItem(SB_SESS);let n=0;
+        window.fetch=async(u)=>{if(String(u).includes('/token'))return new Response('{}',{status:400});await new Promise(r=>setTimeout(r,100*n++));return new Response('{}',{status:401})};
+        try{return (await Promise.allSettled([sbRest('docs'),sbRest('docs')])).map(r=>r.reason&&r.reason.message)}finally{window.fetch=f;sbSess=keep;localStorage.setItem(SB_SESS,ls)}}""") == ["auth", "auth"], "two requests refused together both say the session is over")
     ok(pg.errs == [], "no script errors " + str(pg.errs))
     b.close()
 print(len(fails), "failures")

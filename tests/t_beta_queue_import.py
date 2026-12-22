@@ -28,7 +28,7 @@ def logout_other_tab(ctx):
     one.on("dialog", lambda d: d.accept())
     sb.fail_post = True; add_task(one, "تاسك لسه مابعتش", 1500)
     account(two); two.click('[data-bt="logout"]'); two.wait_for_timeout(7500)
-    ok(not two.is_visible("#bt-login") and "تاب تاني" in two.inner_text("#bt-ae"), "logout waits for the other tab's unsent edit: " + two.inner_text("#bt-ae"))
+    ok(not two.is_visible("#bt-login") and "لسه مابعتتش" in two.inner_text("#bt-ae"), "logout waits for the other tab's unsent edit: " + two.inner_text("#bt-ae"))
     # another tab on an older page (or a cleared session) still wipes the queue: this tab puts its own edits back before it reloads
     two.evaluate("btWipeLocal()"); one.wait_for_timeout(2500)
     ok(one.is_visible("#bt-login"), "setup: the other tab is on the login screen")

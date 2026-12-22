@@ -3,7 +3,7 @@ import json, time, uuid, re
 import testclock  # the browsers run on the fixed test clock, so token expiry must too
 from urllib.parse import urlsplit, parse_qs
 
-CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-expose-headers": "*"}
+CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-expose-headers": "Content-Encoding, Content-Location, Content-Range, Content-Type, Date, Location, Server, Transfer-Encoding, Range-Unit"}   # PostgREST's list: no Retry-After, so a test that wants it readable exposes it itself
 
 class FakeSupabase:
     def __init__(self, key):
@@ -27,6 +27,9 @@ class FakeSupabase:
         self.bad_400 = False       # POST docs answers a 400 that is not about one row
         self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
         self.fail_delete = False   # rpc/delete_my_account answers 500
+        self.limit = None          # (status, headers): the answer to every request while it is set, e.g. (429, {"retry-after": "120", "access-control-expose-headers": "Retry-After"})
+        self.hold = None           # f(method, path, query) -> True: the request gets no answer until release()
+        self.held = []
 
     def add_user(self, email, password):
         uid = str(uuid.uuid4()); self.users[email] = {"id": uid, "password": password}; return uid
@@ -51,6 +54,12 @@ class FakeSupabase:
     def sessions_of(self, uid):
         return {self.sid[t] for t, u in self.refresh.items() if u == uid}
 
+    def release(self):
+        """answer the held requests now, in the order they came; one the page has given up on is not carried out"""
+        held, self.held, self.hold = self.held, [], None
+        for r in held:
+            if r.request.failure is None: self.handle(r)
+
     def revoke_refresh(self): self.refresh.clear()
     def expire_access(self): self.access.clear()
 
@@ -62,7 +71,9 @@ class FakeSupabase:
             hdr = dict(CORS); hdr["content-type"] = "application/json"
             route.fulfill(status=status, headers=hdr, body="" if body is None else json.dumps(body))
         if m == "OPTIONS": route.fulfill(status=204, headers=CORS, body=""); return
+        if self.hold and self.hold(m, u.path, u.query): self.held.append(route); return
         self.log.append((m, u.path)); self.reqs.append((m, u.path, u.query))
+        if self.limit: route.fulfill(status=self.limit[0], headers={**CORS, "content-type": "application/json", **self.limit[1]}, body='{"message":"limited"}'); return
         if req.headers.get("apikey") != self.key: return out(401, {"message": "No API key"})
         body = None
         if req.post_data:

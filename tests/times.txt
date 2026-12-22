@@ -8,6 +8,9 @@
 60 t_colors
 49 t_sync_404
 46 t_whatsnew
+50 t_beta_tabs_rare
+50 t_beta_tabs
+45 t_beta_answers
 42 t_beta_session
 41 t_sync_tabs
 39 t_dailysheet_data
