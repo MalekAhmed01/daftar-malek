@@ -1866,7 +1866,15 @@ select{-webkit-appearance:none;appearance:none;
 .pomo-what{flex:1 1 140px;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pomo-what small{display:block;color:var(--muted);font-size:12px}
 .pomo .btn{background:transparent;color:var(--ink);border-color:var(--line);font-size:15px;padding:5px 12px}
-body.has-pomo{padding-bottom:110px}
+/* #142: the page ends above the bar, whatever its height (--pomo-h, 32_pomodoro.js), and a control reached by keyboard is
+   not scrolled under it. On a computer the room goes in the main column: on body it would push the side menus up. On a phone
+   the important one beats the page's own bottom padding. */
+@media (min-width:960px){html:has(body.has-pomo){scroll-padding-bottom:calc(var(--pomo-h,64px) + 8px)}
+  html body.dz.has-pomo .wrap>.maincol{padding-bottom:calc(var(--pomo-h,64px) + 16px)!important}}
+@media (max-width:959px){html:has(body.has-pomo){scroll-padding-bottom:calc(73px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  html body.has-pomo{padding-bottom:calc(84px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))!important}
+  /* the running bar stays one row */
+  .pomo-in:has(.pomo-t){gap:8px}.pomo-in:has(.pomo-t) .pomo-what{flex-basis:56px}}
 .pomo-go{font-size:12px}
 .ic{display:inline-block;vertical-align:-1px;margin-inline-end:6px}
 .mini .ic{margin-inline-end:4px;width:10px;height:10px}
@@ -6805,6 +6813,7 @@ const NEWS=[
     "التاسك المهم جداً عليه «!» في مربعه."]}
 ,{id:"2026-12-23-black-dark-mode",items:["الوضع الغامق بقى أسود بدل الأخضر الغامق، و«ميرمية» و«رمل» باينين في لون الحروف والعلامات بس."]}
 ,{id:"2026-12-23-morning-cards-side",items:["«نوتس من امبارح» وسؤال سبب امبارح بقوا في «ملخص النهارده» اللي في الجنب على الشاشة الكبيرة."]}
+,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6844,7 +6853,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="996109651812";
+const NV_ID="132091403814";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7470,6 +7479,8 @@ function paintPomo(){
     else{if(left<=0&&!pomo.pausedAt){finishPomo();return}txt=clock(left)}const a=$("#pomo-t");if(a)a.textContent=txt;const b=$("#f-big");if(b)b.textContent=txt;};
   tick();if(!pomo.pausedAt)pomoTick=setInterval(tick,1000);
 }
+// #142: the page keeps this much room under its last line while the bar shows (app.css)
+new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.documentElement.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
 function taskOptions(sel,rootsOnly){
   const cur=tasks.find(x=>x.id===sel),selRoot=rootsOnly&&cur?(parentOf(cur)||cur).id:sel;
   const open=tasks.filter(t=>t.status!=="done");
