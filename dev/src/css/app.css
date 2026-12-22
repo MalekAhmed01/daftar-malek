@@ -1783,7 +1783,9 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 #pk button[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);font-weight:700}
 #pk button[aria-pressed=true],#pk button[aria-pressed=true]:hover{background:var(--brand);color:var(--brand-ink);font-weight:700}#pk button[aria-pressed=true]:focus-visible{outline-color:var(--ink)}
 #pk .pk-out{color:var(--muted)}
-.pk-head{display:flex;align-items:center;gap:4px}#pk .pk-ttl{flex:1;font-weight:700;font-size:17px}#pk .pk-ttl:disabled{opacity:1;color:var(--ink)}#pk .pk-nav{width:38px;font-size:20px;line-height:1;color:var(--muted)}
+.pk-head{display:flex;align-items:center;gap:4px}#pk .pk-ttl{flex:1;font-weight:700;font-size:16px}#pk .pk-ttl:disabled{opacity:1;color:var(--ink)}#pk .pk-nav{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft);color:var(--ink)}
+#pk .pk-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#pk .pk-nav:hover:not(:disabled){background:var(--brand);color:var(--brand-ink)}#pk .pk-nav:active{transform:scale(.94)}
+.pk-prev{animation:pkin .16s ease-out;--pk-x:8px}.pk-next{animation:pkin .16s ease-out;--pk-x:-8px}@keyframes pkin{from{opacity:.2;transform:translateX(var(--pk-x))}}
 .pk-dow,.pk-days{display:grid;grid-template-columns:repeat(7,1fr)}.pk-dow{font-size:13px;color:var(--muted);text-align:center;padding:6px 0 4px}
 .pk-three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0}#pk .pk-three button{min-height:50px}
 /* the time: columns five lines high (a line is 36px, PK_H in 28_picker.js), faded towards the ends; the band in the middle is what is chosen */
@@ -1794,4 +1796,4 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 .pk-col [data-v]{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;cursor:pointer;color:var(--muted);font-variant-numeric:tabular-nums}.pk-col [data-v]:hover{color:var(--ink)}
 .pk-col [aria-selected=true]{font-size:20px;font-weight:700;color:var(--ink)}.pk-col:focus-visible [aria-selected=true]{box-shadow:inset 0 0 0 2px var(--accent);border-radius:10px}
 .pk-foot{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#pk .pk-foot button{padding:0 14px;color:var(--muted)}#pk .pk-foot .pk-main{margin-inline-start:auto;color:var(--accent);font-weight:700}
-@media (prefers-reduced-motion:reduce){#pk{animation:none}}
+@media (prefers-reduced-motion:reduce){#pk,.pk-prev,.pk-next{animation:none}#pk .pk-nav:active{transform:none}}

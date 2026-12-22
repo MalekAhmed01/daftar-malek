@@ -11,6 +11,8 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 - **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
+- **Calendar arrows point the right way:** the arrows that turn the months pointed inwards, at the month's name. They now point outwards,
+  sit in clear round buttons, and the new month slides in from the side you pressed.
 - **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
   unit that has run out goes away instead of showing «00 يوم», so what is left gets bigger. In the notebook and on the shared page.
 - **The countdown in «النهارده» counts:** with a time, it shows the hours, minutes and seconds left (days and hours when it is further away)
