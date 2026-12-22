@@ -6,13 +6,22 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 - **A picture of your own behind a countdown** (Malek's notebook and the trial copy): pick one under «اللون». It is made smaller on the device, without
   the place and time it was taken, and kept in the private data repo. A shared link carries only its colours, blurred, never the picture.
+- **Beta, safer accounts and saving:** logging out ends the session on the server and in the other open tabs; a new password signs the
+  other devices out within an hour; «رجّع داتا من ملف» brings back projects, daily sheets and money months too and names what it leaves out; a failed
+  read never overwrites a newer edit from another device; the once-a-minute check downloads only what changed. An item too big to save is named and no longer blocks the rest, and a crafted
+  file cannot run code in the page. (#11)
 - **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
+- **Calendar arrows point the right way:** the arrows that turn the months pointed inwards, at the month's name. They now point outwards,
+  sit in clear round buttons, and the new month slides in from the side you pressed.
 - **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
   unit that has run out goes away instead of showing «00 يوم», so what is left gets bigger. In the notebook and on the shared page.
-- **The countdown in «النهارده» counts:** with a time, it shows the hours, minutes and seconds left (days and hours when it is further away)
-  and when it is, instead of only the word «النهارده».
+- **The countdown in «النهارده» counts,** with one big number beside the name. A week or more away: days. Closer: days and hours. On the last
+  day: hours and minutes. In the last hour it runs by the second. A long name gets two lines on a phone.
+- **The main column is for the tasks:** on a wide screen the countdown and the reminder to fill the daily sheet sit in «ملخص النهارده» at the
+  side. On a phone, or with that panel hidden, the countdown is under the tasks and the reminder stays on top.
+- **The arrows between days** in «اللي خلص» point outwards too.
 - **The news card stays put** while other settings are saved (it no longer flashes or loses the keyboard), and «كل الجديد» and
   «عدّل الأهداف» take you straight to their group in Settings. Index buttons are 44px on touch screens.
 - **Saving to GitHub is safer.** A missing repo or a dead key no longer empties the notebook; an edit to a task deleted on another

@@ -144,6 +144,21 @@ own private data repo and token for your own test copy.
 - Changing the repo or disconnecting with edits still waiting asks first.
 - Tests: `t_sync_*.py`, against the fake GitHub in `tests/gh_mock.py` (`gh.fail()` forces an answer: a status, headers, or no answer).
 
+### Saving in the friends' beta (Supabase)
+
+`dev/patch_beta.py` holds the store (`SupabaseDB`), the login and the account window; `dev/beta/schema.sql` the table, the limits and
+the row security.
+- **`schema.sql` is run by hand** in Supabase > SQL Editor, again after every change to it (it is safe to repeat). `rls_test.sql` checks the rules.
+- Edits wait in this browser (`sbdb:<account>:pending`) until the server has them. The rows are read again first, and nothing is
+  written when that read fails.
+- A row the server refuses (over 256 KB) is named in the pill, stays in the browser and does not stop the others.
+- Every minute, in a visible tab, only ids and stamps are read, then the rows whose stamp changed.
+- Logging out ends the session on the server and in the other tabs, and waits for unsent edits of any tab. A tab never takes over
+  another account's session: it starts again.
+- Days, minutes and timer numbers are cleaned where rows enter the page (`safeDays`, `safeSession`, `safeNums` in `01_core.js`),
+  because they are printed as they are.
+- Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`.
+
 ## Workflow (everything through branches + PRs)
 
 1. Start from an issue in the **Ready** column of the [Daftar roadmap](https://github.com/users/mwarith/projects/1) board (or open one with the goal and a "Done when" list).

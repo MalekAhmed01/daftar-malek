@@ -30,6 +30,15 @@ with page(1280,900,init=NATIVE) as pg:
     pg.click("#cdn-d"); pg.click(f"#pk [data-pkd='{day(3)}']")
     ok(val(pg,"#cdn-d")==day(3) and pg.locator("#pk").count()==0 and pg.evaluate("cdnDraft.d")==day(3),"choosing a day writes it and closes")
     ok(str((T+datetime.timedelta(days=3)).year) in shown(pg,"#cdn-d") and pg.locator("#cdn-prev .cdn-tile").count()==1,"the field shows it in Arabic and the preview follows")
+    # the arrows (Malek, 22 Dec): «‹ ›» are mirrored in right-to-left text and pointed inwards, at the month's name. Each must point away from it, to its own side
+    pg.click("#cdn-d"); tip=lambda:pg.eval_on_selector_all("#pk .pk-nav","""b=>b.map(x=>{const p=x.querySelector('svg path');if(!p)return 'no drawn arrow';const m=p.getScreenCTM(),n=p.getTotalLength(),X=t=>p.getPointAtLength(n*t).matrixTransform(m).x;return X(.5)>X(0)&&X(.5)>X(1)?'right':X(.5)<X(0)&&X(.5)<X(1)?'left':'?'})""")
+    where=pg.evaluate("(()=>{const t=document.querySelector('#pk .pk-ttl').getBoundingClientRect();return [...document.querySelectorAll('#pk .pk-nav')].map(b=>b.getBoundingClientRect().left>=t.right?'right':'left')})()")
+    ok(where==["right","left"] and tip()==where,"before is on the right and points right, after is on the left and points left: %s"%tip())
+    box=lambda:pg.eval_on_selector_all("#pk .pk-nav","b=>b.map(x=>{const r=x.getBoundingClientRect();return [r.left,r.top,r.width,r.height]})"); b0=box(); ok(all(b[2]>=40 and b[3]>=40 for b in b0),"a comfortable size to press %s"%b0)
+    m0=pg.get_attribute("#pk .pk-days [tabindex='0']","data-pkd")[:7]; slid=lambda c:pg.locator("#pk .pk-days."+c).count()==1
+    pg.click("#pk [data-pknav='1']"); ok(slid("pk-next") and pg.get_attribute("#pk .pk-days [tabindex='0']","data-pkd")[:7]>m0,"the left arrow: the month after, coming in from the left")
+    pg.click("#pk [data-pknav='-1']"); ok(slid("pk-prev") and pg.get_attribute("#pk .pk-days [tabindex='0']","data-pkd")[:7]==m0,"the right arrow: back, coming in from the right"); ok(box()==b0,"the arrows stay under the pointer")
+    pg.keyboard.press("Escape")
     # far away years: month title -> months -> years
     pg.click("#cdn-d"); pg.click("#pk .pk-ttl"); ok(pg.locator("#pk [data-pkm]").count()==12,"the title opens the months")
     pg.click("#pk .pk-ttl"); pg.click("#pk [data-pknav='-1']"); y=int(pg.get_attribute("#pk [data-pky] >> nth=0","data-pky")); ok(y<T.year-11,"then the years, a page at a time (%d)"%y)

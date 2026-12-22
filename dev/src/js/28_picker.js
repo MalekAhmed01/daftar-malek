@@ -51,14 +51,17 @@ function pkRead(c){const o=c.children[Math.min(c.children.length-1,Math.round(c.
 function pkType(k,d){const now=Date.now(),b=now-pkBufT<1200?pkBuf+d:d,ok=t=>k==="h"?+t>=1&&+t<=12:t.length<3&&+t<60;pkBuf=ok(b)?b:d;pkBufT=now;if(ok(pkBuf))pkPut(k,+pkBuf)}
 /* a screen reader hears a change only in an element that stays: the new month */
 const pkSay=t=>{const l=pkEl.lastChild;if(l.textContent!==t)l.textContent=t};
-/* foc: what gets the focus after drawing */
-function pkDraw(foc){
+/* the arrows are drawn: the letters ‹ › are mirrored in right-to-left text and pointed the wrong way. Before is on the right, after on the left */
+const pkArr=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${n<0?"M9.5 6l6 6-6 6":"M14.5 6l-6 6 6 6"}"/></svg>`;
+/* foc: what gets the focus after drawing; dir: -1 or 1 when an arrow was pressed, the new page comes in from that arrow's side */
+function pkDraw(foc,dir){
   const time=pkView==="t",clear=pkI.value&&!PK_KEEP.includes(pkI.id)&&!pkI.dataset.setdayin,T=today();
-  const nav=(n,t,l)=>`<button type="button" class="pk-nav" data-pknav="${n}" aria-label="${l}">${t}</button>`,what=pkView==="d"?["الشهر اللي قبله","الشهر اللي بعده"]:pkView==="m"?["السنة اللي قبلها","السنة اللي بعدها"]:["السنين اللي قبلها","السنين اللي بعدها"];
+  const nav=(n,l)=>`<button type="button" class="pk-nav" data-pknav="${n}" aria-label="${l}">${pkArr(n)}</button>`,what=pkView==="d"?["الشهر اللي قبله","الشهر اللي بعده"]:pkView==="m"?["السنة اللي قبلها","السنة اللي بعدها"]:["السنين اللي قبلها","السنين اللي بعدها"];
   const ttl=pkView==="d"?pkFmt(pkDay,{month:"long",year:"numeric"}):pkView==="m"?pkDay.slice(0,4):`${pkY0()} لـ ${pkY0()+11}`;
-  pkEl.firstChild.innerHTML=(time?"":`<div class="pk-head">${nav(-1,"›",what[0])}<button type="button" class="pk-ttl" ${pkView==="y"?"disabled":""}>${esc(ttl)}</button>${nav(1,"‹",what[1])}</div>`)+
+  pkEl.firstChild.innerHTML=(time?"":`<div class="pk-head">${nav(-1,what[0])}<button type="button" class="pk-ttl" ${pkView==="y"?"disabled":""}>${esc(ttl)}</button>${nav(1,what[1])}</div>`)+
     (time?pkClock():pkView==="d"?pkDays():pkView==="m"?pkMonths():pkYears())+
     `<div class="pk-foot">${clear?'<button type="button" data-pkclear="1">امسح</button>':""}${time?'<button type="button" class="pk-main" data-pkok="1">تمام</button>':T<pkMin()||T>pkMax()?"":'<button type="button" class="pk-main" data-pktoday="1">النهارده</button>'}</div>`;
+  if(dir)pkEl.querySelector(".pk-grid").classList.add(dir<0?"pk-prev":"pk-next");
   if(time)pkTurn();else pkSay(ttl);
   const f=foc&&pkEl.querySelector(foc);if(f&&!f.disabled)f.focus({preventScroll:true});else if(!pkEl.contains(document.activeElement))(pkEl.querySelector("button:not(:disabled)")||pkEl).focus({preventScroll:true})}
 function pkPlace(){const i=pkLive();if(!i){pkClose(false);return}
@@ -89,7 +92,7 @@ function pkClick(b){const d=b.dataset;
   if(d.pkclear)return pkPick("");
   if(d.pkok)return pkClose(true,true);
   if(b.classList.contains("pk-ttl")){pkView=pkView==="d"?"m":"y";return pkDraw("[aria-pressed=true]")}
-  if(d.pknav){pkDay=pkClamp(pkMon(pkDay,d.pknav*(pkView==="d"?1:pkView==="m"?12:144)));return pkDraw(`[data-pknav="${d.pknav}"]`)}
+  if(d.pknav){pkDay=pkClamp(pkMon(pkDay,d.pknav*(pkView==="d"?1:pkView==="m"?12:144)));return pkDraw(`[data-pknav="${d.pknav}"]`,+d.pknav)}
   if(d.pkm){pkDay=pkClamp(pkMon(pkDay,d.pkm-+pkDay.slice(5,7)));pkView="d";return pkDraw(pkFocusDay())}
   if(d.pky){pkDay=pkClamp(pkMon(pkDay,(d.pky-+pkDay.slice(0,4))*12));pkView="m";return pkDraw("[aria-pressed=true]")}}
 function pkKey(e){const k=e.key,a=document.activeElement,go=f=>{e.preventDefault();f()};
