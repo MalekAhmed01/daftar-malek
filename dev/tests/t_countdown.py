@@ -46,7 +46,7 @@ with page(1280,800,build=B) as pg:
     c.locator("[data-cdn-unit]").click()
     ok(until(pg,"cdnItems.some(x=>x.unit==='w')"),"the unit is switched"); t=card(pg,"بداية").locator(".cdn-n").inner_text()
     ok("72" in t and "يومين" in t.split("72")[1] and "أسبوع" in t,"506 days = 72 weeks and 2 days: "+t.replace("\n"," "))
-    add(pg,"امتحان",T,time="18:30"); ok("النهارده" in card(pg,"امتحان").inner_text(),"the day itself")
+    add(pg,"امتحان",T,time="18:30"); ok(card(pg,"امتحان").locator(".cdn-four b").all_inner_texts()[:1]==["6"] and "ساعات" in card(pg,"امتحان").inner_text(),"on the day itself it counts the hours, not just «النهارده»: "+card(pg,"امتحان").inner_text().replace("\n"," "))
     ok([x["t"] for x in stored(pg)["items"]]==["رحلة","بداية","امتحان"] and stored(pg)["on"]==True,"everything is stored in config/countdowns")
     names=pg.locator(".cdn-card h2 span").all_inner_texts()
     ok(names==["امتحان","رحلة","بداية"],"nearest first, past ones last %s"%names)
@@ -64,6 +64,13 @@ with page(1280,800,build=B) as pg:
     card(pg,"بداية").locator("[data-cdn-edit]").click(); pg.check("#cdn-p"); pg.click("#cdn-form button[type=submit]")
     ok(pg.evaluate("cdnItems.filter(x=>x.pin).map(x=>x.t)")==["بداية"],"only one card is pinned")
     pg.tab("today"); ok(pg.locator(".cdn-pin").count()==1 and "بداية" in pg.locator(".cdn-pin").inner_text(),"the pinned card shows in Today")
+    # 22 Dec (Malek): the card in Today is a countdown, not the word «النهارده»
+    pin=lambda **k:(pg.evaluate("k=>{Object.assign(cdnItems.find(x=>x.pin),{rep:'',time:''},k);render()}",k),pg.inner_text(".cdn-pin").replace("\n"," "))[1]
+    a=pin(d=T,time="16:30"); ok(pg.locator(".cdn-pin .cdn-pu b").all_inner_texts()[0]=="4" and pg.locator(".cdn-pin .cdn-pu b").count()==3 and "النهارده 4:30 م" in a and "باقي" in a,"today at 4:30: hours, minutes and seconds left, and when it is: "+a)
+    ok(until(pg,"(()=>{const s=()=>document.querySelector('.cdn-pin .cdn-pu span:last-child b').textContent;window.__s=window.__s||s();return s()!==__s})()"),"it moves by itself"); ok("ثاني" not in pg.get_attribute(".cdn-pin","aria-label") and "ساعات" in pg.get_attribute(".cdn-pin","aria-label"),"a screen reader is not read the seconds")
+    a=pin(d=day(3),time="16:30"); ok([x for x in pg.locator(".cdn-pin .cdn-pu small").all_inner_texts()]==["أيام","ساعات"],"days away: only days and hours, calm: "+a)
+    a=pin(d=T,time="10:00"); ok("جه وقته" in a and "10:00 ص" in a,"after its moment: "+a); a=pin(d=T); ok("النهارده" in a and pg.locator(".cdn-pu").count()==0,"no time: the day itself: "+a); a=pin(d=day(1)); ok("1" in a and "بكره" in a,"tomorrow: "+a)
+    a=pin(d=day(-506)); ok("72" in a and "عدّى" in a,"a day long ago, in weeks as its card is set: "+a)
     pg.click(".cdn-pin"); ok(until(pg,"view==='countdown'"),"and opens the page")
     # --- delete + undo
     card(pg,"امتحان").locator("[data-cdn-edit]").click(); pg.click("[data-cdn-del]"); ok(until(pg,"cdnItems.length===3"),"deleted")

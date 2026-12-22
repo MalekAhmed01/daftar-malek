@@ -117,7 +117,7 @@ function draw(){
   $("n").replaceChildren(...(today?[word()]:LOOKS[it.look](left,u)));fit()}
 function board(){const now=new Date().toDateString();
   if(now!==day){day=now;$("list").replaceChildren(...list.map(([c,z])=>el("li","cdn-card",cdnTile(c,z,cdnHash({v:1,...cdnPack(c,z)})))));return}
-  document.querySelectorAll("#list .cdn-tile").forEach((t,i)=>{if(list[i][0].look==="clock")t.querySelector(".cdn-n").replaceWith(cdnTile(...list[i]).querySelector(".cdn-n"))})}
+  document.querySelectorAll("#list .cdn-tile").forEach((t,i)=>{if(t.querySelector(".cdn-four"))t.querySelector(".cdn-n").replaceWith(cdnTile(...list[i]).querySelector(".cdn-n"))})}
 function tick(){if(list)board();else draw()}
 function open(){const r=read();list=r&&r.l||null;[it,tz]=r&&!list?r:[null,""];drawn=day="";
   $("board").hidden=!list;$("card").hidden=!it;$("bad").hidden=!!r;$("back").hidden=!it||!all;
