@@ -2164,7 +2164,6 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 <script>
 const LS=(()=>{const k=x=>x==="gh-cfg"?x:"test:"+x;return{getItem:x=>localStorage.getItem(k(x)),setItem:(x,v)=>localStorage.setItem(k(x),v),removeItem:x=>localStorage.removeItem(k(x))}})();
 const AREAS=[["work","شغل"],["content","محتوى"],["study","مذاكرة"],["side","مشاريع جانبية"],["personal","شخصي"]];
-const PERSONAL=new Set(["personal"]);
 const KINDS={work:[],
   content:[["script","اسكريبت"],["shoot","تصوير"],["edit","إيديت"],["visual","تغذية بصرية"]],
   study:[["edit","إيديت"],["cyber","سايبر"]],
@@ -2181,12 +2180,16 @@ const safeNums=(def,x)=>{const o={...def};for(const k in def){const v=x[k];if(ty
 const AREA=Object.fromEntries(AREAS);
 const PRI=[["red","مهم جداً"],["blue","أقل أهمية"],["black","ممكن يتأجل"]];
 const PRI_RANK={red:0,yellow:1,blue:2,black:3};
-const STAGE={draft:"درافت",edits:"تعديلات",delivery:"تسليم"};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ymd=d=>d.toLocaleDateString("en-CA");
 const today=()=>ymd(new Date());
 const fmtDay=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(e){return s}};
+const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
+const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
+function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "النهارده";if(d===plusDays(1))return "بكره";if(d===plusDays(2))return "بعد بكره";
+  const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
+const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let projects=[], projCol=null, pendingRender=false;
 let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null;
@@ -2371,7 +2374,6 @@ function parseMeet(raw,now){
   else if(!day){const w=arDayWord(s);if(w){day=addD(w[0]);s=w[1]}}
   if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
   cut(/(?:^|\s)يوم(?=\s|$)/);
-  const dayGiven=!!day;
   if(!day){day=addD(0);if(!noTime&&h*60+mi<=now.getHours()*60+now.getMinutes())day=addD(1)}
   const title=s.replace(/\s+(في|على|الساعة|الساعه)$/,"").trim()||"ميتنج";
   const p2=n=>String(n).padStart(2,"0");
@@ -2379,7 +2381,7 @@ function parseMeet(raw,now){
   if(noTime)return {title,date,time:"",partial:true};
   return {title,date,time:`${p2(h)}:${p2(mi)}`};
 }
-
+const okScriptUrl=u=>typeof u==="string"&&(u.startsWith("https://script.google.com/")||u.startsWith("https://script.googleusercontent.com/"));
 const fmtTime=s=>{const [h,m]=String(s).split(":").map(Number);return `${h%12||12}:${String(m).padStart(2,"0")} ${h<12?"ص":"م"}`};
 function calUrl(t){const d=t.date.replace(/-/g,""),[h,m]=t.time.split(":").map(Number);const st=new Date(+t.date.slice(0,4),+t.date.slice(5,7)-1,+t.date.slice(8),h,m),en=new Date(st.getTime()+3600e3);
   const f=x=>`${x.getFullYear()}${String(x.getMonth()+1).padStart(2,"0")}${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}${String(x.getMinutes()).padStart(2,"0")}00`;
@@ -2488,107 +2490,7 @@ document.addEventListener("input",e=>{const id=e.target.id;
   if(id!=="qa-title")return;const was=parseMeet(qaState.t);qaState.t=e.target.value;const m=parseMeet(qaState.t);if(!m){qaState.d="";qaState.tm=""}
   const el=$("#qa-meet");if(!el)return;el.hidden=!m;
   if(!m||!(was&&was.partial&&m.partial&&$("#qm-time")))el.innerHTML=meetPreview();});
-function notesView(){
-  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
-  const by=(a,b)=>(b.createdAt||0)-(a.createdAt||0);
-  const open=notes.filter(n=>!n.resolved).sort(by), closed=notes.filter(n=>n.resolved).sort((a,b)=>(b.resolvedAt||b.createdAt||0)-(a.resolvedAt||a.createdAt||0)).slice(0,60);
-  const card=n=>`<article class="note-card">
-      <div class="note-top"><span class="by ${n.by==="claude"?"claude":""}">${n.by==="claude"?"كلود":"أنا"}</span><span>${esc(fmtShort(n.d||""))}</span>${n.area?`<span>${esc(AREA[n.area]||"")}</span>`:""}${n.resolved?`<span>${n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task")?"اتعملت تاسك":"خلصت"}</span>`:""}</div>
-      <div class="note-text">${esc(n.text)}</div>
-      <div class="note-actions">${n.resolved?`<button class="mini" type="button" data-nreopen="${n.id}">رجّعها</button>`
-        :`<button class="mini" type="button" data-ntask="${n.id}">اعملها تاسك</button><button class="mini" type="button" data-nresolve="${n.id}">خلصت</button>`}
-        <button class="mini danger" type="button" data-ndel="${n.id}">امسح</button></div></article>`;
-  const shut=!folded.has("notes-done-open");
-  return `<form class="compose" id="note-form">
-      <textarea id="n-text" maxlength="2000" placeholder="اكتب أي حاجة عايز ترجعلها، فكرة أو حاجة تقراها أو تعملها بعدين" aria-label="نوت جديدة"></textarea>
-      <div class="compose-row"><select id="n-area" aria-label="القسم">${areaOpts}</select><span style="flex:1"></span><button class="btn primary" type="submit">احفظ النوت</button></div></form>
-    <section class="section"><h2>النوتس<small>${open.length}</small></h2>${open.length?open.map(card).join(""):`<div class="empty">مفيش نوتس مفتوحة.</div>`}</section>
-    ${closed.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="notes-done-open" aria-expanded="${!shut}">${ARR}خلصت</button><small>${closed.length}</small></h2>${shut?"":closed.map(card).join("")}</section>`:""}`;
-}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nreopen]");if(!b)return;if(await writeNote(b.dataset.nreopen,{resolved:false,resolvedAt:null}))toast("رجعت للنوتس")});
-function clientMonthMin(n){const m=today().slice(0,8)+"01";return sessions.filter(s=>cname(s.client)===n&&s.date>=m).reduce((a,s)=>a+(s.min||0),0)}
-function clientLast(n){let d="";tasks.forEach(t=>{if(cname(t.client)!==n)return;const x=t.status==="done"?t.doneDate:ymd(new Date(t.createdAt||0));if(x&&x>d)d=x});
-  sessions.forEach(s=>{if(cname(s.client)===n&&s.date>d)d=s.date});return d}
-function findClient(text){const t=" "+String(text).toLowerCase()+" ";return clientNames().sort((a,b)=>b.length-a.length).find(n=>n.length>1&&t.includes(n.toLowerCase()))||""}
-function clientsList(names){
-  const rows=names.map(n=>({n,...clientStats(n)}));
-  const busy=rows.filter(r=>r.open.length||(r.pkg&&r.pkg.done<r.pkg.target)).sort((a,b)=>b.open.length-a.open.length||a.n.localeCompare(b.n,"ar"));
-  const idle=rows.filter(r=>!busy.includes(r)).map(r=>({...r,last:clientLast(r.n)})).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
-  const shut=!folded.has("cl-idle-open");
-  return busy.map(r=>clientCard2(r.n)).join("")+(busy.length?"":`<div class="empty" style="padding-top:16px">مفيش شغل مفتوح لأي عميل دلوقتي.</div>`)+
-    (idle.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="cl-idle-open" aria-expanded="${!shut}">${ARR}مفيش ليهم شغل مفتوح</button><small>${idle.length}</small></h2>
-      ${shut?"":idle.map(r=>clOpen===r.n?clientCard2(r.n):`<button type="button" class="cl-line" data-clopen="${esc(r.n)}"><b>${esc(r.n)}</b><span>${r.done.length} خلص${r.last?` · آخر شغل ${esc(dayName(r.last))}`:""}${r.pkg?` · باكدج ${r.pkg.done}/${r.pkg.target}`:""}</span></button>`).join("")}</section>`:"");
-}
-let clOpen=null;
-function clientCard2(name){
-  const {c,open,done,pkg}=clientStats(name);const mm=clientMonthMin(name);const shutC=folded.has("cl:"+name)&&clEdit!==name;
-  const pct=pkg?Math.min(100,Math.round(pkg.done/pkg.target*100)):0;
-  const sub=[`${open.length} مفتوح`,`${done.length} خلص`,mm?`⏱ ${fmtMin(mm)} الشهر ده`:""].filter(Boolean).join(" · ");
-  const pkgHtml=pkg?`<div class="prog"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span>${pkg.done} من ${pkg.target}</span></div>
-      <div class="next">${pkg.done>=pkg.target?`<b>الباكدج خلصت.</b> <button class="mini" type="button" data-clrenew="${esc(name)}">ابدأ باكدج جديدة</button>`:`<b>فاضل ${pkg.target-pkg.done}</b> من الباكدج`}${pkg.since?` · من ${esc(fmtDay(pkg.since))}`:""}</div>`:"";
-  const mode=clEdit===name?(clMode||(pkg?"package":"single")):"";
-  const form=clEdit===name?`<form class="cl-form" data-clsave2="${esc(name)}">
-      <label style="flex:1 1 160px">الاسم<input id="cl-name" maxlength="60" value="${esc(name)}" required></label>
-      <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-clmode="single" aria-pressed="${mode==="single"}">بالقطعة</button><button type="button" class="chip" data-clmode="package" aria-pressed="${mode==="package"}">باكدج</button></div>
-      ${mode==="package"?`<label>عدد الفيديوهات<input id="cl-target" type="number" min="1" max="999" value="${pkg?pkg.target:""}" required></label>
-      <label>من يوم<input id="cl-since" type="date" value="${esc(pkg&&pkg.since?pkg.since:today().slice(0,8)+"01")}"></label>`:""}
-      <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
-  return `<article class="proj">
-    <div class="proj-head"><h2><button type="button" class="fold" data-fold="cl:${esc(name)}" aria-expanded="${!shutC}">${ARR}${esc(name)}</button></h2><span class="cl-tools">${clEdit===name?"":`<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك</button><button class="mini" type="button" data-cledit="${esc(name)}">تعديل</button>`}</span></div>
-    <div class="note">${sub}${pkg?"":" · بالقطعة"}</div>
-    ${shutC?"":pkgHtml+form}
-    ${open.length&&!shutC?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true})).join("")}</div>`:""}
-  </article>`;
-}
-let clMode="";
-document.addEventListener("click",async e=>{
-  const o=e.target.closest("[data-clopen]");if(o){clOpen=o.dataset.clopen;render();return}
-  const ed=e.target.closest("[data-cledit]");if(ed){clEdit=ed.dataset.cledit;clMode="";render();const el=$("#cl-name");el&&el.focus();return}
-  const md=e.target.closest("[data-clmode]");if(md){clMode=md.dataset.clmode;const keep=$("#cl-name").value;render();$("#cl-name").value=keep;return}
-  const rn=e.target.closest("[data-clrenew]");if(rn){if(await writeClient(rn.dataset.clrenew,{since:today()}))toast("باكدج جديدة من النهارده");return}
-});
-document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.dataset.clsave2)return;e.preventDefault();
-  const old=f.dataset.clsave2, nw=cname($("#cl-name").value);if(!nw)return;
-  const pkgOn=!!$("#cl-target");
-  const data=pkgOn?{mode:"package",target:parseInt($("#cl-target").value,10)||null,since:$("#cl-since").value||""}:{mode:"single",target:null,since:""};
-  if(pkgOn&&!(data.target>0))return;
-  if(nw!==old){
-    for(const t of tasks.filter(x=>cname(x.client)===old))await write(t.id,{client:nw});
-    for(const x of sessions.filter(x=>cname(x.client)===old))try{await sesCol.doc(x.id).update({client:nw})}catch(_){}
-    const oc=clients.find(x=>cname(x.name)===old), nc=clients.find(x=>cname(x.name)===nw);
-    if(oc&&!nc){try{await clientsCol.doc(oc.id).update({name:nw})}catch(_){}}else if(oc&&nc){try{await clientsCol.doc(oc.id).delete()}catch(_){}}
-  }
-  if(await writeClient(nw,data)){clEdit=null;clMode="";if(clOpen===old)clOpen=nw;toast(nw!==old?`اتغير لـ«${nw}» في كل التسكات`:"اتحفظ");render()}
-});
-document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
-  const s=editing,p=parentOf(s);if(!p)return;closeEditor();
-  if(await write(s.id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){toast("بقى تاسك أساسي");await syncParent(p.id);render()}});
-const courseCount=c=>{let d=0,n=0;(c&&c.chapters||[]).forEach(ch=>(ch.lessons||[]).forEach(l=>{n++;if(l.done)d++}));return [d,n]};
-function courseBlock(t){const chs=t.course.chapters||[];const [d,n]=courseCount(t.course);
-  return `<div class="course">${chs.map((ch,ci)=>{const ld=ch.lessons.filter(l=>l.done).length;
-    return `<div class="chap"><div class="chap-h"><b>${esc(ch.t)}</b><span>${ld}/${ch.lessons.length}</span>
-      <button class="mini" type="button" data-lesadd="${t.id}|${ch.id}">+ درس</button><button class="mini danger" type="button" data-chdel="${t.id}|${ch.id}">امسح</button></div>
-      <div class="lessons">${ch.lessons.map((l,li)=>`<button type="button" class="les ${l.done?"on":""}" data-les="${t.id}|${ch.id}|${l.id}" aria-pressed="${!!l.done}" title="${esc(l.t)}">${li+1}</button>`).join("")}</div></div>`}).join("")}
-    ${n&&d===n&&t.status!=="done"?`<div class="next"><b>كل الدروس خلصت.</b> <button class="mini" type="button" data-toggle="${t.id}">علّم الكورس خلص</button></div>`:""}
-    <form class="inline" data-chadd="${t.id}"><input id="chname-${t.id}" placeholder="اسم الفصل، مثلاً: الفصل ${chs.length+1}" maxlength="80" aria-label="اسم الفصل"><input id="chn-${t.id}" type="number" min="1" max="200" placeholder="كام درس" aria-label="عدد الدروس" style="width:6.5em;flex:0 0 auto"><button class="btn" type="submit">+ فصل</button></form></div>`}
-async function setCourse(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.course)return;const c=JSON.parse(JSON.stringify(t.course));fn(c);await write(id,{course:c});render()}
-document.addEventListener("click",async e=>{
-  const l=e.target.closest("[data-les]");if(l){const [tid,cid,lid]=l.dataset.les.split("|");
-    const lt=lessonTask(tid,cid,lid);
-    await setCourse(tid,c=>{const x=c.chapters.find(h=>h.id===cid).lessons.find(y=>y.id===lid);x.done=!x.done;x.doneDate=x.done?today():null});
-    {const c=tasks.find(x=>x.id===tid);const x=c&&c.course.chapters.find(h=>h.id===cid).lessons.find(y=>y.id===lid);
-     if(lt&&x&&x.done&&lt.status!=="done"){await applyDone(lt,true);render()}
-     else if(lt&&x&&!x.done&&lt.status==="done"){await applyDone(lt,false,{closeNote:""});render()}}return}
-  const a=e.target.closest("[data-lesadd]");if(a){const [tid,cid]=a.dataset.lesadd.split("|");
-    await setCourse(tid,c=>{const h=c.chapters.find(x=>x.id===cid);h.lessons.push({id:"l"+sid(),t:"درس "+(h.lessons.length+1),done:false,doneDate:null})});return}
-  const dl=e.target.closest("[data-chdel]");if(dl){if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="متأكد؟";setTimeout(()=>{dl.dataset.sure="";dl.textContent="امسح"},2500);return}
-    const [tid,cid]=dl.dataset.chdel.split("|");await setCourse(tid,c=>{c.chapters=c.chapters.filter(x=>x.id!==cid)});return}
-});
-document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.dataset.chadd)return;e.preventDefault();const id=f.dataset.chadd;
-  const t=tasks.find(x=>x.id===id);const name=$("#chname-"+id).value.trim()||("الفصل "+(((t.course||{}).chapters||[]).length+1));const n=parseInt($("#chn-"+id).value,10);
-  if(!(n>=1&&n<=200)){toast("اكتب عدد الدروس");$("#chn-"+id).focus();return}
-  await setCourse(id,c=>{c.chapters.push({id:"ch"+sid(),t:name,lessons:[...Array(n)].map((_,i)=>({id:"l"+sid()+i,t:"درس "+(i+1),done:false,doneDate:null}))})});
-  const el=$("#chname-"+id);if(el)el.focus()});
 /* ---- trash ---- */
 let trash=[], trashCol=null;
 async function toTrash(kind,item,subs){if(!trashCol||!item)return;const {id,...data}=item;
@@ -2928,7 +2830,6 @@ document.addEventListener("submit",async e=>{
 
 let qaPick="blue";
 const qaBang=s=>/^\s*[!！]+|[!！]+\s*$/.test(s);
-function paintQaPri(){const b=$("#qa-pri");if(!b)return;const v=qaBang(($("#qa-title")||{}).value||"")?"red":qaPick;b.className="qa-pri p-"+v;b.setAttribute("aria-label","اللون: "+({red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"})[v])}
 
 
 let justAdded=0;
@@ -2947,8 +2848,6 @@ function tick(){sndDone();return;try{audioCtx=audioCtx||new (window.AudioContext
     g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.09*(pset.vol??80)/100,t0+d+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.16);
     o.connect(g);g.connect(audioCtx.destination);o.start(t0+d);o.stop(t0+d+.18)})}catch(_){}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function ringSvg(done,total){const r=15,c=2*Math.PI*r,p=total?done/total:0;
-  return `<svg class="ring" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" class="ring-bg"/><circle cx="18" cy="18" r="${r}" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg>`}
 function courseNext(c){for(const ch of (c&&c.chapters)||[])for(const l of ch.lessons||[])if(!l.done)return {ch,l};return null}
 let chEdit="";
 function courseBlock2(t){const chs=t.course.chapters||[];const [d,n]=courseCount(t.course);const nx=courseNext(t.course);
@@ -3428,14 +3327,11 @@ const mi=(attrs,label,{checked,dot,hint}={})=>`<button type="button" role="menui
 const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"};
 let qaAreaSel="", qaDaySel=null, qaCtx="";
 const DAYW=[["الحد","الأحد"],["الاتنين","الإثنين","الاثنين"],["التلات","الثلاثاء","التلاتاء"],["الأربع","الأربعاء","الاربع","الاربعاء"],["الخميس"],["الجمعة","الجمعه"],["السبت"]];
-const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
 function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
   const tryW=(re,day)=>{const r=new RegExp(W.replace("%s",re));if(r.test(s)){return [day,s.replace(r," ").replace(/\s+/g," ").trim()]}return null};
   const ar=()=>{const w=arDayWord(s);return w&&[plusDays(w[0]),w[1]]};
   return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
-function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "النهارده";if(d===plusDays(1))return "بكره";if(d===plusDays(2))return "بعد بكره";
-  const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
 function qaDefaults(){const k=navKey();if(qaCtx===k)return;qaCtx=k;
   qaDaySel=view==="today"?today():view==="upcoming"?plusDays(1):"";
   let a="work";try{a=LS.getItem("qaArea")||"work"}catch(_){}
@@ -3477,7 +3373,6 @@ function todayView(todayList,doneToday){
   const plan=sortTasks(now), mine=[];
   const doneShown=doneToday.filter(t=>isTop(t)||!doneToday.some(p=>p.id===t.parentId));
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
-  const pendingReview=notes.filter(n=>n.by==="claude"&&!n.resolved).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
   return dsBar()+dsCards()+meetStrip()+quickAdd2()+
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
@@ -3567,9 +3462,6 @@ NI.projects='<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6" 
 const projItems=()=>tasks.filter(t=>isOpen(t)&&isLong(t));
 function projProg(t){if(t.book){const b=t.book;return {d:Math.min(b.page||0,b.total||0),n:b.total||0,next:"",unit:"صفحة"}}if(t.course){const [d,n]=courseCount(t.course);const nx=courseNext(t.course);return {d,n,next:nx?nx.l.t:"",unit:"درس"}}
   const s=subsOf(t.id);const open=sortTasks(s.filter(x=>x.status!=="done"));return {d:s.length-open.length,n:s.length,next:open[0]?open[0].title:"",unit:""}}
-function longCard(t){const p=projProg(t);const pct=p.n?Math.round(p.d/p.n*100):0;
-  return `<button type="button" class="pj-card" data-nav="project:${t.id}"><span class="pj-top"><b class="pj-t">${esc(t.title)}</b><span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:"لسه مفيش خطوات"}</span></span>${pjCardMeta(t)}
-    ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${p.next?`<span class="pj-next">الجاي: ${esc(clip(p.next,60))}</span>`:""}</button>`}
 function projectsView(){const all=projItems();const pj=all.filter(t=>!t.course&&!t.book),cs=all.filter(t=>t.course),bk=all.filter(t=>t.book);
   const grp=(title,list,form,ph)=>`<section class="section pj-sec"><h2><span class="h-t">${title}</span><small>${list.length}</small></h2>
     <div class="pj-list">${list.map(projBlock).join("")||`<div class="empty">لسه مفيش.</div>`}</div>
@@ -3607,6 +3499,21 @@ function pmFix(date,time){if(!date||!time)return time;const [h,mi]=time.split(":
   if(h>=1&&h<12){const at=meetAt({date,time}),now=Date.now();if(at<now&&at+12*3600e3>now)return String(h+12).padStart(2,"0")+":"+String(mi).padStart(2,"0")}
   return time}
 NI.search='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+/* chapters and lessons of a course */
+const courseCount=c=>{let d=0,n=0;(c&&c.chapters||[]).forEach(ch=>(ch.lessons||[]).forEach(l=>{n++;if(l.done)d++}));return [d,n]};
+async function setCourse(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.course)return;const c=JSON.parse(JSON.stringify(t.course));fn(c);await write(id,{course:c});render()}
+document.addEventListener("click",async e=>{
+  const l=e.target.closest("[data-les]");if(l){const [tid,cid,lid]=l.dataset.les.split("|");
+    const lt=lessonTask(tid,cid,lid);
+    await setCourse(tid,c=>{const x=c.chapters.find(h=>h.id===cid).lessons.find(y=>y.id===lid);x.done=!x.done;x.doneDate=x.done?today():null});
+    {const c=tasks.find(x=>x.id===tid);const x=c&&c.course.chapters.find(h=>h.id===cid).lessons.find(y=>y.id===lid);
+     if(lt&&x&&x.done&&lt.status!=="done"){await applyDone(lt,true);render()}
+     else if(lt&&x&&!x.done&&lt.status==="done"){await applyDone(lt,false,{closeNote:""});render()}}return}
+  const a=e.target.closest("[data-lesadd]");if(a){const [tid,cid]=a.dataset.lesadd.split("|");
+    await setCourse(tid,c=>{const h=c.chapters.find(x=>x.id===cid);h.lessons.push({id:"l"+sid(),t:"درس "+(h.lessons.length+1),done:false,doneDate:null})});return}
+  const dl=e.target.closest("[data-chdel]");if(dl){if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="متأكد؟";setTimeout(()=>{dl.dataset.sure="";dl.textContent="امسح"},2500);return}
+    const [tid,cid]=dl.dataset.chdel.split("|");await setCourse(tid,c=>{c.chapters=c.chapters.filter(x=>x.id!==cid)});return}
+});
 const sNorm=s=>String(s||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
 let sLast=null;
 function openSearch(){sLast=document.activeElement;closeSide();$("#search-ov").hidden=false;const q=$("#s-q");q.value="";paintSearch();q.focus()}
@@ -3651,7 +3558,7 @@ document.addEventListener("keydown",e=>{const open=!$("#search-ov").hidden;
   if(e.key==="Enter"&&e.target.id==="s-q"){e.preventDefault();goSearch(items[0].dataset.sr);return}
   if(e.key==="ArrowDown"){e.preventDefault();items[Math.min(items.length-1,at+1)].focus();return}
   if(e.key==="ArrowUp"){e.preventDefault();if(at<=0)$("#s-q").focus();else items[at-1].focus()}},true);
-let nFilter="",nNewLabels=[],nPick="",nEdit="",kd=null,kNoClick=0;
+let nFilter="",nNewLabels=[],kd=null,kNoClick=0;
 const kOrd=n=>typeof n.order==="number"?n.order:-(n.createdAt||0);
 // masonry: cards go round the columns in order, so the order reads row by row like Keep
 function kLayout(g){const ids=g._ids||[];const cards={};g.querySelectorAll(".kcard").forEach(c=>cards[c.dataset.nid]=c);
@@ -3695,55 +3602,18 @@ const labChip=(l,attrs="",on=null)=>`<button type="button" class="lab-chip" styl
 function labPicker(key,cur){const ls=[...new Set([...allLabels(),...cur])];
   return `<div class="lab-pick" data-labpick="${esc(key)}">${ls.map(l=>labChip(l,`data-labtog="${esc(key)}|${esc(l)}"`,cur.includes(l))).join("")}
     <input class="lab-new" data-labnew="${esc(key)}" maxlength="24" placeholder="+ تصنيف جديد" aria-label="تصنيف جديد"></div>`}
-function noteCard2(n){const ls=nLabelsOf(n),ed=nEdit===n.id;
-  return `<article class="kcard ${n.resolved?"done":""}" data-nid="${n.id}" ${n.resolved||ed?"":`data-kdrag="1"`}>
-    ${ed?`<textarea class="k-ed" data-nedit="${n.id}" maxlength="2000" aria-label="عدّل النوت">${esc(n.text)}</textarea>`
-      :`<div class="note-text k-text" ${n.resolved?"":`data-nedit-open="${n.id}" tabindex="0" role="button" aria-label="عدّل النوت"`}>${esc(n.text)}</div>`}
-    ${ls.length?`<div class="k-labs">${ls.map(l=>labChip(l,`data-labfilter="${esc(l)}" title="اعرض «${esc(l)}» بس"`)).join("")}</div>`:""}
-    <div class="note-top"><span class="by ${n.by==="claude"?"claude":""}">${n.by==="claude"?"كلود":"أنا"}</span><span>${esc(fmtShort(n.d||""))}</span>${n.area?`<span>${esc(AREA[n.area]||"")}</span>`:""}${n.resolved?`<span>${n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task")?"اتعملت تاسك":"خلصت"}</span>`:""}</div>
-    ${nPick===n.id?labPicker(n.id,ls):""}
-    <div class="note-actions">${n.resolved?`<button class="mini" type="button" data-nreopen="${n.id}">رجّعها</button>`
-      :`<button class="mini" type="button" data-npin="${n.id}" aria-pressed="${!!n.pinned}">${n.pinned?"شيل التثبيت":"ثبّت"}</button><button class="mini" type="button" data-npick="${n.id}" aria-expanded="${nPick===n.id}">تصنيف</button><button class="mini" type="button" data-ntask="${n.id}">اعملها تاسك</button><button class="mini" type="button" data-nresolve="${n.id}">خلصت</button>`}
-      <button class="mini danger" type="button" data-ndel="${n.id}">امسح</button></div></article>`}
-function notesView2(){
-  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
-  const labs=allLabels();if(nFilter&&nFilter!=="__none"&&!labs.includes(nFilter))nFilter="";
-  const pass=n=>!nFilter||(nFilter==="__none"?!nLabelsOf(n).length:nLabelsOf(n).includes(nFilter));
-  const open=notes.filter(n=>!n.resolved&&pass(n)).sort((a,b)=>kOrd(a)-kOrd(b)),pin=open.filter(n=>n.pinned),rest=open.filter(n=>!n.pinned), closed=notes.filter(n=>n.resolved&&pass(n)).sort((a,b)=>(b.resolvedAt||b.createdAt||0)-(a.resolvedAt||a.createdAt||0)).slice(0,60);
-  const cnt=l=>notes.filter(n=>!n.resolved&&(l==="__none"?!nLabelsOf(n).length:nLabelsOf(n).includes(l))).length;
-  const bar=labs.length?`<div class="lab-bar" role="group" aria-label="التصنيفات"><button type="button" class="lab-chip all" data-labfilter="" aria-pressed="${!nFilter}">الكل</button>${labs.map(l=>labChip(l,`data-labfilter="${esc(l)}"`,nFilter===l).replace("</button>",`<small>${cnt(l)}</small></button>`)).join("")}<button type="button" class="lab-chip none" data-labfilter="__none" aria-pressed="${nFilter==="__none"}">من غير تصنيف<small>${cnt("__none")}</small></button></div>`:"";
-  const shut=!folded.has("notes-done-open");
-  return `<form class="compose" id="note-form">
-      <textarea id="n-text" maxlength="2000" placeholder="اكتب أي حاجة عايز ترجعلها، فكرة أو حاجة تقراها أو تعملها بعدين" aria-label="نوت جديدة"></textarea>
-      ${labPicker("new",nNewLabels)}
-      <div class="compose-row"><select id="n-area" aria-label="القسم">${areaOpts}</select><span style="flex:1"></span><button class="btn primary" type="submit">احفظ النوت</button></div></form>
-    ${bar}
-    <section class="section"><h2>${nFilter==="__none"?"من غير تصنيف":nFilter?esc(nFilter):"النوتس"}<small>${open.length}</small></h2>${open.length?(pin.length?`<div class="k-h">مثبتة</div><div class="kgrid" data-kgrid="pin">${pin.map(noteCard2).join("")}</div>${rest.length?`<div class="k-h">التانية</div>`:""}`:"")+(rest.length?`<div class="kgrid" data-kgrid="rest">${rest.map(noteCard2).join("")}</div>`:""):`<div class="empty">${nFilter?"مفيش نوتس مفتوحة في التصنيف ده.":"مفيش نوتس مفتوحة."}</div>`}</section>
-    ${closed.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="notes-done-open" aria-expanded="${!shut}">${ARR}خلصت</button><small>${closed.length}</small></h2>${shut?"":`<div class="kgrid">${closed.map(noteCard2).join("")}</div>`}</section>`:""}`}
 function setNFilter(v){nFilter=v;try{LS.setItem("noteLabel",v)}catch(_){}nNewLabels=v&&v!=="__none"?[v]:[];render()}
 async function setNoteLabels(key,ls){if(key==="new"){nNewLabels=ls;const keep=$("#n-text")?$("#n-text").value:"";render();if($("#n-text"))$("#n-text").value=keep;return}
   await writeNote(key,{labels:ls})}
-function nKeepText(){return $("#n-text")?$("#n-text").value:""}
 document.addEventListener("click",async e=>{
   const f=e.target.closest("[data-labfilter]");if(f){setNFilter(f.dataset.labfilter);return}
-  const p=e.target.closest("[data-npick]");if(p){nPick=nPick===p.dataset.npick?"":p.dataset.npick;const keep=nKeepText();render();if($("#n-text"))$("#n-text").value=keep;
-    const i=document.querySelector(`[data-labnew="${nPick}"]`);if(i)i.focus();return}
   const t=e.target.closest("[data-labtog]");if(t){const s=t.dataset.labtog,i=s.indexOf("|"),key=s.slice(0,i),l=s.slice(i+1);
     const cur=key==="new"?[...nNewLabels]:nLabelsOf(notes.find(x=>x.id===key)||{});
-    await setNoteLabels(key,cur.includes(l)?cur.filter(x=>x!==l):[...cur,l]);return}
-  const o=e.target.closest("[data-nedit-open]");if(o){nEdit=o.dataset.neditOpen;const keep=nKeepText();render();if($("#n-text"))$("#n-text").value=keep;
-    const ta=document.querySelector(`[data-nedit="${nEdit}"]`);if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);ta.style.height=ta.scrollHeight+"px"}}});
-async function nSaveEdit(ta){const id=ta.dataset.nedit,v=ta.value.trim();nEdit="";const n=notes.find(x=>x.id===id);
-  if(n&&v&&v!==n.text){await writeNote(id,{text:v});toast("اتعدلت")}else render()}
-document.addEventListener("focusout",e=>{const ta=e.target.closest&&e.target.closest("[data-nedit]");if(ta&&nEdit===ta.dataset.nedit)nSaveEdit(ta)});
+    await setNoteLabels(key,cur.includes(l)?cur.filter(x=>x!==l):[...cur,l]);return}});
 document.addEventListener("keydown",async e=>{const el=e.target;
-  if(el.dataset&&el.dataset.neditOpen!==undefined&&(e.key==="Enter"||e.key===" ")){e.preventDefault();el.click();return}
-  if(el.dataset&&el.dataset.nedit){if(e.key==="Escape"){e.preventDefault();e.stopPropagation();nEdit="";render();return}
-    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();el.blur();return}}
   if(el.dataset&&el.dataset.labnew&&e.key==="Enter"){e.preventDefault();const l=el.value.trim().replace(/\s+/g," ").slice(0,24);if(!l)return;const key=el.dataset.labnew;
     const cur=key==="new"?[...nNewLabels]:nLabelsOf(notes.find(x=>x.id===key)||{});if(!cur.includes(l))await setNoteLabels(key,[...cur,l]);
     const i=document.querySelector(`[data-labnew="${key}"]`);if(i)i.focus()}});
-document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.nedit){e.target.style.height="auto";e.target.style.height=e.target.scrollHeight+"px"}});
 function bookPace(b){const since=daysAgo(13);const log=(b.log||[]).filter(x=>x.d>=since);
   const pages=log.reduce((a,x)=>a+Math.max(0,(x.to||0)-(x.from||0)),0);const days=new Set(log.map(x=>x.d)).size;
   return {pages,days,perDay:days?pages/14:0}}
@@ -4285,7 +4155,6 @@ function dockSummary(){
   const tmin=sumMin(sessions.filter(s=>s.date===t0)),wmin=sumMin(sessions.filter(s=>s.date>=daysAgo(6)));
   const dl=open.filter(t=>t.due&&isTop(t)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0).slice(0,4);
   const rd=(routineDays[t0]||{}).done||{},rdn=routineItems.filter(i=>rd[i.id]).length;
-  const nts=notes.filter(n=>!n.resolved).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,3);
   const when=d=>d===t0?"النهارده":d===plusDays(1)?"بكره":fmtShort(d);
   return `<div class="ds"><div class="ds-top"><button type="button" class="mini dk-hide" data-dkhide="1" title="اخفي اللوحة اللي في الجنب">اخفي</button><b>ملخص النهارده</b><span>${esc(fmtDay(t0))}</span></div>
     ${dsBar()}${dsCards()}${cdnPin()}${m?`<div class="ds-card"><span><small>الميتنج الجاي</small><b>${esc(m.title)}</b><small>${when(m.date)} · ${fmtTime(m.time)}</small></span></div>`:""}
@@ -6227,7 +6096,6 @@ function pjMetaBlock(t){if(t.course||t.book)return "";
 function pjCardMeta(t){if(t.course||t.book)return "";const due=pjDue(t),w=pjWaiting(t).length;
   return (due||w)?`<span class="pj-cm">${due?`<span class="${due.late?"late":""}">${esc(fmtShort(due.d))}${due.txt?" · "+due.txt:""}</span>`:""}${w?`<span>${w} مستنيين</span>`:""}</span>`:""}
 
-const WT_AREAS=new Set(["work"]);
 let wtKind="",wtAdding=false;try{wtKind=LS.getItem("wtKind")||""}catch(_){}
 const wtList=()=>(KINDS.work||[]).filter(k=>!KHIDE.has("work:"+k[0]));
 const wtActive=()=>wtKind==="__none"||wtList().some(k=>k[0]===wtKind)?wtKind:"";
@@ -6454,7 +6322,6 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   try{if(b.dataset.lookSet)LS.setItem(LOOK_KEY,b.dataset.lookSet);else LS.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
 const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "تركيز"], ["notes", "النوتس"], ["week", "الأسبوع"], ["journal", "يوميات"], ["files", "ملفات"]];
-const MN_TAB={focus:"focus",notes:"notes",proj:"projects"};
 function mnTabs(){document.querySelectorAll('[role="tab"][data-view]').forEach(b=>{const v=b.dataset.view;b.hidden=!!(MN_OPT.some(o=>o[0]===v)&&mnHidden(v))})}
 {const _mnR=render;render=function(){try{mnTabs()}catch(_){}return _mnR.apply(this,arguments)}}
 {const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
@@ -6929,7 +6796,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="647663113201";
+const NV_ID="916371958149";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6947,7 +6814,6 @@ const NV_ID="647663113201";
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)nvCheck(false)});
 })();
 
-const okScriptUrl=u=>typeof u==="string"&&(u.startsWith("https://script.google.com/")||u.startsWith("https://script.googleusercontent.com/"));
 document.addEventListener("keydown",e=>{const te=document.getElementById("toast"),b=te&&!te.hidden&&te.querySelector(".toast-undo");if(!b)return;
   const inField=e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]");
   if(e.code==="KeyZ"&&!inField&&!e.shiftKey&&!e.altKey){e.preventDefault();b.click()}});
@@ -6979,40 +6845,7 @@ function renderInner(){
     const open=tasks.filter(isOpen);
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
     v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{let l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));if(areaFilter&&a==="work")l=wtFilter(l);return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
-  }else if(view==="personal"){
-    const open=tasks.filter(t=>isOpen(t)&&isTop(t));
-    const since=ymd(new Date(Date.now()-6*864e5));
-    const recent=tasks.filter(t=>PERSONAL.has(t.area)&&t.status==="done"&&t.doneDate>=since).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
-    v.innerHTML=section("شخصي",sortTasks(open.filter(t=>t.area==="personal")),{},"مفيش حاجة مفتوحة. اضغط «+ تاسك جديد» واختار «شخصي».")+
-      (recent.length?section("خلص الأسبوع ده",recent,{showPlan:false},""):"");
-  }else if(view==="projects"){
-    const areaOpts=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
-    const list=projects.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
-    v.innerHTML=(list.length?list.map(projCard).join(""):`<div class="empty" style="padding-top:16px">مفيش مشاريع لسه. المشروع هو أي حاجة ليها خطوات ونسبة تقدم، زي الموقع أو دراسة البهارات.</div>`)+
-      `<form class="proj" id="new-proj"><div class="proj-head"><h3>مشروع جديد</h3></div>
-        <div class="inline"><input id="np-name" placeholder="اسم المشروع" maxlength="60" required><select id="np-area" class="btn" style="padding:7px 8px">${areaOpts}</select></div>
-        <div class="inline"><input id="np-goal" placeholder="الهدف في سطر (اختياري)" maxlength="160"><button class="btn primary" type="submit">أضف</button></div></form>`;
   }else if(view==="notes"){v.innerHTML=notesTabs()+(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();
-  }else if(view==="notes-old"){
-    const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
-    const rev=notes.filter(n=>n.review&&!n.resolved).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-    const rest=notes.filter(n=>!(n.review&&!n.resolved)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,80);
-    const card=n=>`<article class="note-card ${n.review&&!n.resolved?"review":""}">
-      <div class="note-top"><span class="by ${n.by==="claude"?"claude":""}">${n.by==="claude"?"كلود":"أنا"}</span><span>${esc(fmtShort(n.d||""))}</span>${n.area?`<span>${esc(AREA[n.area]||"")}</span>`:""}${n.review&&!n.resolved?`<span style="color:var(--yellow)">محتاج مراجعة</span>`:""}${n.resolved?`<span>${n.taskId?"اتحولت لتاسك":"اتراجع"}</span>`:""}</div>
-      <div class="note-text">${esc(n.text)}</div>
-      <div class="note-actions">
-        ${n.review&&!n.resolved?`<button class="mini" type="button" data-nresolve="${n.id}">راجعته</button><button class="mini" type="button" data-ntoday="${n.id}">مراجعة النهارده</button>`:""}
-        ${!n.review&&!n.resolved?`<button class="mini" type="button" data-nflag="${n.id}">محتاج مراجعة</button>`:""}
-        ${!n.resolved?`<button class="mini" type="button" data-ntask="${n.id}">حوّلها لتاسك</button>`:""}
-        <button class="mini danger" type="button" data-ndel="${n.id}">امسح</button></div></article>`;
-    v.innerHTML=`<form class="compose" id="note-form">
-        <textarea id="n-text" maxlength="2000" placeholder="مثلاً: ذاكرت الـ subnetting بس مش فاهمه كويس، هراجعه تاني" aria-label="نوت جديدة"></textarea>
-        <div class="compose-row"><select id="n-area" aria-label="القسم">${areaOpts}</select>
-          <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="n-review"> محتاج أراجعه بعدين</label>
-          <span style="flex:1"></span><button class="btn primary" type="submit">احفظ النوت</button></div>
-        <div class="note">كلود بيقرا النوتس دي، وبيكتب هنا هو كمان.</div></form>`+
-      (rev.length?`<section class="section"><h2>محتاج مراجعة<small>${rev.length}</small></h2>${rev.map(card).join("")}</section>`:"")+
-      `<section class="section"><h2>كل النوتس<small>${rest.length}</small></h2>${rest.length?rest.map(card).join(""):`<div class="empty">لسه مفيش نوتس.</div>`}</section>`;
   }else if(view==="clients"){
     const names=clientNames();
     v.innerHTML=(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
@@ -7062,50 +6895,6 @@ function renderInner(){
   }
 }
 
-function projCard(p){
-  const steps=p.steps||[];
-  const done=steps.filter(s=>s.done).length;
-  const pct=steps.length?Math.round(done/steps.length*100):0;
-  const next=steps.find(s=>!s.done);
-  const linked=new Set(tasks.filter(t=>isOpen(t)&&t.projectId===p.id&&t.planDate).map(t=>t.stepId));
-  const log=(p.log||[]).slice(-3).reverse();
-  const olderLog=(p.log||[]).slice(0,-3).reverse();
-  const li=l=>`<li><time>${esc(fmtShort(l.d))}</time><span>${esc(l.t)}</span></li>`;
-  return `<article class="proj" data-proj="${p.id}">
-    <div class="proj-head"><h3>${esc(p.name)}</h3><span class="tag" style="font-size:13px;color:var(--muted)">${esc(AREA[p.area]||"")}</span></div>
-    ${p.goal?`<p class="proj-goal">${esc(p.goal)}</p>`:""}
-    <div class="prog"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span>${done}/${steps.length} · ${pct}%</span></div>
-    ${next?`<div class="next"><b>الخطوة الجاية:</b> ${esc(next.t)}</div>`:(steps.length?`<div class="next"><b>خلص كل الخطوات.</b></div>`:"")}
-    <ul class="steps">${steps.map(s=>`<li class="step ${s.done?"on":""}">
-      <button class="check" type="button" data-step="${p.id}|${s.id}" aria-label="${s.done?"رجّعها":"خلصت"}">${s.done?"✓":""}</button>
-      <span class="st">${esc(s.t)}</span>
-      ${s.done?"<span></span>":`<button class="mini ${linked.has(s.id)?"on":""}" type="button" data-steptoday="${p.id}|${s.id}">${linked.has(s.id)?"في خطة النهارده":"للنهارده"}</button>`}
-      <button class="x" type="button" data-stepdel="${p.id}|${s.id}" aria-label="امسح الخطوة">×</button></li>`).join("")}</ul>
-    <form class="inline" data-addstep="${p.id}"><input placeholder="خطوة جديدة" maxlength="160" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>
-    <div class="lab">سجل التقدم</div>
-    ${log.length?`<ul class="log">${log.map(li).join("")}</ul>`:`<div class="note">اكتب سطر كل ما تشتغل عليه: عملت إيه ووقفت فين.</div>`}
-    ${olderLog.length?`<details class="more"><summary>أقدم (${olderLog.length})</summary><ul class="log">${olderLog.map(li).join("")}</ul></details>`:""}
-    <form class="inline" data-addlog="${p.id}"><input placeholder="النهارده عملت…" maxlength="240" aria-label="سطر تقدم"><button class="btn" type="submit">سجّل</button></form>
-    <div class="proj-foot"><span></span><button class="mini danger" type="button" data-projdel="${p.id}">امسح المشروع</button></div>
-  </article>`;
-}
-function clientCard(name){
-  const {c,open,done,pkg}=clientStats(name);
-  const pct=pkg?Math.min(100,Math.round(pkg.done/pkg.target*100)):0;
-  const pkgHtml=pkg?`<div class="prog"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span>${pkg.done} من ${pkg.target}</span></div>
-      <div class="next">${pkg.done>=pkg.target?"<b>الباكدج خلصت.</b>":`<b>فاضل ${pkg.target-pkg.done}</b> من الباكدج`}${pkg.since?` · محسوبة من ${esc(fmtDay(pkg.since))}`:""}${open.length?` · ${open.length} مفتوحين دلوقتي`:""}</div>`
-    :`<div class="note">بالقطعة: كل تاسك لوحده، من غير باكدج.</div>`;
-  const form=clEdit===name?`<form class="cl-form" data-clsave="${esc(name)}">
-      <label>عدد الفيديوهات<input id="cl-target" type="number" min="1" max="999" value="${pkg?pkg.target:""}" required></label>
-      <label>محسوبة من يوم<input id="cl-since" type="date" value="${esc(pkg?pkg.since:today().slice(0,8)+"01")}"></label>
-      <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
-  return `<article class="proj">
-    <div class="proj-head"><h2>${esc(name)}</h2><span class="tag" style="font-size:13px;color:var(--muted)">${open.length} مفتوح · ${done.length} خلص</span></div>
-    ${pkgHtml}${form}
-    <div class="note-actions">${clEdit===name?"":`<button class="mini" type="button" data-clpkg="${esc(name)}">${pkg?"عدّل الباكدج":"حوّله لباكدج"}</button>${pkg?`<button class="mini" type="button" data-cldel="${esc(name)}">حوّله بالقطعة</button>`:""}`}<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك للعميل ده</button></div>
-    ${open.length?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true})).join("")}</div>`:""}
-  </article>`;
-}
 function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${k}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
 function trendChart(toggle){
   // a parent that closed because its subtasks closed is not counted twice
@@ -7124,14 +6913,6 @@ function trendChart(toggle){
       <div class="tb-bars" role="group" aria-label="عدد التسكات اللي خلصت كل يوم آخر 14 يوم">${per.map((c,i)=>{const h=c?Math.max(4,Math.round(c/max*90)):2;return `<div class="tb ${i===13?"now":""} ${(i===13||(i===top&&c))?"show":""}" role="img" tabindex="0" title="${esc(wd(days[i]))}: ${c}" aria-label="${esc(wd(days[i]))}: ${c}"><b style="bottom:${h+4}px">${c}</b><i style="height:${h}px;${c?"":"opacity:.3"}"></i></div>`}).join("")}</div>
       <div class="tb-days" aria-hidden="true">${days.map((d,i)=>`<span class="${i===13?"now":""}">${+d.slice(8)}</span>`).join("")}</div>
     </div></section>`;
-}
-function quickAdd(){
-  let a="work";try{a=LS.getItem("qaArea")||"work"}catch(_){}
-  if(!AREA[a])a="work";
-  return `<section class="section"><form class="quick" id="quick-add" style="padding-top:14px">
-    <button type="button" class="qa-pri p-${qaPick}" id="qa-pri" aria-label="اللون: ${({red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"})[qaPick]}" title="اللون"><i class="dot"></i></button><input id="qa-title" maxlength="160" placeholder="تاسك جديد، أو «ميتنج مع … بكره 5»" aria-label="تاسك جديد للنهارده" value="${esc(qaState.t)}">
-    <select id="qa-area" aria-label="القسم">${AREAS.map(([k,n])=>`<option value="${k}" ${k===a?"selected":""}>${esc(n)}</option>`).join("")}</select>
-    <button class="btn primary" type="submit">أضف</button><button class="btn" type="button" data-qamore="1" title="افتح التاسك بكل التفاصيل">تفاصيل</button></form><div class="qa-meet" id="qa-meet" ${parseMeet(qaState.t)?"":"hidden"}>${meetPreview()}</div></section>`;
 }
 document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{LS.setItem("qaArea",e.target.value)}catch(_){}});
 document.addEventListener("submit",async e=>{
@@ -7750,8 +7531,6 @@ document.addEventListener("submit",async e=>{
   const m=parseInt($("#ma-min").value,10);if(!maTask||!(m>=1)){toast("اختار التاسك واكتب الدقايق");return}
   if(await addSession(maTask,m)){$("#ma-min").value="";toast(`اتسجل ${fmtMin(m)}`)}
 });
-const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
-const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 async function writeProj(id,data,isNew){
   if(!projCol){toast("الحفظ مش متاح هنا");return}
@@ -7771,37 +7550,6 @@ document.addEventListener("submit",async e=>{
     await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
     if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
     render();return}
-  if(f.id==="new-proj"){e.preventDefault();
-    const name=$("#np-name").value.trim();if(!name)return;document.activeElement&&document.activeElement.blur();
-    await writeProj("p"+sid(),{name,area:$("#np-area").value,goal:$("#np-goal").value.trim(),steps:[],log:[],createdAt:Date.now(),updatedAt:Date.now()},true);
-    toast("المشروع اتضاف");return}
-  if(f.dataset.addstep){e.preventDefault();const inp=f.querySelector("input");const t=inp.value.trim();if(!t)return;
-    const p=projects.find(x=>x.id===f.dataset.addstep);if(!p)return;
-    inp.value="";inp.blur();await writeProj(p.id,{steps:[...(p.steps||[]),{id:"s"+sid(),t,done:false,doneDate:null}],updatedAt:Date.now()});return}
-  if(f.dataset.addlog){e.preventDefault();const inp=f.querySelector("input");const t=inp.value.trim();if(!t)return;
-    const p=projects.find(x=>x.id===f.dataset.addlog);if(!p)return;
-    inp.value="";inp.blur();await writeProj(p.id,{log:[...(p.log||[]),{d:today(),t}].slice(-60),updatedAt:Date.now()});toast("اتسجل");return}
-});
-
-document.addEventListener("click",async e=>{
-  const st=e.target.closest("[data-step]");
-  if(st){const [pid,s]=st.dataset.step.split("|");const p=projects.find(x=>x.id===pid);const step=p&&(p.steps||[]).find(x=>x.id===s);if(!step)return;
-    const val=!step.done;await setStep(pid,s,val);
-    const t=tasks.find(x=>x.projectId===pid&&x.stepId===s&&(val?isOpen(x):x.status==="done"));
-    if(t){await write(t.id,doneFields(val));if(t.parentId)await syncParent(t.parentId)}return}
-  const td=e.target.closest("[data-steptoday]");
-  if(td){const [pid,s]=td.dataset.steptoday.split("|");const p=projects.find(x=>x.id===pid);const step=p&&(p.steps||[]).find(x=>x.id===s);if(!step)return;
-    const t=tasks.find(x=>isOpen(x)&&x.projectId===pid&&x.stepId===s);
-    if(t){await write(t.id,{planDate:t.planDate?"":today()});toast(t.planDate?"اتشال من النهارده":"اتحط في خطة النهارده");return}
-    await write("t"+sid(),{title:step.t,area:p.area,pri:"blue",client:p.name,stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,projectId:pid,stepId:s},true);
-    toast("اتحط في خطة النهارده");return}
-  const sd=e.target.closest("[data-stepdel]");
-  if(sd){const [pid,s]=sd.dataset.stepdel.split("|");const p=projects.find(x=>x.id===pid);if(!p)return;
-    if(sd.dataset.sure!=="1"){sd.dataset.sure="1";sd.textContent="؟";setTimeout(()=>{sd.dataset.sure="";sd.textContent="×"},2500);return}
-    await writeProj(pid,{steps:(p.steps||[]).filter(x=>x.id!==s),updatedAt:Date.now()});return}
-  const pd=e.target.closest("[data-projdel]");
-  if(pd){if(pd.dataset.sure!=="1"){pd.dataset.sure="1";pd.textContent="متأكد؟ اضغط تاني";setTimeout(()=>{pd.dataset.sure="";pd.textContent="امسح المشروع"},3000);return}
-    try{await projCol.doc(pd.dataset.projdel).delete();toast("اتمسح")}catch(_){toast("ماتمسحش، جرّب تاني")}}
 });
 
 async function toggleRoutine(id){
@@ -7819,24 +7567,10 @@ document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-rt]");if(r){toggleRoutine(r.dataset.rt);return}
   const g=e.target.closest("[data-goto]");if(g){goView(g.dataset.goto);return}
   const nr=e.target.closest("[data-nresolve]");if(nr){const id=nr.dataset.nresolve;if(!await writeNote(id,{resolved:true,resolvedAt:Date.now()}))return;if(kmId===id)kClose(false);toast("اتأرشفت",()=>writeNote(id,{resolved:false,resolvedAt:null}));return}
-  const nf=e.target.closest("[data-nflag]");if(nf){await writeNote(nf.dataset.nflag,{review:true});return}
-  const nt=e.target.closest("[data-ntoday]");if(nt){const n=notes.find(x=>x.id===nt.dataset.ntoday);if(!n)return;
-    const had=tasks.find(t=>t.noteId===n.id&&t.status!=="done");if(had){await write(had.id,{planDate:today()});toast("اتحطت في خطة النهارده");return}
-    const short=n.text.length>70?n.text.slice(0,70)+"…":n.text;
-    await write("t"+sid(),{title:"مراجعة: "+short,area:n.area||"personal",pri:"blue",client:"",stage:"",due:"",notes:n.text,status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,noteId:n.id},true);
-    toast("اتحطت في خطة النهارده");return}
   const nd=e.target.closest("[data-ndel]");if(nd){if(nd.dataset.sure!=="1"){nd.dataset.sure="1";nd.textContent="متأكد؟";setTimeout(()=>{nd.dataset.sure="";nd.textContent="امسح"},2500);return}
     await toTrash("note",notes.find(x=>x.id===nd.dataset.ndel),[]);
     try{await notesCol.doc(nd.dataset.ndel).delete();toast("اتمسحت، تقدر ترجّعها من الإعدادات لمدة أسبوع")}catch(_){toast("ماتمسحش")}}
 });
-document.addEventListener("submit",async e=>{
-  if(e.target.id!=="note-form")return;e.preventDefault();
-  const text=$("#n-text").value.trim();if(!text)return;
-  const data={text,area:$("#n-area").value,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};nNewLabels=nFilter&&nFilter!=="__none"?[nFilter]:[];
-  $("#n-text").value="";$("#n-text").blur();
-  await writeNote("n"+sid(),data,true);toast("النوت اتحفظت");
-});
-
 function renderChips(){
   $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
 }
@@ -7976,7 +7710,7 @@ function openEditor(t){
   $("#ed-subs").hidden=!t||!!par;
   $("#ed-subs").textContent=subs.length?`التسكات الفرعية (${subs.filter(s=>s.status==="done").length}/${subs.length})`:"+ تسكات فرعية";
   $("#f-title").value=t?.title||"";
-  $("#f-area").value=t?.area||(view==="personal"?"personal":(areaFilter||"work"));
+  $("#f-area").value=t?.area||(areaFilter||"work");
   $("#f-client").value=t?.client||"";$("#f-course").checked=!!t?.course;$("#f-nopkg").checked=!!t?.noPkg;
   $("#f-stage").value=t?.stage||"";
   $("#f-due").value=t?.due||"";
@@ -8061,6 +7795,70 @@ $("#paper-copy").addEventListener("click",()=>{
   try{navigator.clipboard.writeText(ta.value).then(()=>toast("اتنسخ"),fallback)}catch(e){fallback()}
 });
 
+document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
+  const s=editing,p=parentOf(s);if(!p)return;closeEditor();
+  if(await write(s.id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){toast("بقى تاسك أساسي");await syncParent(p.id);render()}});
+try{const v=LS.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=LS.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
+{const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
+  else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
+setTimeout(()=>routeSync(false),0);
+setTabs();renderChips();render();
+
+/* ===== clients ===== */
+function clientMonthMin(n){const m=today().slice(0,8)+"01";return sessions.filter(s=>cname(s.client)===n&&s.date>=m).reduce((a,s)=>a+(s.min||0),0)}
+function clientLast(n){let d="";tasks.forEach(t=>{if(cname(t.client)!==n)return;const x=t.status==="done"?t.doneDate:ymd(new Date(t.createdAt||0));if(x&&x>d)d=x});
+  sessions.forEach(s=>{if(cname(s.client)===n&&s.date>d)d=s.date});return d}
+function findClient(text){const t=" "+String(text).toLowerCase()+" ";return clientNames().sort((a,b)=>b.length-a.length).find(n=>n.length>1&&t.includes(n.toLowerCase()))||""}
+function clientsList(names){
+  const rows=names.map(n=>({n,...clientStats(n)}));
+  const busy=rows.filter(r=>r.open.length||(r.pkg&&r.pkg.done<r.pkg.target)).sort((a,b)=>b.open.length-a.open.length||a.n.localeCompare(b.n,"ar"));
+  const idle=rows.filter(r=>!busy.includes(r)).map(r=>({...r,last:clientLast(r.n)})).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
+  const shut=!folded.has("cl-idle-open");
+  return busy.map(r=>clientCard2(r.n)).join("")+(busy.length?"":`<div class="empty" style="padding-top:16px">مفيش شغل مفتوح لأي عميل دلوقتي.</div>`)+
+    (idle.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="cl-idle-open" aria-expanded="${!shut}">${ARR}مفيش ليهم شغل مفتوح</button><small>${idle.length}</small></h2>
+      ${shut?"":idle.map(r=>clOpen===r.n?clientCard2(r.n):`<button type="button" class="cl-line" data-clopen="${esc(r.n)}"><b>${esc(r.n)}</b><span>${r.done.length} خلص${r.last?` · آخر شغل ${esc(dayName(r.last))}`:""}${r.pkg?` · باكدج ${r.pkg.done}/${r.pkg.target}`:""}</span></button>`).join("")}</section>`:"");
+}
+let clOpen=null;
+function clientCard2(name){
+  const {c,open,done,pkg}=clientStats(name);const mm=clientMonthMin(name);const shutC=folded.has("cl:"+name)&&clEdit!==name;
+  const pct=pkg?Math.min(100,Math.round(pkg.done/pkg.target*100)):0;
+  const sub=[`${open.length} مفتوح`,`${done.length} خلص`,mm?`⏱ ${fmtMin(mm)} الشهر ده`:""].filter(Boolean).join(" · ");
+  const pkgHtml=pkg?`<div class="prog"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span>${pkg.done} من ${pkg.target}</span></div>
+      <div class="next">${pkg.done>=pkg.target?`<b>الباكدج خلصت.</b> <button class="mini" type="button" data-clrenew="${esc(name)}">ابدأ باكدج جديدة</button>`:`<b>فاضل ${pkg.target-pkg.done}</b> من الباكدج`}${pkg.since?` · من ${esc(fmtDay(pkg.since))}`:""}</div>`:"";
+  const mode=clEdit===name?(clMode||(pkg?"package":"single")):"";
+  const form=clEdit===name?`<form class="cl-form" data-clsave2="${esc(name)}">
+      <label style="flex:1 1 160px">الاسم<input id="cl-name" maxlength="60" value="${esc(name)}" required></label>
+      <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-clmode="single" aria-pressed="${mode==="single"}">بالقطعة</button><button type="button" class="chip" data-clmode="package" aria-pressed="${mode==="package"}">باكدج</button></div>
+      ${mode==="package"?`<label>عدد الفيديوهات<input id="cl-target" type="number" min="1" max="999" value="${pkg?pkg.target:""}" required></label>
+      <label>من يوم<input id="cl-since" type="date" value="${esc(pkg&&pkg.since?pkg.since:today().slice(0,8)+"01")}"></label>`:""}
+      <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
+  return `<article class="proj">
+    <div class="proj-head"><h2><button type="button" class="fold" data-fold="cl:${esc(name)}" aria-expanded="${!shutC}">${ARR}${esc(name)}</button></h2><span class="cl-tools">${clEdit===name?"":`<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك</button><button class="mini" type="button" data-cledit="${esc(name)}">تعديل</button>`}</span></div>
+    <div class="note">${sub}${pkg?"":" · بالقطعة"}</div>
+    ${shutC?"":pkgHtml+form}
+    ${open.length&&!shutC?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true})).join("")}</div>`:""}
+  </article>`;
+}
+let clMode="";
+document.addEventListener("click",async e=>{
+  const o=e.target.closest("[data-clopen]");if(o){clOpen=o.dataset.clopen;render();return}
+  const ed=e.target.closest("[data-cledit]");if(ed){clEdit=ed.dataset.cledit;clMode="";render();const el=$("#cl-name");el&&el.focus();return}
+  const md=e.target.closest("[data-clmode]");if(md){clMode=md.dataset.clmode;const keep=$("#cl-name").value;render();$("#cl-name").value=keep;return}
+  const rn=e.target.closest("[data-clrenew]");if(rn){if(await writeClient(rn.dataset.clrenew,{since:today()}))toast("باكدج جديدة من النهارده");return}
+});
+document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.dataset.clsave2)return;e.preventDefault();
+  const old=f.dataset.clsave2, nw=cname($("#cl-name").value);if(!nw)return;
+  const pkgOn=!!$("#cl-target");
+  const data=pkgOn?{mode:"package",target:parseInt($("#cl-target").value,10)||null,since:$("#cl-since").value||""}:{mode:"single",target:null,since:""};
+  if(pkgOn&&!(data.target>0))return;
+  if(nw!==old){
+    for(const t of tasks.filter(x=>cname(x.client)===old))await write(t.id,{client:nw});
+    for(const x of sessions.filter(x=>cname(x.client)===old))try{await sesCol.doc(x.id).update({client:nw})}catch(_){}
+    const oc=clients.find(x=>cname(x.name)===old), nc=clients.find(x=>cname(x.name)===nw);
+    if(oc&&!nc){try{await clientsCol.doc(oc.id).update({name:nw})}catch(_){}}else if(oc&&nc){try{await clientsCol.doc(oc.id).delete()}catch(_){}}
+  }
+  if(await writeClient(nw,data)){clEdit=null;clMode="";if(clOpen===old)clOpen=nw;toast(nw!==old?`اتغير لـ«${nw}» في كل التسكات`:"اتحفظ");render()}
+});
 async function writeClient(name,data){
   if(!clientsCol){toast("الحفظ مش متاح هنا");return false}
   const c=clients.find(x=>cname(x.name)===cname(name));
@@ -8068,29 +7866,19 @@ async function writeClient(name,data){
   catch(e){toast("ماتحفظش، جرّب تاني");return false}
 }
 document.addEventListener("click",async e=>{
-  const pk=e.target.closest("[data-clpkg]");if(pk){clEdit=pk.dataset.clpkg;render();const el=$("#cl-target");el&&el.focus();return}
   if(e.target.closest("[data-clcancel]")){clEdit=null;clMode="";render();return}
-  const dl=e.target.closest("[data-cldel]");if(dl){if(await writeClient(dl.dataset.cldel,{mode:"single",target:null,since:""})){clEdit=null;toast("بقى بالقطعة")}return}
   const nm=e.target.closest("[data-ncmode]");if(nm){$("#new-client").dataset.mode=nm.dataset.ncmode;$("#nc-target-wrap").hidden=nm.dataset.ncmode!=="package";
     document.querySelectorAll("[data-ncmode]").forEach(b=>b.setAttribute("aria-pressed",b===nm));if(nm.dataset.ncmode==="package")$("#nc-target").focus();return}
   const ad=e.target.closest("[data-cladd]");if(ad){openEditor(null);$("#f-area").value="work";fillKinds("");$("#f-client").value=ad.dataset.cladd;clientInfo();return}
 });
 document.addEventListener("submit",async e=>{
   const f=e.target;
-  if(f.dataset&&f.dataset.clsave){e.preventDefault();const target=parseInt($("#cl-target").value,10);if(!(target>0))return;
-    if(await writeClient(f.dataset.clsave,{mode:"package",target,since:$("#cl-since").value||""})){clEdit=null;toast("الباكدج اتحفظت")}return}
   if(f.id==="new-client"){e.preventDefault();const name=cname($("#nc-name").value);if(!name)return;
     const pk=f.dataset.mode==="package", target=parseInt($("#nc-target").value,10);
     if(pk&&!(target>0)){toast("اكتب عدد الفيديوهات");$("#nc-target").focus();return}
     if(clientNames().includes(name)&&!pk){toast("العميل ده موجود");return}
     if(await writeClient(name,pk?{mode:"package",target,since:today().slice(0,8)+"01"}:{mode:"single"})){$("#nc-name").value="";$("#nc-target").value="";toast("العميل اتضاف")}}
 });
-try{const v=LS.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=LS.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
-{const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
-  else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
-setTimeout(()=>routeSync(false),0);
-setTabs();renderChips();render();
-
 /* ===== storage on GitHub =====
    each collection is one JSON file in the private data repo: data/<collection>.json = {"<doc id>": {...}}.
    writes apply on screen at once, then go to GitHub in one commit per file (debounced);
@@ -8387,7 +8175,7 @@ document.addEventListener("click",e=>{
   col.onSnapshot(snap=>{
     tasks=snap.docs.map(d=>{const x=safeDays(normArea({id:d.id,...d.data()}));if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;render();if(first&&pomo)paintPomo();
   },err=>{if(loaded)return;loaded=true;$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
-  const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="projects"||view==="notes"||view==="content")};
+  const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="notes"||view==="content")};
   routCol=db.collection("routine");
   routCol.where("d",">=",ymd(new Date(Date.now()-99*864e5))).onSnapshot(snap=>{
     routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});render();
@@ -8421,9 +8209,8 @@ document.addEventListener("click",e=>{
   notesCol.onSnapshot(snap=>{notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(keepTyping())pendingRender=true;else render()},()=>{});
   projCol=db.collection("projects");
   projCol.onSnapshot(snap=>{
-    const active=focusEl();const keep=active&&active.tagName==="INPUT"&&view==="projects";
     projects=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];return x});
-    if(keep)pendingRender=true;else render();
+    render();
   },()=>{});
   sesCol=db.collection("focus");
   sesCol.onSnapshot(snap=>{sessions=snap.docs.map(d=>safeSession({id:d.id,...d.data()}));render()},()=>{});
