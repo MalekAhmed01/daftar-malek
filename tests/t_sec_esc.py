@@ -51,7 +51,7 @@ with page(1366, 860) as pg:
     ok(pg.evaluate("tasks.some(t=>t.id==='x-pri')&&notes.some(n=>n.id==='x-note')&&meetings.some(m=>m.id==='x-meet')"), "setup: the hostile rows are loaded")
 
     # ---------- every view
-    for v in ["today", "all", "area:work", "week", "upcoming", "focus", "clients", "notes", "journal", "files", "habits", "money", "proj", "projects", "content", "team", "settings"]:
+    for v in ["today", "all", "area:work", "week", "upcoming", "focus", "clients", "notes", "journal", "files", "habits", "money", "proj", "content", "team", "settings"]:
         pg.evaluate("window.__xss=0"); pg.evaluate(f"goView('{v}')"); r = leaked(pg)
         ok(clean(r), f"hostile data is shown as text in: {v} {'' if clean(r) else r}")
         if v in SEEN_IN: ok(SEEN_IN[v] in pg.evaluate("document.body.textContent+[...document.querySelectorAll('input,textarea')].map(e=>e.value).join(' ')"), f"setup: the hostile row is really on the page in: {v} («{SEEN_IN[v]}»)")

@@ -17,7 +17,6 @@ const NV_ID="1000000000";
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)nvCheck(false)});
 })();
 
-const okScriptUrl=u=>typeof u==="string"&&(u.startsWith("https://script.google.com/")||u.startsWith("https://script.googleusercontent.com/"));
 document.addEventListener("keydown",e=>{const te=document.getElementById("toast"),b=te&&!te.hidden&&te.querySelector(".toast-undo");if(!b)return;
   const inField=e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]");
   if(e.code==="KeyZ"&&!inField&&!e.shiftKey&&!e.altKey){e.preventDefault();b.click()}});

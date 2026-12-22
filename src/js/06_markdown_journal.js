@@ -1,3 +1,11 @@
+function mdInline(s){const keep=[],put=h=>"\0"+(keep.push(h)-1)+"\0";
+  return s.replace(/\0/g,"").replace(/`([^`]+)`/g,(m,a)=>put(`<code>${a}</code>`))
+    .replace(/\[\[([^\]|\0]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>put(`<a href="#" class="wl" data-wl="${a}">`)+(b||a)+put("</a>"))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)\0]+)\)/g,(m,a,b)=>put(`<a href="${b}" target="_blank" rel="noopener">`)+a+put("</a>"))
+    .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>")
+    .replace(/~~([^~]+)~~/g,"<s>$1</s>").replace(/==([^=]+)==/g,"<mark>$1</mark>")
+    .replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu,'$1<span class="md-tag" dir="ltr">#$2</span>')
+    .replace(/\0(\d+)\0/g,(m,i)=>keep[i])}
 function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
   if(src.startsWith("---\n")){const e=src.indexOf("\n---",4);if(e>0)src=src.slice(src.indexOf("\n",e+1)+1||src.length)}
   const L=esc(src).split("\n");let out=[],i=0;
