@@ -106,6 +106,10 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `dev/appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the beta's Supabase project).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
+- **News for users:** `src/js/26_news.js` holds `NEWS`, the list of releases. After an update every account (own notebook, trial, beta) sees
+  one small «جديد في دفترك» card with what it has not read yet; closing it saves `config/app.seenRelease`. Add a release there in the PR of
+  every new feature: `t_whatsnew` compares it with the newest day in `CHANGELOG.md` (`<!-- no-news -->` under a day skips it).
+  In tests the harness marks it as read; `page(news=None)` opens a notebook that has not.
 - Build the deployable site locally: `sh build_site.sh /tmp/site` (add `preview` for one trial build), then
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages must be set to serve the `gh-pages` branch (Settings → Pages); until then the old built files on `main` are served.

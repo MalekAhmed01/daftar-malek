@@ -40,7 +40,7 @@ for name, page in (("plain build", site), ("demo", demo), ("beta", beta), ("owne
     leak = [l for l in TST if l in page]
     ok(not leak, f"{name}: no trial-only line" + (": " + leak[0].strip()[:80] if leak else ""))
 ok(all(l in own for l in OWN), "owner build: has every owner-only line")
-ok("slSettingsRow()}" in stage and 'const SL_URL=' in stage, "trial: has the owner-only code")
+ok("slSettingsRow()," in stage and 'const SL_URL=' in stage, "trial: has the owner-only code")
 ok('class="test-flag" title=' in stage and "<title>دفتر مالك تجربة</title>" in stage, "trial: has its banner and title")
 ok('branch:"test"' in stage, "trial: reads the test data branch")
 ok("<title>دفتر مالك</title>" in site and "<title>دفتر مالك</title>" in own, "plain and owner builds: normal title")

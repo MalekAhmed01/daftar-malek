@@ -2,6 +2,14 @@
 
 Notable changes, newest first. Add a line in the same PR as any change a user would notice.
 
+## 2026-12-22
+
+- **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
+  control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
+  shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
+- **«جديد في دفترك» for every notebook:** after an update each account gets one small notification with what is new, on the page without
+  blocking it, once per account. It used to exist only in the beta. The whole list is in Settings under «الجديد في الدفتر».
+
 ## 2026-12-21
 
 - **New page «العد التنازلي»** (optional, turn it on in Settings): cards that count the days to a date or since it, in days or weeks,

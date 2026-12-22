@@ -66,6 +66,9 @@ Steps in order (details in `CONTRIBUTING.md`):
   for Malek's own copies goes in a `*.owner.js` file or on a line starting with `@@owner@@` (`dev/README.md` explains the markers).
 - **User-facing text** is Egyptian Arabic, in the app's existing tone. Check RTL, long titles, a 400px phone, dark mode, empty and
   error states, and keyboard use.
+- **A new feature is announced:** add a release at the end of `NEWS` in `dev/src/js/26_news.js` in the same PR (what it is and where to
+  find it, in Egyptian Arabic). Every account then gets it once as a notification. `t_whatsnew` fails when a new `CHANGELOG.md` day has
+  no release; a day with nothing for users says `<!-- no-news -->` under its heading.
 - **Anything that goes into HTML** passes through `esc()`, including values you think are safe (ids, colours, dates).
   Links from data must be checked (see `okScriptUrl`).
 - **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `dev/src/js/31_github_store.js`, Supabase store in
