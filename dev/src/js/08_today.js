@@ -35,14 +35,6 @@ document.addEventListener("click",async e=>{
 document.addEventListener("change",e=>{if(e.target.id==="snd-on"){tickOn=e.target.checked;try{localStorage.setItem("tickSound",tickOn?"1":"0")}catch(_){}if(tickOn)sndDone()}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-sndtest]")){const o=tickOn;tickOn=true;sndDone();setTimeout(sndUndo,700);tickOn=o}});
 
-function settingsIndex(html){const names=[];let i=0;
-  html=html.replace(/<section class="section"( id="[^"]*")?( hidden)?>(\s*(?:<details[^>]*>\s*<summary>([^<]+)<\/summary>|<h2>([^<]+)))/g,(m,id,hid,rest,sum,h2)=>{const n=(h2||sum||"").trim();if(hid)return m;const k="set-"+(i++);names.push([k,n]);
-    return `<section class="section" id="${id?id.slice(5,-1):k}" data-setsec="${k}">${rest}`});
-  html=html.replace(/data-setsec="(set-\d+)"/g,(m,k)=>m);
-  const nav=`<nav class="set-nav" aria-label="أجزاء الإعدادات">${names.map(([k,n])=>`<button type="button" class="chip" data-setgo="${k}">${esc(n)}</button>`).join("")}</nav>`;
-  return nav+html}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-setgo]");if(!b)return;const s=document.querySelector(`[data-setsec="${b.dataset.setgo}"]`);if(s){s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});const f=s.querySelector("input,button,select,summary");if(f)f.focus({preventScroll:true})}});
-
 const PRI_KEY=t=>t.pri==="red"?"red":t.pri==="black"||!t.pri?"black":"blue";
 function priRuns(list,opts){const lv=new Set(list.map(PRI_KEY));let prev=null,out="";
   list.forEach(t=>{const k=PRI_KEY(t);if(k!==prev){prev=k;if(k!=="blue"&&lv.size>1)out+=`<div class="pri-run p-${k}"><i class="pdot p-${k}" aria-hidden="true"></i>${PRI_N[k]}</div>`}out+=row(t,opts)});return out}

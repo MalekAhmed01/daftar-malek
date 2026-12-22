@@ -70,8 +70,9 @@ function dsCards(){
   return h}
 function dsSettingsRow(){
   if(!dsOn())return "";const h=dsHd();
-  return `<div class="srow" role="group" aria-label="الشيت اليومي"><span>الشيت اليومي</span><div class="ds-set"><label>يظهر الساعة <input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>
-  <label>يوم إنجاز منخفض: مخطط على الأقل <input type="number" id="ds-min" min="1" max="50" value="${h.min}"></label><label>ومنجز أقل من % <input type="number" id="ds-pct" min="1" max="100" value="${h.pct}"></label></div></div>`}
+  return `<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
+  +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
+  +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
   d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;

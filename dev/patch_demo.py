@@ -23,8 +23,9 @@ src = src[:i] + '''
 rep('''  else{const cfg=ghLoad(GH_CFG_KEY);
     if(!cfg||!cfg.token){ghConnectView("");return}
     db=new GitHubDB(cfg);$("#foot").hidden=false;setSync("busy","بيحمّل…");}''', '''  else{db=new LocalDB();}''')
-# hide the GitHub row in settings
-rep('''    <section class="section"><h2>GitHub</h2>''', '''    <section class="section" hidden><h2>GitHub</h2>''')
+# no GitHub row in settings
+a = src.index('    setRow("GitHub",'); b = src.index("\n", a) + 1
+src = src[:a] + src[b:]
 d = lambda n: time.strftime("%Y-%m-%d", time.localtime(time.time() + n * 86400))
 local = r'''
 class LocalDB{

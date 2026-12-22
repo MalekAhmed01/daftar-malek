@@ -70,9 +70,8 @@ function slState(){
 function slPaint(){const p=document.getElementById("sl-state");if(p){const t=slState();if(p.textContent!==t)p.textContent=t}}
 function slSettingsRow(){
   if(!dsOn())return "";slLoad();
-  return `<div class="srow" role="group" aria-label="النوم من الكالندر"><span>النوم من الكالندر</span><div class="ds-set"><label>مفتاح النوم <input type="text" id="sl-key" autocomplete="off" spellcheck="false" dir="ltr" style="width:min(100%,320px)" value="${esc(slCfg.key)}" placeholder="اضغط «اعمل مفتاح»"></label>
-  <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button></div>
-  <p class="ds-dim">الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.</p><p class="ds-dim" id="sl-state" role="status">${esc(slState())}</p></div>`}
+  return setRow("النوم من الكالندر","الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس."+`<span id="sl-state" role="status" style="display:block;margin-top:4px">${esc(slState())}</span>`,`<input type="text" id="sl-key" aria-label="مفتاح النوم" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(slCfg.key)}" placeholder="مفيش مفتاح لسه">
+  <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button>`,"set-wide")}
 {const _t=dsTick;dsTick=function(){_t();slFill();slPaint()}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)slFlush()});/* closed in the middle of a round: keep what already came */
 {const _o=dsOpen;dsOpen=function(d){_o(d);setTimeout(slGet,50)}}

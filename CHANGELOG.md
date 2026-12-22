@@ -4,6 +4,11 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
+  control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
+  shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
+- **«جديد في دفترك» for every notebook:** after an update each account gets one small notification with what is new, on the page without
+  blocking it, once per account. It used to exist only in the beta. The whole list is in Settings under «الجديد في الدفتر».
 - **Sleep comes from the calendar by itself** (Malek's copies only): any of the last 60 finished days with no sleep stored is filled from the
   Google Calendar script, even when that day's sheet was never opened. Settings shows how many of the last 14 days have data. (#74, #76)
 - A task finished after midnight now counts for the evening before in the daily sheet, so that day is not called a low day by mistake. (#76)

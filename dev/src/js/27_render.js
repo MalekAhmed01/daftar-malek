@@ -4,7 +4,9 @@ function section(title,list,opts,emptyMsg){
 
 function render(){
   const ae=document.activeElement;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
+  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
+  if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;el.focus();if(kSel)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
 }
 function renderInner(){
@@ -79,7 +81,7 @@ function renderInner(){
   }else if(view==="focus"){
     v.innerHTML=focusView();
   }else if(view==="settings"){
-    v.innerHTML=settingsIndex(settingsView());
+    v.innerHTML=settingsPage();setHere();
   }else if(view==="calendar"){
     v.innerHTML=calSetupView("");
   }else if(view==="money"){
