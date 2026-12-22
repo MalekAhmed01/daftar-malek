@@ -11,8 +11,11 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   sit in clear round buttons, and the new month slides in from the side you pressed.
 - **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
   unit that has run out goes away instead of showing «00 يوم», so what is left gets bigger. In the notebook and on the shared page.
-- **The countdown in «النهارده» counts:** with a time, it shows the hours, minutes and seconds left (days and hours when it is further away)
-  and when it is, instead of only the word «النهارده».
+- **The countdown in «النهارده» counts,** with one big number beside the name. A week or more away: days. Closer: days and hours. On the last
+  day: hours and minutes. In the last hour it runs by the second. A long name gets two lines on a phone.
+- **The main column is for the tasks:** on a wide screen the countdown and the reminder to fill the daily sheet sit in «ملخص النهارده» at the
+  side. On a phone, or with that panel hidden, the countdown is under the tasks and the reminder stays on top.
+- **The arrows between days** in «اللي خلص» point outwards too.
 - **The news card stays put** while other settings are saved (it no longer flashes or loses the keyboard), and «كل الجديد» and
   «عدّل الأهداف» take you straight to their group in Settings. Index buttons are 44px on touch screens.
 - **Saving to GitHub is safer.** A missing repo or a dead key no longer empties the notebook; an edit to a task deleted on another

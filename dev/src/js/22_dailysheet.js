@@ -54,7 +54,7 @@ function dsTick(){
     let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
     if(seen!==d+":"+s.n){try{localStorage.setItem("ds-opened",d+":"+s.n)}catch(_){}dsOpen()}}
   const sig=[dsShowBar(),Object.keys(dsDocs).length,(dsDocs[evAdd(evWd(),-1)]||{}).upd,evWd()].join("|");
-  if(sig!==dsSig){dsSig=sig;if(view==="today")render()}}
+  if(sig!==dsSig){dsSig=sig;if(view==="today")render();else paintDock()}}
 const dsBar=()=>dsShowBar()&&!document.getElementById("dsheet")?`<div class="ds-bar" role="region" aria-label="الشيت اليومي"><span>${dsTarget()===evWd()?"الشيت اليومي لسه ما اتملاش":"شيت امبارح لسه ما اتملاش"}</span><button type="button" class="btn" data-dsopen="1">املاه</button></div>`:"";
 function dsCards(){
   if(!dsOn()||!dsLoaded)return "";const p=evAdd(evWd(),-1),dr=dsDoc(p);let h="";
