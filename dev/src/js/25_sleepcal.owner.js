@@ -26,8 +26,9 @@ async function slGet(){
     dsDraft.sleep=s;dsSave(dsDraft)}
   catch(_){}finally{slBusy=false}}
 /* 22 Dec: sleep of finished days comes from the calendar by itself, also for a day whose sheet was never opened. Newest first, a few days
-   a round, on the sheet's own minute tick. Only an empty sleep is filled; the round is saved together (one commit), with update() so
-   the rest of the sheet is never touched. A day with no sleep block is remembered in this browser and asked for again later; a day the
+   a round, on the sheet's own minute tick. Only an empty sleep is filled; the round is saved together (one commit), with update()
+   so the rest of the sheet is never touched, and create() for a day that has no sheet: update() drops an edit to a missing document, and
+   create() does nothing when another device made the sheet meanwhile (the sleep is asked for again later). A day with no sleep block is remembered in this browser and asked for again later; a day the
    script failed on is only left alone for 6 hours, in this page. */
 const SL_DAYS=60,SL_BATCH=10,SL_HOUR=36e5,SL_NONE="sl-none",SL_HM=/^([01]\d|2[0-3]):[0-5]\d$/;
 let slNext=0,slTry=0,slErr="",slFilling=false,slGot=[],slNoneMem=null,slBad={};
@@ -40,7 +41,8 @@ function slNone(){if(!slNoneMem)try{const x=JSON.parse(localStorage.getItem(SL_N
 function slNoneSave(){try{localStorage.setItem(SL_NONE,JSON.stringify(slNone()))}catch(_){}}
 function slFlush(){const l=slGot;slGot=[];l.forEach(([d,s])=>{
   if(slHas(d))return;if(dsDraft&&dsDraft.d===d&&!dsDraft.sleep.from&&!dsDraft.sleep.to)dsDraft.sleep=s;
-  db.collection("daysheet").doc(d).update({d,sleep:s})})}
+  const r=db.collection("daysheet").doc(d);if(dsDocs[d]||!r.create)r.update({d,sleep:s});else r.create({d,sleep:s});
+  if(!slHas(d))slBad[d]=Date.now()})}/* not taken by the store: leave the day alone for a while instead of asking every minute */
 async function slFill(){
   slLoad();/* first: a loaded store answers at once and may start a round itself */
   if(slErr==="key"&&view==="settings")slNext=Math.min(slNext,slTry+6e4);/* the key is being set up right now */
@@ -58,7 +60,7 @@ async function slFill(){
       slBad[d]=Date.now();if(++bad===3&&!good){err="net";break}}}/* one bad day must not hold back the others; three in a row and nothing good = the script is down */
   if(!err&&!good)err="net";
   const old=evAdd(T,-SL_DAYS);Object.keys(none).forEach(k=>{if(k<old)delete none[k]});slNoneSave();
-  slFlush();slFilling=false;
+  try{slFlush()}finally{slFilling=false}
   if(slCfg.key!==key){slAgain();return}
   slErr=err;slNext=Date.now()+(err==="net"?SL_HOUR/2:!err&&want.length===SL_BATCH?6e4:SL_HOUR);slPaint()}
 /* a new key (or the first one) starts at once; replacing a key forgets what the old one said */

@@ -145,6 +145,22 @@ with page(1280,900,build=B) as pg:               # sleep-only days must not make
       dsDocs={[a]:{d:a,sleep:s}};const alone=n();dsDocs={[a]:{d:a,sleep:s},[b]:{...dsBlank(b),status:'done'}};return [alone,n()]}""",[day(7),day(5)])
     ok(r==[0,2],"sleep alone closes nothing; with a real sheet the two old days close %s"%r)
 
+with page(1280,900,build=B) as pg:               # another device fills the whole sheet of a day while this one is fetching its sleep
+    pg.context.route("https://script.google.com/**",script)
+    pg.gh.fail(500,method="PUT",path="data/daysheet.json",times=1)          # our save is held up...
+    seed(pg); until(pg,"((dsDocs['%s']||{}).sleep||{}).from==='01:00'"%day(7),15000)
+    far={**pg.gh.load_json("daysheet"),day(7):sheet(7,mood=8,energy=8,note="من الموبايل")}
+    pg.gh.put_text("data/daysheet.json",json.dumps(far,ensure_ascii=False),"other device")   # ...and the other device saves first
+    until(pg,"!slFilling&&!db.busy()",20000); s=stored(pg)[day(7)]
+    ok(s["mood"]==8 and s["note"]=="من الموبايل","a sheet another device made meanwhile keeps everything it holds: %s"%s)
+
+with page(1280,900,build=B) as pg:               # the store does not take the day: no endless loop of requests and saves
+    pg.context.route("https://script.google.com/**",script)
+    seed(pg,sheets={}); until(pg,"dsLoaded&&!!slCfg.key&&slNext>0&&!slFilling&&!db.busy()",15000)
+    pg.evaluate("slNone();for(const k in dsDocs)delete dsDocs[k];const c=db.collection;db.collection=n=>n==='daysheet'?{doc:()=>({update(){},create(){},set(){}})}:c(n)"); calls.clear()
+    for _ in range(8): pg.evaluate("slNext=0;dsTick()"); until(pg,"!slFilling",10000)
+    ok(len(calls)==len(set(calls)),"a day the store did not take is not asked for every minute (%d calls, %d days)"%(len(calls),len(set(calls))))
+
 HTML=open("../beta_full.html",encoding="utf8").read() if os.path.exists("../beta_full.html") else ""
 ok(HTML and "slFill" not in HTML and "sl-state" not in HTML,"none of the calendar part is in the beta")
 done()
