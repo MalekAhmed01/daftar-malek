@@ -1,5 +1,6 @@
 # Shared setup for the beta tests added after the Dec 2026 review (t_beta_session, t_beta_store, t_beta_roundtrip):
 # the built beta page served against the fake Supabase (sb_mock.py). All names and data here are invented.
+import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import os, re, json
 from playwright.sync_api import sync_playwright
@@ -26,8 +27,7 @@ def context(p, w=400, h=860):
     b = p.chromium.launch(); ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": w, "height": h}, reduced_motion="reduce", accept_downloads=True); testclock.install(ctx)
     ctx.route("https://*.supabase.co/**", sb.handle)
     ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
-    ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body='@font-face{font-family:"Readex Pro";src:url("https://fonts.gstatic.com/r.ttf")}'))
-    ctx.route("https://fonts.gstatic.com/**", lambda r: r.fulfill(status=200, content_type="font/ttf", body=open(f"{S}/fonts/ReadexPro.ttf", "rb").read()))
+    fontmock.install(ctx)
     ctx.route("https://script.google.com/**", lambda r: r.abort())
     return b, ctx
 

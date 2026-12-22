@@ -2,6 +2,7 @@
 # Reports: script errors, sideways scroll, tap targets under 40px (touch) / 24px (mouse), text under 12px,
 # content hidden under the phone tab bar, low contrast text, and errors from pressing every button on the page.
 # python3 audit.py [--quick]   → writes audit.json next to it and prints a summary
+import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import json, glob, os, sys, contextlib
 from playwright.sync_api import sync_playwright
@@ -22,8 +23,7 @@ def page(w,h,touch,scheme):
         b=p.chromium.launch(); ctx=b.new_context(timezone_id=testclock.TZ, viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion="reduce",has_touch=touch,is_mobile=touch); testclock.install(ctx)
         ctx.route("https://api.github.com/**",gh.handle)
         ctx.route(SITE+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
-        ctx.route("https://fonts.googleapis.com/**",lambda r:r.fulfill(status=200,content_type="text/css",body='@font-face{font-family:"IBM Plex Sans Arabic";src:url("https://fonts.gstatic.com/r.ttf");font-weight:100 900}'))
-        ctx.route("https://fonts.gstatic.com/**",lambda r:r.fulfill(status=200,content_type="font/ttf",body=open(f"{S}/fonts/ReadexPro.ttf","rb").read()))
+        fontmock.install(ctx)
         pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e)))
         pg.goto(SITE); pg.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token'}))")
         pg.reload(); pg.wait_for_timeout(900)

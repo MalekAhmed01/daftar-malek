@@ -92,6 +92,21 @@ for mode in ("light", "dark"):
         pg.tab("settings"); pg.evaluate("()=>{Storage.prototype.setItem=()=>{throw new Error('full')}}"); pg.click('[data-look-set="sand"]')
         ok(until(pg, "/ماتحفظش/.test(document.querySelector('.toast')?.textContent||'')"), f"{mode}: a choice that was not saved says so")
 
+# ---- 22 Dec review: note labels in every hue, and the calendar of the date picker (it came to main after these colours were written)
+for mode in ("light", "dark"):
+    with page(1280, 860, scheme=mode) as pg:
+        for look in ("sage", "sand"):
+            pg.evaluate(f"document.documentElement.dataset.look='{look}'"); pg.tab("notes")
+            pg.evaluate("""()=>{const b=document.createElement('div');b.id='hues';b.style.background='var(--sheet)';for(let h=0;h<360;h+=15)for(const on of [false,true])b.insertAdjacentHTML('beforeend',`<button class="lab-chip" style="--lh:${h}" aria-pressed="${on}">h${h}${on?' on':''} <small>3</small></button>`);
+              document.querySelectorAll('body>*').forEach(e=>e.hidden=true);document.body.append(b)}""")
+            l = pg.evaluate(LOW); ok(not l, f"{look} {mode}: note labels can be read in every hue {l}")
+            pg.reload(); pg.wait_for_timeout(900); pg.evaluate(f"document.documentElement.dataset.look='{look}'")
+            pg.evaluate("openEditor(null)"); pg.wait_for_timeout(200); pg.evaluate("()=>{const i=document.querySelector('#f-due');i.value=plusDays(1);i.closest('[hidden]')&&(i.closest('[hidden]').hidden=false);pkOpen(i)}"); pg.wait_for_selector("#pk [aria-pressed=true]")
+            pg.mouse.move(1, 1); pg.wait_for_timeout(250)
+            rgb = lambda s: "".join("%02X" % int(float(v)) for v in re.findall(r"[\d.]+", pg.evaluate("s=>getComputedStyle(document.querySelector(s)).backgroundColor", s))[:3])
+            r = cr(rgb("#pk [aria-pressed=true]"), rgb("#pk")); ok(r >= 3, f"{look} {mode}: the chosen day stands out in the calendar ({r:.1f})")
+            l = pg.evaluate(LOW); ok(not l, f"{look} {mode}: and its number can be read {l}")
+
 # ---- not colour alone
 with page(400, 900) as pg:
     pg.tab("all")
@@ -108,6 +123,8 @@ with page(400, 900) as pg:
     box = lambda i: f'#view [data-toggle="{i}"]'
     got = ["!" in (pg.evaluate(mark, box(i)) or "") for i in (pid, "sx0", "sx1", "sx2")]
     ok(got == [True, False, False, True], f"«!» only on open red boxes, not on the steps under them (task, blue, done, red: {got})")
+    ok("مهم جداً" in pg.get_attribute(box("sx2"), "aria-label") and "مهم جداً" not in pg.get_attribute(box("sx0"), "aria-label"), "a screen reader hears the priority of a step too")
+    ok(pg.evaluate("s=>getComputedStyle(document.querySelector(s)).backgroundColor", box("sx0")) == "rgba(0, 0, 0, 0)", "a blue step under a red task keeps its own box")
     pg.hover(box(pid)); ok("!" not in (pg.evaluate(mark, box(pid)) or ""), "under the mouse the tick replaces «!»")
     pg.evaluate(f"openEditor(tasks.find(t=>t.id==='{pid}'))"); pg.wait_for_timeout(300)
     ok("!" in (pg.evaluate(mark, "#editor .ed-check.p-red") or ""), "the open task shows «!» too")
