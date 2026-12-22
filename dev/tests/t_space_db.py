@@ -243,7 +243,7 @@ ok(len(mine(lina)) == 1 and db.rpc(None, "space_invite_peek", p_token=token) is 
 ok(say(lina, i7) == s6 and db.rpc(lina, "space_list")[0]["id"] == s6 and "lina@example.invalid" not in waiting(), "she says yes and is in")
 ok(waiting(lina) == [] and count(lina, "space_invites") == 0 and "example.invalid" not in str(db.sql(lina, "select * from public.space_log")["rows"]), "a partner sees no invited address, in the list or in the log")
 refused(409, lambda: invite("LINA@example.invalid"), "who is in is not invited again", "already_in"); refused(409, lambda: invite("nour@example.invalid"), "nor the owner", "already_in")
-refused(410, lambda: say(lina, i7), "an answered invite is not answered twice", "invite_dead")
+ok(say(lina, i7) == s6 and len(db.rpc(nour, "space_state", p_space=s6)["members"]) == 2, "sending her yes again (the answer got lost) is fine, and adds nobody"); refused(410, lambda: say(omar, i7, name="عمر"), "but not from someone else", "invite_dead")
 ok(db.admin(f"select 1 from public.space_invites where space_id='{s6}' and email like 'lina%'")["rows"] == [], "her address is not kept after the answer")
 invite("omar@example.invalid"); say(omar, mine(omar)[0]["id"], False, ""); ok(mine(omar) == [] and "omar@example.invalid" not in waiting() and db.rpc(omar, "space_list") == [], "«no» closes it for both")
 invite("omar@example.invalid"); o = next(i["id"] for i in db.rpc(nour, "space_state", p_space=s6)["invites"] if i["email"].startswith("omar")); d = mine(omar)[0]["id"]; db.rpc(nour, "space_invite_revoke", p_space=s6, p_id=o)

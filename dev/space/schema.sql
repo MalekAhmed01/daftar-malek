@@ -433,8 +433,11 @@ $$;
 
 create or replace function public.space_invite_answer(p_id uuid, p_yes boolean, p_name text) returns uuid
 language plpgsql security definer set search_path = '' as $$
+declare sid uuid;
 begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
+  select i.space_id into sid from public.space_invites i where i.id = p_id and i.used_by = space_private.me(i.space_id);
+  if p_yes and sid is not null then return sid; end if;   -- the same yes, sent again
   perform 1 from public.space_invites where id = p_id and email = space_private.my_email();
   if not found then raise exception using errcode = 'PT410', message = 'invite_dead'; end if;
   if p_yes then return space_private.join_space(p_id, p_name); end if;
