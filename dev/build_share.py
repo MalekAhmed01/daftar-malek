@@ -5,6 +5,7 @@ The date code and the backgrounds come from the notebook's own source, so the tw
   @@backgrounds@@  src/css/app.css, between «share:start» and «share:end»: the pen colours and the small posters
   @@font@@         share/readex-pro.woff2, inside the page so it loads nothing: Readex Pro (SIL Open Font License 1.1,
                    github.com/ThomasJockin/readexpro), cut down to Arabic, basic Latin and digits with pyftsubset
+  @@version@@      a hash of everything else in the page: an open page compares it to see that there is a new one
   @@hash@@         the hash of the page's one script, for its Content-Security-Policy
 """
 import base64, hashlib, os, re, sys
@@ -25,5 +26,6 @@ page = put(page, "@@backgrounds@@", backgrounds[0].strip())
 script = re.findall(r"<script>(.*?)</script>", page, re.S)
 assert len(script) == 1, "build_share: the page must have exactly one script"
 page = put(page, "@@hash@@", "sha256-" + base64.b64encode(hashlib.sha256(script[0].encode()).digest()).decode())
+page = put(page, "@@version@@", hashlib.sha256(page.encode()).hexdigest()[:12])
 os.makedirs(os.path.dirname(os.path.abspath(sys.argv[1])), exist_ok=True)
 open(sys.argv[1], "w", encoding="utf8").write(page)
