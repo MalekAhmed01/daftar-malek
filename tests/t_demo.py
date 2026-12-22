@@ -1,3 +1,4 @@
+import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 from playwright.sync_api import sync_playwright
 import json
@@ -13,7 +14,7 @@ with sync_playwright() as p:
     ctx.add_init_script("localStorage.setItem('demo:toured','1')")
     gh=[]; ctx.route("https://api.github.com/**",lambda r:(gh.append(r.request.url),r.abort()))
     ctx.route(SITE+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
-    ctx.route("https://fonts.**",lambda r:r.abort())
+    fontmock.install(ctx)
     pg=b.new_page() if False else ctx.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto(SITE); pg.wait_for_timeout(600)
     ok(pg.is_visible(".welcome"),"welcome shows on first visit")

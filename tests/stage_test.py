@@ -1,3 +1,4 @@
+import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import json, glob, os, sys
 from playwright.sync_api import sync_playwright
@@ -19,7 +20,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(timezone_id=testclock.TZ, viewport={"width":400,"height":900}); testclock.install(ctx)
     ctx.route("https://api.github.com/**",h)
     ctx.route(SITE+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
-    ctx.route("https://fonts.**",lambda r:r.abort())
+    fontmock.install(ctx)
     pg=ctx.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto(SITE); pg.evaluate("""localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token',branch:'main'}));localStorage.setItem('view','week');localStorage.setItem('pomo','{"live":1}')""")
     pg.reload(); pg.wait_for_timeout(900)

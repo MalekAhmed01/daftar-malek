@@ -1,3 +1,4 @@
+import fontmock
 import re
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 from playwright.sync_api import sync_playwright
@@ -19,7 +20,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(timezone_id=testclock.TZ, viewport={"width":420,"height":900}); testclock.install(ctx);ctx.add_init_script("localStorage.setItem('demo:welcomed','1');localStorage.setItem('demo:toured','1')")
     ctx.route("https://script.google.com/**",gs)
     ctx.route(SITE+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
-    ctx.route("https://fonts.**",lambda r:r.abort())
+    fontmock.install(ctx)
     pg=ctx.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto(SITE); pg.wait_for_timeout(500)
     pg.click("#ai-fab"); pg.wait_for_timeout(100)
