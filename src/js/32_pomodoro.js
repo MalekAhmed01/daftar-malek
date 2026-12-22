@@ -89,7 +89,7 @@ function paintPomo(){
   tick();if(!pomo.pausedAt)pomoTick=setInterval(tick,1000);
 }
 // #142: the page keeps this much room under its last line while the bar shows (app.css)
-new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.body.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
+new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.documentElement.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
 function taskOptions(sel,rootsOnly){
   const cur=tasks.find(x=>x.id===sel),selRoot=rootsOnly&&cur?(parentOf(cur)||cur).id:sel;
   const open=tasks.filter(t=>t.status!=="done");
