@@ -23,7 +23,7 @@ for how in ("repo", "disconnect"):
         b = a.context.new_page(); b.goto(SITE); b.wait_for_timeout(1200)
         a.evaluate("window._mark=1")
         cfg = "localStorage.setItem('gh-cfg',JSON.stringify({repo:'someone/other',token:'x',branch:'main'}))" if how == "repo" else "localStorage.removeItem('gh-cfg')"
-        # both orders of the two storage events; this tab must not put its edit back before it reloads
+        # the queue's event arrives first; this tab must not put its edit back before it reloads
         a.evaluate("()=>{const q=localStorage.getItem('test:gh-pending');localStorage.removeItem('test:gh-pending');" + cfg + ";"
                    "dispatchEvent(new StorageEvent('storage',{key:'test:gh-pending'}));window._q=localStorage.getItem('test:gh-pending');"
                    "db.write('tasks',{t:'update',id:'zz2',d:{pri:'red'}});window._q2=localStorage.getItem('test:gh-pending');"
