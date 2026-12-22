@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0n0luMDlxmnGR9WnHdB9sD8vrD1oBA/xUlJPGcx3MNA='; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tt89ySbxPAtiahZlCog4qLnK5fD+8pLCqreWhQT7F5o='; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="share-version" content="1004cc12c9ae">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -206,6 +207,13 @@ function open(){const r=read();list=r&&r.l||null;[it,tz]=r&&!list?r:[null,""];dr
   document.title=(it?it.t+" · ":"")+"العد التنازلي";if(it)$("t").textContent=it.t;
   if(list)all=location.hash;tick();scrollTo(0,0)}
 $("back").onclick=()=>{location.hash=all};
+/* a page left open asks for its own address now and then, and opens the new version when there is one. What is after # is never sent.
+   Offline or an error: nothing happens, the countdown goes on */
+let asked=Date.now();
+async function fresh(every){if(document.hidden||Date.now()-asked<every)return;asked=Date.now();
+  try{const r=await fetch(location.pathname,{cache:"no-store"});if(!r.ok)return;const v=(await r.text()).match(/<meta name="share-version" content="([^"]+)"/);
+    if(v&&v[1]!==document.querySelector("meta[name=share-version]").content)location.reload()}catch(_){}}
+setInterval(()=>fresh(9e5),6e4);document.addEventListener("visibilitychange",()=>fresh(3e5));
 addEventListener("hashchange",open);addEventListener("resize",fit);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});open();setInterval(()=>{if(!document.hidden)tick()},1000);
 </script>
 </body>
