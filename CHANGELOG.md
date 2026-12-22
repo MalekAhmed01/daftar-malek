@@ -4,6 +4,9 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **The quick box understands «غداً», «بعد غد» and «اليوم»** next to «بكره» and «النهارده», for tasks and meetings. «اليوم» stays in the title
+  when it is part of a name or phrase («اليوم الوطني»، «طول اليوم»، «خطة اليوم»), «اجتماع على الغداء» is no longer read as tomorrow,
+  and a day typed right before «!» now shows while typing. (#101)
 - **Beta, safer accounts and saving:** logging out ends the session on the server and in the other open tabs; a new password signs the
   other devices out within an hour; «رجّع داتا من ملف» brings back projects, daily sheets and money months too and names what it leaves out; a failed
   read never overwrites a newer edit from another device; the once-a-minute check downloads only what changed. An item too big to save is named and no longer blocks the rest, and a crafted
