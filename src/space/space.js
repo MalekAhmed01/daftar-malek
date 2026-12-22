@@ -249,7 +249,7 @@ function itemRow(i){
 
 function dealCard(c,d){
   const mode=S.deal&&S.deal.mode;
-  if(!d||mode)return `<section class="card deal" id="deal"><div><h2>${!d?"لسه مفيش اتفاق مكتوب":mode==="new"?"اتفاق جديد":"عدّل الاتفاق"}</h2><p class="sm">${!d?"اكتب اتفقتوا على كام ولحد إمتى، والمتبقي هيتحسب لوحده.":mode==="new"?"العدّ هيبدأ من الأول. الاتفاق القديم وفيديوهاته بيتحفظوا.":"أي تعديل محتاج موافقة الكل من جديد."}</p></div>${dealForm(d,mode)}</section>`;
+  if(!d||mode)return `<section class="card deal" id="deal"><div><h2>${!d?"لسه مفيش اتفاق مكتوب":mode==="new"?"اتفاق جديد":"عدّل الاتفاق"}</h2><p class="sm">${!d?"اكتب اتفقتوا على كام ولحد إمتى، والمتبقي هيتحسب لوحده.":mode==="new"?"الاتفاق القديم بيتحفظ. اللي اتسلم قبل «من يوم» بيفضل عليه، واللي اتسلم من يومها بيتحسب على الجديد.":"أي تعديل محتاج موافقة الكل من جديد."}</p></div>${dealForm(d,mode)}</section>`;
   const n=counts(d),yes=new Set(d.approvals.map(a=>a.member_id)),wait=active().filter(m=>!yes.has(m.id)),mine=!yes.has(S.sp.me);
   const agreed=active().filter(m=>yes.has(m.id)),last=d.approvals.length?near(cairo(new Date(d.approvals[d.approvals.length-1].at))):"";
   return `<section class="card deal" id="deal"><div class="row"><h2 class="grow">الاتفاق: ${videos(d.count)} في ${span(d)}</h2><span class="sm">من ${date(d.starts_on)} لحد ${date(d.ends_on)}</span></div>

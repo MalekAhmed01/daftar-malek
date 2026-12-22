@@ -25,7 +25,7 @@ with sync_playwright() as p:
     go(a, "#/", "#tabs"); btn(a, "الأعضاء واللينك").click(); btn(a, "اعمل لينك جديد").click(); a.wait_for_selector("#link"); db.rpc(w.nour, "space_invite_create", p_space=w.sp); ok(until(a, "!document.getElementById('link')"), "a link that was replaced elsewhere is no longer offered to copy")
 
     # ----- taking back an old delivery, and an agreement that starts later
-    c5 = w.client("عميل قديم"); d1 = w.deal(c5); v = w.video(c5, "فيديو قديم"); w.move(v, "todo", "delivered"); w.deal(c5, start=0, end=30, p_replaces=d1); go(a, "#/c/" + c5); btn(a, "خلص", "#work", False).click()
+    c5 = w.client("عميل قديم"); d1 = w.deal(c5); v = w.video(c5, "فيديو قديم"); w.move(v, "todo", "delivered"); db.admin(f"update public.space_items set done_on='{day(-1)}' where id='{v}'"); w.deal(c5, start=0, end=30, p_replaces=d1); go(a, "#/c/" + c5); btn(a, "خلص", "#work", False).click()
     row(a, "فيديو قديم").get_by_role("button", name="رجّعها", exact=False).click(); a.wait_for_timeout(500)
     frozen = lambda: db.admin(f"select stage from public.space_items where id='{v}'")["rows"][0]["stage"]
     ok(frozen() == "delivered" and "الاتفاق الجديد" in a.inner_text("#done") and a.evaluate("document.activeElement.innerText") == "لأ", "taking back a video from an old agreement asks first, with the keyboard on «لأ»")
@@ -36,8 +36,14 @@ with sync_playwright() as p:
     if a.locator("[name=count]").count(): save(a)
     ok(until(a, "!document.querySelector('[name=count]')") and w.current(c5)["count"] == 9, "and is saved on the second press")
 
+    # ----- the renewal is written days late: what was delivered since it began counts on it
+    c6 = w.client("عميل الشهر"); d6 = w.deal(c6, start=-35, end=-5); v6 = w.video(c6, "فيديو بعد الشهر"); w.move(v6, "todo", "delivered"); go(a, "#/c/" + c6); btn(a, "اتفاق جديد").click()
+    ok("من يومها بيتحسب على الجديد" in a.inner_text("#deal"), "the form says which deliveries the new agreement takes")
+    a.fill("[name=count]", "4"); a.fill("[name=starts]", day(-4)); a.fill("[name=ends]", day(26)); save(a)
+    ok(until(a, "!document.querySelector('[name=count]')&&[...document.querySelectorAll('#deal .nums dd')].map(e=>e.innerText).join()==='1,3'"), "a late renewal counts the video delivered since its first day")
+
     # ----- the «رجوع» line leaves in the end, even when the keyboard is on it
-    v = w.video(c5, "فيديو سريع"); row(a, "فيديو سريع").get_by_role("button", name="اتسلم", exact=False).click(); toast(a, "اتسلم"); a.clock.fast_forward(16000); ok(a.locator("#toast button").count() == 1, "«رجوع» waits while the keyboard is on it")
+    go(a, "#/c/" + c5); v = w.video(c5, "فيديو سريع"); row(a, "فيديو سريع").get_by_role("button", name="اتسلم", exact=False).click(); toast(a, "اتسلم"); a.clock.fast_forward(16000); ok(a.locator("#toast button").count() == 1, "«رجوع» waits while the keyboard is on it")
     for _ in range(4): a.clock.fast_forward(16000); a.wait_for_timeout(50)
     ok(a.locator("#toast button").count() == 0, "but not for ever")
 

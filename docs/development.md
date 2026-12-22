@@ -187,8 +187,9 @@ on the live Supabase project by hand**; until then nobody can open a space on it
 - `space_state(space, rev)` answers with everything the page shows, or `null` when nothing changed since `rev`.
 - Two people changing one thing: every save carries what the person was looking at (`rev`, the agreement's `version`, or the stage) and
   is refused with 409 when it is no longer so. Errors are an HTTP status plus one word (`not_member`, `not_yours`, `changed`, `gone`, ...).
-- Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). Starting a new agreement
-  freezes the old one's videos (`deal_id`). Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
+- Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). The first day of the current agreement
+  splits them: delivered before it they stay with the closed agreement (`deal_id`), from that day on they count on the current one, even when the
+  renewal is written late. Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
 - **The page:** `python3 scripts/build_space.py OUT.html` (`DAFTAR_SB_URL`, `DAFTAR_SB_KEY`, as for the beta) writes one self-contained file.
 - **Its address:** `/space/` on the notebook's own site to begin with (decided 22 Dec 2026), so it shares an origin with the notebook, which keeps
   a GitHub token in its storage. A script that ran in the space page could read that token, and a partner writes text into this page. So:

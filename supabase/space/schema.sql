@@ -495,7 +495,7 @@ end $$;
 create or replace function public.space_deal_save(p_space uuid, p_client uuid, p_id uuid, p_count int, p_starts date, p_ends date,
   p_price numeric default null, p_currency text default null, p_terms text default '', p_link text default '', p_version int default null, p_replaces uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := space_private.enter(p_space); d public.space_deals; pr public.space_prices; cur uuid;
+declare me uuid := space_private.enter(p_space); d public.space_deals; pr public.space_prices; cur uuid; prev uuid; moved boolean := false;
   tr text := btrim(coalesce(p_terms, '')); ln text := btrim(coalesce(p_link, '')); v int := 1;
 begin
   perform space_private.need_client(p_space, p_client);
@@ -504,10 +504,8 @@ begin
       and (x.count, x.starts_on, x.ends_on, x.terms, x.link, y.price, y.currency) is not distinct from (p_count, p_starts, p_ends, tr, ln, p_price::numeric(12,2), p_currency)) then return; end if;
     select id into cur from public.space_deals where client_id = p_client and archived_at is null;
     if cur is distinct from p_replaces or exists (select 1 from public.space_deals where id = p_id) then raise exception using errcode = 'PT409', message = 'changed'; end if;
+    prev := cur; moved := true;
     if cur is not null then
-      -- the videos counted in the agreement that ends now stay with it, whatever day the next one starts
-      update public.space_items i set deal_id = cur from public.space_deals o
-        where o.id = cur and i.client_id = p_client and i.stage = 'delivered' and i.deal_id is null and i.done_on >= o.starts_on and i.archived_at is null;
       update public.space_deals set archived_at = now() where id = cur;
     end if;
     insert into public.space_deals (id, space_id, client_id, count, starts_on, ends_on, terms, link, created_by) values (p_id, p_space, p_client, p_count, p_starts, p_ends, tr, ln, me);
@@ -517,9 +515,17 @@ begin
     if not found then raise exception using errcode = 'PT409', message = 'changed'; end if;
     select * into pr from public.space_prices where deal_id = p_id;
     if (d.count, d.starts_on, d.ends_on, d.terms, d.link, pr.price, pr.currency) is not distinct from (p_count, p_starts, p_ends, tr, ln, p_price::numeric(12,2), p_currency) then return; end if;
-    v := d.version + 1;
+    v := d.version + 1; moved := d.starts_on <> p_starts;
+    select id into prev from public.space_deals where client_id = p_client and archived_at is not null order by archived_at desc limit 1;
     update public.space_deals set count = p_count, starts_on = p_starts, ends_on = p_ends, terms = tr, link = ln, version = v where id = p_id;
     update public.space_prices set price = p_price, currency = p_currency where deal_id = p_id;
+  end if;
+  -- the first day of the current agreement splits the delivered videos: before it they are the closed agreement's, from it on they are this one's,
+  -- also when the renewal is written days after that day
+  if moved and prev is not null then
+    update public.space_items set deal_id = null where deal_id = prev and done_on >= p_starts;
+    update public.space_items i set deal_id = prev from public.space_deals o
+      where o.id = prev and i.client_id = p_client and i.stage = 'delivered' and i.deal_id is null and i.done_on >= o.starts_on and i.done_on < p_starts and i.archived_at is null;
   end if;
   insert into public.space_approvals (deal_id, space_id, member_id, version) values (p_id, p_space, me, v);
 exception when check_violation or not_null_violation or numeric_value_out_of_range then raise exception using errcode = 'PT422', message = 'bad_deal';
