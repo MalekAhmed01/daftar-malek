@@ -207,7 +207,6 @@ document.addEventListener("submit",async e=>{
 
 let qaPick="blue";
 const qaBang=s=>/^\s*[!！]+|[!！]+\s*$/.test(s);
-function paintQaPri(){const b=$("#qa-pri");if(!b)return;const v=qaBang(($("#qa-title")||{}).value||"")?"red":qaPick;b.className="qa-pri p-"+v;b.setAttribute("aria-label","اللون: "+({red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"})[v])}
 
 
 let justAdded=0;
@@ -226,8 +225,6 @@ function tick(){sndDone();return;try{audioCtx=audioCtx||new (window.AudioContext
     g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.09*(pset.vol??80)/100,t0+d+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.16);
     o.connect(g);g.connect(audioCtx.destination);o.start(t0+d);o.stop(t0+d+.18)})}catch(_){}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function ringSvg(done,total){const r=15,c=2*Math.PI*r,p=total?done/total:0;
-  return `<svg class="ring" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" class="ring-bg"/><circle cx="18" cy="18" r="${r}" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg>`}
 function courseNext(c){for(const ch of (c&&c.chapters)||[])for(const l of ch.lessons||[])if(!l.done)return {ch,l};return null}
 let chEdit="";
 function courseBlock2(t){const chs=t.course.chapters||[];const [d,n]=courseCount(t.course);const nx=courseNext(t.course);
@@ -362,11 +359,3 @@ document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")retu
 // ---------- markdown → html (small, safe: everything is escaped first)
 // 12 Dec (review 1.8): code spans and the tags of links / wikilinks are set aside (\0n\0) before the emphasis and #tag rules run,
 // then put back. A page name or an address never holds a set-aside piece ([^\0]), so nothing set aside lands inside an attribute. Before, those rules also fired inside data-wl="…" and href="…" and the #tag rule put raw quotes in them.
-function mdInline(s){const keep=[],put=h=>"\0"+(keep.push(h)-1)+"\0";
-  return s.replace(/\0/g,"").replace(/`([^`]+)`/g,(m,a)=>put(`<code>${a}</code>`))
-    .replace(/\[\[([^\]|\0]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>put(`<a href="#" class="wl" data-wl="${a}">`)+(b||a)+put("</a>"))
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)\0]+)\)/g,(m,a,b)=>put(`<a href="${b}" target="_blank" rel="noopener">`)+a+put("</a>"))
-    .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>")
-    .replace(/~~([^~]+)~~/g,"<s>$1</s>").replace(/==([^=]+)==/g,"<mark>$1</mark>")
-    .replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu,'$1<span class="md-tag" dir="ltr">#$2</span>')
-    .replace(/\0(\d+)\0/g,(m,i)=>keep[i])}

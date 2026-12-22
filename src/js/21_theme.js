@@ -12,7 +12,6 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   try{if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
 const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "تركيز"], ["notes", "النوتس"], ["week", "الأسبوع"], ["journal", "يوميات"], ["files", "ملفات"]];
-const MN_TAB={focus:"focus",notes:"notes",proj:"projects"};
 function mnTabs(){document.querySelectorAll('[role="tab"][data-view]').forEach(b=>{const v=b.dataset.view;b.hidden=!!(MN_OPT.some(o=>o[0]===v)&&mnHidden(v))})}
 {const _mnR=render;render=function(){try{mnTabs()}catch(_){}return _mnR.apply(this,arguments)}}
 {const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}

@@ -37,7 +37,6 @@ rep('placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا ب
 rep('const body={action:"ai",system:msgs[0].content,', 'const body={action:"ai",token:(typeof sbToken==="function"&&sbSess)?await sbToken().catch(()=>""):"",system:msgs[0].content,')
 rep('throw aiErr(j.err==="limit"?"limit":"net",j.detail||j.err||"")', 'throw aiErr(j.err==="limit"||j.err==="user_limit"||j.err==="auth"?j.err:"net",j.detail||j.err||"")')
 rep('e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":', 'e.message==="user_limit"?"وصلت للحد اليومي للمساعد. كمّل بكره.":e.message==="auth"?"سجّل الدخول تاني عشان المساعد يشتغل.":e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":')
-rep('زي الموقع أو دراسة البهارات.', 'زي موقع أو بحث أو سفرية.')
 a = src.index('<div class="test-flag demo-flag">'); b = src.index("</div>", a) + len("</div>")
 src = src[:a] + src[b:]   # no permanent banner: the first-run card says what the beta is
 

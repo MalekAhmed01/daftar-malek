@@ -1,5 +1,4 @@
 const AREAS=[["work","شغل"],["content","محتوى"],["study","مذاكرة"],["side","مشاريع جانبية"],["personal","شخصي"]];
-const PERSONAL=new Set(["personal"]);
 const KINDS={work:[],
   content:[["script","اسكريبت"],["shoot","تصوير"],["edit","إيديت"],["visual","تغذية بصرية"]],
   study:[["edit","إيديت"],["cyber","سايبر"]],
@@ -16,12 +15,16 @@ const safeNums=(def,x)=>{const o={...def};for(const k in def){const v=x[k];if(ty
 const AREA=Object.fromEntries(AREAS);
 const PRI=[["red","مهم جداً"],["blue","أقل أهمية"],["black","ممكن يتأجل"]];
 const PRI_RANK={red:0,yellow:1,blue:2,black:3};
-const STAGE={draft:"درافت",edits:"تعديلات",delivery:"تسليم"};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ymd=d=>d.toLocaleDateString("en-CA");
 const today=()=>ymd(new Date());
 const fmtDay=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(e){return s}};
+const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
+const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
+function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "النهارده";if(d===plusDays(1))return "بكره";if(d===plusDays(2))return "بعد بكره";
+  const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
+const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let projects=[], projCol=null, pendingRender=false;
 let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null;

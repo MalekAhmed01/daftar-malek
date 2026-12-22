@@ -275,7 +275,6 @@ function dockSummary(){
   const tmin=sumMin(sessions.filter(s=>s.date===t0)),wmin=sumMin(sessions.filter(s=>s.date>=daysAgo(6)));
   const dl=open.filter(t=>t.due&&isTop(t)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0).slice(0,4);
   const rd=(routineDays[t0]||{}).done||{},rdn=routineItems.filter(i=>rd[i.id]).length;
-  const nts=notes.filter(n=>!n.resolved).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,3);
   const when=d=>d===t0?"النهارده":d===plusDays(1)?"بكره":fmtShort(d);
   return `<div class="ds"><div class="ds-top"><button type="button" class="mini dk-hide" data-dkhide="1" title="اخفي اللوحة اللي في الجنب">اخفي</button><b>ملخص النهارده</b><span>${esc(fmtDay(t0))}</span></div>
     ${dsBar()}${dsCards()}${cdnPin()}${m?`<div class="ds-card"><span><small>الميتنج الجاي</small><b>${esc(m.title)}</b><small>${when(m.date)} · ${fmtTime(m.time)}</small></span></div>`:""}

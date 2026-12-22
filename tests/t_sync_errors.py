@@ -2,7 +2,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, ok, done
 import testclock
-# GitHub store, failure handling (src/js/34_github_store.js). Review 7.2, 7.3, 7.4, 7.8, the localStorage quota error and the hidden-tab poll.
+# GitHub store, failure handling (src/js/35_github_store.js). Review 7.2, 7.3, 7.4, 7.8, the localStorage quota error and the hidden-tab poll.
 # Every case runs in its own page against the fake GitHub; gh.fail() forces the answer the real API would give.
 T = testclock.today().isoformat()
 TASK = {"title": "تاسك تجربة", "area": "work", "kind": "", "pri": "", "client": "", "due": "", "notes": "", "status": "open", "planDate": T, "createdAt": 1, "doneAt": None, "doneDate": None}
