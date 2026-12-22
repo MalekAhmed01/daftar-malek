@@ -320,7 +320,11 @@ create or replace function public.space_create(p_id uuid, p_name text, p_my_name
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
-  if p_id in (select space_private.owned()) then return; end if;
+  if p_id in (select space_private.owned()) then   -- sent again: the names may have been corrected meanwhile
+    update public.spaces set name = space_private.txt(p_name, 80) where id = p_id;
+    update public.space_members set name = space_private.txt(p_my_name, 40) where space_id = p_id and user_id = auth.uid();
+    return;
+  end if;
   if (select count(*) from space_private.owned()) >= 10 then raise exception using errcode = 'PT409', message = 'too_many'; end if;
   insert into public.spaces (id, name) values (p_id, space_private.txt(p_name, 80));
   insert into public.space_members (space_id, user_id, name, role) values (p_id, auth.uid(), space_private.txt(p_my_name, 40), 'owner');
