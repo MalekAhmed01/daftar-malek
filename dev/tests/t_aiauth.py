@@ -8,6 +8,7 @@ exec(open("t_beta.py",encoding="utf8").read().split("with sync_playwright() as p
 _E=re.compile(r'const DEMO_AI_URL="[^"]*";'); assert len(_E.findall(HTML))==1, "build changed: DEMO_AI_URL line not found"
 HTML=_E.sub('const DEMO_AI_URL="https://script.google.com/macros/s/TEST/exec";',HTML)   # also replaces a real URL baked in on the owner's machine
 bodies=[]; mode={"v":"ok"}
+sb.docs[(A,"config","app")]={"name":"دفتر تجربة","welcomed":True,"introDone":True}   # no welcome and no tour over the page: the test clicks the assistant button
 def script(r):
     bodies.append(json.loads(r.request.post_data or "{}"))
     out={"ok":True,"text":json.dumps({"reply":"أهلاً","actions":[]})} if mode["v"]=="ok" else {"ok":False,"err":mode["v"]}
@@ -30,6 +31,20 @@ with sync_playwright() as p:
         mode["v"]=m
         e=pg.evaluate("""async()=>{try{await aiCall("x");return ""}catch(e){return e.message}}""")
         ok(e==m,"script error %s reaches the app as %s"%(m,e))
+    # 12 Dec (review 6.5): the friendly text itself, through the panel the user types in. The account has two spare models, as a real
+    # key would, so a retry on another model would show as a second request: auth and the daily limit must not retry.
+    pg.evaluate("aiMsgs=[];aiCfg.models=['gemini-x-flash','gemini-x-flash-lite']")
+    if pg.locator("#bt-new-ok").count(): pg.click("#bt-new-ok"); pg.wait_for_timeout(200)   # the «اللي جد» card
+    pg.click("#ai-fab"); pg.wait_for_timeout(200)
+    for m,txt in [("auth","سجّل الدخول تاني عشان المساعد يشتغل."),("user_limit","وصلت للحد اليومي للمساعد. كمّل بكره.")]:
+        mode["v"]=m; n0=len(bodies)
+        pg.fill("#ai-text","سؤال "+m); pg.press("#ai-text","Enter"); pg.wait_for_timeout(900)
+        last=pg.locator("#ai-msgs .ai-m.bot").last.inner_text() if pg.locator("#ai-msgs .ai-m.bot").count() else ""
+        ok(last.strip()==txt,"script error %s: the panel shows the friendly message: %s"%(m,last[:80]))
+        ok(len(bodies)-n0==1,"script error %s: one request, no retry on another model (%d)"%(m,len(bodies)-n0))
+    mode["v"]="limit"; n0=len(bodies)
+    pg.fill("#ai-text","سؤال limit"); pg.press("#ai-text","Enter"); pg.wait_for_timeout(1200)
+    ok(len(bodies)-n0==3 and "خلصت الحدود" in pg.locator("#ai-msgs .ai-m.bot").last.inner_text(),"the shared quota error still tries the other models, then says so (%d requests)"%(len(bodies)-n0))
     ok(not pg.errs,"no script errors %s"%pg.errs)
     b.close()
 print(len(fails),"failures")
