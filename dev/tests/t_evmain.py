@@ -14,7 +14,7 @@ with page(1280,800,build="site_full.html",site=LIVE) as pg:
     ok(pg.evaluate("document.title")!="" and "تجربة" not in pg.evaluate("document.title"),"live title, not the trial title")
     pg.evaluate("db.collection('config').doc('eventlog').set({since:plusDays(-10),reasons:EV_DEF,hardDays:{}})"); pg.wait_for_timeout(300)
     pg.evaluate("Promise.all(tasks.map(t=>writeRaw(t.id,{ppFrom:today()})))"); pg.wait_for_timeout(300)
-    pg.evaluate("write('uitask',{title:'تاسك الاختبار الحقيقي',area:'study',kind:'',pri:'red',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null},true)"); pg.wait_for_timeout(300)
+    pg.evaluate("write('uitask',{title:'تاسك الاختبار الحقيقي',area:'study',kind:'',pri:'red',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now()-5*864e5,doneAt:null,doneDate:null},true)"); pg.wait_for_timeout(300)
     pg.tab("today"); pg.wait_for_timeout(300)
     pg.evaluate("try{dsClose()}catch(e){}")
     row=pg.locator('button[data-tomorrow="uitask"]')

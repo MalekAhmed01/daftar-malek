@@ -12,6 +12,7 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 - **Sleep comes from the calendar by itself** (Malek's copies only): any of the last 60 finished days with no sleep stored is filled from the
   Google Calendar script, even when that day's sheet was never opened. Settings shows how many of the last 14 days have data. (#74, #76)
 - A task finished after midnight now counts for the evening before in the daily sheet, so that day is not called a low day by mistake. (#76)
+- **Postponement counter starts when the task was created.** A task added today with an old date no longer shows «اتأجل» for days before it existed. (#7)
 
 ## 2026-12-21
 

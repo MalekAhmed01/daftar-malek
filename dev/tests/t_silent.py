@@ -3,7 +3,7 @@ import sys
 from harness import *
 B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
 EVS="Object.values(db.files).filter(f=>f.name.startsWith('events-')).flatMap(f=>Object.values(f.docs))"
-mk="{title:'%s',area:'study',kind:'',pri:'blue',client:'',stage:'',due:'%s',notes:'',status:'%s',planDate:'%s',createdAt:Date.now(),doneAt:null,doneDate:null}"
+mk="{title:'%s',area:'study',kind:'',pri:'blue',client:'',stage:'',due:'%s',notes:'',status:'%s',planDate:'%s',createdAt:Date.now()-5*864e5,doneAt:null,doneDate:null}"
 def put(pg,id,title,due="",plan="",st="open"):
     pg.evaluate("writeRaw('%s',%s)"%(id,(mk%(title,due,st,plan)).replace("'+","'+").replace("+'","+'")))
 with page(1280,800,build=B) as pg:
