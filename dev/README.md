@@ -41,6 +41,8 @@ Inside `dev/`:
   from `src/js/28_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
   (`share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
   the notebook, so its policy (CSP) allows only its own script: do not loosen it.
+- `space/` — the shared space (#115): clients, agreements and work that two partners see together. `schema.sql` is its database (tables,
+  row rules, functions, log) and `rls_test.sql` its isolation test. See "Shared space" below.
 - `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 
@@ -63,7 +65,7 @@ git-ignored. When `appscript/sleep_url.txt` exists, the owner and trial builds (
 ```sh
 cd dev/tests
 pip install 'playwright>=1.45' && playwright install chromium   # 1.45 or newer: the tests use its clock API
-mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0 axe-core@4.10.2)   # mammoth stubs a CDN script; axe-core is used by t_habits, t_countdown and t_money
+mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0 axe-core@4.10.2 @electric-sql/pglite@0.6.4)   # mammoth stubs a CDN script; axe-core checks accessibility; PGlite is a real Postgres inside node, for the t_space tests
 python3 make_fixtures.py        # writes SYNTHETIC data into tests/db_live and four sample files (git-ignored)
 python3 t_eventlog.py           # one test (needs ../stage_full.html: run `sh build_pages.sh` in dev/ first)
 sh suite.sh                     # builds every page, then runs the main list
@@ -119,6 +121,22 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is
 never in this repo and you will not have it. Use your own sandbox: either the synthetic fixtures above, or create your
 own private data repo and token for your own test copy.
+
+## Shared space (`dev/space/`, #115)
+
+The database half of phase 1A. **Nothing here runs by itself:** the SQL is applied to the live Supabase project by hand, by Malek.
+
+- **To apply:** Supabase > SQL Editor, the beta's project: run `space/schema.sql` (after `beta/schema.sql`; safe to run again), then
+  `space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.
+- **Reading** is decided by row level security: the spaces a person is in now. **Writing** goes only through the `space_*` functions;
+  no table can be written directly, so nobody can write in another person's name, and the log cannot be changed.
+- `space_state(space, rev)` answers with everything the page shows, or `null` when nothing changed since `rev`.
+- Two people changing one thing: every save carries what the person was looking at (`rev`, the agreement's `version`, or the stage) and
+  is refused with 409 when it is no longer so. Errors are an HTTP status plus one word (`not_member`, `not_yours`, `changed`, `gone`, ...).
+- Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). Starting a new agreement
+  freezes the old one's videos (`deal_id`). Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
+- **Tests:** `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
+  rule as an owner, a partner, an outsider and a visitor. It has one connection, so it does not prove the locking under parallel writes.
 
 ## Workflow (everything through branches + PRs)
 

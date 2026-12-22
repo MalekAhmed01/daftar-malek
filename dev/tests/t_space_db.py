@@ -1,0 +1,206 @@
+# The shared space's database (dev/space/schema.sql) on a real Postgres: who sees what, who may change what, the log, and conflicts.
+import datetime, uuid
+import testclock
+from space_db import SpaceDB, Refused
+fails = []
+def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
+def refused(status, fn, m, word=""):
+    try: fn(); ok(False, m + " (it was allowed)")
+    except Refused as e: ok(e.status == status and word in e.message, f"{m} ({e})")
+new = lambda: str(uuid.uuid4())
+day = lambda n: (testclock.today() + datetime.timedelta(days=n)).isoformat()
+TABLES = ["spaces", "space_members", "space_invites", "space_clients", "space_deals", "space_prices", "space_approvals", "space_items", "space_log"]
+READ = {"space_members": "id", "space_invites": "id"}   # these two hide a column, so «select *» is refused for everybody
+
+db = SpaceDB()
+nour, tarek, sara = db.user("nour@example.invalid"), db.user("tarek@example.invalid"), db.user("sara@example.invalid")
+count = lambda uid, t: len(db.sql(uid, f"select {READ.get(t, '*')} from public.{t}")["rows"])
+state = lambda uid: db.rpc(uid, "space_state", p_space=sp)
+item = lambda uid, i: next((x for x in state(uid)["items"] if x["id"] == i), None)
+
+# ----- a space and an invite for one person
+sp = new(); db.rpc(nour, "space_create", p_id=sp, p_name="شغل نور وطارق", p_my_name="نور")
+db.rpc(nour, "space_create", p_id=sp, p_name="شغل نور وطارق", p_my_name="نور")
+ok(db.rpc(nour, "space_list") == [{"id": sp, "name": "شغل نور وطارق", "role": "owner"}], "sending the same new space twice makes one space")
+me_n = state(nour)["me"]
+inv = db.rpc(nour, "space_invite_create", p_space=sp)
+left = datetime.datetime.fromisoformat(inv["expires_at"]) - datetime.datetime.now(datetime.timezone.utc)
+ok(datetime.timedelta(days=6, hours=23) < left <= datetime.timedelta(days=7), "an invite lasts 7 days")
+peek = db.rpc(None, "space_invite_peek", p_token=inv["token"])
+ok(peek["space"] == "شغل نور وطارق" and peek["by"] == "نور" and set(peek) == {"space", "by", "expires_at"}, "a visitor with the link sees who invites, to what, and until when, only")
+ok(db.rpc(None, "space_invite_peek", p_token="0" * 64) is None, "a made-up link shows nothing")
+ok(inv["token"] not in str(db.admin("select * from public.space_invites")["rows"]) + str(db.admin("select * from public.space_log")["rows"]), "the link itself is not stored, only its hash")
+refused(422, lambda: db.rpc(tarek, "space_invite_accept", p_token=inv["token"], p_name="  "), "a name is needed", "bad_text")
+refused(409, lambda: db.rpc(tarek, "space_invite_accept", p_token=inv["token"], p_name=" نور "), "two people cannot carry one name", "name_taken")
+ok(db.rpc(tarek, "space_invite_accept", p_token=inv["token"], p_name="طارق") == sp, "the partner joins")
+ok(db.rpc(tarek, "space_invite_accept", p_token=inv["token"], p_name="طارق") == sp, "opening it again when already in is fine")
+refused(410, lambda: db.rpc(sara, "space_invite_accept", p_token=inv["token"], p_name="سارة"), "a used link does not let a second person in", "invite_dead")
+ok(db.rpc(None, "space_invite_peek", p_token=inv["token"]) is None, "a used link shows nothing")
+me_t = state(tarek)["me"]
+ok({m["name"]: m["role"] for m in state(tarek)["members"]} == {"نور": "owner", "طارق": "partner"}, "both see who is in")
+ok("user_id" not in str(state(tarek)), "account ids do not reach the page")
+
+# ----- clients and the agreement
+c1, c2 = new(), new()
+db.rpc(nour, "space_client_save", p_space=sp, p_id=c1, p_name="أكاديمية سطور"); db.rpc(tarek, "space_client_save", p_space=sp, p_id=c2, p_name="كافيه ركن")
+db.rpc(nour, "space_client_save", p_space=sp, p_id=c1, p_name="أكاديمية سطور")
+ok([c["name"] for c in state(tarek)["clients"]] == ["أكاديمية سطور", "كافيه ركن"], "a client added by one is there for the other, once")
+refused(409, lambda: db.rpc(tarek, "space_client_save", p_space=sp, p_id=new(), p_name="كافيه  ركن"), "the same client twice is refused", "name_taken")
+db.rpc(tarek, "space_client_save", p_space=sp, p_id=c1, p_name="سطور", p_rev=0)
+refused(409, lambda: db.rpc(nour, "space_client_save", p_space=sp, p_id=c1, p_name="أكاديمية", p_rev=0), "renaming from an old copy is refused", "changed")
+D = dict(p_count=3, p_starts=day(-10), p_ends=day(20), p_price=100, p_currency="USD", p_terms="تعديلين", p_link="https://example.com/c")
+d1 = new(); db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, **D)
+deal = lambda uid=None: next((x for x in state(uid or nour)["deals"] if x["client_id"] == c1), None)
+appr = lambda: {a["member_id"] for a in deal()["approvals"]}
+ok(deal(tarek)["count"] == 3 and float(deal(tarek)["price"]) == 100 and deal()["currency"] == "USD", "the partner sees the agreement and its price")
+ok(appr() == {me_n}, "who wrote it has agreed, the other has not yet")
+db.rpc(tarek, "space_deal_approve", p_space=sp, p_id=d1, p_version=1); db.rpc(tarek, "space_deal_approve", p_space=sp, p_id=d1, p_version=1)
+ok(appr() == {me_n, me_t}, "both agreed")
+db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, p_version=1, **D)
+ok(deal()["version"] == 1 and appr() == {me_n, me_t}, "saving with no change keeps both approvals")
+db.rpc(tarek, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, p_version=1, **{**D, "p_price": 150})
+ok(deal()["version"] == 2 and appr() == {me_t}, "an edit, even of the price only, needs approval again")
+refused(409, lambda: db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, p_version=1, **D), "saving over the other's edit is refused", "changed")
+refused(409, lambda: db.rpc(nour, "space_deal_approve", p_space=sp, p_id=d1, p_version=1), "nobody agrees to a text that changed under them", "changed")
+for bad, why in [({"p_link": "javascript:alert(1)"}, "a script link"), ({"p_link": "https://a b"}, "a link with a space"), ({"p_count": 0}, "zero videos"), ({"p_ends": day(-11)}, "an end before the start"),
+                 ({"p_ends": "infinity"}, "an endless date"), ({"p_price": -1}, "a negative price"), ({"p_currency": None}, "a price without a currency"), ({"p_currency": "<b>"}, "a made-up currency")]:
+    refused(422, lambda: db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d1, p_version=2, **{**D, **bad}), "the agreement refuses " + why)
+refused(409, lambda: db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=new(), **D), "a second agreement does not replace the first unnoticed", "changed")
+
+# ----- videos, tasks and the counter
+def add(uid, title, who, kind="video", c=None, due=None):
+    i = new(); db.rpc(uid, "space_item_save", p_space=sp, p_client=c or c1, p_id=i, p_kind=kind, p_title=title, p_assignees=who, p_due=due); return i
+def stage(uid, i, a, b): db.rpc(uid, "space_item_stage", p_space=sp, p_id=i, p_from=a, p_to=b)
+def counted(uid):
+    d = deal(uid); return sum(1 for x in state(uid)["items"] if x["client_id"] == c1 and x["stage"] == "delivered" and not x["deal_id"] and x["done_on"] >= d["starts_on"])
+v1 = add(nour, "الفيديو التعريفي", [me_n], due=day(3)); t1 = add(nour, "مونتاج", [me_n], "task")
+for a, b in [("todo", "doing"), ("doing", "draft"), ("draft", "changes")]:
+    stage(nour, v1, a, b); ok(counted(tarek) == 0, f"«{b}» is not a delivery")
+stage(nour, t1, "todo", "done"); ok(counted(tarek) == 0, "a finished task does not move the counter")
+stage(nour, v1, "changes", "delivered")
+ok(counted(tarek) == 1 and counted(nour) == 1, "«delivered» moves it for both")
+x = item(tarek, v1); ok(x["done_by"] == me_n and x["done_on"] == testclock.today().isoformat(), "the other sees who delivered it and the day in Cairo")
+stage(nour, v1, "delivered", "changes")
+x = item(tarek, v1); ok(counted(tarek) == 0 and x["stage"] == "changes" and x["done_by"] is None and x["done_on"] is None, "undo gives it back for both")
+refused(422, lambda: stage(nour, t1, "done", "delivered"), "a task cannot be delivered")
+refused(422, lambda: stage(nour, v1, "changes", "done"), "a video cannot be just done")
+refused(403, lambda: stage(tarek, v1, "changes", "delivered"), "nobody delivers the other's video", "not_yours")
+refused(403, lambda: db.rpc(tarek, "space_item_save", p_space=sp, p_client=c1, p_id=v1, p_kind="video", p_title="x", p_assignees=[me_t], p_due=None, p_rev=item(nour, v1)["rev"]), "nobody edits or takes the other's item", "not_yours")
+refused(403, lambda: db.rpc(tarek, "space_item_archive", p_space=sp, p_id=v1, p_on=True), "nobody archives the other's item", "not_yours")
+both = add(tarek, "نراجع الصفحة", [me_n, me_t], "task")
+stage(nour, both, "todo", "done"); ok(item(tarek, both)["done_by"] == me_n, "a task on both: one finishes it, the other sees who")
+stage(tarek, both, "todo", "done"); ok(item(tarek, both)["done_by"] == me_n, "finishing it again at the same moment changes nothing")
+stage(tarek, both, "done", "todo"); ok(item(nour, both)["stage"] == "todo", "the other one can bring it back")
+stage(nour, both, "todo", "done")
+refused(409, lambda: stage(nour, v1, "doing", "draft"), "a stage change from an old copy is refused", "changed")
+r = item(nour, v1)["rev"]; E = dict(p_space=sp, p_client=c1, p_id=v1, p_kind="video", p_assignees=[me_n], p_due=day(5))
+db.rpc(nour, "space_item_save", p_title="عنوان جديد", p_rev=r, **E)
+refused(409, lambda: db.rpc(nour, "space_item_save", p_title="عنوان تاني", p_rev=r, **E), "an edit from an old copy (another tab) is refused", "changed")
+ok(item(tarek, v1)["title"] == "عنوان جديد" and item(tarek, v1)["due_on"] == day(5), "the first edit stays")
+for who, why in [([], "nobody"), ([new()], "a stranger"), (None, "null")]:
+    refused(422, lambda: add(nour, "x", who), "an item cannot be on " + why)
+ok(item(nour, add(nour, "x", [me_n, me_n]))["assignees"] == [me_n], "the same person twice counts once")
+refused(422, lambda: add(nour, " \n ", [me_n]), "an item needs a title", "bad_text"); refused(422, lambda: add(nour, "ا" * 201, [me_n]), "a title has a limit", "bad_text")
+gone = add(nour, "غلط", [me_n]); db.rpc(nour, "space_item_archive", p_space=sp, p_id=gone, p_on=True); ok(item(tarek, gone) is None, "an archived item goes away for both")
+ok(db.admin(f"select title from public.space_items where id='{gone}'")["rows"], "and is still in the database")
+db.rpc(nour, "space_item_archive", p_space=sp, p_id=gone, p_on=False); ok(item(tarek, gone) is not None, "and can come back")
+stage(nour, v1, "changes", "delivered")
+refused(409, lambda: db.rpc(nour, "space_item_archive", p_space=sp, p_id=v1, p_on=True), "a delivered video cannot be archived out of the counter", "finished")
+
+# ----- the next agreement starts from zero, even on the same day
+d2 = new(); db.rpc(nour, "space_deal_save", p_space=sp, p_client=c1, p_id=d2, p_replaces=d1, **{**D, "p_starts": day(0), "p_ends": day(30)})
+ok(deal()["id"] == d2 and counted(tarek) == 0, "videos of the old agreement are not counted in the new one")
+v2 = add(nour, "فيديو الاتفاق الجديد", [me_n]); stage(nour, v2, "todo", "delivered"); ok(counted(tarek) == 1, "a new delivery is")
+stage(nour, v1, "delivered", "changes"); stage(nour, v1, "changes", "delivered"); ok(counted(tarek) == 2, "a video taken back and delivered again counts now")
+
+# ----- archiving a client
+refused(403, lambda: db.rpc(tarek, "space_client_archive", p_space=sp, p_id=c1, p_on=True), "a partner does not archive a client the other added", "not_yours")
+tv = add(tarek, "ريل", [me_t], c=c2)
+refused(409, lambda: db.rpc(nour, "space_client_archive", p_space=sp, p_id=c2, p_on=True), "archiving a client must not hide open work of the other", "has_open")
+db.rpc(tarek, "space_client_archive", p_space=sp, p_id=c2, p_on=True); ok(all(x["id"] != tv for x in state(nour)["items"]) and len(state(nour)["clients"]) == 1, "who added it can archive it")
+refused(409, lambda: add(tarek, "x", [me_t], c=c2), "nothing is added to an archived client", "gone")
+db.rpc(tarek, "space_client_archive", p_space=sp, p_id=c2, p_on=False); ok(item(nour, tv) is not None, "and bring it back with its work")
+
+# ----- the log is written by the database, and nobody can change it
+log = lambda e: db.sql(tarek, f"select * from public.space_log where entity='{e}' order by id")["rows"]
+mv = [r for r in log("item") if r["entity_id"] == v1 and "due_on" in r["changes"] and r["action"] == "update"]
+ok(mv and mv[0]["changes"]["due_on"] == [day(3), day(5)] and mv[0]["member_id"] == me_n and mv[0]["client_id"] == c1, "a moved deadline is in the log: from, to, by whom")
+ok([r["changes"]["price"] for r in log("price")][:2] == [[None, 100], [100, 150]] and not any("price" in r["changes"] for r in log("deal")), "a price change is logged on its own, apart from the agreement")
+ok({"invite", "member", "client", "deal", "approval", "price", "item"} <= {r["entity"] for r in db.sql(nour, "select entity from public.space_log")["rows"]}, "every part writes to the log")
+ok(all(r["member_id"] for r in db.sql(nour, "select member_id from public.space_log")["rows"]), "every line has a name")
+for uid, who in [(nour, "the owner"), (tarek, "a partner")]:
+    for t in TABLES:
+        for q in [f"update public.{t} set space_id = space_id" if t != "spaces" else "update public.spaces set name = 'x'", f"delete from public.{t}", f"insert into public.{t} default values", f"truncate public.{t} cascade"]:
+            try: db.sql(uid, q); ok(False, f"{who} wrote straight to {t}: {q}")
+            except Refused as e: e.status == 403 or ok(False, f"{q}: {e}")
+ok(True, "no table can be written directly, the log included")
+can = lambda role, schema: {r["f"] for r in db.admin(f"select p.proname f from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='{schema}' and p.proname not like 'delete_my%' and has_function_privilege('{role}', p.oid, 'execute')")["rows"]}
+ok(can("anon", "public") == {"space_invite_peek"} and can("anon", "space_private") == set(), "a visitor can call one function only: what an invite says")
+ok(can("authenticated", "space_private") == {"mine", "owned", "me"}, "the inner functions are closed, except the three the row rules use")
+
+# ----- outsiders: another account with its own space, and a visitor
+s2 = new(); db.rpc(sara, "space_create", p_id=s2, p_name="مساحة سارة", p_my_name="سارة")
+ok([count(sara, t) for t in TABLES] == [1, 1, 0, 0, 0, 0, 0, 0, 1], "another account sees its own space only, in every table")
+refused(403, lambda: state(sara), "it cannot open ours by its id", "not_member")
+me_s = db.rpc(sara, "space_state", p_space=s2)["me"]; cs = new(); db.rpc(sara, "space_client_save", p_space=s2, p_id=cs, p_name="عميل سارة")
+calls = {"space_client_save": dict(p_id=new(), p_name="x"), "space_item_stage": dict(p_id=v1, p_from="delivered", p_to="todo"), "space_item_archive": dict(p_id=v1, p_on=True), "space_archive": {},
+         "space_item_save": dict(p_client=c1, p_id=new(), p_kind="task", p_title="x", p_assignees=[me_n], p_due=None), "space_deal_approve": dict(p_id=d2, p_version=1), "space_client_archive": dict(p_id=c1, p_on=True),
+         "space_deal_save": dict(p_client=c1, p_id=new(), **D), "space_invite_create": {}, "space_invite_revoke": {}, "space_member_remove": dict(p_member=me_t)}
+for fn, a in calls.items(): refused(403, lambda: db.rpc(sara, fn, p_space=sp, **a), f"an outsider cannot call {fn} on our space", "not_member")
+for fn, a in calls.items(): refused(401, lambda: db.rpc(None, fn, p_space=sp, **a), f"a visitor cannot call {fn}")
+for fn, a in [("space_state", dict(p_space=sp)), ("space_list", {}), ("space_create", dict(p_id=new(), p_name="x", p_my_name="x")), ("space_invite_accept", dict(p_token="x", p_name="x"))]:
+    refused(401, lambda: db.rpc(None, fn, **a), f"a visitor cannot call {fn}")
+for t in TABLES: refused(401, lambda: db.sql(None, f"select 1 from public.{t}"), f"a visitor cannot read {t}")
+refused(409, lambda: db.rpc(sara, "space_item_save", p_space=s2, p_client=c1, p_id=new(), p_kind="task", p_title="x", p_assignees=[me_s], p_due=None), "our client cannot be used from another space", "gone")
+refused(409, lambda: db.rpc(sara, "space_client_save", p_space=s2, p_id=c1, p_name="x"), "nor its id taken", "changed")
+refused(409, lambda: db.rpc(sara, "space_item_stage", p_space=s2, p_id=v1, p_from="delivered", p_to="todo"), "nor our video moved through another space", "gone")
+
+# ----- a private client stays in its owner's notebook
+db.sql(nour, "insert into public.docs(col,id,data) values ('clients','c9','{\"name\":\"عميل خاص\",\"package\":{\"n\":4}}')")
+ok(db.sql(tarek, "select * from public.docs")["rows"] == [] and "عميل خاص" not in str(state(tarek)), "the partner sees nothing of the owner's notebook, private clients included")
+s3 = new(); db.rpc(nour, "space_create", p_id=s3, p_name="شغلي لوحدي", p_my_name="نور"); db.rpc(nour, "space_client_save", p_space=s3, p_id=new(), p_name="عميل لوحدي")
+ok("عميل لوحدي" not in str([db.sql(tarek, f"select {READ.get(t, '*')} from public.{t}")["rows"] for t in TABLES if t not in READ]) and len(db.rpc(tarek, "space_list")) == 1, "nor of another space of the owner")
+
+# ----- only what changed is sent
+rev = state(tarek)["rev"]; ok(db.rpc(tarek, "space_state", p_space=sp, p_rev=rev) is None, "nothing new: the answer is empty")
+stage(nour, v1, "delivered", "changes"); ok(db.rpc(tarek, "space_state", p_space=sp, p_rev=rev)["rev"] > rev, "a change by the other one is noticed")
+
+# ----- a link that was cancelled, replaced or ran out; a member who was removed
+refused(403, lambda: db.rpc(tarek, "space_invite_create", p_space=sp), "a partner does not invite", "not_owner")
+i1 = db.rpc(nour, "space_invite_create", p_space=sp)["token"]; i2 = db.rpc(nour, "space_invite_create", p_space=sp)["token"]
+refused(410, lambda: db.rpc(sara, "space_invite_accept", p_token=i1, p_name="سارة"), "a new link cancels the old one", "invite_dead")
+ok(state(nour)["invite"] and state(tarek)["invite"] is None and count(tarek, "space_invites") == 0, "only the owner sees that a link is open")
+db.rpc(nour, "space_invite_revoke", p_space=sp)
+refused(410, lambda: db.rpc(sara, "space_invite_accept", p_token=i2, p_name="سارة"), "a cancelled link lets nobody in", "invite_dead")
+ok(db.rpc(None, "space_invite_peek", p_token=i2) is None and state(nour)["invite"] is None, "and shows nothing")
+i3 = db.rpc(nour, "space_invite_create", p_space=sp)["token"]; db.admin("update public.space_invites set expires_at = now() - interval '1 minute' where used_at is null and revoked_at is null")
+refused(410, lambda: db.rpc(sara, "space_invite_accept", p_token=i3, p_name="سارة"), "nor does one that ran out", "invite_dead")
+ok(db.rpc(None, "space_invite_peek", p_token=i3) is None and state(nour)["invite"] is None, "it shows nothing either")
+refused(403, lambda: db.rpc(tarek, "space_member_remove", p_space=sp, p_member=me_n), "a partner removes nobody", "not_owner")
+refused(422, lambda: db.rpc(nour, "space_member_remove", p_space=sp, p_member=me_n), "the owner cannot remove themself")
+i4 = db.rpc(nour, "space_invite_create", p_space=sp)["token"]
+db.rpc(nour, "space_member_remove", p_space=sp, p_member=me_t)
+ok([count(tarek, t) for t in TABLES] == [0] * 9, "a removed member sees nothing, in every table"); refused(403, lambda: state(tarek), "nor opens the space", "not_member")
+refused(403, lambda: stage(tarek, tv, "todo", "doing"), "nor changes what was on them", "not_member")
+refused(410, lambda: db.rpc(tarek, "space_invite_accept", p_token=i4, p_name="طارق"), "nor comes back with a link that was open", "invite_dead")
+ok(next(m for m in state(nour)["members"] if m["id"] == me_t)["removed"], "their name stays on the old work")
+db.rpc(nour, "space_item_save", p_space=sp, p_client=c2, p_id=tv, p_kind="video", p_title="ريل", p_assignees=[me_n], p_due=None, p_rev=item(nour, tv)["rev"]); ok(item(nour, tv)["assignees"] == [me_n], "work left by someone who is out can be taken")
+db.rpc(tarek, "space_invite_accept", p_token=db.rpc(nour, "space_invite_create", p_space=sp)["token"], p_name="طارق")
+ok(state(tarek)["me"] == me_t, "a new invite brings them back as the same person")
+
+# ----- deleting an account keeps the space for the other; closing the space is for the owner
+db.rpc(sara, "space_invite_accept", p_token=db.rpc(nour, "space_invite_create", p_space=sp)["token"], p_name="سارة"); st = add(sara, "تاسك سارة", [state(sara)["me"]], "task")
+db.rpc(sara, "delete_my_account")
+m = next(m for m in state(nour)["members"] if m["name"] == "سارة"); ok(m["removed"] and item(nour, st) is not None, "a deleted account leaves its work and name behind")
+refused(403, lambda: db.rpc(tarek, "space_archive", p_space=sp), "a partner cannot delete the space", "not_owner")
+db.rpc(nour, "space_archive", p_space=sp)
+ok(count(tarek, "space_items") == 0 and [s["id"] for s in db.rpc(nour, "space_list")] == [s3], "the owner can: it goes away for both")
+ok(db.admin(f"select 1 from public.space_items where space_id='{sp}'")["rows"], "and stays in the database")
+
+# ----- the file Malek runs on the live project after the schema
+try: db.admin(open("../space/rls_test.sql", encoding="utf8").read()); ok(False, "rls_test.sql must end with an error that rolls it back")
+except Refused as e: ok(e.message.startswith("ALL PASSED"), "rls_test.sql: " + e.message)
+ok(db.admin("select 1 from auth.users where email like '%-space-test@example.invalid'")["rows"] == [], "it leaves nothing behind")
+db.admin(open("../space/schema.sql", encoding="utf8").read()); ok(True, "running the schema twice is safe")
+db.close()
+print(len(fails), "failures")
