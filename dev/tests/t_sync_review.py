@@ -6,7 +6,6 @@ import testclock
 # 1. a wait GitHub asked for (429 / Retry-After) is kept when the tab is shown again, the network comes back or a new edit is made
 # 2. on a phone, a new edit while saving fails does not pop another error toast over the app's own toast (and its «رجوع»)
 # 3. the pill on a passing failure (5xx, timeout) tries again; only key, permission and repo problems open the connect screen
-# 4. a good poll restarts files that stopped on a passing failure
 # 5. reconnecting, «رجوع» and disconnecting reload the page without the browser's "leave site?" question
 # 6. another tab changing or removing the GitHub settings reloads this tab, so it never writes the old repo's edits into shared storage
 # 7. the "saved" toast never promises the edit goes out by itself when it cannot (dead key)
@@ -52,14 +51,6 @@ with page() as pg:
     pg.click("#sync"); pg.wait_for_timeout(300)
     ok(pg.locator("#gh-form").count() == 1, "401: the red pill opens the connect screen")
 
-# --- 4. a good poll restarts a file that stopped on a passing failure
-with page() as pg:
-    pg.gh.fail(503, method="PUT", path="data/tasks.json", times=1)
-    edit(pg, 1); until(pg, "document.getElementById('sync').className.includes('err')", 8000)
-    pg.evaluate("const f=db.files.tasks;clearTimeout(f.retryT);f.retryT=null;f.stuck=true")
-    pg.evaluate("db.poll()"); pg.wait_for_timeout(1800)
-    ok("zz1" in pg.gh.load_json("tasks"), "a good poll sends the edits of a file that stopped on a 5xx")
-
 # --- 5. no "leave site?" on purpose reloads
 with page() as pg:
     asked = []
@@ -70,7 +61,7 @@ with page() as pg:
     pg.click("#gh-back"); pg.wait_for_timeout(1500)
     ok(asked == [], "«رجوع» with edits waiting reloads without the browser asking: %s" % asked)
 
-# --- 6. another tab changes the GitHub settings
+# --- 6. another tab changes the GitHub settings: a new repo (or a disconnect) reloads this tab
 with page() as pg:
     pg.evaluate("window._mark=1")
     pg.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'someone/other',token:'x',branch:'main'}));"

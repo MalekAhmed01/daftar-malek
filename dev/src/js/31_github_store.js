@@ -44,7 +44,9 @@ class GitHubDB{
       if(e.key.endsWith(GH_PENDING_KEY))this.sync(true);
       else if(e.key.endsWith(GH_CACHE_KEY)){const c=ghLoad(GH_CACHE_KEY)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}
       /* another tab changed the repo, the key, or disconnected: this tab must not keep writing the old repo's edits into the shared queue */
-      else if(e.key===GH_CFG_KEY){const c=ghLoad(GH_CFG_KEY)||{};if(c.repo!==this.cfg.repo||c.token!==this.cfg.token)ghReload()}});
+      else if(e.key===GH_CFG_KEY){const c=ghLoad(GH_CFG_KEY)||{};
+        if(!c.repo||c.repo.toLowerCase()!==this.cfg.repo.toLowerCase())ghReload();
+        else if(c.token&&c.token!==this.cfg.token){this.cfg.token=c.token;this.authBad=false;this.resume();for(const n in this.files)this.flushSoon(n,300)}}});
     addEventListener("beforeunload",e=>{if(!ghLeaving&&this.busy()){e.preventDefault();e.returnValue=""}});}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
   async req(path,opt={}){
@@ -129,8 +131,8 @@ class GitHubDB{
     else f.retryT=setTimeout(()=>{f.retryT=null;this.go(name)},(e&&e.wait)||Math.min(1000*2**f.retry,300000));
     this.note()}
   go(name){const f=this.files[name];if(f.fresh)this.flush(name);else this.load(name)}
-  /* try again now; files GitHub asked to wait keep waiting. fatal ones (no permission, repo gone) only with all=true (after a good poll they stay) */
-  resume(all=true){for(const name in this.files){const f=this.files[name];if(f.until>Date.now()||(!all&&f.fatal))continue;
+  /* try again now (tab shown again, network back, red pill); files GitHub asked to wait keep waiting */
+  resume(){for(const name in this.files){const f=this.files[name];if(f.until>Date.now())continue;
     if(f.stuck||f.retryT){clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;this.go(name)}}}
   emit(name){const f=this.files[name];if(!f.loaded&&!this.cache[name])return;
     for(const s of f.subs)this.deliver(f,s)}
@@ -175,7 +177,7 @@ class GitHubDB{
     try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)return;
       const list=await r.json();for(const it of list){const name=it.name.replace(/\.json$/,"");const f=this.files[name];
         if(f&&f.loaded&&f.sha!==it.sha&&!f.inflight&&!f.timer&&!(this.pending[name]||[]).length){await this.fetch(name)}}
-      this.resume(false);if(!this.busy())this.note();
+      if(!this.busy())this.note();
     }catch(_){}
   }
   collection(name){const self=this;

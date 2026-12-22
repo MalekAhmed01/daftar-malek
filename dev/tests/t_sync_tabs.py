@@ -59,6 +59,10 @@ with page() as a:
     b = a.context.new_page(); b.goto(SITE); b.wait_for_timeout(1200)
     a.gh.token = "new-token"
     b.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'new-token'}))"); b.reload(); b.wait_for_timeout(1500)
+    # 22 Dec: a tab now takes a new key saved in another tab (review of the port); to keep testing a tab whose key is dead
+    # next to a working one, tab A goes back to the old key in memory only
+    ok(a.evaluate("db.cfg.token") == "new-token", "a new key saved in another tab is taken here too, without a reload")
+    a.evaluate("db.cfg.token='old-dead-key'")
     a.evaluate(ADD, ["zzE1", "بالمفتاح القديم", T]); a.wait_for_timeout(1500)
     ok(a.evaluate("db.authBad") and not b.evaluate("db.authBad"), "tab A's key is dead, tab B's works")
     a.evaluate(ADD, ["zzE2", "تاني بالمفتاح القديم", T]); a.wait_for_timeout(500)
