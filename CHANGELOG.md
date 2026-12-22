@@ -4,6 +4,8 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **A picture of your own behind a countdown** (Malek's notebook and the trial copy): pick one under «اللون». It is made smaller on the device, without
+  the place and time it was taken, and kept in the private data repo. A shared link carries only its colours, blurred, never the picture.
 - **The quick box understands «غداً», «بعد غد» and «اليوم»** next to «بكره» and «النهارده», for tasks and meetings. «اليوم» stays in the title
   when it is part of a name or phrase («اليوم الوطني»، «طول اليوم»، «خطة اليوم»), «اجتماع على الغداء» is no longer read as tomorrow,
   and a day typed right before «!» now shows while typing. (#101)
