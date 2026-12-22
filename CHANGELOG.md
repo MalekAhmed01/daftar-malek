@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes, newest first. Add a line in the same PR as any change a user would notice.
+Changes up to 22 Dec 2026, newest first. Newer ones are in [`changes/`](changes/), one file per pull request: do not add lines here.
 
 ## 2026-12-22
 

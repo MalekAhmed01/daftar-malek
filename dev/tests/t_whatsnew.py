@@ -136,11 +136,22 @@ for w, h in ((400, 860), (1280, 900)):
             ok(pg.evaluate("document.body.classList.contains('side-open')") and pg.evaluate(hit + "('#side .nv')"), "phone: «المزيد» opens over the card")
 fails += [x for x in harness.fails if x not in fails]
 
-# ---------- the rule: a change users notice is announced. The newest day in CHANGELOG.md needs a release of that day or later
-# (a day with nothing to tell users says <!-- no-news --> under its heading).
-log = open(f"{S}/../../CHANGELOG.md", encoding="utf8").read()
-days = [(m[0], m[1]) for m in re.findall(r"^## (\d{4}-\d\d-\d\d)\n(.*?)(?=^## |\Z)", log, re.S | re.M) if "<!-- no-news -->" not in m[1]]
+# ---------- two changes announced for the same days: the one that lands later is seen too, although its id sorts before the newest one
+with page(1280, 900, news=None) as pg:
+    until(pg, "document.getElementById('news')"); pg.click("#news-ok"); until(pg, "!db.busy()")
+    app = pg.gh.load_json("config")["app"]
+    ok(app["seenRelease"] == pg.evaluate("newsLast()") and app.get("seenNews", [])[-1:] == [app["seenRelease"]], "the account keeps which releases it has read")
+    late = "2026-12-22z-late"; pg.evaluate("id=>{NEWS.push({id:'2099-01-01',items:['اللي نزل الأول']});newsRead();NEWS.splice(NEWS.length-1,0,{id,items:['اللي نزل بعده']})}", late); until(pg, "!db.busy()")
+    app = pg.gh.load_json("config")["app"]; pg.evaluate("a=>newsBoot({exists:true,data:()=>a})", app); pg.evaluate("newsShow(newsSeen,newsIds)")
+    ok("اللي نزل بعده" in pg.inner_text("#news") and pg.locator("#news li").count() == 1, "a release that landed late is shown, and only that one")
+    pg.click("#news-ok"); until(pg, "!db.busy()"); app = pg.gh.load_json("config")["app"]
+    ok(late in app["seenNews"] and app["seenRelease"] == "2099-01-01", "read: it does not come back, and the mark does not move back")
+    ok(pg.evaluate("a=>newsFresh(a.seenRelease,a.seenNews).length", app) == 0 and pg.evaluate("newsFresh('2099-01-01').length") == 0 and pg.evaluate("newsFresh('2026-12-22c').length") == pg.evaluate("NEWS.filter(r=>r.id>'2026-12-22c').length"), "an account from before this list keeps its old mark")
+
+# ---------- the rule: a change users notice is announced. Every file in changes/ has a «## news» part, or says «no news: why» (build.py checks
+# the shape). The releases before 23 Dec 2026 are written in the script file itself.
 ids = re.findall(r'\{id:"([^"]+)"', open(f"{S}/../src/js/26_news.js", encoding="utf8").read())
-ok(ids == sorted(set(ids)) and all(re.fullmatch(r"\d{4}-\d\d-\d\d[a-z]?", i) for i in ids), "release ids are dates, in order, no repeats")
-ok(ids[-1][:10] >= max(d for d, _ in days), "the newest CHANGELOG day (%s) is announced in 26_news.js (last release %s)" % (max(d for d, _ in days), ids[-1]))
+ok(ids == sorted(set(ids)) and all(re.fullmatch(r"\d{4}-\d\d-\d\d[a-z]?", i) for i in ids) and ids[-1] == "2026-12-22g", "the old releases are as they were; new ones go in changes/")
+live = re.findall(r'\{id:"([^"]+)"', open(f"{S}/../stage.html", encoding="utf8").read().split("const NEWS=[")[1].split("\n];")[0])
+ok(live == sorted(set(live)), "release ids in the built page are in order, no repeats %s" % live[-3:])
 print(len(fails), "failures")

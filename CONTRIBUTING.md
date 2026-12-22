@@ -29,7 +29,7 @@ The main checkout stays on `main`.
 1. Write a test (`dev/tests/t_<feature>.py`) for the behaviour, run it, and watch it **fail for the right reason**.
 2. Make the smallest change that makes it pass (edit the files in `dev/src/`, see `dev/README.md`).
 3. Clean up, rebuild (`sh dev/build_pages.sh`), and run the relevant tests: `sh dev/tests/suite.sh t_<feature> t_<related>`.
-4. Add the new test to `LIST` in `dev/tests/suite.sh`.
+4. A new `t_<feature>.py` runs by itself; no list to edit.
 
 Rules for tests: synthetic data only (`dev/tests/make_fixtures.py`), "today" from `testclock.today()`, nothing that depends on
 the hour or the day of the week, never weaken an assertion to make it pass.
@@ -43,7 +43,7 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 
 - Into `main`, using the template. Say what changed, why, and how you checked it, and add `Closes #<n>` for its issue.
 - UI changes: screenshots (phone 400px and laptop, light and dark when relevant).
-- Update `dev/README.md` (and `CHANGELOG.md` for anything a user would notice) in the same PR.
+- Update `dev/README.md` and add a file in `changes/` in the same PR.
 - CI must be green (`tests`). Try the change on the PR preview: `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`.
 
 ## 6. Merge and deploy

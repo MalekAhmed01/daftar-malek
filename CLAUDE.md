@@ -66,9 +66,9 @@ Steps in order (details in `CONTRIBUTING.md`):
   for Malek's own copies goes in a `*.owner.js` file or on a line starting with `@@owner@@` (`dev/README.md` explains the markers).
 - **User-facing text** is Egyptian Arabic, in the app's existing tone. Check RTL, long titles, a 400px phone, dark mode, empty and
   error states, and keyboard use.
-- **A new feature is announced:** add a release at the end of `NEWS` in `dev/src/js/26_news.js` in the same PR (what it is and where to
-  find it, in Egyptian Arabic). Every account then gets it once as a notification. `t_whatsnew` fails when a new `CHANGELOG.md` day has
-  no release; a day with nothing for users says `<!-- no-news -->` under its heading.
+- **Every change to the app has its own file in `changes/`** (`changes/README.md`): one line for developers, and what is new for users in
+  Egyptian Arabic under `## news`, or `no news: why`. The build adds the news lines to «جديد في دفترك». Do not add lines to `CHANGELOG.md`
+  or `26_news.js`: every pull request used to conflict there.
 - **Anything that goes into HTML** passes through `esc()`, including values you think are safe (ids, colours, dates).
   Links from data must be checked (see `okScriptUrl`).
 - **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `dev/src/js/31_github_store.js`, Supabase store in
@@ -82,12 +82,12 @@ Steps in order (details in `CONTRIBUTING.md`):
 - Test data is synthetic (`dev/tests/make_fixtures.py`). A test that needs a document adds it there with invented content, and
   must not depend on the day of the week or the hour.
 - Tests run several at once (`JOBS`), so wait for results instead of fixed sleeps, and never write a file another test reads.
-- New test files are named `t_<feature>.py` and are added to the `LIST` in `dev/tests/suite.sh`.
+- New test files are named `t_<feature>.py` and are found by themselves.
 - Do not run two `suite.sh` at once in one checkout (builds and fixtures are shared files). Use a separate worktree.
 
 ## CI and deploy
 
-- `ci.yml`: every PR runs the whole list over 4 parallel jobs, 4 tests at a time in each; docs-only PRs skip the tests. The
+- `ci.yml`: every PR runs the whole list over 6 parallel jobs, 4 tests at a time in each; docs-only PRs skip the tests. The
   required check is `tests`.
 - `preview.yml`: every PR gets a trial build at `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (test data
   branch, never real data). Use it to try a change for real before merging.

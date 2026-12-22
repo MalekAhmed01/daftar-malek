@@ -104,7 +104,7 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 ## CI, previews and deploy (GitHub Actions)
 
 - **CI** (`.github/workflows/ci.yml`): on every pull request and every push to `main`/`dev`, builds every page and runs the whole
-  list with `STRICT=1`, split over 4 parallel jobs (`SHARD=k/4`), each running 4 tests at once (`JOBS=4`) inside Microsoft's
+  list with `STRICT=1`, split over 6 parallel jobs of about the same length (`SHARD=k/6`, from the seconds in `tests/times.txt`), each running 4 tests at once (`JOBS=4`) inside Microsoft's
   Playwright image (`mcr.microsoft.com/playwright/python`, same version as the pip package, browsers preinstalled). When every
   changed file is docs (`*.md`, `LICENSE`, issue/PR templates, `CODEOWNERS`), the test jobs are skipped. The required check is the
   job named `tests`; it passes when every shard passed or the change is docs only. Bumping Playwright means changing the version in
@@ -118,9 +118,9 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `dev/appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the beta's Supabase project).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
-- **News for users:** `src/js/26_news.js` holds `NEWS`, the list of releases. After an update every account (own notebook, trial, beta) sees
-  one small «جديد في دفترك» card with what it has not read yet; closing it saves `config/app.seenRelease`. Add a release there in the PR of
-  every new feature: `t_whatsnew` compares it with the newest day in `CHANGELOG.md` (`<!-- no-news -->` under a day skips it).
+- **News for users:** every pull request adds one file to `changes/` (see its README); `build.py` puts its «## news» lines at `@@news@@` in
+  `src/js/26_news.js`. After an update every account (own notebook, trial, beta) sees them once. `config/app` remembers the newest release read
+  (`seenRelease`) and which ones (`seenNews`), so one that lands after a newer one is still shown.
   In tests the harness marks it as read; `page(news=None)` opens a notebook that has not.
 - Build the deployable site locally: `sh build_site.sh /tmp/site` (add `preview` for one trial build), then
   `python3 tests/site_smoke.py /tmp/site`.
