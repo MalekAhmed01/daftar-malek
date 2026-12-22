@@ -326,13 +326,10 @@ html body .ds-c[aria-pressed="true"]{background:var(--ink);color:var(--paper);bo
 .ds-in{width:100%;box-sizing:border-box}.ds-sl{display:flex;flex-wrap:wrap;gap:10px}.ds-sl label{flex:1 1 120px}
 .ds-trow{display:flex;flex-direction:column;gap:6px;padding:6px 0}.ds-trow>span{font-size:14px}
 .ds-foot{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--line)}.ds-snz{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
-.ds-set{display:flex;flex-wrap:wrap;gap:10px}.ds-set label{display:flex;align-items:center;gap:6px;font-size:13px}.ds-set input{font:inherit;min-height:40px;width:90px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
-@media(max-width:600px){html body .set-nav{position:static;flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;background:none}}
 .skip-link{position:fixed;top:8px;inset-inline-start:8px;z-index:10000;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--paper);font:inherit;font-size:15px;text-decoration:none;transform:translateY(-200%)}
 .skip-link:focus{transform:none;outline:3px solid var(--accent)}
 #view:focus{outline:none}
-.mn-set{margin:10px 0}.mn-h{font-weight:600;margin-bottom:6px}.mn-grid .sw{min-height:40px;display:flex;align-items:center;gap:8px}.mn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 12px}
-html body .chip[data-theme-set][aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
 .task .meta .tag.ev-n,.sub .meta .tag.ev-n{color:var(--muted)}
 .task .meta .tag.ev-n.hot,.sub .meta .tag.ev-n.hot{color:var(--red)}
 .ev-back{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
@@ -649,7 +646,6 @@ html body .pop .pop-date input{width:auto;min-height:34px;font-size:14px}
 html body .pop .pop-del{color:var(--red,#c0392b)}
 
 
-html body .set-nav{padding-inline:6px}
 
 
 html body .pj-add:not(:focus-within):has(input:placeholder-shown) button{display:none}
@@ -1010,7 +1006,7 @@ body .rd-t .fbadge{font-size:11px}
 @media (min-width:2400px){html{zoom:1.15}}
 @media (max-width:600px){body .kcard .k-tools{display:none}body .kcard .k-pin:not([aria-pressed="true"]){display:none}body .kcard{padding-bottom:10px}}
 @media (max-width:360px){body header{column-gap:4px!important}body header #sync-t{display:none}body header .h-sub{min-width:0}}
-body .set-nav,body .rt-strip{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 32px);mask-image:linear-gradient(to left,transparent 0,#000 32px)}
+body .rt-strip{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 32px);mask-image:linear-gradient(to left,transparent 0,#000 32px)}
 /* projects page: what's inside each one, right there */
 body .pj-blk{border-top:1px solid var(--line);padding:10px 0 4px}
 body .pj-blk.shut{padding-bottom:10px}
@@ -1407,10 +1403,6 @@ body{font-size:15px}
 .date{font-size:14px}
 textarea::placeholder,input::placeholder{opacity:1}
 #j-text:placeholder-shown,#fv-text:placeholder-shown,#qa-title:placeholder-shown{direction:rtl}
-/* settings index */
-.set-nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 2px 10px;margin:-4px 0 4px;background:linear-gradient(var(--paper) 80%,transparent);scrollbar-width:none}
-.set-nav::-webkit-scrollbar{display:none}
-[data-setsec]{scroll-margin-top:64px}
 @media (max-width:640px){
   body .rt-strip{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0;padding-bottom:2px}body .rt-strip::-webkit-scrollbar{display:none}
   body .rt-strip .rt{flex:none}
@@ -1770,7 +1762,6 @@ body.ai-on .ai-fab{opacity:.5}
 .h-link:hover{background:var(--paper)}.h-link:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 .section .quick{padding:2px 16px 12px!important}
 .hint.hint-top{display:block;width:100%;text-align:start;margin:0}
-.sets .kinds .x{width:auto;padding:0 6px;font-size:12px}
 .wrap .dnav{display:flex;width:max-content;max-width:calc(100% - 32px);margin:0 auto 12px;padding:0;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;align-items:stretch}
 .wrap .dnav>button{all:unset;cursor:pointer;width:40px;display:grid;place-items:center;font-size:18px;color:var(--ink);border-radius:0}
 .wrap .dnav>button:hover:not([disabled]),.wrap .dnav .dlab>button:hover{background:var(--paper)}
@@ -1801,19 +1792,12 @@ body.ai-on .ai-fab{opacity:.5}
 .gear{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--sheet)}
 .gear:hover,.gear[aria-pressed="true"]{color:var(--ink);background:var(--paper)}.gear:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 .sets{padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px}
-.sets .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sets input[type=text]{font:inherit;font-size:14.5px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;flex:1 1 140px;min-width:0}
-.sets .kinds{display:flex;flex-wrap:wrap;gap:6px;padding-inline-start:12px}
-.sets .kinds input[type=text]{flex:0 1 130px;font-size:13.5px;padding:5px 8px}
-.sets .k{display:inline-flex;align-items:center;gap:4px}
-.sets .k.off input[type=text]{opacity:.45;text-decoration:line-through}
 .sets .x{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--muted)}
 .sets .x:hover{background:var(--paper);color:var(--ink)}
 .sets .lab{font-size:13px;color:var(--muted)}
 .area-ed{display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .del-ask{background:var(--paper);border-radius:8px;padding:8px;font-size:13.5px}.del-ask select{font:inherit;font-size:13.5px}
-.trash-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
-.trash-row .tt{flex:1;min-width:0}.trash-row small{display:block;color:var(--muted);font-size:12px}
 .course{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;margin-inline-start:32px;padding:6px 0 4px 0;padding-inline-start:12px;border-inline-start:2px solid var(--line)}
 .chap-h{display:flex;align-items:center;gap:8px;font-size:14px}.chap-h span{color:var(--muted);font-size:12.5px;flex:1}
 .lessons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1862,16 +1846,11 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .fsub{color:var(--muted);font-size:14px}
 .frow-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .fpick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
-.fpick select,.fset input,.fman select,.fman input,.ses input{font:inherit;font-size:14px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+.fpick select,.fman select,.fman input,.ses input{font:inherit;font-size:14px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
 .fpick select{flex:1 1 220px;max-width:420px;min-width:0}
 .fcycle{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12.5px}
 .fcycle i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}
 .fcycle i.on{background:var(--done)}
-.fset{padding:0 16px 14px}
-.fset summary{cursor:pointer;color:var(--accent);font-size:13.5px}
-.fset .grid{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:10px;align-items:flex-end}
-.fset label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
-.fset input[type=number]{width:76px}
 .ses{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);font-size:14px}
 .ses time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12.5px}
 .ses .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1889,7 +1868,6 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .fkeys{display:none;color:var(--muted);font-size:12px}
 @media (hover:hover){.fkeys{display:block}}
 .fkeys kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--paper)}
-.fset input[type=range]{width:140px;padding:0}
 @media (max-width:480px){.task>.tools{grid-column:2/-1;justify-content:flex-start}.quick input{flex:1 1 100%}.tabs button{padding:8px 11px;font-size:14px}}
 .frow b{font-weight:500;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
 /* countdown (#110) */
@@ -1953,6 +1931,74 @@ a.cdn-tile:hover{transform:translateY(-2px)}a.cdn-tile:active{transform:scale(.9
 .cdn-tile .cdn-cap{display:flex;align-items:baseline;justify-content:center;gap:2cqw;margin-bottom:2.5cqw}.cdn-tile .cdn-cap b{font-size:18cqw}.cdn-tile .cdn-cap small{font-size:clamp(14px,6.5cqw,26px)}
 .cdn-tile .cdn-dots{display:flex;flex-wrap:wrap;width:calc(var(--cols)*var(--cell));margin:auto}.cdn-tile .cdn-dots i{width:var(--cell);height:var(--cell);background:radial-gradient(circle,var(--pen) 0 36%,transparent 39%)}
 /* share:end */
+/* settings page (22 Dec): an index beside the groups when there is room, above them on a phone; each group is one card of rows */
+.set-page{container-type:inline-size}
+.set-wrap{max-width:900px;display:flex;flex-direction:column;gap:8px}
+.set-main{min-width:0}
+.set-nav{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
+.set-nav button{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:0 12px;display:flex;align-items:center;border-radius:10px;border:1px solid var(--line);background:var(--sheet);font-size:14px;color:var(--ink)}
+.set-nav button:hover{background:var(--grid)}
+.set-nav button[aria-current]{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+.set-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@container (min-width:640px){
+  .set-wrap{display:grid;grid-template-columns:148px minmax(0,1fr);gap:28px;align-items:start}
+  .set-nav{position:sticky;top:16px;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:12px 0}
+  .set-nav button{border-color:transparent;background:none}
+}
+.set-sec{scroll-margin-top:12px;outline:none}
+html body #view .set-sec{margin:0 0 24px!important}
+html body #view .set-sec>h2{font-size:16px;padding:10px 4px 8px}
+.sets.set-card{display:block;padding:0;gap:0;background:var(--sheet);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.set-card>*+*,.set-card .ar+.ar{border-top:1px solid var(--hair)}
+html body #view .set-sec .set-row{min-height:52px!important}
+.set-row{display:flex;align-items:center;gap:10px 14px;padding:8px 16px;box-sizing:border-box;font-size:15px}
+label.set-row{cursor:pointer}
+.set-t{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.5;overflow-wrap:anywhere}
+.set-t small{font-size:13px;color:var(--muted);line-height:1.6}
+.set-c{display:flex;align-items:center;gap:8px;flex:none;max-width:100%}
+.set-u{font-size:13.5px;color:var(--muted);min-width:42px}
+.set-note{margin:8px 4px 0;font-size:13px;line-height:1.7;color:var(--muted)}
+.set-empty{padding:16px;font-size:14px;color:var(--muted)}
+.set-add{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
+.set-st{font-weight:600}.set-st.on{color:var(--done)}
+html body #view .set-card .mini{min-height:36px;padding:0 14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);flex:none}
+html body #view .set-card .mini:hover{background:var(--grid)}
+.set-card :is(input[type=text],input[type=number],input[type=time],select){font:inherit;font-size:14.5px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-height:38px;box-sizing:border-box}
+.set-card :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.set-card input[type=number]{width:76px;text-align:center}
+.set-card input[type=range]{width:120px;accent-color:var(--accent)}
+.set-card label.set-row>input[type=text]{flex:0 1 240px}
+@container (max-width:480px){.set-vol{flex-wrap:wrap}.set-vol .set-t{flex-basis:100%}.set-vol .set-c{flex:1}.set-vol input[type=range]{flex:1;width:auto;min-width:0}.set-card label.set-row>input[type=text]{flex-basis:170px}}
+.set-ed{padding-block:7px;gap:6px}
+.set-card .x[disabled]{opacity:.35;background:none;cursor:default}
+.set-wide{flex-wrap:wrap}.set-wide .set-t{flex-basis:100%}.set-wide .set-c{flex:1 1 100%;flex-wrap:wrap}.set-wide input[type=text]{flex:1 1 200px}
+.set-seg{display:flex;padding:3px;border-radius:11px;background:var(--grid)}
+.set-seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:8px;font-size:14px;color:var(--ink)}
+.set-seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.set-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.swt{appearance:none;-webkit-appearance:none;flex:none;margin:0;width:44px;height:26px;border-radius:99px;background:var(--grid);border:1.5px solid var(--muted);position:relative;cursor:pointer;transition:background-color .15s,border-color .15s}
+.swt::after{content:"";position:absolute;top:3.5px;inset-inline-start:4px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:inset-inline-start .15s,background-color .15s}
+.swt:checked{background:var(--accent);border-color:var(--accent)}.swt:checked::after{inset-inline-start:21px;background:var(--brand-ink)}
+.set-card .ar-list{gap:0}
+.set-card .ar{border:0;border-radius:0;background:none;padding:10px 12px 12px}
+.set-card .ar.over{box-shadow:inset 0 0 0 2px var(--accent)}
+.set-card .goal-ed{padding-block:10px}
+.news-rel,.news-old>summary{padding:0 16px}.news-rel+.news-rel,.news-old>.news-rel{border-top:1px solid var(--hair)}:is(.news-rel,.news-old) summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600}
+:is(.news-rel,.news-old) summary::before{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 0 2px 2px;transform:rotate(45deg);transition:transform .15s}
+:is(.news-rel,.news-old)[open]>summary::before{transform:rotate(-45deg)}:is(.news-rel,.news-old) summary::-webkit-details-marker{display:none}
+:is(.news-rel,.news-old) summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:10px}
+.news-rel ul{margin:0 0 14px}
+.news-rel ul,#news ul{padding-inline-start:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.7}
+/* the notification itself: above the phone's bottom bar; on a computer beside the assistant button */
+/* above the page, the bottom bar and the assistant button (45); below every menu, window and backdrop (50 and up) */
+#news{position:fixed;z-index:46;bottom:24px;left:88px;width:360px;box-sizing:border-box;padding:16px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:10px;animation:popin .18s ease-out}
+html body.dz.dock-on #news{left:calc(var(--dockw,440px) + 88px)}
+html body.has-pomo #news{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+#news h2{margin:0;font-size:16px;font-weight:700}#news ul{margin:0;max-height:min(40vh,320px);overflow:auto}
+.news-b{display:flex;gap:8px}.news-b .btn{flex:1;justify-content:center;min-height:44px}
+@media (max-width:760px){html body #news{left:12px;right:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom))}html body.has-pomo #news{bottom:calc(180px + env(safe-area-inset-bottom,0px))}}
+@media (pointer:coarse){html body #view .set-card :is(.mini,.x,select,input:not([type=checkbox]):not([type=range]):not(.kc input)),.set-seg button{min-height:44px}html body #view .set-card .x{min-width:40px}}
+@media (prefers-reduced-motion:reduce){#news{animation:none}.swt,.swt::after,.news-rel summary::before{transition:none}}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -2504,7 +2550,26 @@ function applyAreaCfg(){const c=areaCfg||{};
   Object.keys(KINDS).forEach(k=>{const l=(c.kinds&&c.kinds[k])||BASE_KINDS[k]||[];KINDS[k].length=0;l.filter(_okKey).forEach(x=>KINDS[k].push([x[0],String(x[1]??"")]))});
   KHIDE=new Set(c.hidden||[]);
   const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
-function settingsView(){
+/* 22 Dec: one card per group, one row per setting: the name (and a line about it) on one side, the control on the other.
+   setSec = a group (k: its key in the index, nav: its short name there); setRow = any control; setSwitch = on/off, the whole row is the label. */
+const setSec=(k,nav,title,body,o={})=>({k,nav,html:`<section class="section set-sec" id="${o.id||"set-"+k}" data-setsec="${k}" tabindex="-1" aria-label="${title}"><h2>${title}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
+const setText=(name,desc)=>`<span class="set-t"><span>${name}</span>${desc?`<small>${desc}</small>`:""}</span>`;
+const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${cls}" role="group" aria-label="${name}">${setText(name,desc)}<div class="set-c">${ctl}</div></div>`;
+const setSwitch=(name,desc,attrs,on)=>`<label class="set-row">${setText(name,desc)}<input type="checkbox" role="switch" class="swt" ${attrs} ${on?"checked":""}></label>`;
+const setNum=(name,desc,attrs,unit="")=>`<label class="set-row">${setText(name,desc)}<span class="set-c"><input type="number" ${attrs}>${unit?`<span class="set-u">${unit}</span>`:""}</span></label>`;
+function settingsPage(){const L=settingsGroups();
+  return `<div class="set-page"><div class="set-wrap"><nav class="set-nav" aria-label="أجزاء الإعدادات">${L.map(g=>`<button type="button" data-setgo="${g.k}">${g.nav}</button>`).join("")}</nav><div class="set-main">${L.map(g=>g.html).join("")}</div></div></div>`}
+function setGo(k){const s=document.querySelector(`[data-setsec="${k}"]`);if(!s)return;
+  s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});s.focus({preventScroll:true});setHere(k)}
+/* the index marks the group on screen: the last one whose top passed the upper part of the window. A group picked from the index stays marked until the next scroll by hand (the last groups are too short to reach the top). */
+let setPick="";
+function setHere(pick){if(view!=="settings")return;const secs=[...document.querySelectorAll("[data-setsec]")];if(!secs.length)return;if(pick)setPick=pick;
+  const k=setPick||(secs.filter(s=>s.getBoundingClientRect().top<innerHeight*.3).pop()||secs[0]).dataset.setsec;
+  document.querySelectorAll("[data-setgo]").forEach(b=>b.dataset.setgo===k?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"))}
+["wheel","touchmove","keydown","pointerdown"].forEach(t=>addEventListener(t,()=>{setPick=""},{passive:true}));
+addEventListener("scroll",()=>setHere(),{passive:true});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-setgo]");if(b)setGo(b.dataset.setgo)});
+function settingsGroups(){
   if(!setDraft)setDraft={list:AREAS.map(a=>[a[0],a[1]]),kinds:JSON.parse(JSON.stringify(KINDS)),hidden:[...KHIDE],routine:routineItems.map(i=>({...i})),moves:{},ask:-1};
   const d=setDraft;
   const FIXED={work:"كل نوع هنا بيبقى تاب جوه «شغل».",personal:"«شخصي» بيظهر لوحده تحت تسكات اليوم."};
@@ -2520,24 +2585,33 @@ function settingsView(){
         <span class="ar-n">${open?`${open} مفتوح`:"فاضي"}</span>
         <span class="ar-btns"><button type="button" class="x" data-saup="${i}" aria-label="حرّك «${esc(name)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-sadown="${i}" aria-label="حرّك «${esc(name)}» لتحت" ${i<d.list.length-1?"":"disabled"}>↓</button>
         ${FIXED[k]?`<span class="x ghost" title="القسم ده أساسي ومينفعش يتمسح"></span>`:`<button type="button" class="x del" data-sadel="${i}" aria-label="امسح قسم «${esc(name)}»" title="امسح القسم">${TRASH}</button>`}</span></div>
-      ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="srow"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
-  const rtHtml=d.routine.map((it,i)=>`<div class="srow"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="عنصر الروتين" maxlength="40">
-      <button type="button" class="x" data-srtup="${i}" aria-label="لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيله">×</button></div>`).join("");
+      ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="set-add"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
+  const rtHtml=d.routine.map((it,i)=>`<div class="set-row set-ed"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="عنصر الروتين" maxlength="40">
+      <button type="button" class="x" data-srtup="${i}" aria-label="حرّك «${esc(it.t)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيل «${esc(it.t)}»">×</button></div>`).join("");
   const now=Date.now();
   const tr=trash.slice().sort((a,b)=>b.deletedAt-a.deletedAt);
-  focusView();const pomoBox=pomoSetHtml.replace(/<details class="fset" id="fset-box"[^>]*>/,'<details class="fset" id="fset-box" open>').replace("<summary>الإعدادات</summary>","<summary>التايمر</summary>");
-  return appSetHtml()+`<section class="section"><h2>الأقسام وأنواعها</h2><div class="sets">${areasHtml}
-      <div class="note">أي تعديل بيتحفظ لوحده. الأنواع اللي بتخبّيها مش بتظهر في التسكات الجديدة، والتسكات القديمة بتفضل زي ما هي.</div></div></section>
-    <section class="section"><h2>الروتين الثابت</h2><div class="sets">${rtHtml}<div class="srow"><button type="button" class="mini" data-srtadd="1">+ عنصر</button><button type="button" class="mini" data-srtpray="1">+ الصلوات الخمس</button></div></div></section>
-
-    ${goalsSetHtml()}
-    <section class="section">${pomoBox}</section>
-    <section class="section"><h2>المساعد</h2><div class="sets"><div class="srow"><span style="flex:1">${aiCfg&&aiCfg.key?`متربط ✓ (${esc(AI_PROV[aiCfg.prov]?.name||"")} · ${esc(aiCfg.model||"")})`:"مش متربط. محتاج مفتاح مجاني مرة واحدة."}</span><button class="mini" type="button" data-aisetopen="1">${aiCfg&&aiCfg.key?"عدّل":"اربط"}</button></div></div></section>
-    <section class="section"><h2>الكالندر</h2><div class="sets"><div class="srow"><span style="flex:1">${calCfg?"متربط ✓ الميتنجات بتتضاف لوحدها.":"مش متربط. الميتنجات بتفتح الكالندر متكتبة."}</span><button class="mini" type="button" data-calsetup="1">${calCfg?"عدّل":"اربط"}</button></div></div></section>
-    <section class="section"><h2>المحذوفات<small>${tr.length}</small></h2>
-      <div class="note" style="padding:0 16px 8px">أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها.</div>
-      ${tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));return `<div class="trash-row"><span class="tt">${esc(clip(x.title||"",70))}<small>${x.kind==="note"?"نوت":x.kind==="video"?"فيديو":"تاسك"}${(x.subs||[]).length?` ومعاه ${x.subs.length} فرعي`:""} · هيتمسح خالص بعد ${left===1?"يوم":left+" أيام"}</small></span><button class="mini" type="button" data-restore="${x.id}">رجّعه</button></div>`}).join(""):`<div class="empty">مفيش حاجة ممسوحة.</div>`}</section>
-    <section class="section"><h2>GitHub</h2><div class="sets"><div class="srow"><span style="flex:1">الداتا بتتحفظ في ريبو daftar-malek-data.</span><button class="mini" type="button" data-ghset="1">الاتصال بـ GitHub</button></div></div></section>`;
+  const trHtml=tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));
+    return `<div class="set-row trash-row"><span class="set-t"><span dir="auto">${esc(clip(x.title||"",70))}</span><small>${x.kind==="note"?"نوت":x.kind==="video"?"فيديو":"تاسك"}${(x.subs||[]).length?` ومعاه ${x.subs.length} فرعي`:""} · هيتمسح خالص بعد ${left===1?"يوم":left+" أيام"}</small></span><button class="mini" type="button" data-restore="${esc(x.id)}">رجّعه</button></div>`}).join(""):`<div class="set-empty">مفيش حاجة ممسوحة.</div>`;
+  const link=(on,yes,no)=>`<span class="set-st ${on?"on":""}">${on?"متربط ✓":"مش متربط."}</span> ${on?yes:no}`;
+  const links=[
+    setRow("المساعد",link(aiCfg&&aiCfg.key,`${esc(AI_PROV[aiCfg&&aiCfg.prov]?.name||"")} · ${esc(aiCfg&&aiCfg.model||"")}`,"محتاج مفتاح مجاني مرة واحدة."),`<button class="mini" type="button" data-aisetopen="1">${aiCfg&&aiCfg.key?"عدّل":"اربط"}</button>`),
+    setRow("الكالندر",link(calCfg,"الميتنجات بتتضاف لوحدها.","الميتنجات بتفتح الكالندر متكتبة."),`<button class="mini" type="button" data-calsetup="1">${calCfg?"عدّل":"اربط"}</button>`),
+    slSettingsRow(),
+    setRow("GitHub","الداتا بتتحفظ في ريبو daftar-malek-data.",`<button class="mini" type="button" data-ghset="1">الاتصال بـ GitHub</button>`),
+  ].join("");
+  const ds=dsSettingsRow();
+  return [
+    setSec("app","الدفتر","الدفتر",appSetHtml()),
+    setSec("menu","القايمة","الأقسام اللي تظهر في القايمة",menuSetHtml(),{note:"لو شيلت قسم، بياناته بتفضل محفوظة وتقدر ترجّعه في أي وقت."}),
+    setSec("areas","الأقسام","الأقسام وأنواعها",areasHtml,{note:"أي تعديل بيتحفظ لوحده. الأنواع اللي بتخبّيها مش بتظهر في التسكات الجديدة، والتسكات القديمة بتفضل زي ما هي."}),
+    setSec("routine","الروتين","الروتين الثابت",`${rtHtml}<div class="set-add"><button type="button" class="mini" data-srtadd="1">+ عنصر</button><button type="button" class="mini" data-srtpray="1">+ الصلوات الخمس</button></div>`),
+    ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
+    goalsSetHtml(),
+    setSec("timer","التايمر","التايمر",pomoSetHtml()),
+    setSec("links","الربط","الربط بخدمات تانية",links),
+    setSec("news","الجديد","الجديد في الدفتر",newsSetHtml()),
+    setSec("trash","المحذوفات","المحذوفات",trHtml,{small:tr.length||"",note:"أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها."}),
+  ].filter(Boolean);
 }
 document.addEventListener("input",e=>{if(!setDraft)return;const t=e.target;
   if(t.dataset.sname!==undefined)setDraft.list[+t.dataset.sname][1]=t.value;
@@ -2885,12 +2959,10 @@ function goalOptions(sel){const o=[];
   let h=o.join("");if(sel&&!h.includes(`value="${esc(sel)}"`))h=`<option value="${esc(sel)}">${esc(goalName(sel))}</option>`+h;
   return h.replace(`value="${esc(sel)}"`,`value="${esc(sel)}" selected`)}
 function goalsSetHtml(){
-  return `<section class="section" id="goals-set"><h2>أهداف الساعات<small>في الأسبوع</small></h2><div class="sets">
-    ${goals.map((g,i)=>`<div class="srow goal-ed"><input type="text" class="g-name" data-goalname="${i}" value="${esc(g.name||"")}" maxlength="40" placeholder="${esc(goalName(g.on))}" aria-label="اسم الهدف"><span class="g-on">بيتحسب من</span><select data-goalon="${i}" aria-label="بيتحسب من إيه">${goalOptions(g.on)}</select>
-      <label class="g-h"><input type="number" min="0.5" max="80" step="0.5" value="${g.h}" data-goalh="${i}" aria-label="ساعات في الأسبوع"> ساعة</label>
-      <button type="button" class="x" data-goaldel="${i}" aria-label="امسح الهدف">×</button></div>`).join("")}
-    <div class="srow"><button type="button" class="mini" data-goaladd="1">+ هدف</button></div>
-    <div class="note">اكتب اسم الهدف زي ما تحب، واختار هو بيتحسب من أنهي قسم أو نوع أو عميل أو مشروع أو كورس. الوقت بيتحسب من جلسات التركيز، والأسبوع بيبدأ السبت.</div></div></section>`}
+  return setSec("goals","الأهداف","أهداف الساعات",`${goals.map((g,i)=>`<div class="set-row set-ed goal-ed"><input type="text" class="g-name" data-goalname="${i}" value="${esc(g.name||"")}" maxlength="40" placeholder="${esc(goalName(g.on))}" aria-label="اسم الهدف"><span class="g-on">بيتحسب من</span><select data-goalon="${i}" aria-label="بيتحسب من إيه">${goalOptions(g.on)}</select>
+      <label class="g-h"><input type="number" min="0.5" max="80" step="0.5" value="${esc(g.h)}" data-goalh="${i}" aria-label="ساعات في الأسبوع"> ساعة</label>
+      <button type="button" class="x" data-goaldel="${i}" aria-label="امسح الهدف">×</button></div>`).join("")}<div class="set-add"><button type="button" class="mini" data-goaladd="1">+ هدف</button></div>`,
+    {id:"goals-set",small:"في الأسبوع",note:"اكتب اسم الهدف زي ما تحب، واختار هو بيتحسب من أنهي قسم أو نوع أو عميل أو مشروع أو كورس. الوقت بيتحسب من جلسات التركيز، والأسبوع بيبدأ السبت."})}
 async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}}
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();if(!goals.length)goals=[{id:"g"+sid(),on:"area:study",h:3}],saveGoals();render();
@@ -2918,19 +2990,18 @@ document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.s
 const APP_DEFAULT="دفتر مالك";let appName="";const TITLE_TAIL=document.title.replace(APP_DEFAULT,"");
 function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=document.getElementById("app-name");if(h)h.textContent=n;document.title=n+TITLE_TAIL;
   const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=n}
-function appSetHtml(){return `<section class="section"><h2>الدفتر</h2><div class="sets"><div class="srow"><label for="app-name-in" style="font-size:14px;color:var(--muted)">الاسم</label>
-  <input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></div><div class="note">بيظهر فوق وفي اسم التاب.</div>
-  <div class="srow"><label class="sw"><input type="checkbox" id="snd-on" ${tickOn?"checked":""}> صوت لما أعلّم على تاسك</label><button type="button" class="mini" data-sndtest="1">اسمعه</button></div>
-  <div class="srow"><label class="sw"><input type="checkbox" id="mn-content" ${mnHidden("content")?"":"checked"}> اظهر «المحتوى» في القايمة</label></div><div class="note">لو شيلته، الفيديوهات والسكريبتات بتفضل محفوظة ومش بتتمسح، وتقدر ترجّعه من هنا في أي وقت.</div>
-  <div class="mn-set" role="group" aria-label="الأقسام في القايمة"><div class="mn-h">الأقسام اللي تظهر في القايمة</div><div class="mn-grid">${MN_OPT.map(([k,t])=>`<label class="sw"><input type="checkbox" data-mn="${k}" ${mnHidden(k)?"":"checked"}> ${t}</label>`).join("")}</div><div class="note">لو شيلت قسم، بياناته بتفضل محفوظة وتقدر ترجّعه في أي وقت.</div></div>
-  ${dsSettingsRow()}
-  ${slSettingsRow()}
-  <div class="srow" role="group" aria-label="الفلوس"><label class="sw"><input type="checkbox" id="mny-on" ${mnyOn?"checked":""}> الفلوس: الدخل والمصاريف لكل شهر وملخص السنة (قسم إضافي في «المزيد»)</label></div>
-  <div class="srow" role="group" aria-label="العادات"><label class="sw"><input type="checkbox" id="hb-on" ${hbOn?"checked":""}> العادات: جدول شهري للروتين والصلوات (قسم إضافي في «المزيد»)</label></div>
-  <div class="srow" role="group" aria-label="العد التنازلي"><label class="sw"><input type="checkbox" id="cdn-on" ${cdnOn?"checked":""}> العد التنازلي: باقي كام يوم على حاجة مستنيها (قسم إضافي في «المزيد»)</label></div>
-  <div class="srow" role="group" aria-label="المظهر"><span>المظهر</span>${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" class="chip" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>
-  <div class="srow"><span>مش فاكر القوايم بتعمل إيه؟</span><button type="button" class="mini" data-tour="1">شوف الجولة التعريفية</button></div>
-  <div class="srow dk-set"><span>تفاصيل التاسك على الشاشات الكبيرة</span><select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select></div></div></section>`}
+function appSetHtml(){
+  return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`
+  +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
+  +`<div class="set-row"><label class="set-t" for="snd-on"><span>صوت لما أعلّم على تاسك</span></label><button type="button" class="mini" data-sndtest="1">اسمعه</button><input type="checkbox" role="switch" class="swt" id="snd-on" ${tickOn?"checked":""}></div>`
+  +setRow("تفاصيل التاسك على الشاشات الكبيرة","",`<select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select>`,"dk-set")
+  +setRow("الجولة التعريفية","لو مش فاكر القوايم بتعمل إيه.",`<button type="button" class="mini" data-tour="1">ابدأ الجولة</button>`)}
+function menuSetHtml(){
+  return MN_OPT.map(([k,t])=>setSwitch(t,"",`id="mn-${k}" data-mn="${k}"`,!mnHidden(k))).join("")
+  +setSwitch("المحتوى","فيديوهاتك وسكريبتاتها.",'id="mn-content"',!mnHidden("content"))
+  +setSwitch("العادات","جدول شهري للروتين والصلوات، في «المزيد».",'id="hb-on"',hbOn)
+  +setSwitch("الفلوس","الدخل والمصاريف لكل شهر وملخص السنة، في «المزيد».",'id="mny-on"',mnyOn)
+  +setSwitch("العد التنازلي","باقي كام يوم على حاجة مستنيها، في «المزيد».",'id="cdn-on"',cdnOn)}
 document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")return;const v=e.target.value.trim()||APP_DEFAULT;appName=v;applyAppName();
   try{await db.collection("config").doc("app").update({name:v});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
 
@@ -3352,14 +3423,6 @@ document.addEventListener("click",async e=>{
 
 document.addEventListener("change",e=>{if(e.target.id==="snd-on"){tickOn=e.target.checked;try{LS.setItem("tickSound",tickOn?"1":"0")}catch(_){}if(tickOn)sndDone()}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-sndtest]")){const o=tickOn;tickOn=true;sndDone();setTimeout(sndUndo,700);tickOn=o}});
-
-function settingsIndex(html){const names=[];let i=0;
-  html=html.replace(/<section class="section"( id="[^"]*")?( hidden)?>(\s*(?:<details[^>]*>\s*<summary>([^<]+)<\/summary>|<h2>([^<]+)))/g,(m,id,hid,rest,sum,h2)=>{const n=(h2||sum||"").trim();if(hid)return m;const k="set-"+(i++);names.push([k,n]);
-    return `<section class="section" id="${id?id.slice(5,-1):k}" data-setsec="${k}">${rest}`});
-  html=html.replace(/data-setsec="(set-\d+)"/g,(m,k)=>m);
-  const nav=`<nav class="set-nav" aria-label="أجزاء الإعدادات">${names.map(([k,n])=>`<button type="button" class="chip" data-setgo="${k}">${esc(n)}</button>`).join("")}</nav>`;
-  return nav+html}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-setgo]");if(!b)return;const s=document.querySelector(`[data-setsec="${b.dataset.setgo}"]`);if(s){s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});const f=s.querySelector("input,button,select,summary");if(f)f.focus({preventScroll:true})}});
 
 const PRI_KEY=t=>t.pri==="red"?"red":t.pri==="black"||!t.pri?"black":"blue";
 function priRuns(list,opts){const lv=new Set(list.map(PRI_KEY));let prev=null,out="";
@@ -6395,8 +6458,9 @@ function dsCards(){
   return h}
 function dsSettingsRow(){
   if(!dsOn())return "";const h=dsHd();
-  return `<div class="srow" role="group" aria-label="الشيت اليومي"><span>الشيت اليومي</span><div class="ds-set"><label>يظهر الساعة <input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>
-  <label>يوم إنجاز منخفض: مخطط على الأقل <input type="number" id="ds-min" min="1" max="50" value="${h.min}"></label><label>ومنجز أقل من % <input type="number" id="ds-pct" min="1" max="100" value="${h.pct}"></label></div></div>`}
+  return `<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
+  +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
+  +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
   d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
@@ -6621,9 +6685,8 @@ async function slGet(){
   catch(_){}finally{slBusy=false}}
 function slSettingsRow(){
   if(!dsOn())return "";slLoad();
-  return `<div class="srow" role="group" aria-label="النوم من الكالندر"><span>النوم من الكالندر</span><div class="ds-set"><label>مفتاح النوم <input type="text" id="sl-key" autocomplete="off" spellcheck="false" dir="ltr" style="width:min(100%,320px)" value="${esc(slCfg.key)}" placeholder="اضغط «اعمل مفتاح»"></label>
-  <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button></div>
-  <p class="ds-dim">الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.</p></div>`}
+  return setRow("النوم من الكالندر","الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس.",`<input type="text" id="sl-key" aria-label="مفتاح النوم" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(slCfg.key)}" placeholder="مفيش مفتاح لسه">
+  <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button>`,"set-wide")}
 {const _o=dsOpen;dsOpen=function(d){_o(d);setTimeout(slGet,50)}}
 slLoad();
 document.addEventListener("click",e=>{
@@ -6632,8 +6695,67 @@ document.addEventListener("click",e=>{
   if(b.dataset.slcp){if(!slCfg.key){toast("اعمل مفتاح الأول");return}
     (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;slCfg.key=t.value.trim();slSave();toast("اتحفظ ✓")});
+/* ===== «جديد في دفترك» (22 Dec, was the beta's «اللي جد» card of 30 Nov) =====
+   After an update, every account sees ONE small card with what changed since it last looked. It does not block the page; closing it is
+   remembered in the account (config/app.seenRelease), so it goes away on the person's other devices too. Settings keeps the whole list.
+   To announce a feature: add a release at the END (id = the day, "2026-12-22b" for a second one that day; items = plain sentences that also
+   say where to find it). Every notebook gets it: own, trial and beta. t_whatsnew.py fails when a CHANGELOG day has no release. */
+const NEWS=[
+  {id:"2026-11-30",items:[
+    "«المحتوى»: قسم جديد في القايمة. لوحة لفيديوهاتك بحالاتها (فكرة، سكريبت، تصوير، مونتاج، نشر)، ولكل فيديو صفحة سكريبت بتكتب فيها زي نوشن، وزرار يحطه في النهارده. ولو مش عايزه، تقدر تخبّيه من الإعدادات وبياناتك بتفضل محفوظة.",
+    "لو حطيت تاسك على «بكره» وبعدين عدّلت ملاحظاته، اليوم مابقاش بيتمسح.",
+    "لما ترجّع تاسك فرعي من المحذوفات، التاسك الأساسي بيتفتح معاه.",
+    "أسماء الأقسام والأنواع بتظهر زي ما كتبتها بالظبط."]},
+  {id:"2026-12-03",items:[
+    "«شغل» بقى ليه تابات بتقسّمه (مثلاً شغل الشركة وشغل خاص). تقدر تضيف تاب جديد، وتختار نوع التاسك من نافذته أو من الخانة السريعة، وتضيف نوع جديد من نفس القايمة.",
+    "المشروع ليه هدف وديدلاين بيظهروا في صفحته وفي قايمة المشاريع.",
+    "على أي خطوة في مشروع تقدر تكتب «مستني فلان»، والدفتر بيعرض بقاله كام يوم."]},
+  {id:"2026-12-03b",items:[
+    "التركيز: لو التاسك ليه خطوات، بتختار الخطوة اللي هتشتغل عليها من قايمة جنبه. وفيه زرار «افتح التاسك» و«غيّر التاسك» قبل الجلسة وأثناءها وبعدها (والجلسة اللي خلصت بتتنقل للتاسك الصح).",
+    "«يوم تاني» في قايمة اليوم رجع يشتغل، والقايمة بقت أخف: النهارده، ويوم تاني، ومن غير يوم.",
+    "شريط التايمر اللي تحت بقى مابيغطيش القايمة الجانبية."]},
+  {id:"2026-12-09",items:[
+    "من الإعدادات تقدر تختار المظهر: تلقائي (زي جهازك) أو فاتح أو غامق.",
+    "من الإعدادات تقدر تخبّي أي قسم مش بتستخدمه من القايمة (العملاء، المشاريع، تركيز، النوتس…). بياناتك بتفضل محفوظة وترجّعه وقت ما تحب.",
+    "تحسينات لسهولة الاستخدام بالكيبورد وقارئ الشاشة: زرار «تخطّي للمحتوى»، ونافذة التاسك بتحبس التنقل جواها وترجّعك لمكانك، وعناوين مترتبة، ووصف لشاشة الدخول والجولة.",
+    "أيقونة الإعدادات بقت ترس واضح."]},
+  {id:"2026-12-21",items:[
+    "«العد التنازلي»: صفحة جديدة بتعد الأيام لحاجة مستنيها أو من يوم فات، بأشكال وألوان، ومنها تبعت لينك يفتح عند أي حد. شغّلها من الإعدادات."]},
+  {id:"2026-12-22",items:[
+    "صفحة الإعدادات اترتبت من جديد: كل مجموعة في كارت لوحدها، وفهرس يوصّلك للي عايزه على طول.",
+    "كل إضافة جديدة في الدفتر هتوصلك في إشعار زي ده، وتلاقي اللي فات كله في الإعدادات تحت «الجديد في الدفتر»."]}
+];
+const newsLast=()=>NEWS[NEWS.length-1].id;
+const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
+function newsClose(){const w=document.getElementById("news");if(w)w.remove()}
+function newsRead(){newsClose();clearTimeout(newsT);try{Promise.resolve(db.collection("config").doc("app").update({seenRelease:newsLast()})).catch(()=>{})}catch(_){}}
+/* seen = the last release this account closed; never closed one: only the latest, not the whole history */
+function newsShow(seen){
+  const fresh=typeof seen==="string"&&seen?NEWS.filter(r=>r.id>seen):NEWS.slice(-1);   // ids are dates, so this also holds on a page older than the mark
+  newsClose();if(!fresh.length)return;
+  const w=document.createElement("section");w.id="news";w.setAttribute("role","status");w.setAttribute("aria-label","جديد في دفترك");
+  w.innerHTML=`<h2>جديد في دفترك</h2><ul>${fresh.map(newsItems).join("")}</ul><div class="news-b"><button type="button" class="btn primary" id="news-ok">تمام</button><button type="button" class="btn" id="news-all">كل الجديد</button></div>`;
+  document.body.appendChild(w)}
+/* Called with config/app every time it changes. The first copy comes from this device's cache and may be older than a «read» mark made on
+   another device, so the card waits a moment for the fresh one; an open card goes away when the mark arrives. */
+let newsSeen="",newsT=null;
+function newsBoot(d){const x=d.exists?d.data():{};newsSeen=x.seenRelease||"";clearTimeout(newsT);
+  if(document.getElementById("news")||newsSeen===newsLast())newsShow(newsSeen);else newsT=setTimeout(()=>newsShow(newsSeen),1500)}
+document.addEventListener("click",e=>{if(!e.target.closest)return;
+  if(e.target.closest("#news-ok"))newsRead();
+  else if(e.target.closest("#news-all")){newsRead();goView("settings");setGo("news")}});
+// Escape only while the keyboard is in the card: Escape (or the phone's Back button) for another window must not mark the news as read
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.closest&&e.target.closest("#news"))newsRead()});
+/* what is open in the list survives a redraw of the page */
+const newsOpen=new Set([newsLast().slice(0,10)]);
+document.addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.news;if(k&&e.target.isConnected)e.target.open?newsOpen.add(k):newsOpen.delete(k)},true);
+/* Settings: one line per day, newest open; the older ones fold away so the list never makes the page long */
+function newsSetHtml(){
+  const days=new Map();NEWS.slice().reverse().forEach(r=>{const d=r.id.slice(0,10);days.set(d,newsItems(r)+(days.get(d)||""))});
+  const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
+  return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="530114344672";
+const NV_ID="454799926750";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6661,7 +6783,9 @@ function section(title,list,opts,emptyMsg){
 
 function render(){
   const ae=document.activeElement;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
+  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
+  if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;el.focus();if(kSel)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
 }
 function renderInner(){
@@ -6736,7 +6860,7 @@ function renderInner(){
   }else if(view==="focus"){
     v.innerHTML=focusView();
   }else if(view==="settings"){
-    v.innerHTML=settingsIndex(settingsView());
+    v.innerHTML=settingsPage();setHere();
   }else if(view==="calendar"){
     v.innerHTML=calSetupView("");
   }else if(view==="money"){
@@ -7136,15 +7260,6 @@ function focusView(){
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
-  const settings=pomoSetHtml=`<details class="fset" id="fset-box"${fsetOpen?" open":""}><summary>الإعدادات</summary><div class="grid">
-    <label>التركيز (دقيقة)<input id="ps-focus" type="number" min="1" max="600" value="${pset.focus}"></label>
-    <label>الاستراحة<input id="ps-brk" type="number" min="1" max="60" value="${pset.brk}"></label>
-    <label>الاستراحة الطويلة<input id="ps-long" type="number" min="1" max="90" value="${pset.long}"></label>
-    <label>كل كام جلسة<input id="ps-every" type="number" min="2" max="12" value="${pset.every}"></label>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input id="ps-auto" type="checkbox" ${pset.auto?"checked":""} style="width:auto"> الاستراحة تبدأ لوحدها</label>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input id="ps-autoFocus" type="checkbox" ${pset.autoFocus?"checked":""} style="width:auto"> التركيز يبدأ لوحده بعد الاستراحة</label>
-    <label>صوت المنبّه ${pset.vol??80}%<input id="ps-vol" type="range" min="0" max="100" step="10" value="${pset.vol??80}"></label>
-    <button class="mini" type="button" data-ptest="1">جرّب الصوت</button></div></details>`;
   const td=sessions.filter(s=>s.date===today()).sort((a,b)=>(b.at||0)-(a.at||0));
   if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||"";
   const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
@@ -7156,7 +7271,14 @@ function focusView(){
   const mode=pomo?(pomo.kind==="break"?"break":"focus"):(fmode==="focus"?"focus":"break");
   return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart(false)+focusBySection();
 }
-let fsetOpen=false, pomoSetHtml="";
+function pomoSetHtml(){
+  return setNum("التركيز","",`id="ps-focus" min="1" max="600" value="${esc(pset.focus)}"`,"دقيقة")
+  +setNum("الاستراحة","",`id="ps-brk" min="1" max="60" value="${esc(pset.brk)}"`,"دقيقة")
+  +setNum("الاستراحة الطويلة","",`id="ps-long" min="1" max="90" value="${esc(pset.long)}"`,"دقيقة")
+  +setNum("الاستراحة الطويلة كل","",`id="ps-every" min="2" max="12" value="${esc(pset.every)}"`,"جلسات")
+  +setSwitch("الاستراحة تبدأ لوحدها","",'id="ps-auto"',pset.auto)
+  +setSwitch("التركيز يبدأ لوحده بعد الاستراحة","",'id="ps-autoFocus"',pset.autoFocus)
+  +setRow("صوت المنبّه","",`<input id="ps-vol" type="range" min="0" max="100" step="10" value="${esc(pset.vol??80)}" aria-label="صوت المنبّه"><span class="set-u">${esc(pset.vol??80)}%</span><button class="mini" type="button" data-ptest="1">جرّب الصوت</button>`,"set-vol")}
 function focusChart(toggle){
   const days=[...Array(14)].map((_,i)=>daysAgo(13-i));
   const per=days.map(d=>sumMin(sessions.filter(s=>s.date===d)));
@@ -7212,7 +7334,7 @@ document.addEventListener("change",async e=>{
     const bad=["focus","brk","long","every"].find(k=>{const v=parseInt($("#ps-"+k).value,10);return !(v>=+$("#ps-"+k).min&&v<=+$("#ps-"+k).max)});
     if(bad&&e.type==="change"){toast("الرقم ده مش مقبول، بين "+$("#ps-"+bad).min+" و"+$("#ps-"+bad).max)}
     const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100)};
-    pset=next;fsetOpen=true;
+    pset=next;
     if(setCol){try{await setCol.doc("pomo").set(next)}catch(_){toast("الإعدادات ماتحفظتش")}}
     render();return}
 });
@@ -7225,8 +7347,7 @@ document.addEventListener("keydown",e=>{
     else if(pomo.kind==="focus")pomo.pausedAt?resumePomo():pausePomo();return}
   if(e.code==="KeyS"){e.preventDefault();skipPomo()}
 });
-document.addEventListener("toggle",e=>{if(e.target.id==="fset-box")fsetOpen=e.target.open},true);
-document.addEventListener("click",e=>{if(e.target.closest("[data-goto-set]")){view="settings";setDraft=null;setTabs();render();setTimeout(()=>{const f=document.getElementById("fset-box");if(f)f.scrollIntoView({block:"start"})},0)}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-goto-set]")){view="settings";setDraft=null;setTabs();render();setTimeout(()=>setGo("timer"),0)}});
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="f-manual")return;e.preventDefault();
   const m=parseInt($("#ma-min").value,10);if(!maTask||!(m>=1)){toast("اختار التاسك واكتب الدقايق");return}
@@ -7743,6 +7864,7 @@ document.addEventListener("click",e=>{
   db.collection("moneymonths").onSnapshot(s=>{let ch=false;s.docs.forEach(x=>{const dd=x.data(),c=mnyM[x.id];if(!c||(+dd.upd||0)>(+c.upd||0)){mnyM[x.id]=dd;ch=true}});if(ch&&view==="money"&&!mnyBusy())render()},()=>{});
   db.doc("config/countdowns").onSnapshot(d=>{cdnBoot(d)},()=>{});
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
+  db.doc("config/app").onSnapshot(newsBoot,()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
   db.doc("config/notelabels").onSnapshot(d=>{const l=d.exists&&d.data().list;kLabStore=Array.isArray(l)?l.filter(x=>typeof x==="string"&&x):[];if(view==="notes"&&$("#klab").hidden)render()},()=>{});
   db.doc("config/menu").onSnapshot(mnApply);db.doc("config/team").onSnapshot(d=>{const p=d.exists&&d.data().people;team=Array.isArray(p)?p.filter(x=>x&&x.id&&x.name):[];if(!(view==="team"&&document.activeElement&&document.activeElement.closest("form")))render()},()=>{});
