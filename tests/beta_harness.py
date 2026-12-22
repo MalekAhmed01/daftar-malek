@@ -49,3 +49,32 @@ def add_task(pg, title, wait=2300):
 
 def titles(uid, col="tasks"):
     return [v.get("title") for v in sb.rows_of(uid, col).values()]
+
+# ---- for the tests of two tabs and of a server that does not answer (Dec 2026, #45 step 3)
+TODAY = testclock.today().isoformat()
+def T(title, **k): return {"title": title, "area": "work", "pri": "blue", "status": "open", "planDate": TODAY, "createdAt": 1, "notes": "", **k}
+def put(pg, id, d, col="tasks"): pg.evaluate("([c,i,d])=>{db.collection(c).doc(i).set(d)}", [col, id, d])
+def upd(pg, id, d, col="tasks"): pg.evaluate("([c,i,d])=>{db.collection(c).doc(i).update(d)}", [col, id, d])
+def pill(pg): return pg.inner_text("#sync-t")
+def posts(): return sum(1 for m, path in sb.log if m == "POST" and path.endswith("/docs"))
+def until(pg, cond, ms=8000):
+    """wait for a result instead of a fixed time"""
+    for _ in range(ms // 100):
+        if cond(): return True
+        pg.wait_for_timeout(100)
+    return bool(cond())
+def two_tabs(ctx, email, pw):
+    one = open_page(ctx); login(one, email, pw); two = open_page(ctx); loaded(two)
+    for pg in (one, two): pg.on("dialog", lambda d: d.accept())
+    return one, two
+def run_parts(fns):
+    """each part has a fresh browser and an empty account (only its settings stay); a crash fails that part only"""
+    with sync_playwright() as p:
+        for fn in fns:
+            sb.refresh.clear(); sb.access.clear(); sb.offline = False; sb.max_row = sb.hold = sb.limit = None; sb.held = []
+            for k in [k for k in sb.docs if k[1] != "config"]: sb.drop(*k)
+            b, ctx = context(p)
+            try: fn(ctx)
+            except Exception as e: ok(False, "%s: crashed: %s" % (fn.__name__, str(e).splitlines()[0][:200]))
+            b.close()
+    done()

@@ -3,7 +3,7 @@ import json, time, uuid, re
 import testclock  # the browsers run on the fixed test clock, so token expiry must too
 from urllib.parse import urlsplit, parse_qs
 
-CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-expose-headers": "*"}
+CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-expose-headers": "Content-Encoding, Content-Location, Content-Range, Content-Type, Date, Location, Server, Transfer-Encoding, Range-Unit"}   # PostgREST's list: no Retry-After, so a test that wants it readable exposes it itself
 
 class FakeSupabase:
     def __init__(self, key):
@@ -27,7 +27,7 @@ class FakeSupabase:
         self.bad_400 = False       # POST docs answers a 400 that is not about one row
         self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
         self.fail_delete = False   # rpc/delete_my_account answers 500
-        self.limit = None          # (status, headers): the answer to every request while it is set, e.g. (429, {"retry-after": "120"})
+        self.limit = None          # (status, headers): the answer to every request while it is set, e.g. (429, {"retry-after": "120", "access-control-expose-headers": "Retry-After"})
         self.hold = None           # f(method, path, query) -> True: the request gets no answer until release()
         self.held = []
 

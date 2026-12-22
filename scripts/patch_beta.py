@@ -76,10 +76,12 @@ const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch
 let sbSess=sbLS.get(SB_SESS);
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
 /* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body), so one that never
-   settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB. */
-const sbFetch=async(url,opt)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000+Math.max(0,((opt&&opt.body)||"").length-100000)/50);
-  try{return await fetch(url,{...opt,signal:c.signal})}catch(e){throw c.signal.aborted?new Error("السيرفر مابيردش"):e}finally{clearTimeout(t);setTimeout(()=>c.abort(),60000)}};
-/* ms the server asks to wait before the next request (Retry-After; a 429 that does not say, or whose header the browser hides: a minute), 0 = it does not ask */
+   settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
+   Not a call to ghFetch: the shared space's page (#123) takes this part without the GitHub store. */
+const sbFetch=async(url,opt)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
+  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,60000)}};
+/* ms the server asks to wait before the next request (Retry-After), 0 = it does not ask.
+   Supabase does not let the browser read that header (checked 23 Dec 2026), so a 429 is a minute and a 503 gets the normal back-off, unless that changes */
 const sbWait=r=>{const ra=(+r.headers.get("retry-after")||0)*1000;return r.status===429||(ra&&r.status===503)?Math.min(ra>0?ra:60000,3600000):0};
 async function sbAuthReq(path,body,method,token){
   const r=await sbFetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
@@ -107,7 +109,7 @@ function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
   /* a logout clears the stored queue: put this tab's unsent edits back before the reload. Only then: a sign-in does not clear it, and
      storing it again could bring back an edit the other tab has already sent. */
-  if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d&&d.busy())d.savePending();location.reload()}return}
+  if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d){d.sync();if(d.busy())d.savePending()}location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
 async function sbToken(){
@@ -145,9 +147,10 @@ const sbIdParts=ids=>{const out=[];for(let i=0;i<ids.length;i+=50)out.push(encod
 const sbErr=(r,t)=>Object.assign(new Error("http "+r.status+" "+t),{wait:sbWait(r)});
 async function sbHttp(r){let t="";try{t=(await r.text()).slice(0,200)}catch(_){}throw sbErr(r,t)}
 /* one tab at a time saves a section: a save reads the rows, puts the edits on top and writes them, and a second tab doing the same in between
-   would be written over. A browser can freeze a tab that holds its turn, so after 20 s of waiting the save goes ahead without it. */
+   would be written over. A browser can freeze a tab that holds its turn, so after 90 s of waiting the save goes ahead without it (longer than a
+   read and a write that both take their whole time; a tab that wakes later sees in send() that its edits are gone). */
 async function sbTurn(key,fn){if(!navigator.locks)return fn();
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);let mine=false;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),90000);let mine=false;
   try{return await navigator.locks.request(key,{signal:c.signal},()=>{mine=true;clearTimeout(t);return fn()})}
   catch(e){if(mine||!c.signal.aborted)throw e;return fn()}
   finally{clearTimeout(t)}}
@@ -155,43 +158,59 @@ const sbKey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
     this.pk="sbdb:"+uid+":pending";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
-    this.until=0;this.lsBad=this.noCache=false;
+    this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();
     this.pending=this.stored()||{};this.cache=sbLS.get(this.ck)||{};
     /* another tab of this account changed the shared queue or the offline copy */
-    addEventListener("storage",e=>{if(e.key===this.pk)this.sync(true);
+    addEventListener("storage",e=>{if(e.key===this.pk)this.sync();
       else if(e.key===this.ck){const c=sbLS.get(this.ck)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}});
     setTimeout(()=>this.openWaiting(),5000);
     setInterval(()=>{if(!document.hidden)this.poll()},60000);   // 12 Dec (review 4.1): not in a hidden tab; the line below polls when it is shown again
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")this.poll()});
     addEventListener("beforeunload",e=>{if(this.busy()){e.preventDefault();e.returnValue=""}});}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
-  /* edits that can still go out: not the ones on a row the server refused, until that row is edited again (f.bad[id].n = its edits then) */
-  open(name){const f=this.files[name],l=this.pending[name]||[];if(!f)return l;const n={};l.forEach(o=>{n[o.id]=(n[o.id]||0)+1});return l.filter(o=>!(f.bad[o.id]&&f.bad[o.id].n===n[o.id]))}
+  /* edits that can still go out: not the ones on a row the server refused, until that row is edited again (f.bad[id].k = the keys of its edits then) */
+  open(name){const f=this.files[name],l=this.pending[name]||[];if(!f)return l;const more=new Set(l.filter(o=>f.bad[o.id]&&!f.bad[o.id].k.includes(o.k)).map(o=>o.id));return l.filter(o=>!f.bad[o.id]||more.has(o.id))}
   sending(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.keys(this.pending).some(n=>this.open(n).length)}
   big(){for(const n in this.files)for(const id in this.files[n].bad)return "«"+this.files[n].bad[id].t+"» كبير أوي ومش بيتحفظ. قصّره أو قسّمه";return ""}
   saved(){if(this.sending())return;const t=this.big();if(t)setSync("err",t);else if(Object.values(this.files).every(x=>x.loaded))setSync("","اتحفظ")}
-  why(){const left=this.until-Date.now();return sbOther?"فيه حساب تاني مفتوح على المتصفح ده. افتح الصفحة من جديد":this.lsBad&&this.busy()?"مساحة المتصفح مليانة، ماتقفلش الصفحة"
-    :left>0?"السيرفر طالب نستنى. هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)):"مش متصل، هيحاول تاني"}
-  /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here */
+  /* why nothing goes out now. No minutes in the pill: on a phone every new text there is shown as a toast. tap = asked for by hand, so say how long */
+  why(tap){const left=this.until-Date.now();return sbOther?"فيه حساب تاني مفتوح على المتصفح ده. افتح الصفحة من جديد":this.lsBad&&this.busy()?"مساحة المتصفح مليانة، ماتقفلش الصفحة"
+    :left>0?"السيرفر طالب نستنى"+(tap?". هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)):""):"مش متصل، هيحاول تاني"}
+  /* true when waiting a few seconds cannot help (logout, export and import wait for the queue) */
+  held(){return sbOther||(this.lsBad&&this.busy())||this.until>Date.now()}
+  /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here, and is marked
+     (old) because a page of that version keeps no list of what it sent */
   stored(){const st=sbLS.get(this.pk);let put=false;if(!st)return null;
-    for(const n in st)for(const o of st[n]||[])if(!o.k){o.k=sbKey();put=true}
+    for(const n in st)for(const o of st[n]||[])if(!o.k){o.k=sbKey();o.old=1;put=true}
     if(put)sbLS.set(this.pk,st);return st}
   /* a section with waiting edits that this page has not opened (another tab's, or left from the last visit: the daily sheet, a video script) is opened, so they go out */
   openWaiting(){if(!this.authBad)for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
+  /* keys of a section's edits that were sent, by any tab: {key: when}, kept for a week in case a frozen tab wakes with one of them. Written only
+     in that section's turn, so tabs do not write over each other. Only random keys, so a logout leaves them: a frozen tab may wake after it.
+     mySent: what this tab sent, for when the browser storage is full and the list cannot be stored. */
+  sentKeys(name){return sbLS.get(this.sk+":"+name)||{}}
+  noteSent(name,keys){const now=Date.now(),l=this.sentKeys(name);for(const k in l)if(now-l[k]>6048e5)delete l[k];
+    keys.forEach(k=>{l[k]=now;this.mySent.add(k)});this.store(this.sk+":"+name,l)}
   /* 23 Dec (#45 step 3): the stored queue is shared by every open tab of the account. Before using it: take in what other tabs added (and show it),
-     drop what they already sent (its keys are in the stored :sent list; sending it again could undo a newer edit), and put back an edit
-     that is in neither, because another tab stored the queue without it.
-     No stored queue at all = it was cleared by a logout or with the browser data, not sent: nothing is dropped.
-     later = called from the storage event: send the other tab's edits from here too, but only after 5 s, in case that tab was closed before it could. */
-  sync(later){if(this.lsBad)return;const st=this.stored();if(!st)return;const gone=new Set(sbLS.get(this.sk)||[]);let put=false;
+     drop what was already sent (sending it again could undo a newer edit), and put back an edit that is in neither, because another tab
+     stored the queue without it.
+     No stored queue at all = it was cleared by a logout or with the browser data: nothing is put back here (the session's storage event does that).
+     Another tab's edits are sent from here too, but only after 5 s, in case that tab was closed before it could. */
+  sync(){const all=this.stored(),st=all||{};let put=false;
     for(const name of new Set([...Object.keys(st),...Object.keys(this.pending)])){
-      const mine=this.pending[name]||[],has=new Set(mine.map(o=>o.k)),inSt=new Set((st[name]||[]).map(o=>o.k)),f=this.files[name];
-      const got=(st[name]||[]).filter(o=>!has.has(o.k)),out=mine.filter(o=>!inSt.has(o.k)),lost=out.filter(o=>!gone.has(o.k)),sent=out.filter(o=>gone.has(o.k));
-      if(lost.length)put=true;
-      this.pending[name]=(st[name]||[]).concat(lost);if(!f){if(got.length&&later)setTimeout(()=>this.openWaiting(),5000);continue}
-      /* sent by another tab: an answer being read now may be older than that, and the poll must know the row (see send) */
-      if(sent.length){f.w++;if(f.st)sent.forEach(o=>{if(f.docs[o.id])f.st[o.id]=""})}
-      if(got.length){got.forEach(o=>this.apply(f.docs,o,name));f.w++;this.emit(name);if(later&&!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
+      const mine=this.pending[name]||[],inQ=st[name]||[];if(!mine.length&&!inQ.length)continue;
+      const keys=this.sentKeys(name),gone=o=>o.k in keys||this.mySent.has(o.k),f=this.files[name];
+      const has=new Set(mine.map(o=>o.k)),inSt=new Set(inQ.map(o=>o.k)),left=inQ.filter(o=>!gone(o)),got=left.filter(o=>!has.has(o.k));
+      const past=o=>gone(o)||(all&&o.old&&!inSt.has(o.k)),sent=mine.filter(past),lost=mine.filter(o=>!past(o)&&!inSt.has(o.k));
+      if(all&&(lost.length||left.length<inQ.length))put=true;
+      /* edits put back go where they were made: a key starts with its time */
+      this.pending[name]=lost.length&&left.length?left.concat(lost).sort((a,b)=>{a=a.k.slice(0,8);b=b.k.slice(0,8);return a<b?-1:a>b?1:0}):left.concat(lost);
+      if(got.length&&!f)setTimeout(()=>this.openWaiting(),5000);
+      if(!f)continue;
+      /* sent by another tab: an answer being read now may be older than that, the poll must know the row (see send), and a row refused here may have been shortened there */
+      if(sent.length){const wait=new Set(this.pending[name].map(o=>o.id));f.w++;sent.forEach(o=>{if(f.st&&f.docs[o.id])f.st[o.id]="";if(!wait.has(o.id))delete f.bad[o.id]});
+        if(!this.pending[name].length&&!f.inflight){clearTimeout(f.timer);f.timer=null;this.saved()}}
+      if(got.length){got.forEach(o=>this.apply(f.docs,o,name));f.w++;this.emit(name);if(!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
     if(put)this.savePending()}
   file(name){if(!this.files[name]){const c=this.cache[name];
       this.files[name]={name,docs:c?c.docs:{},subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0,w:0,bad:{}};
@@ -240,10 +259,10 @@ class SupabaseDB{
     return out}
   apply(docs,op,name){const d=this.applyOne(docs[op.id],op,name);if(d===undefined)delete docs[op.id];else docs[op.id]=d}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
+  store(k,v){if(sbLS.set(k,v))return true;sbLS.set(this.ck,null);this.noCache=true;return sbLS.set(k,v)}
   remember(name){const f=this.files[name];this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
     sbLS.set(this.ck,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}
-  savePending(){if(sbLS.set(this.pk,this.pending)){this.lsBad=false;return}
-    sbLS.set(this.ck,null);this.noCache=true;this.lsBad=!sbLS.set(this.pk,this.pending)}
+  savePending(){this.lsBad=!this.store(this.pk,this.pending)}
   fail(name,e){const f=this.files[name];
     if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}
     this.waitFor(e);this.lastErr=String(e&&e.message);setSync("err",this.why());f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
@@ -262,7 +281,7 @@ class SupabaseDB{
     if(f.inflight){f.again=true;return}
     const left=this.until-Date.now();
     if(left>0&&this.open(name).length){clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},left);setSync("err",this.why());return}
-    this.sync();if(!this.open(name).length){this.saved();return}
+    this.sync();clearTimeout(f.timer);f.timer=null;if(!this.open(name).length){this.saved();return}
     f.inflight=true;if(!this.lsBad)setSync("busy","بيحفظ…");
     try{await sbTurn(this.pk+":"+name,()=>this.send(name))}
     catch(e){f.inflight=false;
@@ -280,12 +299,18 @@ class SupabaseDB{
     /* 12 Dec (review 7.10): if the re-read fails nothing is written. It used to send the whole local copy, which could replace a newer edit
        from another device while the pill said «اتحفظ». The error goes to the retry in flush; the queue is kept in this browser. */
     const remote=await this.rowsByIds(name,ids);
+    /* another tab went ahead while this one was frozen: what was read is older than what that tab wrote. flush starts again with what is left */
+    this.sync();{const now=new Set((this.pending[name]||[]).map(o=>o.k));if(ops.some(o=>!now.has(o.k)))return}
     ids.forEach(id=>{let d=remote[id];for(const op of ops)if(op.id===id)d=this.applyOne(d,op,name);fresh[id]=d;
       if(d!==undefined)up.push({user_id:this.uid,col:name,id,data:d,updated_at:new Date().toISOString()});else if(id in remote)del.push(id)});
     const no=new Set((await sbUpsert(up,"merge-duplicates")).map(r=>r.id));
     for(const part of sbIdParts(del)){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+part+")",{method:"DELETE"});if(!r.ok)await sbHttp(r)}
+    /* an edit of a row deleted elsewhere is dropped (see applyOne): say so, and «رجوع» brings the row back as it was here, with the edit */
+    const lost=ids.filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]]).filter(x=>x[1]);
+    if(lost.length){const t=lost.length>1?lost.length+" حاجات اتمسحوا":"«"+String(lost[0][1].title||lost[0][1].name||lost[0][1].text||"").slice(0,30)+"» اتمسح";
+      toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>this.write(name,{t:"set",id,d})))}
     /* a refused row keeps its edits in the queue of this browser, and is named in the pill */
-    ids.forEach(id=>{if(no.has(id)){const d=fresh[id]||{};f.bad[id]={n:ops.filter(o=>o.id===id).length,t:String(d.title||d.name||d.text||id).slice(0,30)}}else delete f.bad[id]});
+    ids.forEach(id=>{if(no.has(id)){const d=fresh[id]||{};f.bad[id]={k:ops.filter(o=>o.id===id).map(o=>o.k),t:String(d.title||d.name||d.text||id).slice(0,30)}}else delete f.bad[id]});
     const sent=new Set(ops.filter(o=>!no.has(o.id)).map(o=>o.k));this.sync();
     const rest=(this.pending[name]||[]).filter(o=>!sent.has(o.k)),later=new Set(rest.map(o=>o.id));let moved=false;
     ids.forEach(id=>{if(later.has(id))return;if(sbStable(f.docs[id])!==sbStable(fresh[id])){if(fresh[id]===undefined)delete f.docs[id];else f.docs[id]=fresh[id];moved=true}});
@@ -293,7 +318,7 @@ class SupabaseDB{
        them once) and forget the deleted ones. Without this a row this tab wrote and another device then deleted stayed on screen. */
     f.w++;if(f.st)ids.forEach(id=>{if(fresh[id]===undefined)delete f.st[id];else if(!no.has(id))f.st[id]=""});
     /* the keys first, then the queue without them: a tab that sees them gone must already see that they were sent */
-    sbLS.set(this.sk,(sbLS.get(this.sk)||[]).concat([...sent]).slice(-Math.max(500,sent.size)));
+    this.noteSent(name,sent);
     this.pending[name]=rest;this.savePending();this.remember(name);if(moved)this.emit(name)}
   async poll(){
     if(this.authBad||this.until>Date.now()||this.sending())return;
@@ -334,7 +359,7 @@ async function sbNeedLogin(){if(sbRelogin)return;sbRelogin=true;setSync("err","�
   await sbLoginScreen();sbRelogin=false;
   const cur=typeof db!=="undefined"?db:null;
   if(cur&&cur.uid&&sbSess&&sbSess.user.id!==cur.uid){location.reload();return}
-  if(cur&&cur.flushAll){cur.authBad=false;for(const n in cur.files)if(!cur.files[n].loaded)cur.load(n);cur.flushAll();cur.poll()}}
+  if(cur&&cur.flushAll){cur.authBad=false;for(const n in cur.files)if(!cur.files[n].loaded)cur.load(n);cur.flushAll();cur.openWaiting();cur.poll()}}
 async function bootBeta(){
   if(!sbSess)await sbLoginScreen();
   const d=new SupabaseDB(sbSess.user.id);
@@ -376,10 +401,15 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
         <p class="bt-err" id="bt-dele" role="alert"></p>
         <div class="bt-row"><button class="btn" type="button" data-bt="del-no">لا، خلاص</button><button class="btn bt-danger" type="button" data-bt="del-go" disabled>امسح نهائياً</button></div></div></div>
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`)}
+/* "saved" must not be said while the edit can only stay in this browser (as in the GitHub store) */
+{const _toast=toast;toast=function(m,...rest){const d=sbDb();
+  if(d&&typeof m==="string"&&m.indexOf("اتحفظ")===0&&(d.authBad||d.held()||navigator.onLine===false||Object.values(d.files).some(f=>f.retry&&(d.pending[f.name]||[]).length)))
+    m=d.lsBad?"مساحة المتصفح مليانة: التعديل في الصفحة دي بس، ماتقفلهاش":"اتسجّل هنا، هيتبعت لما "+(d.authBad||sbOther?"تدخل بحسابك تاني":d.until>Date.now()?"السيرفر يرد":"الاتصال يرجع");
+  return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out, with the unsent edits of every open tab in it. "" = all sent, else what to tell the user. */
-async function btUnsaved(){db.sync();for(let i=0;i<30&&db.busy();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
-  return!db.busy()?"":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
+async function btUnsaved(){db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
+  return!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
    sheets and money months were dropped without a word). «files» stays out: the library is not in the beta. A new db.collection("…") in the
@@ -417,16 +447,16 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   /* no page reload: every open collection is read again, so the message about what was left out stays on screen */
   try{for(let i=0;i<rows.length;i+=300)skipped+=(await sbUpsert(rows.slice(i,i+300),"ignore-duplicates")).length;
     btMsg("اتضافوا."+btSkip()+btLeft,!!(skipped||left.length));
-    await Promise.all(Object.keys(db.files).map(n=>db.fetch(n).catch(e=>db.fail(n,e))));
+    await Promise.all(Object.keys(db.files).map(n=>db.load(n)));
     setDraft=null;render()}   // Settings left open holds a draft of the sections and routine from before the import; its next edit would save that over them
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
-async function btSending(){for(let i=0;i<30&&db.sending();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.":""}
-function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set("sbdb:"+uid+":sent",null);sbLS.set(SB_SESS,null);
+async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
+function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
-  syncSeen();const d=sbDb(),le=d&&d.lastErr;toast(d&&(sbOther||d.lsBad||d.until>Date.now())?d.why():d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
+  syncSeen();const d=sbDb(),le=d&&d.lastErr;toast(d&&d.held()?d.why(true):d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
 /* 15 Dec (#90): the delete-account word. Hamza forms of alef, tatweel, short vowels, direction marks and the «» from the label
    do not count against the user. */
 const BT_DELW="امسح";let btDeleting=false;
