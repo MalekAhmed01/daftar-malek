@@ -51,6 +51,8 @@ Inside `dev/`:
   (`share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
   the notebook, so its policy (CSP) allows only its own script and requests to its own site (`connect-src 'self'`): do not loosen it further.
   An open page asks for its own address every 15 minutes, and when you come back to it, and reloads when `share-version` changed.
+- Pictures behind countdowns (`src/js/28_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
+  (`daftar-cdn`), where the big page on the same device reads them (`img-src blob:`). A shared link carries `mini`, a copy 16 dots wide, not the picture.
 - `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 
@@ -129,6 +131,17 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is
 never in this repo and you will not have it. Use your own sandbox: either the synthetic fixtures above, or create your
 own private data repo and token for your own test copy.
+
+Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
+
+- The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
+  Routine ticks have no time, so they stay on the calendar date.
+- A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
+- `energy` or `mood` 0 means "not recorded" (a sheet that closed by itself), never a low score.
+- `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
+  `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
+  sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
+  fails on is left for 6 hours. A rejected key or a script that is down is said in Settings under «النوم من الكالندر».
 
 ### Saving to GitHub (owner and trial copies)
 

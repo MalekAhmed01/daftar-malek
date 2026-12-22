@@ -8,6 +8,11 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   dark, kept on the device. Dark is clearer and has no paper dots. One font (IBM Plex Sans Arabic) and six text sizes on every page of the notebook,
   notes and content included, and the browser's bar takes the paper colour. (#124)
 - **Red is no longer a colour alone:** the box of a «مهم جداً» task has a «!» in it. (#124)
+- **A picture of your own behind a countdown** (Malek's notebook and the trial copy): pick one under «اللون». It is made smaller on the device, without
+  the place and time it was taken, and kept in the private data repo. A shared link carries only its colours, blurred, never the picture.
+- **The quick box understands «غداً», «بعد غد» and «اليوم»** next to «بكره» and «النهارده», for tasks and meetings. «اليوم» stays in the title
+  when it is part of a name or phrase («اليوم الوطني»، «طول اليوم»، «خطة اليوم»), «اجتماع على الغداء» is no longer read as tomorrow,
+  and a day typed right before «!» now shows while typing. (#101)
 - **Beta, safer accounts and saving:** logging out ends the session on the server and in the other open tabs; a new password signs the
   other devices out within an hour; «رجّع داتا من ملف» brings back projects, daily sheets and money months too and names what it leaves out; a failed
   read never overwrites a newer edit from another device; the once-a-minute check downloads only what changed. An item too big to save is named and no longer blocks the rest, and a crafted
@@ -34,6 +39,9 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
 - **«جديد في دفترك» for every notebook:** after an update each account gets one small notification with what is new, on the page without
   blocking it, once per account. It used to exist only in the beta. The whole list is in Settings under «الجديد في الدفتر».
+- **Sleep comes from the calendar by itself** (Malek's copies only): any of the last 60 finished days with no sleep stored is filled from the
+  Google Calendar script, even when that day's sheet was never opened. Settings shows how many of the last 14 days have data. (#74, #76)
+- A task finished after midnight now counts for the evening before in the daily sheet, so that day is not called a low day by mistake. (#76)
 - **Postponement counter starts when the task was created.** A task added today with an old date no longer shows «اتأجل» for days before it existed. (#7)
 
 ## 2026-12-21

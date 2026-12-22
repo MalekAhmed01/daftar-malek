@@ -273,6 +273,7 @@ document.addEventListener("click",e=>{
     ghConnectView($("#sync-t").textContent);return}
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
+    try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
     ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);ghReload(true)}
 });
 
