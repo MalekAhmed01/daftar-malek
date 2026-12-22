@@ -4,6 +4,7 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
 - **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
