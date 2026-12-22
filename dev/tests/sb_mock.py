@@ -12,6 +12,9 @@ class FakeSupabase:
         self.access = {}       # token -> uid
         self.refresh = {}      # token -> uid
         self.docs = {}         # (uid, col, id) -> data
+        self.stamp = {}        # (uid, col, id) -> updated_at (set on every write through the API, and by put())
+        self.sid = {}          # access or refresh token -> session number (one per sign-in; a refresh stays in the same session)
+        self.reqs = []         # (method, path, raw query) of every request, for tests that count what was downloaded
         self.feedback = []
         self.log = []          # (method, path)
         self.n = 0
@@ -20,19 +23,33 @@ class FakeSupabase:
         self.offline = False
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
+        self.fail_logout = False   # /auth/v1/logout answers 500
+        self.bad_400 = False       # POST docs answers a 400 that is not about one row
+        self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
         self.fail_delete = False   # rpc/delete_my_account answers 500
 
     def add_user(self, email, password):
         uid = str(uuid.uuid4()); self.users[email] = {"id": uid, "password": password}; return uid
 
-    def _session(self, uid, email):
+    def _session(self, uid, email, sid=None):
         self.n += 1
         at, rt = f"at-{uid}-{self.n}", f"rt-{uid}-{self.n}"
         self.access[at] = uid; self.refresh[rt] = uid
+        self.sid[at] = self.sid[rt] = sid or self.n
         return {"access_token": at, "refresh_token": rt, "token_type": "bearer", "expires_in": 3600, "expires_at": int(testclock.noon().timestamp()) + 3600 + int(time.time() - self.t0), "user": {"id": uid, "email": email}}
 
     def rows_of(self, uid, col=None):
         return {k[2]: v for k, v in self.docs.items() if k[0] == uid and (col is None or k[1] == col)}
+
+    def _stamp(self):
+        self.n += 1; return "2026-01-01T00:00:00.%06d+00:00" % self.n
+    def put(self, uid, col, id, data):
+        """a write from "another device": the row and a new updated_at"""
+        self.docs[(uid, col, id)] = data; self.stamp[(uid, col, id)] = self._stamp()
+    def drop(self, uid, col, id):
+        self.docs.pop((uid, col, id), None); self.stamp.pop((uid, col, id), None)
+    def sessions_of(self, uid):
+        return {self.sid[t] for t, u in self.refresh.items() if u == uid}
 
     def revoke_refresh(self): self.refresh.clear()
     def expire_access(self): self.access.clear()
@@ -45,7 +62,7 @@ class FakeSupabase:
             hdr = dict(CORS); hdr["content-type"] = "application/json"
             route.fulfill(status=status, headers=hdr, body="" if body is None else json.dumps(body))
         if m == "OPTIONS": route.fulfill(status=204, headers=CORS, body=""); return
-        self.log.append((m, u.path))
+        self.log.append((m, u.path)); self.reqs.append((m, u.path, u.query))
         if req.headers.get("apikey") != self.key: return out(401, {"message": "No API key"})
         body = None
         if req.post_data:
@@ -63,8 +80,19 @@ class FakeSupabase:
                 uid = self.refresh.pop(body.get("refresh_token"), None)
                 if not uid: return out(400, {"error_code": "refresh_token_not_found"})
                 email = next(e for e, x in self.users.items() if x["id"] == uid)
-                return out(200, self._session(uid, email))
-        uid = self.access.get((req.headers.get("authorization") or "").replace("Bearer ", ""))
+                return out(200, self._session(uid, email, self.sid.get(body.get("refresh_token"))))
+        bearer = (req.headers.get("authorization") or "").replace("Bearer ", "")
+        uid = self.access.get(bearer)
+        if u.path == "/auth/v1/logout" and m == "POST":
+            # scope=local: this session; others: every other session of the user; global (the default): all of them.
+            # Like the real server it ends the refresh tokens only: an access token already given out works until it runs out (about
+            # an hour). A test that needs "an hour later" calls expire_access().
+            if self.fail_logout: return out(500, {"msg": "logout boom"})
+            if not uid: return out(401, {"msg": "bad jwt"})
+            scope = q.get("scope", ["global"])[0]; mine = self.sid.get(bearer)
+            gone = lambda t: scope == "global" or (self.sid.get(t) == mine) == (scope == "local")
+            self.refresh = {t: x for t, x in self.refresh.items() if x != uid or not gone(t)}
+            return out(204)
         if u.path == "/auth/v1/user" and m == "PUT":
             if not uid: return out(401, {"msg": "bad jwt"})
             email = next(e for e, x in self.users.items() if x["id"] == uid)
@@ -80,18 +108,23 @@ class FakeSupabase:
                 want = set(re.findall(r'"([^"]*)"', q["id"][0])) if "id" in q else None
                 rows = sorted(((k[1], k[2], v) for k, v in self.docs.items() if k[0] == uid and (col is None or k[1] == col) and (want is None or k[2] in want)), key=lambda r: (r[0], r[1]))
                 lim = int(q.get("limit", ["1000"])[0]); off = int(q.get("offset", ["0"])[0])
-                return out(200, [{"col": c, "id": i, "data": d} for c, i, d in rows[off:off + lim]])
+                sel = q.get("select", ["col,id,data"])[0].split(",")
+                full = [{"col": c, "id": i, "data": d, "updated_at": self.stamp.get((uid, c, i), "1970-01-01T00:00:00+00:00")} for c, i, d in rows[off:off + lim]]
+                return out(200, [{k: r[k] for k in sel} for r in full])
             if t == "docs" and m == "POST":
                 for r in body:
                     if r.get("user_id") != uid: return out(403, {"message": "new row violates row-level security policy"})
+                if self.bad_400: return out(400, {"code": "PGRST204", "message": "Could not find a column in the schema cache"})
+                if self.max_row and any(len(json.dumps(r["data"], ensure_ascii=False).encode()) > self.max_row for r in body):
+                    return out(400, {"code": "23514", "message": 'new row for relation "docs" violates check constraint "docs_data_size"'})
                 keep = "ignore-duplicates" in (route.request.headers.get("prefer") or "")
                 for r in body:
                     if keep and (uid, r["col"], r["id"]) in self.docs: continue
-                    self.docs[(uid, r["col"], r["id"])] = r["data"]
+                    self.docs[(uid, r["col"], r["id"])] = r["data"]; self.stamp[(uid, r["col"], r["id"])] = self._stamp()
                 return out(201)
             if t == "docs" and m == "DELETE":
                 col = q["col"][0][3:]; ids = re.findall(r'"([^"]*)"', q["id"][0])
-                for i in ids: self.docs.pop((uid, col, i), None)
+                for i in ids: self.drop(uid, col, i)
                 return out(204)
             if t == "feedback" and m == "POST":
                 self.feedback.append({"user_id": uid, **body}); return out(201)
