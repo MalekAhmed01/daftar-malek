@@ -93,8 +93,6 @@ let sbRefreshing=null;
    «leave page?» (unsent changes) nothing is sent or refreshed while it lasts: the queue is kept and the pill says why. */
 let sbOther=false;
 const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
-/* a reload another tab caused: put this tab's unsent edits (back) in the stored queue first, a logout there has just cleared it */
-function sbReload(){const d=sbDb();if(d&&d.busy())d.savePending();location.reload()}
 function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
   sbOther=!!(s&&s.user&&d&&s.user.id!==d.uid);if(sbOther)return false;
   /* compared by the token itself: after a 401 this tab sets expires_at=0, and the same token must not be taken back from storage */
@@ -102,9 +100,11 @@ function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
 /* another tab logged out, or the browser data was cleared (key null): drop the session here too and go to the login screen.
    Another tab signed in: a tab waiting on the login screen, or running as another account, starts again. */
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
-  if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;sbReload()}return}
-  if(document.getElementById("bt-login")){sbReload();return}
-  sbAdopt();if(sbOther)sbReload()});
+  /* a logout clears the stored queue: put this tab's unsent edits back before the reload. Only then: a sign-in does not clear it, and
+     storing it again could bring back an edit the other tab has already sent. */
+  if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d&&d.busy())d.savePending();location.reload()}return}
+  if(document.getElementById("bt-login")){location.reload();return}
+  sbAdopt();if(sbOther)location.reload()});
 async function sbToken(){
   if(!sbSess)throw new Error("auth");
   sbAdopt();if(sbOther){const d=sbDb();if(d&&!d.busy())location.reload();throw new Error("net")}
@@ -127,11 +127,12 @@ async function sbRest(path,opt,again){
   const r=await fetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
   if(r.status===401){if(again===false||!sbSess){throw new Error("auth")}sbSess.expires_at=0;return sbRest(path,opt,false)}
   return r}
-/* write rows; returns the ones the server refuses by themselves (400/413: over the size limit in schema.sql). One bad row fails the whole
-   request, so the batch is halved until only the bad ones are left. Anything else (network, 5xx) throws and is tried again later. */
+/* write rows; returns the ones over the size limit in schema.sql (check violation 23514, or 413). One such row fails the whole request,
+   so the batch is halved until only the bad ones are left. Anything else (network, 5xx, another 400) throws and is tried again later. */
 async function sbUpsert(rows,how){if(!rows.length)return[];
   const r=await sbRest("docs?on_conflict=user_id,col,id",{method:"POST",headers:{"Prefer":"resolution="+how+",return=minimal"},body:JSON.stringify(rows)});
-  if(r.ok)return[];if(r.status!==400&&r.status!==413)await sbHttp(r);
+  if(r.ok)return[];let t="";try{t=(await r.text()).slice(0,200)}catch(_){}
+  if(r.status!==413&&!(r.status===400&&/"23514"/.test(t)))throw new Error("http "+r.status+" "+t);
   if(rows.length===1)return rows;const h=rows.length>>1;
   return[...await sbUpsert(rows.slice(0,h),how),...await sbUpsert(rows.slice(h),how)]}
 /* ids for a PostgREST in.(…) filter, 50 at a time and encoded, so a big batch cannot make a URL the server refuses */
@@ -176,7 +177,8 @@ class SupabaseDB{
       f.st=st;this.replay(name);
       if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);this.emit(name)}}
     this.saved()}
-  async fetch(name){const f=this.files[name];const docs=await this.rows(name);
+  async fetch(name){const f=this.files[name];let docs;
+    for(let i=0;i<3;i++){const w=f.w;docs=await this.rows(name);if(f.w===w)break}   // written here meanwhile: this answer is older than the screen, read again
     const before=f.loaded?sbStable(f.docs):null;f.docs=docs;this.replay(name);
     const first=!f.loaded;f.loaded=true;
     if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
@@ -319,7 +321,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out. "" = all sent, else what to tell the user. Another tab's unsent edits are only in the stored queue. */
 const btQueue=()=>Object.values(sbLS.get(db.pk)||{}).some(l=>l&&l.length);
-async function btUnsaved(){for(let i=0;i<30&&(db.busy()||btQueue());i++)await new Promise(r=>setTimeout(r,200));
+async function btUnsaved(){for(let i=0;i<30&&(db.busy()||btQueue());i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   if(db.busy())return db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.";
   return btQueue()?"فيه تعديلات لسه مابعتتش من تاب تاني. استنى لحظة، أو افتح الصفحة من جديد وجرّب تاني.":""}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
@@ -354,18 +356,21 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
   if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return}
-  {const w=await btUnsaved();if(w){btMsg(w,true);return}}
+  {const w=await btSending();if(w){btMsg(w,true);return}}
   btMsg("بيتضاف "+rows.length+"…");
   /* no page reload: every open collection is read again, so the message about what was left out stays on screen */
   try{for(let i=0;i<rows.length;i+=300)skipped+=(await sbUpsert(rows.slice(i,i+300),"ignore-duplicates")).length;
     btMsg("اتضافوا."+btSkip()+btLeft,!!(skipped||left.length));
-    for(const n of Object.keys(db.files))db.fetch(n).catch(e=>db.fail(n,e))}
+    await Promise.all(Object.keys(db.files).map(n=>db.fetch(n).catch(e=>db.fail(n,e))));
+    setDraft=null;render()}   // Settings left open holds a draft of the sections and routine from before the import; its next edit would save that over them
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
-function btWipeLocal(){const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+/* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
+async function btSending(){for(let i=0;i<30&&db.sending();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.":""}
+function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
-  const le=typeof db!=="undefined"&&db&&db.lastErr;toast(le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
+  const d=sbDb(),le=d&&d.lastErr;toast(d&&sbOther?d.why():d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
 /* 15 Dec (#90): the delete-account word. Hamza forms of alef, tatweel, short vowels, direction marks and the «» from the label
    do not count against the user. */
 const BT_DELW="امسح";let btDeleting=false;
@@ -388,8 +393,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
       document.getElementById("bt-newpw").value="";let out=false;try{out=(await sbAuthReq("logout?scope=others",null,"POST",t)).ok}catch(_){}
       btMsg(out?"الباسورد اتغيّر. الأجهزة التانية هتخرج خلال ساعة.":"الباسورد اتغيّر، بس معرفتش أخرّج الأجهزة التانية. غيّره تاني كمان شوية.",!out)}
     catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
-  if(a==="export"){const w=await btUnsaved();if(w){btMsg(w,true);return}
+  if(a==="export"){const w=await btSending();if(w){btMsg(w,true);return}
     try{const out={};let off=0;for(;;){const r=await sbRest("docs?select=col,id,data&order=col.asc,id.asc&limit=1000&offset="+off);if(!r.ok)throw new Error("http");const rows=await r.json();rows.forEach(x=>{(out[x.col]=out[x.col]||{})[x.id]=x.data});if(rows.length<1000)break;off+=1000}
+      for(const n in db.files)for(const id in db.files[n].bad)if(db.files[n].docs[id])(out[n]=out[n]||{})[id]=db.files[n].docs[id];   // too big for the server: this browser's copy
       const a2=document.createElement("a");a2.href=URL.createObjectURL(new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email:sbSess.user.email,data:out},null,1)],{type:"application/json"}));a2.download="daftar-data-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a2);a2.click();a2.remove();btMsg("الملف نزل.")}
     catch(_){btMsg("معرفتش أنزّل الداتا. جرّب تاني.",true)}return}
   if(a==="import"){const i=document.getElementById("bt-imp");if(i){i.value="";i.click()}return}

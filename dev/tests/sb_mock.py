@@ -24,6 +24,7 @@ class FakeSupabase:
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
         self.fail_logout = False   # /auth/v1/logout answers 500
+        self.bad_400 = False       # POST docs answers a 400 that is not about one row
         self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
         self.fail_delete = False   # rpc/delete_my_account answers 500
 
@@ -113,6 +114,7 @@ class FakeSupabase:
             if t == "docs" and m == "POST":
                 for r in body:
                     if r.get("user_id") != uid: return out(403, {"message": "new row violates row-level security policy"})
+                if self.bad_400: return out(400, {"code": "PGRST204", "message": "Could not find a column in the schema cache"})
                 if self.max_row and any(len(json.dumps(r["data"], ensure_ascii=False).encode()) > self.max_row for r in body):
                     return out(400, {"code": "23514", "message": 'new row for relation "docs" violates check constraint "docs_data_size"'})
                 keep = "ignore-duplicates" in (route.request.headers.get("prefer") or "")

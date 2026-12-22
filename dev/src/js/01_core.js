@@ -12,7 +12,7 @@ const normArea=x=>{const m=LEGACY[x.area];if(m&&m[0]!==x.area){x.area=m[0];x.kin
 /* 22 Dec (#11 review): days and minutes are printed as they are, so a stored value of another shape (a crafted import) is read as empty */
 const safeDays=x=>{for(const k of ["planDate","due","doneDate"])if(x[k]&&!/^\d{4}-\d\d-\d\d$/.test(x[k]))x[k]="";return x};
 const safeSession=x=>({...x,min:Math.max(0,+x.min||0),date:/^\d{4}-\d\d-\d\d$/.test(x.date||"")?x.date:""});
-const safeNums=(def,x)=>{const o={...def,...x};for(const k in def)if(typeof def[k]==="number")o[k]=isFinite(parseFloat(x[k]))?+x[k]||0:def[k];return o};
+const safeNums=(def,x)=>{const o={...def};for(const k in def){const v=x[k];if(typeof def[k]==="boolean"?typeof v==="boolean":v!==""&&v!=null&&isFinite(+v))o[k]=typeof def[k]==="boolean"?v:+v}return o};
 const AREA=Object.fromEntries(AREAS);
 const PRI=[["red","مهم جداً"],["blue","أقل أهمية"],["black","ممكن يتأجل"]];
 const PRI_RANK={red:0,yellow:1,blue:2,black:3};
