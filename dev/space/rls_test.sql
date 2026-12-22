@@ -4,12 +4,12 @@
 do $$
 declare
   a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid();   -- owner, partner, outsider
-  sp uuid := gen_random_uuid(); cl uuid := gen_random_uuid(); it uuid := gen_random_uuid(); dl uuid := gen_random_uuid(); d2 uuid := gen_random_uuid();
+  sp uuid := gen_random_uuid(); cl uuid := gen_random_uuid(); it uuid := gen_random_uuid(); dl uuid := gen_random_uuid(); d2 uuid := gen_random_uuid(); s2 uuid := gen_random_uuid(); inv uuid;
   tables text[] := array['spaces','space_members','space_clients','space_deals','space_prices','space_approvals','space_items','space_log'];
   t text; link text; dead text; ma uuid; mb uuid; n int; failed text := '';
 begin
-  insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-  select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.who || '-space-test@example.invalid', '{}', '{}', now(), now()
+  insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, email_confirmed_at, created_at, updated_at)
+  select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.who || '-space-test@example.invalid', '{}', '{}', now(), now(), now()
   from (values (a, 'owner'), (b, 'partner'), (c, 'outsider')) x(id, who);
 
   -- the owner: a space, a client with an agreement and a video, and a private client in their own notebook
@@ -81,6 +81,19 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform public.space_archive(sp);
   if public.space_list() <> '[]' then failed := failed || ' [a closed space is still open]'; end if;
+
+  -- an invite by email: only the account with that address finds it and can answer it
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform public.space_create(s2, 'second test space', 'owner');
+  perform public.space_invite_email(s2, 'Partner-space-test@example.invalid');
+  inv := (public.space_state(s2) #>> '{invites,0,id}')::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  if public.space_invites_mine() <> '[]' then failed := failed || ' [outsider finds an invite for another address]'; end if;
+  begin perform public.space_invite_answer(inv, true, 'outsider'); failed := failed || ' [outsider answers it]'; exception when others then null; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  if public.space_invites_mine() #>> '{0,id}' is distinct from inv::text then failed := failed || ' [the invited account does not find its invite]'; end if;
+  perform public.space_invite_answer(inv, true, 'partner');
+  if public.space_state(s2) ->> 'id' is null then failed := failed || ' [the invited account is not in]'; end if;
 
   -- a visitor who is not signed in
   reset role;

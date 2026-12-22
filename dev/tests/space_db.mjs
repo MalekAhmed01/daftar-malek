@@ -14,7 +14,7 @@ await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth; grant usage on schema auth to anon, authenticated, service_role;
   create table auth.users (id uuid primary key, instance_id uuid, aud text, role text, email text, raw_app_meta_data jsonb,
-    raw_user_meta_data jsonb, created_at timestamptz, updated_at timestamptz);
+    raw_user_meta_data jsonb, email_confirmed_at timestamptz, created_at timestamptz, updated_at timestamptz);
   create function auth.uid() returns uuid language sql stable as
     $$ select (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
   grant usage on schema public to anon, authenticated, service_role;
@@ -39,7 +39,7 @@ async function as(uid, run) {
   });
 }
 const ops = {
-  user: async m => { await db.query("insert into auth.users (id, email) values ($1, $2)", [m.uid, m.email]); return null; },
+  user: async m => { await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())", [m.uid, m.email]); return null; },
   // what the page does: POST /rest/v1/rpc/<fn>
   rpc: m => as(m.uid, async tx => {
     const keys = Object.keys(m.args || {});

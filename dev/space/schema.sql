@@ -39,15 +39,18 @@ create index if not exists space_members_user on public.space_members (user_id) 
 create table if not exists public.space_invites (
   id         uuid primary key default gen_random_uuid(),
   space_id   uuid not null references public.spaces(id),
-  token_hash text not null unique,                -- the link itself is shown once and never stored
+  token_hash text unique,                         -- a link: it is shown once and never stored
+  email      text,                                -- or an address: only the account that has it can answer. Emptied when the invite is closed
   created_by uuid not null references public.space_members(id),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '7 days',
   used_at    timestamptz,
   used_by    uuid references public.space_members(id),
-  revoked_at timestamptz
+  revoked_at timestamptz,
+  check (used_at is not null or revoked_at is not null or (token_hash is null) <> (email is null))
 );
 create index if not exists space_invites_space on public.space_invites (space_id);
+create index if not exists space_invites_email on public.space_invites (email) where email is not null;
 
 create table if not exists public.space_clients (
   id          uuid primary key,
@@ -154,6 +157,11 @@ create or replace function space_private.me(p_space uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
   select id from public.space_members where space_id = p_space and user_id = auth.uid() and removed_at is null
 $$;
+-- The address of whoever is signed in, once Supabase has confirmed it: an account that only typed an address must not find its invites.
+create or replace function space_private.my_email() returns text
+language sql stable security definer set search_path = '' as $$
+  select lower(email) from auth.users where id = auth.uid() and email_confirmed_at is not null
+$$;
 
 -- ---------- reading ----------
 do $$
@@ -167,7 +175,7 @@ begin
 end $$;
 grant select on public.spaces, public.space_clients, public.space_deals, public.space_prices, public.space_approvals, public.space_items, public.space_log to authenticated;
 grant select (id, space_id, name, role, joined_at, removed_at) on public.space_members to authenticated;          -- not the account id
-grant select (id, space_id, created_by, created_at, expires_at, used_at, used_by, revoked_at) on public.space_invites to authenticated;   -- not the hash
+grant select (id, space_id, email, created_by, created_at, expires_at, used_at, used_by, revoked_at) on public.space_invites to authenticated;   -- not the hash
 
 create policy spaces_select          on public.spaces          for select to authenticated using (id       in (select space_private.mine()));
 create policy space_members_select   on public.space_members   for select to authenticated using (space_id in (select space_private.mine()));
@@ -199,7 +207,9 @@ begin
     'members', (select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'role', role, 'joined_at', joined_at, 'removed', removed_at is not null) order by joined_at, id)
                 from public.space_members where space_id = s.id),
     'invite',  (select jsonb_build_object('expires_at', expires_at) from public.space_invites
-                where space_id = s.id and used_at is null and revoked_at is null and expires_at > now() order by created_at desc limit 1),
+                where space_id = s.id and used_at is null and revoked_at is null and expires_at > now() and email is null order by created_at desc limit 1),
+    'invites', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'email', email, 'expires_at', expires_at) order by created_at, id), '[]') from public.space_invites
+                where space_id = s.id and used_at is null and revoked_at is null and expires_at > now() and email is not null),   -- the row rules leave this empty for a partner
     'clients', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name, 'rev', rev, 'created_by', created_by) order by created_at, id), '[]')
                 from public.space_clients where space_id = s.id and archived_at is null),
     'deals',   (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'client_id', d.client_id, 'count', d.count, 'starts_on', d.starts_on, 'ends_on', d.ends_on,
@@ -271,7 +281,7 @@ declare
   ch jsonb;
 begin
   select jsonb_object_agg(k, jsonb_build_array(o -> k, n -> k)) into ch from jsonb_object_keys(n) k
-  where k <> all (array['id','space_id','client_id','user_id','token_hash','rev','created_by','created_at','joined_at'])
+  where k <> all (array['id','space_id','client_id','user_id','token_hash','email','rev','created_by','created_at','joined_at'])
     and coalesce(o -> k, 'null') <> coalesce(n -> k, 'null');
   if ch is null then return null; end if;
   insert into public.space_log (space_id, member_id, entity, entity_id, client_id, action, changes)
@@ -334,7 +344,7 @@ create or replace function public.space_archive(p_space uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform space_private.enter(p_space, true);
-  update public.space_invites set revoked_at = now() where space_id = p_space and used_at is null and revoked_at is null;
+  update public.space_invites set revoked_at = now(), email = null where space_id = p_space and used_at is null and revoked_at is null;
   update public.spaces set archived_at = now() where id = p_space;
 end $$;
 
@@ -345,16 +355,18 @@ declare me uuid := space_private.enter(p_space, true);
   token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   until timestamptz;
 begin
-  update public.space_invites set revoked_at = now() where space_id = p_space and used_at is null and revoked_at is null;
+  update public.space_invites set revoked_at = now() where space_id = p_space and used_at is null and revoked_at is null and email is null;
   insert into public.space_invites (space_id, token_hash, created_by) values (p_space, encode(sha256(token::bytea), 'hex'), me) returning expires_at into until;
   return jsonb_build_object('token', token, 'expires_at', until);
 end $$;
 
-create or replace function public.space_invite_revoke(p_space uuid) returns void
+-- p_id empty = the open link; otherwise one invite by email
+create or replace function public.space_invite_revoke(p_space uuid, p_id uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform space_private.enter(p_space, true);
-  update public.space_invites set revoked_at = now() where space_id = p_space and used_at is null and revoked_at is null;
+  update public.space_invites set revoked_at = now(), email = null where space_id = p_space and used_at is null and revoked_at is null
+    and case when p_id is null then email is null else id = p_id end;
 end $$;
 
 -- The only thing a visitor who is not signed in can call: what the person holding the link needs to know before signing in.
@@ -365,25 +377,69 @@ language sql stable security definer set search_path = '' as $$
   where i.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex') and i.used_at is null and i.revoked_at is null and i.expires_at > now() and s.archived_at is null
 $$;
 
-create or replace function public.space_invite_accept(p_token text, p_name text) returns uuid
+-- Both ways in end here. The space is locked first, so of two people opening one link the second waits, then finds it used.
+create or replace function space_private.join_space(p_invite uuid, p_name text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare h text := encode(sha256(convert_to(p_token, 'UTF8')), 'hex'); sid uuid; inv public.space_invites; me uuid; nm text;
+declare inv public.space_invites; me uuid; nm text;
 begin
-  if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
-  select space_id into sid from public.space_invites where token_hash = h;
-  if sid in (select space_private.mine()) then return sid; end if;
-  perform 1 from public.spaces where id = sid for update;   -- two people opening one link: the second waits, then finds it used
+  perform 1 from public.spaces where id = (select space_id from public.space_invites where id = p_invite) for update;
   select i.* into inv from public.space_invites i join public.spaces s on s.id = i.space_id
-    where i.token_hash = h and i.used_at is null and i.revoked_at is null and i.expires_at > now() and s.archived_at is null;
+    where i.id = p_invite and i.used_at is null and i.revoked_at is null and i.expires_at > now() and s.archived_at is null;
   if not found then raise exception using errcode = 'PT410', message = 'invite_dead'; end if;
   nm := space_private.txt(p_name, 40);
-  if (select count(*) from public.space_members where space_id = sid and removed_at is null) >= 10 then raise exception using errcode = 'PT409', message = 'full'; end if;
+  if (select count(*) from public.space_members where space_id = inv.space_id and removed_at is null) >= 10 then raise exception using errcode = 'PT409', message = 'full'; end if;
   begin
-    insert into public.space_members (space_id, user_id, name) values (sid, auth.uid(), nm)
+    insert into public.space_members (space_id, user_id, name) values (inv.space_id, auth.uid(), nm)
       on conflict (space_id, user_id) do update set removed_at = null, name = excluded.name returning id into me;
   exception when unique_violation then raise exception using errcode = 'PT409', message = 'name_taken'; end;
-  update public.space_invites set used_at = now(), used_by = me where id = inv.id;
-  return sid;
+  update public.space_invites set used_at = now(), used_by = me, email = null where id = inv.id;
+  update public.space_invites set revoked_at = now(), email = null where space_id = inv.space_id and used_at is null and revoked_at is null and email = space_private.my_email();   -- the other way in
+  return inv.space_id;
+end $$;
+
+create or replace function public.space_invite_accept(p_token text, p_name text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare inv public.space_invites;
+begin
+  if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
+  select * into inv from public.space_invites where token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+  if inv.space_id in (select space_private.mine()) then return inv.space_id; end if;
+  return space_private.join_space(inv.id, p_name);
+end $$;
+
+-- An invite by email waits inside the page for the account with that address; no message is sent. The answer is the same whether the address
+-- has an account or not, so nobody can use this to find out who has one.
+create or replace function public.space_invite_email(p_space uuid, p_email text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := space_private.enter(p_space, true); mail text := lower(btrim(coalesce(p_email, '')));
+begin
+  if length(mail) > 254 or mail !~ '^[^@[:space:][:cntrl:]]+@[^@[:space:][:cntrl:]]+[.][^@[:space:][:cntrl:]]+$' then raise exception using errcode = 'PT422', message = 'bad_email'; end if;
+  if exists (select 1 from public.space_members m join auth.users u on u.id = m.user_id where m.space_id = p_space and m.removed_at is null and lower(u.email) = mail) then
+    raise exception using errcode = 'PT409', message = 'already_in'; end if;
+  update public.space_invites set revoked_at = now(), email = null where space_id = p_space and used_at is null and revoked_at is null and (email = mail or email is not null and expires_at <= now());
+  if (select count(*) from public.space_members where space_id = p_space and removed_at is null)
+     + (select count(*) from public.space_invites where space_id = p_space and used_at is null and revoked_at is null and expires_at > now() and email is not null) >= 10 then
+    raise exception using errcode = 'PT409', message = 'full'; end if;
+  insert into public.space_invites (space_id, email, created_by) values (p_space, mail, me);
+end $$;
+
+-- the invites waiting for whoever is signed in
+create or replace function public.space_invites_mine() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'space', s.name, 'by', m.name, 'expires_at', i.expires_at) order by i.created_at), '[]')
+  from public.space_invites i join public.spaces s on s.id = i.space_id join public.space_members m on m.id = i.created_by
+  where i.email = space_private.my_email() and i.used_at is null and i.revoked_at is null and i.expires_at > now() and s.archived_at is null
+$$;
+
+create or replace function public.space_invite_answer(p_id uuid, p_yes boolean, p_name text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
+  perform 1 from public.space_invites where id = p_id and email = space_private.my_email();
+  if not found then raise exception using errcode = 'PT410', message = 'invite_dead'; end if;
+  if p_yes then return space_private.join_space(p_id, p_name); end if;
+  update public.space_invites set revoked_at = now(), email = null where id = p_id and used_at is null and revoked_at is null;
+  return null;
 end $$;
 
 create or replace function public.space_member_remove(p_space uuid, p_member uuid) returns void
@@ -392,7 +448,7 @@ declare me uuid := space_private.enter(p_space, true);
 begin
   if p_member = me then raise exception using errcode = 'PT422', message = 'owner_stays'; end if;
   update public.space_members set removed_at = now() where id = p_member and space_id = p_space and removed_at is null;
-  update public.space_invites set revoked_at = now() where space_id = p_space and used_at is null and revoked_at is null;   -- they may hold an open link
+  update public.space_invites set revoked_at = now() where space_id = p_space and used_at is null and revoked_at is null and email is null;   -- they may hold an open link
 end $$;
 
 -- ---------- writing: clients and agreements ----------

@@ -225,6 +225,43 @@ ok(roles == {"أول": ("partner", True), "تاني": ("owner", False), "تال�
 ok(db.rpc(u2, "space_invite_create", p_space=s4)["token"] and any(r["changes"].get("role") == ["partner", "owner"] for r in db.sql(u3, "select * from public.space_log where entity='member'")["rows"]), "can invite and close it, and the log says so")
 db.rpc(u3, "delete_my_account"); db.rpc(u2, "delete_my_account"); ok(db.admin(f"select 1 from public.space_members where space_id='{s4}' and removed_at is null")["rows"] == [], "the last one out leaves it empty, without an error")
 
+# ----- an invite by email: seen by that one account only, inside the page
+lina, omar, sara2 = (db.user(f"{m}@example.invalid") for m in ("lina", "omar", "sara2")); s6 = new(); db.rpc(nour, "space_create", p_id=s6, p_name="مساحة بالإيميل", p_my_name="نور")
+invite = lambda mail, uid=nour, sp=s6: db.rpc(uid, "space_invite_email", p_space=sp, p_email=mail)
+waiting = lambda uid=nour, sp=s6: [i["email"] for i in db.rpc(uid, "space_state", p_space=sp)["invites"]]
+mine = lambda uid: db.rpc(uid, "space_invites_mine"); say = lambda uid, i, yes=True, name="لينا": db.rpc(uid, "space_invite_answer", p_id=i, p_yes=yes, p_name=name)
+ok(not invite(" Lina@Example.invalid ") and waiting() == ["lina@example.invalid"], "the owner invites by email and sees who has not answered")
+got = mine(lina); ok(len(got) == 1 and got[0]["space"] == "مساحة بالإيميل" and got[0]["by"] == "نور" and set(got[0]) == {"id", "space", "by", "expires_at"}, "she finds it in her account: who, and to what, only")
+ok(mine(omar) == [] and mine(sara2) == [], "nobody else does"); i6 = got[0]["id"]
+refused(410, lambda: say(omar, i6, name="عمر"), "nor can they answer it, even with its id", "invite_dead"); refused(410, lambda: say(omar, i6, False), "or turn it down", "invite_dead")
+ok(not invite("nobody-here@example.invalid") and "nobody-here@example.invalid" in waiting(), "an address without an account gets the same answer, so the page does not tell who has one")
+invite("lina@example.invalid"); ok(waiting().count("lina@example.invalid") == 1 and len(mine(lina)) == 1, "inviting the same one again leaves one invite"); i7 = mine(lina)[0]["id"]
+refused(410, lambda: say(lina, i6), "the older one is dead", "invite_dead"); refused(409, lambda: say(lina, i7, name="نور"), "a name that is taken is refused", "name_taken"); refused(422, lambda: say(lina, i7, name=" "), "and an empty one", "bad_text")
+ok(count(lina, "space_items") + count(lina, "space_clients") == 0 and db.rpc(lina, "space_list") == [], "before she says yes she sees nothing of the space")
+token = db.rpc(nour, "space_invite_create", p_space=s6)["token"]; ok(len(mine(lina)) == 1, "making a link does not cancel it"); db.rpc(nour, "space_invite_revoke", p_space=s6)
+ok(len(mine(lina)) == 1 and db.rpc(None, "space_invite_peek", p_token=token) is None, "nor does cancelling the link"); ok(db.rpc(nour, "space_state", p_space=s6)["invite"] is None, "and it is not shown as a link")
+ok(say(lina, i7) == s6 and db.rpc(lina, "space_list")[0]["id"] == s6 and "lina@example.invalid" not in waiting(), "she says yes and is in")
+ok(waiting(lina) == [] and count(lina, "space_invites") == 0 and "example.invalid" not in str(db.sql(lina, "select * from public.space_log")["rows"]), "a partner sees no invited address, in the list or in the log")
+refused(409, lambda: invite("LINA@example.invalid"), "who is in is not invited again", "already_in"); refused(409, lambda: invite("nour@example.invalid"), "nor the owner", "already_in")
+refused(410, lambda: say(lina, i7), "an answered invite is not answered twice", "invite_dead")
+ok(db.admin(f"select 1 from public.space_invites where space_id='{s6}' and email like 'lina%'")["rows"] == [], "her address is not kept after the answer")
+invite("omar@example.invalid"); say(omar, mine(omar)[0]["id"], False, ""); ok(mine(omar) == [] and "omar@example.invalid" not in waiting() and db.rpc(omar, "space_list") == [], "«no» closes it for both")
+invite("omar@example.invalid"); o = next(i["id"] for i in db.rpc(nour, "space_state", p_space=s6)["invites"] if i["email"].startswith("omar")); d = mine(omar)[0]["id"]; db.rpc(nour, "space_invite_revoke", p_space=s6, p_id=o)
+ok(mine(omar) == [], "the owner can cancel one"); refused(410, lambda: say(omar, d, name="عمر"), "and it no longer works", "invite_dead")
+invite("omar@example.invalid"); db.admin("update public.space_invites set expires_at = now() - interval '1 minute' where email like 'omar%'"); ok(mine(omar) == [] and "omar@example.invalid" not in waiting(), "nor does one that ran out")
+invite("nobody-here@example.invalid"); ok(db.admin("select 1 from public.space_invites where email like 'omar%'")["rows"] == [], "whose address goes with the next invite")
+invite("omar@example.invalid"); db.admin(f"update auth.users set email_confirmed_at = null where id='{omar}'"); ok(mine(omar) == [], "an address that was not confirmed finds nothing: anyone can type one"); refused(410, lambda: say(omar, next(i["id"] for i in db.rpc(nour, "space_state", p_space=s6)["invites"] if i["email"].startswith("omar")), name="عمر"), "and cannot answer", "invite_dead")
+db.admin(f"update auth.users set email_confirmed_at = now() where id='{omar}'"); db.rpc(omar, "space_invite_accept", p_token=db.rpc(nour, "space_invite_create", p_space=s6)["token"], p_name="عمر"); ok("omar@example.invalid" not in waiting(), "who came in by the link is no longer waited for")
+for bad in ["", "x", "a b@example.invalid", "a@b", "a@@example.invalid", "x" * 250 + "@example.invalid", None]: refused(422, lambda: invite(bad), f"not an address: {str(bad)[:20]}", "bad_email")
+refused(403, lambda: invite("x@example.invalid", lina), "a partner does not invite by email", "not_owner"); refused(403, lambda: invite("x@example.invalid", sara2), "nor an outsider", "not_member")
+for fn, a in [("space_invite_email", dict(p_space=s6, p_email="x@example.invalid")), ("space_invites_mine", {}), ("space_invite_answer", dict(p_id=i7, p_yes=True, p_name="x"))]: refused(401, lambda: db.rpc(None, fn, **a), f"a visitor cannot call {fn}")
+for n in range(6): invite(f"many{n}@example.invalid")
+refused(409, lambda: invite("many9@example.invalid"), "people and open invites together are ten at most", "full")
+invite("many0@example.invalid"); ok(True, "asking one of them again still works")
+lm = next(m["id"] for m in db.rpc(nour, "space_state", p_space=s6)["members"] if m["name"] == "لينا"); db.rpc(nour, "space_member_remove", p_space=s6, p_member=lm); ok(len(waiting()) == 7, "removing someone leaves the invites of the others")
+db.rpc(nour, "space_invite_revoke", p_space=s6, p_id=next(i["id"] for i in db.rpc(nour, "space_state", p_space=s6)["invites"])); invite("lina@example.invalid"); say(lina, mine(lina)[0]["id"]); ok(db.rpc(lina, "space_state", p_space=s6)["me"] == lm, "and an email brings her back as the same person")
+db.rpc(nour, "space_archive", p_space=s6); m1 = db.user("many1@example.invalid"); ok(mine(m1) == [], "a closed space invites nobody")
+
 # ----- the limits: ten people in a space, ten spaces for one owner
 u = [db.user(f"m{n}@example.invalid") for n in range(11)]; s5 = new(); db.rpc(u[0], "space_create", p_id=s5, p_name="مساحة كبيرة", p_my_name="رقم 0")
 for n in range(1, 10): db.rpc(u[n], "space_invite_accept", p_token=db.rpc(u[0], "space_invite_create", p_space=s5)["token"], p_name=f"رقم {n}")
