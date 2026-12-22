@@ -46,8 +46,12 @@ jobs:
             if printf '%s\n' "$files" | grep -q '^changes/'; then rest=changes; fi
             if [ -n "$files" ] && [ -z "$rest" ]; then code=false; fi
           fi
+          # everything left dev/ on 23 Dec 2026: a file added there by an older branch would not be built or tested
+          if [ -n "$(git ls-tree -r --name-only "$HEAD" dev | head -1)" ]; then
+            echo "::error::Files in dev/, which is gone (docs/development.md, Layout). Move them:"; git ls-tree -r --name-only "$HEAD" dev; exit 1
+          fi
           # a pull request that changes the app says what changed (changes/README.md)
-          if [ "$EVENT" = pull_request ] && printf '%s\n' "$files" | grep -qE '^dev/(src/|patch_)' &&
+          if [ "$EVENT" = pull_request ] && printf '%s\n' "$files" | grep -qE '^(src/|scripts/patch_)' &&
              ! git diff --name-only --diff-filter=A "$BASE...$HEAD" -- changes | grep -q '\.md$'; then
             echo "::error::This changes the app but adds no file in changes/. See changes/README.md (a change users do not notice says «no news: why»)."
             exit 1
@@ -79,9 +83,9 @@ jobs:
       - name: Install Python packages
         run: pip install --break-system-packages "playwright==1.66.0"
       - name: Install test-only npm packages (mammoth stub, axe-core)
-        run: npm install --no-save --prefix dev/tests/npmm mammoth@1.8.0 axe-core@4.10.2
+        run: npm install --no-save --prefix tests/npmm mammoth@1.8.0 axe-core@4.10.2
       - name: Build every page
-        run: sh dev/build_pages.sh
+        run: sh scripts/build_pages.sh
       - name: Run tests (part ${{ matrix.shard }}, 4 at a time)
         env:
           SHARD: ${{ matrix.shard }}/6
@@ -90,15 +94,15 @@ jobs:
           NO_BUILD: "1"
           PYTHON: python3
           T: "300"
-        run: sh dev/tests/suite.sh
+        run: sh tests/suite.sh
       - name: Keep screenshots of a failed run
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screenshots-${{ matrix.shard }}
           path: |
-            dev/tests/*.png
-            dev/tests/out/
+            tests/*.png
+            tests/out/
           if-no-files-found: ignore
           retention-days: 7
 

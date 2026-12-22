@@ -26,12 +26,12 @@ The main checkout stays on `main`.
 
 ## 3. Build test-first
 
-1. Write a test (`dev/tests/t_<feature>.py`) for the behaviour, run it, and watch it **fail for the right reason**.
-2. Make the smallest change that makes it pass (edit the files in `dev/src/`, see `dev/README.md`).
-3. Clean up, rebuild (`sh dev/build_pages.sh`), and run the relevant tests: `sh dev/tests/suite.sh t_<feature> t_<related>`.
+1. Write a test (`tests/t_<feature>.py`) for the behaviour, run it, and watch it **fail for the right reason**.
+2. Make the smallest change that makes it pass (edit the files in `src/`, see `docs/development.md`).
+3. Clean up, rebuild (`sh scripts/build_pages.sh`), and run the relevant tests: `sh tests/suite.sh t_<feature> t_<related>`.
 4. A new `t_<feature>.py` runs by itself; no list to edit.
 
-Rules for tests: synthetic data only (`dev/tests/make_fixtures.py`), "today" from `testclock.today()`, nothing that depends on
+Rules for tests: synthetic data only (`tests/make_fixtures.py`), "today" from `testclock.today()`, nothing that depends on
 the hour or the day of the week, never weaken an assertion to make it pass.
 
 ## 4. Review before the PR
@@ -43,7 +43,7 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 
 - Into `main`, using the template. Say what changed, why, and how you checked it, and add `Closes #<n>` for its issue.
 - UI changes: screenshots (phone 400px and laptop, light and dark when relevant).
-- Update `dev/README.md` and, when the app changes, add a file in `changes/` in the same PR.
+- Update `docs/development.md` and, when the app changes, add a file in `changes/` in the same PR.
 - CI must be green (`tests`). Try the change on the PR preview: `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`.
 
 ## 6. Merge and deploy
@@ -69,6 +69,6 @@ Optional. Nothing in the repo depends on them, and each person installs and upda
 
 ## Never
 
-- Push to `main`, or edit the built files (`index.html`, `test/`, `beta/`, `demo/`) by hand.
+- Push to `main`, or edit the `gh-pages` branch by hand.
 - Commit tokens, keys, private links, real names or real user data. The repo is public. See `SECURITY.md`.
 - Copy a whole folder from your machine into the repo: add the specific files you changed, after looking at them.
