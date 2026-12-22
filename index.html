@@ -1880,7 +1880,7 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .cdn-pinl{min-height:44px;display:flex;align-items:center;gap:8px}.cdn-err{color:var(--red,#B3261E);font-size:14px}.cdn-err:empty{display:none}
 .cdn-form .btn{min-height:44px}
 .cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
-.cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}
+.cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}.cdn-pin.cdn-photo{color:#FBF8F1}
 .cdn-pt{flex:1;min-width:0}.cdn-pt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
 /* the main column is for the tasks: with the side panel open these two are in it */
 body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:18px}#dock-empty :is(.ds-bar,.cdn-pin){margin:0}
@@ -1904,7 +1904,7 @@ body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:
 .cdn-bgs label{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
 .cdn-bgs input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .cdn-bgs label:has(:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}.cdn-bgs label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
-.cdn-sw{width:24px;height:24px;border-radius:50%;border:1px solid var(--line)}.cdn-sw:not(.cdn-pic,.cdn-blue,.cdn-red,.cdn-black,.cdn-orange){background-color:var(--paper)}
+.cdn-sw{width:24px;height:24px;border-radius:50%;border:1px solid var(--line)}.cdn-sw.cdn-photo{background:#2B2824 var(--pic,none) center/cover}#cdn-own{display:contents}.cdn-sw:not(.cdn-pic,.cdn-blue,.cdn-red,.cdn-black,.cdn-orange){background-color:var(--paper)}
 /* room beside the fields: the preview stays in sight while choosing */
 @media (min-width:1000px){#cdn-form{position:relative;padding-inline-end:328px}#cdn-form #cdn-prev{position:absolute;top:16px;inset-inline-end:16px;width:296px}}
 #cdn-prev{padding:16px;border-radius:12px;background-color:var(--paper)}#cdn-prev .cdn-card{max-width:320px;margin:auto}
@@ -1918,6 +1918,9 @@ body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:
 .cdn-card{container-type:inline-size;min-width:0;display:flex;flex-direction:column}
 /* two in a row on a phone, so a few of them are seen at once */
 @media (max-width:560px){.cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.cdn-foot{min-height:88px;align-content:flex-start}}
+/* a picture of your own (28_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
+.cdn-photo{--veil:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.57) 40%,rgba(0,0,0,.57) 60%,rgba(0,0,0,.62));background-color:#2B2824;color:#FBF8F1}
+.cdn-tile.cdn-photo,.cdn-pin.cdn-photo{background:#2B2824 var(--veil);background-image:var(--veil),var(--pic,none);background-size:cover;background-position:center}
 /* a small poster: name, count, date */
 .cdn-tile{--soft:var(--muted);--pen:var(--cdn-ink,var(--accent));box-sizing:border-box;width:100%;min-height:96cqw;flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:4cqw;padding:7cqw 6cqw 6.5cqw;border:1px solid var(--line);border-radius:18px;text-align:center;text-decoration:none;background-image:radial-gradient(var(--dot) 1.1px,transparent 1.4px);background-size:22px 22px;transition:transform .18s ease-out}
 .cdn-tile:not(.cdn-pic){background-color:var(--sheet);color:var(--ink)}.cdn-tile.cdn-pic{--pen:currentColor;--soft:currentColor;--dot:rgba(255,255,255,.09);border-color:transparent}
@@ -6850,6 +6853,7 @@ const NEWS=[
   {id:"2026-12-22d",items:[
     "خانة الإضافة بقت تفهم «غداً» و«بعد غد» و«اليوم» كمان، جنب «بكره» و«النهارده»."]}
   ,{id:"2026-12-22e",items:["النوم بيتجاب لوحده من الكالندر لأي يوم ناقص، حتى لو ما فتحتش الشيت اليومي. وفي الإعدادات عند «النوم من الكالندر» هتلاقي المود والنوم متسجلين في كام يوم من آخر 14.","التاسك اللي تخلصه بعد نص الليل بيتحسب في الشيت على اليوم اللي قبله."]}
+  ,{id:"2026-12-22f",items:["«العد التنازلي»: تقدر تحط صورة من عندك خلفية للعد. هتلاقيها جنب الألوان وإنت بتضيف العد أو بتعدّله."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6885,7 +6889,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="167108922268";
+const NV_ID="513576190631";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7111,7 +7115,8 @@ document.addEventListener("submit",async e=>{
 });
 /* ===== countdown (#110): cards that count the days to or since a date =====
    Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,look,bg,pin}]}. */
-let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="";
+let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="",cdnSending=false;
+const cdnX={}; // what 28_photo.owner.js adds where it exists: field, send, gone, load
 /* share:start */
 // everything up to share:end is also put into the shared page (share/countdown.html) by build_share.py: keep it free of the rest of the app
 const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];
@@ -7121,9 +7126,17 @@ const CDN_LOOK=[["","رقم كبير"],["clock","ساعة"],["leaf","ورقة ن
 const cdnMs=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
 const cdnDay=ms=>new Date(ms).toISOString().slice(0,10);
 const cdnValid=s=>typeof s==="string"&&/^[12]\d{3}-\d\d-\d\d$/.test(s)&&!isNaN(cdnMs(s))&&cdnDay(cdnMs(s))===s;
+// a picture of your own: img names its file, mini is a copy 16 dots wide. Both end up in a style, so nothing else gets through
+const cdnPhoto=x=>x.bg==="photo"&&/^[a-z0-9]{6,40}$/.test(x.img||"")?{bg:"photo",img:x.img,mini:/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]{1,3000}={0,2}$/.test(x.mini||"")?x.mini:"",sha:/^[0-9a-f]{40}$/.test(x.sha||"")?x.sha:""}:{};
+const cdnPics={}; // img → the address of the picture itself, once this page has it; until then (or in a link sent to someone) mini stands in
+function cdnBack(e,it){if(it.bg!=="photo")return e;const u=cdnPics[it.img]||it.mini;e.dataset.pic=it.img;e.classList.toggle("cdn-mini",!cdnPics[it.img]);if(u)e.style.setProperty("--pic",`url("${u}")`);else e.style.removeProperty("--pic");return e}
+const cdnShow=img=>document.querySelectorAll(`[data-pic="${img}"]`).forEach(e=>cdnBack(e,{bg:"photo",img}));
+/* the pictures this device has, for the notebook and the big page beside it. Reading never makes the store, so nothing is left on the device of someone who opens a link */
+const cdnKeep=(mode,k,v)=>new Promise((res,rej)=>{const r=indexedDB.open("daftar-cdn",1);r.onupgradeneeded=()=>{if(mode==="put")r.result.createObjectStore("p");else r.transaction.abort()};r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const d=r.result,s=d.transaction("p",mode==="get"?"readonly":"readwrite").objectStore("p"),q=mode==="put"?s.put(v,k):s[mode](k);d.onversionchange=()=>d.close();q.onsuccess=()=>{d.close();res(q.result)};q.onerror=()=>{d.close();rej(q.error)}}});
 function cdnClean(list){
   return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&x.id&&String(x.t||"").trim()&&cdnValid(x.d)).map(x=>({id:String(x.id),t:String(x.t).trim().slice(0,80),d:x.d,
-    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
+    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin,...cdnPhoto(x)}))}
 /* the date the card counts to: a repeating one that has passed moves to its next turn (29 February falls on the 28th in a short year) */
 function cdnNext(it,T){
   if(!it.rep||it.d>=T)return it.d;
@@ -7167,9 +7180,9 @@ function cdnTile(it,tz,href){
   else if(it.unit==="w"&&a>=7){const w=Math.floor(a/7),r=a%7;n.append(...num(w,cdnWeekW(w)+(r?" و"+(r===1?"يوم":r===2?"يومين":r+" "+cdnDayW(r)):"")))}
   else n.append(...num(a,cdnDayW(a)));
   const e=el(href?"a":"div","cdn-tile"+(it.look?" cdn-l-"+it.look:"")+(it.bg?" cdn-pic cdn-"+it.bg:""),el("h2","",...(left||end>now?[el("small","",end>now?"باقي على":"عدّى على")," "]:[]),el("span","",it.t)),n,el("p","",cdnDate(end,it.time)));
-  if(href)e.href=href;return e}
+  if(href)e.href=href;return cdnBack(e,it)}
 /* what a link carries: the card's own details, nothing else */
-function cdnPack(it,tz){const o={t:it.t,d:it.d};if(it.time){o.time=it.time;if(tz)o.tz=tz}for(const k of ["rep","bg","look"])if(it[k])o[k]=it[k];return o}
+function cdnPack(it,tz){const o={t:it.t,d:it.d};if(it.time){o.time=it.time;if(tz)o.tz=tz}for(const k of ["rep","bg","look","img","mini"])if(it[k])o[k]=it[k];return o}
 const cdnHash=o=>"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 /* share:end */
 function cdnNum(it,n){const a=Math.abs(n);if(!n)return `<b class="cdn-now">النهارده</b>`;
@@ -7193,14 +7206,14 @@ function cdnForm(){const x=cdnDraft;
       <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
       <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
     <fieldset class="cdn-looks"><legend>الشكل</legend>${CDN_LOOK.map(([k,t])=>`<label><input type="radio" name="cdn-look" data-cdnf="look" value="${k}" ${x.look===k?"checked":""}><span class="cdn-th cdn-th-${k||"big"}" aria-hidden="true">${k==="clock"?"<b>5</b><b>08</b><b>30</b>":k==="dots"?"<i></i>".repeat(12):"<b>5</b>"}</span>${t}</label>`).join("")}</fieldset>
-    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}</fieldset>
+    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}${cdnX.field?cdnX.field(x):""}</fieldset>
     <label class="sw cdn-pinl"><input type="checkbox" id="cdn-p" data-cdnf="pin" ${x.pin?"checked":""}> اظهره في «النهارده»</label>
     <div id="cdn-prev" role="group" aria-label="شكله هيبقى كده">${cdnSample()}</div>
     <div class="cdn-err" id="cdn-err" role="alert"></div>
     <div class="actions"><div class="grow"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-cdn-cancel="1">إلغاء</button></div>${x.id?`<button class="btn danger" type="button" data-cdn-del="${esc(x.id)}">امسح</button>`:""}</div></form>`}
 /* the link carries the card itself after «#», which browsers never send to a server; c/ is the small page that reads it */
 function cdnShareBox(it){return `<section id="cdn-share" class="cdn-form" aria-label="لينك «${esc(it.t)}»"><b>لينك «${esc(it.t)}»</b>
-    <p>أي حد معاه اللينك هيشوف الاسم والتاريخ، ومينفعش تلغيه بعد ما تبعته. ولو عدّلت العد هنا، اللينك القديم مش هيتغير: ابعت واحد جديد.</p>
+    <p>أي حد معاه اللينك هيشوف الاسم والتاريخ، ومينفعش تلغيه بعد ما تبعته. ولو عدّلت العد هنا، اللينك القديم مش هيتغير: ابعت واحد جديد.${it.img?" الصورة نفسها مش بتتبعت: هيشوف ألوانها مموّهة بس.":""}</p>
     <label>اللينك<input id="cdn-link" dir="ltr" readonly value="${esc(cdnLink(it))}"></label>
     <div class="actions"><div class="grow"><button class="btn primary" type="button" data-cdn-copy="1">انسخ اللينك</button><button class="btn" type="button" data-cdn-shut="1">اقفل</button></div></div></section>`}
 function countdownView(){
@@ -7224,9 +7237,9 @@ function cdnPinIn(it){
   return {html:`<span class="cdn-pk"><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>${l&&l[2]?`<span class="cdn-ps">${l[2]}</span>`:""}</span><span class="cdn-pt"><b>${esc(it.t)}</b>${n||it.time?`<small>${esc(when)}</small>`:""}</span>`,
     say:[it.t,l?word+" "+l[3]:past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
 function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
-  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown" aria-label="${esc(p.say)}">${p.html}</button>`}
+  const b=cdnBack(cdnEl("button","cdn-pin"+(it.bg?" cdn-pic cdn-"+it.bg:"")),it);b.type="button";b.dataset.nav="countdown";b.setAttribute("aria-label",p.say);b.innerHTML=p.html;return b.outerHTML}
 function cdnBoot(d){const x=d.exists?d.data():{},on=!!x.on,items=cdnClean(x.items),same=cdnReady&&on===cdnOn&&JSON.stringify(items)===JSON.stringify(cdnItems);
-  cdnReady=true;cdnItems=items;cdnOn=on;if(same)return; // config/ is re-read every minute: repaint only when something changed
+  cdnReady=true;cdnItems=items;cdnOn=on;if(cdnX.load)cdnX.load();if(same)return; // config/ is re-read every minute: repaint only when something changed
   if(!on){cdnDraft=null;if(view==="countdown")view="today"}
   render()}
 // a tab left open past midnight counts again when you come back to it
@@ -7257,10 +7270,12 @@ document.addEventListener("submit",async e=>{
   const bad=(m,id)=>{document.getElementById("cdn-err").textContent=m;cdnFocus(id)};
   if(!x.t.trim())return bad("اكتب اسم الحاجة اللي مستنيها.","#cdn-t");
   if(!cdnValid(x.d))return bad("اختار تاريخ صح.","#cdn-d");
+  if(cdnSending)return;
+  if(cdnX.send){cdnSending=true;const sent=await cdnX.send(x).finally(()=>{cdnSending=false});if(!sent||cdnDraft!==x)return}
   const id=x.id,it=cdnClean([{...x,id:id||"c"+sid()}])[0];
   if(it.pin)cdnItems.forEach(y=>{y.pin=false});
-  const at=cdnItems.findIndex(y=>y.id===it.id);if(at<0)cdnItems.push(it);else cdnItems[at]=it;
-  cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved)toast("اتحفظ ✓")});
+  const at=cdnItems.findIndex(y=>y.id===it.id),old=cdnItems[at];if(at<0)cdnItems.push(it);else cdnItems[at]=it;
+  cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved){toast("اتحفظ ✓");if(cdnX.gone&&old&&old.img!==it.img)cdnX.gone(old)}});
 document.addEventListener("click",async e=>{
   if(view!=="countdown"||!e.target.closest)return;let b;
   if((b=e.target.closest("[data-cdn-share]"))){cdnShare=b.dataset.cdnShare;cdnDraft=null;render();scrollTo(0,0);cdnFocus("[data-cdn-copy]");return}
@@ -7271,9 +7286,56 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-cdn-cancel]")){cdnClose(cdnDraft&&cdnDraft.id);return}
   if((b=e.target.closest("[data-cdn-unit]"))){const id=b.dataset.cdnUnit,it=cdnItems.find(x=>x.id===id);if(!it)return;it.unit=it.unit==="w"?"d":"w";await cdnSave();render();cdnFocus(`[data-cdn-unit="${CSS.escape(id)}"]`);return}
   if((b=e.target.closest("[data-cdn-del]"))){const at=cdnItems.findIndex(x=>x.id===b.dataset.cdnDel);if(at<0)return;const [it]=cdnItems.splice(at,1);
-    cdnDraft=null;await cdnSave();cdnClose("");
+    cdnDraft=null;const saved=await cdnSave();cdnClose("");if(saved&&cdnX.gone)cdnX.gone(it);
     toast("اتمسح",async()=>{if(cdnItems.some(x=>x.id===it.id))return;if(it.pin&&cdnItems.some(x=>x.pin))it.pin=false;cdnItems.splice(at,0,it);await cdnSave();render()})}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cdnShare&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-share")){e.preventDefault();cdnShut();return}if(e.key==="Escape"&&cdnDraft&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-form")){e.preventDefault();cdnClose(cdnDraft.id)}});
+/* ===== a picture of your own behind a countdown (Malek, 22 Dec) =====
+   The picture is made smaller on this device (which also drops where and when it was taken) and kept with the notebook's files, in
+   files/cdn/<img>.jpg of the private data repo. The card holds {bg:"photo", img, sha, mini}. mini is 16 dots wide: the only thing a shared link carries.
+   Owner and trial builds only: the friends' beta keeps no files. */
+const CDN_SIDE=1600,cdnFile=id=>`files/cdn/${id}.jpg`;
+let cdnNew=null,cdnTurn=0,cdnMake=null; // the picture picked and not sent yet {id,blob}; cdnTurn: only the last one picked counts; cdnMake: one is being made smaller
+/* random, not sid(): it is in the shared link, and sid() tells when the picture was chosen */
+const cdnId=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const cdnBlob=(c,type,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("blob")),type,q));
+function cdnDraw(im,side){const k=Math.min(1,side/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+  const x=c.getContext("2d");x.fillStyle="#2B2824";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";x.drawImage(im,0,0,c.width,c.height);return c}
+async function cdnShrink(file){const im=await createImageBitmap(file);
+  try{const big=cdnDraw(im,CDN_SIDE),dots=cdnDraw(cdnDraw(im,160),16);let mini=dots.toDataURL("image/webp",.3);if(!mini.startsWith("data:image/webp"))mini=dots.toDataURL("image/jpeg",.6);
+    return {blob:await cdnBlob(big,"image/jpeg",.82),mini}}finally{im.close()}}
+cdnX.field=x=>`<span id="cdn-own">${x.img?`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="photo" ${x.bg==="photo"?"checked":""}>${(()=>{const s=cdnBack(cdnEl("span","cdn-sw cdn-pic cdn-photo"),{...x,bg:"photo"});s.setAttribute("aria-hidden","true");return s.outerHTML})()}صورتك</label>`:""}<label class="cdn-up"><input type="file" id="cdn-file" accept="image/*"><span aria-hidden="true">+</span>${x.img?"غيّر الصورة":"صورة من عندك"}</label></span>`;
+const cdnSay=m=>{const e=document.getElementById("cdn-err");if(e)e.textContent=m};
+function cdnPaint(){const o=document.getElementById("cdn-own"),p=document.getElementById("cdn-prev");if(o)o.outerHTML=cdnX.field(cdnDraft);if(p)p.innerHTML=cdnSample()}
+document.addEventListener("change",async e=>{
+  if(!e.target||e.target.id!=="cdn-file"||!cdnDraft)return;
+  if(cdnSending){e.target.value="";return}   // the form is being saved: the card must name the picture that is on its way
+  const f=e.target.files&&e.target.files[0],x=cdnDraft,turn=++cdnTurn;e.target.value="";if(!f)return;
+  if(f.size>F_MAX)return cdnSay("الصورة أكبر من 20 ميجا. اختار واحدة أصغر.");
+  cdnSay("بيجهّز الصورة…");let r;const make=cdnShrink(f);cdnMake=make.catch(()=>{});try{r=await make}catch(_){if(cdnDraft===x&&turn===cdnTurn)cdnSay("مقدرتش أفتح الصورة دي. جرّب صورة JPG أو PNG.");return}
+  if(cdnDraft!==x||turn!==cdnTurn)return;
+  if(cdnNew)cdnForget(cdnNew.id);
+  const id=cdnId();cdnNew={id,blob:r.blob};cdnPics[id]=URL.createObjectURL(r.blob);Object.assign(x,{bg:"photo",img:id,mini:r.mini,sha:""});cdnSay("");cdnPaint();cdnFocus('#cdn-own input[type=radio]')});
+function cdnForget(id){if(cdnPics[id])URL.revokeObjectURL(cdnPics[id]);delete cdnPics[id];blobCache.delete(cdnFile(id))}
+/* the picture goes first, then the card that names it: a card never points at a picture that was not kept */
+cdnX.send=async x=>{
+  if(cdnMake){await cdnMake;await 0;cdnMake=null}   // saved before the picture was ready: wait for it
+  if(x.bg!=="photo"||!cdnNew||cdnNew.id!==x.img)return true;const {id,blob}=cdnNew;cdnSay("بيرفع الصورة…");
+  try{const sha=await blobPut(cdnFile(id),blob,"");cdnKeep("put",id,blob).catch(()=>{});x.sha=sha;cdnNew=null;
+    if(cdnDraft!==x||x.bg!=="photo")cdnX.gone({img:id,sha});   // cancelled, or a colour chosen meanwhile: no card will name this file
+    return true}
+  catch(_){ // it may have arrived although the answer was lost: the next try goes under a new name
+    if(cdnNew&&cdnNew.id===id){const n=cdnId();cdnPics[n]=cdnPics[id];delete cdnPics[id];blobCache.delete(cdnFile(id));cdnNew.id=n;x.img=n}cdnSay("الصورة ماترفعتش. اتأكد من النت وجرّب تاني، أو اختار لون.");return false}};
+/* a card was deleted or its picture changed: its file goes too, once «رجوع» is no longer there to bring it back */
+cdnX.gone=old=>{if(!old||!old.img)return;setTimeout(async()=>{if(!cdnReady||cdnItems.some(x=>x.img===old.img)||cdnDraft&&cdnDraft.img===old.img)return;
+  try{await blobDel(cdnFile(old.img),old.sha)}catch(_){return}cdnForget(old.img);cdnKeep("delete",old.img).catch(()=>{})},8000)};
+/* pictures this page does not have yet: from this device, else from the data repo. One that fails is tried again a minute later */
+const cdnBusy=new Set();
+async function cdnFetch(){if(document.hidden||!cdnOn)return;
+  await Promise.all(cdnItems.filter(x=>x.img&&!cdnPics[x.img]&&!cdnBusy.has(x.img)).map(async({img})=>{cdnBusy.add(img);
+    try{let b=await cdnKeep("get",img).catch(()=>null);if(!b){b=await blobGet(cdnFile(img),"image/jpeg");cdnKeep("put",img,b).catch(()=>{})}
+      if(!cdnPics[img])cdnPics[img]=URL.createObjectURL(b);cdnShow(img);cdnBusy.delete(img)}
+    catch(e){if(!/404|missing/.test(e&&e.message||""))cdnBusy.delete(img)}}))}
+cdnX.load=cdnFetch;setInterval(cdnFetch,60000);
 
 /* ===== date and time picker (22 Dec) =====
    On a computer the browser's grey popup is English, left to right and ignores the notebook's colours. This is ours, for every
@@ -8254,6 +8316,7 @@ document.addEventListener("click",e=>{
     ghConnectView($("#sync-t").textContent);return}
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
+    try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
     ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);ghReload(true)}
 });
 

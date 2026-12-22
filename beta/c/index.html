@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tt89ySbxPAtiahZlCog4qLnK5fD+8pLCqreWhQT7F5o='; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="share-version" content="1004cc12c9ae">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oDUHVE5CcG326xj4Vs17dmaxgqyjJp5vTkL0ZYQHr0k='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="share-version" content="f9f8e61f0efe">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -23,6 +23,9 @@ body{margin:0;background-color:var(--paper);background-image:radial-gradient(var
 .cdn-card{container-type:inline-size;min-width:0;display:flex;flex-direction:column}
 /* two in a row on a phone, so a few of them are seen at once */
 @media (max-width:560px){.cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.cdn-foot{min-height:88px;align-content:flex-start}}
+/* a picture of your own (28_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
+.cdn-photo{--veil:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.57) 40%,rgba(0,0,0,.57) 60%,rgba(0,0,0,.62));background-color:#2B2824;color:#FBF8F1}
+.cdn-tile.cdn-photo,.cdn-pin.cdn-photo{background:#2B2824 var(--veil);background-image:var(--veil),var(--pic,none);background-size:cover;background-position:center}
 /* a small poster: name, count, date */
 .cdn-tile{--soft:var(--muted);--pen:var(--cdn-ink,var(--accent));box-sizing:border-box;width:100%;min-height:96cqw;flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:4cqw;padding:7cqw 6cqw 6.5cqw;border:1px solid var(--line);border-radius:18px;text-align:center;text-decoration:none;background-image:radial-gradient(var(--dot) 1.1px,transparent 1.4px);background-size:22px 22px;transition:transform .18s ease-out}
 .cdn-tile:not(.cdn-pic){background-color:var(--sheet);color:var(--ink)}.cdn-tile.cdn-pic{--pen:currentColor;--soft:currentColor;--dot:rgba(255,255,255,.09);border-color:transparent}
@@ -42,6 +45,8 @@ a.cdn-tile:hover{transform:translateY(-2px)}a.cdn-tile:active{transform:scale(.9
 .cdn-tile .cdn-cap{display:flex;align-items:baseline;justify-content:center;gap:2cqw;margin-bottom:2.5cqw}.cdn-tile .cdn-cap b{font-size:18cqw}.cdn-tile .cdn-cap small{font-size:clamp(14px,6.5cqw,26px)}
 .cdn-tile .cdn-dots{display:flex;flex-wrap:wrap;width:calc(var(--cols)*var(--cell));margin:auto}.cdn-tile .cdn-dots i{width:var(--cell);height:var(--cell);background:radial-gradient(circle,var(--pen) 0 36%,transparent 39%)}
 body.cdn-pic{--ink:currentColor;--muted:currentColor;--pen:currentColor;--dot:rgba(255,255,255,.09)}
+/* a picture: the whole page. Whoever gets a link has only its 16 dots of colour, so they are blurred */
+body.cdn-photo::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--veil),var(--pic,none) center/cover}body.cdn-photo.cdn-mini{overflow-x:hidden}body.cdn-mini::before{inset:-60px;filter:blur(30px)}
 main{min-height:100vh;min-height:100svh;display:grid;padding:clamp(18px,4.5vmin,56px) clamp(16px,4.5vmin,64px)}
 #card{display:grid;grid-template-rows:auto 1fr auto;min-width:0;text-align:center}
 #board{width:100%;max-width:1180px;margin:0 auto}#board h1{font-size:clamp(24px,4vw,38px);margin-bottom:clamp(16px,3vw,32px)}#board .cdn-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:clamp(12px,1.6vw,20px)}
@@ -110,9 +115,17 @@ const CDN_LOOK=[["","رقم كبير"],["clock","ساعة"],["leaf","ورقة ن
 const cdnMs=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
 const cdnDay=ms=>new Date(ms).toISOString().slice(0,10);
 const cdnValid=s=>typeof s==="string"&&/^[12]\d{3}-\d\d-\d\d$/.test(s)&&!isNaN(cdnMs(s))&&cdnDay(cdnMs(s))===s;
+// a picture of your own: img names its file, mini is a copy 16 dots wide. Both end up in a style, so nothing else gets through
+const cdnPhoto=x=>x.bg==="photo"&&/^[a-z0-9]{6,40}$/.test(x.img||"")?{bg:"photo",img:x.img,mini:/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]{1,3000}={0,2}$/.test(x.mini||"")?x.mini:"",sha:/^[0-9a-f]{40}$/.test(x.sha||"")?x.sha:""}:{};
+const cdnPics={}; // img → the address of the picture itself, once this page has it; until then (or in a link sent to someone) mini stands in
+function cdnBack(e,it){if(it.bg!=="photo")return e;const u=cdnPics[it.img]||it.mini;e.dataset.pic=it.img;e.classList.toggle("cdn-mini",!cdnPics[it.img]);if(u)e.style.setProperty("--pic",`url("${u}")`);else e.style.removeProperty("--pic");return e}
+const cdnShow=img=>document.querySelectorAll(`[data-pic="${img}"]`).forEach(e=>cdnBack(e,{bg:"photo",img}));
+/* the pictures this device has, for the notebook and the big page beside it. Reading never makes the store, so nothing is left on the device of someone who opens a link */
+const cdnKeep=(mode,k,v)=>new Promise((res,rej)=>{const r=indexedDB.open("daftar-cdn",1);r.onupgradeneeded=()=>{if(mode==="put")r.result.createObjectStore("p");else r.transaction.abort()};r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const d=r.result,s=d.transaction("p",mode==="get"?"readonly":"readwrite").objectStore("p"),q=mode==="put"?s.put(v,k):s[mode](k);d.onversionchange=()=>d.close();q.onsuccess=()=>{d.close();res(q.result)};q.onerror=()=>{d.close();rej(q.error)}}});
 function cdnClean(list){
   return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&x.id&&String(x.t||"").trim()&&cdnValid(x.d)).map(x=>({id:String(x.id),t:String(x.t).trim().slice(0,80),d:x.d,
-    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin}))}
+    time:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time||"")?x.time:"",rep:CDN_REP.some(r=>r[0]===x.rep)?x.rep:"",unit:x.unit==="w"?"w":"d",look:CDN_LOOK.some(l=>l[0]===x.look)?x.look:"",bg:CDN_BG.some(b=>b[0]===x.bg)?x.bg:"",pin:!!x.pin,...cdnPhoto(x)}))}
 /* the date the card counts to: a repeating one that has passed moves to its next turn (29 February falls on the 28th in a short year) */
 function cdnNext(it,T){
   if(!it.rep||it.d>=T)return it.d;
@@ -156,9 +169,9 @@ function cdnTile(it,tz,href){
   else if(it.unit==="w"&&a>=7){const w=Math.floor(a/7),r=a%7;n.append(...num(w,cdnWeekW(w)+(r?" و"+(r===1?"يوم":r===2?"يومين":r+" "+cdnDayW(r)):"")))}
   else n.append(...num(a,cdnDayW(a)));
   const e=el(href?"a":"div","cdn-tile"+(it.look?" cdn-l-"+it.look:"")+(it.bg?" cdn-pic cdn-"+it.bg:""),el("h2","",...(left||end>now?[el("small","",end>now?"باقي على":"عدّى على")," "]:[]),el("span","",it.t)),n,el("p","",cdnDate(end,it.time)));
-  if(href)e.href=href;return e}
+  if(href)e.href=href;return cdnBack(e,it)}
 /* what a link carries: the card's own details, nothing else */
-function cdnPack(it,tz){const o={t:it.t,d:it.d};if(it.time){o.time=it.time;if(tz)o.tz=tz}for(const k of ["rep","bg","look"])if(it[k])o[k]=it[k];return o}
+function cdnPack(it,tz){const o={t:it.t,d:it.d};if(it.time){o.time=it.time;if(tz)o.tz=tz}for(const k of ["rep","bg","look","img","mini"])if(it[k])o[k]=it[k];return o}
 const cdnHash=o=>"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const $=id=>document.getElementById(id),el=cdnEl;
 let it=null,tz="",drawn="",list=null,all="",day="";
@@ -167,7 +180,7 @@ const one=x=>{const c=cdnClean([{...x,id:"x"}])[0];if(!c)return null;
   return [c,z]};
 // a link holds one countdown {v:1,…} or all of someone's {v:2,l:[…]}
 function read(){
-  try{const h=location.hash.slice(1);if(!h||h.length>40000)return null;
+  try{const h=location.hash.slice(1);if(!h||h.length>100000)return null;
     const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
     if(x&&x.v===1)return one(x);
     if(x&&x.v===2&&Array.isArray(x.l)){const l=x.l.slice(0,60).map(one).filter(Boolean);return l.length?{l}:null}
@@ -203,9 +216,11 @@ function board(){const now=new Date().toDateString();
 function tick(){if(list)board();else draw()}
 function open(){const r=read();list=r&&r.l||null;[it,tz]=r&&!list?r:[null,""];drawn=day="";
   $("board").hidden=!list;$("card").hidden=!it;$("bad").hidden=!!r;$("back").hidden=!it||!all;
-  $("card").className=it&&it.look?"l-"+it.look:"";document.body.className=it&&it.bg?"cdn-pic cdn-"+it.bg:"";
+  $("card").className=it&&it.look?"l-"+it.look:"";document.body.className=it&&it.bg?"cdn-pic cdn-"+it.bg:"";delete document.body.dataset.pic;document.body.style.removeProperty("--pic");if(it)cdnBack(document.body,it);
   document.title=(it?it.t+" · ":"")+"العد التنازلي";if(it)$("t").textContent=it.t;
-  if(list)all=location.hash;tick();scrollTo(0,0)}
+  if(list)all=location.hash;tick();(list?list.map(x=>x[0]):it?[it]:[]).forEach(mine);scrollTo(0,0)}
+// on the owner's own device the picture is already kept beside the notebook: show it instead of its colours
+async function mine({img}){if(!img)return;try{if(!cdnPics[img]){const b=await cdnKeep("get",img);if(!b)return;cdnPics[img]=URL.createObjectURL(b)}cdnShow(img)}catch(_){}}
 $("back").onclick=()=>{location.hash=all};
 /* a page left open asks for its own address now and then, and opens the new version when there is one. What is after # is never sent.
    Offline or an error: nothing happens, the countdown goes on */
