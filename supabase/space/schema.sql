@@ -305,6 +305,10 @@ language plpgsql security definer set search_path = '' as $$
 begin
   update public.space_members set role = 'owner'
     where id = (select id from public.space_members where space_id = new.space_id and removed_at is null order by joined_at, id limit 1);
+  if not found then   -- nobody is left: close it, or an invite still open would let someone in to a space with no owner
+    update public.space_invites set revoked_at = now(), email = null where space_id = new.space_id and used_at is null and revoked_at is null;
+    update public.spaces set archived_at = coalesce(archived_at, now()) where id = new.space_id;
+  end if;
   return null;
 end $$;
 drop trigger if exists space_left_account on public.space_members;
