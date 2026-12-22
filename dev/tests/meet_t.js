@@ -20,6 +20,19 @@ const cases=[
  ["ميتنج مع الفريق 10 مارس الساعة 3",{title:"ميتنج مع الفريق",date:"2027-03-10",time:"15:00"}],
  ["ميتنج مع محمد الساعه ٥ المغرب",{title:"ميتنج مع محمد",date:"2026-10-20",time:"17:00"}],
  ["كول مع هدى الخميس 12:30",{title:"كول مع هدى",date:"2026-10-22",time:"12:30"}],
+ // simple Arabic day words (#101), next to the Egyptian ones above
+ ["اجتماع مع محمد غداً الساعة 5",{title:"اجتماع مع محمد",date:"2026-10-21",time:"17:00"}],
+ ["اجتماع مع محمد غدًا الساعة 5",{title:"اجتماع مع محمد",date:"2026-10-21",time:"17:00"}],
+ ["اجتماع مع محمد غدا الساعة 5",{title:"اجتماع مع محمد",date:"2026-10-21",time:"17:00"}],
+ ["اجتماع يوم غد الساعة 5",{title:"اجتماع",date:"2026-10-21",time:"17:00"}],
+ ["مكالمة مع هدى بعد غد الساعة 5",{title:"مكالمة مع هدى",date:"2026-10-22",time:"17:00"}],
+ ["مكالمة مع هدى بعد الغد الساعة 5",{title:"مكالمة مع هدى",date:"2026-10-22",time:"17:00"}],
+ ["اجتماع اليوم مع محمد الساعة 5",{title:"اجتماع مع محمد",date:"2026-10-20",time:"17:00"}],
+ ["اجتماع مع محمد اليوم الساعة 10 صباحاً",{title:"اجتماع مع محمد",date:"2026-10-20",time:"10:00"}], // said today: stays today, even when the hour has passed
+ ["اجتماع على الغداء الساعة 2",{title:"اجتماع على الغداء",date:"2026-10-20",time:"14:00"}],       // lunch, not tomorrow
+ ["اجتماع اليوم الوطني الساعة 5",{title:"اجتماع اليوم الوطني",date:"2026-10-20",time:"17:00"}],   // a name, stays in the title
+ ["اجتماع مراجعة اليوم 25/10 الساعة 5",{title:"اجتماع مراجعة اليوم",date:"2026-10-25",time:"17:00"}],      // a written date wins
+ ["ميتنج لبكره الساعة 5",{title:"ميتنج ل",date:"2026-10-21",time:"17:00"}],                         // as before this change
 ];
 let f=0;for(const [i,want] of cases){const got=parseMeet(i,now);const g=JSON.stringify(got),w=JSON.stringify(want);if(g!==w){f++;console.log("FAIL",i,"\n  got ",g,"\n  want",w)}else console.log("PASS",i)}
 console.log(f,"failures")

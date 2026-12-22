@@ -4,6 +4,8 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **The quick box understands «غداً», «بعد غد» and «اليوم»** next to «بكره» and «النهارده», for tasks and meetings. «اليوم» stays in the title
+  when it is part of a name («اليوم الوطني»), and «اجتماع على الغداء» is no longer read as tomorrow. (#101)
 - **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
 - **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
   Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.

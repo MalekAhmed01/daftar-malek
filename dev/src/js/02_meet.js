@@ -3,6 +3,15 @@
 const MEET_RE=/(ميتنج|ميتينج|مييتنج|اجتماع|مقابلة|مقابله|انترفيو|إنترفيو|مكالمة|مكالمه|كول|call|meeting|zoom|زوم)/i;
 const AR_DAYS=[["الأحد","الاحد","الحد","حد"],["الاثنين","الإثنين","الاتنين","اتنين","اثنين"],["الثلاثاء","التلات","الثلاث","التلاتاء","تلات"],["الأربعاء","الاربعاء","الأربع","الاربع","اربع"],["الخميس","خميس"],["الجمعة","الجمعه","جمعة","جمعه"],["السبت","سبت"]];
 const AR_MONTHS={"يناير":1,"فبراير":2,"مارس":3,"ابريل":4,"أبريل":4,"مايو":5,"يونيو":6,"يوليو":7,"اغسطس":8,"أغسطس":8,"سبتمبر":9,"اكتوبر":10,"أكتوبر":10,"نوفمبر":11,"ديسمبر":12};
+/* simple Arabic day words (#101), shared with the quick box (qaParseDay). They are matched as whole words: «الغداء» is lunch, not tomorrow. */
+const DAY_AFTER="بعد (?:غد|الغد)",DAY_TOM="(?:يوم )?(?:غداً|غدًا|غد)";
+/* «اليوم» also means "the day", so it is left alone in names («اليوم الوطني») and in phrases («آخر اليوم»، «في اليوم»).
+   Returns the text without it, or null. edges: only as the first or last word (a task's title is free text). */
+function cutTodayWord(s,edges){const m=s.match(/(^|\s)اليوم(?=\s|$)/);if(!m)return null;
+  const before=s.slice(0,m.index).trim(),after=s.slice(m.index+m[0].length).trim(),hour=/^الساع[ةه]/.test(after);
+  if(/(^|\s)(نهاية|آخر|اخر|طوال|خلال|في|هذا)$/.test(before)||(/^ال/.test(after)&&!hour))return null;
+  if(edges&&before&&after.replace(/[!！\s]/g,"")&&!hour)return null;
+  return (before+" "+after).trim()}
 function parseMeet(raw,now){
   now=now||new Date();
   let s=String(raw).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g," ").trim();
@@ -27,9 +36,11 @@ function parseMeet(raw,now){
   if(h===12&&morning)h=0;
   if(h===24)h=12;
   // day
-  if(cut(/بعد\s*(بكره|بكرة|بكرا)/))day=addD(2);
-  else if(cut(/(بكره|بكرة|بكرا|غدا|غداً)/))day=addD(1);
+  const word=w=>cut(new RegExp("(?:^|\\s)"+w+"(?=\\s|$)"));
+  if(cut(/بعد\s*(بكره|بكرة|بكرا)/)||word(DAY_AFTER))day=addD(2);
+  else if(cut(/(بكره|بكرة|بكرا)/)||word(DAY_TOM)||word("غدا"))day=addD(1);
   else if(cut(/(النهارده|النهاردة|انهارده|اليوم ده|النهار ده)/))day=addD(0);
+  else if(!day){const rest=cutTodayWord(s);if(rest!==null){s=rest;day=addD(0)}}
   if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:يوم\\s*)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
   cut(/(?:^|\s)يوم(?=\s|$)/);
   const dayGiven=!!day;
