@@ -190,17 +190,20 @@ Nothing in the app uses it yet.
   `supabase/beta/schema.sql`; safe to run again), then `supabase/space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.
 - **Two levels and no more:** `projects(id, parent_id)` and `project_members(project_id, user_id, role)`. A member of a parent sees
   the parent and every project under it, also ones added later. A member of a project under it sees that one only: nothing of the
-  parent or the others, and no people who are not on it (`money: false` does tell them that they are not of the top level). A trigger refuses a third level. The price of an
+  parent or the others, and no people who are not on it (`money: false`, and a person in the list who has no row in `project_members`, do tell them that something is above it, not what). A trigger refuses a third level. The price of an
   agreement, and changing or approving the agreement, are for the people of the top level (the parent, or a project with none).
 - **Owner:** one per project; under a parent it is the parent's owner. Inviting, moving, archiving and removing are the owner's.
   Only the owner puts the first project under another; after that any member of that parent may add more, and rename any of them.
   Names are one per person among people who see each other (`name_taken`, also on a move).
-- **Ten people at most** on any project, the inherited ones counted; an owner has at most 100 projects without a parent, a parent 200 under it.
+- **Ten people at most** on any project, the inherited ones counted; an owner has at most 100 projects without a parent, a parent 200 under it,
+  a project 3000 items. What is archived does not count, and may be refused (`full`, `too_many`) when it is brought back.
 - **Moving** (`project_move`) is asked twice: without `p_confirm` it only answers who would start (`gains`) and who would stop (`loses`)
-  seeing the project, and who would start seeing its price (`sees_price`), with `check`; sending `check` back does it. The page must
+  seeing the project, who would start seeing its price (`sees_price`), how much open work would be on nobody (`unassigns`) and how many
+  open invites would be cancelled (`cancels`: a move always cancels them), with `check`; sending `check` back does it. The page must
   say that the new people also see the old work and log, and show `sees_price` before asking.
 - **Losing access** (moved out, removed, left, account deleted): what was on the person is on nobody; their name stays on old work.
-  `project_member_remove` and `project_leave` answer `still_sees` (they still have it through the parent) and `also_on`.
+  `project_member_remove` and `project_leave` answer `still_sees` (they still have it through the parent) and `also_on`
+  (projects under it they were added to by themselves, archived ones too).
   Invites that would bring them back are cancelled.
 - **A deleted account** that owned a parent hands it to the member of the parent who has been there longest. Someone on one project
   under it only is never made an owner: with nobody else on the parent, the parent is closed and such a project goes on without one. Its price and agreement are then closed
@@ -217,11 +220,12 @@ Nothing in the app uses it yet.
   nothing changed since `rev`.
 - Two people changing one thing: every save carries what the person was looking at (`rev`, a `version`, or the stage) and
   is refused with 409 when it is no longer so. A save whose answer got lost can therefore get 409 when
-  sent again: on 409 or 403 the page reads again and compares before it says that something failed. Errors are an HTTP status plus one word (`not_member`, `not_owner`, `not_yours`, `changed`, `gone`, ...).
+  sent again (an invite, 410): on 409, 410 or 403 the page reads again and compares before it says that something failed. Errors are an HTTP status plus one word (`not_member`, `not_owner`, `not_yours`, `changed`, `gone`, ...).
 - Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). The first day of the current
   agreement splits them: delivered before it they stay with the closed agreement (`deal_id`), from that day on they count on the current
-  one, even when the renewal is written late. Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
-- **Tests:** `t_space_share` (the two levels, allowed and refused) and `t_space_db` (invites, agreements, work, the log, conflicts) load the
+  one, whether the renewal is written late or before its first day (until then `project_deals` has the closed one, still running). Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
+- **Tests:** `t_space_share` (the two levels, allowed and refused), `t_space_share_review` (what a review found) and `t_space_db` (invites,
+  agreements, work, the log, conflicts) load the
   two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`). It has one connection, so they do not prove the
   locking under parallel writes.
 

@@ -88,7 +88,7 @@ create unique index if not exists project_deals_current on public.project_deals 
 create table if not exists public.project_prices (
   deal_id    uuid primary key,
   project_id uuid not null,
-  price      numeric(12,2) check (price >= 0),
+  price      numeric(12,2) check (price >= 0 and price <> 'NaN'),   -- NaN is above every number here
   currency   text check (currency in ('EGP','USD','SAR','AED','KWD','QAR','EUR')),
   check ((price is null) = (currency is null)),
   foreign key (deal_id, project_id) references public.project_deals (id, project_id)
@@ -304,21 +304,27 @@ language sql security definer set search_path = '' as $$
   insert into public.people (user_id) values (auth.uid()) on conflict (user_id) do update set user_id = excluded.user_id returning id
 $$;
 
--- one clean line of text: no line breaks or control characters, single spaces, not empty, not longer than p_max
+-- What a name looks like, to compare two of them: no letter case, no invisible characters, and one form of each letter.
+create or replace function share_private.name_key(p_text text) returns text
+language sql immutable set search_path = '' as $$
+  select lower(normalize(regexp_replace(p_text, '[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0]', '', 'g'), NFKC))
+$$;
+-- one clean line of text: no line breaks, control characters or characters that turn the direction of what follows, single spaces, not
+-- empty to the eye, not longer than p_max. The joiners stay: some emoji and some languages are written with them
 create or replace function share_private.txt(p_text text, p_max int) returns text
 language plpgsql immutable set search_path = '' as $$
-declare t text := btrim(regexp_replace(coalesce(p_text, ''), '[[:space:][:cntrl:]]+', ' ', 'g'));
+declare t text := btrim(regexp_replace(regexp_replace(coalesce(p_text, ''), '[\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]', '', 'g'), '[[:space:][:cntrl:]]+', ' ', 'g'));
 begin
-  if t = '' or length(t) > p_max then raise exception using errcode = 'PT422', message = 'bad_text'; end if;
+  if btrim(share_private.name_key(t)) = '' or length(t) > p_max then raise exception using errcode = 'PT422', message = 'bad_text'; end if;
   return t;
 end $$;
 
 -- Ten people at most on any project, the inherited ones counted. Would one more (p_person) on p_project still fit, there and
--- in everything under it? With p_pending, open invites by email count as people too.
+-- in everything under it (not what is archived: project_archive asks again when it comes back)? With p_pending, open invites by email count as people too.
 create or replace function share_private.fits(p_project uuid, p_person uuid, p_pending boolean default false) returns boolean
 language sql stable security definer set search_path = '' as $$
   select not exists (
-    select 1 from public.projects q where (q.id = p_project or q.parent_id = p_project) and
+    select 1 from public.projects q where (q.id = p_project or q.parent_id = p_project and q.archived_at is null) and
       (select count(*) from (select share_private.people_on(q.id) union select p_person) x)
       + case when p_pending then (select count(*) from public.project_invites i where i.project_id in (q.id, q.parent_id) and i.used_at is null
           and i.revoked_at is null and i.expires_at > now() and i.email is not null) else 0 end > 10)
@@ -329,7 +335,7 @@ create or replace function share_private.name_taken(p_project uuid, p_person uui
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.projects p join public.projects q on q.id in (p.id, p.parent_id) or q.parent_id = p.id
     join public.project_members m on m.project_id = q.id
-    where p.id = p_project and m.removed_at is null and m.person_id <> p_person and lower(m.name) = lower(p_name))
+    where p.id = p_project and m.removed_at is null and m.person_id <> p_person and share_private.name_key(m.name) = share_private.name_key(p_name))
 $$;
 
 -- the invites by email waiting for this person on these projects
@@ -348,10 +354,21 @@ begin
   select q, p_person, (select user_id from public.people where id = p_person), p_name, now() from unnest(p_projects) q
   where exists (select 1 from public.project_items i where i.project_id = q and (p_person = any(i.assignees) or p_person in (i.created_by, i.done_by)))
      or exists (select 1 from public.project_approvals a where a.project_id = q and a.person_id = p_person)
+     or exists (select 1 from public.project_log l where l.project_id = q and l.member_id = p_person)
   on conflict do nothing;
   update public.project_items set assignees = array_remove(assignees, p_person), rev = rev + 1
   where project_id = any(p_projects) and p_person = any(assignees);
 end $$;
+
+-- What someone who was taken off a project can still reach: the project itself through its parent, and the projects under it they were
+-- added to by themselves, the archived ones too (they would see them again when they come back).
+create or replace function share_private.still_on(p_project uuid, p_person uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'still_sees', p_person in (select share_private.people_on(p_project)),
+    'also_on', (select coalesce(jsonb_agg(q.id order by q.created_at, q.id), '[]') from public.projects q join public.project_members m on m.project_id = q.id
+                where q.parent_id = p_project and m.person_id = p_person and m.removed_at is null))
+$$;
 
 -- Takes a person's own row off a project (removed by the owner, or leaving), and says what they can still reach.
 create or replace function share_private.take_off(p_project uuid, p_person uuid) returns jsonb
@@ -368,10 +385,7 @@ begin
   select coalesce(array_agg(q.id), '{}') into gone from public.projects q
     where (q.id = p_project or q.parent_id = p_project) and p_person not in (select share_private.people_on(q.id));
   perform share_private.lose(p_person, gone, nm);
-  return jsonb_build_object(
-    'still_sees', p_person in (select share_private.people_on(p_project)),
-    'also_on', (select coalesce(jsonb_agg(q.id order by q.created_at, q.id), '[]') from public.projects q join public.project_members m on m.project_id = q.id
-                where q.parent_id = p_project and q.archived_at is null and m.person_id = p_person and m.removed_at is null));
+  return share_private.still_on(p_project, p_person);
 end $$;
 
 -- may this person change this item? it is on them, or on nobody who is still here
@@ -471,6 +485,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid; nm text := share_private.txt(p_name, 120); mine text; p public.projects;
 begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
+  if p_id is null then raise exception using errcode = 'PT422', message = 'bad_project'; end if;
   if p_version is not null then
     perform share_private.enter(p_id);
     if p_id not in (select share_private.rooted()) then raise exception using errcode = 'PT403', message = 'not_yours'; end if;
@@ -506,7 +521,7 @@ begin
     insert into public.projects (id, name, created_by) values (p_id, nm, me);
     insert into public.project_members (project_id, person_id, user_id, name, role) values (p_id, me, auth.uid(), share_private.txt(p_my_name, 40), 'owner');
   else
-    if (select count(*) from public.projects where parent_id = p_parent) >= 200 then raise exception using errcode = 'PT409', message = 'too_many'; end if;
+    if (select count(*) from public.projects where parent_id = p_parent and archived_at is null) >= 200 then raise exception using errcode = 'PT409', message = 'too_many'; end if;
     insert into public.projects (id, parent_id, name, created_by) values (p_id, p_parent, nm, me);
     insert into public.project_members (project_id, person_id, user_id, name, role)
       select p_id, person_id, user_id, name, 'owner' from public.project_members where project_id = p_parent and role = 'owner';
@@ -515,11 +530,12 @@ exception when unique_violation then raise exception using errcode = 'PT409', me
 end $$;
 
 -- Under another parent, or out (p_parent empty). Nothing moves without p_confirm: the first call answers who would start and who
--- would stop seeing the project, and who would start seeing its price, with «check»; the second sends it back, and is refused
--- if the answer has changed since.
+-- would stop seeing the project, who would start seeing its price, how much open work would be on nobody (unassigns) and how many open
+-- invites would be cancelled (cancels), with «check»; the second sends it back, and is refused if the people have changed since.
+-- Every move cancels the invites: they were given for who could see what before it, and outside a parent an invite opens the price.
 create or replace function public.project_move(p_project uuid, p_parent uuid, p_confirm text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare old_parent uuid; before uuid[]; after uuid[]; gain uuid[]; lost uuid[]; priced uuid[]; mark text; answer jsonb; who uuid;
+declare old_parent uuid; before uuid[]; after uuid[]; gain uuid[]; lost uuid[]; priced uuid[]; mark text; answer jsonb; who uuid; moves boolean;
 begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
   if p_project is null then raise exception using errcode = 'PT422', message = 'bad_project'; end if;
@@ -538,12 +554,13 @@ begin
      or (p_parent is not null and p_parent not in (select share_private.owned())) then raise exception using errcode = 'PT409', message = 'changed'; end if;
   -- already where it was asked to go: the same confirmation, sent again
   if p_confirm is not null and old_parent is not distinct from p_parent then
-    return jsonb_build_object('moved', true, 'check', p_confirm, 'gains', '[]'::jsonb, 'loses', '[]'::jsonb, 'sees_price', '[]'::jsonb); end if;
-  if old_parent is distinct from p_parent then
-    if p_parent is not null and (select count(*) from public.projects where parent_id = p_parent) >= 200
+    return jsonb_build_object('moved', true, 'check', p_confirm, 'gains', '[]'::jsonb, 'loses', '[]'::jsonb, 'sees_price', '[]'::jsonb, 'unassigns', 0, 'cancels', 0); end if;
+  moves := old_parent is distinct from p_parent;
+  if moves then
+    if p_parent is not null and (select count(*) from public.projects where parent_id = p_parent and archived_at is null) >= 200
        or p_parent is null and (select count(*) from public.projects x where x.parent_id is null and x.id in (select share_private.owned())) >= 100 then
       raise exception using errcode = 'PT409', message = 'too_many'; end if;
-    if exists (select 1 from public.project_members a join public.project_members b on lower(b.name) = lower(a.name) and b.person_id <> a.person_id
+    if exists (select 1 from public.project_members a join public.project_members b on share_private.name_key(b.name) = share_private.name_key(a.name) and b.person_id <> a.person_id
                where a.project_id = p_project and a.removed_at is null and b.project_id = p_parent and b.removed_at is null) then
       raise exception using errcode = 'PT409', message = 'name_taken'; end if;
   end if;
@@ -562,17 +579,16 @@ begin
   answer := jsonb_build_object('moved', p_confirm is not null, 'check', mark,
     'gains', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = p_parent and person_id = any(gain) and removed_at is null),
     'loses', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = old_parent and person_id = any(lost) and removed_at is null),
-    'sees_price', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = coalesce(p_parent, p_project) and person_id = any(priced) and removed_at is null));
+    'sees_price', (select coalesce(jsonb_agg(name order by joined_at, person_id), '[]') from public.project_members where project_id = coalesce(p_parent, p_project) and person_id = any(priced) and removed_at is null),
+    'unassigns', (select count(*) from public.project_items where project_id = p_project and archived_at is null and done_at is null and assignees && lost),
+    'cancels', (select count(*) from public.project_invites where moves and project_id = p_project and used_at is null and revoked_at is null and expires_at > now()));
   if p_confirm is null then return answer; end if;
   if p_confirm <> mark then raise exception using errcode = 'PT409', message = 'changed'; end if;
-  if old_parent is not distinct from p_parent then return answer; end if;
+  if not moves then return answer; end if;
 
   update public.projects set parent_id = p_parent, rev = rev + 1 where id = p_project;
-  if cardinality(lost) > 0 then   -- one of them may hold an open link, or have an invite waiting
-    update public.project_invites set revoked_at = now() where project_id = p_project and used_at is null and revoked_at is null and email is null;
-  end if;
+  update public.project_invites set revoked_at = now(), email = null where project_id = p_project and used_at is null and revoked_at is null;
   foreach who in array lost loop
-    perform share_private.uninvite(who, array[p_project]);
     perform share_private.lose(who, array[p_project], (select name from public.project_members where project_id = old_parent and person_id = who));
   end loop;
   insert into public.project_log (project_id, member_id, entity, entity_id, action, changes)
@@ -600,6 +616,13 @@ begin
   if p_on and up is not null and exists (select 1 from public.project_items i where i.project_id = p_project and i.archived_at is null and i.done_at is null
       and exists (select 1 from share_private.people_on(p_project) x where x <> me and x = any(i.assignees))) then
     raise exception using errcode = 'PT409', message = 'has_open'; end if;
+  -- what is archived does not count in the limits, so they are asked for again when it comes back
+  if not p_on and exists (select 1 from public.projects where id = p_project and archived_at is not null) then
+    if up is not null and (select count(*) from public.projects where parent_id = up and archived_at is null) >= 200
+       or up is null and (select count(*) from public.projects x where x.parent_id is null and x.id in (select share_private.owned())) >= 100 then
+      raise exception using errcode = 'PT409', message = 'too_many'; end if;
+    if (select count(*) from share_private.people_on(p_project)) > 10 then raise exception using errcode = 'PT409', message = 'full'; end if;
+  end if;
   update public.projects set archived_at = case when p_on then now() end where id = p_project and (archived_at is null) = p_on;
   if not found then return; end if;
   if p_on then
@@ -712,9 +735,10 @@ begin
   if auth.uid() is null then raise exception using errcode = 'PT401', message = 'not_signed_in'; end if;
   select i.project_id into pid from public.project_invites i where i.id = p_id and i.used_by = share_private.me() and i.project_id in (select share_private.visible());
   if p_yes and pid is not null then return pid; end if;   -- the same yes, sent again
-  perform 1 from public.project_invites where id = p_id and email = share_private.my_email();
-  if not found then raise exception using errcode = 'PT410', message = 'invite_dead'; end if;
+  select i.project_id into pid from public.project_invites i where i.id = p_id and i.email = share_private.my_email();
+  if pid is null then raise exception using errcode = 'PT410', message = 'invite_dead'; end if;
   if p_yes then return share_private.join_project(p_id, p_name); end if;
+  perform share_private.lock(pid);           -- the project first, as every other write does
   update public.project_invites set revoked_at = now(), email = null where id = p_id and used_at is null and revoked_at is null;
   return null;
 end $$;
@@ -729,12 +753,13 @@ begin
   select role into r from public.project_members where project_id = p_project and person_id = p_person and removed_at is null;
   if r = 'owner' then raise exception using errcode = 'PT422', message = 'owner_stays'; end if;
   if r is null then
-    -- never added here by themself, and on it through the parent: there is nothing to remove
-    if p_person in (select share_private.people_on(p_project))
-       and not exists (select 1 from public.project_members where project_id = p_project and person_id = p_person) then
-      raise exception using errcode = 'PT409', message = 'inherited'; end if;
+    -- already removed: the same answer to the same request, and nothing else happens
+    if exists (select 1 from public.project_members where project_id = p_project and person_id = p_person) then
+      return share_private.still_on(p_project, p_person); end if;
+    -- never added here by themself: on it through the parent, or a stranger
+    raise exception using errcode = 'PT409', message = case when p_person in (select share_private.people_on(p_project)) then 'inherited' else 'gone' end;
   end if;
-  return share_private.take_off(p_project, p_person);   -- also when already removed: the same answer to the same request
+  return share_private.take_off(p_project, p_person);
 end $$;
 
 create or replace function public.project_leave(p_project uuid) returns jsonb
@@ -748,13 +773,22 @@ begin
 end $$;
 
 -- ---------- writing: agreements ----------
+-- The first day of the current agreement splits the delivered videos: from it on they are this one's (empty here), before it they are the
+-- closed agreement's that had started by then. So a renewal may be written late, or before its first day while the old one still runs.
+create or replace function share_private.closed_deal(p_project uuid, p_day date) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select d.id from public.project_deals d where d.project_id = p_project and d.archived_at is not null and d.starts_on <= p_day
+    and p_day < (select c.starts_on from public.project_deals c where c.project_id = p_project and c.archived_at is null)
+  order by d.starts_on desc, d.archived_at desc limit 1
+$$;
+
 -- By the people of the top level only: who is on one project under a parent reads the agreement, without its price.
 -- p_version empty = a new agreement; then p_replaces names the current one the person was looking at (empty when there was none).
 -- Whoever saves has agreed to what they wrote; the others agree to that version.
 create or replace function public.project_deal_save(p_project uuid, p_id uuid, p_count int, p_starts date, p_ends date,
   p_price numeric default null, p_currency text default null, p_terms text default '', p_link text default '', p_version int default null, p_replaces uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := share_private.enter(p_project); d public.project_deals; pr public.project_prices; cur uuid; prev uuid; moved boolean := false;
+declare me uuid := share_private.enter(p_project); d public.project_deals; pr public.project_prices; cur uuid; moved boolean := false;
   tr text := btrim(coalesce(p_terms, '')); ln text := btrim(coalesce(p_link, '')); v int := 1;
 begin
   if p_project not in (select share_private.rooted()) then raise exception using errcode = 'PT403', message = 'not_yours'; end if;
@@ -763,7 +797,7 @@ begin
       and (x.count, x.starts_on, x.ends_on, x.terms, x.link, y.price, y.currency) is not distinct from (p_count, p_starts, p_ends, tr, ln, p_price::numeric(12,2), p_currency)) then return; end if;
     select id into cur from public.project_deals where project_id = p_project and archived_at is null;
     if cur is distinct from p_replaces or exists (select 1 from public.project_deals where id = p_id) then raise exception using errcode = 'PT409', message = 'changed'; end if;
-    prev := cur; moved := true;
+    moved := true;
     if cur is not null then
       update public.project_deals set archived_at = now() where id = cur;
     end if;
@@ -775,16 +809,13 @@ begin
     select * into pr from public.project_prices where deal_id = p_id;
     if (d.count, d.starts_on, d.ends_on, d.terms, d.link, pr.price, pr.currency) is not distinct from (p_count, p_starts, p_ends, tr, ln, p_price::numeric(12,2), p_currency) then return; end if;
     v := d.version + 1; moved := d.starts_on <> p_starts;
-    select id into prev from public.project_deals where project_id = p_project and archived_at is not null order by archived_at desc limit 1;
     update public.project_deals set count = p_count, starts_on = p_starts, ends_on = p_ends, terms = tr, link = ln, version = v where id = p_id;
     update public.project_prices set price = p_price, currency = p_currency where deal_id = p_id;
   end if;
-  -- the first day of the current agreement splits the delivered videos: before it they are the closed agreement's, from it on they are this one's,
-  -- also when the renewal is written days after that day
-  if moved and prev is not null then
-    update public.project_items set deal_id = null where deal_id = prev and done_on >= p_starts;
-    update public.project_items i set deal_id = prev from public.project_deals o
-      where o.id = prev and i.project_id = p_project and i.stage = 'delivered' and i.deal_id is null and i.done_on >= o.starts_on and i.done_on < p_starts and i.archived_at is null;
+  -- the first day has moved, so the delivered videos are split again, whichever agreement held them
+  if moved then
+    update public.project_items i set deal_id = share_private.closed_deal(p_project, i.done_on)
+      where i.project_id = p_project and i.stage = 'delivered' and i.archived_at is null and i.deal_id is distinct from share_private.closed_deal(p_project, i.done_on);
   end if;
   insert into public.project_approvals (deal_id, project_id, person_id, version) values (p_id, p_project, me, v);
 exception when check_violation or not_null_violation or numeric_value_out_of_range then raise exception using errcode = 'PT422', message = 'bad_deal';
@@ -811,10 +842,12 @@ begin
     if exists (select 1 from public.project_items where id = p_id and project_id = p_project and archived_at is null
       and (kind, title, assignees, due_on) is not distinct from (p_kind, t, who, p_due)) then return; end if;
     if exists (select 1 from public.project_items where id = p_id) then raise exception using errcode = 'PT409', message = 'changed'; end if;
+    if (select count(*) from public.project_items where project_id = p_project and archived_at is null) >= 3000 then raise exception using errcode = 'PT409', message = 'too_many'; end if;
     insert into public.project_items (id, project_id, kind, title, assignees, due_on, created_by) values (p_id, p_project, p_kind, t, who, p_due, me);
   else
     i := share_private.item(p_project, p_id, me);
     if i.rev <> p_rev or i.archived_at is not null then raise exception using errcode = 'PT409', message = 'changed'; end if;
+    if p_kind is distinct from i.kind then raise exception using errcode = 'PT422', message = 'bad_item'; end if;
     update public.project_items set title = t, assignees = who, due_on = p_due, rev = rev + 1 where id = p_id;
   end if;
 exception when check_violation or not_null_violation then raise exception using errcode = 'PT422', message = 'bad_item';
@@ -824,12 +857,13 @@ end $$;
 create or replace function public.project_item_stage(p_project uuid, p_id uuid, p_from text, p_to text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := share_private.enter(p_project); i public.project_items := share_private.item(p_project, p_id, me); fin boolean := p_to in ('delivered','done');
+  today date := (now() at time zone 'Africa/Cairo')::date;
 begin
   if i.archived_at is not null then raise exception using errcode = 'PT409', message = 'gone'; end if;
   if i.stage = p_to then return; end if;
   if i.stage is distinct from p_from then raise exception using errcode = 'PT409', message = 'changed'; end if;
-  update public.project_items set stage = p_to, rev = rev + 1, deal_id = null,
-    done_at = case when fin then now() end, done_on = case when fin then (now() at time zone 'Africa/Cairo')::date end, done_by = case when fin then me end
+  update public.project_items set stage = p_to, rev = rev + 1, deal_id = case when p_to = 'delivered' then share_private.closed_deal(p_project, today) end,
+    done_at = case when fin then now() end, done_on = case when fin then today end, done_by = case when fin then me end
     where id = p_id;
 exception when check_violation or not_null_violation then raise exception using errcode = 'PT422', message = 'bad_stage';
 end $$;
