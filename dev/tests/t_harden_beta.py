@@ -69,6 +69,16 @@ with sync_playwright() as p:
     pg.evaluate("db.collection('tasks').doc('t401').set({title:'بعد الرفض',status:'open',area:'work'})"); pg.wait_for_timeout(2500)
     ok(sb.rows_of(A, "tasks").get("t401", {}).get("title") == "بعد الرفض", "a refused token is renewed and the change is saved")
     ok(sb.refresh_calls == n + 1 and pg.locator("#bt-login").count() == 0, "with one renewal, without asking for the password")
+    # the password change goes to another address, with the same rule; and an answer that never comes ends by itself
+    if not pg.locator("#bt-newpw").count(): pg.click('[data-bt="account"]')
+    sb.expire_access(); pg.fill("#bt-newpw", "pass-a-456"); pg.click('[data-bt="chpw"]'); pg.wait_for_timeout(1500)
+    ok(sb.users["sara@example.com"]["password"] == "pass-a-456", "a refused token does not stop a password change")
+    ok(pg.evaluate("""async()=>{const f=window.fetch,o=AbortSignal.timeout.bind(AbortSignal);AbortSignal.timeout=ms=>o(ms/50);
+        window.fetch=(u,x)=>new Promise((_,no)=>{if(x.signal)x.signal.addEventListener('abort',()=>no(new Error('late')))});
+        try{return await Promise.race([sbAuthReq('token').then(()=>'answered',()=>'gave up'),new Promise(r=>setTimeout(()=>r('still waiting'),3000))])}finally{window.fetch=f;AbortSignal.timeout=o}}""") == "gave up", "a sign-in or renewal that is never answered gives up after 15 seconds")
+    ok(pg.evaluate("""async()=>{const f=window.fetch,keep=sbSess,ls=localStorage.getItem(SB_SESS);let n=0;
+        window.fetch=async(u)=>{if(String(u).includes('/token'))return new Response('{}',{status:400});await new Promise(r=>setTimeout(r,100*n++));return new Response('{}',{status:401})};
+        try{return (await Promise.allSettled([sbRest('docs'),sbRest('docs')])).map(r=>r.reason&&r.reason.message)}finally{window.fetch=f;sbSess=keep;localStorage.setItem(SB_SESS,ls)}}""") == ["auth", "auth"], "two requests refused together both say the session is over")
     ok(pg.errs == [], "no script errors " + str(pg.errs))
     b.close()
 print(len(fails), "failures")

@@ -72,7 +72,7 @@ const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch
 let sbSess=sbLS.get(SB_SESS);
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
 async function sbAuthReq(path,body,method,token){
-  const r=await fetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
+  const r=await fetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
   let j=null;try{j=await r.json()}catch(_){}
   return {ok:r.ok,status:r.status,j}}
 function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};sbLS.set(SB_SESS,sbSess);return sbSess}
@@ -99,13 +99,18 @@ async function sbToken(){
     catch(e){throw e.message==="auth"?e:new Error("net")}
     finally{sbRefreshing=null}})();
   await sbRefreshing;return sbSess.access_token}
+/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
+   token back; a newer one from another tab is used as it is */
+function sbRefused(t){sbAdopt();if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
+async function sbUser(body){
+  const t=await sbToken(),r=await sbAuthReq("user",body,"PUT",t);
+  if(r.status!==401&&r.status!==403)return r;
+  sbRefused(t);return sbAuthReq("user",body,"PUT",await sbToken())}
 async function sbRest(path,opt,again){
   const t=await sbToken();
   const r=await fetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
   if(r.status===401){if(again===false){throw new Error("auth")}
-    /* mark it as over in storage too, or sbAdopt() takes the same dead token back; a newer one from another tab is used as it is */
-    sbAdopt();if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}
-    return sbRest(path,opt,false)}
+    sbRefused(t);return sbRest(path,opt,false)}
   return r}
 /* share:end */
 async function sbHttp(r){let t="";try{t=(await r.text()).slice(0,200)}catch(_){}throw new Error("http "+r.status+" "+t)}
@@ -308,7 +313,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
   if(a==="logout"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}btWipeLocal();location.reload();return}
   if(a==="chpw"){const p=document.getElementById("bt-newpw").value;if(p.length<6){btMsg("الباسورد لازم 6 حروف على الأقل.",true);return}
-    try{const t=await sbToken();const r=await sbAuthReq("user",{password:p},"PUT",t);btMsg(r.ok?"الباسورد اتغيّر.":"معرفتش أغيّره. جرّب باسورد تاني.",!r.ok);if(r.ok)document.getElementById("bt-newpw").value=""}catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
+    try{const r=await sbUser({password:p});btMsg(r.ok?"الباسورد اتغيّر.":"معرفتش أغيّره. جرّب باسورد تاني.",!r.ok);if(r.ok)document.getElementById("bt-newpw").value=""}catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
   if(a==="export"){if(!(await btWaitSaved())){btMsg("فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني.",true);return}
     try{const out={};let off=0;for(;;){const r=await sbRest("docs?select=col,id,data&order=col.asc,id.asc&limit=1000&offset="+off);if(!r.ok)throw new Error("http");const rows=await r.json();rows.forEach(x=>{(out[x.col]=out[x.col]||{})[x.id]=x.data});if(rows.length<1000)break;off+=1000}
       const a2=document.createElement("a");a2.href=URL.createObjectURL(new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email:sbSess.user.email,data:out},null,1)],{type:"application/json"}));a2.download="daftar-data-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a2);a2.click();a2.remove();btMsg("الملف نزل.")}
