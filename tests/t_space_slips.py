@@ -17,7 +17,7 @@ with sync_playwright() as p:
     add = lambda t, pg=a: (pg.fill("#f-video [name=title]", t), btn(pg, "ضيف", "#f-video").click())
     lose("space_item_save", lambda: add("فيديو أ")); row(a, "فيديو أ").wait_for(); add("فيديو ب"); toast(a, "اتضاف")
     ok(w.titles(c1) == ["فيديو أ", "فيديو ب"] and sees(a, "فيديو ب"), f"an answer is lost, then another video is added: both are saved {w.titles(c1)}")
-    lose("space_item_save", lambda: add("فيديو ج")); add("فيديو ج"); toast(a, "اتضاف"); ok(w.titles(c1).count("فيديو ج") == 1, "the same one sent again is not doubled")
+    sb.fail["space_state"] = 500; lose("space_item_save", lambda: add("فيديو ج")); add("فيديو ج"); toast(a, "اتضاف"); sb.fail.clear(); ok(w.titles(c1).count("فيديو ج") == 1, "the same one sent again is not doubled")
     lose("space_item_save", lambda: add("فيديو د")); go(a, "#/c/" + c2); add("فيديو د"); toast(a, "اتضاف"); ok(w.titles(c2) == ["فيديو د"], "nor does it cross to another client")
     go(a, "#/", "#f-client"); name = lambda t: (a.fill("#f-client [name=name]", t), btn(a, "ضيف", "#f-client").click())
     lose("space_client_save", lambda: name("عميل ضاع رده")); name("عميل بعده")

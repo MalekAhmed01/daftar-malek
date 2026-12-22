@@ -203,7 +203,7 @@ on the live Supabase project by hand**; until then nobody can open a space on it
     so the partner's edits never disturb what you are typing. A half-written form stays when you leave its page, when the partner saves first
     and when the session ends. A new row keeps its id until the save is answered, so sending again never doubles it. Only the session and the last opened space are kept in the browser.
 - **Tests:** `t_space` drives two people in two browsers over the real schema, `t_space_fit` checks the layout and accessibility,
-  `t_space_slips` what happens when a save goes wrong, `t_space_safe` the warnings and the safety of the page, and `t_space_invite` the invite by
+  `t_space_slips` what happens when a save goes wrong, `t_space_safe` the warnings and the safety of the page, `t_space_review` what the review of the page found, and `t_space_invite` the invite by
   email. `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
   rule as an owner, a partner, an outsider and a visitor. It has one connection, so it does not prove the locking under parallel writes.
 
