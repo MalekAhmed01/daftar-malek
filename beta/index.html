@@ -6834,7 +6834,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="700719682523";
+const NV_ID="528080763171";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7217,6 +7217,8 @@ document.addEventListener("submit",async e=>{
   if(!cdnValid(x.d))return bad("اختار تاريخ صح.","#cdn-d");
   if(cdnSending)return;
   if(cdnX.send){cdnSending=true;const sent=await cdnX.send(x).finally(()=>{cdnSending=false});if(!sent||cdnDraft!==x)return}
+  // the background was not touched here: what is stored now stands (another device may have changed it meanwhile)
+  const cur=cdnItems.find(y=>y.id===x.id);if(cur&&x.img===x.was){if(x.bg===x.wasBg)x.bg=cur.bg;for(const k of ["img","mini","sha"])x[k]=cur[k]}
   const id=x.id,it=cdnClean([{...x,id:id||"c"+sid()}])[0];
   if(it.pin)cdnItems.forEach(y=>{y.pin=false});
   const at=cdnItems.findIndex(y=>y.id===it.id),old=cdnItems[at];if(at<0)cdnItems.push(it);else cdnItems[at]=it;
@@ -7227,7 +7229,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-cdn-shut]")){cdnShut();return}
   if(e.target.closest("[data-cdn-copy]")){const i=document.getElementById("cdn-link");try{await navigator.clipboard.writeText(i.value);toast("اللينك اتنسخ ✓")}catch(_){i.focus();i.select();toast("اتعلّم عليه، اعمل نسخ")}return}
   if(e.target.closest("[data-cdn-add]")){cdnShare="";cdnDraft={id:"",t:"",d:"",time:"",rep:"",unit:"d",look:"",bg:"",pin:false};render();cdnFocus("#cdn-t");return}
-  if((b=e.target.closest("[data-cdn-edit]"))){const it=cdnItems.find(x=>x.id===b.dataset.cdnEdit);if(!it)return;cdnShare="";cdnDraft={...it};render();scrollTo(0,0);cdnFocus("#cdn-t");return}
+  if((b=e.target.closest("[data-cdn-edit]"))){const it=cdnItems.find(x=>x.id===b.dataset.cdnEdit);if(!it)return;cdnShare="";cdnDraft={...it,was:it.img,wasBg:it.bg};render();scrollTo(0,0);cdnFocus("#cdn-t");return}
   if(e.target.closest("[data-cdn-cancel]")){cdnClose(cdnDraft&&cdnDraft.id);return}
   if((b=e.target.closest("[data-cdn-unit]"))){const id=b.dataset.cdnUnit,it=cdnItems.find(x=>x.id===id);if(!it)return;it.unit=it.unit==="w"?"d":"w";await cdnSave();render();cdnFocus(`[data-cdn-unit="${CSS.escape(id)}"]`);return}
   if((b=e.target.closest("[data-cdn-del]"))){const at=cdnItems.findIndex(x=>x.id===b.dataset.cdnDel);if(at<0)return;const [it]=cdnItems.splice(at,1);
