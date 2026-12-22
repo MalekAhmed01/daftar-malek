@@ -13,6 +13,9 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   and when it is, instead of only the word «النهارده».
 - **The news card stays put** while other settings are saved (it no longer flashes or loses the keyboard), and «كل الجديد» and
   «عدّل الأهداف» take you straight to their group in Settings. Index buttons are 44px on touch screens.
+- **Saving to GitHub is safer.** A missing repo or a dead key no longer empties the notebook; an edit to a task deleted on another
+  device no longer brings back a half-empty task; the status pill says why saving failed and stops retrying after a while; two open
+  tabs no longer overwrite each other's unsent edits; no «اتحفظ ✓» while offline. (#9)
 - **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
   control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
