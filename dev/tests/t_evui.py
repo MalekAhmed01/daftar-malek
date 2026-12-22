@@ -8,7 +8,7 @@ with page(1280,800) as pg:
     pg.evaluate("db.collection('config').doc('eventlog').set({since:plusDays(-10),reasons:EV_DEF,hardDays:{}})"); pg.wait_for_timeout(300)
     pg.evaluate("(()=>{const d=evAdd(evWd(),-1);db.collection('daysheet').doc(d).set({d,status:'done'})})()"); pg.wait_for_timeout(500)
     pg.evaluate("Promise.all(tasks.map(t=>writeRaw(t.id,{ppFrom:today()})))"); pg.wait_for_timeout(300)
-    pg.evaluate("write('uitask',{title:'تاسك الاختبار الحقيقي',area:'study',kind:'',pri:'red',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null},true)"); pg.wait_for_timeout(300)
+    pg.evaluate("write('uitask',{title:'تاسك الاختبار الحقيقي',area:'study',kind:'',pri:'red',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now()-5*864e5,doneAt:null,doneDate:null},true)"); pg.wait_for_timeout(300)
     pg.tab("today"); pg.wait_for_timeout(300)
     row=pg.locator('button[data-tomorrow="uitask"]')
     ok(row.count()==1 and row.inner_text().strip()=="أجّل","real «أجّل» button is on the Today row")

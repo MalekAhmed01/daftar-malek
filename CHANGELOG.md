@@ -9,6 +9,7 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
 - **«جديد في دفترك» for every notebook:** after an update each account gets one small notification with what is new, on the page without
   blocking it, once per account. It used to exist only in the beta. The whole list is in Settings under «الجديد في الدفتر».
+- **Postponement counter starts when the task was created.** A task added today with an old date no longer shows «اتأجل» for days before it existed. (#7)
 
 ## 2026-12-21
 
