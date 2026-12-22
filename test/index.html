@@ -2022,7 +2022,9 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 #pk button[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);font-weight:700}
 #pk button[aria-pressed=true],#pk button[aria-pressed=true]:hover{background:var(--brand);color:var(--brand-ink);font-weight:700}#pk button[aria-pressed=true]:focus-visible{outline-color:var(--ink)}
 #pk .pk-out{color:var(--muted)}
-.pk-head{display:flex;align-items:center;gap:4px}#pk .pk-ttl{flex:1;font-weight:700;font-size:16px}#pk .pk-ttl:disabled{opacity:1;color:var(--ink)}#pk .pk-nav{width:38px;font-size:22px;line-height:1;color:var(--muted)}
+.pk-head{display:flex;align-items:center;gap:4px}#pk .pk-ttl{flex:1;font-weight:700;font-size:16px}#pk .pk-ttl:disabled{opacity:1;color:var(--ink)}#pk .pk-nav{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft);color:var(--ink)}
+#pk .pk-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#pk .pk-nav:hover:not(:disabled){background:var(--brand);color:var(--brand-ink)}#pk .pk-nav:active{transform:scale(.94)}
+.pk-prev{animation:pkin .16s ease-out;--pk-x:8px}.pk-next{animation:pkin .16s ease-out;--pk-x:-8px}@keyframes pkin{from{opacity:.2;transform:translateX(var(--pk-x))}}
 .pk-dow,.pk-days{display:grid;grid-template-columns:repeat(7,1fr)}.pk-dow{font-size:12.5px;color:var(--muted);text-align:center;padding:6px 0 4px}
 .pk-three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0}#pk .pk-three button{min-height:50px}
 /* the time: columns five lines high (a line is 36px, PK_H in 28_picker.js), faded towards the ends; the band in the middle is what is chosen */
@@ -2033,7 +2035,7 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 .pk-col [data-v]{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;cursor:pointer;color:var(--muted);font-variant-numeric:tabular-nums}.pk-col [data-v]:hover{color:var(--ink)}
 .pk-col [aria-selected=true]{font-size:19px;font-weight:700;color:var(--ink)}.pk-col:focus-visible [aria-selected=true]{box-shadow:inset 0 0 0 2px var(--accent);border-radius:10px}
 .pk-foot{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#pk .pk-foot button{padding:0 14px;color:var(--muted)}#pk .pk-foot .pk-main{margin-inline-start:auto;color:var(--accent);font-weight:700}
-@media (prefers-reduced-motion:reduce){#pk{animation:none}}
+@media (prefers-reduced-motion:reduce){#pk,.pk-prev,.pk-next{animation:none}#pk .pk-nav:active{transform:none}}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -6801,7 +6803,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="396271709281";
+const NV_ID="356597649883";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7235,14 +7237,17 @@ function pkRead(c){const o=c.children[Math.min(c.children.length-1,Math.round(c.
 function pkType(k,d){const now=Date.now(),b=now-pkBufT<1200?pkBuf+d:d,ok=t=>k==="h"?+t>=1&&+t<=12:t.length<3&&+t<60;pkBuf=ok(b)?b:d;pkBufT=now;if(ok(pkBuf))pkPut(k,+pkBuf)}
 /* a screen reader hears a change only in an element that stays: the new month */
 const pkSay=t=>{const l=pkEl.lastChild;if(l.textContent!==t)l.textContent=t};
-/* foc: what gets the focus after drawing */
-function pkDraw(foc){
+/* the arrows are drawn: the letters ‹ › are mirrored in right-to-left text and pointed the wrong way. Before is on the right, after on the left */
+const pkArr=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${n<0?"M9.5 6l6 6-6 6":"M14.5 6l-6 6 6 6"}"/></svg>`;
+/* foc: what gets the focus after drawing; dir: -1 or 1 when an arrow was pressed, the new page comes in from that arrow's side */
+function pkDraw(foc,dir){
   const time=pkView==="t",clear=pkI.value&&!PK_KEEP.includes(pkI.id)&&!pkI.dataset.setdayin,T=today();
-  const nav=(n,t,l)=>`<button type="button" class="pk-nav" data-pknav="${n}" aria-label="${l}">${t}</button>`,what=pkView==="d"?["الشهر اللي قبله","الشهر اللي بعده"]:pkView==="m"?["السنة اللي قبلها","السنة اللي بعدها"]:["السنين اللي قبلها","السنين اللي بعدها"];
+  const nav=(n,l)=>`<button type="button" class="pk-nav" data-pknav="${n}" aria-label="${l}">${pkArr(n)}</button>`,what=pkView==="d"?["الشهر اللي قبله","الشهر اللي بعده"]:pkView==="m"?["السنة اللي قبلها","السنة اللي بعدها"]:["السنين اللي قبلها","السنين اللي بعدها"];
   const ttl=pkView==="d"?pkFmt(pkDay,{month:"long",year:"numeric"}):pkView==="m"?pkDay.slice(0,4):`${pkY0()} لـ ${pkY0()+11}`;
-  pkEl.firstChild.innerHTML=(time?"":`<div class="pk-head">${nav(-1,"›",what[0])}<button type="button" class="pk-ttl" ${pkView==="y"?"disabled":""}>${esc(ttl)}</button>${nav(1,"‹",what[1])}</div>`)+
+  pkEl.firstChild.innerHTML=(time?"":`<div class="pk-head">${nav(-1,what[0])}<button type="button" class="pk-ttl" ${pkView==="y"?"disabled":""}>${esc(ttl)}</button>${nav(1,what[1])}</div>`)+
     (time?pkClock():pkView==="d"?pkDays():pkView==="m"?pkMonths():pkYears())+
     `<div class="pk-foot">${clear?'<button type="button" data-pkclear="1">امسح</button>':""}${time?'<button type="button" class="pk-main" data-pkok="1">تمام</button>':T<pkMin()||T>pkMax()?"":'<button type="button" class="pk-main" data-pktoday="1">النهارده</button>'}</div>`;
+  if(dir)pkEl.querySelector(".pk-grid").classList.add(dir<0?"pk-prev":"pk-next");
   if(time)pkTurn();else pkSay(ttl);
   const f=foc&&pkEl.querySelector(foc);if(f&&!f.disabled)f.focus({preventScroll:true});else if(!pkEl.contains(document.activeElement))(pkEl.querySelector("button:not(:disabled)")||pkEl).focus({preventScroll:true})}
 function pkPlace(){const i=pkLive();if(!i){pkClose(false);return}
@@ -7273,7 +7278,7 @@ function pkClick(b){const d=b.dataset;
   if(d.pkclear)return pkPick("");
   if(d.pkok)return pkClose(true,true);
   if(b.classList.contains("pk-ttl")){pkView=pkView==="d"?"m":"y";return pkDraw("[aria-pressed=true]")}
-  if(d.pknav){pkDay=pkClamp(pkMon(pkDay,d.pknav*(pkView==="d"?1:pkView==="m"?12:144)));return pkDraw(`[data-pknav="${d.pknav}"]`)}
+  if(d.pknav){pkDay=pkClamp(pkMon(pkDay,d.pknav*(pkView==="d"?1:pkView==="m"?12:144)));return pkDraw(`[data-pknav="${d.pknav}"]`,+d.pknav)}
   if(d.pkm){pkDay=pkClamp(pkMon(pkDay,d.pkm-+pkDay.slice(5,7)));pkView="d";return pkDraw(pkFocusDay())}
   if(d.pky){pkDay=pkClamp(pkMon(pkDay,(d.pky-+pkDay.slice(0,4))*12));pkView="m";return pkDraw("[aria-pressed=true]")}}
 function pkKey(e){const k=e.key,a=document.activeElement,go=f=>{e.preventDefault();f()};
