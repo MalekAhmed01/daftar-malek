@@ -52,7 +52,6 @@ function parseMeet(raw,now){
   else if(!day){const w=arDayWord(s);if(w){day=addD(w[0]);s=w[1]}}
   if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
   cut(/(?:^|\s)يوم(?=\s|$)/);
-  const dayGiven=!!day;
   if(!day){day=addD(0);if(!noTime&&h*60+mi<=now.getHours()*60+now.getMinutes())day=addD(1)}
   const title=s.replace(/\s+(في|على|الساعة|الساعه)$/,"").trim()||"ميتنج";
   const p2=n=>String(n).padStart(2,"0");

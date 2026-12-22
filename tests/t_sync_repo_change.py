@@ -2,7 +2,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, ok, done, until, SITE
 import testclock
-# 22 Dec 2026: second review round of the GitHub-store port (src/js/34_github_store.js); t_sync_wait_pill has the first (cases 1-7).
+# 22 Dec 2026: second review round of the GitHub-store port (src/js/35_github_store.js); t_sync_wait_pill has the first (cases 1-7).
 # 8. edits of the old repo are never put back or sent to a new one when another tab changes the repo or disconnects
 # 9. a new key saved in another tab loads what the dead key could not; a late 401 of the old key is ignored
 # 10. a refusal (403) that was fixed is forgotten: a later outage retries from the pill

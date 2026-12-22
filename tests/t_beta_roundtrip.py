@@ -33,8 +33,7 @@ with sync_playwright() as p:
     ok(not sb.rows_of(C, "oldstuff"), "a collection the notebook does not know is not imported")
     ok("oldstuff" in msg and "مش عارفها فاتسابت" in msg, "the message names the collection that was left out: " + msg)
     pg.wait_for_function("projects.length>0", timeout=15000); loaded(pg)   # 22 Dec: read again in place, no page reload
-    pg.evaluate("goView('projects')"); pg.wait_for_timeout(400)
-    ok("مشروع للتصدير" in pg.inner_text("#view"), "after the import the project is on screen")
+    ok(pg.evaluate("projects.some(p=>p.name==='مشروع للتصدير')"), "after the import the notebook has the project (the page of these old projects is gone)")
     # a file with nothing the notebook knows: the «nothing to add» message names what it left out too
     f2 = os.path.join(tempfile.mkdtemp(), "only-old.json"); json.dump({"data": {"oldstuff": {"x1": {"a": 1}}}}, open(f2, "w", encoding="utf8"))
     pg.set_input_files("#bt-imp", f2); pg.wait_for_timeout(600)
