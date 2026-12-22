@@ -9,7 +9,7 @@ function themeApply(){const m=themeGet(),r=document.documentElement;
 themeApply();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeApply);
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set]");if(!b)return;
-  try{if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){}
+  try{if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
 const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "تركيز"], ["notes", "النوتس"], ["week", "الأسبوع"], ["journal", "يوميات"], ["files", "ملفات"]];
 const MN_TAB={focus:"focus",notes:"notes",proj:"projects"};

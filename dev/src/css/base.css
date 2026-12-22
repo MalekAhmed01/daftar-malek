@@ -174,7 +174,7 @@ details.more summary{cursor:pointer;font-size:13px;color:var(--accent)}
 .compose-row select{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 
 /* editor */
-.overlay{position:fixed;inset:0;background:rgba(10,14,22,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;
+.overlay{position:fixed;inset:0;background:var(--ct-scrim);display:flex;align-items:flex-end;justify-content:center;z-index:20;
   padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
 .editor{background:var(--sheet);color:var(--ink);width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
 @media (min-width:640px){.overlay{align-items:center}.editor{border-radius:14px}}

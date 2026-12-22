@@ -77,6 +77,21 @@ for mode in ("light", "dark"):
         sheet = pg.evaluate(TOK, "sheet"); ok(hx("[data-look-set][aria-pressed=true]") == sheet, f"{mode}: the chosen look sits on the sheet colour")
         soft = pg.evaluate(TOK, "accent-soft"); pg.tab("content"); got = hx(".ct-btn.pri"); ok(got == soft, f"{mode}: «فيديو جديد» is as quiet as the other main buttons ({got}, {soft})")
 
+# ---- coloured notes with a «كلود» label, the running timer's bar, and a device that refuses to save the choice
+for mode in ("light", "dark"):
+    with page(1280, 860, scheme=mode) as pg:
+        pg.tab("notes"); bad = {}
+        for look in ("sage", "sand"):
+            pg.evaluate(f"document.documentElement.dataset.look='{look}'")
+            for c in "coral peach sand mint sage fog storm dusk blossom clay chalk".split():
+                pg.evaluate(f"document.querySelectorAll('.kcard').forEach(e=>e.dataset.c='{c}')"); l = pg.evaluate(LOW)
+                if l: bad[look, c] = l
+        ok(pg.locator(".kcard .k-by").count() > 0 and not bad, f"{mode}: coloured notes can be read, labels too {bad}")
+        pg.evaluate("document.documentElement.dataset.look='sage'"); pg.tab("focus"); pg.locator("#view .btn.primary").first.click(); pg.tab("today"); pg.wait_for_selector(".pomo-what small")
+        l = pg.evaluate(LOW); ok(not l, f"{mode}: the running timer's bar can be read {l}")
+        pg.tab("settings"); pg.evaluate("()=>{Storage.prototype.setItem=()=>{throw new Error('full')}}"); pg.click('[data-look-set="sand"]')
+        ok(until(pg, "/ماتحفظش/.test(document.querySelector('.toast')?.textContent||'')"), f"{mode}: a choice that was not saved says so")
+
 # ---- not colour alone
 with page(400, 900) as pg:
     pg.tab("all")
@@ -86,15 +101,42 @@ with page(400, 900) as pg:
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "no sideways scroll on a phone")
     ok("IBM Plex Sans Arabic" in pg.evaluate("getComputedStyle(document.body).fontFamily").split(",")[0], "the font is IBM Plex Sans Arabic")
 
+    # a red task with a finished step, a blue step and a red one: only the red open step gets its own «!»
+    pid = pg.evaluate("""async()=>{const p=tasks.find(t=>!t.parentId&&t.status!=='done');await write(p.id,{pri:'red'});
+      const k=[['blue','open'],['red','done'],['red','open']];for(let i=0;i<3;i++)await col.doc('sx'+i).set({title:'خطوة '+i,parentId:p.id,area:p.area,pri:k[i][0],status:k[i][1],createdAt:Date.now()+i});return p.id}""")
+    until(pg, "tasks.filter(t=>t.id.startsWith('sx')).length===3"); pg.evaluate(f"expanded.add('{pid}');render()"); pg.wait_for_timeout(200)
+    box = lambda i: f'#view [data-toggle="{i}"]'
+    got = ["!" in (pg.evaluate(mark, box(i)) or "") for i in (pid, "sx0", "sx1", "sx2")]
+    ok(got == [True, False, False, True], f"«!» only on open red boxes, not on the steps under them (task, blue, done, red: {got})")
+    pg.hover(box(pid)); ok("!" not in (pg.evaluate(mark, box(pid)) or ""), "under the mouse the tick replaces «!»")
+    pg.evaluate(f"openEditor(tasks.find(t=>t.id==='{pid}'))"); pg.wait_for_timeout(300)
+    ok("!" in (pg.evaluate(mark, "#editor .ed-check.p-red") or ""), "the open task shows «!» too")
+    pg.evaluate("closeEditor()"); pg.mouse.move(1, 1)
+    # a finger: the box still takes taps 11px around it
+    cdp = pg.context.new_cdp_session(pg); cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5}); cdp.send("Emulation.setEmitTouchEventsForMouse", {"enabled": True, "configuration": "mobile"})
+    ok(pg.evaluate("matchMedia('(pointer:coarse)').matches"), "a finger screen")
+    top = pg.evaluate("s=>getComputedStyle(document.querySelector(s),'::before').top", box(pid)); ok(top == "-11px", f"a red box keeps its full tap area ({top})")
+
+# ---- light and dark picked by hand, against the device's own setting
+for os_, mode in (("dark", "light"), ("light", "dark")):
+    with page(1280, 860, scheme=os_) as pg:
+        for look in ("sage", "sand"):
+            pg.evaluate(f"LS.setItem('daftar-look','{look}');LS.setItem('daftar-theme','{mode}')"); pg.reload(); pg.wait_for_timeout(600)
+            want = dict(zip(NAMES, C[look, mode].split())); got = {n: pg.evaluate(TOK, n) for n in NAMES}
+            ok(got == want, f"{look}, {mode} by hand on a {os_} device: the approved colours")
+            on = pg.evaluate(TOK, "ct-on-accent"); r = min(cr(on, want["accent"]), cr(on, want["red"])); ok(r >= 4.5, f"{look} {mode}: marks on the accent and on red can be read ({r:.1f})")
+
 # ---- the sources: sizes, the font link, no colour of the old identity left behind, the app files
 D = os.path.dirname(S); rd = lambda p: open(f"{D}/{p}", encoding="utf8").read()
 css = rd("src/css/base.css") + rd("src/css/app.css"); js = "".join(open(f, encoding="utf8").read() for f in glob.glob(f"{D}/src/js/*.js"))
 own = css.split("/* countdown (#110) */")[0] + css.split("/* share:end */")[1]   # countdown posters keep their own pens and scale
 px = sorted({float(m) for m in re.findall(r"font-size:([\d.]+)px", own + js + rd("src/index.html"))})
 ok(not [p for p in px if p < 28 and p not in SIZES], f"source: only the six sizes below 28px {px}")
-old = [h for h in "2557B8 8DB6F7 FBF8F1 24201B D9691F F28A3A feefc3 41331c 232a38 eef1f6 F2F4F1 15181E 2747A0".split() if re.search("#"+h, own + js, re.I)]
+old = [h for h in "2557B8 8DB6F7 FBF8F1 24201B D9691F F28A3A feefc3 41331c 232a38 eef1f6 F2F4F1 15181E 2747A0 202124 a142f4".split() if re.search("#"+h, own + js, re.I)]
 ok(not old, f"source: no colour of the old identity {old}")
 ok("family=IBM+Plex+Sans+Arabic:wght@400;500;600" in rd("src/index.html") and "Readex" not in rd("src/index.html") + css, "source: loads Plex only")
+for name, src, sel in (("the tick", css, ".task.ticking .check::after"), ("the sync error mark", css, "header #sync.err i::after"), ("the welcome logo", rd("patch_demo.py"), ".wl-logo{")):
+    rule = src[src.index(sel):].split("}")[0]; ok("var(--ct-on-accent)" in rule and "#" not in rule.split("{")[1], f"source: {name} follows the look")
 for k in ("live", "test", "demo", "beta"):
     m = json.loads(rd(f"pwa/{k}/manifest.webmanifest")); ok(m["background_color"] == m["theme_color"] == "#F8F7F2", f"{k}: the installed app opens on the paper colour")
 done()

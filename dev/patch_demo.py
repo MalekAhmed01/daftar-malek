@@ -120,7 +120,7 @@ rep("/* ===== storage on GitHub =====", welcome + "/* ===== storage on GitHub ==
 src = src.replace(".test-flag{", """.welcome{position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--ink) 45%,transparent);display:grid;place-items:center;padding:16px}
 .wl-card{background:var(--sheet);color:var(--ink);border-radius:16px;padding:22px 20px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .wl-top{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:6px}
-.wl-logo{width:56px;height:56px;border-radius:16px;background:var(--logo,#D9691F);color:#FFFDF8;display:grid;place-items:center}
+.wl-logo{width:56px;height:56px;border-radius:16px;background:var(--logo);color:var(--ct-on-accent);display:grid;place-items:center}
 .wl-card h2{margin:0;font-size:26px;font-weight:700;text-align:center}
 .wl-steps{display:flex;gap:8px;margin:0;padding:0;list-style:none}
 .wl-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:15px;font-weight:600}
