@@ -4,7 +4,7 @@
 # warning joins the toast instead of replacing it.
 from harness import *
 def mk(pg,id,extra=""):
-    pg.evaluate("write('%s',{title:'تاسك %s',area:'study',kind:'',pri:'blue',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null%s},true)"%(id,id,extra))
+    pg.evaluate("write('%s',{title:'تاسك %s',area:'study',kind:'',pri:'blue',client:'',stage:'',due:'',notes:'',status:'open',planDate:today(),createdAt:Date.now()-5*864e5,doneAt:null,doneDate:null%s},true)"%(id,id,extra))
     until(pg,"tasks.some(t=>t.id==='%s')"%id)
     pg.evaluate("try{dsClose()}catch(e){}")   # the daily sheet's catch-up overlay is not what this test is about
 def f(pg,id,k): return pg.evaluate(f"(tasks.find(t=>t.id==='{id}')||{{}}).{k}")
