@@ -77,12 +77,10 @@ const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يت
 let qaAreaSel="", qaDaySel=null, qaCtx="";
 const DAYW=[["الحد","الأحد"],["الاتنين","الإثنين","الاثنين"],["التلات","الثلاثاء","التلاتاء"],["الأربع","الأربعاء","الاربع","الاربعاء"],["الخميس"],["الجمعة","الجمعه"],["السبت"]];
 const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
-function qaParseDay(s){const W="(^|\\s)(%s)(?=\\s|$)";let m;
+function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
   const tryW=(re,day)=>{const r=new RegExp(W.replace("%s",re));if(r.test(s)){return [day,s.replace(r," ").replace(/\s+/g," ").trim()]}return null};
-  const tw=cutTodayWord(s,true);
-  // «غدا» with no tanween is also how «lunch» is typed («غدا مع سارة»), so it is a day only as the last word
-  return tryW("بعد بكره|بعد بكرة|"+DAY_AFTER,plusDays(2))||tryW("بكره|بكرة|بكرا|"+DAY_TOM+"|غدا(?=[!！\\s]*$)",plusDays(1))||tryW("النهارده|النهاردة",today())||
-    (tw!==null?[today(),tw]:null)||
+  const ar=()=>{const w=arDayWord(s);return w&&[plusDays(w[0]),w[1]]};
+  return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
 function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "النهارده";if(d===plusDays(1))return "بكره";if(d===plusDays(2))return "بعد بكره";
   const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}

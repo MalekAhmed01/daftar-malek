@@ -3,15 +3,24 @@
 const MEET_RE=/(ميتنج|ميتينج|مييتنج|اجتماع|مقابلة|مقابله|انترفيو|إنترفيو|مكالمة|مكالمه|كول|call|meeting|zoom|زوم)/i;
 const AR_DAYS=[["الأحد","الاحد","الحد","حد"],["الاثنين","الإثنين","الاتنين","اتنين","اثنين"],["الثلاثاء","التلات","الثلاث","التلاتاء","تلات"],["الأربعاء","الاربعاء","الأربع","الاربع","اربع"],["الخميس","خميس"],["الجمعة","الجمعه","جمعة","جمعه"],["السبت","سبت"]];
 const AR_MONTHS={"يناير":1,"فبراير":2,"مارس":3,"ابريل":4,"أبريل":4,"مايو":5,"يونيو":6,"يوليو":7,"اغسطس":8,"أغسطس":8,"سبتمبر":9,"اكتوبر":10,"أكتوبر":10,"نوفمبر":11,"ديسمبر":12};
-/* simple Arabic day words (#101), shared with the quick box (qaParseDay). They are matched as whole words: «الغداء» is lunch, not tomorrow. */
-const DAY_AFTER="بعد (?:غد|الغد)",DAY_TOM="(?:يوم )?(?:غداً|غدًا|غد)";
-/* «اليوم» also means "the day", so it is left alone in names («اليوم الوطني») and in phrases («آخر اليوم»، «في اليوم»).
-   Returns the text without it, or null. edges: only as the first or last word (a task's title is free text). */
-function cutTodayWord(s,edges){const m=s.match(/(^|\s)اليوم(?=\s|$)/);if(!m)return null;
-  const before=s.slice(0,m.index).trim(),after=s.slice(m.index+m[0].length).trim(),hour=/^الساع[ةه]/.test(after);
-  if(/(^|\s)(نهاية|آخر|اخر|طوال|خلال|في|هذا)$/.test(before)||(/^ال/.test(after)&&!hour))return null;
-  if(edges&&before&&after.replace(/[!！\s]/g,"")&&!hour)return null;
-  return (before+" "+after).trim()}
+/* The simple Arabic day words (#101): «غداً», «بعد غد», «اليوم»… shared by the meeting reader and the quick box (qaParseDay).
+   Returns [days from today, the text without the word], or null. They are whole words, a comma or full stop after them goes too.
+   Two of them also mean something else, so they are read with more care:
+   «غدا» is also "lunch" («غدا مع سارة»، «عزومة على غدا») and «اليوم» is also "the day" («اليوم الوطني»، «طول اليوم»، «اليوم 5»).
+   In a task they count only as the last word or before a part of the day; «اليوم» also as the first word. In a meeting they count anywhere. */
+const dayRe=w=>new RegExp("(^|\\s)و?(?:"+w+")(?=[\\s،,.؟?!！]|$)[،,.؟?]*");
+const RE_AFTER_TOM=dayRe("بعد (?:الغد|غد(?:اً|ًا|ا|ٍ)?)"),RE_TOM=dayRe("(?:يوم )?غد(?:اً|ًا|ٍ)?|يوم الغد"),RE_GHADA=dayRe("غدا"),RE_TODAY=dayRe("اليوم");
+const DAY_PART=/^(الساع[ةه]|الصبح|صباح|الظهر|الضهر|العصر|المغرب|المسا|مساء|الليل|بالليل|[إا]ن شاء)/;
+const NOT_TODAY=/(^|\s)[لو]?(نهاية|باقي|آخر|اخر|أول|اول|بداية|نص|نصف|منتصف|وسط|طول|طوال|خلال|كل|قبل|بعد|من|في|هذا|خطة|ملخص|جدول|مهام|تقرير|مواعيد)$/;
+function arDayWord(s){
+  const parts=m=>[s.slice(0,m.index).trim(),s.slice(m.index+m[0].length).trim()],join=p=>p.join(" ").trim();
+  let m=s.match(RE_AFTER_TOM);if(m)return [2,join(parts(m))];
+  m=s.match(RE_TOM);if(m)return [1,join(parts(m))];
+  const free=MEET_RE.test(s),ends=after=>!after.replace(/[!！\s]/g,"")||DAY_PART.test(after);
+  m=s.match(RE_GHADA);if(m){const p=parts(m);if(!/(^|\s)على$/.test(p[0])&&(free||ends(p[1])))return [1,join(p)]}
+  m=s.match(RE_TODAY);if(m){const p=parts(m),part=DAY_PART.test(p[1]);
+    if(!NOT_TODAY.test(p[0])&&(part||!/^(ال|كله|كامل|[0-9٠-٩])/.test(p[1]))&&(free||!p[0]||ends(p[1])))return [0,join(p)]}
+  return null}
 function parseMeet(raw,now){
   now=now||new Date();
   let s=String(raw).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g," ").trim();
@@ -36,12 +45,11 @@ function parseMeet(raw,now){
   if(h===12&&morning)h=0;
   if(h===24)h=12;
   // day
-  const word=w=>cut(new RegExp("(?:^|\\s)"+w+"(?=\\s|$)"));
-  if(cut(/بعد\s*(بكره|بكرة|بكرا)/)||word(DAY_AFTER))day=addD(2);
-  else if(cut(/(بكره|بكرة|بكرا)/)||word(DAY_TOM)||word("غدا"))day=addD(1);
+  if(cut(/بعد\s*(بكره|بكرة|بكرا)/))day=addD(2);
+  else if(cut(/(بكره|بكرة|بكرا)/))day=addD(1);
   else if(cut(/(النهارده|النهاردة|انهارده|اليوم ده|النهار ده)/))day=addD(0);
-  else if(!day){const rest=cutTodayWord(s);if(rest!==null){s=rest;day=addD(0)}}
-  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:يوم\\s*)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
+  else if(!day){const w=arDayWord(s);if(w){day=addD(w[0]);s=w[1]}}
+  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
   cut(/(?:^|\s)يوم(?=\s|$)/);
   const dayGiven=!!day;
   if(!day){day=addD(0);if(!noTime&&h*60+mi<=now.getHours()*60+now.getMinutes())day=addD(1)}
