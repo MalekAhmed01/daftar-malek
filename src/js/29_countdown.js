@@ -1,7 +1,7 @@
 /* ===== countdown (#110): cards that count the days to or since a date =====
    Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,look,bg,pin}]}. */
 let cdnOn=false,cdnItems=[],cdnReady=false,cdnDraft=null,cdnShare="",cdnSending=false;
-const cdnX={}; // what 28_photo.owner.js adds where it exists: field, send, gone, load
+const cdnX={}; // what 30_countdown_photo.owner.js adds where it exists: field, send, gone, load
 /* share:start */
 // everything up to share:end is also put into the shared page (share/countdown.html) by build_share.py: keep it free of the rest of the app
 const CDN_REP=[["","مرة واحدة"],["week","كل أسبوع"],["year","كل سنة"]];

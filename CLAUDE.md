@@ -71,7 +71,7 @@ Steps in order (details in `CONTRIBUTING.md`):
   or `26_news.js`: every pull request used to conflict there.
 - **Anything that goes into HTML** passes through `esc()`, including values you think are safe (ids, colours, dates).
   Links from data must be checked (see `okScriptUrl`).
-- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `src/js/31_github_store.js`, Supabase store in
+- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `src/js/34_github_store.js`, Supabase store in
   `scripts/patch_beta.py`); never touch `localStorage` keys of another build.
 
 ## Tests

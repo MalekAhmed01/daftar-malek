@@ -77,11 +77,13 @@ def lines_of(rel):
 if os.path.isdir(os.path.join(ROOT, "dev", "appscript")) and not os.path.isdir(os.path.join(ROOT, "appscript")):
     fail("dev/appscript/ moved to appscript/ at the top of the repo: move your folder there")
 
-js = ""
+js = ""; used = {}
 for f in sorted(glob.glob(os.path.join(S, "js", "*"))):
     name = os.path.basename(f)
     if not re.fullmatch(r"\d\d_[a-z0-9_]+(\.owner)?\.js", name):
         fail("js/%s: script files are named NN_name.js or NN_name.owner.js (two digits)" % name)
+    if name[:2] in used: fail("js/%s and js/%s have the same number: the number is the order they run in, so give each its own" % (used[name[:2]], name))
+    used[name[:2]] = name
     if name.endswith(".owner.js") and not owner: continue
     body = rd(f)
     if not body.endswith("\n"):

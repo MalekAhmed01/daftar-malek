@@ -370,7 +370,7 @@ function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sb
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
-  const d=sbDb(),le=d&&d.lastErr;toast(d&&sbOther?d.why():d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
+  syncSeen();const d=sbDb(),le=d&&d.lastErr;toast(d&&sbOther?d.why():d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
 /* 15 Dec (#90): the delete-account word. Hamza forms of alef, tatweel, short vowels, direction marks and the «» from the label
    do not count against the user. */
 const BT_DELW="امسح";let btDeleting=false;

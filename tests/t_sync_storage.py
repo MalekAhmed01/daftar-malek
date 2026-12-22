@@ -2,7 +2,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, ok, done, until
 import testclock
-# 22 Dec 2026: GitHub-store port, last review round (cases 1-15 are in t_sync_review and t_sync_review2).
+# 22 Dec 2026: GitHub-store port, last review round (cases 1-15 are in t_sync_wait_pill and t_sync_repo_change).
 # 16. browser data cleared while the notebook is open: it reloads instead of silently not saving
 # 17. a wait GitHub answers to the 60 s check holds everything too, and "saved" is not said for an edit held by a wait
 # 18. phone: a refusal that arrived under the «رجوع» toast is shown when that toast closes

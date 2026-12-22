@@ -1,7 +1,7 @@
 """Builds the shared-countdown page (published as c/ next to every copy of the notebook).
   python3 scripts/build_share.py OUT.html
 The date code and the backgrounds come from the notebook's own source, so the two pages cannot drift apart:
-  @@shared@@       src/js/28_countdown.js, between «share:start» and «share:end»
+  @@shared@@       src/js/29_countdown.js, between «share:start» and «share:end»
   @@backgrounds@@  src/css/app.css, between «share:start» and «share:end»: the pen colours and the small posters
   @@font@@         src/share/readex-pro.woff2, inside the page so it loads nothing: Readex Pro (SIL Open Font License 1.1,
                    github.com/ThomasJockin/readexpro), cut down to Arabic, basic Latin and digits with pyftsubset
@@ -12,8 +12,8 @@ import base64, hashlib, os, re, sys
 src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 read = lambda p: open(os.path.join(src, p), encoding="utf8").read()
 page = read("share/countdown.html")
-shared = re.findall(r"/\* share:start \*/\n(.*?)/\* share:end \*/", read("js/28_countdown.js"), re.S)
-assert len(shared) == 1, "build_share: share:start/share:end not found once in 28_countdown.js"
+shared = re.findall(r"/\* share:start \*/\n(.*?)/\* share:end \*/", read("js/29_countdown.js"), re.S)
+assert len(shared) == 1, "build_share: share:start/share:end not found once in 29_countdown.js"
 backgrounds = re.findall(r"/\* share:start \*/\n(.*?)/\* share:end \*/", read("css/app.css"), re.S)
 assert len(backgrounds) == 1, "build_share: share:start/share:end not found once in app.css"
 def put(page, mark, text):

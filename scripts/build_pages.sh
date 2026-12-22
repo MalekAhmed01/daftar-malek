@@ -9,7 +9,7 @@ S=../scripts
 # trial build (harness.py default)                       -> stage.html, stage_full.html
 sh $S/build.sh stage.html test >/dev/null
 python3 $S/wrap.py stage.html stage_full.html
-# plain build, no owner parts (t_evmain, t_evmain_guard) -> site.html, site_full.html
+# plain build, no owner parts (t_eventlog_live, t_eventlog_plain) -> site.html, site_full.html
 env -u DAFTAR_OWN sh $S/build.sh site.html >/dev/null
 python3 $S/wrap.py site.html site_full.html
 # plain build, unwrapped fragment (suite.sh "gh": gh_test.py ../build/site2.html wraps it itself)
