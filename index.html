@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F8F7F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161715" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0E0E0E" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <!--
@@ -26,7 +26,8 @@
 <style>
 /* Layout: a graph-paper notebook page — one narrow column, header, view switcher, task rows ruled like a pad. Priority = the four pen colors Malek already uses. */
 /* 22 Dec 2026 (#124): every colour of the interface is here. Two looks, picked in Settings (data-look on <html>, 21_theme.js):
-   «ميرمية» is the default, «رمل» is data-look="sand"; each in light and dark. Dark has clear, not hazy, contrast and no paper dots.
+   «ميرمية» is the default, «رمل» is data-look="sand"; each in light and dark. Dark is black with no colour cast (the look shows
+   only in the accent), with clear, not hazy, contrast and no paper dots.
    --blue/--red/--yellow/--black are the pens: priorities. In light «رمل» red and the accent look alike to some colour-blind people,
    so red always comes with a sign or a word (the «!» in a red task's box, the words on delete buttons). t_colors.py checks all of it. */
 :root{
@@ -41,19 +42,27 @@
 :root[data-look="sand"]{--paper:#F9F6F0;--side:#F4F0E8;--rail:#F4F0E8;--sheet:#FDFBF7;--grid:#EFEAE1;--ink:#403B35;--muted:#6D655A;--line:#E9E3D8;--hair:#E9E3D8;
   --accent:#75604A;--accent-soft:#EEE6DA;--ct-s-0:#6D655A}
 @media (prefers-color-scheme:dark){:root:root:not([data-theme="light"]){
-  --paper:#161715;--side:#0F100E;--rail:#0F100E;--sheet:#212320;--grid:#2B2E29;--ink:#F0EFE9;--muted:#B8B9B0;--line:#3A3D37;--hair:#30332E;
-  --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#B8B9B0;--dot:rgba(0,0,0,0);
-  --ct-on-accent:#161715;--ct-s-0:#B8B9B0;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
+  --paper:#0E0E0E;--side:#070707;--rail:#070707;--sheet:#181818;--grid:#242424;--ink:#EDEDEB;--muted:#ABABA8;--line:#333333;--hair:#2A2A2A;
+  --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#ABABA8;--dot:rgba(0,0,0,0);
+  --ct-on-accent:#0E0E0E;--ct-s-0:#ABABA8;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
   --ct-shadow:0 10px 24px rgba(0,0,0,.5);--ct-scrim:rgba(0,0,0,.55);color-scheme:dark;
-  --accent:#A8D0B6;--accent-soft:#26382D}
-:root:root[data-look="sand"]:not([data-theme="light"]){--accent:#E3C79F;--accent-soft:#3E3223}}
+  --accent:#B4CBBB;--accent-soft:#303030}
+:root:root[data-look="sand"]:not([data-theme="light"]){--accent:#E3C79F}}
 :root:root[data-theme="dark"]{
-  --paper:#161715;--side:#0F100E;--rail:#0F100E;--sheet:#212320;--grid:#2B2E29;--ink:#F0EFE9;--muted:#B8B9B0;--line:#3A3D37;--hair:#30332E;
-  --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#B8B9B0;--dot:rgba(0,0,0,0);
-  --ct-on-accent:#161715;--ct-s-0:#B8B9B0;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
+  --paper:#0E0E0E;--side:#070707;--rail:#070707;--sheet:#181818;--grid:#242424;--ink:#EDEDEB;--muted:#ABABA8;--line:#333333;--hair:#2A2A2A;
+  --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#ABABA8;--dot:rgba(0,0,0,0);
+  --ct-on-accent:#0E0E0E;--ct-s-0:#ABABA8;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
   --ct-shadow:0 10px 24px rgba(0,0,0,.5);--ct-scrim:rgba(0,0,0,.55);color-scheme:dark;
-  --accent:#A8D0B6;--accent-soft:#26382D}
-:root:root[data-look="sand"][data-theme="dark"]{--accent:#E3C79F;--accent-soft:#3E3223}
+  --accent:#B4CBBB;--accent-soft:#303030}
+:root:root[data-look="sand"][data-theme="dark"]{--accent:#E3C79F}
+/* dark has no coloured fill, so the main buttons take their edge from the accent, and the tour dims with plain black */
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) body .btn.primary,html:not([data-theme="light"]) body .ct-btn.pri{border-color:var(--accent)!important}
+  html:not([data-theme="light"]) body #tour.tour-dim{background:rgba(0,0,0,.6)}
+  html:not([data-theme="light"]) body #tour .tour-hole{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}}
+html[data-theme="dark"] body .btn.primary,html[data-theme="dark"] body .ct-btn.pri{border-color:var(--accent)!important}
+html[data-theme="dark"] body #tour.tour-dim{background:rgba(0,0,0,.6)}
+html[data-theme="dark"] body #tour .tour-hole{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
 
 *{box-sizing:border-box}
 body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
@@ -6848,6 +6857,7 @@ const NEWS=[
   ,{id:"2026-12-22f",items:["«العد التنازلي»: تقدر تحط صورة من عندك خلفية للعد. هتلاقيها جنب الألوان وإنت بتضيف العد أو بتعدّله."]}
   ,{id:"2026-12-22g",items:["ألوان أهدى في الدفتر كله، وغامق أوضح. من الإعدادات تختار «ميرمية» أو «رمل».",
     "التاسك المهم جداً عليه «!» في مربعه."]}
+,{id:"2026-12-23-black-dark-mode",items:["الوضع الغامق بقى أسود بدل الأخضر الغامق، و«ميرمية» و«رمل» باينين في لون الحروف والعلامات بس."]}
 ,{id:"2026-12-23-morning-cards-side",items:["«نوتس من امبارح» وسؤال سبب امبارح بقوا في «ملخص النهارده» اللي في الجنب على الشاشة الكبيرة."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -6888,7 +6898,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="576501021325";
+const NV_ID="103688658297";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
