@@ -2,7 +2,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, ok, done, until
 import testclock
-# 22 Dec 2026: findings from the full review of the GitHub-store port (#6 -> src/js/31_github_store.js).
+# 22 Dec 2026: findings from the full review of the GitHub-store port (#6 -> src/js/34_github_store.js).
 # 1. a wait GitHub asked for (429 / Retry-After) is kept when the tab is shown again, the network comes back or a new edit is made
 # 2. on a phone, a new edit while saving fails does not pop another error toast over the app's own toast (and its «رجوع»)
 # 3. the pill on a passing failure (5xx, timeout) tries again; only key, permission and repo problems open the connect screen

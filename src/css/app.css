@@ -1680,7 +1680,7 @@ body.dock-on #view :is(.ds-bar,.cdn-pin){display:none}#view .cdn-pin{margin-top:
 .cdn-card{container-type:inline-size;min-width:0;display:flex;flex-direction:column}
 /* two in a row on a phone, so a few of them are seen at once */
 @media (max-width:560px){.cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.cdn-foot{min-height:88px;align-content:flex-start}}
-/* a picture of your own (28_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
+/* a picture of your own (30_countdown_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
 .cdn-photo{--veil:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.57) 40%,rgba(0,0,0,.57) 60%,rgba(0,0,0,.62));background-color:#2B2824;color:#FBF8F1}
 .cdn-tile.cdn-photo,.cdn-pin.cdn-photo{background:#2B2824 var(--veil);background-image:var(--veil),var(--pic,none);background-size:cover;background-position:center}
 /* a small poster: name, count, date */
@@ -1772,7 +1772,7 @@ html body.has-pomo #news{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 @media (pointer:coarse){html body #view .set-card :is(.mini,.x,select,input:not([type=checkbox]):not([type=range]):not(.kc input)),.set-seg button{min-height:44px}html body #view .set-card .x{min-width:40px}}
 @media (prefers-reduced-motion:reduce){#news{animation:none}.swt,.swt::after,.news-rel summary::before{transition:none}}
 
-/* ===== date and time picker (22 Dec, 28_picker.js): only where the main pointer is a mouse (html.pk-on) ===== */
+/* ===== date and time picker (22 Dec, 31_date_picker.js): only where the main pointer is a mouse (html.pk-on) ===== */
 /* the field: its value in Arabic over the browser's dd/mm/yyyy, which comes back while typing in it */
 html.pk-on input:is([type=date],[type=time]):not(#dpick,#f-due){position:relative;cursor:pointer;min-width:min(11.5em,100%);direction:rtl}html.pk-on input[type=time]:not(#dpick,#f-due){min-width:min(9.5em,100%)}html.pk-on .pop-date{white-space:nowrap}html.pk-on .pop .pop-date input:not(#dpick){min-width:10.5em}html.pk-on .meet-ed #me-title{flex:1 1 12em}
 html.pk-on input:is([type=date],[type=time])::-webkit-calendar-picker-indicator{display:none}
@@ -1794,7 +1794,7 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 .pk-prev{animation:pkin .16s ease-out;--pk-x:8px}.pk-next{animation:pkin .16s ease-out;--pk-x:-8px}@keyframes pkin{from{opacity:.2;transform:translateX(var(--pk-x))}}
 .pk-dow,.pk-days{display:grid;grid-template-columns:repeat(7,1fr)}.pk-dow{font-size:13px;color:var(--muted);text-align:center;padding:6px 0 4px}
 .pk-three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0}#pk .pk-three button{min-height:50px}
-/* the time: columns five lines high (a line is 36px, PK_H in 28_picker.js), faded towards the ends; the band in the middle is what is chosen */
+/* the time: columns five lines high (a line is 36px, PK_H in 31_date_picker.js), faded towards the ends; the band in the middle is what is chosen */
 #pk.pk-t{width:230px}.pk-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:4px}
 .pk-wheel::before{content:"";position:absolute;inset:72px 0;border-radius:10px;background:var(--accent-soft)}
 .pk-wheel b{position:relative;font-size:20px}.pk-col{position:relative;flex:1;height:180px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:72px 0;box-sizing:border-box;border-radius:10px;outline:0;

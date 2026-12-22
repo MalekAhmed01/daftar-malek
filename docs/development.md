@@ -36,11 +36,11 @@ In more detail:
     numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
   - **The files share one global scope, and the order matters.** Much of the code came from the old patch chain, which added
     features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Some wrappers sit in
-    a file before the function they wrap (for example `openEditor` lives in `30_tasks_editor.js` and is wrapped in
+    a file before the function they wrap (for example `openEditor` lives in `33_tasks_editor.js` and is wrapped in
     `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
     `function` into a `const`, and re-run the whole test list after moving code between files.
   - Some files still hold small pieces of other features where the old patches put them (for example `okScriptUrl` is in
-    `26_newversion.js`, `mdInline` in `05_assistant.js`). Search all of `src/js/` before changing a helper.
+    `27_newversion.js`, `mdInline` in `05_assistant.js`). Search all of `src/js/` before changing a helper.
   - `js/*.owner.js` — only in Malek's own copies (the live notebook with `DAFTAR_OWN=1`, and the trial copy); never in the beta.
   - A line in any `src/` file can start with `@@owner@@` (owner and trial builds only), `@@test@@` (trial build only) or
     `@@notest@@` (every build except trial). The marker is removed from the output. Any other `@@` stops the build with the
@@ -50,18 +50,18 @@ In more detail:
 - `scripts/build.py` — joins `src/` into one HTML fragment and, for the trial copy, runs `patch_stage.py`; `scripts/build.sh OUT [test]` calls it.
 - `scripts/patch_stage.py`, `patch_demo.py`, `patch_beta.py` — turn the built page into the trial copy, the demo and the friends' beta
   (their own storage, data source and names). These still use `rep(old, new)`, which fails the build unless `old` appears exactly once.
-- `src/js/28_picker.js` — the date and time picker. Write a plain `<input type="date">` or `type="time">` (with `min`/`max` if needed): on a
+- `src/js/31_date_picker.js` — the date and time picker. Write a plain `<input type="date">` or `type="time">` (with `min`/`max` if needed): on a
   computer it gets the notebook's picker and an Arabic value by itself, and still sends `input` and `change`; on a touch screen it stays the
   phone's own. After setting `.value` from code call `pkSync()`; to open it from a button use `if(pkOpen(input))return;` before `showPicker()`.
   Code that must not redraw while someone is in a field asks `focusEl()`, not `document.activeElement`: with the popup open the focus is in it.
   Tried in Chromium and WebKit, not in Firefox. A field where empty means nothing goes in `PK_KEEP`, so it has no «امسح».
 - `src/share/countdown.html` + `scripts/build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/test/c/`, `/beta/c/`,
   and in previews). It shows the countdown written after `#` in its address, or all of someone's on one page (`v:2`); nothing is stored or sent. It takes its date code
-  from `src/js/28_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
+  from `src/js/29_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
   (`src/share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
   the notebook, so its policy (CSP) allows only its own script and requests to its own site (`connect-src 'self'`): do not loosen it further.
   An open page asks for its own address every 15 minutes, and when you come back to it, and reloads when `share-version` changed.
-- Pictures behind countdowns (`src/js/28_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
+- Pictures behind countdowns (`src/js/30_countdown_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
   (`daftar-cdn`), where the big page on the same device reads them (`img-src blob:`). A shared link carries `mini`, a copy 16 dots wide, not the picture.
 
 ## Build
@@ -151,7 +151,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 
 ### Saving to GitHub (owner and trial copies)
 
-`src/js/31_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
+`src/js/34_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
 - An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
 - A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.

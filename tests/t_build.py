@@ -113,6 +113,7 @@ refused(bad, (), ["100_x.js"], "a JS file not named NN_name.js")
 cp = dict(BASE); cp["js/01_one copy.js"] = "let x;\n"
 refused(cp, (), ["01_one copy.js"], "an editor's copy of a file")
 refused({**BASE, "../dev/appscript/sleep_url.txt": "x"}, (), ["dev/appscript/ moved"], "private links only in the old folder")
+refused({**BASE, "js/03_again.js": "let again=1;\n"}, (), ["03_again.js", "03_three.js"], "two files with the same number")
 refused(BASE, ("tset",), ["tset"], "an unknown build mode")
 nosl = dict(BASE); del nosl["js/02_two.owner.js"]
 refused(nosl, (), ["SL_URL"], "an owner build with no SL_URL slot", env={"DAFTAR_OWN": "1"})

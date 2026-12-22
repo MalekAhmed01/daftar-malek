@@ -70,27 +70,27 @@ T["t-fix-due"] = task("Has a due date", plan=day(3), due=day(5), pri="red")
 # d1018-3: an open work task planned today; many tests tick it on the Today list or open it in the editor.
 T["d1018-3"] = task("فيديو المقابلة التجريبي", area="work", plan=day(0), created_ago=3)
 # d1018-4 and s04: the two oldest open work tasks on purpose. An area section in «كل التسكات» shows only its first six rows
-# (colour, then due, then oldest first) and tests click these two there (t_ai, t_set, t_ux2).
+# (colour, then due, then oldest first) and tests click these two there (t_ai, t_settings_save, t_undo_keys).
 T["d1018-4"] = task("تجهيز عرض تجريبي", area="work", created_ago=190)
 T["s04"] = task("قائمة 10 عملاء", area="work", created_ago=200)
 # s08: an open study task with no day, older than every random task so it is inside the first six rows of its area (gh_test).
 T["s08"] = task("سيشن مذاكرة كورس الإيديت", area="study", plan="", created_ago=61)
-# s01-s03: an invented client with exactly three tasks, one open (t_cl).
+# s01-s03: an invented client with exactly three tasks, one open (t_clients).
 T["s01"] = task("مراجعة فيديوهات الواحة مع الفريق", area="work", client="الواحة", created_ago=12)
 T["s02"] = task("فيديو الواحة الأول", area="work", client="الواحة", status="done", done_ago=20, created_ago=30)
 T["s03"] = task("فيديو الواحة التاني", area="work", client="الواحة", status="done", done_ago=15, created_ago=30)
-# pj-dafter: a long-term project with one done and one open step (t_v3a).
+# pj-dafter: a long-term project with one done and one open step (t_late_projects).
 T["pj-dafter"] = task("مشروع الدفتر التجريبي", area="side", kind="claude", created_ago=50)
 T["pj-dafter-s1"] = task("خطوة أولى في مشروع الدفتر", area="side", kind="claude", parent="pj-dafter", status="done", done_ago=20, created_ago=45)
 T["pj-dafter-s2"] = task("خطوة تانية في مشروع الدفتر", area="side", kind="claude", parent="pj-dafter", created_ago=45)
-# pj-site: a side project with four steps, the first done, none planned (t_promote, gh_test).
+# pj-site: a side project with four steps, the first done, none planned (t_step_to_task, gh_test).
 T["pj-site"] = task("Sample site", area="side", kind="claude", created_ago=40)
 for i in range(1, 5):
     T[f"pj-site-s{i}"] = task(f"Sample site step {i}", area="side", kind="claude", parent="pj-site",
                               status="done" if i == 1 else "open", done_ago=20, plan="", created_ago=30)
-# an open project step planned today: the Today list then has a row with the «↳ project» tag (t_hierfix).
+# an open project step planned today: the Today list then has a row with the «↳ project» tag (t_steps_rules).
 T["pj-sample-app-s6"] = task("Sample app step 6", area="side", kind="claude", parent="pj-sample-app", plan=day(0), created_ago=30)
-# one open study task of kind "cyber", planned today, with a deadline (t_goals, t_kind, t_lighter).
+# one open study task of kind "cyber", planned today, with a deadline (t_goals, t_kinds, t_today_phone).
 T["t-fix-cyber"] = task("Sample cyber lesson", area="study", kind="cyber", plan=day(0), due=day(20))
 # an invented client found through a title, a note and the client name; all done long ago, so out of the open lists (t_search).
 T["t-fix-search-1"] = task("فيديو المقابلة لزيتونة", area="work", client="زيتونة", status="done", done_ago=25,
@@ -114,7 +114,7 @@ for i in range(12):
     tid = f"t-fix-{(i % 8) + 1:02d}"
     put("focus", f"f-fix-{i:02d}", {"area": areas[i % 5], "at": ms(-(i % 6)), "client": "", "date": day(-(i % 6)),
                                      "min": random.choice([25, 25, 50]), "taskId": tid, "title": T[tid]["title"]})
-# --- sample files that t_lib.py uploads to the library (tests/sample.md, .pdf, .docx, .png). Invented content, standard library only. ---
+# --- sample files that t_library.py uploads to the library (tests/sample.md, .pdf, .docx, .png). Invented content, standard library only. ---
 def sample_files():
     import struct, zipfile, zlib
     here = os.path.dirname(os.path.abspath(__file__))

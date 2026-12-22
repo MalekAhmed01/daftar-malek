@@ -28,10 +28,13 @@ var ghScreen=false,ghLeaving=false;
 /* a reload the user asked for (reconnect, «رجوع», disconnect) or that settings in another tab need: no "leave site?" question,
    except when the browser storage is full: the waiting edits are then only in memory. lose = the user already agreed to drop them */
 const ghReload=lose=>{ghLeaving=!!lose||!(typeof db!=="undefined"&&db&&db.lsBad);setTimeout(()=>{ghLeaving=false},5000);location.reload()};
+const syncWhy=t=>String(t).replace(/، \d+ تعديل مستني$/,"").replace(/، هيحاول تاني$/,"");
+/* the reason was asked for by tapping the pill: do not show it again over that answer */
+const syncSeen=()=>{clearTimeout(setSync._w);setSync._err=syncWhy($("#sync-t").textContent)};
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
   /* phones hide the pill text, so a new reason is shown once as a toast; the count of waiting edits changes on every edit and is not a new reason
      (a toast per edit would also cover the app's own toast and its «رجوع») */
-  const why=String(text).replace(/، \d+ تعديل مستني$/,"").replace(/، هيحاول تاني$/,"");
+  const why=syncWhy(text);
   /* an open «رجوع» toast is never covered: the reason is shown when it closes, if it is still true. only «اتحفظ» ends a reason, «بيحفظ…» between tries does not */
   clearTimeout(setSync._w);
   if(state==="err"&&why!==setSync._err){
@@ -266,7 +269,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",e=>{
   if(e.target.id==="gh-settings"){ghConnectView("");return}
-  if(e.target.closest&&e.target.closest("#sync.err")){
+  if(e.target.closest&&e.target.closest("#sync.err")){syncSeen();
     if(typeof db!=="undefined"&&db instanceof GitHubDB&&!db.authBad&&!db.fatal()&&!db.gone()){const left=db.until-Date.now();
       if(left>0)toast("GitHub طالب نستنى. هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)));
       else{db.resume();toast(db.lsBad?"بيحاول تاني. مساحة المتصفح مليانة، ماتقفلش الصفحة":"بيحاول تاني")}return}
