@@ -4,8 +4,27 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **Beta, safer accounts and saving:** logging out ends the session on the server and in the other open tabs; a new password signs the
+  other devices out within an hour; «رجّع داتا من ملف» brings back projects, daily sheets and money months too and names what it leaves out; a failed
+  read never overwrites a newer edit from another device; the once-a-minute check downloads only what changed. An item too big to save is named and no longer blocks the rest, and a crafted
+  file cannot run code in the page. (#11)
+- **A shared countdown updates itself:** a page left open on someone's screen opens the new version by itself, so links sent before stay current.
+- **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
+  Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
+- **Calendar arrows point the right way:** the arrows that turn the months pointed inwards, at the month's name. They now point outwards,
+  sit in clear round buttons, and the new month slides in from the side you pressed.
+- **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
+  unit that has run out goes away instead of showing «00 يوم», so what is left gets bigger. In the notebook and on the shared page.
+- **The countdown in «النهارده» counts,** with one big number beside the name. A week or more away: days. Closer: days and hours. On the last
+  day: hours and minutes. In the last hour it runs by the second. A long name gets two lines on a phone.
+- **The main column is for the tasks:** on a wide screen the countdown and the reminder to fill the daily sheet sit in «ملخص النهارده» at the
+  side. On a phone, or with that panel hidden, the countdown is under the tasks and the reminder stays on top.
+- **The arrows between days** in «اللي خلص» point outwards too.
 - **The news card stays put** while other settings are saved (it no longer flashes or loses the keyboard), and «كل الجديد» and
   «عدّل الأهداف» take you straight to their group in Settings. Index buttons are 44px on touch screens.
+- **Saving to GitHub is safer.** A missing repo or a dead key no longer empties the notebook; an edit to a task deleted on another
+  device no longer brings back a half-empty task; the status pill says why saving failed and stops retrying after a while; two open
+  tabs no longer overwrite each other's unsent edits; no «اتحفظ ✓» while offline. (#9)
 - **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
   control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».

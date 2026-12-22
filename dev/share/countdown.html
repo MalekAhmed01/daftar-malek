@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@hash@@'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@hash@@'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="share-version" content="@@version@@">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -29,16 +30,18 @@ h1 small{display:block;font-size:max(15px,.42em);font-weight:500;color:var(--mut
 /* as large as the page allows: --len is the number of characters, .64em the widest digit */
 #n .big b{display:block;font-weight:700;line-height:1;font-size:min(48svh,calc((100vw - 2*clamp(16px,4.5vmin,64px))/(var(--len)*.64)));letter-spacing:-.01em}
 #n .big small{display:block;font-size:clamp(20px,5svh,48px);font-weight:600;line-height:1.3}
-#n .clock{display:flex;justify-content:center;gap:clamp(16px,5.5vw,88px);margin-top:3svh}
+#n .clock{direction:ltr;display:flex;justify-content:center;gap:clamp(16px,5.5vw,88px);margin-top:3svh}
 #n .clock span{display:flex;flex-direction:column;align-items:center}
 #n .clock b{font-size:clamp(26px,min(14.5vw,10.5svh),112px);font-weight:600;line-height:1.1;display:flex;direction:ltr}
 #n .clock i{font-style:normal;width:.64em;text-align:center}
 #n .clock small{font-size:clamp(14px,2.4svh,20px);color:var(--muted)}
-/* «ساعة»: four equal numbers, two by two on a tall screen */
-#n .four{display:grid;grid-template-columns:1fr 1fr;gap:4svh 0;color:var(--pen)}
-#n .four span{display:flex;flex-direction:column;align-items:center;min-width:0}
-#n .four b{display:flex;direction:ltr;font-weight:700;line-height:1.05;font-size:min(21svh,calc((50vw - clamp(16px,4.5vmin,64px) - 8px)/(var(--len)*.64)))}
-#n .four i{font-style:normal;width:.64em;text-align:center}#n .four small{font-size:clamp(16px,2.8svh,28px);font-weight:600;color:var(--muted)}
+/* «ساعة»: equal numbers, left to right; four of them stand two by two on a tall screen, and fewer share the whole width */
+#n .four{--c:var(--k);--cap:30svh;direction:ltr;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:12px;color:var(--pen)}#n .four[data-k="4"]{--c:2;--cap:18svh}
+/* each number sits in its own box, so days, hours, minutes and seconds never read as one long number */
+#n .four span{display:flex;flex-direction:column;align-items:center;min-width:0;padding:1.6svh 8px;border-radius:clamp(14px,2vw,28px);background:color-mix(in srgb,var(--pen) 10%,transparent)}
+body.cdn-pic #n .four span{background:rgba(0,0,0,.16)}body.cdn-orange #n .four span{background:rgba(255,255,255,.22)}
+#n .four b{display:flex;direction:ltr;font-weight:700;line-height:1.05;font-size:min(var(--cap),calc(((100vw - 2*clamp(16px,4.5vmin,64px) - (var(--c) - 1)*12px)/var(--c) - 18px)/(var(--len)*.64)));min-width:1.28em;justify-content:center}
+#n .four i{font-style:normal;width:.64em;text-align:center}#n .four small{font-size:clamp(16px,3.4svh,34px);font-weight:600;color:var(--ink)}
 /* «ورقة نتيجة»: the leaf of a wall calendar */
 #n .leaf{--w:min(84vw,54svh);width:var(--w);margin:auto;padding-bottom:calc(var(--w)*.07);border-radius:calc(var(--w)*.05);background:#FFFDF8;color:#2557B8;overflow:hidden;box-shadow:0 1px 0 rgba(36,32,27,.25),0 7px 0 -3px #EFE8DA,0 8px 0 -3px rgba(36,32,27,.3)}
 #n .leaf .band{height:calc(var(--w)*.16);background:radial-gradient(circle at 50% 50%,var(--hole) calc(var(--w)*.022),transparent calc(var(--w)*.024)) 0 0/25% 100% #B83024;--hole:#FBF8F1}
@@ -55,8 +58,8 @@ body.cdn-pic #n .leaf{color:#24201B}body.cdn-pic #n .leaf .band{background-color
   #n .big b{font-size:min(56svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 36svh)/(var(--len)*.64)))}
   #n .big small{font-size:14svh;line-height:1}#n .big small:empty{display:none}
   #n .clock{margin-top:0}
-  #n .four{display:flex;justify-content:center;gap:clamp(12px,3.5vw,64px)}
-  #n .four b{font-size:min(44svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - 3*clamp(12px,3.5vw,64px))/((var(--len) + 6)*.64)))}
+  #n .four{display:flex;justify-content:center;gap:clamp(10px,1.8vw,32px)}#n .four span{padding:3svh 1.4vw}
+  #n .four b{font-size:min(44svh,calc((100vw - 2*clamp(16px,4.5vmin,64px) - (var(--k) - 1)*clamp(10px,1.8vw,32px) - var(--k)*2.8vw - 2px)/((var(--len) + 2*(var(--k) - 1))*.64)))}
 }
 /* a phone on its side */
 @media (max-height:430px){main{padding-block:10px}#n .big b{font-size:min(44svh,calc((100vw - 32px - 36svh)/(var(--len)*.64)))}h1 small{margin-bottom:0;font-size:13px}#w{font-size:14px}}
@@ -89,14 +92,14 @@ function read(){
     if(x&&x.v===2&&Array.isArray(x.l)){const l=x.l.slice(0,60).map(one).filter(Boolean);return l.length?{l}:null}
     return null}catch(_){return null}}
 const len=(e,n)=>{e.style.setProperty("--len",n);return e};
-const cells=v=>el("b","",...String(v).padStart(2,"0").split("").map(c=>el("i","",c))); // a cell for each digit, so nothing shakes every second
+const cells=v=>el("b","",...v.split("").map(c=>el("i","",c))); // a cell for each digit, so nothing shakes every second
 const unit=([v,w])=>el("span","",cells(v),el("small","",w));
 // the four looks: each gets the days on the calendar (0 = today, below 0 = since) and, before the moment, [days,hours,minutes,seconds]
 const word=()=>len(el("div","big",el("b","","النهارده"),el("small","")),6.6); // «النهارده» is about as wide as 6.6 digits
 const LOOKS={
-  "":(left,u)=>{const n=u?u[0]:Math.abs(left),r=[len(el("div","big",el("b","",String(n)),el("small","",cdnDayW(n))),Math.max(2,String(n).length))];
-    if(u)r.push(el("div","clock",...[[u[1],"ساعة"],[u[2],"دقيقة"],[u[3],"ثانية"]].map(unit)));return r},
-  clock:(left,u)=>u?[len(el("div","four",...[[u[0],cdnDayW(u[0])],[u[1],"ساعة"],[u[2],"دقيقة"],[u[3],"ثانية"]].map(unit)),Math.max(2,String(u[0]).length))]:LOOKS[""](left,u),
+  "":(left,u)=>{const n=Math.abs(left),[[v,w],...rest]=u?cdnUnits(u):[[String(n),cdnDayW(n)]],r=[len(el("div","big",el("b","",v),el("small","",w)),Math.max(2,v.length))];
+    if(rest.length)r.push(el("div","clock",...rest.map(unit)));return r},
+  clock:(left,u)=>u?[cdnFour("four",cdnUnits(u),cells)]:LOOKS[""](left,u),
   leaf:left=>{const n=Math.abs(left);return [len(el("div","leaf",el("div","band"),el("b","",String(n)),el("small","",cdnDayW(n))),Math.max(2,String(n).length))]},
   dots:left=>{const n=Math.abs(left),[c,w]=cdnDots(n,400),d=el("div","dots",...Array.from({length:c},()=>el("i","")));d.setAttribute("aria-hidden","true");
     return [el("div","cap",el("b","",String(n)),el("span","",cdnDayW(n)),...(w==="يوم"?[]:[el("small","","كل نقطة أسبوع")])),d]}};
@@ -110,10 +113,12 @@ function draw(){
   const today=left===0&&(!u||it.look==="leaf"||it.look==="dots");
   $("k").textContent=today?"":end>now?"باقي على":left===0?"":"عدّى على";
   const live=it.look===""||it.look==="clock",key=JSON.stringify([left,today,live&&u]);if(key===drawn)return;drawn=key;
+  // every digit has a cell of its own, which a screen reader would read one by one: it gets the whole numbers here
+  $("n").setAttribute("aria-label",today?"النهارده":live&&u?cdnUnits(u).map(x=>x.join(" ")).join("، "):Math.abs(left)+" "+cdnDayW(Math.abs(left)));
   $("n").replaceChildren(...(today?[word()]:LOOKS[it.look](left,u)));fit()}
 function board(){const now=new Date().toDateString();
   if(now!==day){day=now;$("list").replaceChildren(...list.map(([c,z])=>el("li","cdn-card",cdnTile(c,z,cdnHash({v:1,...cdnPack(c,z)})))));return}
-  document.querySelectorAll("#list .cdn-tile").forEach((t,i)=>{if(list[i][0].look==="clock")t.querySelector(".cdn-n").replaceWith(cdnTile(...list[i]).querySelector(".cdn-n"))})}
+  document.querySelectorAll("#list .cdn-tile").forEach((t,i)=>{if(t.querySelector(".cdn-four"))t.querySelector(".cdn-n").replaceWith(cdnTile(...list[i]).querySelector(".cdn-n"))})}
 function tick(){if(list)board();else draw()}
 function open(){const r=read();list=r&&r.l||null;[it,tz]=r&&!list?r:[null,""];drawn=day="";
   $("board").hidden=!list;$("card").hidden=!it;$("bad").hidden=!!r;$("back").hidden=!it||!all;
@@ -121,6 +126,13 @@ function open(){const r=read();list=r&&r.l||null;[it,tz]=r&&!list?r:[null,""];dr
   document.title=(it?it.t+" · ":"")+"العد التنازلي";if(it)$("t").textContent=it.t;
   if(list)all=location.hash;tick();scrollTo(0,0)}
 $("back").onclick=()=>{location.hash=all};
+/* a page left open asks for its own address now and then, and opens the new version when there is one. What is after # is never sent.
+   Offline or an error: nothing happens, the countdown goes on */
+let asked=Date.now();
+async function fresh(every){if(document.hidden||Date.now()-asked<every)return;asked=Date.now();
+  try{const r=await fetch(location.pathname,{cache:"no-store"});if(!r.ok)return;const v=(await r.text()).match(/<meta name="share-version" content="([^"]+)"/);
+    if(v&&v[1]!==document.querySelector("meta[name=share-version]").content)location.reload()}catch(_){}}
+setInterval(()=>fresh(9e5),6e4);document.addEventListener("visibilitychange",()=>fresh(3e5));
 addEventListener("hashchange",open);addEventListener("resize",fit);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});open();setInterval(()=>{if(!document.hidden)tick()},1000);
 </script>
 </body>

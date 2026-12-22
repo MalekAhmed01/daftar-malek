@@ -36,11 +36,17 @@ Inside `dev/`:
 - `build.py` — joins `src/` into one HTML fragment and, for the trial copy, runs `patch_stage.py`; `build.sh OUT [test]` calls it.
 - `patch_stage.py`, `patch_demo.py`, `patch_beta.py` — turn the built page into the trial copy, the demo and the friends' beta
   (their own storage, data source and names). These still use `rep(old, new)`, which fails the build unless `old` appears exactly once.
+- `src/js/28_picker.js` — the date and time picker. Write a plain `<input type="date">` or `type="time">` (with `min`/`max` if needed): on a
+  computer it gets the notebook's picker and an Arabic value by itself, and still sends `input` and `change`; on a touch screen it stays the
+  phone's own. After setting `.value` from code call `pkSync()`; to open it from a button use `if(pkOpen(input))return;` before `showPicker()`.
+  Code that must not redraw while someone is in a field asks `focusEl()`, not `document.activeElement`: with the popup open the focus is in it.
+  Tried in Chromium and WebKit, not in Firefox. A field where empty means nothing goes in `PK_KEEP`, so it has no «امسح».
 - `share/countdown.html` + `build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/test/c/`, `/beta/c/`,
   and in previews). It shows the countdown written after `#` in its address, or all of someone's on one page (`v:2`); nothing is stored or sent. It takes its date code
   from `src/js/28_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
   (`share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
-  the notebook, so its policy (CSP) allows only its own script: do not loosen it.
+  the notebook, so its policy (CSP) allows only its own script and requests to its own site (`connect-src 'self'`): do not loosen it further.
+  An open page asks for its own address every 15 minutes, and when you come back to it, and reloads when `share-version` changed.
 - `pwa/` — icons and manifests.
 - `tests/` — Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` is the shared browser harness.
 
@@ -129,6 +135,37 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
   fails on is left for 6 hours. A rejected key or a script that is down is said in Settings under «النوم من الكالندر».
+
+### Saving to GitHub (owner and trial copies)
+
+`dev/src/js/31_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
+- An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
+- A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
+- A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
+- Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
+- They start again:
+  - on a new edit, when the network comes back, or when the tab is shown again;
+  - when the red pill is tapped (for passing failures).
+- A dead key, no permission, a missing repo or branch, a refused save (422) or a broken file opens the connect screen instead.
+- Two open tabs share the waiting edits. A tab reloads, without putting its edits back, when another tab
+  changes the repo or disconnects; a new key saved there is taken in place.
+- Changing the repo or disconnecting with edits still waiting asks first.
+- Tests: `t_sync_*.py`, against the fake GitHub in `tests/gh_mock.py` (`gh.fail()` forces an answer: a status, headers, or no answer).
+
+### Saving in the friends' beta (Supabase)
+
+`dev/patch_beta.py` holds the store (`SupabaseDB`), the login and the account window; `dev/beta/schema.sql` the table, the limits and
+the row security.
+- **`schema.sql` is run by hand** in Supabase > SQL Editor, again after every change to it (it is safe to repeat). `rls_test.sql` checks the rules.
+- Edits wait in this browser (`sbdb:<account>:pending`) until the server has them. The rows are read again first, and nothing is
+  written when that read fails.
+- A row the server refuses (over 256 KB) is named in the pill, stays in the browser and does not stop the others.
+- Every minute, in a visible tab, only ids and stamps are read, then the rows whose stamp changed.
+- Logging out ends the session on the server and in the other tabs, and waits for unsent edits of any tab. A tab never takes over
+  another account's session: it starts again.
+- Days, minutes and timer numbers are cleaned where rows enter the page (`safeDays`, `safeSession`, `safeNums` in `01_core.js`),
+  because they are printed as they are.
+- Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`.
 
 ## Workflow (everything through branches + PRs)
 

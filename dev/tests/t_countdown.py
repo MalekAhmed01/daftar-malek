@@ -1,5 +1,5 @@
 # 21 Dec 2026 (#110): countdown page (optional, off by default): cards that count days to or since a date.
-import sys, datetime
+import re, sys, datetime
 from harness import *
 import testclock
 B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
@@ -46,7 +46,7 @@ with page(1280,800,build=B) as pg:
     c.locator("[data-cdn-unit]").click()
     ok(until(pg,"cdnItems.some(x=>x.unit==='w')"),"the unit is switched"); t=card(pg,"بداية").locator(".cdn-n").inner_text()
     ok("72" in t and "يومين" in t.split("72")[1] and "أسبوع" in t,"506 days = 72 weeks and 2 days: "+t.replace("\n"," "))
-    add(pg,"امتحان",T,time="18:30"); ok("النهارده" in card(pg,"امتحان").inner_text(),"the day itself")
+    add(pg,"امتحان",T,time="18:30"); ok(card(pg,"امتحان").locator(".cdn-four b").all_inner_texts()[:1]==["6"] and "ساعات" in card(pg,"امتحان").inner_text(),"on the day itself it counts the hours, not just «النهارده»: "+card(pg,"امتحان").inner_text().replace("\n"," "))
     ok([x["t"] for x in stored(pg)["items"]]==["رحلة","بداية","امتحان"] and stored(pg)["on"]==True,"everything is stored in config/countdowns")
     names=pg.locator(".cdn-card h2 span").all_inner_texts()
     ok(names==["امتحان","رحلة","بداية"],"nearest first, past ones last %s"%names)
@@ -63,8 +63,27 @@ with page(1280,800,build=B) as pg:
     ok(until(pg,"cdnItems.filter(x=>x.pin).length===1"),"pinned"); ok(card(pg,"رحلة أسوان").count()==1,"renamed")
     card(pg,"بداية").locator("[data-cdn-edit]").click(); pg.check("#cdn-p"); pg.click("#cdn-form button[type=submit]")
     ok(pg.evaluate("cdnItems.filter(x=>x.pin).map(x=>x.t)")==["بداية"],"only one card is pinned")
-    pg.tab("today"); ok(pg.locator(".cdn-pin").count()==1 and "بداية" in pg.locator(".cdn-pin").inner_text(),"the pinned card shows in Today")
-    pg.click(".cdn-pin"); ok(until(pg,"view==='countdown'"),"and opens the page")
+    pg.tab("today"); ok(pg.locator("#dock-empty .cdn-pin").count()==1 and "بداية" in pg.locator("#dock-empty .cdn-pin").inner_text(),"the pinned card shows in the side panel")
+    # 22 Dec (Malek): the main column is for the tasks. The countdown sits in «ملخص النهارده»; with no panel (hidden, or a phone) it goes under the tasks
+    vis=lambda s:pg.locator(s+":visible").count(); ok(vis("#view .cdn-pin")==0 and vis("#dock-empty .cdn-pin")==1,"and not above the tasks")
+    pg.tab("upcoming"); pg.evaluate("Object.assign(cdnItems.find(x=>x.pin),{rep:'',d:today(),time:'12:50'});render()"); ok(vis("#dock-empty .cdn-pin")==1 and until(pg,"(()=>{const s=()=>document.querySelector('#dock-empty .cdn-pin .cdn-n b').textContent;window.__u=window.__u||s();return s()!==__u})()"),"it is there, and moves, beside the other task pages"); pg.tab("today")
+    pg.click("[data-dkhide]"); ok(vis(".cdn-pin")==1 and vis("#view .cdn-pin")==1 and until(pg,"(()=>{const s=()=>document.querySelector('#view .cdn-pin .cdn-n b').textContent;window.__h=window.__h||s();return s()!==__h})()"),"panel hidden: the card moves to the page, still counting"); pg.click("#dk-show"); ok(vis("#view .cdn-pin")==0 and vis("#dock-empty .cdn-pin")==1,"panel back: so is the card")
+    # 22 Dec (Malek): the card in Today is a countdown, not the word «النهارده»
+    pin=lambda **k:(pg.evaluate("k=>{Object.assign(cdnItems.find(x=>x.pin),{rep:'',time:''},k);render()}",k),pg.inner_text("#dock-empty .cdn-pin").replace("\n"," "))[1]
+    # 22 Dec (Malek, after a UI/UX review): the boxes read «20 hours, 9 days» from the right. Now one big number beside the name, and more detail the closer it gets
+    big=lambda:pg.inner_text("#dock-empty .cdn-pin .cdn-n").replace("\n"," ").split(); sub=lambda:" ".join(pg.locator("#dock-empty .cdn-pin .cdn-ps").all_inner_texts())
+    a=pin(d=day(9),time="16:30"); ok(big()==["9","أيام"] and sub()=="" and "باقي" in a,"a week away or more: days only: "+a)
+    x=pg.evaluate("['.cdn-pk','.cdn-pt'].map(s=>{const r=document.querySelector('#dock-empty .cdn-pin '+s)?.getBoundingClientRect();return r?[r.left,r.right]:[0,0]})"); ok(0<x[0][0]-x[1][1]<40,"the number comes first from the right, right beside the name %s"%x)
+    a=pin(d=day(3),time="16:30"); ok(big()==["3","أيام"] and sub()=="و4 ساعات","days away: the days are big, the hours small after them: "+a)
+    a=pin(d=day(1),time="13:30"); ok(big()==["1","يوم"] and sub()=="وساعة","one hour is «وساعة»: "+a); a=pin(d=day(1),time="14:30"); ok(sub()=="وساعتين","two are «وساعتين»: "+a)
+    a=pin(d=T,time="16:30"); ok(big()==["4","ساعات"] and re.fullmatch(r"و\d+ دقيقة",sub()) and "النهارده 4:30 م" in a,"the last day: hours and minutes, no seconds: "+a)
+    a=pin(d=T,time="12:50"); ok(re.fullmatch(r"\d\d:\d\d",big()[0]) and big()[1]=="دقيقة" and sub()=="","the last hour: minutes and seconds: "+a)
+    ok(until(pg,"(()=>{const s=()=>document.querySelector('#dock-empty .cdn-pin .cdn-n b').textContent;window.__s=window.__s||s();return s()!==__s})()"),"it moves by itself"); say=pg.get_attribute("#dock-empty .cdn-pin","aria-label"); ok(re.search(r"باقي \d+ دقيقة",say) and ":" not in say.split("،")[1],"a screen reader is not read the seconds: "+say)
+    at=lambda left:pg.evaluate("""left=>{const it=cdnItems.find(x=>x.pin),e=cdnEnd(it,it.d),o=Date.now;Date.now=()=>e-left*1000;try{const p=cdnPinIn(it),d=document.createElement('div');d.innerHTML=p.html;return [(d.querySelector('.cdn-n')||d).textContent.replace(/\\s+/g,' ').trim(),d.querySelector('.cdn-ps')?.textContent||'',p.say]}finally{Date.now=o}}""",left)
+    r=at(45); ok(r[0]=="45 ثانية" and "أقل من دقيقة" in r[2],"the last minute: seconds %s"%r); r=at(3600); ok(r[:2]==["1 ساعة",""],"exactly an hour: nothing after it %s"%r); r=at(3599); ok(r[0]=="59:59 دقيقة","one second later %s"%r); r=at(305); ok(r[0]=="5:05 دقايق","seconds keep two digits %s"%r)
+    a=pin(d=T,time="10:00"); ok("جه وقته" in a and "10:00 ص" in a,"after its moment: "+a); a=pin(d=T); ok("النهارده" in a and pg.locator("#dock-empty .cdn-pin .cdn-ps").count()==0,"no time: the day itself: "+a); a=pin(d=day(1)); ok("1" in a and "بكره" in a,"tomorrow: "+a)
+    a=pin(d=day(-506)); ok("72" in a and "عدّى" in a,"a day long ago, in weeks as its card is set: "+a)
+    pg.click("#dock-empty .cdn-pin"); ok(until(pg,"view==='countdown'"),"and opens the page")
     # --- delete + undo
     card(pg,"امتحان").locator("[data-cdn-edit]").click(); pg.click("[data-cdn-del]"); ok(until(pg,"cdnItems.length===3"),"deleted")
     pg.click("#toast button"); ok(until(pg,"cdnItems.length===4") and pg.evaluate("cdnItems[2].t")=="امتحان","undo puts it back in its place")
@@ -84,6 +103,8 @@ with page(1280,800,build=B) as pg:
     card(pg,"معرض").locator("[data-cdn-edit]").click(); pg.check('input[name="cdn-look"][value="clock"]',force=True); pg.click("#cdn-form button[type=submit]")
     ok(until(pg,"document.querySelectorAll('.cdn-l-clock').length===1") and [int(x) for x in card(pg,"معرض").locator(".cdn-n b").all_inner_texts()][0]==8,"clock: 8 days and some hours from noon")
     ok("ساعة" in card(pg,"معرض").inner_text() and "دقيقة" in card(pg,"معرض").inner_text(),"clock shows hours and minutes")
+    ok(pg.evaluate("(()=>{const r=[...document.querySelectorAll('.cdn-l-clock .cdn-four span')].map(e=>e.getBoundingClientRect());return r[0].left<r[1].left&&r[2].left<r[3].left&&r[0].top<r[2].top})()"),"days first, read left to right")
+    ok(pg.evaluate("(()=>{const d=new Date(Date.now()+5*36e5),t=cdnTile({t:'x',d:ymd(d),time:String(d.getHours()).padStart(2,'0')+':30',look:'clock',rep:'',bg:''},'');return t.querySelectorAll('.cdn-four small').length})()")==3,"no days left: no «0 يوم» on the card")
     pg.evaluate("document.querySelector('.cdn-l-clock .cdn-n b').textContent='0';cdnTick()"); ok(card(pg,"معرض").locator(".cdn-n b").first.inner_text()=="8","the clock card moves by itself")
     card(pg,"معرض").locator("[data-cdn-edit]").click(); pg.click("[data-cdn-del]"); until(pg,"cdnItems.length===4")
     # --- layout: equal cards in a row, two in a row on a phone, the preview beside the fields on a wide screen
@@ -97,7 +118,7 @@ with page(1280,800,build=B) as pg:
     pg.click("[data-cdn-cancel]")
     # --- off and on again keeps the cards
     pg.tab("settings"); pg.uncheck("#cdn-on"); until(pg,"cdnOn===false")
-    ok(pg.locator('[data-nav="countdown"]').count()==0 and len(stored(pg)["items"])==4,"turning it off hides it and keeps the cards")
+    ok(pg.locator('[data-nav="countdown"]:visible').count()==0 and len(stored(pg)["items"])==4,"turning it off hides it and keeps the cards")
     pg.tab("today"); ok(pg.locator(".cdn-pin").count()==0,"and removes the pinned card")
     pg.tab("settings"); pg.check("#cdn-on"); pg.wait_for_timeout(200)
     pg.wait_for_function("!db.busy()",timeout=8000); pg.reload(); until(pg,"cdnItems.length===4"); ok(pg.evaluate("cdnItems.length")==4,"still there after a reload")
@@ -126,5 +147,5 @@ for scheme in ("light","dark"):
         ok(small==[],scheme+": buttons are at least 44px %s"%small)
         pg.add_script_tag(content=AX); r=pg.evaluate(AXE); ok(r==[],scheme+": axe %s"%r)
         pg.screenshot(path=S+f"/countdown_{scheme}.png",full_page=True)
-        pg.tab("today"); ok(pg.locator(".cdn-pin").count()==1,scheme+": pinned in Today"); pg.screenshot(path=S+f"/countdown_today_{scheme}.png")
+        pg.tab("today"); ok(pg.locator(".cdn-pin").count()==1,scheme+": pinned in Today"); ok(pg.evaluate("document.querySelector('#view .cdn-pin').getBoundingClientRect().top>=Math.max(...[...document.querySelectorAll('#view .task')].map(x=>x.getBoundingClientRect().bottom))"),scheme+": on a phone it is under the tasks"); r=pg.evaluate("(()=>{const b=document.querySelector('.cdn-pin'),t=b.querySelector('.cdn-pt b');return t?[b.scrollWidth<=b.clientWidth,Math.round(t.getBoundingClientRect().height/parseFloat(getComputedStyle(t).lineHeight))]:[]})()"); ok(r==[True,2],scheme+": on a phone a long name gets two lines %s"%r); r=pg.evaluate(AXE.replace("#view",".cdn-pin")); ok(r==[],scheme+": axe on it %s"%r); pg.screenshot(path=S+f"/countdown_today_{scheme}.png")
 done()
