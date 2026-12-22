@@ -98,7 +98,6 @@ function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
   sbOther=!!(s&&s.user&&d&&s.user.id!==d.uid);if(sbOther)return false;
   /* compared by the token itself: after a 401 this tab sets expires_at=0, and the same token must not be taken back from storage */
   if(s&&s.user&&(!sbSess||s.access_token!==sbSess.access_token)){sbSess=s;return true}return false}
-/* share:end */
 /* another tab logged out, or the browser data was cleared (key null): drop the session here too and go to the login screen.
    Another tab signed in: a tab waiting on the login screen, or running as another account, starts again. */
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
@@ -107,7 +106,6 @@ addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
   if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d&&d.busy())d.savePending();location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
-/* share:start (the second part) */
 async function sbToken(){
   if(!sbSess)throw new Error("auth");
   sbAdopt();if(sbOther){const d=sbDb();if(d&&!d.busy())location.reload();throw new Error("net")}
@@ -124,16 +122,18 @@ async function sbToken(){
     catch(e){throw e.message==="auth"?e:new Error("net")}
     finally{sbRefreshing=null}})();
   await sbRefreshing;return sbSess.access_token}
-/* the password goes to another address than the rows, with the same rule for a token the server refuses before its time */
+/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
+   token back; a newer one from another tab is used as it is */
+function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
 async function sbUser(body){
   const t=await sbToken(),r=await sbAuthReq("user",body,"PUT",t);
-  if((r.status!==401&&r.status!==403)||!sbSess)return r;
-  sbSess.expires_at=0;return sbAuthReq("user",body,"PUT",await sbToken())}
-/* a 401 with a token we thought was good: refresh once and try again. (12 Dec, review 7.11: a parallel call may have dropped the session meanwhile; that is "auth", not a TypeError.) */
+  if(r.status!==401&&r.status!==403)return r;
+  sbRefused(t);return sbAuthReq("user",body,"PUT",await sbToken())}
 async function sbRest(path,opt,again){
   const t=await sbToken();
   const r=await fetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false||!sbSess){throw new Error("auth")}sbSess.expires_at=0;return sbRest(path,opt,false)}
+  if(r.status===401){if(again===false){throw new Error("auth")}
+    sbRefused(t);return sbRest(path,opt,false)}
   return r}
 /* share:end */
 /* write rows; returns the ones over the size limit in schema.sql (check violation 23514, or 413). One such row fails the whole request,
@@ -399,7 +399,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
     /* 12 Dec (review 1.4): a new password signs the other devices out (this one stays in). The server ends their sessions; a token they
        already hold works until it runs out, about an hour. */
     try{const r=await sbUser({password:p});if(!r.ok){btMsg("معرفتش أغيّره. جرّب باسورد تاني.",true);return}
-      document.getElementById("bt-newpw").value="";let out=false;try{const t=await sbToken();out=(await sbAuthReq("logout?scope=others",null,"POST",t)).ok}catch(_){}
+      document.getElementById("bt-newpw").value="";let out=false;try{out=(await sbAuthReq("logout?scope=others",null,"POST",await sbToken())).ok}catch(_){}
       btMsg(out?"الباسورد اتغيّر. الأجهزة التانية هتخرج خلال ساعة.":"الباسورد اتغيّر، بس معرفتش أخرّج الأجهزة التانية. غيّره تاني كمان شوية.",!out)}
     catch(_){btMsg("مفيش نت. جرّب تاني.",true)}return}
   if(a==="export"){const w=await btSending();if(w){btMsg(w,true);return}

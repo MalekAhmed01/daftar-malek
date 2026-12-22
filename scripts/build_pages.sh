@@ -22,5 +22,5 @@ python3 $S/wrap.py demo.html demo_full.html
 env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY python3 $S/patch_beta.py demo.html _sbeta.html >/dev/null
 python3 $S/wrap.py _sbeta.html beta_full.html
 rm -f _sbeta.html
-# the shared space (t_space), with the same placeholder project                                -> space_full.html
+# the shared space (t_space), with the same placeholder project -> space_full.html
 env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY python3 $S/build_space.py space_full.html

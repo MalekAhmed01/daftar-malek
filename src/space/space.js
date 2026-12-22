@@ -3,6 +3,8 @@
 /* The shared space (#115, 1A). Everything on the page is drawn from one answer of the database (space_state) plus a little state of its own
    (S). A change goes to the database first and shows here when the new answer comes back, so what a person sees is what is saved. */
 const SB_URL=@@url@@, SB_KEY=@@key@@, SB_SESS="daftar-space-session";
+/* the session code asks who this page is showing: another account's sign-in is then never taken, used or removed */
+const db={get uid(){return S.uid},busy:()=>false,savePending(){}};
 @@session@@
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -10,7 +12,7 @@ const bdi=s=>`<bdi>${esc(s)}</bdi>`;
 const okLink=u=>typeof u==="string"&&/^https?:\/\/\S+$/i.test(u);
 const $=id=>document.getElementById(id);
 const POLL=4000, POLL_MAX=30000, LAST="daftar-space-last";
-const S={screen:"load",view:{v:"clients"},tab:"open",sp:null,list:[],off:false,busy:false,ids:{},invites:[]};
+const S={screen:"load",view:{v:"clients"},tab:"open",sp:null,list:[],off:false,busy:false,ids:{},sent:{},invites:[]};
 
 /* ---------- talking to the database ---------- */
 class Refused extends Error{}   // message = one word: a reason from schema.sql, or net / auth / server
@@ -50,7 +52,7 @@ const ERR={
 let pullT=null,pulling=null,wait=POLL,drawn="";
 const stamp=()=>JSON.stringify([S.sp&&S.sp.rev,S.off,S.screen,S.relog,S.invites,S.list,today()]);   // what the last drawing was made from
 /* another tab signed out, or in as someone else (S.kept: this browser does keep the session, so a missing one means signed out) */
-const strangers=()=>{sbAdopt();return !sbSess||sbSess.user.id!==S.uid||(S.kept&&!sbLS.get(SB_SESS))};
+const strangers=()=>{sbAdopt();return sbOther||!sbSess||sbSess.user.id!==S.uid||(S.kept&&!sbLS.get(SB_SESS))};
 addEventListener("storage",e=>{if(e.key===SB_SESS&&S.screen==="space")pull()});
 /* the session is over: the sign-in opens above the page, and what was being written stays under it */
 function sessionOver(){S.note=ERR.auth;if(S.sp&&S.screen==="space"){S.relog=true;say(ERR.auth)}else S.screen="login"}
@@ -62,7 +64,7 @@ async function pullOnce(){
     if(S.relog){S.relog=false;S.note=""}
     const n=await rpc("space_state",{p_space:id,p_rev:S.sp?S.sp.rev:null});
     if(id!==S.want)return;   // another space was opened while this one answered
-    if(n&&(!S.sp||n.rev>S.sp.rev)){S.sp=n;if(!S.busy)settle()}
+    if(n&&(!S.sp||n.rev>S.sp.rev)){S.sp=n;if(!S.busy){settle();landed()}}
     S.off=false;wait=POLL;
     if(Date.now()-S.asked>30000)await askInvites()}
   catch(e){
@@ -157,7 +159,7 @@ const inviteCard=v=>`<form class="card stack" id="f-inv-${esc(v.id)}" data-form=
 const note=()=>S.note?`<p class="warn" role="alert">${S.note}</p>`:"";
 const SCREEN={
   load:()=>`<main class="page"><p class="muted">بيفتح…</p></main>`,
-  error:()=>`<main class="page narrow">${I.logo(56)}<h1 tabindex="-1">مش عارفين نفتح المساحة</h1><p>اتأكد من النت وجرّب تاني. شغلكم محفوظ زي ما هو.</p>${btn("retry","جرّب تاني",{cls:"btn main"})}</main>`,
+  error:()=>`<main class="page narrow">${I.logo(56)}<h1 tabindex="-1">مش عارفين نفتح المساحة</h1><p>${S.off==="net"?"اتأكد من النت وجرّب تاني.":"المشكلة من عندنا. جرّب تاني كمان شوية."} شغلكم محفوظ زي ما هو.</p>${btn("retry","جرّب تاني",{cls:"btn main"})}${sbSess?btn("logout","اخرج من الحساب",{cls:"link"}):""}</main>`,
   login:()=>`<main class="page narrow">${I.logo(56)}<div><h1 tabindex="-1">مساحة مشتركة</h1><p class="muted">عملاء واتفاقات وشغل، ليك إنت وشريكك.</p></div>${note()}${loginForm("ادخل")}<p class="sm">معندكش حساب؟ اطلبه من اللي دعاك.</p></main>`,
   out:()=>`<main class="page narrow">${I.logo(56)}${S.closed?`<h1 tabindex="-1">المساحة اتقفلت</h1><p>مبقتش بتبان عندك ولا عند اللي كانوا فيها.</p>`:`<h1 tabindex="-1">مبقتش في المساحة دي</h1><p>صاحب المساحة شالك منها أو قفلها. لو ده غلط، اطلب منه لينك جديد.</p>`}${btn("home","تمام",{cls:"btn main"})}</main>`,
   invite:()=>{const v=S.invite.info;
@@ -308,14 +310,15 @@ let drafts={};
 const spot=()=>S.sp.id+S.view.v+(S.view.id||"");
 function putAway(){
   const L=[...$("app").querySelectorAll("form[id]")].filter(f=>!["f-login","f-pw"].includes(f.id)).map(f=>[f.id,[...f.elements].filter(e=>e.name&&dirty(e)).map(e=>[e.name,e.value])]).filter(x=>x[1].length);
-  if(L.length)drafts[spot()]={L,deal:S.deal,edit:S.edit,client:S.client};else delete drafts[spot()]}
+  if(L.length)drafts[spot()]={L,deal:S.deal,edit:S.edit,client:S.client};else delete drafts[spot()];
+  for(const f of $("app").querySelectorAll("form"))if(f.id!=="f-login")f.reset()}   // the next page may draw the same form: it starts empty
 function takeOut(){
   const d=drafts[spot()];if(!d)return;delete drafts[spot()];
   S.deal=d.deal;S.edit=d.edit;S.client=d.client;for(const k of ["video","task"])S["typing-"+k]=d.L.some(x=>x[0]==="f-"+k);
   settle();render();
   for(const [id,L] of d.L)for(const [name,v] of L){const e=$(id)&&$(id).elements.namedItem(name);if(e)pick(e,v)}}
 async function boot(){
-  clearTimeout(pullT);closeAll();drafts={};S.ids={};S.sp=null;S.want=null;S.link=null;S.relog=S.closed=S.off=S.own=false;S.invites=[];S.screen="load";render();
+  clearTimeout(pullT);closeAll();drafts={};S.ids={};S.sent={};S.sp=null;S.want=null;S.link=null;S.relog=S.closed=S.off=S.own=false;S.invites=[];S.screen="load";render();
   const token=location.hash.startsWith("#i=")?location.hash.slice(3):"";
   try{
     S.invite=token?{token,info:await peek(token)}:null;
@@ -325,7 +328,7 @@ async function boot(){
     if(token){history.replaceState(null,"","#/");say("لينك الدعوة ده مبقاش شغال. دي مساحتك.")}
     if(!S.list.length){S.screen="create";return render()}
     const last=sbLS.get(LAST);await enter((S.list.find(s=>s.id===last)||S.list[0]).id)}
-  catch(e){if(e.message==="auth"){S.screen=token?"invite":"login";S.note=ERR.auth}else S.screen="error";render()}}
+  catch(e){if(e.message==="auth"){S.screen=token?"invite":"login";S.note=ERR.auth}else{S.screen="error";S.off=e.message}render()}}
 async function enter(id){
   S.want=id;S.sp=null;S.view=ROUTE();S.screen="load";render();
   await pull(true);
@@ -339,6 +342,20 @@ addEventListener("hashchange",()=>{
 /* ---------- changing ---------- */
 const newId=()=>crypto.randomUUID();
 const draftId=k=>S.ids[k]=S.ids[k]||newId();   // kept until the save is answered: sending it again never makes two
+/* A new row whose answer got lost: when it turns up in what the database says, it is saved. Its line is emptied and its id let go, or the same
+   words added again later would be taken for the same row and quietly not added. Other words typed meanwhile stay. */
+const values=f=>Object.fromEntries([...f.elements].filter(e=>e.name).map(e=>[e.name,e.value]));
+function sending(k,f){S.sent[k]={at:spot(),form:f.id,vals:values(f)};return k}
+function landed(){let any=false;
+  for(const [k,s] of Object.entries(S.sent)){
+    if(!S.ids[k]){delete S.sent[k];continue}
+    const row=S.sp&&[...S.sp.items,...S.sp.clients].find(x=>x.id===S.ids[k]);if(!row)continue;
+    delete S.ids[k];delete S.sent[k];any=true;
+    const same=L=>L.every(([n,v])=>s.vals[n]===v),d=drafts[s.at],f=spot()===s.at&&$(s.form);
+    if(d)d.L=d.L.filter(([id,L])=>id!==s.form||!same(L));
+    if(f&&same(Object.entries(values(f)))){f.reset();if(f.dataset.kind)S["typing-"+f.dataset.kind]=false}
+    say(`«${bdi(row.title||row.name)}» اتحفظ.`)}
+  return any}
 /* One change at a time. ok() runs after the new state arrived, so its words can use the new numbers. k names the draft id of a new row:
    when the database says that id already holds something else (its answer got lost, then other words were typed), this is a new row. */
 async function save(fn,args,ok,bad,k){
@@ -351,7 +368,7 @@ async function save(fn,args,ok,bad,k){
   catch(e){S.busy=false;
     if(e.message==="auth"){sessionOver();scrollTo(0,0)}
     else{if(S.sp&&!["net","server"].includes(e.message))await pull(true);if(e.message==="net"&&S.sp)S.off="net";if(bad)bad(e.message);
-      if(S.screen==="space")say(ERR[e.message]);else S.note=ERR[e.message]}}
+      if(landed());else if(S.screen==="space")say(ERR[e.message]);else S.note=ERR[e.message]}}
   render();return done}
 const answered=id=>{S.invites=S.invites.filter(v=>v.id!==id)};
 const find=id=>S.sp.items.find(i=>i.id===id);
@@ -385,7 +402,8 @@ const DO={
   decline:id=>save("space_invite_answer",{p_space:undefined,p_id:id,p_yes:false,p_name:""},()=>{answered(id);say("تمام، الدعوة اتلغت.")},w=>{if(w==="invite_dead")answered(id)}),
   unlink:()=>save("space_invite_revoke",{},()=>{S.link=null;say("اللينك اتلغى. اللي في المساحة فاضلين زي ما هم.")}),
   copy:async()=>{try{await navigator.clipboard.writeText(S.link.url);say("اللينك اتنسخ. ابعته لشريكك.")}catch(_){$("link").select();say("اللينك متعلّم، انسخه من عندك.")}},
-  logout:async()=>{try{await sbAuthReq("logout",null,"POST",await sbToken())}catch(_){}sbSess=null;sbLS.set(SB_SESS,null);sbLS.set(LAST,null);location.reload()},
+  logout:async()=>{try{await sbAuthReq("logout?scope=local",null,"POST",await sbToken())}catch(_){}   // this session only: the other devices, and the beta, stay signed in
+    sbAdopt();if(!sbOther){sbSess=null;sbLS.set(SB_SESS,null);sbLS.set(LAST,null)}location.reload()},
   yes:key=>{const [k,id]=key.split(":");S.ask=null;
     if(k==="member"){const n=nameOf(id);return save("space_member_remove",{p_member:id},()=>{S.link=null;say(`${n} مبقاش في المساحة.`)})}
     if(k==="space"){S.closed=true;return save("space_archive",{},null,()=>{S.closed=false})}   // the next answer is «not a member»: SCREEN.out
@@ -401,12 +419,12 @@ const FORM={
   mail:f=>save("space_invite_email",{p_email:f.email.value},()=>{f.reset();say("الدعوة اتسجلت. قوله يدخل هنا بحسابه.")}),
   answer:f=>{S.note="";const id=f.dataset.id;return save("space_invite_answer",{p_space:undefined,p_id:id,p_yes:true,p_name:f.me.value},sp=>{history.replaceState(null,"","#/");sbLS.set(LAST,sp);boot()},w=>{if(w==="invite_dead")answered(id)})},
   create:f=>{S.note="";const id=draftId("space");return save("space_create",{p_id:id,p_name:f.name.value,p_my_name:f.me.value},()=>{S.ids={};sbLS.set(LAST,id);boot()})},
-  client:f=>save("space_client_save",{p_name:f.elements.name.value},(_,id)=>{f.reset();location.hash="#/c/"+id},null,"client"),
+  client:f=>save("space_client_save",{p_name:f.elements.name.value},(_,id)=>{f.reset();location.hash="#/c/"+id},null,sending("client",f)),
   rename:f=>{const c=S.sp.clients.find(x=>x.id===S.view.id);return save("space_client_save",{p_id:c.id,p_name:f.elements.name.value,p_rev:S.client.rev},()=>{S.client=null;say("اتحفظ.")},
       w=>{const n=S.sp&&S.sp.clients.find(x=>x.id===c.id);if(w==="changed"&&n)S.client={rev:n.rev,clash:true}})},
   item:f=>{const k=f.dataset.kind,due=f.due?f.due.value:"",sent=f.title.value;
     return save("space_item_save",{p_client:S.view.id,p_kind:k,p_title:sent,p_assignees:readWho(f),p_due:due||null},()=>{say("اتضاف.");f.title.focus();
-      if(f.title.value===sent){f.reset();S["typing-"+k]=false}},null,k+S.view.id)},   // the next title may have been typed meanwhile
+      if(f.title.value===sent){f.reset();S["typing-"+k]=false}},null,sending(k+S.view.id,f))},   // the next title may have been typed meanwhile
   edit:f=>{const e=S.edit,i=find(e.id);
     return save("space_item_save",{p_client:i.client_id,p_id:i.id,p_kind:i.kind,p_title:f.title.value,p_assignees:readWho(f,i),p_due:f.due.value||null,p_rev:e.rev},()=>{S.edit=null;say("اتحفظ.")},
       w=>{const n=find(e.id);if(w==="changed"&&n){e.rev=n.rev;e.clash=true}})},

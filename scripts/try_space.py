@@ -1,5 +1,5 @@
 """Try the shared space on this computer, with two invented accounts, before it has an address or a live database.
-  python3 scripts/try_space.py            then open the address it prints; stop it with Ctrl+C
+  python3 scripts/try_space.py         then open the address it prints; stop it with Ctrl+C
 The page and the database rules are the real ones (tests/space_mock.py); everything is in memory and is gone when it stops.
 Needs node and tests/npmm (docs/development.md, Tests). It listens on this computer only.
 """
