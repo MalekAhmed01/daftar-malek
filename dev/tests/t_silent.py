@@ -5,7 +5,7 @@ B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
 EVS="Object.values(db.files).filter(f=>f.name.startsWith('events-')).flatMap(f=>Object.values(f.docs))"
 mk="{title:'%s',area:'study',kind:'',pri:'blue',client:'',stage:'',due:'%s',notes:'',status:'%s',planDate:'%s',createdAt:Date.now()-5*864e5,doneAt:null,doneDate:null}"
 def put(pg,id,title,due="",plan="",st="open"):
-    pg.evaluate("writeRaw('%s',%s)"%(id,(mk%(title,due,st,plan)).replace("'+","'+").replace("+'","+'")))
+    pg.evaluate("writeRaw('%s',%s,true)"%(id,(mk%(title,due,st,plan)).replace("'+","'+").replace("+'","+'")))
 with page(1280,800,build=B) as pg:
     pg.wait_for_timeout(600)
     pg.evaluate("db.collection('config').doc('eventlog').set({since:evAdd(today(),-6),reasons:EV_DEF,hardDays:{},sheetTime:'23:59'})"); pg.wait_for_timeout(500)
