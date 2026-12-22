@@ -86,7 +86,13 @@ with page(1280,800,build=B) as pg:
     pg.evaluate("(()=>{const p=evAdd(evWd(),-1);for(let i=0;i<3;i++)writeRaw('old'+i,{title:'قديم'+i,status:'open',planDate:p,area:'study',kind:'',pri:'blue',client:'',stage:'',due:'',notes:'',createdAt:Date.now(),doneAt:null,doneDate:null},true).catch(()=>{})})()")
     pg.evaluate("render()"); pg.wait_for_timeout(300); pg.tab("today")
     print(pg.evaluate("dsCards().length"))
-    ok("سطر امبارح" in pg.inner_text("#view"),"yesterday's note shows on Today")
+    # 23 Dec (Malek): the morning cards are beside the tasks too, on a wide screen; without the side panel they stay on the page
+    ok("سطر امبارح" in pg.inner_text("#dock-empty"),"yesterday's note shows in the side panel"); vis=lambda s:pg.locator(s+":visible").count()
+    ok(vis("#view .ds-card")==0 and vis("#dock-empty .ds-card[role=region]")==2,"the note and the question are not above the tasks")
+    fit=pg.evaluate("[...document.querySelectorAll('#dock-empty .ds-card[role=region]')].map(c=>{const r=c.getBoundingClientRect();return [...c.querySelectorAll('button')].every(b=>{const x=b.getBoundingClientRect();return x.left>=r.left&&x.right<=r.right&&x.height>=40})})"); ok(fit==[True,True],"their buttons fit inside the narrow panel %s"%fit)
+    pg.set_viewport_size({"width":400,"height":850}); pg.evaluate("render()"); ok(vis("#view .ds-card")==2 and vis(".ds-card[role=region]")==2,"on a phone they stay on top of the page"); pg.set_viewport_size({"width":1280,"height":800}); pg.evaluate("render()")
+    pg.click("#dock-empty [data-dsnote]"); ok(until(pg,"!document.querySelector('#dock-empty [data-dsnote]')"),"«تمام» closes the note from the panel")
+    pg.click("#dock-empty [data-dsmorn$='|skip']"); ok(until(pg,"!document.querySelector('#dock-empty [data-dsmorn]')"),"and the question is answered from there")
     ok(pg.errs==[] if hasattr(pg,"errs") else True,"no errors")
 
 # five prayers button in the routine settings, grouped in the sheet
