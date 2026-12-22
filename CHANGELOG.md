@@ -4,6 +4,10 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **New calm colours, two looks:** «ميرمية» (sage) is the default and «رمل» (sand) is a choice in Settings under «الدفتر», each in light and
+  dark, kept on the device. Dark is clearer and has no paper dots. One font (IBM Plex Sans Arabic) and six text sizes on every page of the notebook,
+  notes and content included, and the browser's bar takes the paper colour. (#124)
+- **Red is no longer a colour alone:** the box of a «مهم جداً» task has a «!» in it. (#124)
 - **A picture of your own behind a countdown** (Malek's notebook and the trial copy): pick one under «اللون». It is made smaller on the device, without
   the place and time it was taken, and kept in the private data repo. A shared link carries only its colours, blurred, never the picture.
 - **The quick box understands «غداً», «بعد غد» and «اليوم»** next to «بكره» and «النهارده», for tasks and meetings. «اليوم» stays in the title

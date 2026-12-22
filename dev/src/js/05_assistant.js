@@ -156,7 +156,7 @@ function aiPanel(){
     ${aiBusy?`<div class="ai-m bot ai-wait">بيفكر…</div>`:""}</div>
   <div class="ai-chips ${aiMsgs.length?"":"big"}">${chips.map(([l,q])=>`<button type="button" class="chip" data-aiq="${esc(q)}">${l}</button>`).join("")}</div>
   <form class="ai-in" id="ai-in"><textarea id="ai-text" rows="2" placeholder="فضّي دماغك أو اكتب خطتك…" aria-label="اكتب للمساعد"></textarea><button class="btn primary" type="submit" ${aiBusy?"disabled":""}>ابعت</button></form>
-  <div class="ai-foot"><button type="button" data-aiclear="1">مسح المحادثة</button><span class="note" style="font-size:11px">نسخة ${AI_VER}</span><button type="button" data-aiset="1">إعدادات المساعد</button></div>`;
+  <div class="ai-foot"><button type="button" data-aiclear="1">مسح المحادثة</button><span class="note" style="font-size:12px">نسخة ${AI_VER}</span><button type="button" data-aiset="1">إعدادات المساعد</button></div>`;
 }
 let aiShowSet=false;
 function paintAi(){const ov=$("#ai-ov");if(!ov)return;ov.hidden=!aiOpen;document.body.classList.toggle("ai-on",aiOpen);if(!aiOpen)return;
@@ -345,6 +345,7 @@ function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=docume
   const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=n}
 function appSetHtml(){
   return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`
+  +setRow("الألوان","بتتحفظ على الجهاز ده.",`<div class="set-seg">${[["sage","ميرمية"],["sand","رمل"]].map(([k,t])=>`<button type="button" data-look-set="${k}" aria-pressed="${lookGet()===k}">${t}</button>`).join("")}</div>`)
   +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
   +`<div class="set-row"><label class="set-t" for="snd-on"><span>صوت لما أعلّم على تاسك</span></label><button type="button" class="mini" data-sndtest="1">اسمعه</button><input type="checkbox" role="switch" class="swt" id="snd-on" ${tickOn?"checked":""}></div>`
   +setRow("تفاصيل التاسك على الشاشات الكبيرة","",`<select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select>`,"dk-set")

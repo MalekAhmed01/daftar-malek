@@ -2,6 +2,7 @@
 # listing what changed, once; a brand-new account gets the tour and no card (it is remembered as seen). Remembered in config/app.seenRelease.
 # 22 Dec 2026: the card is now a notification every notebook gets (not only the beta): it does not block the page, and Settings keeps the
 # whole list. The code moved from patch_beta.py to src/js/26_news.js, so NEWS/newsShow/#bt-new became NEWS/newsShow/#news.
+import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import os, json
 from playwright.sync_api import sync_playwright
@@ -24,8 +25,7 @@ def ctx_page(p):
     b = p.chromium.launch(); ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": 400, "height": 860}, reduced_motion="reduce"); testclock.install(ctx)
     ctx.route("https://*.supabase.co/**", sb.handle)
     ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
-    ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body='@font-face{font-family:"Readex Pro";src:url("https://fonts.gstatic.com/r.ttf")}'))
-    ctx.route("https://fonts.gstatic.com/**", lambda r: r.fulfill(status=200, content_type="font/ttf", body=open(f"{S}/fonts/ReadexPro.ttf", "rb").read()))
+    fontmock.install(ctx)
     ctx.route("https://script.google.com/**", lambda r: r.abort())
     pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
     return b, pg

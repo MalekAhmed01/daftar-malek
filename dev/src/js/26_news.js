@@ -2,7 +2,8 @@
    After an update, every account sees ONE small card with what changed since it last looked. It does not block the page; closing it is
    remembered in the account (config/app.seenRelease), so it goes away on the person's other devices too. Settings keeps the whole list.
    To announce a feature: add a release at the END (id = the day, "2026-12-22b" for a second one that day; items = plain sentences that also
-   say where to find it). Every notebook gets it: own, trial and beta. t_whatsnew.py fails when a CHANGELOG day has no release. */
+   say where to find it). Every notebook gets it: own, trial and beta. t_whatsnew.py fails when a CHANGELOG day has no release.
+   Start a new entry with its comma («,{id:…}»): an owner-only line above it is not in the beta, and a comma at its end would go with it. */
 const NEWS=[
   {id:"2026-11-30",items:[
     "«المحتوى»: قسم جديد في القايمة. لوحة لفيديوهاتك بحالاتها (فكرة، سكريبت، تصوير، مونتاج، نشر)، ولكل فيديو صفحة سكريبت بتكتب فيها زي نوشن، وزرار يحطه في النهارده. ولو مش عايزه، تقدر تخبّيه من الإعدادات وبياناتك بتفضل محفوظة.",
@@ -34,6 +35,8 @@ const NEWS=[
     "خانة الإضافة بقت تفهم «غداً» و«بعد غد» و«اليوم» كمان، جنب «بكره» و«النهارده»."]}
 @@owner@@  ,{id:"2026-12-22e",items:["النوم بيتجاب لوحده من الكالندر لأي يوم ناقص، حتى لو ما فتحتش الشيت اليومي. وفي الإعدادات عند «النوم من الكالندر» هتلاقي المود والنوم متسجلين في كام يوم من آخر 14.","التاسك اللي تخلصه بعد نص الليل بيتحسب في الشيت على اليوم اللي قبله."]}
 @@owner@@  ,{id:"2026-12-22f",items:["«العد التنازلي»: تقدر تحط صورة من عندك خلفية للعد. هتلاقيها جنب الألوان وإنت بتضيف العد أو بتعدّله."]}
+  ,{id:"2026-12-22g",items:["ألوان أهدى في الدفتر كله، وغامق أوضح. من الإعدادات تختار «ميرمية» أو «رمل».",
+    "التاسك المهم جداً عليه «!» في مربعه."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");

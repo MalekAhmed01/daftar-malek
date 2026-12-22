@@ -16,7 +16,7 @@ def R(svg,size,out):
 for k,(c1,c2,name,start) in C.items():
     os.makedirs(k,exist_ok=True); open(f"{k}/tab.svg","w").write(tab(c1,c2)); open(f"{k}/app.svg","w").write(app(c1,c2))
     for s in (180,192,512): R(app(c1,c2),s,f"{k}/icon-{s}.png")
-    json.dump({"name":name,"short_name":name,"lang":"ar","dir":"rtl","start_url":start,"scope":start,"display":"standalone","background_color":"#F4F5F2","theme_color":c1,
+    json.dump({"name":name,"short_name":name,"lang":"ar","dir":"rtl","start_url":start,"scope":start,"display":"standalone","background_color":"#F8F7F2","theme_color":"#F8F7F2",
       "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},
       open(f"{k}/manifest.webmanifest","w",encoding="utf8"),ensure_ascii=False,indent=1)
     R(tab(c1,c2),64,f"{k}/tab-preview.png")

@@ -4,7 +4,7 @@ function section(title,list,opts,emptyMsg){
 
 function render(){
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
-  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
+  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
@@ -119,7 +119,7 @@ function projCard(p){
   const olderLog=(p.log||[]).slice(0,-3).reverse();
   const li=l=>`<li><time>${esc(fmtShort(l.d))}</time><span>${esc(l.t)}</span></li>`;
   return `<article class="proj" data-proj="${p.id}">
-    <div class="proj-head"><h3>${esc(p.name)}</h3><span class="tag" style="font-size:12.5px;color:var(--muted)">${esc(AREA[p.area]||"")}</span></div>
+    <div class="proj-head"><h3>${esc(p.name)}</h3><span class="tag" style="font-size:13px;color:var(--muted)">${esc(AREA[p.area]||"")}</span></div>
     ${p.goal?`<p class="proj-goal">${esc(p.goal)}</p>`:""}
     <div class="prog"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span>${done}/${steps.length} · ${pct}%</span></div>
     ${next?`<div class="next"><b>الخطوة الجاية:</b> ${esc(next.t)}</div>`:(steps.length?`<div class="next"><b>خلص كل الخطوات.</b></div>`:"")}
@@ -147,7 +147,7 @@ function clientCard(name){
       <label>محسوبة من يوم<input id="cl-since" type="date" value="${esc(pkg?pkg.since:today().slice(0,8)+"01")}"></label>
       <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
   return `<article class="proj">
-    <div class="proj-head"><h2>${esc(name)}</h2><span class="tag" style="font-size:12.5px;color:var(--muted)">${open.length} مفتوح · ${done.length} خلص</span></div>
+    <div class="proj-head"><h2>${esc(name)}</h2><span class="tag" style="font-size:13px;color:var(--muted)">${open.length} مفتوح · ${done.length} خلص</span></div>
     ${pkgHtml}${form}
     <div class="note-actions">${clEdit===name?"":`<button class="mini" type="button" data-clpkg="${esc(name)}">${pkg?"عدّل الباكدج":"حوّله لباكدج"}</button>${pkg?`<button class="mini" type="button" data-cldel="${esc(name)}">حوّله بالقطعة</button>`:""}`}<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك للعميل ده</button></div>
     ${open.length?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true})).join("")}</div>`:""}

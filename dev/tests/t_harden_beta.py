@@ -1,6 +1,7 @@
 # 30 Nov 2026: beta hardening from the audit. These checks FAILED on the build before the fixes.
 #  1. renaming the notebook keeps «welcomed» and «introDone» in config/app (it used .set and wiped them)
 #  2. «رجّع داتا من ملف» brings back videos and videoscripts too, and refuses bad ids, arrays and oversized files
+import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
 import os, json
 from playwright.sync_api import sync_playwright
@@ -19,8 +20,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": 400, "height": 860}, reduced_motion="reduce", accept_downloads=True); testclock.install(ctx)
     ctx.route("https://*.supabase.co/**", sb.handle)
     ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
-    ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body='@font-face{font-family:"Readex Pro";src:url("https://fonts.gstatic.com/r.ttf")}'))
-    ctx.route("https://fonts.gstatic.com/**", lambda r: r.fulfill(status=200, content_type="font/ttf", body=open(f"{S}/fonts/ReadexPro.ttf", "rb").read()))
+    fontmock.install(ctx)
     ctx.route("https://script.google.com/**", lambda r: r.abort())
     pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
     pg.goto(SITE); pg.wait_for_timeout(700)
