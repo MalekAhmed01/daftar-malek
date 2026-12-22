@@ -223,45 +223,6 @@ the row security.
   because they are printed as they are.
 - Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`.
 
-## Shared space (`supabase/space/`, #115)
-
-Phase 1A: a database and a standalone page. A merge publishes the page at `/space/`, **but it works only after Malek has run the SQL below
-on the live Supabase project by hand**; until then nobody can open a space on it. Previews leave it out (they have no Supabase project).
-
-- **To try it:** `python3 scripts/try_space.py`, then open the address it prints and sign in with the two invented accounts it lists (the second
-  one in a private window). It is the real page over the real rules, in memory.
-
-- **To apply:** Supabase > SQL Editor, the beta's project: run `supabase/space/schema.sql` (after
-  `supabase/beta/schema.sql`; safe to run again), then `supabase/space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.
-- **Reading** is decided by row level security: the spaces a person is in now. **Writing** goes only through the `space_*` functions;
-  no table can be written directly, so nobody can write in another person's name, and the log cannot be changed.
-- **Coming in:** a link for one person, or an email address. The email invite waits inside the page for the account that has that (confirmed)
-  address; **no message is sent**, and the answer never tells whether the address has an account. This is safe only while
-  «Confirm email» is **on** in Supabase > Authentication: it is what proves that an address, at sign-up or after a change, belongs to its account.
-- `space_state(space, rev)` answers with everything the page shows, or `null` when nothing changed since `rev`.
-- Two people changing one thing: every save carries what the person was looking at (`rev`, the agreement's `version`, or the stage) and
-  is refused with 409 when it is no longer so. Errors are an HTTP status plus one word (`not_member`, `not_yours`, `changed`, `gone`, ...).
-- Only a video at «اتسلم» (`delivered`) counts, from the agreement's start day (`done_on`, the day in Cairo). Starting a new agreement
-  freezes the old one's videos (`deal_id`). Deleting is archiving. A private client is never stored here: it stays in its owner's notebook.
-- **The page:** `python3 scripts/build_space.py OUT.html` (`DAFTAR_SB_URL`, `DAFTAR_SB_KEY`, as for the beta) writes one self-contained file.
-- **Its address:** `/space/` on the notebook's own site to begin with (decided 22 Dec 2026), so it shares an origin with the notebook, which keeps
-  a GitHub token in its storage. A script that ran in the space page could read that token, and a partner writes text into this page. So:
-  - its policy (CSP) allows its own script and style by hash and one address to talk to, `esc()` covers all text, and links are checked.
-    **Do not loosen any of these**; `t_space_safe` fails if you do. The page uses only its own two storage keys (`daftar-space-*`).
-  - **Before an employee or anyone beyond the first partners joins, move it to a separate address.** The page does not know its own address:
-    only the output folder in `scripts/build_site.sh` changes, open invite links are made again, and everybody signs in once more. The new host should
-    also send `frame-ancestors 'none'`, which a page cannot set itself.
-  - The sign-in code is the beta's, taken from `patch_beta.py` between `share:start` and `share:end` (two parts). Accounts are made by hand in Supabase.
-  - Invites by email are asked for (`space_invites_mine`) on opening, when the person looks at the page again, and every 30 seconds.
-  - Everything is drawn from one `space_state` answer. While the page is on screen it asks every 4 seconds whether anything changed. A
-    change is sent first and shown when the new answer arrives, so nothing looks saved that is not. `morph()` changes only what differs,
-    so the partner's edits never disturb what you are typing. A half-written form stays when you leave its page, when the partner saves first
-    and when the session ends. A new row keeps its id until the save is answered, so sending again never doubles it. Only the session and the last opened space are kept in the browser.
-- **Tests:** `t_space` drives two people in two browsers over the real schema, `t_space_fit` checks the layout and accessibility,
-  `t_space_slips` what happens when a save goes wrong, `t_space_safe` the warnings and the safety of the page, and `t_space_invite` the invite by
-  email. `t_space_db` loads the two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`) and tries every
-  rule as an owner, a partner, an outsider and a visitor. It has one connection, so it does not prove the locking under parallel writes.
-
 ## Workflow (everything through branches + PRs)
 
 1. Start from an issue in the **Ready** column of the [Daftar roadmap](https://github.com/users/mwarith/projects/1) board (or open one with the goal and a "Done when" list).
