@@ -1905,6 +1905,9 @@ body.has-pomo .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 @media (min-width:1000px){#cdn-form{position:relative;padding-inline-end:328px}#cdn-form #cdn-prev{position:absolute;top:16px;inset-inline-end:16px;width:296px}}
 #cdn-prev{padding:16px;border-radius:12px;background-color:var(--paper)}#cdn-prev .cdn-card{max-width:320px;margin:auto}
 .cdn-pin .cdn-n{display:flex;align-items:center;gap:0 10px;color:var(--accent)}.cdn-pin.cdn-pic .cdn-n{color:inherit}.cdn-pin .cdn-n small{font-size:14px}
+.cdn-pt small{display:block;font-size:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}.cdn-pin.cdn-pic .cdn-pt small{color:inherit}
+.cdn-pu{direction:ltr;display:flex;gap:5px}.cdn-pu span{display:flex;flex-direction:column;align-items:center;min-width:50px;box-sizing:border-box;padding:4px 6px 3px;border-radius:9px;background:color-mix(in srgb,currentColor 12%,transparent)}.cdn-pin.cdn-pic .cdn-pu span{background:rgba(0,0,0,.16)}.cdn-pin.cdn-orange .cdn-pu span{background:rgba(255,255,255,.22)}
+.cdn-pin .cdn-pu b{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}.cdn-pin .cdn-pu small{font-size:12px;line-height:1.3}
 /* share:start */
 /* everything up to share:end also goes into the shared page (build_share.py). The notebook's own pens; paper is the default. */
 .cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-orange{background-color:#E07A2E;color:#24201B}
@@ -2013,7 +2016,7 @@ html.pk-on input:is([type=date],[type=time])::after{content:"";position:absolute
   -webkit-mask:var(--pk-ic) center/contain no-repeat;mask:var(--pk-ic) center/contain no-repeat;--pk-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E")}
 html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E")}
 #pk{position:fixed;z-index:120;box-sizing:border-box;width:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:10px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.2);font-family:var(--f-body);font-size:15px;animation:popin .12s ease-out;outline:0}
-#pk .pk-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#pk .pk-mi[aria-invalid=true]{border-color:var(--red,#B3261E)}
+#pk .pk-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #pk button{all:unset;box-sizing:border-box;cursor:pointer;min-height:38px;border-radius:9px;text-align:center;font-variant-numeric:tabular-nums}
 #pk button:hover:not(:disabled){background:var(--accent-soft)}#pk button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#pk button:disabled{color:var(--muted);opacity:.45;cursor:default}
 #pk button[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);font-weight:700}
@@ -2022,11 +2025,13 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 .pk-head{display:flex;align-items:center;gap:4px}#pk .pk-ttl{flex:1;font-weight:700;font-size:16px}#pk .pk-ttl:disabled{opacity:1;color:var(--ink)}#pk .pk-nav{width:38px;font-size:22px;line-height:1;color:var(--muted)}
 .pk-dow,.pk-days{display:grid;grid-template-columns:repeat(7,1fr)}.pk-dow{font-size:12.5px;color:var(--muted);text-align:center;padding:6px 0 4px}
 .pk-three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0}#pk .pk-three button{min-height:50px}
-.pk-four{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#pk .pk-four button{min-height:32px}
-.pk-now{text-align:center;font-size:20px;font-weight:700;color:var(--accent);padding:0 0 6px}
-.pk-two{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid var(--line);border-radius:11px}#pk .pk-two button{min-height:32px}
-.pk-l{font-size:13px;color:var(--muted);padding:6px 2px 3px}.pk-any{display:flex;align-items:center;justify-content:space-between;padding-top:8px}
-#pk .pk-mi{box-sizing:border-box;width:64px;min-height:34px;padding:2px 8px;font:inherit;font-size:16px;text-align:center;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px}
+/* the time: columns five lines high (a line is 36px, PK_H in 28_picker.js), faded towards the ends; the band in the middle is what is chosen */
+#pk.pk-t{width:230px}.pk-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:4px}
+.pk-wheel::before{content:"";position:absolute;inset:72px 0;border-radius:10px;background:var(--accent-soft)}
+.pk-wheel b{position:relative;font-size:19px}.pk-col{position:relative;flex:1;height:180px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:72px 0;box-sizing:border-box;border-radius:10px;outline:0;
+  -webkit-mask:linear-gradient(transparent,#000 40% 60%,transparent);mask:linear-gradient(transparent,#000 40% 60%,transparent)}.pk-col::-webkit-scrollbar{display:none}
+.pk-col [data-v]{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;cursor:pointer;color:var(--muted);font-variant-numeric:tabular-nums}.pk-col [data-v]:hover{color:var(--ink)}
+.pk-col [aria-selected=true]{font-size:19px;font-weight:700;color:var(--ink)}.pk-col:focus-visible [aria-selected=true]{box-shadow:inset 0 0 0 2px var(--accent);border-radius:10px}
 .pk-foot{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#pk .pk-foot button{padding:0 14px;color:var(--muted)}#pk .pk-foot .pk-main{margin-inline-start:auto;color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion:reduce){#pk{animation:none}}
 </style>
@@ -6758,7 +6763,7 @@ const NEWS=[
     "كل إضافة جديدة في الدفتر هتوصلك في إشعار زي ده، وتلاقي اللي فات كله في الإعدادات تحت «الجديد في الدفتر»."]},
   {id:"2026-12-22c",items:[
     "على الكمبيوتر، أي خانة تاريخ أو ساعة بتفتح تقويم وساعة بالعربي وبألوان الدفتر.",
-    "«العد التنازلي»: كل رقم بقى في مربع لوحده، والأيام أو الساعات اللي تخلص بتختفي والباقي بيكبر."]}
+    "«العد التنازلي»: كل رقم بقى في مربع لوحده، والأيام أو الساعات اللي تخلص بتختفي والباقي بيكبر. واللي تختار تظهره في «النهارده» بيعد قدامك بالساعات والدقايق."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6794,7 +6799,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="125045340327";
+const NV_ID="158486462429";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7067,8 +7072,8 @@ const cdnEl=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.cla
 function cdnTile(it,tz,href){
   const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),end=cdnEnd(it,cdnNext(it,T),tz),left=cdnLeft(it,T),a=Math.abs(left),el=cdnEl;
   const n=el("div","cdn-n"),size=(e,v)=>{e.style.setProperty("--len",Math.max(2,String(v).length));return e},num=(v,w)=>[size(el("b","",String(v)),v),el("small","",w)];
-  if(!left&&!(it.look==="clock"&&end>now))n.append(el("b","cdn-now","النهارده"));
-  else if(it.look==="clock"&&end>now)n.append(cdnFour("cdn-four",cdnUnits(cdnParts(now,end)),v=>el("b","",v)));
+  if(!left&&!((it.look==="clock"||!it.look)&&end>now))n.append(el("b","cdn-now","النهارده"));
+  else if((it.look==="clock"||!it.look&&!left)&&end>now)n.append(cdnFour("cdn-four",cdnUnits(cdnParts(now,end)),v=>el("b","",v)));
   else if(it.look==="leaf")n.append(el("div","cdn-leaf",el("div","cdn-band"),...num(a,cdnDayW(a))));
   else if(it.look==="dots"){const [c]=cdnDots(a,120);let cols=Math.ceil(Math.sqrt(c*1.7));while(cols<c&&(84/cols>9||Math.ceil(c/cols)*84/cols>42))cols++;
     const d=el("div","cdn-dots",...Array.from({length:c},()=>el("i","")));d.setAttribute("aria-hidden","true");d.style.setProperty("--cols",cols);d.style.setProperty("--cell",Math.min(9,84/cols)+"cqw");
@@ -7116,9 +7121,16 @@ function countdownView(){
   const sh=cdnShare&&!cdnDraft&&cdnItems.find(x=>x.id===cdnShare);
   const head=`<div class="cdn-head"><button type="button" class="btn primary" data-cdn-add="1">+ عد جديد</button>${cdnItems.length>1?`<a class="btn" data-cdn-all="1" href="${esc(cdnAllLink())}" target="_blank" rel="noopener">افتحهم كلهم</a>`:""}</div>`;
   return `<div id="cdn">${cdnDraft?cdnForm():sh?cdnShareBox(sh):head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(x=>cdnCard(x)).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
-/* the one pinned card, on top of «النهارده» */
-function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const n=cdnLeft(it,today());
-  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown"><span class="cdn-pt">${esc(it.t)}</span><span class="cdn-pw">${n>0?"باقي":n<0?"عدّى":""}</span><span class="cdn-n">${cdnNum(it,n)}</span></button>`}
+/* the one pinned card, on top of «النهارده»: a countdown, not only a word. With a time it moves by itself: hours, minutes and seconds on the
+   last day, days and hours before it. Under the name: when it is */
+function cdnPinIn(it){
+  const T=today(),d=cdnNext(it,T),n=cdnLeft(it,T),end=cdnEnd(it,d),now=Date.now(),l=it.time&&end>now?cdnUnits(cdnParts(now,end)):null,show=l&&(l.length>3?l.slice(0,2):l);
+  const when=n===0||n===1?(n?"بكره":"النهارده")+(it.time?" "+fmtTime(it.time):""):cdnDate(end,it.time),past=!n&&it.time&&!l;
+  const num=show?cdnFour("cdn-pu",show,v=>cdnEl("b","",v)).outerHTML:past?`<b class="cdn-now">جه وقته</b>`:cdnNum(it,n),word=l||n>0?"باقي":n<0?"عدّى":"";
+  return {html:`<span class="cdn-pt">${esc(it.t)}${n||it.time?`<small>${esc(when)}</small>`:""}</span><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>`,
+    say:[it.t,l?word+" "+show.slice(0,2).map(x=>+x[0]+" "+x[1]).join("، "):past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
+function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
+  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown" aria-label="${esc(p.say)}">${p.html}</button>`}
 function cdnBoot(d){const x=d.exists?d.data():{},on=!!x.on,items=cdnClean(x.items),same=cdnReady&&on===cdnOn&&JSON.stringify(items)===JSON.stringify(cdnItems);
   cdnReady=true;cdnItems=items;cdnOn=on;if(same)return; // config/ is re-read every minute: repaint only when something changed
   if(!on){cdnDraft=null;if(view==="countdown")view="today"}
@@ -7134,9 +7146,12 @@ function cdnClose(id){cdnDraft=null;render();cdnFocus(id?`[data-cdn-edit="${CSS.
 function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnDraft)return;
   if(t.type==="radio"&&!t.checked)return;cdnDraft[f]=t.type==="checkbox"?t.checked:t.value;
   const p=document.getElementById("cdn-prev");if(p)p.innerHTML=cdnSample()}
-/* «ساعة» cards move by themselves; only their numbers are repainted */
-function cdnTick(){if(document.hidden||!cdnOn||view!=="countdown")return;
-  document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-l-clock").forEach(c=>{const it=cdnItems.find(x=>x.id===c.closest(".cdn-card").dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
+/* cards with hours on them, and the one in «النهارده», move by themselves; only their numbers are repainted */
+function cdnTick(){if(document.hidden||!cdnOn)return;
+  if(view==="today"){const b=document.querySelector(".cdn-pin"),it=b&&cdnItems.find(x=>x.pin&&x.time);if(!it)return;const p=cdnPinIn(it);
+    if(p.html!==b.pinHtml){b.pinHtml=p.html;b.innerHTML=p.html}if(b.getAttribute("aria-label")!==p.say)b.setAttribute("aria-label",p.say);return}
+  if(view!=="countdown")return;
+  document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-four").forEach(f=>{const c=f.closest(".cdn-card"),it=cdnItems.find(x=>x.id===c.dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
 setInterval(cdnTick,1000);
 document.addEventListener("input",cdnRead);
 document.addEventListener("change",async e=>{cdnRead(e);
@@ -7175,8 +7190,8 @@ const PK_SEL="input[type=date],input[type=time]",PK_DOW=["س","ح","ن","ث","ر
 const PK_KEEP=["dpick","ds-time","ev-time","qa-date-in","me-date","me-time"];   // empty means nothing in these, so no «امسح»
 const PK_HID=["dpick","f-due"];   // these are never seen themselves, a button opens them
 const pkFine=matchMedia("(pointer:fine)"),pkIs=e=>!!(e&&e.matches&&e.matches(PK_SEL));
-let pkI=null,pkBad=false,pkShut=null,pkEl=null,pkFrom=null,pkView="d",pkDay="",pkTm="",pkTab=false;   // the open field, its popup, what had focus before, d/m/y or t, the day in focus, the time so far
-                                   // pkBad: the typed minute is not one; pkShut: the field whose popup this very press has just closed
+let pkI=null,pkShut=null,pkEl=null,pkFrom=null,pkView="d",pkDay="",pkTm="",pkTouch=false,pkBuf="",pkBufT=0,pkTab=false;   // the open field, its popup, what had focus before, d/m/y or t, the day in focus, the time in the middle
+                                   // pkTouch: the time was changed here; pkBuf: digits typed so far; pkShut: the field whose popup this very press has just closed
 // the field someone is in: while the popup is open that is its field, though the focus itself is in the popup. For every «do not redraw while typing»
 const focusEl=()=>pkI||document.activeElement;
 const pkFmt=(d,o)=>new Date(cdnMs(d)).toLocaleDateString("ar-u-nu-latn",{timeZone:"UTC",...o});
@@ -7200,24 +7215,33 @@ function pkMonths(){const y=pkDay.slice(0,4);return `<div class="pk-grid pk-thre
 const pkY0=()=>Math.floor(+pkDay.slice(0,4)/12)*12;
 function pkYears(){return `<div class="pk-grid pk-three">${Array.from({length:12},(_,i)=>{const y=pkY0()+i;
   return `<button type="button" data-pky="${y}" aria-pressed="${y===+pkDay.slice(0,4)}" ${y<+pkMin().slice(0,4)||y>+pkMax().slice(0,4)?"disabled":""}>${y}</button>`}).join("")}</div>`}
-function pkClock(){const [h,m]=pkTm?pkTm.split(":").map(Number):[-1,-1],b=(k,v,on,t,l)=>`<button type="button" data-${k}="${v}" aria-pressed="${on}" ${l?`aria-label="${l}"`:""}>${t}</button>`;
-  return `<div class="pk-now">${pkTm?fmtTime(pkTm):"اختار الساعة"}</div>
-    <div class="pk-two" role="group" aria-label="صباحًا أو مساءً">${b("pkap",0,h>=0&&h<12,"ص","صباحًا")}${b("pkap",1,h>=12,"م","مساءً")}</div>
-    <div class="pk-l">الساعة</div><div class="pk-grid pk-four" role="group" aria-label="الساعة">${[12,1,2,3,4,5,6,7,8,9,10,11].map(x=>b("pkh",x,h>=0&&(h%12||12)===x,x)).join("")}</div>
-    <div class="pk-l">الدقيقة</div><div class="pk-grid pk-four" role="group" aria-label="الدقيقة">${Array.from({length:12},(_,i)=>b("pkmi",i*5,m===i*5,String(i*5).padStart(2,"0"))).join("")}</div>
-    <label class="pk-l pk-any">أو اكتب الدقيقة<input class="pk-mi" inputmode="numeric" maxlength="2" autocomplete="off" value="${m<0?"":String(m).padStart(2,"0")}"></label>`}
-/* a screen reader hears a change only in an element that stays: the new month, the time so far */
+/* the time (Malek, 22 Dec: a grid of every hour and minute was too much at once): three columns that turn, hour, minute and ص/م, and the line in the
+   middle is the time. ص/م is never guessed or changed by the other two. A minute between the fives is typed. PK_H is the height of a line (app.css) */
+const PK_H=36,PK_COL={h:"الساعة",m:"الدقيقة",p:"صباحًا أو مساءً"};
+const pkVals=()=>{const [h,m]=pkTm.split(":").map(Number);return {h:h%12||12,m,p:h>=12?1:0}};
+const pkOpts=k=>k==="h"?Array.from({length:12},(_,i)=>i+1):k==="p"?[0,1]:[...new Set([...Array.from({length:12},(_,i)=>i*5),pkVals().m])].sort((a,b)=>a-b);
+const pkLines=k=>pkOpts(k).map(v=>`<div role="option" id="pk-${k}-${v}" data-v="${v}" ${k==="p"?`aria-label="${v?"مساءً":"صباحًا"}"`:""}>${k==="p"?(v?"م":"ص"):k==="m"?String(v).padStart(2,"0"):v}</div>`).join("");
+const pkCol=k=>`<div class="pk-col" role="listbox" tabindex="0" data-pkc="${k}" aria-label="${PK_COL[k]}">${pkLines(k)}</div>`;
+const pkClock=()=>`<div class="pk-wheel" dir="ltr">${pkCol("h")}<b aria-hidden="true">:</b>${pkCol("m")}${pkCol("p")}</div>`;
+// marks what is chosen and brings it to the middle; not in the column that is being turned by hand
+function pkTurn(by){const x=pkVals();pkEl.querySelectorAll(".pk-col").forEach(c=>{const k=c.dataset.pkc;
+  if(k==="m"&&by!=="m"&&!c.querySelector(`[data-v="${x.m}"]`))c.innerHTML=pkLines("m");
+  [...c.children].forEach((o,n)=>{const on=+o.dataset.v===x[k];o.setAttribute("aria-selected",on);if(on){c.setAttribute("aria-activedescendant",o.id);if(by!==k)c.scrollTop=n*PK_H}})})}
+function pkPut(k,v,by){const x=pkVals();if(x[k]===v)return;x[k]=v;pkTouch=true;pkTm=String(x.h%12+x.p*12).padStart(2,"0")+":"+String(x.m).padStart(2,"0");pkTurn(by)}
+// turned by hand: the line that stands in the middle
+function pkRead(c){const o=c.children[Math.min(c.children.length-1,Math.round(c.scrollTop/PK_H))];if(o)pkPut(c.dataset.pkc,+o.dataset.v,c.dataset.pkc)}
+function pkType(k,d){const now=Date.now(),b=now-pkBufT<1200?pkBuf+d:d,ok=t=>k==="h"?+t>=1&&+t<=12:t.length<3&&+t<60;pkBuf=ok(b)?b:d;pkBufT=now;if(ok(pkBuf))pkPut(k,+pkBuf)}
+/* a screen reader hears a change only in an element that stays: the new month */
 const pkSay=t=>{const l=pkEl.lastChild;if(l.textContent!==t)l.textContent=t};
 /* foc: what gets the focus after drawing */
 function pkDraw(foc){
-  pkBad=false;
   const time=pkView==="t",clear=pkI.value&&!PK_KEEP.includes(pkI.id)&&!pkI.dataset.setdayin,T=today();
   const nav=(n,t,l)=>`<button type="button" class="pk-nav" data-pknav="${n}" aria-label="${l}">${t}</button>`,what=pkView==="d"?["الشهر اللي قبله","الشهر اللي بعده"]:pkView==="m"?["السنة اللي قبلها","السنة اللي بعدها"]:["السنين اللي قبلها","السنين اللي بعدها"];
   const ttl=pkView==="d"?pkFmt(pkDay,{month:"long",year:"numeric"}):pkView==="m"?pkDay.slice(0,4):`${pkY0()} لـ ${pkY0()+11}`;
   pkEl.firstChild.innerHTML=(time?"":`<div class="pk-head">${nav(-1,"›",what[0])}<button type="button" class="pk-ttl" ${pkView==="y"?"disabled":""}>${esc(ttl)}</button>${nav(1,"‹",what[1])}</div>`)+
     (time?pkClock():pkView==="d"?pkDays():pkView==="m"?pkMonths():pkYears())+
     `<div class="pk-foot">${clear?'<button type="button" data-pkclear="1">امسح</button>':""}${time?'<button type="button" class="pk-main" data-pkok="1">تمام</button>':T<pkMin()||T>pkMax()?"":'<button type="button" class="pk-main" data-pktoday="1">النهارده</button>'}</div>`;
-  pkSay(time?pkTm&&fmtTime(pkTm):ttl);
+  if(time)pkTurn();else pkSay(ttl);
   const f=foc&&pkEl.querySelector(foc);if(f&&!f.disabled)f.focus({preventScroll:true});else if(!pkEl.contains(document.activeElement))(pkEl.querySelector("button:not(:disabled)")||pkEl).focus({preventScroll:true})}
 function pkPlace(){const i=pkLive();if(!i){pkClose(false);return}
   const r=i.getBoundingClientRect(),w=pkEl.offsetWidth,h=pkEl.offsetHeight;let top=r.bottom+6;if(top+h>innerHeight-8)top=r.top-6-h;
@@ -7231,50 +7255,47 @@ function pkOpen(i){
   const a=document.activeElement;pkFrom=a&&a!==document.body?a:i;pkI=i;
   pkEl=document.createElement("div");pkEl.id="pk";pkEl.dir="rtl";pkEl.tabIndex=-1;pkEl.setAttribute("role","dialog");pkEl.setAttribute("aria-modal","true");pkEl.innerHTML='<div></div><span class="pk-live" role="status"></span>';pkEl.setAttribute("aria-label",i.type==="time"?"اختار الساعة":"اختار يوم");
   document.body.appendChild(pkEl);
-  if(i.type==="time"){pkView="t";pkTm=i.value.slice(0,5);pkDraw(pkTm?`[data-pkh="${+pkTm.slice(0,2)%12||12}"]`:"[data-pkh]")}
+  if(i.type==="time"){pkView="t";pkTouch=false;pkBuf="";pkEl.className="pk-t";pkTm=i.value.slice(0,5)||String((new Date().getHours()+1)%24).padStart(2,"0")+":00";pkDraw('[data-pkc="h"]')}
   else{pkView="d";pkDay=pkClamp(cdnValid(i.value)?i.value:today());pkDraw(pkFocusDay())}
   pkPlace();return true}
-/* save: a time chosen so far is written; a day is written by pkSet as soon as it is chosen */
-function pkClose(save){if(!pkEl)return;const i=pkLive(),v=pkView==="t"&&save&&!pkBad?pkTm:null;pkSet(i,v)}
+/* save: a time changed here is written, one that only stood there is not (unless «تمام» or Enter took it); a day is written by pkSet as soon as it is chosen */
+function pkClose(save,take){if(!pkEl)return;if(pkView==="t"&&save)pkEl.querySelectorAll(".pk-col").forEach(pkRead);pkSet(pkLive(),pkView==="t"&&save&&(take||pkTouch)?pkTm:null)}
 function pkSet(i,v){const from=pkFrom&&pkFrom.isConnected?pkFrom:i,back=pkEl.contains(document.activeElement);
   pkEl.remove();pkEl=pkI=pkFrom=null;pkTab=false;if(back&&from)from.focus({preventScroll:true});
   if(!i||v===null||v===i.value)return;
   i.value=v;["input","change"].forEach(t=>i.dispatchEvent(new Event(t,{bubbles:true})))}
 const pkPick=v=>pkSet(pkLive(),v);
-function pkTime(h12,m,pm){pkTm=String(h12%12+(pm?12:0)).padStart(2,"0")+":"+String(m).padStart(2,"0")}
 function pkClick(b){const d=b.dataset;
   if(d.pkd)return pkPick(d.pkd);
   if(d.pktoday)return pkPick(today());
   if(d.pkclear)return pkPick("");
-  if(d.pkok)return pkBad?pkEl.querySelector(".pk-mi").focus():pkClose(true);
+  if(d.pkok)return pkClose(true,true);
   if(b.classList.contains("pk-ttl")){pkView=pkView==="d"?"m":"y";return pkDraw("[aria-pressed=true]")}
   if(d.pknav){pkDay=pkClamp(pkMon(pkDay,d.pknav*(pkView==="d"?1:pkView==="m"?12:144)));return pkDraw(`[data-pknav="${d.pknav}"]`)}
   if(d.pkm){pkDay=pkClamp(pkMon(pkDay,d.pkm-+pkDay.slice(5,7)));pkView="d";return pkDraw(pkFocusDay())}
-  if(d.pky){pkDay=pkClamp(pkMon(pkDay,(d.pky-+pkDay.slice(0,4))*12));pkView="m";return pkDraw("[aria-pressed=true]")}
-  const [h,m]=pkTm?pkTm.split(":").map(Number):[-1,0];
-  // no time yet: 8 to 11 are taken as morning, the rest as afternoon; one press on ص / م changes it
-  if(d.pkh){pkTime(+d.pkh,m,h<0?!(d.pkh>=8&&d.pkh<=11):h>=12);return pkDraw(`[data-pkh="${d.pkh}"]`)}
-  if(d.pkmi){pkTime(h<0?12:h,+d.pkmi,h<0||h>=12);return pkDraw(`[data-pkmi="${d.pkmi}"]`)}
-  if(d.pkap){pkTime(h<0?12:h,m,d.pkap==="1");return pkDraw(`[data-pkap="${d.pkap}"]`)}}
+  if(d.pky){pkDay=pkClamp(pkMon(pkDay,(d.pky-+pkDay.slice(0,4))*12));pkView="m";return pkDraw("[aria-pressed=true]")}}
 function pkKey(e){const k=e.key,a=document.activeElement,go=f=>{e.preventDefault();f()};
   if(k==="Escape")return go(()=>pkClose(false));
-  if(k==="Tab"){const l=[...pkEl.querySelectorAll("button:not(:disabled):not([tabindex='-1']),input")],n=l.indexOf(a)+(e.shiftKey?-1:1);return go(()=>l[(n+l.length)%l.length].focus())}
-  if(a.matches(".pk-mi")){if(k==="Enter")go(()=>{if(!pkBad)pkClose(true)});return}
+  if(k==="Tab"){const l=[...pkEl.querySelectorAll("button:not(:disabled):not([tabindex='-1']),.pk-col")],n=l.indexOf(a)+(e.shiftKey?-1:1);return go(()=>l[(n+l.length)%l.length].focus())}
+  if(a.matches(".pk-col")){const c=a.dataset.pkc,l=pkOpts(c),up={ArrowUp:-1,ArrowDown:1}[k],side={ArrowLeft:-1,ArrowRight:1}[k],n=l.indexOf(pkVals()[c]);
+    if(k==="Enter")go(()=>pkClose(true,true));
+    else if(up)go(()=>pkPut(c,c==="p"?(up>0?1:0):l[(n+up+l.length)%l.length]));
+    else if(side)go(()=>{const cs=[...pkEl.querySelectorAll(".pk-col")],t=cs[cs.indexOf(a)+side];if(t)t.focus()});
+    else if(c==="p"){if("صaA".includes(k))go(()=>pkPut("p",0));else if("مpP".includes(k))go(()=>pkPut("p",1))}
+    else if(/^[0-9٠-٩]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey)go(()=>pkType(c,k>"9"?String(k.charCodeAt(0)-1632):k));
+    return}
   // digits typed over the calendar go to the field, as they would without it
   if(pkView!=="t"&&/^[0-9]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const i=pkLive();if(!i||PK_HID.includes(i.id))return;pkClose(false);i.focus();i.classList.add("pk-typing");return}
   const step={ArrowLeft:1,ArrowRight:-1,ArrowUp:-7,ArrowDown:7}[k];
   if(a.dataset.pkd){const to=step?pkAdd(pkDay,step):k==="PageUp"?pkMon(pkDay,-1):k==="PageDown"?pkMon(pkDay,1):k==="Home"?pkAdd(pkDay,-pkWk(pkDay)):k==="End"?pkAdd(pkDay,6-pkWk(pkDay)):"";
     if(to)go(()=>{pkDay=pkClamp(to);pkDraw(pkFocusDay())});return}
-  const g=step&&a.closest(".pk-grid,.pk-two");if(!g)return;
-  const l=[...g.children],n=l[l.indexOf(a)+(Math.abs(step)===1?step:Math.sign(step)*(g.matches(".pk-three")?3:g.matches(".pk-four")?4:1))];go(()=>{if(n&&!n.disabled)n.focus()})}
+  const g=step&&a.closest(".pk-grid");if(!g)return;
+  const l=[...g.children],n=l[l.indexOf(a)+(Math.abs(step)===1?step:Math.sign(step)*3)];go(()=>{if(n&&!n.disabled)n.focus()})}
 /* everything that happens inside the popup stays inside: a menu or a window under it would read a click or a key there as its own */
 function pkEvent(e){
   if(!pkEl||!pkEl.contains(e.target))return false;e.stopPropagation();
-  if(e.type==="click"){const b=e.target.closest("button");if(b&&!b.disabled)pkClick(b)}
+  if(e.type==="click"){const b=e.target.closest("button");if(b&&!b.disabled)pkClick(b);const o=e.target.closest(".pk-col [data-v]");if(o)pkPut(o.parentNode.dataset.pkc,+o.dataset.v)}
   else if(e.type==="keydown")pkKey(e);
-  else if(e.type==="input"){const t=e.target,v=t.value=t.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,"");
-    pkBad=+v>59;t.setAttribute("aria-invalid",pkBad);if(pkBad){pkEl.querySelector(".pk-now").textContent="الدقيقة من 0 لـ 59";pkSay("الدقيقة من 0 لـ 59")}
-    else if(v||pkTm){const h=pkTm?+pkTm.slice(0,2):12;pkTime(h,+v,h>=12);pkEl.querySelector(".pk-now").textContent=fmtTime(pkTm);pkSay(fmtTime(pkTm));pkEl.querySelectorAll("[data-pkmi],[data-pkh],[data-pkap]").forEach(b=>{const d=b.dataset;b.setAttribute("aria-pressed",d.pkmi?+d.pkmi===+v:d.pkh?+d.pkh===(h%12||12):(d.pkap==="1")===(h>=12))})}}
   return true}
 ["click","keydown","keyup","input","change","mousedown","mouseup","pointerup"].forEach(t=>addEventListener(t,pkEvent,true));
 addEventListener("pointerdown",e=>{pkTab=false;pkShut=null;if(pkEvent(e)||!pkEl||e.target===pkI)return;pkShut=pkLive();pkClose(true)},true);
@@ -7286,7 +7307,7 @@ addEventListener("keydown",e=>{pkTab=e.key==="Tab";pkShut=null;if(!pkIs(e.target
 addEventListener("focusin",e=>{if(pkTab&&pkIs(e.target))e.target.classList.add("pk-typing")});
 addEventListener("focusout",e=>{if(pkIs(e.target))e.target.classList.remove("pk-typing")});
 ["input","change"].forEach(t=>addEventListener(t,e=>{if(pkIs(e.target))pkSync()},true));
-addEventListener("scroll",e=>{if(pkEl&&!pkEl.contains(e.target))pkPlace()},true);addEventListener("resize",()=>{if(pkEl)pkPlace()});
+addEventListener("scroll",e=>{if(!pkEl)return;if(!pkEl.contains(e.target))pkPlace();else if(e.target.matches(".pk-col"))pkRead(e.target)},true);addEventListener("resize",()=>{if(pkEl)pkPlace()});
 const pkMode=()=>{document.documentElement.classList.toggle("pk-on",pkFine.matches);if(!pkFine.matches)pkClose(false)};
 pkMode();pkFine.addEventListener("change",pkMode);
 new MutationObserver(()=>{pkSync();if(pkEl&&!pkLive())pkClose(false)}).observe(document.body,{childList:true,subtree:true});pkSync();

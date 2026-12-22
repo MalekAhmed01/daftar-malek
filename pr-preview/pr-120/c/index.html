@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JzY27hnR8Gou3xjfSeywppTn4ewCH5W7Q5BM4jeS/+M='; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0n0luMDlxmnGR9WnHdB9sD8vrD1oBA/xUlJPGcx3MNA='; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -146,8 +146,8 @@ const cdnEl=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.cla
 function cdnTile(it,tz,href){
   const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),end=cdnEnd(it,cdnNext(it,T),tz),left=cdnLeft(it,T),a=Math.abs(left),el=cdnEl;
   const n=el("div","cdn-n"),size=(e,v)=>{e.style.setProperty("--len",Math.max(2,String(v).length));return e},num=(v,w)=>[size(el("b","",String(v)),v),el("small","",w)];
-  if(!left&&!(it.look==="clock"&&end>now))n.append(el("b","cdn-now","النهارده"));
-  else if(it.look==="clock"&&end>now)n.append(cdnFour("cdn-four",cdnUnits(cdnParts(now,end)),v=>el("b","",v)));
+  if(!left&&!((it.look==="clock"||!it.look)&&end>now))n.append(el("b","cdn-now","النهارده"));
+  else if((it.look==="clock"||!it.look&&!left)&&end>now)n.append(cdnFour("cdn-four",cdnUnits(cdnParts(now,end)),v=>el("b","",v)));
   else if(it.look==="leaf")n.append(el("div","cdn-leaf",el("div","cdn-band"),...num(a,cdnDayW(a))));
   else if(it.look==="dots"){const [c]=cdnDots(a,120);let cols=Math.ceil(Math.sqrt(c*1.7));while(cols<c&&(84/cols>9||Math.ceil(c/cols)*84/cols>42))cols++;
     const d=el("div","cdn-dots",...Array.from({length:c},()=>el("i","")));d.setAttribute("aria-hidden","true");d.style.setProperty("--cols",cols);d.style.setProperty("--cell",Math.min(9,84/cols)+"cqw");
@@ -198,7 +198,7 @@ function draw(){
   $("n").replaceChildren(...(today?[word()]:LOOKS[it.look](left,u)));fit()}
 function board(){const now=new Date().toDateString();
   if(now!==day){day=now;$("list").replaceChildren(...list.map(([c,z])=>el("li","cdn-card",cdnTile(c,z,cdnHash({v:1,...cdnPack(c,z)})))));return}
-  document.querySelectorAll("#list .cdn-tile").forEach((t,i)=>{if(list[i][0].look==="clock")t.querySelector(".cdn-n").replaceWith(cdnTile(...list[i]).querySelector(".cdn-n"))})}
+  document.querySelectorAll("#list .cdn-tile").forEach((t,i)=>{if(t.querySelector(".cdn-four"))t.querySelector(".cdn-n").replaceWith(cdnTile(...list[i]).querySelector(".cdn-n"))})}
 function tick(){if(list)board();else draw()}
 function open(){const r=read();list=r&&r.l||null;[it,tz]=r&&!list?r:[null,""];drawn=day="";
   $("board").hidden=!list;$("card").hidden=!it;$("bad").hidden=!!r;$("back").hidden=!it||!all;
