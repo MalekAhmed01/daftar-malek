@@ -25,7 +25,6 @@ with sync_playwright() as p:
 
     b, ctx = context(p); pg = open_page(ctx); login(pg, "nour@example.com", "pass-c-789")
     pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
-    pg.add_init_script("window.__reloaded=1")
     pg.set_input_files("#bt-imp", f)
     pg.wait_for_function("document.getElementById('bt-ae')&&/اتضاف/.test(document.getElementById('bt-ae').textContent)&&!/…/.test(document.getElementById('bt-ae').textContent)", timeout=15000)
     msg = pg.inner_text("#bt-ae")
@@ -33,12 +32,12 @@ with sync_playwright() as p:
         ok(sb.rows_of(C, c) == SEED[c], "import brings back «%s»: %s" % (c, json.dumps(sb.rows_of(C, c), ensure_ascii=False)[:80]))
     ok(not sb.rows_of(C, "oldstuff"), "a collection the notebook does not know is not imported")
     ok("oldstuff" in msg and "مش عارفها فاتسابت" in msg, "the message names the collection that was left out: " + msg)
-    pg.wait_for_function("window.__reloaded===1", timeout=15000); loaded(pg)
+    pg.wait_for_function("projects.length>0", timeout=15000); loaded(pg)   # 22 Dec: read again in place, no page reload
     pg.evaluate("goView('projects')"); pg.wait_for_timeout(400)
     ok("مشروع للتصدير" in pg.inner_text("#view"), "after the import the project is on screen")
     # a file with nothing the notebook knows: the «nothing to add» message names what it left out too
     f2 = os.path.join(tempfile.mkdtemp(), "only-old.json"); json.dump({"data": {"oldstuff": {"x1": {"a": 1}}}}, open(f2, "w", encoding="utf8"))
-    pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.set_input_files("#bt-imp", f2); pg.wait_for_timeout(600)
+    pg.set_input_files("#bt-imp", f2); pg.wait_for_timeout(600)
     msg = pg.inner_text("#bt-ae")
     ok("مفيش حاجة" in msg and "oldstuff" in msg, "nothing to add: the message names the collection that was left out: " + msg)
     ok(pg.errs == [], "no script errors " + str(pg.errs))

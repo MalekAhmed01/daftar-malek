@@ -145,7 +145,7 @@ with sync_playwright() as p:
     pg.set_input_files("#bt-imp", "beta_imp.json"); pg.wait_for_timeout(2500)
     ok(sb.rows_of(A, "tasks").get("timp1", {}).get("title") == "من الملف", "import adds new tasks")
     ok(json.dumps(sb.rows_of(A, "tasks")[old_id], ensure_ascii=False) == old and (sb.rows_of(A, "config").get("app") or {}).get("name") != "غلط" and not sb.rows_of(A, "evil"), "import keeps existing ids, skips config/app and unknown collections")
-    pg.wait_for_timeout(1500); pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
+    # 22 Dec: the import no longer reloads the page, the account window is still open
     # 15 Dec (#90): a double tap used to delete everything. Now the first tap only opens a confirm box where the word «امسح»
     # must be typed before a separate button works.
     pg.dblclick('[data-bt="del"]'); pg.wait_for_selector("#bt-delw", state="visible"); pg.wait_for_timeout(300)

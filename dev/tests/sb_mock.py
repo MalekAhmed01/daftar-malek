@@ -23,6 +23,8 @@ class FakeSupabase:
         self.offline = False
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
+        self.fail_logout = False   # /auth/v1/logout answers 500
+        self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
         self.fail_delete = False   # rpc/delete_my_account answers 500
 
     def add_user(self, email, password):
@@ -81,11 +83,13 @@ class FakeSupabase:
         bearer = (req.headers.get("authorization") or "").replace("Bearer ", "")
         uid = self.access.get(bearer)
         if u.path == "/auth/v1/logout" and m == "POST":
-            # scope=local: this session; others: every other session of the user; global (the default): all of them
+            # scope=local: this session; others: every other session of the user; global (the default): all of them.
+            # Like the real server it ends the refresh tokens only: an access token already given out works until it runs out (about
+            # an hour). A test that needs "an hour later" calls expire_access().
+            if self.fail_logout: return out(500, {"msg": "logout boom"})
             if not uid: return out(401, {"msg": "bad jwt"})
             scope = q.get("scope", ["global"])[0]; mine = self.sid.get(bearer)
             gone = lambda t: scope == "global" or (self.sid.get(t) == mine) == (scope == "local")
-            self.access = {t: x for t, x in self.access.items() if x != uid or not gone(t)}
             self.refresh = {t: x for t, x in self.refresh.items() if x != uid or not gone(t)}
             return out(204)
         if u.path == "/auth/v1/user" and m == "PUT":
@@ -109,6 +113,8 @@ class FakeSupabase:
             if t == "docs" and m == "POST":
                 for r in body:
                     if r.get("user_id") != uid: return out(403, {"message": "new row violates row-level security policy"})
+                if self.max_row and any(len(json.dumps(r["data"], ensure_ascii=False).encode()) > self.max_row for r in body):
+                    return out(400, {"code": "23514", "message": 'new row for relation "docs" violates check constraint "docs_data_size"'})
                 keep = "ignore-duplicates" in (route.request.headers.get("prefer") or "")
                 for r in body:
                     if keep and (uid, r["col"], r["id"]) in self.docs: continue

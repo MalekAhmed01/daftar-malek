@@ -47,8 +47,9 @@ def password():
     ok(any(m == "POST" and path == "/auth/v1/logout" and "scope=others" in q for m, path, q in sb.reqs), "password change asks the server to end the other sessions")
     ok(len(sb.sessions_of(A)) == 1, "only this device's session is left on the server")
     pg1.click('[data-bt="close-acc"]')
+    sb.expire_access()   # within the hour the other device's last token runs out; it cannot get a new one
     add_task(dev2, "من الجهاز التاني", 3000)
-    ok(dev2.is_visible("#bt-login") and "من الجهاز التاني" not in titles(A), "the other device must sign in again with the new password")
+    ok(dev2.is_visible("#bt-login") and "من الجهاز التاني" not in titles(A), "within the hour the other device must sign in again with the new password")
     add_task(pg1, "من الجهاز ده")
     ok("من الجهاز ده" in titles(A) and not pg1.is_visible("#bt-login"), "this device stays signed in and saves")
     ok(dev2.errs == [], "no script errors on the other device " + str(dev2.errs))
@@ -74,7 +75,7 @@ def switch_stay():
     # Later tab 1's token runs out and it tries to send its queue: it must not refresh A and store A over B's sign-in.
     sb.refresh.clear(); sb.access.clear()
     b, ctx = context(p); pg1 = open_page(ctx); login(pg1, "sara@example.com", "pass-a-123")
-    pg1.on("dialog", lambda d: d.dismiss())
+    asked = []; pg1.on("dialog", lambda d: (asked.append(d.type), d.dismiss()))
     sb.offline = True
     add_task(pg1, "تاسك مستني", 1500)
     ok(pg1.evaluate("db.busy()"), "setup: tab 1 has a change it has not sent")
@@ -82,6 +83,7 @@ def switch_stay():
     pg2.evaluate("sbSignIn('omar@example.com','pass-b-456')"); pg2.wait_for_timeout(1500); pg2.reload(); loaded(pg2)
     ok(pg2.evaluate("db&&db.uid") == B, "setup: tab 2 runs as the new account")
     pg1.evaluate("sbSess.expires_at=0; db.flushAll()"); pg1.wait_for_timeout(3000)
+    ok(asked == ["beforeunload"] and pg1.evaluate("db.uid") == A, "setup: tab 1 was asked once and stayed on its account: %s" % asked)
     st = json.loads(stored(pg1) or "null")
     ok(st and st["user"]["email"] == "omar@example.com", "Stay in tab 1: the stored session is still the new sign-in: %s" % (st and st["user"]["email"]))
     pg2.wait_for_timeout(1500)
