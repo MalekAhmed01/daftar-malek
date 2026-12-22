@@ -84,6 +84,8 @@ with page(1280,800,build=B) as pg:
     card(pg,"معرض").locator("[data-cdn-edit]").click(); pg.check('input[name="cdn-look"][value="clock"]',force=True); pg.click("#cdn-form button[type=submit]")
     ok(until(pg,"document.querySelectorAll('.cdn-l-clock').length===1") and [int(x) for x in card(pg,"معرض").locator(".cdn-n b").all_inner_texts()][0]==8,"clock: 8 days and some hours from noon")
     ok("ساعة" in card(pg,"معرض").inner_text() and "دقيقة" in card(pg,"معرض").inner_text(),"clock shows hours and minutes")
+    ok(pg.evaluate("(()=>{const r=[...document.querySelectorAll('.cdn-l-clock .cdn-four span')].map(e=>e.getBoundingClientRect());return r[0].left<r[1].left&&r[2].left<r[3].left&&r[0].top<r[2].top})()"),"days first, read left to right")
+    ok(pg.evaluate("(()=>{const d=new Date(Date.now()+5*36e5),t=cdnTile({t:'x',d:ymd(d),time:String(d.getHours()).padStart(2,'0')+':30',look:'clock',rep:'',bg:''},'');return t.querySelectorAll('.cdn-four small').length})()")==3,"no days left: no «0 يوم» on the card")
     pg.evaluate("document.querySelector('.cdn-l-clock .cdn-n b').textContent='0';cdnTick()"); ok(card(pg,"معرض").locator(".cdn-n b").first.inner_text()=="8","the clock card moves by itself")
     card(pg,"معرض").locator("[data-cdn-edit]").click(); pg.click("[data-cdn-del]"); until(pg,"cdnItems.length===4")
     # --- layout: equal cards in a row, two in a row on a phone, the preview beside the fields on a wide screen

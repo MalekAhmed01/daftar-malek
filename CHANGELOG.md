@@ -4,8 +4,10 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
-- **Countdown, «ساعة» look:** days, hours, minutes and seconds each sit in their own box, in the notebook and on the shared page, so they
-  no longer read as one long number.
+- **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
+  Arabic calendar (week from Saturday, quick month and year) or a clock with ص/م, in light and dark. Phones keep their own picker.
+- **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
+  unit that has run out goes away instead of showing «00 يوم», so what is left gets bigger. In the notebook and on the shared page.
 - **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the
   control on the other), and an index that stays beside them on a computer. The crowded «الدفتر» group is split up, everything that
   shows or hides a page is a switch in one place, and the assistant, calendar and GitHub sit together under «الربط بخدمات تانية».
