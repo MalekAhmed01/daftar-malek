@@ -32,7 +32,7 @@ function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.n
   let pkg=null;if(c&&c.mode!=="single"&&c.target>0){const since=c.since||"";
     pkg={target:c.target,since,done:done.filter(t=>t.kind!=="leads"&&!t.noPkg&&(!since||(t.doneDate||"")>=since)).length}}
   return {c,open,done,pkg}}
-document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=pkI||document.activeElement;if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
+document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
 function setTabs(){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===view));const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}

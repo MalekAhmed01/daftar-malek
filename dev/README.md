@@ -39,7 +39,8 @@ Inside `dev/`:
 - `src/js/28_picker.js` — the date and time picker. Write a plain `<input type="date">` or `type="time">` (with `min`/`max` if needed): on a
   computer it gets the notebook's picker and an Arabic value by itself, and still sends `input` and `change`; on a touch screen it stays the
   phone's own. After setting `.value` from code call `pkSync()`; to open it from a button use `if(pkOpen(input))return;` before `showPicker()`.
-  A field where empty means nothing goes in `PK_KEEP`, so it has no «امسح».
+  Code that must not redraw while someone is in a field asks `focusEl()`, not `document.activeElement`: with the popup open the focus is in it.
+  Tried in Chromium and WebKit, not in Firefox. A field where empty means nothing goes in `PK_KEEP`, so it has no «امسح».
 - `share/countdown.html` + `build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/test/c/`, `/beta/c/`,
   and in previews). It shows the countdown written after `#` in its address, or all of someone's on one page (`v:2`); nothing is stored or sent. It takes its date code
   from `src/js/28_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font

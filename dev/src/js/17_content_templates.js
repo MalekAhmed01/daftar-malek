@@ -61,7 +61,7 @@ function ctTplHtml(cfg,isModal){
 }
 
 function ctSmartRepaint(stageOnly){
-  const ae=document.activeElement;
+  const ae=focusEl();
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");

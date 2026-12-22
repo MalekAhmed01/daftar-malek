@@ -58,6 +58,29 @@ with page(1280,900,init=NATIVE) as pg:
     # the editor's deadline, opened by its button
     pg.evaluate("openEditor(tasks.find(t=>t.status!=='done'&&!t.due&&!t.parentId))"); (None if pg.is_visible("#ed-due-b") else pg.click("#ed-more-b")); pg.click("#ed-due-b"); ok(pg.locator("#pk").count()==1 and pg.evaluate("__n")==0,"the deadline button opens it too")
     pg.click(f"#pk [data-pkd='{T.isoformat()}']"); ok(val(pg,"#f-due")==T.isoformat() and "ديدلاين" in pg.inner_text("#ed-due-t") and pg.locator("#overlay").is_visible(),"the deadline is set, the editor stays open")
+# what is under the open popup stays as it is: a redraw, a scroll, a wrong minute (full review, 22 Dec)
+TIMERS=";window.__iv=[];const _si=window.setInterval;window.setInterval=(f,ms,...a)=>{if(ms===30000)__iv.push(f);return _si(f,ms,...a)}"
+with page(1280,600,init=NATIVE+TIMERS) as pg:
+    until(pg,"loaded&&cdnReady"); pg.set_default_timeout(10000)
+    pg.evaluate("d=>db.collection('meetings').doc('m1').set({title:'قديم',date:d,time:'20:00'})",day(1)); pg.tab("today"); until(pg,"meetings.length===1"); pg.click("[data-meetedit]")
+    pg.fill("#me-title","جديد"); pg.click("#me-time"); pg.evaluate("__iv.forEach(f=>f())"); ok(pg.locator("#pk").count()==1 and val(pg,"#me-title")=="جديد","the 30-second redraw waits while a field's popup is open")
+    pg.click("#pk [data-pkh='9']"); pg.click("#pk [data-pkok]"); ok(val(pg,"#me-time")=="21:00","9 in the evening")
+    pg.click("#me-time"); pg.evaluate("window.__old=document.querySelector('#me-time');render()"); ok(pg.evaluate("__old!==document.querySelector('#me-time')&&!!document.activeElement.closest('#pk')") and val(pg,"#me-time")=="21:00","a redraw under the popup keeps the time not saved yet, and the focus in the popup")
+    pg.click("#pk [data-pkh='7']"); pg.click("#pk [data-pkok]"); ok(val(pg,"#me-time")=="19:00","and what is chosen after it lands in the new field")
+    pg.click("#me-time"); pg.fill("#pk .pk-mi","75"); pg.keyboard.press("Enter"); ok(pg.locator("#pk").count()==1 and pg.get_attribute("#pk .pk-mi","aria-invalid")=="true" and "59" in now(pg),"minute 75: it says so and does not save something else")
+    pg.click("#pk [data-pkok]"); ok(pg.locator("#pk").count()==1 and val(pg,"#me-time")=="19:00","«تمام» does not either"); pg.fill("#pk .pk-mi","20"); pg.keyboard.press("Enter"); ok(val(pg,"#me-time")=="19:20","corrected, it saves")
+    pg.click("#me-time"); pg.evaluate("document.querySelector('.meet-ed').remove()"); ok(until(pg,"!document.querySelector('#pk')"),"the field went away: so does its popup"); pg.evaluate("meetEdit='';render()")
+    pg.add_style_tag(content="#view{min-height:3000px}"); pg.click("#qa-daybtn"); pg.click("#qa-date-in"); pg.mouse.move(1000,500); pg.mouse.wheel(0,40); pg.wait_for_timeout(200)
+    ok(pg.evaluate("scrollY>0") and pg.locator("#pk").count()==1 and pg.locator("#qa-date-in").count()==1,"scrolling the page closes neither the calendar nor the menu under it"); pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
+    # a redraw that waits for typing waits for the popup too
+    form(pg); pg.click("#cdn-d"); pg.evaluate("pendingRender=true;window.__f=document.querySelector('#cdn-form');view='projects'"); pg.keyboard.press("ArrowLeft"); pg.click("#pk .pk-ttl"); pg.wait_for_timeout(100); ok(pg.evaluate("pendingRender&&__f.isConnected"),"a waiting redraw keeps waiting while the popup is open"); pg.evaluate("pendingRender=false;view='countdown'"); pg.keyboard.press("Escape")
+    # typing, a wrong year, pressing the opener again, a screen reader
+    pg.focus("#cdn-t"); pg.keyboard.press("Tab"); pg.keyboard.type("11112027"); ok(val(pg,"#cdn-d")=="2027-11-11" and shown(pg,"#cdn-d")=="","reached with Tab, the date is typed in the field"); pg.focus("#cdn-t"); pg.click("#cdn-d"); pg.keyboard.type("10102028"); ok(pg.locator("#pk").count()==0 and val(pg,"#cdn-d")=="2028-10-10","digits typed over the open calendar go to the field, none lost")
+    pg.fill("#cdn-d","0026-12-25"); pg.focus("#cdn-t"); ok("1926" not in shown(pg,"#cdn-d") and "26" in shown(pg,"#cdn-d"),"a two-digit year is not shown as 1926: "+shown(pg,"#cdn-d"))
+    pg.click("#cdn-d"); ok(pg.get_attribute("#pk","aria-modal")=="true","modal for a screen reader, also over the editor"); pg.evaluate("window.__l=document.querySelector('#pk [role=status]')"); pg.click("#pk [data-pknav='1']"); ok(pg.evaluate("__l&&__l.isConnected&&__l.textContent===document.querySelector('#pk .pk-ttl').textContent"),"the new month is announced"); pg.keyboard.press("Escape")
+    pg.evaluate("openEditor(tasks.find(t=>t.status!=='done'&&!t.due&&!t.parentId))"); pg.click("#ed-due-b"); n1=pg.locator("#pk").count(); pg.click("#ed-due-b",force=True); ok(n1==1 and pg.locator("#pk").count()==0,"the button that opened it closes it")
+with page(1280,360) as pg:
+    until(pg,"loaded"); pg.tab("today"); pg.click("#qa-daybtn"); pg.click("#qa-date-in"); b=pg.locator("#pk").bounding_box(); pg.mouse.move(b["x"]+100,b["y"]+150); pg.mouse.wheel(0,200); pg.wait_for_timeout(200); ok(pg.locator("#pk").count()==1 and pg.evaluate("document.querySelector('#pk').scrollTop>0"),"a short window: the calendar scrolls inside")
 for w,h in ((400,700),(1280,420)):
     with page(w,h,scheme="dark") as pg:
         form(pg)
