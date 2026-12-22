@@ -21,7 +21,7 @@ function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const
     const b=$("#meet-alert");if(b){b.innerHTML=`<span>${esc(txt)}</span><button type="button" class="x" data-meetok="1" aria-label="تمام">×</button>`;b.hidden=false}
     try{beep()}catch(_){}try{if("Notification" in window&&Notification.permission==="granted")new Notification("ميتنج",{body:txt})}catch(_){}});
   if(due.length)try{localStorage.setItem("meetAlerted",JSON.stringify([...alerted].slice(-50)))}catch(_){}}
-setInterval(()=>{meetAlerts();if(view==="today"&&meetings.length&&!document.activeElement?.closest?.("#view form"))render()},30000);
+setInterval(()=>{meetAlerts();if(view==="today"&&meetings.length&&!focusEl()?.closest?.("#view form"))render()},30000);
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-meetok]")){$("#meet-alert").hidden=true;return}
   const ed=e.target.closest("[data-meetedit]");if(ed){meetEdit=ed.dataset.meetedit;render();const i=$("#me-title");i&&i.focus();return}
