@@ -2346,6 +2346,25 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday
 const MEET_RE=/(ميتنج|ميتينج|مييتنج|اجتماع|مقابلة|مقابله|انترفيو|إنترفيو|مكالمة|مكالمه|كول|call|meeting|zoom|زوم)/i;
 const AR_DAYS=[["الأحد","الاحد","الحد","حد"],["الاثنين","الإثنين","الاتنين","اتنين","اثنين"],["الثلاثاء","التلات","الثلاث","التلاتاء","تلات"],["الأربعاء","الاربعاء","الأربع","الاربع","اربع"],["الخميس","خميس"],["الجمعة","الجمعه","جمعة","جمعه"],["السبت","سبت"]];
 const AR_MONTHS={"يناير":1,"فبراير":2,"مارس":3,"ابريل":4,"أبريل":4,"مايو":5,"يونيو":6,"يوليو":7,"اغسطس":8,"أغسطس":8,"سبتمبر":9,"اكتوبر":10,"أكتوبر":10,"نوفمبر":11,"ديسمبر":12};
+/* The simple Arabic day words (#101): «غداً», «بعد غد», «اليوم»… shared by the meeting reader and the quick box (qaParseDay).
+   Returns [days from today, the text without the word], or null. They are whole words, a comma or full stop after them goes too.
+   Two of them also mean something else, so they are read with more care:
+   «غدا» is also "lunch" («غدا مع سارة»، «عزومة على غدا») and «اليوم» is also "the day" («اليوم الوطني»، «طول اليوم»، «اليوم 5»).
+   In a task they count only as the last word or before a part of the day; «اليوم» also as the first word. In a meeting they count anywhere. */
+const dayRe=w=>new RegExp("(^|\\s)[ول]?(?:"+w+")(?=[\\s،,.؟?!！]|$)[،,.؟?]*");
+const RE_AFTER_TOM=dayRe("بعد (?:الغد|غد(?:اً|ًا|ا|ٍ)?)"),RE_TOM=dayRe("(?:يوم )?غد(?:اً|ًا|ٍ)?|يوم الغد"),RE_GHADA=dayRe("غدا"),RE_TODAY=dayRe("اليوم");
+const DAY_PART=/^(?:(?:بعد|قبل|في) )?(?:الساع[ةه]|الصبح|صباح[ًا]*|الفجر|الظهر|الضهر|العصر|المغرب|العشاء?|المساء?|مساء[ًا]*|الليل|بالليل|ليل[ًا]*|[إا]ن شاء)(?=[\s،,.؟?!！]|$)/;
+const FOOD=/(^|\s)(على|[إا]?طلب|عزوم[ةه]|تجهيز|[إا]?جهز|تحضير|[إا]?حضر|طبخ|[إا]?طبخ|[إا]?عمل|شراء|[إا]?شتري)$/;
+const NOT_TODAY=/(^|\s)[لوب]?(نهاية|باقي|بقي[ةه]|آخر|اخر|أول|اول|بداية|نص|نصف|منتصف|وسط|طول|طوال|مدار|خلال|أثناء|اثناء|معظم|نفس|كل|قبل|بعد|من|في|هذا|خطة|ملخص|جدول|قايمة|قائمة|مهام|تسكات|أهداف|اهداف|روتين|تقرير|مواعيد|أخبار|اخبار|المصري)$/;
+function arDayWord(s){
+  const parts=m=>[s.slice(0,m.index).trim(),s.slice(m.index+m[0].length).trim()],join=p=>p.join(" ").trim();
+  let m=s.match(RE_AFTER_TOM);if(m)return [2,join(parts(m))];
+  m=s.match(RE_TOM);if(m)return [1,join(parts(m))];
+  const free=MEET_RE.test(s),ends=after=>!after.replace(/[!！\s]/g,"")||DAY_PART.test(after);
+  m=s.match(RE_GHADA);if(m){const p=parts(m);if(!FOOD.test(p[0])&&(free||ends(p[1])))return [1,join(p)]}
+  m=s.match(RE_TODAY);if(m){const p=parts(m),part=DAY_PART.test(p[1]);
+    if(!NOT_TODAY.test(p[0])&&(part||!/^(ال|كله|كامل|[0-9٠-٩])/.test(p[1]))&&(free||!p[0]||ends(p[1])))return [0,join(p)]}
+  return null}
 function parseMeet(raw,now){
   now=now||new Date();
   let s=String(raw).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g," ").trim();
@@ -2371,9 +2390,10 @@ function parseMeet(raw,now){
   if(h===24)h=12;
   // day
   if(cut(/بعد\s*(بكره|بكرة|بكرا)/))day=addD(2);
-  else if(cut(/(بكره|بكرة|بكرا|غدا|غداً)/))day=addD(1);
+  else if(cut(/(بكره|بكرة|بكرا)/))day=addD(1);
   else if(cut(/(النهارده|النهاردة|انهارده|اليوم ده|النهار ده)/))day=addD(0);
-  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:يوم\\s*)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
+  else if(!day){const w=arDayWord(s);if(w){day=addD(w[0]);s=w[1]}}
+  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
   cut(/(?:^|\s)يوم(?=\s|$)/);
   const dayGiven=!!day;
   if(!day){day=addD(0);if(!noTime&&h*60+mi<=now.getHours()*60+now.getMinutes())day=addD(1)}
@@ -3422,9 +3442,10 @@ const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يت
 let qaAreaSel="", qaDaySel=null, qaCtx="";
 const DAYW=[["الحد","الأحد"],["الاتنين","الإثنين","الاثنين"],["التلات","الثلاثاء","التلاتاء"],["الأربع","الأربعاء","الاربع","الاربعاء"],["الخميس"],["الجمعة","الجمعه"],["السبت"]];
 const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
-function qaParseDay(s){const W="(^|\\s)(%s)(?=\\s|$)";let m;
+function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
   const tryW=(re,day)=>{const r=new RegExp(W.replace("%s",re));if(r.test(s)){return [day,s.replace(r," ").replace(/\s+/g," ").trim()]}return null};
-  return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||
+  const ar=()=>{const w=arDayWord(s);return w&&[plusDays(w[0]),w[1]]};
+  return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
 function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "النهارده";if(d===plusDays(1))return "بكره";if(d===plusDays(2))return "بعد بكره";
   const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
@@ -6767,7 +6788,9 @@ const NEWS=[
     "كل إضافة جديدة في الدفتر هتوصلك في إشعار زي ده، وتلاقي اللي فات كله في الإعدادات تحت «الجديد في الدفتر»."]},
   {id:"2026-12-22c",items:[
     "على الكمبيوتر، أي خانة تاريخ أو ساعة بتفتح تقويم وساعة بالعربي وبألوان الدفتر.",
-    "«العد التنازلي»: كل رقم بقى في مربع لوحده، والأيام أو الساعات اللي تخلص بتختفي والباقي بيكبر. واللي تختار تظهره في «النهارده» بيبان برقم كبير في «ملخص النهارده» اللي في الجنب (وعلى الموبايل تحت التاسكات)، وكل ما ميعاده يقرّب يبان بالساعات والدقايق."]}
+    "«العد التنازلي»: كل رقم بقى في مربع لوحده، والأيام أو الساعات اللي تخلص بتختفي والباقي بيكبر. واللي تختار تظهره في «النهارده» بيبان برقم كبير في «ملخص النهارده» اللي في الجنب (وعلى الموبايل تحت التاسكات)، وكل ما ميعاده يقرّب يبان بالساعات والدقايق."]},
+  {id:"2026-12-22d",items:[
+    "خانة الإضافة بقت تفهم «غداً» و«بعد غد» و«اليوم» كمان، جنب «بكره» و«النهارده»."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6803,7 +6826,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="478145185788";
+const NV_ID="247489571922";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
