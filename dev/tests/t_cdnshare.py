@@ -77,6 +77,14 @@ with sync_playwright() as p:
             if look=="dots" and abs(d)<=400: ok(pg.locator(".dots i").count()==abs(d),"dots: one for each day")
             pg.screenshot(path=S+f"/look_{look}_{W}.png"); shut(pg,look)
         pg=view(mk(look=look,d=day(0))); ok("النهارده" in pg.locator("#n").inner_text(),look+": the day itself"); shut(pg,look)
+    # --- 22 Dec: a page left open takes a new version by itself, so a link sent long ago never stays on the old look
+    import re
+    NEW=re.sub(r'(<meta name="share-version" content=")[^"]*',r'\1newer',PAGE,count=1)
+    ok(NEW!=PAGE,"the page carries its version")
+    for what,serve in {"same":lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE),"new":lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=NEW),"offline":lambda r:r.abort(),"error":lambda r:r.fulfill(status=503,body="x")}.items():
+        pg=view(mk(look="clock",time="18:30",tz=testclock.TZ)); pg.evaluate("window.old=1"); n=len(pg.reqs); pg.context.unroute("**/*"); pg.context.route("**/*",serve)
+        pg.clock.fast_forward(16*60*1000); pg.wait_for_timeout(500); left=pg.evaluate("window.old!==1")
+        ok(left==(what=="new"),f"{what}: "+("opens the new version" if what=="new" else "stays as it is")); ok(len(pg.reqs)>n and all(u.split("#")[0]==URL for u in pg.reqs[n:]),"it only asks for its own address, without what is in the link"); until(pg,"!document.getElementById('card').hidden&&document.querySelectorAll('#n b').length>2"); ok(pg.locator("#t").inner_text()=="رحلة" and len(num(pg))>=3,"the countdown is still there: %s"%num(pg)); pg.context.close()
     # --- all of them in one link
     L=[{"t":n,"d":day(d),"look":l,"bg":c} for n,d,l,c in (("سفر",5,"",""),("امتحان طويل الاسم جدًا في مادة صعبة",40,"clock","blue"),("عيد",130,"leaf","red"),("مشروع",90,"dots","black"),("بداية",-506,"","orange"),("النهارده",0,"leaf",""),("بعيد",12345,"dots",""))]
     for W,H,sch in ((390,800,"light"),(1440,900,"light"),(820,1100,"dark"),(320,640,"dark")):
