@@ -10,8 +10,8 @@ Do not open a public issue for a security problem. Contact the owner (@MalekAhme
 This repository is **public**. Never commit, and never paste into an issue, PR or comment:
 
 - GitHub tokens, Supabase secret keys, AI provider keys, passwords.
-- The private Apps Script links (`dev/appscript/*.txt`, git-ignored).
-- Real user data: tasks, notes, journal, money (`dev/tests/db_live/` is git-ignored; tests use synthetic fixtures only).
+- The private Apps Script links (`appscript/*.txt`, git-ignored).
+- Real user data: tasks, notes, journal, money (`tests/db_live/` is git-ignored; tests use synthetic fixtures only).
 - Real names of people or clients.
 
 Values the published page needs (Supabase URL and publishable key, Apps Script links) live in repository **secrets** and are

@@ -31,15 +31,15 @@ jobs:
         env:
           SLEEP_URL: ${{ secrets.APPSCRIPT_SLEEP_URL }}
         run: |
-          mkdir -p dev/appscript
-          [ -n "$SLEEP_URL" ] && printf '%s' "$SLEEP_URL" > dev/appscript/sleep_url.txt || true
-          sh dev/build_site.sh preview preview
-          rm -rf dev/appscript
+          mkdir -p appscript
+          [ -n "$SLEEP_URL" ] && printf '%s' "$SLEEP_URL" > appscript/sleep_url.txt || true
+          sh scripts/build_site.sh preview preview
+          rm -rf appscript
       - name: Smoke check
         if: github.event.action != 'closed'
         run: |
           pip install "playwright==1.66.0" && python -m playwright install --with-deps chromium
-          python dev/tests/site_smoke.py preview preview
+          python tests/site_smoke.py preview preview
       - name: Publish or remove the preview
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
