@@ -1,29 +1,29 @@
 # CLAUDE.md
 
-Rules for AI coding agents (Claude Code and others) working in this repo. Humans: see `CONTRIBUTING.md` and `dev/README.md`.
+Rules for AI coding agents (Claude Code and others) working in this repo. Humans: see `CONTRIBUTING.md` and `docs/development.md`.
 
 ## The project in one paragraph
 
 Daftar (دفتر) is a single-page Arabic (RTL) tasks and notes app that ships as **one static HTML file**. There is no framework
-and no bundler: the source is plain files in `dev/src/` (`index.html`, `css/*.css`, `js/NN_<feature>.js`), and `dev/build.py`
-joins them into one page. `dev/patch_stage.py`, `patch_demo.py` and `patch_beta.py` then make the trial, demo and beta copies.
+and no bundler: the source is plain files in `src/` (`index.html`, `css/*.css`, `js/NN_<feature>.js`), and `scripts/build.py`
+joins them into one page. `scripts/patch_stage.py`, `patch_demo.py` and `patch_beta.py` then make the trial, demo and beta copies.
 Data lives in the user's own private GitHub repo (owner) or in Supabase (friends' beta).
-Full guide: `dev/README.md`.
+Full guide: `docs/development.md`.
 
 ## Hard rules
 
 1. **This repo is public.** Never commit or paste into a PR, issue or comment: tokens, keys, passwords, real names of people or
-   clients, real user data (`dev/tests/db_live/` is git-ignored for this reason), or the private links in `dev/appscript/`.
+   clients, real user data (`tests/db_live/` is git-ignored for this reason), or the private links in `appscript/`.
    Move changes as specific files you have looked at, never by copying a whole folder from someone's machine.
 2. **Never push to `main`.** Every change is a short-lived branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`) cut from `main`,
    then a pull request into `main`. The `main` ruleset requires a PR and a green `tests` check.
-3. **Never hand-edit build output** (`index.html`, `test/`, `beta/`, `demo/` at the repo root, `*_full.html`). The deploy
+3. **Never commit or hand-edit built pages** (`build/`, the `gh-pages` branch). The deploy
    workflow builds and publishes the site; merging into `main` is what changes production.
 4. **Test-first.** For every behaviour you change: write a test, run it, see it fail for the right reason, then fix, then see it
    pass. If unsure a test really guards the fix, revert the fix and watch the test fail. Never weaken or delete an assertion to
    make a test pass; if a test encodes wrong behaviour, change it and say exactly why in the PR.
 5. **Update the docs in the same PR.** Any change to a command, path, setting, secret, workflow or user-visible behaviour also
-   updates `dev/README.md` (and this file when a rule changes).
+   updates `docs/development.md` (and this file when a rule changes).
 6. **Ask before anything outward-facing or hard to undo:** merging, pushing to someone else's branch, changing repository
    settings, deleting branches or data.
 
@@ -61,9 +61,9 @@ Steps in order (details in `CONTRIBUTING.md`):
 
 ## How to change the app
 
-- **A new feature or fix in the page:** edit the files in `dev/src/` directly: markup in `index.html`, styles in `css/`, script in
+- **A new feature or fix in the page:** edit the files in `src/` directly: markup in `index.html`, styles in `css/`, script in
   the `js/NN_<feature>.js` file it belongs to (all script files share one global scope and are joined in name order). Code only
-  for Malek's own copies goes in a `*.owner.js` file or on a line starting with `@@owner@@` (`dev/README.md` explains the markers).
+  for Malek's own copies goes in a `*.owner.js` file or on a line starting with `@@owner@@` (`docs/development.md` explains the markers).
 - **User-facing text** is Egyptian Arabic, in the app's existing tone. Check RTL, long titles, a 400px phone, dark mode, empty and
   error states, and keyboard use.
 - **Every change to the app has its own file in `changes/`** (`changes/README.md`): one line for developers, and what is new for users in
@@ -71,15 +71,15 @@ Steps in order (details in `CONTRIBUTING.md`):
   or `26_news.js`: every pull request used to conflict there.
 - **Anything that goes into HTML** passes through `esc()`, including values you think are safe (ids, colours, dates).
   Links from data must be checked (see `okScriptUrl`).
-- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `dev/src/js/31_github_store.js`, Supabase store in
-  `dev/patch_beta.py`); never touch `localStorage` keys of another build.
+- **Storage** goes through `db.collection(...).doc(...)` (GitHub store in `src/js/31_github_store.js`, Supabase store in
+  `scripts/patch_beta.py`); never touch `localStorage` keys of another build.
 
 ## Tests
 
-- Setup and commands: `dev/README.md` → Tests. Whole list: `sh dev/tests/suite.sh`; some tests: `sh dev/tests/suite.sh t_fold t_days`.
-- Every test browser runs at 12:00 Cairo time on today's Cairo date (`dev/tests/testclock.py`). In a test, take "today" from
+- Setup and commands: `docs/development.md` → Tests. Whole list: `sh tests/suite.sh`; some tests: `sh tests/suite.sh t_fold t_days`.
+- Every test browser runs at 12:00 Cairo time on today's Cairo date (`tests/testclock.py`). In a test, take "today" from
   `testclock.today()`, never `datetime.date.today()`.
-- Test data is synthetic (`dev/tests/make_fixtures.py`). A test that needs a document adds it there with invented content, and
+- Test data is synthetic (`tests/make_fixtures.py`). A test that needs a document adds it there with invented content, and
   must not depend on the day of the week or the hour.
 - Tests run several at once (`JOBS`), so wait for results instead of fixed sleeps, and never write a file another test reads.
 - New test files are named `t_<feature>.py` and are found by themselves.

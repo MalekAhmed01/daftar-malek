@@ -5,3 +5,26 @@
 # macOS
 .DS_Store
 ._*
+# built pages (scripts/build_pages.sh)
+/build/
+/site/
+/preview/
+__pycache__/
+# test inputs and outputs
+tests/npmm/
+tests/*.png
+tests/audit/
+tests/audit.json
+tests/db_live/
+tests/out/
+tests/sample.md
+tests/sample.pdf
+tests/sample.docx
+tests/beta_imp*.json
+tests/beta_big.json
+# private Apps Script links: a local file on the owner's machine, a CI secret in the pipeline; never committed.
+# Any folder of this name, also the old dev/appscript/.
+appscript/
+# the old folder, empty in git since 23 Dec 2026: what is left in it on a machine can hold private links and real data. Move
+# dev/appscript/ to appscript/, then delete dev/.
+/dev/
