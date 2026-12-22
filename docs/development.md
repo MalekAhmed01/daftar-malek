@@ -172,6 +172,12 @@ the row security.
 - **`schema.sql` is run by hand** in Supabase > SQL Editor, again after every change to it (it is safe to repeat). `rls_test.sql` checks the rules.
 - Edits wait in this browser (`sbdb:<account>:pending`) until the server has them. The rows are read again first, and nothing is
   written when that read fails.
+- Open tabs of one account share the waiting edits: each shows the others' edits, one tab at a time saves a section (Web Locks), and an
+  edit one tab sent (its key is in `sbdb:<account>:sent`) is dropped by the others. A tab closed before it could send leaves its edits to them.
+- A request without an answer is given up after 20 s (more for a big save) and tried again. When the server asks to wait (429, or 503
+  with `Retry-After`), nothing is sent from that tab before then, and the pill says how long.
+- An edit of a row that was deleted on another device is dropped; only `config` rows are created by an update.
+- When the browser storage is full, the offline copy makes room for the waiting edits, and the pill says not to close the page.
 - A row the server refuses (over 256 KB) is named in the pill, stays in the browser and does not stop the others.
 - Every minute, in a visible tab, only ids and stamps are read, then the rows whose stamp changed.
 - Logging out ends the session on the server and in the other tabs, and waits for unsent edits of any tab. A tab never takes over
