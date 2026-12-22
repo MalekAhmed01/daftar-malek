@@ -1,5 +1,3 @@
-const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
-const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 async function writeProj(id,data,isNew){
   if(!projCol){toast("الحفظ مش متاح هنا");return}
@@ -19,37 +17,6 @@ document.addEventListener("submit",async e=>{
     await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
     if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
     render();return}
-  if(f.id==="new-proj"){e.preventDefault();
-    const name=$("#np-name").value.trim();if(!name)return;document.activeElement&&document.activeElement.blur();
-    await writeProj("p"+sid(),{name,area:$("#np-area").value,goal:$("#np-goal").value.trim(),steps:[],log:[],createdAt:Date.now(),updatedAt:Date.now()},true);
-    toast("المشروع اتضاف");return}
-  if(f.dataset.addstep){e.preventDefault();const inp=f.querySelector("input");const t=inp.value.trim();if(!t)return;
-    const p=projects.find(x=>x.id===f.dataset.addstep);if(!p)return;
-    inp.value="";inp.blur();await writeProj(p.id,{steps:[...(p.steps||[]),{id:"s"+sid(),t,done:false,doneDate:null}],updatedAt:Date.now()});return}
-  if(f.dataset.addlog){e.preventDefault();const inp=f.querySelector("input");const t=inp.value.trim();if(!t)return;
-    const p=projects.find(x=>x.id===f.dataset.addlog);if(!p)return;
-    inp.value="";inp.blur();await writeProj(p.id,{log:[...(p.log||[]),{d:today(),t}].slice(-60),updatedAt:Date.now()});toast("اتسجل");return}
-});
-
-document.addEventListener("click",async e=>{
-  const st=e.target.closest("[data-step]");
-  if(st){const [pid,s]=st.dataset.step.split("|");const p=projects.find(x=>x.id===pid);const step=p&&(p.steps||[]).find(x=>x.id===s);if(!step)return;
-    const val=!step.done;await setStep(pid,s,val);
-    const t=tasks.find(x=>x.projectId===pid&&x.stepId===s&&(val?isOpen(x):x.status==="done"));
-    if(t){await write(t.id,doneFields(val));if(t.parentId)await syncParent(t.parentId)}return}
-  const td=e.target.closest("[data-steptoday]");
-  if(td){const [pid,s]=td.dataset.steptoday.split("|");const p=projects.find(x=>x.id===pid);const step=p&&(p.steps||[]).find(x=>x.id===s);if(!step)return;
-    const t=tasks.find(x=>isOpen(x)&&x.projectId===pid&&x.stepId===s);
-    if(t){await write(t.id,{planDate:t.planDate?"":today()});toast(t.planDate?"اتشال من النهارده":"اتحط في خطة النهارده");return}
-    await write("t"+sid(),{title:step.t,area:p.area,pri:"blue",client:p.name,stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,projectId:pid,stepId:s},true);
-    toast("اتحط في خطة النهارده");return}
-  const sd=e.target.closest("[data-stepdel]");
-  if(sd){const [pid,s]=sd.dataset.stepdel.split("|");const p=projects.find(x=>x.id===pid);if(!p)return;
-    if(sd.dataset.sure!=="1"){sd.dataset.sure="1";sd.textContent="؟";setTimeout(()=>{sd.dataset.sure="";sd.textContent="×"},2500);return}
-    await writeProj(pid,{steps:(p.steps||[]).filter(x=>x.id!==s),updatedAt:Date.now()});return}
-  const pd=e.target.closest("[data-projdel]");
-  if(pd){if(pd.dataset.sure!=="1"){pd.dataset.sure="1";pd.textContent="متأكد؟ اضغط تاني";setTimeout(()=>{pd.dataset.sure="";pd.textContent="امسح المشروع"},3000);return}
-    try{await projCol.doc(pd.dataset.projdel).delete();toast("اتمسح")}catch(_){toast("ماتمسحش، جرّب تاني")}}
 });
 
 async function toggleRoutine(id){
@@ -58,32 +25,19 @@ async function toggleRoutine(id){
   if(cur[id])delete cur[id];else cur[id]=true;
   try{await routCol.doc(today()).set({d:today(),done:cur})}catch(e){toast("ماتحفظش، جرّب تاني")}
 }
+/* true = saved. Say «اتحفظت» only then (#92) */
 async function writeNote(id,data,isNew){
-  if(!notesCol){toast("الحفظ مش متاح هنا");return}
-  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data)}catch(e){toast("ماتحفظش، جرّب تاني")}
+  if(!notesCol){toast("الحفظ مش متاح هنا، والنوت ما اتحفظتش");return false}
+  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data);return true}catch(e){toast("ماتحفظش، جرّب تاني");return false}
 }
 document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-rt]");if(r){toggleRoutine(r.dataset.rt);return}
   const g=e.target.closest("[data-goto]");if(g){goView(g.dataset.goto);return}
-  const nr=e.target.closest("[data-nresolve]");if(nr){const id=nr.dataset.nresolve;await writeNote(id,{resolved:true,resolvedAt:Date.now()});if(kmId===id)kClose(false);toast("اتأرشفت",()=>writeNote(id,{resolved:false,resolvedAt:null}));return}
-  const nf=e.target.closest("[data-nflag]");if(nf){await writeNote(nf.dataset.nflag,{review:true});return}
-  const nt=e.target.closest("[data-ntoday]");if(nt){const n=notes.find(x=>x.id===nt.dataset.ntoday);if(!n)return;
-    const had=tasks.find(t=>t.noteId===n.id&&t.status!=="done");if(had){await write(had.id,{planDate:today()});toast("اتحطت في خطة النهارده");return}
-    const short=n.text.length>70?n.text.slice(0,70)+"…":n.text;
-    await write("t"+sid(),{title:"مراجعة: "+short,area:n.area||"personal",pri:"blue",client:"",stage:"",due:"",notes:n.text,status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,noteId:n.id},true);
-    toast("اتحطت في خطة النهارده");return}
+  const nr=e.target.closest("[data-nresolve]");if(nr){const id=nr.dataset.nresolve;if(!await writeNote(id,{resolved:true,resolvedAt:Date.now()}))return;if(kmId===id)kClose(false);toast("اتأرشفت",()=>writeNote(id,{resolved:false,resolvedAt:null}));return}
   const nd=e.target.closest("[data-ndel]");if(nd){if(nd.dataset.sure!=="1"){nd.dataset.sure="1";nd.textContent="متأكد؟";setTimeout(()=>{nd.dataset.sure="";nd.textContent="امسح"},2500);return}
     await toTrash("note",notes.find(x=>x.id===nd.dataset.ndel),[]);
     try{await notesCol.doc(nd.dataset.ndel).delete();toast("اتمسحت، تقدر ترجّعها من الإعدادات لمدة أسبوع")}catch(_){toast("ماتمسحش")}}
 });
-document.addEventListener("submit",async e=>{
-  if(e.target.id!=="note-form")return;e.preventDefault();
-  const text=$("#n-text").value.trim();if(!text)return;
-  const data={text,area:$("#n-area").value,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};nNewLabels=nFilter&&nFilter!=="__none"?[nFilter]:[];
-  $("#n-text").value="";$("#n-text").blur();
-  await writeNote("n"+sid(),data,true);toast("النوت اتحفظت");
-});
-
 function renderChips(){
   $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
 }
@@ -178,7 +132,7 @@ document.addEventListener("click",e=>{
     if(t.repeat){if(inToday(t)){write(t.id,{skip:today(),planDate:""});toast("اتشال النهارده بس، وراجع في يومه",un,t.id)}else{write(t.id,{skip:"",planDate:today()});toast("اتحط في خطة النهارده",un,t.id)}return}
     const on=(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today()))||t.planDate>today();
     if(on&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
-      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
+      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);const back=await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
     toast(on?(t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
@@ -223,7 +177,7 @@ function openEditor(t){
   $("#ed-subs").hidden=!t||!!par;
   $("#ed-subs").textContent=subs.length?`التسكات الفرعية (${subs.filter(s=>s.status==="done").length}/${subs.length})`:"+ تسكات فرعية";
   $("#f-title").value=t?.title||"";
-  $("#f-area").value=t?.area||(view==="personal"?"personal":(areaFilter||"work"));
+  $("#f-area").value=t?.area||(areaFilter||"work");
   $("#f-client").value=t?.client||"";$("#f-course").checked=!!t?.course;$("#f-nopkg").checked=!!t?.noPkg;
   $("#f-stage").value=t?.stage||"";
   $("#f-due").value=t?.due||"";
@@ -308,30 +262,9 @@ $("#paper-copy").addEventListener("click",()=>{
   try{navigator.clipboard.writeText(ta.value).then(()=>toast("اتنسخ"),fallback)}catch(e){fallback()}
 });
 
-async function writeClient(name,data){
-  if(!clientsCol){toast("الحفظ مش متاح هنا");return false}
-  const c=clients.find(x=>cname(x.name)===cname(name));
-  try{if(c)await clientsCol.doc(c.id).update(data);else await clientsCol.doc("c"+sid()).set({name:cname(name),createdAt:Date.now(),target:null,since:"",...data});return true}
-  catch(e){toast("ماتحفظش، جرّب تاني");return false}
-}
-document.addEventListener("click",async e=>{
-  const pk=e.target.closest("[data-clpkg]");if(pk){clEdit=pk.dataset.clpkg;render();const el=$("#cl-target");el&&el.focus();return}
-  if(e.target.closest("[data-clcancel]")){clEdit=null;clMode="";render();return}
-  const dl=e.target.closest("[data-cldel]");if(dl){if(await writeClient(dl.dataset.cldel,{mode:"single",target:null,since:""})){clEdit=null;toast("بقى بالقطعة")}return}
-  const nm=e.target.closest("[data-ncmode]");if(nm){$("#new-client").dataset.mode=nm.dataset.ncmode;$("#nc-target-wrap").hidden=nm.dataset.ncmode!=="package";
-    document.querySelectorAll("[data-ncmode]").forEach(b=>b.setAttribute("aria-pressed",b===nm));if(nm.dataset.ncmode==="package")$("#nc-target").focus();return}
-  const ad=e.target.closest("[data-cladd]");if(ad){openEditor(null);$("#f-area").value="work";fillKinds("");$("#f-client").value=ad.dataset.cladd;clientInfo();return}
-});
-document.addEventListener("submit",async e=>{
-  const f=e.target;
-  if(f.dataset&&f.dataset.clsave){e.preventDefault();const target=parseInt($("#cl-target").value,10);if(!(target>0))return;
-    if(await writeClient(f.dataset.clsave,{mode:"package",target,since:$("#cl-since").value||""})){clEdit=null;toast("الباكدج اتحفظت")}return}
-  if(f.id==="new-client"){e.preventDefault();const name=cname($("#nc-name").value);if(!name)return;
-    const pk=f.dataset.mode==="package", target=parseInt($("#nc-target").value,10);
-    if(pk&&!(target>0)){toast("اكتب عدد الفيديوهات");$("#nc-target").focus();return}
-    if(clientNames().includes(name)&&!pk){toast("العميل ده موجود");return}
-    if(await writeClient(name,pk?{mode:"package",target,since:today().slice(0,8)+"01"}:{mode:"single"})){$("#nc-name").value="";$("#nc-target").value="";toast("العميل اتضاف")}}
-});
+document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
+  const s=editing,p=parentOf(s);if(!p)return;closeEditor();
+  if(await write(s.id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){toast("بقى تاسك أساسي");await syncParent(p.id);render()}});
 try{const v=localStorage.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=localStorage.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}

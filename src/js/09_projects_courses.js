@@ -18,9 +18,6 @@ NI.projects='<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6" 
 const projItems=()=>tasks.filter(t=>isOpen(t)&&isLong(t));
 function projProg(t){if(t.book){const b=t.book;return {d:Math.min(b.page||0,b.total||0),n:b.total||0,next:"",unit:"صفحة"}}if(t.course){const [d,n]=courseCount(t.course);const nx=courseNext(t.course);return {d,n,next:nx?nx.l.t:"",unit:"درس"}}
   const s=subsOf(t.id);const open=sortTasks(s.filter(x=>x.status!=="done"));return {d:s.length-open.length,n:s.length,next:open[0]?open[0].title:"",unit:""}}
-function longCard(t){const p=projProg(t);const pct=p.n?Math.round(p.d/p.n*100):0;
-  return `<button type="button" class="pj-card" data-nav="project:${t.id}"><span class="pj-top"><b class="pj-t">${esc(t.title)}</b><span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:"لسه مفيش خطوات"}</span></span>${pjCardMeta(t)}
-    ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${p.next?`<span class="pj-next">الجاي: ${esc(clip(p.next,60))}</span>`:""}</button>`}
 function projectsView(){const all=projItems();const pj=all.filter(t=>!t.course&&!t.book),cs=all.filter(t=>t.course),bk=all.filter(t=>t.book);
   const grp=(title,list,form,ph)=>`<section class="section pj-sec"><h2><span class="h-t">${title}</span><small>${list.length}</small></h2>
     <div class="pj-list">${list.map(projBlock).join("")||`<div class="empty">لسه مفيش.</div>`}</div>
@@ -58,3 +55,18 @@ function pmFix(date,time){if(!date||!time)return time;const [h,mi]=time.split(":
   if(h>=1&&h<12){const at=meetAt({date,time}),now=Date.now();if(at<now&&at+12*3600e3>now)return String(h+12).padStart(2,"0")+":"+String(mi).padStart(2,"0")}
   return time}
 NI.search='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+/* chapters and lessons of a course */
+const courseCount=c=>{let d=0,n=0;(c&&c.chapters||[]).forEach(ch=>(ch.lessons||[]).forEach(l=>{n++;if(l.done)d++}));return [d,n]};
+async function setCourse(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.course)return;const c=JSON.parse(JSON.stringify(t.course));fn(c);await write(id,{course:c});render()}
+document.addEventListener("click",async e=>{
+  const l=e.target.closest("[data-les]");if(l){const [tid,cid,lid]=l.dataset.les.split("|");
+    const lt=lessonTask(tid,cid,lid);
+    await setCourse(tid,c=>{const x=c.chapters.find(h=>h.id===cid).lessons.find(y=>y.id===lid);x.done=!x.done;x.doneDate=x.done?today():null});
+    {const c=tasks.find(x=>x.id===tid);const x=c&&c.course.chapters.find(h=>h.id===cid).lessons.find(y=>y.id===lid);
+     if(lt&&x&&x.done&&lt.status!=="done"){await applyDone(lt,true);render()}
+     else if(lt&&x&&!x.done&&lt.status==="done"){await applyDone(lt,false,{closeNote:""});render()}}return}
+  const a=e.target.closest("[data-lesadd]");if(a){const [tid,cid]=a.dataset.lesadd.split("|");
+    await setCourse(tid,c=>{const h=c.chapters.find(x=>x.id===cid);h.lessons.push({id:"l"+sid(),t:"درس "+(h.lessons.length+1),done:false,doneDate:null})});return}
+  const dl=e.target.closest("[data-chdel]");if(dl){if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="متأكد؟";setTimeout(()=>{dl.dataset.sure="";dl.textContent="امسح"},2500);return}
+    const [tid,cid]=dl.dataset.chdel.split("|");await setCourse(tid,c=>{c.chapters=c.chapters.filter(x=>x.id!==cid)});return}
+});

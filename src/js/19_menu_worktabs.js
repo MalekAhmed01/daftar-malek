@@ -46,7 +46,6 @@ function pjMetaBlock(t){if(t.course||t.book)return "";
 function pjCardMeta(t){if(t.course||t.book)return "";const due=pjDue(t),w=pjWaiting(t).length;
   return (due||w)?`<span class="pj-cm">${due?`<span class="${due.late?"late":""}">${esc(fmtShort(due.d))}${due.txt?" · "+due.txt:""}</span>`:""}${w?`<span>${w} مستنيين</span>`:""}</span>`:""}
 
-const WT_AREAS=new Set(["work"]);
 let wtKind="",wtAdding=false;try{wtKind=localStorage.getItem("wtKind")||""}catch(_){}
 const wtList=()=>(KINDS.work||[]).filter(k=>!KHIDE.has("work:"+k[0]));
 const wtActive=()=>wtKind==="__none"||wtList().some(k=>k[0]===wtKind)?wtKind:"";

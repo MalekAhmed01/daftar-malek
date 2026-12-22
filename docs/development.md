@@ -40,8 +40,8 @@ In more detail:
     a file before the function they wrap (for example `openEditor` lives in `33_tasks_editor.js` and is wrapped in
     `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
     `function` into a `const`, and re-run the whole test list after moving code between files.
-  - Some files still hold small pieces of other features where the old patches put them (for example `okScriptUrl` is in
-    `27_newversion.js`, `mdInline` in `05_assistant.js`). Search all of `src/js/` before changing a helper.
+  - Some files still hold small pieces of other features where the old patches put them (for example `themeGet` is in
+    `20_eventlog.js`, `nightFix` in `01_core.js`). Search all of `src/js/` before changing a helper.
   - `js/*.owner.js` — only in Malek's own copies (the live notebook with `DAFTAR_OWN=1`, and the trial copy); never in the beta.
   - A line in any `src/` file can start with `@@owner@@` (owner and trial builds only), `@@test@@` (trial build only) or
     `@@notest@@` (every build except trial). The marker is removed from the output. Any other `@@` stops the build with the
@@ -152,7 +152,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 
 ### Saving to GitHub (owner and trial copies)
 
-`src/js/34_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
+`src/js/35_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
 - An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
 - A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
