@@ -1973,6 +1973,7 @@ a.cdn-tile:hover{transform:translateY(-2px)}a.cdn-tile:active{transform:scale(.9
 .set-main{min-width:0}
 .set-nav{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
 .set-nav button{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:0 12px;display:flex;align-items:center;border-radius:10px;border:1px solid var(--line);background:var(--sheet);font-size:14px;color:var(--ink)}
+@media (pointer:coarse){html body .set-nav button{min-height:44px}}
 .set-nav button:hover{background:var(--grid)}
 .set-nav button[aria-current]{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
 .set-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -2585,9 +2586,9 @@ function applyAreaCfg(){const c=areaCfg||{};
   const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
 /* 22 Dec: one card per group, one row per setting: the name (and a line about it) on one side, the control on the other.
    setSec = a group (k: its key in the index, nav: its short name there); setRow = any control; setSwitch = on/off, the whole row is the label. */
-const setSec=(k,nav,title,body,o={})=>({k,nav,html:`<section class="section set-sec" id="${o.id||"set-"+k}" data-setsec="${k}" tabindex="-1" aria-label="${title}"><h2>${title}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
-const setText=(name,desc)=>`<span class="set-t"><span>${name}</span>${desc?`<small>${desc}</small>`:""}</span>`;
-const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${cls}" role="group" aria-label="${name}">${setText(name,desc)}<div class="set-c">${ctl}</div></div>`;
+const setSec=(k,nav,title,body,o={})=>({k,nav:esc(nav),html:`<section class="section set-sec" id="${esc(o.id||"set-"+k)}" data-setsec="${esc(k)}" tabindex="-1" aria-label="${esc(title)}"><h2>${esc(title)}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
+const setText=(name,desc)=>`<span class="set-t"><span>${esc(name)}</span>${desc?`<small>${desc}</small>`:""}</span>`;
+const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${esc(cls)}" role="group" aria-label="${esc(name)}">${setText(name,desc)}<div class="set-c">${ctl}</div></div>`;
 const setSwitch=(name,desc,attrs,on)=>`<label class="set-row">${setText(name,desc)}<input type="checkbox" role="switch" class="swt" ${attrs} ${on?"checked":""}></label>`;
 const setNum=(name,desc,attrs,unit="")=>`<label class="set-row">${setText(name,desc)}<span class="set-c"><input type="number" ${attrs}>${unit?`<span class="set-u">${unit}</span>`:""}</span></label>`;
 function settingsPage(){const L=settingsGroups();
@@ -2997,7 +2998,7 @@ function goalsSetHtml(){
 async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}}
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();if(!goals.length)goals=[{id:"g"+sid(),on:"area:study",h:3}],saveGoals();render();
-    const s=document.getElementById("goals-set");if(s)s.scrollIntoView({block:"start"});return}
+    const s=document.getElementById("goals-set"),k=s&&s.closest("[data-setsec]");if(k)setGo(k.dataset.setsec);else if(s)s.scrollIntoView({block:"start"});return}
   const a=e.target.closest("[data-goaladd]");if(a){const used=new Set(goals.map(g=>g.on));const pick=AREAS.map(x=>"area:"+x[0]).find(x=>!used.has(x))||"area:"+AREAS[0][0];
     goals.push({id:"g"+sid(),name:"",on:pick,h:3});render();await saveGoals();const l=[...document.querySelectorAll("[data-goalname]")].pop();if(l)l.focus();return}
   const d=e.target.closest("[data-goaldel]");if(d){goals.splice(+d.dataset.goaldel,1);render();await saveGoals();return}});
@@ -6723,13 +6724,17 @@ const NEWS=[
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
 function newsClose(){const w=document.getElementById("news");if(w)w.remove()}
-function newsRead(){newsClose();clearTimeout(newsT);try{Promise.resolve(db.collection("config").doc("app").update({seenRelease:newsLast()})).catch(()=>{})}catch(_){}}
+/* the mark only moves forward: a page older than the one that wrote the mark must not move it back (the newer page would show the news again) */
+function newsRead(){newsClose();clearTimeout(newsT);if(newsSeen>=newsLast())return;newsSeen=newsLast();
+  try{Promise.resolve(db.collection("config").doc("app").update({seenRelease:newsSeen})).catch(()=>{})}catch(_){}}
 /* seen = the last release this account closed; never closed one: only the latest, not the whole history */
 function newsShow(seen){
   const fresh=typeof seen==="string"&&seen?NEWS.filter(r=>r.id>seen):NEWS.slice(-1);   // ids are dates, so this also holds on a page older than the mark
+  const key=fresh.map(r=>r.id).join(),open=document.getElementById("news");
+  if(open&&open.dataset.key===key)return;   // the same news already open: keep it (a rebuild replays it and drops the keyboard focus)
   newsClose();if(!fresh.length)return;
-  const w=document.createElement("section");w.id="news";w.setAttribute("role","status");w.setAttribute("aria-label","جديد في دفترك");
-  w.innerHTML=`<h2>جديد في دفترك</h2><ul>${fresh.map(newsItems).join("")}</ul><div class="news-b"><button type="button" class="btn primary" id="news-ok">تمام</button><button type="button" class="btn" id="news-all">كل الجديد</button></div>`;
+  const w=document.createElement("section");w.id="news";w.dataset.key=key;w.setAttribute("role","region");w.setAttribute("aria-labelledby","news-h");
+  w.innerHTML=`<h2 id="news-h">جديد في دفترك</h2><ul>${fresh.map(newsItems).join("")}</ul><div class="news-b"><button type="button" class="btn primary" id="news-ok">تمام</button><button type="button" class="btn" id="news-all">كل الجديد</button></div>`;
   document.body.appendChild(w)}
 /* Called with config/app every time it changes. The first copy comes from this device's cache and may be older than a «read» mark made on
    another device, so the card waits a moment for the fresh one; an open card goes away when the mark arrives. */
@@ -6750,7 +6755,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="544073445263";
+const NV_ID="811098609345";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6778,7 +6783,7 @@ function section(title,list,opts,emptyMsg){
 
 function render(){
   const ae=document.activeElement;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
-  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:""):"";
+  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;el.focus();if(kSel)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
