@@ -91,4 +91,4 @@ Steps in order (details in `CONTRIBUTING.md`):
   required check is `tests`.
 - `preview.yml`: every PR gets a trial build at `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (test data
   branch, never real data). Use it to try a change for real before merging.
-- `deploy.yml`: after CI passes on `main`, builds `/`, `/test/`, `/beta/` and publishes them to `gh-pages`.
+- `deploy.yml`: after CI passes on `main`, builds `/`, `/test/`, `/beta/`, `/space/` and publishes them to `gh-pages`.

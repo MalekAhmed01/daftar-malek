@@ -1,10 +1,10 @@
 #!/bin/sh
 # Builds the deployable site into one folder, laid out exactly like the published URLs.
-#   sh build_site.sh OUT            the full site: / (live), /test/ (trial copy), /beta/ (friends' beta)
+#   sh build_site.sh OUT            the full site: / (live), /test/ (trial copy), /beta/ (friends' beta), /space/ (the shared space)
 #   sh build_site.sh OUT preview    one trial build only (for a pull-request preview)
 # Private inputs, all optional (a missing one only turns that feature off):
 #   appscript/demo_url.txt, appscript/sleep_url.txt   Apps Script links (written from CI secrets in the pipeline)
-#   DAFTAR_SB_URL, DAFTAR_SB_KEY                     the beta's Supabase project
+#   DAFTAR_SB_URL, DAFTAR_SB_KEY                     the Supabase project of the beta and the shared space
 # The live page is built with DAFTAR_OWN=1 (the owner's own notebook gets the sleep calendar); beta never is.
 # This script uses fixed temporary names (_live.html, _site.html, ...), so never run two at the same time in one checkout.
 set -e
@@ -36,6 +36,10 @@ env -u DAFTAR_OWN ./build.sh _site.html >/dev/null
 python3 patch_demo.py _site.html _demo.html >/dev/null
 python3 patch_beta.py _demo.html _beta.html >/dev/null
 python3 wrap.py _beta.html "$OUT/beta/index.html"; assets beta "$OUT/beta"
+
+# the shared space (#115). It knows nothing about the address it is on, so moving it is only this folder and a new link. Not in previews:
+# they have no Supabase project
+python3 build_space.py "$OUT/space/index.html"
 
 rm -f _live.html _site.html _demo.html _beta.html
 touch "$OUT/.nojekyll"

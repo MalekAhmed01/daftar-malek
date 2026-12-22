@@ -13,6 +13,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 ::placeholder{color:var(--muted);opacity:1}
 .page{max-width:1112px;margin:0 auto;padding:20px 16px 112px;display:flex;flex-direction:column;gap:24px}
 .narrow{max-width:460px;padding-top:48px}
+.narrow2{width:100%;max-width:460px}.narrow2 .warn{margin-bottom:12px}
 .muted,.sm{color:var(--muted)}.sm{font-size:13px}.b{font-weight:500}.red{color:var(--red)}
 .grow{flex:1 1 200px;min-width:0}
 .row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}

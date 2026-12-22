@@ -1,9 +1,9 @@
 # The shared-space page (dev/space): two people, two accounts, two browsers, one real database (space_mock.py). Every change is made
 # by hand in one browser and must show in the other without a reload.
-import contextlib, datetime, os, re, sys
+import datetime, os, re, sys
 from playwright.sync_api import sync_playwright
 import testclock
-from space_mock import FakeSpace, SITE
+from space_mock import FakeSpace, SITE, person as visitor, sees, gone, toast, until, btn, row
 S = os.path.dirname(os.path.abspath(__file__)); SHOTS = os.environ.get("SHOTS_DIR")
 fails = []
 def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
@@ -11,27 +11,12 @@ day = lambda n: (testclock.today() + datetime.timedelta(days=n)).isoformat()
 HTML = open("../space_full.html", encoding="utf8").read(); PW = "synthetic-pass-1"
 XSS = '<img src=x onerror="window.pwned=1">'
 
-def until(pg, js, arg=None, timeout=9000):
-    # always a function: the page's policy forbids eval, which a plain expression would need
-    try: pg.wait_for_function(js if "=>" in js.split("(")[0] or js.startswith("()") else "()=>" + js, arg=arg, timeout=timeout); return True
-    except Exception: return False
-sees = lambda pg, t, **k: until(pg, "t=>document.getElementById('app').innerText.includes(t)", t, **k)
-gone = lambda pg, t: until(pg, "t=>!document.getElementById('app').innerText.includes(t)", t)
-toast = lambda pg, t: until(pg, "t=>document.getElementById('toast').innerText.includes(t)", t)
 text = lambda pg: pg.inner_text("#app")
-def btn(pg, name, within="body", exact=True): return pg.locator(within).get_by_role("button", name=name, exact=exact)
-def row(pg, title): return pg.locator(".item").filter(has=pg.locator("b", has_text=title))
 
 with sync_playwright() as p:
     sb = FakeSpace(); chrome = p.chromium.launch()
     for m in ["nour", "tarek", "sara"]: sb.add_user(f"{m}@example.invalid", PW)
-    def person(w=1280, h=900, scheme="light", **kw):
-        ctx = chrome.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, reduced_motion="reduce", timezone_id=testclock.TZ, **kw)
-        testclock.install(ctx); ctx.route("https://example-project.supabase.co/**", sb.handle)
-        ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
-        pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
-        pg.on("console", lambda m: pg.errs.append(m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
-        pg.asked = []; pg.on("request", lambda r: pg.asked.append(r.url)); return pg
+    person = lambda *a, **k: visitor(chrome, sb, HTML, *a, **k)
     def login(pg, who, label="ادخل"):
         pg.fill("[name=email]", f"{who}@example.invalid"); pg.fill("[name=pw]", PW); btn(pg, label).click()
     def shot(pg, name):
@@ -43,7 +28,7 @@ with sync_playwright() as p:
     ok(sees(a, "الإيميل أو الباسورد مش مظبوط") and a.input_value("[name=email]") == "nour@example.invalid", "a wrong password says so and keeps the email")
     login(a, "nour"); ok(sees(a, "اعمل مساحة مشتركة"), "a new account is asked to make a space")
     a.fill("[name=name]", "شغل الفيديوهات"); a.fill("[name=me]", "نور"); sb.fail["space_create"] = "lost"; btn(a, "اعمل المساحة").click()
-    ok(sees(a, "مفيش نت") and a.input_value("[name=name]") == "شغل الفيديوهات", "an answer that got lost: the page says so and keeps the text")
+    ok(sees(a, "مش متأكدين إنه اتحفظ") and a.input_value("[name=name]") == "شغل الفيديوهات", "an answer that got lost: the page says so and keeps the text")
     btn(a, "اعمل المساحة").click()
     ok(sees(a, "إنت لوحدك") and len(sb.db.admin("select 1 from public.spaces")["rows"]) == 1, "trying again does not make a second space")
     shot(a, "empty-laptop")
@@ -134,7 +119,7 @@ with sync_playwright() as p:
     # ----- offline: the last state stays, a change says it was not saved, and it recovers alone
     a.set_viewport_size({"width": 400, "height": 860}); a.goto(SITE + "#/c/" + ids[0]); a.wait_for_selector("#deal"); sb.offline = True
     ok(sees(a, "مش متصل") and "الفيديو التعريفي" in text(a), "no internet: it says so, and the last state stays"); shot(a, "offline-phone")
-    a.fill("#f-task [name=title]", "تاسك من غير نت"); btn(a, "ضيف", "#f-task").click(); ok(toast(a, "ما اتحفظش") and a.input_value("#f-task [name=title]") == "تاسك من غير نت", "a change is not claimed as saved, and the text stays")
+    a.fill("#f-task [name=title]", "تاسك من غير نت"); btn(a, "ضيف", "#f-task").click(); ok(toast(a, "مش متأكدين إنه اتحفظ") and a.input_value("#f-task [name=title]") == "تاسك من غير نت", "a change is not claimed as saved, and the text stays")
     sb.offline = False; ok(until(a, "!document.getElementById('off')", timeout=40000), "it comes back by itself"); btn(a, "ضيف", "#f-task").click(); ok(sees(a, "تاسك من غير نت"), "and the change can be sent")
     sb.fail["space_item_stage"] = 500; row(a, "الفيديو التعريفي").get_by_role("button", name="اتسلم", exact=False).click(); ok(toast(a, "فيه مشكلة عندنا") and "الفيديو التعريفي" in a.inner_text("#videos"), "a server error is told, and nothing looks done"); sb.fail.clear()
     sb.fail["space_list"] = 500; d = person(); d.goto(SITE); sees(d, "مساحة مشتركة"); login(d, "nour"); ok(sees(d, "مش عارفين نفتح المساحة"), "opening fails: a page that says so, not an empty one"); sb.fail.clear(); btn(d, "جرّب تاني").click(); ok(sees(d, "شغل الفيديوهات"), "and «جرّب تاني» works")

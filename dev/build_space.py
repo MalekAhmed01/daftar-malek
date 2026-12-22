@@ -1,4 +1,4 @@
-"""Builds the shared-space page (#115): one self-contained file, for its own origin, away from the notebook.
+"""Builds the shared-space page (#115): one self-contained file that does not know its own address, so it can move (README, Shared space).
   python3 build_space.py OUT.html          DAFTAR_SB_URL and DAFTAR_SB_KEY name the Supabase project, as in patch_beta.py
 Joins space/index.html, space.css, space.js and the font. @@session@@ is the sign-in code of the friends' beta (patch_beta.py, between
 «share:start» and «share:end»), so token handling lives in one place. The page's policy (CSP) allows its own script and style by hash,

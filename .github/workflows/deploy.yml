@@ -1,5 +1,5 @@
 # Publishes the site after a push to main (a merged pull request), once CI has passed on that commit.
-# Pages serves the gh-pages branch: / (live notebook), /test/ (trial copy), /beta/ (friends' beta),
+# Pages serves the gh-pages branch: / (live notebook), /test/ (trial copy), /beta/ (friends' beta), /space/ (the shared space),
 # /demo/ (retired page, kept as it was) and /pr-preview/ (pull-request previews, written by preview.yml).
 name: Deploy
 
