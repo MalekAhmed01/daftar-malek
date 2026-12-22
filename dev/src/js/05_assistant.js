@@ -319,7 +319,7 @@ function goalsSetHtml(){
 async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}}
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();if(!goals.length)goals=[{id:"g"+sid(),on:"area:study",h:3}],saveGoals();render();
-    const s=document.getElementById("goals-set");if(s)s.scrollIntoView({block:"start"});return}
+    const s=document.getElementById("goals-set"),k=s&&s.closest("[data-setsec]");if(k)setGo(k.dataset.setsec);else if(s)s.scrollIntoView({block:"start"});return}
   const a=e.target.closest("[data-goaladd]");if(a){const used=new Set(goals.map(g=>g.on));const pick=AREAS.map(x=>"area:"+x[0]).find(x=>!used.has(x))||"area:"+AREAS[0][0];
     goals.push({id:"g"+sid(),name:"",on:pick,h:3});render();await saveGoals();const l=[...document.querySelectorAll("[data-goalname]")].pop();if(l)l.focus();return}
   const d=e.target.closest("[data-goaldel]");if(d){goals.splice(+d.dataset.goaldel,1);render();await saveGoals();return}});

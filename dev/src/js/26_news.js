@@ -34,13 +34,17 @@ const NEWS=[
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
 function newsClose(){const w=document.getElementById("news");if(w)w.remove()}
-function newsRead(){newsClose();clearTimeout(newsT);try{Promise.resolve(db.collection("config").doc("app").update({seenRelease:newsLast()})).catch(()=>{})}catch(_){}}
+/* the mark only moves forward: a page older than the one that wrote the mark must not move it back (the newer page would show the news again) */
+function newsRead(){newsClose();clearTimeout(newsT);if(newsSeen>=newsLast())return;newsSeen=newsLast();
+  try{Promise.resolve(db.collection("config").doc("app").update({seenRelease:newsSeen})).catch(()=>{})}catch(_){}}
 /* seen = the last release this account closed; never closed one: only the latest, not the whole history */
 function newsShow(seen){
   const fresh=typeof seen==="string"&&seen?NEWS.filter(r=>r.id>seen):NEWS.slice(-1);   // ids are dates, so this also holds on a page older than the mark
+  const key=fresh.map(r=>r.id).join(),open=document.getElementById("news");
+  if(open&&open.dataset.key===key)return;   // the same news already open: keep it (a rebuild replays it and drops the keyboard focus)
   newsClose();if(!fresh.length)return;
-  const w=document.createElement("section");w.id="news";w.setAttribute("role","status");w.setAttribute("aria-label","جديد في دفترك");
-  w.innerHTML=`<h2>جديد في دفترك</h2><ul>${fresh.map(newsItems).join("")}</ul><div class="news-b"><button type="button" class="btn primary" id="news-ok">تمام</button><button type="button" class="btn" id="news-all">كل الجديد</button></div>`;
+  const w=document.createElement("section");w.id="news";w.dataset.key=key;w.setAttribute("role","region");w.setAttribute("aria-labelledby","news-h");
+  w.innerHTML=`<h2 id="news-h">جديد في دفترك</h2><ul>${fresh.map(newsItems).join("")}</ul><div class="news-b"><button type="button" class="btn primary" id="news-ok">تمام</button><button type="button" class="btn" id="news-all">كل الجديد</button></div>`;
   document.body.appendChild(w)}
 /* Called with config/app every time it changes. The first copy comes from this device's cache and may be older than a «read» mark made on
    another device, so the card waits a moment for the fresh one; an open card goes away when the mark arrives. */

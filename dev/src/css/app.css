@@ -1726,6 +1726,7 @@ a.cdn-tile:hover{transform:translateY(-2px)}a.cdn-tile:active{transform:scale(.9
 .set-main{min-width:0}
 .set-nav{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
 .set-nav button{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:0 12px;display:flex;align-items:center;border-radius:10px;border:1px solid var(--line);background:var(--sheet);font-size:14px;color:var(--ink)}
+@media (pointer:coarse){html body .set-nav button{min-height:44px}}
 .set-nav button:hover{background:var(--grid)}
 .set-nav button[aria-current]{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
 .set-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
