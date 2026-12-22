@@ -5,8 +5,8 @@ from harness import *
 C = {  # paper side sheet ink muted line accent accent-soft blue red yellow black
  ("sage","light"): "F8F7F2 F3F2EB FCFBF8 3B3D38 676A61 E6E5DC 4F6B5A E6EBE3 6C8BAF A6554B A5824A 7C7B75",
  ("sand","light"): "F9F6F0 F4F0E8 FDFBF7 403B35 6D655A E9E3D8 75604A EEE6DA 6C8BAF A6554B A5824A 7C7B75",
- ("sage","dark"):  "161715 0F100E 212320 F0EFE9 B8B9B0 3A3D37 A8D0B6 26382D 7FAEE6 E88A7C E0BC78 B8B9B0",
- ("sand","dark"):  "161715 0F100E 212320 F0EFE9 B8B9B0 3A3D37 E3C79F 3E3223 7FAEE6 E88A7C E0BC78 B8B9B0"}
+ ("sage","dark"):  "0E0E0E 070707 181818 EDEDEB ABABA8 333333 B4CBBB 303030 7FAEE6 E88A7C E0BC78 ABABA8",
+ ("sand","dark"):  "0E0E0E 070707 181818 EDEDEB ABABA8 333333 E3C79F 303030 7FAEE6 E88A7C E0BC78 ABABA8"}
 NAMES = "paper side sheet ink muted line accent accent-soft blue red yellow black".split()
 def lum(h):
     f = lambda v: v/12.92 if v <= .03928 else ((v+.055)/1.055)**2.4
@@ -46,6 +46,16 @@ for mode in ("light", "dark"):
                 pg.reload(); pg.wait_for_timeout(900)
             got = {n: tok(n) for n in NAMES}
             ok(got == want, f"{look} {mode}: the approved colours {[(n, got[n], want[n]) for n in NAMES if got[n] != want[n]]}")
+            if mode == "dark":  # 22 Dec 2026: dark is black, not dark green: no surface or filled button has a colour cast
+                cast = {n: tok(n) for n in ("paper", "side", "sheet", "grid", "line", "hair", "accent-soft")}
+                cast = {n: h for n, h in cast.items() if not h[0:2] == h[2:4] == h[4:6]}
+                ok(not cast, f"{look} {mode}: surfaces are neutral {cast}")
+                r = cr(tok("accent-soft"), tok("sheet")); ok(r >= 1.3, f"{look} {mode}: the chosen item stands out from a card ({r:.2f})")
+                edge = pg.evaluate("(()=>{const b=document.createElement('button');b.className='btn primary';document.body.append(b);const s=getComputedStyle(b),o=[s.borderTopColor,s.backgroundColor];b.remove();return o})()")
+                ok(edge[0] != edge[1], f"{look} {mode}: the main button has an edge {edge}")
+                pg.evaluate("document.body.insertAdjacentHTML('beforeend','<div id=tour class=tour-dim></div>')")
+                dim = pg.evaluate("getComputedStyle(document.querySelector('#tour')).backgroundColor"); pg.evaluate("document.querySelector('#tour').remove()")
+                ok(dim == "rgba(0, 0, 0, 0.6)", f"{look} {mode}: the tour dims with black ({dim})")
             ok(set(metas()) == {want["paper"]}, f"{look} {mode}: the browser bar has the paper colour {metas()}")
             surfaces = [want[s] for s in ("paper", "side", "sheet")] + [tok("grid")]
             low = [(n, s) for n in ("ink", "muted", "accent") for s in surfaces if cr(want[n], s) < 4.5]
