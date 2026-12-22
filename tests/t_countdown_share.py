@@ -65,6 +65,7 @@ with sync_playwright() as p:
     for scheme in ("light","dark"):
         for bg,W,H in (("",320,640),("red",1440,800),("orange",740,340),("black",1024,1366)):
             pg=view(mk(t="اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر",d=day(12345),bg=bg,time="20:00",tz=testclock.TZ),w=W,h=H,scheme=scheme)
+            if scheme=="dark": ok(pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim().toUpperCase()")=="#0E0E0E","shared page: dark is black")
             ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1"),f"{scheme} {bg or 'plain'}: fits {W}x{H}"); ok(pg.evaluate("(()=>{const c=document.getElementById('card').getBoundingClientRect(),r=[...document.querySelectorAll('#n b')].map(b=>{const g=document.createRange();g.selectNodeContents(b);const x=g.getBoundingClientRect(),y=b.getBoundingClientRect();return {left:x.left,right:x.right,top:y.top,bottom:y.bottom}});return r.every((a,i)=>a.left>=c.left&&a.right<=c.right&&r.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))})()"),"the numbers do not run into each other"); pg.screenshot(path=S+f"/share_{scheme}_{bg or 'plain'}.png"); shut(pg,scheme+bg)
     # --- the looks, on every kind of screen
     FIT="""(()=>{const e=document.documentElement;if(e.scrollWidth>innerWidth||e.scrollHeight>innerHeight+1)return 'page scrolls';
