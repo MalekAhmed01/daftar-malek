@@ -124,7 +124,7 @@ async function sbToken(){
   await sbRefreshing;return sbSess.access_token}
 /* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
    token back; a newer one from another tab is used as it is */
-function sbRefused(t){sbAdopt();if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
+function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
 async function sbUser(body){
   const t=await sbToken(),r=await sbAuthReq("user",body,"PUT",t);
   if(r.status!==401&&r.status!==403)return r;
