@@ -4,6 +4,12 @@ Notable changes, newest first. Add a line in the same PR as any change a user wo
 
 ## 2026-12-22
 
+- **Date and time picker in the notebook's own look** (on a computer): every date and time field shows its value in Arabic and opens an
+  Arabic calendar (week from Saturday, quick month and year) or three columns to turn (hour, minute, ص/م), in light and dark. Phones keep their own picker.
+- **Countdown, clearer numbers:** days, hours, minutes and seconds each sit in their own box, left to right like a digital clock, and a
+  unit that has run out goes away instead of showing «00 يوم», so what is left gets bigger. In the notebook and on the shared page.
+- **The countdown in «النهارده» counts:** with a time, it shows the hours, minutes and seconds left (days and hours when it is further away)
+  and when it is, instead of only the word «النهارده».
 - **The news card stays put** while other settings are saved (it no longer flashes or loses the keyboard), and «كل الجديد» and
   «عدّل الأهداف» take you straight to their group in Settings. Index buttons are 44px on touch screens.
 - **Settings page, laid out again:** ten named groups, each in one card with one row per setting (name and explanation on one side, the

@@ -32,6 +32,11 @@ function cdnEnd(it,d,tz){const [y,m,dd]=d.split("-").map(Number),[h,mi]=(it.time
 function cdnParts(now,end){const step=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return d.getTime()};
   let n=Math.floor((end-now)/864e5)+1;while(n>0&&step(n)>end)n--;const s=Math.floor((end-step(n))/1000);
   return [n,Math.floor(s/3600),Math.floor(s/60)%60,s%60]}
+// what is left, biggest unit first. A unit that has run out goes away («00 يوم» says nothing); a zero between two others stays, so the numbers do not jump
+function cdnUnits(u){const w=(n,one,few)=>n>=3&&n<=10?few:one,a=[[u[0],cdnDayW(u[0])],[u[1],w(u[1],"ساعة","ساعات")],[u[2],w(u[2],"دقيقة","دقايق")],[u[3],w(u[3],"ثانية","ثواني")]];
+  while(a.length>1&&!a[0][0])a.shift();return a.map(([v,t],i)=>[i?String(v).padStart(2,"0"):String(v),t])}
+// the «ساعة» look: a box for each unit, left to right like a digital clock. k is how many, so what is left gets the space (app.css, countdown.html)
+function cdnFour(cls,l,num){const g=cdnEl("div",cls,...l.map(([v,w])=>cdnEl("span","",num(v),cdnEl("small","",w))));g.dataset.k=l.length;g.style.setProperty("--k",l.length);g.style.setProperty("--len",Math.max(2,l[0][0].length));return g}
 // «نقط الأيام»: a dot for each day, or for each week when there are too many days to see
 const cdnDots=(n,max)=>n<=max?[n,"يوم"]:[Math.min(Math.ceil(n/7),max),"أسبوع"];
 const cdnWeekW=n=>n>=3&&n<=10?"أسابيع":"أسبوع";
@@ -42,9 +47,8 @@ const cdnEl=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.cla
 function cdnTile(it,tz,href){
   const now=Date.now(),T=new Date(now).toLocaleDateString("en-CA",tz?{timeZone:tz}:{}),end=cdnEnd(it,cdnNext(it,T),tz),left=cdnLeft(it,T),a=Math.abs(left),el=cdnEl;
   const n=el("div","cdn-n"),size=(e,v)=>{e.style.setProperty("--len",Math.max(2,String(v).length));return e},num=(v,w)=>[size(el("b","",String(v)),v),el("small","",w)];
-  if(!left&&!(it.look==="clock"&&end>now))n.append(el("b","cdn-now","النهارده"));
-  else if(it.look==="clock"&&end>now){const u=cdnParts(now,end),g=size(el("div","cdn-four"),u[0]);
-    [[u[0],cdnDayW(u[0])],[u[1],"ساعة"],[u[2],"دقيقة"],[u[3],"ثانية"]].forEach(([v,w],i)=>g.append(el("span","",el("b","",i?String(v).padStart(2,"0"):String(v)),el("small","",w))));n.append(g)}
+  if(!left&&!((it.look==="clock"||!it.look)&&end>now))n.append(el("b","cdn-now","النهارده"));
+  else if((it.look==="clock"||!it.look&&!left)&&end>now)n.append(cdnFour("cdn-four",cdnUnits(cdnParts(now,end)),v=>el("b","",v)));
   else if(it.look==="leaf")n.append(el("div","cdn-leaf",el("div","cdn-band"),...num(a,cdnDayW(a))));
   else if(it.look==="dots"){const [c]=cdnDots(a,120);let cols=Math.ceil(Math.sqrt(c*1.7));while(cols<c&&(84/cols>9||Math.ceil(c/cols)*84/cols>42))cols++;
     const d=el("div","cdn-dots",...Array.from({length:c},()=>el("i","")));d.setAttribute("aria-hidden","true");d.style.setProperty("--cols",cols);d.style.setProperty("--cell",Math.min(9,84/cols)+"cqw");
@@ -92,9 +96,16 @@ function countdownView(){
   const sh=cdnShare&&!cdnDraft&&cdnItems.find(x=>x.id===cdnShare);
   const head=`<div class="cdn-head"><button type="button" class="btn primary" data-cdn-add="1">+ عد جديد</button>${cdnItems.length>1?`<a class="btn" data-cdn-all="1" href="${esc(cdnAllLink())}" target="_blank" rel="noopener">افتحهم كلهم</a>`:""}</div>`;
   return `<div id="cdn">${cdnDraft?cdnForm():sh?cdnShareBox(sh):head}${cdnItems.length?`<ul class="cdn-grid">${cdnSorted().map(x=>cdnCard(x)).join("")}</ul>`:cdnDraft?"":`<div class="empty">مفيش حاجة هنا لسه. ضيف حاجة مستنيها، أو يوم عايز تعرف عدّى عليه قد إيه.</div>`}</div>`}
-/* the one pinned card, on top of «النهارده» */
-function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const n=cdnLeft(it,today());
-  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown"><span class="cdn-pt">${esc(it.t)}</span><span class="cdn-pw">${n>0?"باقي":n<0?"عدّى":""}</span><span class="cdn-n">${cdnNum(it,n)}</span></button>`}
+/* the one pinned card, on top of «النهارده»: a countdown, not only a word. With a time it moves by itself: hours, minutes and seconds on the
+   last day, days and hours before it. Under the name: when it is */
+function cdnPinIn(it){
+  const T=today(),d=cdnNext(it,T),n=cdnLeft(it,T),end=cdnEnd(it,d),now=Date.now(),l=it.time&&end>now?cdnUnits(cdnParts(now,end)):null,show=l&&(l.length>3?l.slice(0,2):l);
+  const when=n===0||n===1?(n?"بكره":"النهارده")+(it.time?" "+fmtTime(it.time):""):cdnDate(end,it.time),past=!n&&it.time&&!l;
+  const num=show?cdnFour("cdn-pu",show,v=>cdnEl("b","",v)).outerHTML:past?`<b class="cdn-now">جه وقته</b>`:cdnNum(it,n),word=l||n>0?"باقي":n<0?"عدّى":"";
+  return {html:`<span class="cdn-pt">${esc(it.t)}${n||it.time?`<small>${esc(when)}</small>`:""}</span><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>`,
+    say:[it.t,l?word+" "+show.slice(0,2).map(x=>+x[0]+" "+x[1]).join("، "):past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
+function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
+  return `<button type="button" class="cdn-pin ${it.bg?"cdn-pic cdn-"+it.bg:""}" data-nav="countdown" aria-label="${esc(p.say)}">${p.html}</button>`}
 function cdnBoot(d){const x=d.exists?d.data():{},on=!!x.on,items=cdnClean(x.items),same=cdnReady&&on===cdnOn&&JSON.stringify(items)===JSON.stringify(cdnItems);
   cdnReady=true;cdnItems=items;cdnOn=on;if(same)return; // config/ is re-read every minute: repaint only when something changed
   if(!on){cdnDraft=null;if(view==="countdown")view="today"}
@@ -110,9 +121,12 @@ function cdnClose(id){cdnDraft=null;render();cdnFocus(id?`[data-cdn-edit="${CSS.
 function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnDraft)return;
   if(t.type==="radio"&&!t.checked)return;cdnDraft[f]=t.type==="checkbox"?t.checked:t.value;
   const p=document.getElementById("cdn-prev");if(p)p.innerHTML=cdnSample()}
-/* «ساعة» cards move by themselves; only their numbers are repainted */
-function cdnTick(){if(document.hidden||!cdnOn||view!=="countdown")return;
-  document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-l-clock").forEach(c=>{const it=cdnItems.find(x=>x.id===c.closest(".cdn-card").dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
+/* cards with hours on them, and the one in «النهارده», move by themselves; only their numbers are repainted */
+function cdnTick(){if(document.hidden||!cdnOn)return;
+  if(view==="today"){const b=document.querySelector(".cdn-pin"),it=b&&cdnItems.find(x=>x.pin&&x.time);if(!it)return;const p=cdnPinIn(it);
+    if(p.html!==b.pinHtml){b.pinHtml=p.html;b.innerHTML=p.html}if(b.getAttribute("aria-label")!==p.say)b.setAttribute("aria-label",p.say);return}
+  if(view!=="countdown")return;
+  document.querySelectorAll(".cdn-card[data-cdn-card] .cdn-four").forEach(f=>{const c=f.closest(".cdn-card"),it=cdnItems.find(x=>x.id===c.dataset.cdnCard);if(it)c.querySelector(".cdn-n").replaceWith(cdnTile(it,"").querySelector(".cdn-n"))})}
 setInterval(cdnTick,1000);
 document.addEventListener("input",cdnRead);
 document.addEventListener("change",async e=>{cdnRead(e);

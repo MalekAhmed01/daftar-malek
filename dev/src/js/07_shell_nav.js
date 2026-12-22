@@ -70,7 +70,7 @@ document.addEventListener("click",e=>{if(!menuEl)return;if(menuEl.contains(e.tar
   if(menuAnchor&&menuAnchor.contains(e.target))return;closeMenu(true)},true);
 document.addEventListener("keydown",e=>{if(!menuEl)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeMenu();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const b=[...menuEl.querySelectorAll("button")];const i=b.indexOf(document.activeElement);b[(i+(e.key==="ArrowDown"?1:-1)+b.length)%b.length].focus()}},true);
-addEventListener("resize",()=>closeMenu(true));addEventListener("scroll",()=>{if(menuEl&&!menuEl.contains(document.activeElement))closeMenu(true)},true);
+addEventListener("resize",()=>closeMenu(true));addEventListener("scroll",()=>{if(menuEl&&!menuEl.contains(focusEl()))closeMenu(true)},true);
 const mi=(attrs,label,{checked,dot,hint}={})=>`<button type="button" role="menuitemradio" aria-checked="${!!checked}" ${attrs}>${dot?`<i class="pdot ${dot}"></i>`:""}<span>${label}</span>${hint?`<small>${hint}</small>`:""}${checked?'<b class="ck" aria-hidden="true">✓</b>':""}</button>`;
 
 const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"};

@@ -52,7 +52,7 @@ document.addEventListener("submit",async e=>{const f=e.target.closest("[data-pja
   await write(id,{title,area:course?"study":"side",kind:"",pri:"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,...(course?{course:{chapters:[]}}:{long:true})},true);
   goView("project:"+id)},true);
 
-function paintDoneSum(){const v=$("#f-done").value,s=$("#done-sum");if(s)s.textContent=!v?"—":v===today()?"النهارده":fmtDay(v)}
+function paintDoneSum(){pkSync();const v=$("#f-done").value,s=$("#done-sum");if(s)s.textContent=!v?"—":v===today()?"النهارده":fmtDay(v)}
 document.addEventListener("input",e=>{if(e.target.id==="f-done")paintDoneSum()});
 function pmFix(date,time){if(!date||!time)return time;const [h,mi]=time.split(":").map(Number);
   if(h>=1&&h<12){const at=meetAt({date,time}),now=Date.now();if(at<now&&at+12*3600e3>now)return String(h+12).padStart(2,"0")+":"+String(mi).padStart(2,"0")}
