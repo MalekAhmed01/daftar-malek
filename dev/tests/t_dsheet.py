@@ -79,7 +79,7 @@ with page(1280,800,build=B) as pg:
     pg.evaluate("(()=>{const d=evAdd(evWd(),-1);const x=dsDoc(d);x.status='done';dsDocs[d]=x;db.collection('daysheet').doc(d).set(x)})()")
     # next morning cards: note + day-reason question for a low day
     pg.evaluate("(()=>{const p=evAdd(evWd(),-1);dsDocs[p]={...dsDoc(p),note:'سطر امبارح',noteSeen:false,dayReason:null,dayAsked:false,status:'done'};tasks.forEach(t=>{});})()")
-    pg.evaluate("(()=>{const p=evAdd(evWd(),-1);for(let i=0;i<3;i++)writeRaw('old'+i,{title:'قديم'+i,status:'open',planDate:p,area:'study',kind:'',pri:'blue',client:'',stage:'',due:'',notes:'',createdAt:Date.now(),doneAt:null,doneDate:null}).catch(()=>{})})()")
+    pg.evaluate("(()=>{const p=evAdd(evWd(),-1);for(let i=0;i<3;i++)writeRaw('old'+i,{title:'قديم'+i,status:'open',planDate:p,area:'study',kind:'',pri:'blue',client:'',stage:'',due:'',notes:'',createdAt:Date.now(),doneAt:null,doneDate:null},true).catch(()=>{})})()")
     pg.evaluate("render()"); pg.wait_for_timeout(300); pg.tab("today")
     print(pg.evaluate("dsCards().length"))
     ok("سطر امبارح" in pg.inner_text("#view"),"yesterday's note shows on Today")
