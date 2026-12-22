@@ -2163,6 +2163,10 @@ const kindName=t=>((KINDS[t.area]||[]).find(k=>k[0]===t.kind)||[])[1]||"";
 const LEGACY={clients:["work",""],leads:["work",""],content:["content",""],edit:["study","edit"],cyber:["study","cyber"],
   spices:["side","spices"],cake:["side","cake"],claude:["side","claude"],personal:["personal","family"],health:["personal","health"]};
 const normArea=x=>{const m=LEGACY[x.area];if(m&&m[0]!==x.area){x.area=m[0];x.kind=x.kind||m[1]}else if(m&&!x.kind&&m[1])x.kind=m[1];if(x.ctype&&!x.kind)x.kind=x.ctype;return x};
+/* 22 Dec (#11 review): days and minutes are printed as they are, so a stored value of another shape (a crafted import) is read as empty */
+const safeDays=x=>{for(const k of ["planDate","due","doneDate"])if(x[k]&&!/^\d{4}-\d\d-\d\d$/.test(x[k]))x[k]="";return x};
+const safeSession=x=>({...x,min:Math.max(0,+x.min||0),date:/^\d{4}-\d\d-\d\d$/.test(x.date||"")?x.date:""});
+const safeNums=(def,x)=>{const o={...def};for(const k in def){const v=x[k];if(typeof def[k]==="boolean"?typeof v==="boolean":v!==""&&v!=null&&isFinite(+v))o[k]=typeof def[k]==="boolean"?v:+v}return o};
 const AREA=Object.fromEntries(AREAS);
 const PRI=[["red","مهم جداً"],["blue","أقل أهمية"],["black","ممكن يتأجل"]];
 const PRI_RANK={red:0,yellow:1,blue:2,black:3};
@@ -6803,7 +6807,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="151573291707";
+const NV_ID="323425505769";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8183,7 +8187,7 @@ document.addEventListener("click",e=>{
   if(!db){loaded=true;$("#view").innerHTML=`<div class="empty">التسكات مش متاحة في العرض ده. افتح الصفحة من حسابك على claude.ai.</div>`;return}
   col=db.collection("tasks");
   col.onSnapshot(snap=>{
-    tasks=snap.docs.map(d=>{const x=normArea({id:d.id,...d.data()});if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;render();if(first&&pomo)paintPomo();
+    tasks=snap.docs.map(d=>{const x=safeDays(normArea({id:d.id,...d.data()}));if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;render();if(first&&pomo)paintPomo();
   },err=>{if(loaded)return;loaded=true;$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
   const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="projects"||view==="notes"||view==="content")};
   routCol=db.collection("routine");
@@ -8224,9 +8228,9 @@ document.addEventListener("click",e=>{
     if(keep)pendingRender=true;else render();
   },()=>{});
   sesCol=db.collection("focus");
-  sesCol.onSnapshot(snap=>{sessions=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
+  sesCol.onSnapshot(snap=>{sessions=snap.docs.map(d=>safeSession({id:d.id,...d.data()}));render()},()=>{});
   setCol=db.collection("settings");
-  setCol.onSnapshot(snap=>{const cc=snap.docs.find(x=>x.id==="calendar");calCfg=cc&&okScriptUrl(cc.data().url)?cc.data():null;const d=snap.docs.find(x=>x.id==="pomo");if(d){pset={...pset,...d.data()};render();if(pomo)paintPomo()}},()=>{});
+  setCol.onSnapshot(snap=>{const cc=snap.docs.find(x=>x.id==="calendar");calCfg=cc&&okScriptUrl(cc.data().url)?cc.data():null;const d=snap.docs.find(x=>x.id==="pomo");if(d){pset=safeNums(pset,d.data());render();if(pomo)paintPomo()}},()=>{});
   clientsCol=db.collection("clients");
   clientsCol.onSnapshot(snap=>{clients=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   ctBoot();
