@@ -137,7 +137,7 @@ document.addEventListener("keydown",e=>{if(e.target.id==="ed-subin"&&e.key==="En
   else if(e.target.id==="f-title"&&e.key==="Enter"&&editing){e.preventDefault();edSave(true);e.target.blur()}});
 document.addEventListener("click",e=>{
   if(e.target.closest("#ed-close")){closeEditor();return}
-  if(e.target.closest("#ed-due-b")){const i=$("#f-due");try{i.showPicker()}catch(_){i.focus()}return}
+  if(e.target.closest("#ed-due-b")){const i=$("#f-due");if(pkOpen(i))return;try{i.showPicker()}catch(_){i.focus()}return}
   if(e.target.closest("#ed-due-x")){$("#f-due").value="";paintEd();if(editing)edSave(true);return}
   if(e.target.closest("#ed-today")&&editing&&!editing.repeat){edDayMenu($("#ed-today"),editing.id);return}
   if(e.target.closest("#ed-today")){const c=$("#f-today");c.checked=!c.checked;paintEd();if(editing)edSave(true);return}
