@@ -41,30 +41,33 @@ jobs:
           DEMO_URL: ${{ secrets.APPSCRIPT_DEMO_URL }}
           SLEEP_URL: ${{ secrets.APPSCRIPT_SLEEP_URL }}
         run: |
-          mkdir -p dev/appscript
-          [ -n "$DEMO_URL" ] && printf '%s' "$DEMO_URL" > dev/appscript/demo_url.txt || echo "::warning::APPSCRIPT_DEMO_URL is not set: the beta assistant will be off"
-          [ -n "$SLEEP_URL" ] && printf '%s' "$SLEEP_URL" > dev/appscript/sleep_url.txt || echo "::warning::APPSCRIPT_SLEEP_URL is not set: the sleep calendar will be off"
+          mkdir -p appscript
+          [ -n "$DEMO_URL" ] && printf '%s' "$DEMO_URL" > appscript/demo_url.txt || echo "::warning::APPSCRIPT_DEMO_URL is not set: the beta assistant will be off"
+          [ -n "$SLEEP_URL" ] && printf '%s' "$SLEEP_URL" > appscript/sleep_url.txt || echo "::warning::APPSCRIPT_SLEEP_URL is not set: the sleep calendar will be off"
       - name: Build the site
         env:
           DAFTAR_SB_URL: ${{ secrets.DAFTAR_SB_URL }}
           DAFTAR_SB_KEY: ${{ secrets.DAFTAR_SB_KEY }}
         run: |
           [ -n "$DAFTAR_SB_URL" ] || { echo "::error::DAFTAR_SB_URL is not set: the beta would point at a placeholder project"; exit 1; }
-          sh dev/build_site.sh site
-          rm -rf dev/appscript
+          sh scripts/build_site.sh site
+          rm -rf appscript
       - name: Keep the retired demo page
         run: |
-          mkdir -p site/demo
-          if git fetch -q origin gh-pages 2>/dev/null && git cat-file -e FETCH_HEAD:demo/index.html 2>/dev/null; then
-            git show FETCH_HEAD:demo/index.html > site/demo/index.html
+          # it is only on gh-pages, and publishing replaces that branch: a network error here must stop the job, not drop the page
+          code=0; git ls-remote --exit-code origin refs/heads/gh-pages >/dev/null || code=$?
+          if [ "$code" = 2 ]; then echo "No gh-pages branch yet: nothing to keep."; exit 0; fi
+          [ "$code" = 0 ] || exit "$code"
+          git fetch -q origin gh-pages
+          if git cat-file -e FETCH_HEAD:demo/index.html 2>/dev/null; then
+            mkdir -p site/demo; git show FETCH_HEAD:demo/index.html > site/demo/index.html
           else
-            c=$(git log -1 --format=%H origin/main -- demo/index.html 2>/dev/null || true)
-            if [ -n "$c" ]; then git show "$c:demo/index.html" > site/demo/index.html; else rmdir site/demo; fi
+            echo "::warning::demo/index.html is not on gh-pages"
           fi
       - name: Smoke check before publishing
         run: |
           pip install "playwright==1.66.0" && python -m playwright install --with-deps chromium
-          python dev/tests/site_smoke.py site
+          python tests/site_smoke.py site
       - name: Publish to gh-pages
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:

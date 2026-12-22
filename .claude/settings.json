@@ -4,6 +4,7 @@
       "Bash(git push origin main*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
+      "Read(./appscript/**)",
       "Read(./dev/appscript/**)"
     ]
   },
