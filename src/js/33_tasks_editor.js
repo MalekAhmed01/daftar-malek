@@ -58,9 +58,10 @@ async function toggleRoutine(id){
   if(cur[id])delete cur[id];else cur[id]=true;
   try{await routCol.doc(today()).set({d:today(),done:cur})}catch(e){toast("ماتحفظش، جرّب تاني")}
 }
+/* true = saved. Say «اتحفظت» only then (#92) */
 async function writeNote(id,data,isNew){
-  if(!notesCol){toast("الحفظ مش متاح هنا");return}
-  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data)}catch(e){toast("ماتحفظش، جرّب تاني")}
+  if(!notesCol){toast("الحفظ مش متاح هنا، والنوت ما اتحفظتش");return false}
+  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data);return true}catch(e){toast("ماتحفظش، جرّب تاني");return false}
 }
 document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-rt]");if(r){toggleRoutine(r.dataset.rt);return}

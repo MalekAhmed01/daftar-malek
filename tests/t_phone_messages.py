@@ -15,7 +15,7 @@ with page(390,844) as pg:
     pg.fill("#qa-title","تاسك من غير نت"); pg.press("#qa-title","Enter")
     ok(until(pg,"document.getElementById('toast').innerText.includes('مش متصل')&&!document.getElementById('toast').hidden",15000),"the reason shows by itself")
     pg.wait_for_timeout(3500); ok(pg.is_visible("#toast"),"and stays long enough to read")
-    b=pg.get_by_role("button",name="مش متصل"); ok(b.count()==1 and b.is_enabled(),"the red mark is a button whose name is the reason")
+    b=pg.get_by_role("button",name="مش متصل"); ok(b.count()==1 and b.get_attribute("aria-disabled")=="false","the red mark is a button whose name is the reason")
     pg.evaluate("document.querySelector('#hd-more').focus()"); seen=False
     for _ in range(12):
         pg.keyboard.press("Shift+Tab"); seen=seen or pg.evaluate("document.activeElement.id")=="sync"
@@ -24,7 +24,7 @@ with page(390,844) as pg:
     if seen: pg.gh.offline=False; pg.keyboard.press("Enter"); ok(until(pg,"document.getElementById('toast').innerText.includes('بيحاول تاني')"),"and Enter tries again")
     ok(until(pg,"document.getElementById('sync').hidden",15000),"it goes when the save works")
     ok(pg.evaluate("document.getElementById('sync-say').textContent")=="" ,"and nothing is left to read out")
-    pg.evaluate("setSync('busy','بيحفظ…')"); ok(pg.locator("#sync").is_disabled(),"while saving there is nothing to press")
+    pg.evaluate("setSync('busy','بيحفظ…')"); ok(pg.get_attribute("#sync","aria-disabled")=="true" and pg.evaluate("document.getElementById('sync').tabIndex")==-1,"while saving there is nothing to press")
     ok(pg.evaluate("document.getElementById('sync-say').textContent")=="","and a screen reader is not told about every save")
     pg.evaluate("setSync('err','مش متصل، هيحاول تاني')"); ok("مش متصل" in pg.evaluate("document.getElementById('sync-say').textContent") and pg.get_attribute("#sync-say","role")=="status","a failure is read out, on a computer too")
 SHOWN="""id=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();if(!r||!r.height||r.top<0||r.bottom>innerHeight)return false;const t=document.elementFromPoint(r.left+r.width-4,r.top+r.height/2);return e===t||e.contains(t)}"""
@@ -38,7 +38,7 @@ with page(390,844) as pg:
     ok(pg.evaluate(SHOWN,"cdn-d-err") and "تاريخ" in pg.inner_text("#cdn-d-err"),"and the same for the date")
 with page(1440,900) as pg:
     n=pg.evaluate("notes.length"); pg.evaluate("()=>{window._n=notesCol;notesCol=null}"); pg.fill("#ds-idea","فكرة ما تضيعش"); pg.press("#ds-idea","Enter"); pg.wait_for_timeout(300)
-    ok("اتحفظت" not in pg.inner_text("#toast") and pg.is_visible("#toast"),"an idea that was not saved is not called saved: "+pg.inner_text("#toast"))
+    ok("اتحفظت في النوتس" not in pg.inner_text("#toast") and pg.is_visible("#toast"),"an idea that was not saved is not called saved: "+pg.inner_text("#toast"))
     ok(pg.input_value("#ds-idea")=="فكرة ما تضيعش","and stays in the box")
     pg.evaluate("notesCol=_n"); pg.press("#ds-idea","Enter"); ok(until(pg,"document.getElementById('toast').innerText.includes('اتحفظت في النوتس')") and until(pg,f"notes.length==={n+1}") and pg.input_value("#ds-idea")=="","then it is saved, once")
     pg.tab("notes"); pg.evaluate("()=>{notesCol=null;kcOpen(false)}"); pg.fill("#n-text","نوت ما تضيعش"); pg.evaluate("kcClose()"); pg.wait_for_timeout(300)

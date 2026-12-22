@@ -64,7 +64,7 @@ function kcOpen(list){kc={open:true,title:"",text:"",list:!!list,items:[],color:
 async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
   if(has){const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
-    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];await writeNote("n"+sid(),data,true);toast("النوت اتحفظت")}
+    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){kc=d;render()}}   // not saved: open it again as it was
   else render()}
 // the note window
 function kOpen(id){const n=notes.find(x=>x.id===id);if(!n)return;kmId=id;kmD={title:n.title||"",text:n.text||"",items:n.items?JSON.parse(JSON.stringify(n.items)):null};kMenu=null;kmPaint();

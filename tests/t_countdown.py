@@ -52,7 +52,7 @@ with page(1280,800,build=B) as pg:
     ok(names==["امتحان","رحلة","بداية"],"nearest first, past ones last %s"%names)
     # --- bad input
     pg.click("[data-cdn-add]"); pg.fill("#cdn-t","   "); pg.fill("#cdn-d",day(3)); pg.click("#cdn-form button[type=submit]")
-    ok(pg.locator("#cdn-err").inner_text()!="" and pg.evaluate("cdnItems.length")==3,"an empty name is refused with a message")
+    ok(pg.locator("#cdn-t-err").inner_text()!="" and pg.evaluate("cdnItems.length")==3,"an empty name is refused with a message")
     pg.fill("#cdn-t","<img src=x onerror=window.pwn=1>"); pg.evaluate("render()")
     ok(pg.input_value("#cdn-d")==day(3),"a repaint in the middle keeps what was typed")
     pg.click("#cdn-form button[type=submit]"); until(pg,"cdnItems.length===4")

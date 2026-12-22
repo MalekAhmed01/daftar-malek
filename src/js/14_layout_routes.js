@@ -215,7 +215,7 @@ function startTour(o){o=o||{};if(tourEl)return;
     {sel:"#qa-title",t:"اكتب أي حاجة في دماغك",b:"اكتب التاسك هنا واضغط Enter. اكتب «بكره» أو اسم يوم عشان يتحط في يومه، واكتب «!» في أولها لو مهم جداً."},
     {sel:"#view .task .check",t:"علّم لما تخلص",b:"دوس على الدايرة لما تخلص التاسك. ودوس على التاسك نفسه تفتح تفاصيله وتضيف تاسكات فرعية. الألوان: أحمر مهم جداً، أزرق أقل أهمية، أسود ممكن يتأجل."},
     {sel:nav("today"),t:"النهارده",b:"اللي عليك النهارده بس. الباقي مستني في القوايم التانية."},
-    {sel:nav("upcoming"),t:"الجاي",b:"التسكات اللي ليها معاد في الأسبوعين الجايين."},
+    {sel:nav("upcoming"),t:"الجاي",b:"التسكات اللي ليها معاد في الأسبوعين الجايين، وكل الميتنجات الجاية."},
     {sel:nav("all"),t:desk?"كل التسكات":"التسكات",b:"كل تسكاتك المفتوحة مقسّمة بالأقسام، فتلاقي أي حاجة بسرعة."},
     {sel:nav("focus"),t:"تركيز",b:"تايمر للشغل: اختار تاسك وابدأ، والوقت اللي اشتغلته بيتسجل لوحده."},
     desk?{sel:nav("notes"),t:"وتحتها كمان",b:"النوتس، واليوميات، ومتابعة الأسبوع، والعملاء، والمشاريع. مش لازم تستخدمهم كلهم، استخدم اللي يفيدك."}
@@ -296,7 +296,8 @@ function setDetailMode(m){detailMode=m==="popup"?"popup":"side";try{localStorage
 {const _p2=paintShell2;paintShell2=function(){_p2();if(isDesk()&&detailMode==="popup")document.body.classList.remove("dock-on")}}
 {const _ps=paintShell;paintShell=function(){_ps();try{ensureDockToggle();paintDock()}catch(_){}}}
 async function saveIdea(){const i=document.getElementById("ds-idea"),text=((i?i.value:ideaDraft)||"").trim();if(!text)return;ideaDraft="";if(i)i.value="";
-  await writeNote("n"+sid(),{text:text.slice(0,1000),area:"",review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()},true);toast("اتحفظت في النوتس ✓")}
+  if(await writeNote("n"+sid(),{text:text.slice(0,1000),area:"",review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()},true)){toast("اتحفظت في النوتس ✓");return}
+  const b=document.getElementById("ds-idea");if(!ideaDraft){ideaDraft=text;if(b&&!b.value)b.value=text}}   // not saved: the words go back in the box
 document.addEventListener("input",e=>{if(e.target.id==="ds-idea")ideaDraft=e.target.value});
 document.addEventListener("keydown",e=>{if(e.target.id==="ds-idea"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();saveIdea()}});
 document.addEventListener("change",e=>{if(e.target.id==="dock-sel")setDetailMode(e.target.value)});

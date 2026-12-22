@@ -32,14 +32,18 @@ const syncWhy=t=>String(t).replace(/، \d+ تعديل مستني$/,"").replace(/
 /* the reason was asked for by tapping the pill: do not show it again over that answer */
 const syncSeen=()=>{clearTimeout(setSync._w);setSync._err=syncWhy($("#sync-t").textContent)};
 function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setSync._t);el.hidden=false;el.className="sync"+(state?" "+state:"");$("#sync-t").textContent=text;
+  /* a button only while there is a reason to press it (#143); not «disabled», which would drop the keyboard focus when the next try starts */
+  el.tabIndex=state==="err"?0:-1;el.setAttribute("aria-disabled",String(state!=="err"));
   /* phones hide the pill text, so a new reason is shown once as a toast; the count of waiting edits changes on every edit and is not a new reason
      (a toast per edit would also cover the app's own toast and its «رجوع») */
   const why=syncWhy(text);
+  /* for a screen reader: a new reason, never each save */
+  const say=$("#sync-say");if(say&&(state==="err"?say.textContent!==why:!state))say.textContent=state?why:"";
   /* an open «رجوع» toast is never covered: the reason is shown when it closes, if it is still true. only «اتحفظ» ends a reason, «بيحفظ…» between tries does not */
   clearTimeout(setSync._w);
   if(state==="err"&&why!==setSync._err){
     if(window.toastUndo&&!$("#toast").hidden)setSync._w=setTimeout(()=>{if(el.classList.contains("err"))setSync("err",$("#sync-t").textContent)},1000);
-    else{setSync._err=why;if(matchMedia("(max-width:440px)").matches)try{toast(text)}catch(_){}}}
+    else{setSync._err=why;if(matchMedia("(max-width:440px)").matches)try{toast(text);clearTimeout(toast._t);toast._t=setTimeout(()=>{$("#toast").hidden=true},6000)}catch(_){}}}
   if(!state)setSync._err="";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
@@ -319,7 +323,7 @@ document.addEventListener("click",e=>{
   db.doc("config/goals").onSnapshot(d=>{const it=d.exists&&d.data().items;goals=Array.isArray(it)?it.filter(g=>g&&g.on):[];if(!(view==="settings"&&document.activeElement&&document.activeElement.closest("#goals-set")))render()},()=>{});
   db.doc("config/routine").onSnapshot(d=>{const items=d.exists&&d.data().items;if(Array.isArray(items)&&items.length){routineItems=items;render()}},()=>{});
   meetCol=db.collection("meetings");
-  meetCol.onSnapshot(snap=>{meetings=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(typeof x.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date="";if(typeof x.time!=="string"||!/^\d\d:\d\d$/.test(x.time))x.time="";return x});meetAlerts();if(view==="today"&&!meetEdit)render()},()=>{});
+  meetCol.onSnapshot(snap=>{meetings=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(typeof x.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date="";if(typeof x.time!=="string"||!/^\d\d:\d\d$/.test(x.time))x.time="";return x});meetAlerts();if((view==="today"||view==="upcoming")&&!meetEdit)render()},()=>{});
   notesCol=db.collection("notes");
   notesCol.onSnapshot(snap=>{notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(keepTyping())pendingRender=true;else render()},()=>{});
   projCol=db.collection("projects");

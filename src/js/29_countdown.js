@@ -84,10 +84,13 @@ function cdnCard(it){const a=cdnTile(it,"",cdnLink(it));a.target="_blank";a.rel=
   const weeks=!it.look&&Math.abs(cdnLeft(it,today()))>=7,tags=(it.rep?`<span class="cdn-tag">${CDN_REP.find(r=>r[0]===it.rep)[1]}</span>`:"")+(it.pin?`<span class="cdn-tag">في النهارده</span>`:"");
   return `<li class="cdn-card" data-cdn-card="${esc(it.id)}">${a.outerHTML}<div class="cdn-foot"><button type="button" class="cdn-ed" data-cdn-edit="${esc(it.id)}" aria-label="عدّل ${esc(it.t)}">عدّل</button><button type="button" class="cdn-ed" data-cdn-share="${esc(it.id)}" aria-label="ابعت لينك ${esc(it.t)}">ابعت لينك</button>${weeks?`<button type="button" class="cdn-ed" data-cdn-unit="${esc(it.id)}">${it.unit==="w"?"بالأيام":"بالأسابيع"}</button>`:""}${tags}</div></li>`}
 const cdnSample=()=>{const x=cdnClean([{...cdnDraft,id:"x",t:cdnDraft.t.trim()||"اسم العد"}])[0];return x?`<div class="cdn-card">${cdnTile(x,"").outerHTML}</div>`:`<p class="cdn-hint">اختار التاريخ، وهتشوف شكله هنا.</p>`}
+/* what is wrong is written under its own field (#145), and goes when the field changes */
+function cdnBad(id,m){const i=document.getElementById(id),e=document.getElementById(id+"-err");if(!i||!e)return;if(e.textContent!==m)e.textContent=m;if(m)i.setAttribute("aria-invalid","true");else i.removeAttribute("aria-invalid")}
+for(const ev of ["input","change"])document.addEventListener(ev,e=>{if(e.target.id==="cdn-t"||e.target.id==="cdn-d")cdnBad(e.target.id,"")});
 function cdnForm(){const x=cdnDraft;
   return `<form id="cdn-form" class="cdn-form" novalidate aria-label="${x.id?"تعديل العد":"عد جديد"}">
-    <label>الاسم<input id="cdn-t" data-cdnf="t" maxlength="80" autocomplete="off" placeholder="مستني إيه؟" value="${esc(x.t)}"></label>
-    <div class="cdn-2"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" value="${esc(x.d)}"></label>
+    <div class="cdn-f"><label>الاسم<input id="cdn-t" data-cdnf="t" maxlength="80" autocomplete="off" placeholder="مستني إيه؟" aria-describedby="cdn-t-err" value="${esc(x.t)}"></label><div class="cdn-err" id="cdn-t-err" role="alert"></div></div>
+    <div class="cdn-2"><div class="cdn-f"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" aria-describedby="cdn-d-err" value="${esc(x.d)}"></label><div class="cdn-err" id="cdn-d-err" role="alert"></div></div>
       <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
       <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
     <fieldset class="cdn-looks"><legend>الشكل</legend>${CDN_LOOK.map(([k,t])=>`<label><input type="radio" name="cdn-look" data-cdnf="look" value="${k}" ${x.look===k?"checked":""}><span class="cdn-th cdn-th-${k||"big"}" aria-hidden="true">${k==="clock"?"<b>5</b><b>08</b><b>30</b>":k==="dots"?"<i></i>".repeat(12):"<b>5</b>"}</span>${t}</label>`).join("")}</fieldset>
@@ -152,9 +155,9 @@ document.addEventListener("change",async e=>{cdnRead(e);
   cdnOn=e.target.checked;await cdnSave();render()});
 document.addEventListener("submit",async e=>{
   if(!e.target||e.target.id!=="cdn-form")return;e.preventDefault();const x=cdnDraft;if(!x)return;
-  const bad=(m,id)=>{document.getElementById("cdn-err").textContent=m;cdnFocus(id)};
-  if(!x.t.trim())return bad("اكتب اسم الحاجة اللي مستنيها.","#cdn-t");
-  if(!cdnValid(x.d))return bad("اختار تاريخ صح.","#cdn-d");
+  const bad=(m,id)=>{cdnBad(id,m);cdnFocus("#"+id)};
+  if(!x.t.trim())return bad("اكتب اسم الحاجة اللي مستنيها.","cdn-t");
+  if(!cdnValid(x.d))return bad("اختار تاريخ صح.","cdn-d");
   if(cdnSending)return;
   if(cdnX.send){cdnSending=true;const sent=await cdnX.send(x).finally(()=>{cdnSending=false});if(!sent||cdnDraft!==x)return}
   // the background was not touched here: what is stored now stands (another device may have changed it meanwhile)

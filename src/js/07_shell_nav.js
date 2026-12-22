@@ -26,10 +26,15 @@ function goView(k){if(k==="more"){openSide();return}closeSide();expanded.clear()
   const t=document.getElementById("view-title");if(t&&!document.activeElement?.closest?.("#side"))t.focus({preventScroll:true})}
 function upDays(){const out=[];for(let i=1;i<=14;i++){const d=ymd(new Date(Date.now()+i*864e5));const dow=new Date(d+"T12:00").getDay();
   const l=tasks.filter(t=>isOpen(t)&&(t.repeat?(t.repeat.days||[]).includes(dow):(t.planDate===d||(!t.planDate&&t.due===d))));if(l.length)out.push([d,l])}return out}
-function upcomingView(){const days=upDays();
+/* the tasks of the next two weeks, and every meeting after today, however far (#98) */
+function upcomingView(){const by=new Map(upDays().map(([d,l])=>[d,{l,ms:[]}]));
+  for(const m of upcoming())if(m.date>today()){if(!by.has(m.date))by.set(m.date,{l:[],ms:[]});by.get(m.date).ms.push(m)}
+  const days=[...by].sort((a,b)=>a[0]<b[0]?-1:1);
   if(!days.length)return `<div class="empty big-empty">مفيش حاجة متخططة للأيام الجاية.<br>افتح أي تاسك واختارله يوم، أو اكتب «بكره» في الخانة السريعة.</div>`;
   const t1=ymd(new Date(Date.now()+864e5));
-  return days.map(([d,l])=>section(`<span class="h-t">${d===t1?"بكره":esc(fmtDay(d).split("،")[0])}<small class="h-date">${esc(fmtShort(d))}</small></span>`,sortTasks(l),{},"")).join("")}
+  return days.map(([d,{l,ms}])=>{const t=`<span class="h-t">${d===t1?"بكره":esc(fmtDay(d).split("،")[0])}<small class="h-date">${esc(fmtShort(d))}</small></span>`,rows=ms.map(m=>meetRow(m)).join("");
+    if(!l.length)return `<section class="section meets"><h2>${t}<small>${ms.length}</small></h2>${rows}</section>`;
+    const s=section(t,sortTasks(l),{},"");return ms.length?s.replace("</h2>",()=>"</h2>"+rows):s}).join("")}
 function navCounts(){const open=tasks.filter(isOpen);
   return {today:tasks.filter(t=>inToday(t)).length,upcoming:upDays().reduce((a,[,l])=>a+l.length,0),all:open.filter(isTop).length,
     areas:Object.fromEntries(AREAS.map(([k])=>[k,open.filter(t=>t.area===k&&isTop(t)).length])),notes:notes.filter(n=>!n.resolved).length}}
