@@ -1596,7 +1596,13 @@ select{-webkit-appearance:none;appearance:none;
 .pomo-what{flex:1 1 140px;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pomo-what small{display:block;color:var(--muted);font-size:12px}
 .pomo .btn{background:transparent;color:var(--ink);border-color:var(--line);font-size:15px;padding:5px 12px}
-body.has-pomo{padding-bottom:110px}
+/* #142: the page ends above the bar, whatever its height (--pomo-h, 32_pomodoro.js). The important ones beat the page's own
+   bottom padding on a phone (body) and on a computer (html body). */
+body.has-pomo{padding-bottom:var(--pomo-h,110px)}
+@media (min-width:960px){html body.has-pomo{padding-bottom:var(--pomo-h,64px)!important}}
+@media (max-width:959px){html body.has-pomo{padding-bottom:calc(84px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))!important}
+  /* the running bar stays one row */
+  .pomo-in:has(.pomo-t){gap:8px}.pomo-in:has(.pomo-t) .pomo-what{flex-basis:56px}}
 .pomo-go{font-size:12px}
 .ic{display:inline-block;vertical-align:-1px;margin-inline-end:6px}
 .mini .ic{margin-inline-end:4px;width:10px;height:10px}
