@@ -70,10 +70,8 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
 function sideState(open){document.body.classList.toggle("side-open",open);const o=$("#side-ov");if(o)o.hidden=!open;const m=$('#tabs [data-view="more"]');if(m)m.setAttribute("aria-expanded",open)}
 function openSide(){sideState(true);const f=document.querySelector("#side .nv");if(f)f.focus()}
 function closeSide(){sideState(false)}
-/* «+» until #121: today's quick box. The focus happens inside the tap itself, so iOS opens the keyboard. */
-function quickAddOpen(){if(ghScreen)return;goView("today");const i=$("#qa-title");if(i)i.focus();else toast("جارٍ التحميل…")}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();e.stopPropagation();goView(n.dataset.nav);return}
-  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();quickAddOpen();return}
+  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();capOpen();return}
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);
