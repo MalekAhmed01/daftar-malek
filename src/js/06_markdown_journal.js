@@ -40,7 +40,7 @@ const CHEV_R='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 const CHEV_L='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const J_PROMPTS=["إيه أحلى حاجة حصلت النهارده؟","اتعلمت إيه جديد؟","إيه اللي ضايقك؟","هتعمل إيه بكره؟"];
 function dayData(d){const rd=(routineDays[d]||{}).done||{};
-  const ss=sessions.filter(s=>s.date===d);const by={};ss.forEach(s=>{const a=AREA[LEGACY[s.area]?LEGACY[s.area][0]:s.area]||"تاني";by[a]=(by[a]||0)+(s.min||0)});
+  const ss=sessions.filter(s=>s.date===d);const by={};ss.forEach(s=>{const a=AREA[LEGACY[s.area]?LEGACY[s.area][0]:s.area]||(s.taskId?"تاني":NOTASK);by[a]=(by[a]||0)+(s.min||0)});
   return {routine:routineItems.map(i=>({t:i.t,on:!!rd[i.id]})),focus:sumMin(ss),by:Object.entries(by).sort((a,b)=>b[1]-a[1]),
     done:tasks.filter(t=>t.status==="done"&&t.doneDate===d&&!subsOf(t.id).length).sort((a,b)=>(a.doneAt||0)-(b.doneAt||0)),
     meets:meetings.filter(m=>m.date===d).sort((a,b)=>a.time<b.time?-1:1)}}

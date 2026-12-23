@@ -10,7 +10,7 @@ const shortMin=m=>m<60?String(m):`${Math.floor(m/60)}:${String(m%60).padStart(2,
 const daysAgo=n=>ymd(new Date(Date.now()-n*864e5));
 function focusOf(t){const ids=new Set([t.id]);if(!t.parentId)subsOf(t.id).forEach(s=>ids.add(s.id));return sessions.reduce((a,s)=>a+(ids.has(s.taskId)?(s.min||0):0),0)}
 const sumMin=list=>list.reduce((a,s)=>a+(s.min||0),0);
-let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, maTask="";   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
+let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false, maTask="";   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
 const NOTASK="من غير تاسك", onWhat=title=>title?`على «${title}»`:NOTASK;
 try{pomo=JSON.parse(localStorage.getItem("pomo")||"null");cycle=+(localStorage.getItem("pomoCycle")||0)}catch(_){}
 const savePomo=()=>{try{pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");localStorage.setItem("pomoCycle",String(cycle))}catch(_){}};
@@ -54,7 +54,7 @@ async function switchTask(id){
 async function skipPomo(){
   if(!pomo){return}
   if(pomo.kind==="focus"&&!pomo.doneAt&&doneMin()<1){pomo=null;savePomo();paintPomo();render();toast("أقل من دقيقة، متسجلش");return}
-  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin();if(m>=1)await addSession(pomo.id,m);pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
+  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin();window.lastSesId=null;if(m>=1)await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
     toast(m>=1?`اتسجل ${fmtMin(m)}`:"اتخطت من غير تسجيل");if(pset.auto){startBreak();return}paintPomo();render();return}
   if(pomo.doneAt){startBreak();return}
   if(pomo.kind==="break"){const next=afterBreak();pomo=null;savePomo();if(next!==null){startPomo(next);return}paintPomo();render()}
@@ -95,25 +95,26 @@ function paintPomo(){
 // #142: the page keeps this much room under its last line while the bar shows (app.css)
 new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.documentElement.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
 function taskOptions(sel,rootsOnly){
-  const cur=tasks.find(x=>x.id===sel),selRoot=rootsOnly&&cur?(parentOf(cur)||cur).id:sel;
+  const cur=tasks.find(x=>x.id===sel),up=cur&&parentOf(cur), selRoot=rootsOnly&&cur?(up&&up.status!=="done"?up:cur).id:sel;
   const open=tasks.filter(t=>t.status!=="done");
   const planned=sortTasks(open.filter(inToday));
   const label=t=>{const p=parentOf(t);return esc(p?`${t.title} ← ${p.title}`:t.title)};
   if(!rootsOnly&&cur&&cur.status!=="done"&&!planned.includes(cur))planned.push(cur);
-  const opt=t=>`<option value="${t.id}" ${t.id===selRoot?"selected":""}>${label(t)}</option>`;
+  const opt=t=>`<option value="${esc(t.id)}" ${t.id===selRoot?"selected":""}>${label(t)}</option>`;
   const out=[];planned.forEach(t=>{const p=parentOf(t);if(p&&p.status!=="done"&&!out.includes(p))out.push(p);if(!out.includes(t))out.push(t)});
   const list=(rootsOnly?out.filter(t=>!parentOf(t)):out);
   // the focus picker also offers every other open task, and no task at all (#97)
   if(!rootsOnly)return list.map(opt).join("");
-  const rest=sortTasks(open.filter(t=>!parentOf(t)&&!list.includes(t)));
+  const rest=sortTasks(open.filter(t=>(!parentOf(t)||parentOf(t).status==="done")&&!list.includes(t)));
   return list.map(opt).join("")+(rest.length?`<optgroup label="تسكات تانية">${rest.map(opt).join("")}</optgroup>`:"")+`<option value="" ${selRoot?"":"selected"}>${NOTASK}</option>`;
 }
-const openLink=()=>pomo.id?`<button type="button" data-fsedit="${pomo.id}">افتح التاسك</button>`:"";
+const openLink=()=>pomo.id?`<button type="button" data-fsedit="${esc(pomo.id)}">افتح التاسك</button>`:"";
 function focusView(){
   let card;
   if(!pomo){
     const first=sortTasks(tasks.filter(t=>t.status!=="done"&&inToday(t)))[0];
-    if(fsTask===null||(fsTask&&!tasks.some(t=>t.id===fsTask&&t.status!=="done")))fsTask=first?first.id:null;
+    const live=tasks.find(t=>t.id===fsTask&&t.status!=="done");
+    if(!fsPicked||(fsTask&&!live))fsPicked=false,fsTask=live&&(inPick(live)||(parentOf(live)&&inPick(parentOf(live))))?fsTask:first?first.id:"";
     const len=fmode==="focus"?pset.focus:fmode==="long"?pset.long:pset.brk;
     card=`<div class="chips" role="group" aria-label="الوضع">${[["focus","تركيز"],["short","استراحة قصيرة"],["long","استراحة طويلة"]].map(([k,n])=>`<button type="button" class="chip" data-fmode="${k}" aria-pressed="${fmode===k}">${n}</button>`).join("")}</div>
       <div class="fbig">${clock(len*60000)}</div><div class="fstatus">${fmode==="focus"?"دوس ابدأ، مع تاسك أو من غيره":"وقت الاستراحة"}</div>
@@ -195,7 +196,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-ptest]")){unlockAudio();beep();return}
   if(e.target.closest("[data-pomo-cancel]")){cancelPomo();return}
   if(e.target.closest("[data-pomo-keep]")){if(pomo){pomo.keep=true;savePomo();paintPomo();render()}return}
-  if(e.target.closest("[data-pomo-stopat]")){if(pomo&&pomo.over){const m=pomo.endMin;await addSession(pomo.id,m);pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
+  if(e.target.closest("[data-pomo-stopat]")){if(pomo&&pomo.over){const m=pomo.endMin;window.lastSesId=null;await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
     if(pset.auto){startBreak();return}paintPomo();render()}return}
   if(e.target.closest("[data-pomo-pause]")){pausePomo();return}
   if(e.target.closest("[data-pomo-resume]")){resumePomo();return}
@@ -210,8 +211,8 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",async e=>{
   const id=e.target.id;
-  if(id==="fs-task"){const r=e.target.value;if(!r){fsTask="";render();return}const s=subsOf(r).filter(x=>x.status!=="done");fsTask=(s.find(x=>inToday(x))||{id:r}).id;render();return}
-  if(id==="fs-sub"){fsTask=e.target.value;return}
+  if(id==="fs-task"){const r=e.target.value;fsPicked=true;if(!r){fsTask="";render();return}const s=subsOf(r).filter(x=>x.status!=="done");fsTask=(s.find(x=>inToday(x))||{id:r}).id;render();return}
+  if(id==="fs-sub"){fsTask=e.target.value;fsPicked=true;return}
   if(id==="fs-switch"){switchTask(e.target.value);return}
   if(id==="ma-task"){maTask=e.target.value;return}
   if(e.target.dataset&&e.target.dataset.sesmin){const m=parseInt(e.target.value,10);if(!(m>=1))return;

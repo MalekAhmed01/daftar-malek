@@ -289,7 +289,7 @@ function goalStats(g){const w=weekFrom();const m=sumMin(sessions.filter(s=>s.dat
 // «+ هدف» on the focus page asks first: nothing is saved before «احفظ» (#97). The draft survives redraws.
 let goalDraft=null;
 const goalForm=()=>`<form id="goal-new" class="hint goal-hint"><label>على إيه <select id="gn-on">${goalOptions(goalDraft.on)}</select></label>
-  <label>ساعات في الأسبوع <input id="gn-h" type="number" min="0.5" max="80" step="0.5" value="${esc(goalDraft.h)}"></label>
+  <label>ساعات في الأسبوع <input id="gn-h" type="number" required min="0.5" max="80" step="0.5" value="${esc(goalDraft.h)}"></label>
   <button type="submit" class="btn primary">احفظ الهدف</button><button type="button" class="btn" data-goalcancel="1">إلغاء</button></form>`;
 const goalHours=v=>Math.min(80,Math.max(.5,Math.round((parseFloat(v)||0)*2)/2));
 function goalsBox(where){
@@ -319,7 +319,15 @@ function goalsSetHtml(){
       <label class="g-h"><input type="number" min="0.5" max="80" step="0.5" value="${esc(g.h)}" data-goalh="${i}" aria-label="ساعات في الأسبوع"> ساعة</label>
       <button type="button" class="x" data-goaldel="${i}" aria-label="امسح الهدف">×</button></div>`).join("")}<div class="set-add"><button type="button" class="mini" data-goaladd="1">+ هدف</button></div>`,
     {id:"goals-set",small:"في الأسبوع",note:"اكتب اسم الهدف زي ما تحب، واختار هو بيتحسب من أنهي قسم أو نوع أو عميل أو مشروع أو كورس. الوقت بيتحسب من جلسات التركيز، والأسبوع بيبدأ السبت."})}
-async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}}
+async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓");return true}catch(_){toast("ماتحفظش، جرّب تاني");return false}}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-goalnew]")){goalDraft={on:"area:"+AREAS[0][0],h:3};render();const f=$("#gn-on");if(f)f.focus();return}
+  if(e.target.closest("[data-goalcancel]")){goalDraft=null;render();const b=$("[data-goalnew]");if(b)b.focus()}});
+document.addEventListener("input",e=>{if(!goalDraft)return;if(e.target.id==="gn-on")goalDraft.on=e.target.value;if(e.target.id==="gn-h")goalDraft.h=e.target.value});
+document.addEventListener("submit",async e=>{if(e.target.id!=="goal-new")return;e.preventDefault();
+  const draft=goalDraft,g={id:"g"+sid(),name:"",on:$("#gn-on").value,h:goalHours($("#gn-h").value)};goals.push(g);goalDraft=null;render();
+  if(!await saveGoals()){goals=goals.filter(x=>x!==g);goalDraft=draft;render();return}
+  const b=$("[data-goto-goals]");if(b)b.focus()});
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();render();
     const s=document.getElementById("goals-set"),k=s&&s.closest("[data-setsec]");if(k)setGo(k.dataset.setsec);else if(s)s.scrollIntoView({block:"start"});return}
@@ -365,9 +373,3 @@ document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")retu
 // ---------- markdown → html (small, safe: everything is escaped first)
 // 12 Dec (review 1.8): code spans and the tags of links / wikilinks are set aside (\0n\0) before the emphasis and #tag rules run,
 // then put back. A page name or an address never holds a set-aside piece ([^\0]), so nothing set aside lands inside an attribute. Before, those rules also fired inside data-wl="…" and href="…" and the #tag rule put raw quotes in them.
-document.addEventListener("click",e=>{
-  if(e.target.closest("[data-goalnew]")){goalDraft={on:"area:"+AREAS[0][0],h:3};render();const f=$("#gn-on");if(f)f.focus();return}
-  if(e.target.closest("[data-goalcancel]")){goalDraft=null;render()}});
-document.addEventListener("input",e=>{if(!goalDraft)return;if(e.target.id==="gn-on")goalDraft.on=e.target.value;if(e.target.id==="gn-h")goalDraft.h=e.target.value});
-document.addEventListener("submit",async e=>{if(e.target.id!=="goal-new")return;e.preventDefault();
-  goals.push({id:"g"+sid(),name:"",on:$("#gn-on").value,h:goalHours($("#gn-h").value)});goalDraft=null;render();await saveGoals()});
