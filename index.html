@@ -2236,17 +2236,17 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const parent=parentOf(t);
   const subs=parent?[]:subsOf(t.id);
   const meta=[];
-  if(parent&&!inProj)meta.push(`<span class="tag parent-of" data-crumb="${parent.id}" role="link" tabindex="0">↳ ${esc(clip(parent.title))}</span>`);
+  if(parent&&!inProj)meta.push(`<span class="tag parent-of" data-crumb="${esc(parent.id)}" role="link" tabindex="0">↳ ${esc(clip(parent.title))}</span>`);
   if(t.waitingOn)meta.push(`<span class="tag pj-wtag">${esc(waitTxt(t.waitingOn))}</span>`);
-  if(inProj&&t.status!=="done")meta.push(`<button type="button" class="tag pj-wbtn" data-wait="${t.id}">${t.waitingOn?"مبقتش مستني":"+ مستني"}</button>`);
+  if(inProj&&t.status!=="done")meta.push(`<button type="button" class="tag pj-wbtn" data-wait="${esc(t.id)}">${t.waitingOn?"مبقتش مستني":"+ مستني"}</button>`);
   if(t.lessonOf&&!inProj){const lc=tasks.find(x=>x.id===t.lessonOf);if(lc)meta.push(`<span class="tag parent-of">↳ ${esc(clip(lc.title))}</span>`)}
   if(t.course){const [d,n]=courseCount(t.course);
-    meta.push(`<button type="button" class="subprog" data-expand="c:${t.id}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
+    meta.push(`<button type="button" class="subprog" data-expand="c:${esc(t.id)}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
     {const nx=courseNext(t.course);if(nx&&t.status!=="done")meta.push(`<span class="tag next-les">الجاي: ${esc(clip(nx.l.t,34))}</span>`)}}
   {const p=personOf(t);if(p)meta.push(`<span class="tag who">مع ${esc(p.name)}</span>`)}
   if(t.book&&t.status!=="done"&&t.book.total)meta.push(`<span class="tag next-les">ص ${Math.min(t.book.page||0,t.book.total)} من ${t.book.total}</span>`);
   if(subs.length){const d=subs.filter(s=>s.status==="done").length;
-    meta.push(`<button type="button" class="subprog" data-expand="${t.id}" aria-expanded="${expanded.has(t.id)}"><span class="track"><span class="fill" style="width:${d/subs.length*100}%"></span></span>${d}/${subs.length}</button>`)}
+    meta.push(`<button type="button" class="subprog" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}"><span class="track"><span class="fill" style="width:${d/subs.length*100}%"></span></span>${d}/${subs.length}</button>`)}
   if(!noArea&&!(view==="today"&&t.client&&!parent))meta.push(`<span class="tag">${esc(AREA[t.area]||"")}</span>`);
   if(t.client&&!parent&&!noClient)meta.push(`<span class="tag">${esc(t.client)}</span>`);
   if(kindName(t)&&!parent&&view!=="today")meta.push(`<span class="tag">${esc(kindName(t))}</span>`);
@@ -2261,9 +2261,9 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const onT=t.repeat?inToday(t):(planned||late);
   const planBtn=(!done&&showPlan)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&t.planDate&&t.planDate<=today()&&!(t.noteId&&t.noteKind!=="task")?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
-    ${subs.length?`<button type="button" class="sub-chev" data-expand="${t.id}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${t.id}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${t.id}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}</div></div>
-    ${done?(nightFix(t)||"<span></span>"):`<div class="tools">${lateRow?`<button class="mini keep-today" type="button" data-keeptoday="${t.id}" aria-label="${esc(t.title)}: النهارده">النهارده</button>`:""}${timer||pomo&&pomo.id===t.id?`<button class="mini pomo-go ${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?"live":""}" type="button" data-pomo="${t.id}" aria-label="ابدأ التايمر على ${esc(t.title)}" title="ابدأ التايمر">${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?(pomo.pausedAt?"واقف":"● شغال"):IC.play}</button>`:""}${planBtn}<button class="mini row-more" type="button" data-rowmenu="${t.id}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(t.title)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`}${!parent&&expanded.has(t.id)?subsBlock(t,subs):""}${t.course&&expanded.has("c:"+t.id)?courseBlock2(t):""}</div>`;
+    ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}</div></div>
+    ${done?(nightFix(t)||"<span></span>"):`<div class="tools">${lateRow?`<button class="mini keep-today" type="button" data-keeptoday="${esc(t.id)}" aria-label="${esc(t.title)}: النهارده">النهارده</button>`:""}${timer||pomo&&pomo.id===t.id?`<button class="mini pomo-go ${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?"live":""}" type="button" data-pomo="${esc(t.id)}" aria-label="ابدأ التايمر على ${esc(t.title)}" title="ابدأ التايمر">${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?(pomo.pausedAt?"واقف":"● شغال"):IC.play}</button>`:""}${planBtn}<button class="mini row-more" type="button" data-rowmenu="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(t.title)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`}${!parent&&expanded.has(t.id)?subsBlock(t,subs):""}${t.course&&expanded.has("c:"+t.id)?courseBlock2(t):""}</div>`;
 }
 function subRow(s){
   const done=s.status==="done";
@@ -2273,13 +2273,13 @@ function subRow(s){
   if(late)meta.push(`<span class="tag late">متأجل من ${esc(fmtDay(s.planDate))}</span>`);
   {const ec=evChip(s);if(ec)meta.push(ec)}
   return `<div class="sub p-${esc(s.pri||"black")} ${done?"is-done":""}">
-    <button class="check" data-toggle="${s.id}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${s.id}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
+    <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(s.id)}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
     ${done?"<span></span>":`<button class="mini ${planned||late?"on":""}" ${(planned||late)&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}"`} type="button">${planned||late?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
 }
 function subsBlock(t,subs){
   return `<div class="subs">${subs.map(subRow).join("")}
-    <form class="inline" data-addsub="${t.id}"><input id="addsub-${t.id}" placeholder="تاسك فرعي جديد" maxlength="160" aria-label="تاسك فرعي جديد"><button class="btn" type="submit">أضف</button></form></div>`;
+    <form class="inline" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" placeholder="تاسك فرعي جديد" maxlength="160" aria-label="تاسك فرعي جديد"><button class="btn" type="submit">أضف</button></form></div>`;
 }
 
 let folded=new Set();try{folded=new Set(JSON.parse(localStorage.getItem("folded")||"[]"))}catch(_){}
@@ -2287,11 +2287,11 @@ try{if(!localStorage.getItem("folded2")){folded.add("t:done");localStorage.setIt
 const ARR=`<span class="arr" aria-hidden="true"><svg width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 function foldSection(key,title,list,opts,emptyMsg){
   const shut=folded.has(key);
-  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${key}" aria-expanded="${!shut}">${ARR}${title}</button><small>${list.length}</small></h2>${shut?"":list.length?listRows(key,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
+  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${esc(key)}" aria-expanded="${!shut}">${ARR}${title}</button><small>${list.length}</small></h2>${shut?"":list.length?listRows(key,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fold]");if(!b)return;const k=b.dataset.fold;
   folded.has(k)?folded.delete(k):folded.add(k);try{localStorage.setItem("folded",JSON.stringify([...folded]))}catch(_){}
-  render();const nb=document.querySelector(`[data-fold="${k}"]`);if(nb)nb.focus()});
+  render();const nb=document.querySelector(`[data-fold="${CSS.escape(k)}"]`);if(nb)nb.focus()});
 let doneDay="";
 const prevDay=d=>ymd(new Date(new Date(d+"T12:00").getTime()-864e5));
 const nextDay=d=>ymd(new Date(new Date(d+"T12:00").getTime()+864e5));
@@ -2309,11 +2309,11 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-dpick]"))retur
 document.addEventListener("change",e=>{if(e.target.id!=="dpick"||!e.target.value)return;doneDay=e.target.value>=today()?"":e.target.value;render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dday]");if(!b||b.disabled)return;const k=+b.dataset.dday;
   const d=doneDay&&doneDay<today()?doneDay:today();doneDay=k===0?"":k<0?prevDay(d):nextDay(d);if(doneDay>=today())doneDay="";
-  render();const nb=document.querySelector(`[data-dday="${k}"]`);if(nb&&!nb.disabled)nb.focus()});
+  render();const nb=document.querySelector(`[data-dday="${CSS.escape(k)}"]`);if(nb&&!nb.disabled)nb.focus()});
 function nightFix(t){
   if(t.status!=="done"||!t.doneAt||!t.doneDate)return "";const at=new Date(t.doneAt);if(at.getHours()>=6)return "";const real=ymd(at);
-  if(t.doneDate===real)return `<button class="mini night" type="button" data-nday="${t.id}" data-to="${prevDay(real)}" title="خلص الساعة ${at.getHours()||12} بالليل">احسبه على ${esc(dayName(prevDay(real)))}</button>`;
-  if(t.doneDate===prevDay(real))return `<button class="mini night on" type="button" data-nday="${t.id}" data-to="${real}" title="محسوب على اليوم اللي قبله">رجّعه لـ${esc(dayName(real))}</button>`;
+  if(t.doneDate===real)return `<button class="mini night" type="button" data-nday="${esc(t.id)}" data-to="${prevDay(real)}" title="خلص الساعة ${at.getHours()||12} بالليل">احسبه على ${esc(dayName(prevDay(real)))}</button>`;
+  if(t.doneDate===prevDay(real))return `<button class="mini night on" type="button" data-nday="${esc(t.id)}" data-to="${real}" title="محسوب على اليوم اللي قبله">رجّعه لـ${esc(dayName(real))}</button>`;
   return "";
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday]");if(!b)return;const t=tasks.find(x=>x.id===b.dataset.nday);
@@ -2394,9 +2394,9 @@ function inWords(ms){const m=Math.round(ms/60000);if(m<=0)return "دلوقتي";
 function meetStrip(){const up=upcoming().filter(m=>m.date<=ymd(new Date(Date.now()+6*864e5)));if(!up.length)return "";
   return `<section class="section meets"><h2>الميتنجات<small>${up.length}</small></h2>${up.map(m=>meetRow(m,true)).join("")}</section>`}
 function meetRow(m,showDay){const at=meetAt(m),now=Date.now(),live=at<=now;
-    if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${m.id}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
-    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${m.id}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
-      <button type="button" class="x" data-meetdel="${m.id}" aria-label="امسح الميتنج">×</button></div>`}
+    if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${esc(m.id)}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
+    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${esc(m.id)}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
+      <button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}
 function askNotify(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(_){}}
 let alerted=new Set();try{alerted=new Set(JSON.parse(localStorage.getItem("meetAlerted")||"[]"))}catch(_){}
 function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const at=meetAt(m);return at-now<=15*60000&&at>now-5*60000&&!alerted.has(m.id+m.date+m.time)});
@@ -2524,7 +2524,7 @@ function applyAreaCfg(){const c=areaCfg||{};
   list.filter(_okKey).forEach(([k,n])=>{n=String(n??"");AREAS.push([k,n]);AREA[k]=n;if(!KINDS[k])KINDS[k]=[]});
   Object.keys(KINDS).forEach(k=>{const l=(c.kinds&&c.kinds[k])||BASE_KINDS[k]||[];KINDS[k].length=0;l.filter(_okKey).forEach(x=>KINDS[k].push([x[0],String(x[1]??"")]))});
   KHIDE=new Set(c.hidden||[]);
-  const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
+  const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
 /* 22 Dec: one card per group, one row per setting: the name (and a line about it) on one side, the control on the other.
    setSec = a group (k: its key in the index, nav: its short name there); setRow = any control; setSwitch = on/off, the whole row is the label. */
 const setSec=(k,nav,title,body,o={})=>({k,nav:esc(nav),html:`<section class="section set-sec" id="${esc(o.id||"set-"+k)}" data-setsec="${esc(k)}" tabindex="-1" aria-label="${esc(title)}"><h2>${esc(title)}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
@@ -2533,8 +2533,8 @@ const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${esc(cls)}" role="gro
 const setSwitch=(name,desc,attrs,on)=>`<label class="set-row">${setText(name,desc)}<input type="checkbox" role="switch" class="swt" ${attrs} ${on?"checked":""}></label>`;
 const setNum=(name,desc,attrs,unit="")=>`<label class="set-row">${setText(name,desc)}<span class="set-c"><input type="number" ${attrs}>${unit?`<span class="set-u">${unit}</span>`:""}</span></label>`;
 function settingsPage(){const L=settingsGroups();
-  return `<div class="set-page"><div class="set-wrap"><nav class="set-nav" aria-label="أجزاء الإعدادات">${L.map(g=>`<button type="button" data-setgo="${g.k}">${g.nav}</button>`).join("")}</nav><div class="set-main">${L.map(g=>g.html).join("")}</div></div></div>`}
-function setGo(k){const s=document.querySelector(`[data-setsec="${k}"]`);if(!s)return;
+  return `<div class="set-page"><div class="set-wrap"><nav class="set-nav" aria-label="أجزاء الإعدادات">${L.map(g=>`<button type="button" data-setgo="${esc(g.k)}">${g.nav}</button>`).join("")}</nav><div class="set-main">${L.map(g=>g.html).join("")}</div></div></div>`}
+function setGo(k){const s=document.querySelector(`[data-setsec="${CSS.escape(k)}"]`);if(!s)return;
   s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});s.focus({preventScroll:true});setHere(k)}
 /* the index marks the group on screen: the last one whose top passed the upper part of the window. A group picked from the index stays marked until the next scroll by hand (the last groups are too short to reach the top). */
 let setPick="";
@@ -2552,8 +2552,8 @@ function settingsGroups(){
   const areasHtml=`<div class="ar-list">`+d.list.map(([k,name],i)=>{const all=tasks.filter(t=>t.area===k).length,open=tasks.filter(t=>t.area===k&&t.status!=="done"&&!t.parentId).length;
     const ask=d.ask===i?`<div class="del-ask"><span>فيه ${all} تاسك في «${esc(name)}». انقلهم لـ</span><select id="sa-move" aria-label="انقلهم لقسم">${d.list.filter((_,j)=>j!==i).map(([kk,nn])=>`<option value="${kk}">${esc(nn)}</option>`).join("")}</select><span class="da-b"><button class="mini danger" type="button" data-sadelok="${i}">انقل وامسح</button><button class="mini" type="button" data-sadelno="1">إلغاء</button></span></div>`:"";
     const kinds=`${(d.kinds[k]||[]).map(([kk,nn],j)=>{const off=d.hidden.includes(k+":"+kk);
-        return `<span class="kc ${off?"off":""}"><input type="text" data-skind="${k}|${j}" value="${esc(nn)}" size="${Math.max(3,[...nn].length)}" aria-label="اسم النوع" maxlength="24"><button type="button" class="kx" data-shide="${k}:${kk}" title="${off?"رجّع النوع":"خبّي النوع"}" aria-label="${off?"رجّع النوع":"خبّي النوع"}">${off?"↺":"×"}</button></span>`}).join("")}
-        <button type="button" class="kc add" data-skadd="${k}">+ نوع</button>${FIXED[k]?`<span class="ar-note">${FIXED[k]}</span>`:""}`;
+        return `<span class="kc ${off?"off":""}"><input type="text" data-skind="${esc(k)}|${j}" value="${esc(nn)}" size="${Math.max(3,[...nn].length)}" aria-label="اسم النوع" maxlength="24"><button type="button" class="kx" data-shide="${esc(k)}:${kk}" title="${off?"رجّع النوع":"خبّي النوع"}" aria-label="${off?"رجّع النوع":"خبّي النوع"}">${off?"↺":"×"}</button></span>`}).join("")}
+        <button type="button" class="kc add" data-skadd="${esc(k)}">+ نوع</button>${FIXED[k]?`<span class="ar-note">${FIXED[k]}</span>`:""}`;
     return `<div class="ar" data-ari="${i}"><div class="ar-h">
         <span class="ar-grip" draggable="true" data-ardrag="${i}" title="اسحب عشان ترتّب" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16"><g fill="currentColor"><circle cx="2" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="13" r="1.4"/><circle cx="8" cy="13" r="1.4"/></g></svg></span>
         <input type="text" class="ar-name" data-sname="${i}" value="${esc(name)}" aria-label="اسم القسم" maxlength="30">
@@ -2761,7 +2761,7 @@ async function aiApply(mi){
 function aiSetupHtml(msg){const c=aiCfg||{prov:"gemini",key:"",model:""};const p=AI_PROV[c.prov]||AI_PROV.gemini;
   return `<form class="ai-setup" id="ai-form" autocomplete="off">
     <div class="note">المساعد بيشتغل بمفتاح مجاني من حسابك، والمفتاح بيتحفظ في المتصفح ده بس.</div>
-    <div class="chips" role="group" aria-label="الخدمة">${Object.entries(AI_PROV).map(([k,v])=>`<button type="button" class="chip" data-aiprov="${k}" aria-pressed="${c.prov===k}">${v.name}</button>`).join("")}</div>
+    <div class="chips" role="group" aria-label="الخدمة">${Object.entries(AI_PROV).map(([k,v])=>`<button type="button" class="chip" data-aiprov="${esc(k)}" aria-pressed="${c.prov===k}">${v.name}</button>`).join("")}</div>
     <div class="note">${esc(p.hint)} اعمل مفتاح من <a href="${p.keyUrl}" target="_blank" rel="noopener">${p.keyUrl.replace(/^https:\/\//,"")}</a> والزقه هنا.</div>
     <label>المفتاح<input id="ai-key" type="password" placeholder="${c.key?"محفوظ، سيبه فاضي لو مش هتغيره":"الصق المفتاح"}" spellcheck="false"></label>
     ${c.models&&c.models.length?`<label>الموديل<select id="ai-model">${c.models.map(m=>`<option ${m===c.model?"selected":""}>${esc(m)}</option>`).join("")}</select></label>`:""}
@@ -2853,22 +2853,22 @@ function courseBlock2(t){const chs=t.course.chapters||[];const [d,n]=courseCount
   const pct=n?Math.round(d/n*100):0;
   const head=n?`<div class="c-head"><div class="c-bar"><i style="transform:scaleX(${pct/100})"></i></div><span><b>${pct}%</b> · ${d} من ${n} درس${nx?"":" · خلصت كل الدروس"}</span></div>`:`<p class="c-empty">ضيف الدروس تحت. الفصول اختيارية.</p>`;
   return `<div class="course2">${head}
-    ${n&&d===n&&t.status!=="done"?`<div class="next"><b>كل الدروس خلصت.</b> <button class="mini" type="button" data-toggle="${t.id}">علّم الكورس خلص</button></div>`:""}
+    ${n&&d===n&&t.status!=="done"?`<div class="next"><b>كل الدروس خلصت.</b> <button class="mini" type="button" data-toggle="${esc(t.id)}">علّم الكورس خلص</button></div>`:""}
     ${chs.map(ch=>{const ld=ch.lessons.filter(l=>l.done).length,all=ch.lessons.length,open=!folded.has("ch:"+ch.id),ed=chEdit===ch.id;
       return `<div class="c-ch ${ld===all&&all?"full":""}">
-        <div class="c-ch-h"><button type="button" class="fold" data-fold="ch:${ch.id}" aria-expanded="${open}">${ARR}<span>${esc(ch.t||"الدروس")}</span></button><span class="c-n">${ld}/${all}</span>
-          <button type="button" class="mini" data-chedit="${t.id}|${ch.id}">${ed?"تمام":"تعديل"}</button></div>
-        ${open||ed?`<div class="c-les">${ed?`<div class="c-l ed"><input class="c-in" data-chname="${t.id}|${ch.id}" value="${esc(ch.t)}" aria-label="اسم الفصل"></div>`:""}
-          ${ch.lessons.map(l=>ed?`<div class="c-l ed"><input class="c-in" data-lesname="${t.id}|${ch.id}|${l.id}" value="${esc(l.t)}" aria-label="اسم الدرس"><button type="button" class="x" data-lesdel="${t.id}|${ch.id}|${l.id}" aria-label="امسح الدرس">×</button></div>`
-            :`<div class="c-lw"><button type="button" class="c-l ${l.done?"on":""} ${nx&&nx.l.id===l.id?"nx":""}" data-les="${t.id}|${ch.id}|${l.id}" aria-pressed="${!!l.done}"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span>${l.done&&l.doneDate?`<small>${esc(fmtShort(l.doneDate))}</small>`:""}</button>${l.done?"":lesTodayBtn(t,ch,l)}</div>`).join("")}
-          ${ed?`<div class="c-tools"><form class="inline" data-lesadd2="${t.id}|${ch.id}"><input placeholder="درس جديد" maxlength="80" aria-label="درس جديد"><button class="btn" type="submit">+ درس</button></form><button class="mini danger" type="button" data-chdel="${t.id}|${ch.id}">امسح الفصل</button></div>`:""}</div>`:""}
+        <div class="c-ch-h"><button type="button" class="fold" data-fold="ch:${esc(ch.id)}" aria-expanded="${open}">${ARR}<span>${esc(ch.t||"الدروس")}</span></button><span class="c-n">${ld}/${all}</span>
+          <button type="button" class="mini" data-chedit="${esc(t.id)}|${esc(ch.id)}">${ed?"تمام":"تعديل"}</button></div>
+        ${open||ed?`<div class="c-les">${ed?`<div class="c-l ed"><input class="c-in" data-chname="${esc(t.id)}|${esc(ch.id)}" value="${esc(ch.t)}" aria-label="اسم الفصل"></div>`:""}
+          ${ch.lessons.map(l=>ed?`<div class="c-l ed"><input class="c-in" data-lesname="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" value="${esc(l.t)}" aria-label="اسم الدرس"><button type="button" class="x" data-lesdel="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-label="امسح الدرس">×</button></div>`
+            :`<div class="c-lw"><button type="button" class="c-l ${l.done?"on":""} ${nx&&nx.l.id===l.id?"nx":""}" data-les="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-pressed="${!!l.done}"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span>${l.done&&l.doneDate?`<small>${esc(fmtShort(l.doneDate))}</small>`:""}</button>${l.done?"":lesTodayBtn(t,ch,l)}</div>`).join("")}
+          ${ed?`<div class="c-tools"><form class="inline" data-lesadd2="${esc(t.id)}|${esc(ch.id)}"><input placeholder="درس جديد" maxlength="80" aria-label="درس جديد"><button class="btn" type="submit">+ درس</button></form><button class="mini danger" type="button" data-chdel="${esc(t.id)}|${esc(ch.id)}">امسح الفصل</button></div>`:""}</div>`:""}
       </div>`}).join("")}
-    <form class="c-add" data-chadd2="${t.id}"><input id="chname2-${t.id}" placeholder="اسم الفصل (اختياري)" maxlength="80" aria-label="اسم الفصل، اختياري">
-      <textarea id="chles-${t.id}" rows="2" placeholder="الدروس أو الفيديوهات: كل واحد في سطر، أو عددهم بس (مثلاً 5)" aria-label="الدروس"></textarea>
+    <form class="c-add" data-chadd2="${esc(t.id)}"><input id="chname2-${esc(t.id)}" placeholder="اسم الفصل (اختياري)" maxlength="80" aria-label="اسم الفصل، اختياري">
+      <textarea id="chles-${esc(t.id)}" rows="2" placeholder="الدروس أو الفيديوهات: كل واحد في سطر، أو عددهم بس (مثلاً 5)" aria-label="الدروس"></textarea>
       <button class="btn" type="submit">+ دروس</button></form></div>`}
 document.addEventListener("click",async e=>{
   const ce=e.target.closest("[data-chedit]");if(ce){const cid=ce.dataset.chedit.split("|")[1];chEdit=chEdit===cid?"":cid;render();
-    const f=document.querySelector(`[data-chname$="|${cid}"]`);if(f)f.focus();return}
+    const f=document.querySelector(`[data-chname$="|${CSS.escape(cid)}"]`);if(f)f.focus();return}
   const ld=e.target.closest("[data-lesdel]");if(ld){const [tid,cid,lid]=ld.dataset.lesdel.split("|");
     await setCourse(tid,c=>{const h=c.chapters.find(x=>x.id===cid);h.lessons=h.lessons.filter(x=>x.id!==lid)});return}
 });
@@ -2878,13 +2878,13 @@ document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset)re
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset)return;
   if(f.dataset.lesadd2){e.preventDefault();const [tid,cid]=f.dataset.lesadd2.split("|");const v=f.querySelector("input").value.trim();if(!v)return;
     await setCourse(tid,c=>{c.chapters.find(x=>x.id===cid).lessons.push({id:"l"+sid(),t:v,done:false,doneDate:null})});
-    const n=document.querySelector(`[data-lesadd2="${tid}|${cid}"] input`);if(n)n.focus();return}
+    const n=document.querySelector(`[data-lesadd2="${CSS.escape(tid+"|"+cid)}"] input`);if(n)n.focus();return}
   if(f.dataset.chadd2){e.preventDefault();const id=f.dataset.chadd2;const t=tasks.find(x=>x.id===id);if(!t)return;
-    const name=$("#chname2-"+id).value.trim();const raw=$("#chles-"+id).value.trim();
+    const name=document.getElementById("chname2-"+id).value.trim();const raw=document.getElementById("chles-"+id).value.trim();
     const loose=!name&&(((t.course||{}).chapters)||[]).find(x=>!x.t),from=loose?loose.lessons.length:0;
     let names=[];if(/^\d+$/.test(raw)){const k=Math.min(200,+raw);names=[...Array(k)].map((_,i)=>"درس "+(from+i+1))}
     else names=raw.split(/\n|،|,/).map(x=>x.trim()).filter(Boolean).slice(0,200);
-    if(!names.length){toast("اكتب الدروس أو عددهم");$("#chles-"+id).focus();return}
+    if(!names.length){toast("اكتب الدروس أو عددهم");document.getElementById("chles-"+id).focus();return}
     const base=sid();
     const les=names.map((x,i)=>({id:"l"+base+"_"+i,t:x,done:false,doneDate:null}));
     await setCourse(id,c=>{const g=!name&&c.chapters.find(x=>!x.t);if(g)g.lessons.push(...les);else c.chapters.push({id:"ch"+base,t:name,lessons:les})});
@@ -2927,13 +2927,13 @@ function goalsBox(where){
       <div class="g-sub">${s.rest?`فاضل ${fmtMin(s.rest)}${s.left>1?`، يعني حوالي ${fmtMin(s.perDay)} في اليوم`:" النهارده"}`:"وصلت للهدف ✓"}</div></div>`).join("")}
     <div class="flinks" style="padding:4px 0 0"><button type="button" data-goto-goals="1">عدّل الأهداف</button></div></div></section>`}
 function goalOptions(sel){const o=[];
-  o.push(`<optgroup label="قسم كامل">${AREAS.map(([k,n])=>`<option value="area:${k}">${esc(n)}</option>`).join("")}</optgroup>`);
-  const ks=AREAS.flatMap(([k,n])=>(KINDS[k]||[]).map(([kk,nn])=>`<option value="kind:${k}:${kk}">${esc(nn)} (${esc(n)})</option>`));
+  o.push(`<optgroup label="قسم كامل">${AREAS.map(([k,n])=>`<option value="area:${esc(k)}">${esc(n)}</option>`).join("")}</optgroup>`);
+  const ks=AREAS.flatMap(([k,n])=>(KINDS[k]||[]).map(([kk,nn])=>`<option value="kind:${esc(k)}:${kk}">${esc(nn)} (${esc(n)})</option>`));
   if(ks.length)o.push(`<optgroup label="نوع">${ks.join("")}</optgroup>`);
   const cl=[...new Set(tasks.filter(t=>t.area==="work"&&t.client).map(t=>t.client))];
   if(cl.length)o.push(`<optgroup label="عميل">${cl.map(c=>`<option value="client:${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`);
   const big=tasks.filter(t=>!t.parentId&&t.status!=="done"&&t.area!=="work"&&(t.course||subsOf(t.id).length||t.area==="side"));
-  if(big.length)o.push(`<optgroup label="مشروع أو كورس">${big.map(t=>`<option value="task:${t.id}">${esc(clip(t.title,40))}</option>`).join("")}</optgroup>`);
+  if(big.length)o.push(`<optgroup label="مشروع أو كورس">${big.map(t=>`<option value="task:${esc(t.id)}">${esc(clip(t.title,40))}</option>`).join("")}</optgroup>`);
   let h=o.join("");if(sel&&!h.includes(`value="${esc(sel)}"`))h=`<option value="${esc(sel)}">${esc(goalName(sel))}</option>`+h;
   return h.replace(`value="${esc(sel)}"`,`value="${esc(sel)}" selected`)}
 function goalsSetHtml(){
@@ -2978,13 +2978,13 @@ function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=docume
   const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=n}
 function appSetHtml(){
   return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`
-  +setRow("الألوان","بتتحفظ على الجهاز ده.",`<div class="set-seg">${[["sage","ميرمية"],["sand","رمل"]].map(([k,t])=>`<button type="button" data-look-set="${k}" aria-pressed="${lookGet()===k}">${t}</button>`).join("")}</div>`)
-  +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
+  +setRow("الألوان","بتتحفظ على الجهاز ده.",`<div class="set-seg">${[["sage","ميرمية"],["sand","رمل"]].map(([k,t])=>`<button type="button" data-look-set="${esc(k)}" aria-pressed="${lookGet()===k}">${t}</button>`).join("")}</div>`)
+  +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${esc(k)}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
   +`<div class="set-row"><label class="set-t" for="snd-on"><span>صوت لما أعلّم على تاسك</span></label><button type="button" class="mini" data-sndtest="1">اسمعه</button><input type="checkbox" role="switch" class="swt" id="snd-on" ${tickOn?"checked":""}></div>`
   +setRow("تفاصيل التاسك على الشاشات الكبيرة","",`<select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select>`,"dk-set")
   +setRow("الجولة التعريفية","لو مش فاكر القوايم بتعمل إيه.",`<button type="button" class="mini" data-tour="1">ابدأ الجولة</button>`)}
 function menuSetHtml(){
-  return MN_OPT.map(([k,t])=>setSwitch(t,"",`id="mn-${k}" data-mn="${k}"`,!mnHidden(k))).join("")
+  return MN_OPT.map(([k,t])=>setSwitch(t,"",`id="mn-${esc(k)}" data-mn="${esc(k)}"`,!mnHidden(k))).join("")
   +setSwitch("المحتوى","فيديوهاتك وسكريبتاتها.",'id="mn-content"',!mnHidden("content"))
   +setSwitch("العادات","جدول شهري للروتين والصلوات، في «المزيد».",'id="hb-on"',hbOn)
   +setSwitch("الفلوس","الدخل والمصاريف لكل شهر وملخص السنة، في «المزيد».",'id="mny-on"',mnyOn)
@@ -3070,7 +3070,7 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today(),txt=jText(d)
     <div class="jp-foot">${vault&&vaultOk?`بيتحفظ لوحده هنا، وكمان في Obsidian: <span dir="auto">${esc(jFolder())}/${d}.md</span>`:"بيتحفظ لوحده وانت بتكتب."}</div>
   </article>
   <aside class="jside">${dayCard(d)}
-    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${k}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
+    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
 function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk))return;const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
@@ -3187,14 +3187,14 @@ const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"ا
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
   const V=vault&&vaultOk?vFiles.filter(f=>!q||f.path.toLowerCase().includes(q)):[];
-  const row=f=>`<div class="frow2"><button type="button" class="fr-main" data-fopen="${f.id}">${fBadge(f.type)}<span class="fr-t"><b dir="auto">${esc(f.name.replace(/\.[^.]+$/,""))}</b><small>${fSize(f.size||0)}، ${fAgo(f.at)}</small></span></button>
-    <button type="button" class="mini row-more" data-fmenu="${f.id}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(f.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`;
+  const row=f=>`<div class="frow2"><button type="button" class="fr-main" data-fopen="${esc(f.id)}">${fBadge(f.type)}<span class="fr-t"><b dir="auto">${esc(f.name.replace(/\.[^.]+$/,""))}</b><small>${fSize(f.size||0)}، ${fAgo(f.at)}</small></span></button>
+    <button type="button" class="mini row-more" data-fmenu="${esc(f.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(f.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`;
   const groups={};V.forEach(f=>{(groups[f.folder||""]=groups[f.folder||""]||[]).push(f)});
   const vaultHtml=!FS_OK?"":!vault?`<div class="lib-obs"><div><b>عندك Obsidian؟</b><span>اربط الفولدر بتاعه، وملفاته هتظهر هنا تقراها وتعدّلها. واليوميات هتتحفظ فيه.</span></div><button type="button" class="btn" data-vpick="1">اربط الفولدر</button></div>`
     :!vaultOk?`<div class="lib-obs"><div><b dir="auto">${esc(vault.name)}</b><span>المتصفح محتاج موافقتك تاني عشان يفتح الفولدر.</span></div><button type="button" class="btn" data-vallow="1">افتح الفولدر</button></div>`
     :`<section class="section"><h2><span class="h-t">Obsidian<small class="h-date" dir="auto">${esc(vault.name)}</small></span><small>${V.length}</small></h2>
       ${vScanning?`<div class="empty">بيقرا الفولدر…</div>`:Object.keys(groups).sort().map(g=>{const k="vf:"+g,shut=folded.has(k);
-        return `<div class="vgroup"><button type="button" class="fold vg-h" data-fold="${k}" aria-expanded="${!shut}">${ARR}<span dir="auto">${esc(g||"الفولدر الرئيسي")}</span><small>${groups[g].length}</small></button>
+        return `<div class="vgroup"><button type="button" class="fold vg-h" data-fold="${esc(k)}" aria-expanded="${!shut}">${ARR}<span dir="auto">${esc(g||"الفولدر الرئيسي")}</span><small>${groups[g].length}</small></button>
           ${shut?"":groups[g].slice(0,300).map(f=>`<button type="button" class="vrow" data-vopen="${esc(f.path)}"><span dir="auto">${esc(f.name)}</span><small>${fAgo(f.mod)}</small></button>`).join("")}</div>`}).join("")}
       <div class="lib-obs-foot"><label>فولدر اليوميات<input id="j-folder" value="${esc(jFolder())}" dir="auto" maxlength="60"></label><button type="button" class="h-link" data-vrescan="1">حدّث</button><button type="button" class="h-link" data-vpick="1">فولدر تاني</button></div></section>`;
   return `<div class="lib" id="lib">
@@ -3222,7 +3222,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
       <button type="button" class="mini rd-back" data-fback="1">${CHEV_R}<span>الملفات</span></button>
       <div class="rd-t">${fBadge(f.type)}<div><b dir="auto">${esc(f.name)}</b><small>${f.src==="vault"?"Obsidian، ":""}${fSize(f.size||0)}${f.at?"، "+fAgo(f.at):""}</small></div></div>
       <div class="rd-act">${editable?(fEdit?`<button type="button" class="mini" data-fcancel="1">إلغاء</button><button type="button" class="btn primary" data-fsave="1">احفظ</button>`:`<button type="button" class="btn" data-fedit="1">عدّل</button>`):""}
-        <button type="button" class="mini" data-fdl="1">نزّله</button>${f.src==="lib"?`<button type="button" class="mini danger" data-fdel="${f.id}">${fConfirm===f.id?"متأكد؟ امسح":"امسح"}</button>`:""}</div>
+        <button type="button" class="mini" data-fdl="1">نزّله</button>${f.src==="lib"?`<button type="button" class="mini danger" data-fdel="${esc(f.id)}">${fConfirm===f.id?"متأكد؟ امسح":"امسح"}</button>`:""}</div>
     </div><div class="rd-body">${body}</div></article>`}
 document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="f-up"||t.id==="f-up2"){fAdd(t.files);t.value=""}
@@ -3233,7 +3233,7 @@ document.addEventListener("input",e=>{const t=e.target;
 document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="files")return;const b=e.target.closest("button,a");if(!b)return;
   if(b.dataset.fopen){fOpenLib(b.dataset.fopen);return}
   if(b.dataset.vopen){fOpenVault(b.dataset.vopen);return}
-  if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${id}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${id}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${id}"><span>امسحه</span></button>`,"الملف");return}
+  if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
   if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m){const keep=fOpen;fOpen={src:"lib",...m};await fDownload();fOpen=keep}return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
   if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}
@@ -3299,11 +3299,11 @@ function navCounts(){const open=tasks.filter(isOpen);
     areas:Object.fromEntries(AREAS.map(([k])=>[k,open.filter(t=>t.area===k&&isTop(t)).length])),notes:notes.filter(n=>!n.resolved).length}}
 function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
   paintRail();const desk=isDesk(),rail=document.body.classList.contains("side-rail");
-  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
+  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${esc(k)}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
   const MORE=["week","journal","files","habits","money","countdown"];
   const grp=(key,ic,name,inner,here)=>{if(!desk)return `<div class="nh">${name}</div>${inner}`;
     const open=!rail&&(sideOpenG[key]||here);
-    return `<button type="button" class="nv nv-g" data-sidegroup="${key}" aria-expanded="${open}" ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${name}</span><span class="g-arr" aria-hidden="true">${ARR}</span></button>${open?`<div class="ng-in">${inner}</div>`:""}`};
+    return `<button type="button" class="nv nv-g" data-sidegroup="${esc(key)}" aria-expanded="${open}" ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${name}</span><span class="g-arr" aria-hidden="true">${ARR}</span></button>${open?`<div class="ng-in">${inner}</div>`:""}`};
   box.innerHTML=`<div class="ng">${it("today","today","النهارده",c.today)}${it("upcoming","upcoming","الجاي",0)}${it("all","all","كل التسكات",0)}</div>
     <div class="ng">${grp("areas","area","الأقسام",AREAS.map(([k,n])=>it("area:"+k,"area",n,0)).join(""),cur.startsWith("area:"))}</div>
     <div class="ng">${it("clients","clients","العملاء",0)}${team.length?it("team","team","الفريق",0):""}${(NI.projects?it("proj","projects","المشاريع",0):"")}${it("focus","focus","تركيز",0)}${it("notes","notes","النوتس",0)}${mnHidden("content")?"":it("content","content","المحتوى",0)}</div>
@@ -3353,7 +3353,7 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>
     <input id="qa-title" maxlength="160" placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !" aria-label="تاسك جديد" value="${esc(qaState.t)}">
-    <select id="qa-area" hidden aria-hidden="true" tabindex="-1">${AREAS.map(([k,n])=>`<option value="${k}" ${k===qaAreaSel?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <select id="qa-area" hidden aria-hidden="true" tabindex="-1">${AREAS.map(([k,n])=>`<option value="${esc(k)}" ${k===qaAreaSel?"selected":""}>${esc(n)}</option>`).join("")}</select>
     <div class="qa-tools">
       <button type="button" class="qa-t qa-pri p-${pri}" id="qa-pri" aria-haspopup="menu" aria-expanded="false" aria-label="اللون: ${PRI_N[pri]}" title="اللون: ${PRI_N[pri]}"><i class="pdot p-${pri}"></i></button>
       <button type="button" class="qa-t" id="qa-areabtn" aria-haspopup="menu" aria-expanded="false" title="القسم"><span class="qa-hash">#</span><span id="qa-arealbl">${esc(AREA[qaAreaSel]||"")}</span></button>${qaKindAdding?`<input id="qa-kindnew" class="qa-kindnew" maxlength="24" placeholder="اسم النوع" aria-label="اسم النوع الجديد">`:`<button type="button" class="qa-t" id="qa-kindbtn" aria-haspopup="menu" aria-expanded="false" title="النوع"><span id="qa-kindlbl">${esc(qaKindName()||"النوع")}</span></button>`}
@@ -3369,7 +3369,7 @@ function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;con
 document.addEventListener("input",e=>{if(e.target.id==="qa-title")paintQa()});
 document.addEventListener("click",e=>{
   const pb=e.target.closest("#qa-pri");if(pb){e.stopImmediatePropagation();openMenu(pb,["red","blue","black"].map(p=>mi(`data-qapri="${p}"`,PRI_N[p],{checked:qaPick===p,dot:"p-"+p})).join(""),"اللون");return}
-  const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${k}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
+  const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${esc(k)}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
   const db=e.target.closest("#qa-daybtn");if(db){const opts=[[today(),"النهارده"]];
     for(let i=3;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===6){opts.push([d,"السبت الجاي"]);break}}
     openMenu(db,opts.map(([d,n])=>mi(`data-qaday="${d}"`,n,{checked:qaDaySel===d,hint:esc(fmtShort(d))})).join("")+mi('data-qaday=""',"من غير يوم",{checked:!qaDaySel})+
@@ -3388,7 +3388,7 @@ function todayView(todayList,doneToday){
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
   return dsBar()+dsCards()+meetStrip()+quickAdd2()+
-    `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
+    `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${esc(i.id)}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
     (todayList.length?"":doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">بص على الجاي</button></div>`
@@ -3402,13 +3402,13 @@ function todayView(todayList,doneToday){
 
 document.addEventListener("click",async e=>{
   const rm=e.target.closest("[data-rowmenu]");if(rm){const t=tasks.find(x=>x.id===rm.dataset.rowmenu);if(!t)return;const onT=inToday(t)||(t.planDate&&t.planDate>today());
-    openMenu(rm,`<button type="button" role="menuitem" data-pomo="${t.id}">${IC.play}<span>ابدأ التايمر</span></button>
-      <button type="button" role="menuitem" data-plan="${t.id}"><span>${onT?(view==="today"?"شيله من النهارده (من غير يوم)":"شيله من يومه"):"حطه النهارده"}</span></button>
-      ${!t.repeat&&t.planDate&&t.planDate<today()&&!isLong(t)?`<button type="button" role="menuitem" data-keeptoday="${t.id}"><span>النهارده</span></button>`:""}
-      ${t.repeat?"":`<button type="button" role="menuitem" data-tomorrow="${t.id}"><span>بكره</span></button>`}
-      ${t.repeat?"":`<button type="button" role="menuitem" data-dayother="${t.id}"><span>يوم تاني…</span></button>`}
-      <button type="button" role="menuitem" data-edit="${t.id}"><span>افتح التفاصيل</span></button>
-      <button type="button" role="menuitem" class="pop-del" data-rowdel="${t.id}"><span>امسح</span></button>`,"حاجات تانية");return}
+    openMenu(rm,`<button type="button" role="menuitem" data-pomo="${esc(t.id)}">${IC.play}<span>ابدأ التايمر</span></button>
+      <button type="button" role="menuitem" data-plan="${esc(t.id)}"><span>${onT?(view==="today"?"شيله من النهارده (من غير يوم)":"شيله من يومه"):"حطه النهارده"}</span></button>
+      ${!t.repeat&&t.planDate&&t.planDate<today()&&!isLong(t)?`<button type="button" role="menuitem" data-keeptoday="${esc(t.id)}"><span>النهارده</span></button>`:""}
+      ${t.repeat?"":`<button type="button" role="menuitem" data-tomorrow="${esc(t.id)}"><span>بكره</span></button>`}
+      ${t.repeat?"":`<button type="button" role="menuitem" data-dayother="${esc(t.id)}"><span>يوم تاني…</span></button>`}
+      <button type="button" role="menuitem" data-edit="${esc(t.id)}"><span>افتح التفاصيل</span></button>
+      <button type="button" role="menuitem" class="pop-del" data-rowdel="${esc(t.id)}"><span>امسح</span></button>`,"حاجات تانية");return}
   const tm=e.target.closest("[data-tomorrow]");if(tm){const t=tasks.find(x=>x.id===tm.dataset.tomorrow);if(!t)return;if((t.planDate||"")===plusDays(1)){toast("هو أصلاً بكره");return}const was=t.planDate||"";
     toast(was&&was<=today()?"اتأجل لبكره":"اتنقل لبكره",undoMove(t),t.id);if(!await write(t.id,{planDate:plusDays(1)}))return;render()}});
 
@@ -3417,9 +3417,9 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-sndtest]")){con
 
 const PRI_KEY=t=>t.pri==="red"?"red":t.pri==="black"||!t.pri?"black":"blue";
 function priRuns(list,opts){const lv=new Set(list.map(PRI_KEY));let prev=null,out="";
-  list.forEach(t=>{const k=PRI_KEY(t);if(k!==prev){prev=k;if(k!=="blue"&&lv.size>1)out+=`<div class="pri-run p-${k}"><i class="pdot p-${k}" aria-hidden="true"></i>${PRI_N[k]}</div>`}out+=row(t,opts)});return out}
+  list.forEach(t=>{const k=PRI_KEY(t);if(k!==prev){prev=k;if(k!=="blue"&&lv.size>1)out+=`<div class="pri-run p-${esc(k)}"><i class="pdot p-${esc(k)}" aria-hidden="true"></i>${PRI_N[k]}</div>`}out+=row(t,opts)});return out}
 function foldSectionP(key,title,list,opts,act=""){const shut=key==="t:late"?lateShut():folded.has(key);
-  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${key}" aria-expanded="${!shut}">${ARR}${title}</button>${act}<small>${list.length}</small></h2>${shut?"":priRuns(list,opts)}</section>`}
+  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${esc(key)}" aria-expanded="${!shut}">${ARR}${title}</button>${act}<small>${list.length}</small></h2>${shut?"":priRuns(list,opts)}</section>`}
 
 {const hs=document.querySelector("header .h-sub"),c=document.getElementById("counts");if(hs&&c)hs.append(c)}
 
@@ -3452,12 +3452,12 @@ document.addEventListener("click",e=>{
   const g=e.target.closest("[data-sidegroup]");if(g){const k=g.dataset.sidegroup;
     if(document.body.classList.contains("side-rail")){sideOpenG[k]=true;setWide(true)}else{sideOpenG[k]=!sideOpenG[k];paintShell()}
     try{localStorage.setItem("sideGroups",JSON.stringify(sideOpenG))}catch(_){}
-    const nb=document.querySelector(`[data-sidegroup="${k}"]`);if(nb)nb.focus()}});
+    const nb=document.querySelector(`[data-sidegroup="${CSS.escape(k)}"]`);if(nb)nb.focus()}});
 addEventListener("resize",()=>{paintRail();try{paintShell()}catch(_){}});
 
 const lessonTask=(tid,cid,lid)=>{const all=tasks.filter(x=>x.lessonOf===tid&&x.lesson===cid+"|"+lid);return all.find(x=>x.status!=="done")||all[0]||null};
 function lesTodayBtn(t,ch,l){const lt=lessonTask(t.id,ch.id,l.id);const on=!!lt&&lt.status!=="done"&&!!lt.planDate&&lt.planDate<=today();
-  return `<button type="button" class="c-today ${on?"on":""}" data-lestoday="${t.id}|${ch.id}|${l.id}" aria-pressed="${on}" aria-label="${esc(l.t)}: ${on?"شيله من النهارده":"حطه النهارده"}">${on?"✓ النهارده":"+ النهارده"}</button>`}
+  return `<button type="button" class="c-today ${on?"on":""}" data-lestoday="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-pressed="${on}" aria-label="${esc(l.t)}: ${on?"شيله من النهارده":"حطه النهارده"}">${on?"✓ النهارده":"+ النهارده"}</button>`}
 async function lessonToToday(tid,cid,lid){const c=tasks.find(x=>x.id===tid);if(!c||!c.course)return;
   const ch=c.course.chapters.find(h=>h.id===cid),l=ch&&ch.lessons.find(y=>y.id===lid);if(!l)return;
   const lt=lessonTask(tid,cid,lid);
@@ -3488,7 +3488,7 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
   const p=projProg(t);const pct=p.n?Math.round(p.d/p.n*100):0;
   let nextBtn="";
   if(t.course){const nx=courseNext(t.course);if(nx){const ch=t.course.chapters.find(h=>h.lessons.includes(nx.l));nextBtn=lesTodayBtn(t,ch,nx.l)}}
-  else{const nx=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"))[0];if(nx){const on=nx.planDate&&nx.planDate<=today();nextBtn=`<button type="button" class="c-today ${on?"on":""}" data-plan="${nx.id}" aria-pressed="${!!on}">${on?"✓ النهارده":"+ النهارده"}</button>`}}
+  else{const nx=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"))[0];if(nx){const on=nx.planDate&&nx.planDate<=today();nextBtn=`<button type="button" class="c-today ${on?"on":""}" data-plan="${esc(nx.id)}" aria-pressed="${!!on}">${on?"✓ النهارده":"+ النهارده"}</button>`}}
   const subs=subsOf(t.id),open=sortTasks(subs.filter(x=>x.status!=="done")),done=subs.filter(x=>x.status==="done");
   return `<button type="button" class="h-link pj-back" data-nav="proj">‹ المشاريع</button>
     <section class="section pj-head"><div class="pj-meta"><span>${esc(AREA[t.area]||"")}${t.client?" · "+esc(t.client):""}</span>${p.n?`<span class="pj-n">${p.d} من ${p.n}${p.unit?" "+p.unit:""}</span>`:""}</div>
@@ -3496,10 +3496,10 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
       ${p.next?`<div class="pj-nx"><span>الجاي: <b>${esc(p.next)}</b></span>${nextBtn}</div>`:""}
       ${pjMetaBlock(t)}
       ${t.notes?`<div class="pj-notes" dir="auto">${esc(t.notes)}</div>`:""}
-      <div class="pj-acts"><button type="button" class="h-link" data-edit="${t.id}">${t.notes?"عدّل الهدف والتفاصيل":"اكتب الهدف والتفاصيل"}</button></div></section>
+      <div class="pj-acts"><button type="button" class="h-link" data-edit="${esc(t.id)}">${t.notes?"عدّل الهدف والتفاصيل":"اكتب الهدف والتفاصيل"}</button></div></section>
     ${t.book?bookBlock(t):t.course?`<section class="section pj-course">${courseBlock2(t)}</section>`
       :`<section class="section"><h2><span class="h-t">الخطوات</span><small>${open.length}</small></h2>${open.map(s=>row(s,{timer:true,inProj:true})).join("")||`<div class="empty">ضيف أول خطوة تحت.</div>`}
-        <form class="inline pj-add" data-addsub="${t.id}"><input id="addsub-${t.id}" maxlength="160" placeholder="خطوة جديدة" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form></section>
+        <form class="inline pj-add" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" maxlength="160" placeholder="خطوة جديدة" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form></section>
         ${done.length?foldSection("pj:done:"+t.id,`<span class="h-t">خلصوا</span>`,done,{showPlan:false,inProj:true},""):""}`}`}
 document.addEventListener("submit",async e=>{const f=e.target.closest("[data-pjadd]");if(!f)return;e.preventDefault();e.stopPropagation();
   const inp=f.querySelector("input"),title=inp.value.trim();if(!title)return;const course=f.dataset.pjadd==="course";const id="t"+sid();
@@ -3626,7 +3626,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("keydown",async e=>{const el=e.target;
   if(el.dataset&&el.dataset.labnew&&e.key==="Enter"){e.preventDefault();const l=el.value.trim().replace(/\s+/g," ").slice(0,24);if(!l)return;const key=el.dataset.labnew;
     const cur=key==="new"?[...nNewLabels]:nLabelsOf(notes.find(x=>x.id===key)||{});if(!cur.includes(l))await setNoteLabels(key,[...cur,l]);
-    const i=document.querySelector(`[data-labnew="${key}"]`);if(i)i.focus()}});
+    const i=document.querySelector(`[data-labnew="${CSS.escape(key)}"]`);if(i)i.focus()}});
 function bookPace(b){const since=daysAgo(13);const log=(b.log||[]).filter(x=>x.d>=since);
   const pages=log.reduce((a,x)=>a+Math.max(0,(x.to||0)-(x.from||0)),0);const days=new Set(log.map(x=>x.d)).size;
   return {pages,days,perDay:days?pages/14:0}}
@@ -3637,14 +3637,14 @@ function bookBlock(t){const b=t.book||{},total=b.total||0,page=Math.min(b.page||
   const days=Object.keys(byDay).sort().reverse();const shut=!folded.has("bk-log:"+t.id);
   return `<section class="section bk"><div class="bk-now">
       ${b.author?`<div class="bk-author">${esc(b.author)}</div>`:""}
-      <form class="bk-log" data-bklog="${t.id}"><label for="bk-page-${t.id}">وصلت لصفحة</label><input id="bk-page-${t.id}" type="number" min="0" max="${total||5000}" value="${page||""}" placeholder="${page}" inputmode="numeric"><span class="bk-of">من ${total}</span><button class="btn primary" type="submit">سجّل</button>
-        <button type="button" class="c-today ${on?"on":""}" data-plan="${t.id}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
+      <form class="bk-log" data-bklog="${esc(t.id)}"><label for="bk-page-${esc(t.id)}">وصلت لصفحة</label><input id="bk-page-${esc(t.id)}" type="number" min="0" max="${total||5000}" value="${page||""}" placeholder="${page}" inputmode="numeric"><span class="bk-of">من ${total}</span><button class="btn primary" type="submit">سجّل</button>
+        <button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
       <div class="bk-stats">${left?`<span>فاضل <b>${left}</b> صفحة</span>`:`<span><b>وصلت لآخر الكتاب.</b></span>`}
         ${pc.pages?`<span>آخر أسبوعين: ${pc.pages} صفحة في ${pc.days===1?"يوم واحد":pc.days===2?"يومين":pc.days+(pc.days<=10?" أيام":" يوم")}</span>`:""}
         ${eta?`<span>بالمعدل ده هتخلصه في حوالي ${eta} ${eta===1?"يوم":eta===2?"يومين":eta<=10?"أيام":"يوم"}</span>`:""}</div>
-      ${!left&&total&&t.status!=="done"?`<div class="next"><button class="mini" type="button" data-toggle="${t.id}">علّم الكتاب خلص</button></div>`:""}
-      <div class="bk-set"><label>عدد الصفحات<input type="number" min="1" max="5000" value="${total}" data-bktotal="${t.id}"></label><label>الكاتب<input maxlength="60" value="${esc(b.author||"")}" data-bkauthor="${t.id}" placeholder="اختياري"></label></div></div></section>
-    ${days.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="bk-log:${t.id}" aria-expanded="${!shut}">${ARR}أيام القراية</button><small>${days.length}</small></h2>
+      ${!left&&total&&t.status!=="done"?`<div class="next"><button class="mini" type="button" data-toggle="${esc(t.id)}">علّم الكتاب خلص</button></div>`:""}
+      <div class="bk-set"><label>عدد الصفحات<input type="number" min="1" max="5000" value="${total}" data-bktotal="${esc(t.id)}"></label><label>الكاتب<input maxlength="60" value="${esc(b.author||"")}" data-bkauthor="${esc(t.id)}" placeholder="اختياري"></label></div></div></section>
+    ${days.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="bk-log:${esc(t.id)}" aria-expanded="${!shut}">${ARR}أيام القراية</button><small>${days.length}</small></h2>
       ${shut?"":`<div class="bk-days">${days.map(d=>`<div class="bk-day"><span>${esc(dayName(d))} ${esc(fmtShort(d))}</span><span>ص ${byDay[d].from} ← ${byDay[d].to} · <b>${byDay[d].to-byDay[d].from}</b> صفحة</span></div>`).join("")}</div>`}</section>`:""}`}
 async function setBook(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.book)return;const b=JSON.parse(JSON.stringify(t.book));fn(b);await write(id,{book:b})}
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset)return;
@@ -3674,14 +3674,14 @@ function teamCard(p){const m=today().slice(0,8)+"01";
   const open=sortTasks(tasks.filter(t=>t.assignee===p.id&&isOpen(t))),doneM=tasks.filter(t=>t.assignee===p.id&&t.status==="done"&&(t.doneDate||"")>=m);
   const ed=teamEdit===p.id;
   return `<section class="section tm-card"><h2><span class="h-t">${esc(p.name)}</span><small>${open.length} مفتوح · ${doneM.length} خلص الشهر ده</small></h2>
-    ${ed?`<form class="tm-form" data-tmsave="${p.id}"><label>الاسم<input type="text" id="tm-name-${p.id}" maxlength="40" value="${esc(p.name)}" required></label>
-        <label>لينك الشيت<input type="url" id="tm-sheet-${p.id}" maxlength="300" value="${esc(p.sheet||"")}" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
-        <div class="tm-acts"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-tmedit="">إلغاء</button><span style="flex:1"></span><button class="mini danger" type="button" data-tmdel="${p.id}">شيله من الفريق</button></div></form>`:""}
+    ${ed?`<form class="tm-form" data-tmsave="${esc(p.id)}"><label>الاسم<input type="text" id="tm-name-${esc(p.id)}" maxlength="40" value="${esc(p.name)}" required></label>
+        <label>لينك الشيت<input type="url" id="tm-sheet-${esc(p.id)}" maxlength="300" value="${esc(p.sheet||"")}" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
+        <div class="tm-acts"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-tmedit="">إلغاء</button><span style="flex:1"></span><button class="mini danger" type="button" data-tmdel="${esc(p.id)}">شيله من الفريق</button></div></form>`:""}
     ${open.map(t=>row(t,{timer:true})).join("")||`<div class="empty">مفيش فيديوهات مفتوحة معاه.</div>`}
-    <form class="inline pj-add" data-tmadd="${p.id}"><input type="text" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
+    <form class="inline pj-add" data-tmadd="${esc(p.id)}"><input type="text" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
     <div class="tm-foot">${p.sheet&&/^\s*https?:\/\//i.test(p.sheet)?`<a class="h-link" href="${esc(p.sheet.trim())}" target="_blank" rel="noopener">افتح الشيت ↗</a>`:`<span class="note">مفيش لينك شيت.</span>`}
-      <button type="button" class="h-link" data-tmcopy="${p.id}">${teamCopyAt[p.id]&&Date.now()-teamCopyAt[p.id]<4000?"✓ اتنسخ":"انسخ فيديوهات الشهر للشيت"}</button>
-      ${ed?"":`<button type="button" class="h-link" data-tmedit="${p.id}">تعديل</button>`}</div></section>`}
+      <button type="button" class="h-link" data-tmcopy="${esc(p.id)}">${teamCopyAt[p.id]&&Date.now()-teamCopyAt[p.id]<4000?"✓ اتنسخ":"انسخ فيديوهات الشهر للشيت"}</button>
+      ${ed?"":`<button type="button" class="h-link" data-tmedit="${esc(p.id)}">تعديل</button>`}</div></section>`}
 function teamView(){
   return (team.length?team.map(teamCard).join(""):`<div class="empty big-empty">ضيف اللي بيشتغلوا معاك، وبعدين ادّي أي فيديو لحد منهم من نافذة التاسك («مع مين») أو من هنا.</div>`)+
     (team.length&&!tmNewOpen?`<button type="button" class="btn tm-open" data-tmnew="1">+ حد جديد في الفريق</button>`:
@@ -3703,11 +3703,11 @@ document.addEventListener("submit",async e=>{const f=e.target;
   if(f.id==="tm-new"){e.preventDefault();const name=$("#tm-new-name").value.trim().slice(0,40);if(!name)return;
     if(team.some(p=>p.name===name)){toast("الاسم ده موجود");return}
     team=[...team,{id:"p"+sid(),name,sheet:$("#tm-new-sheet").value.trim()}];tmNewOpen=false;await saveTeam();render();return}
-  if(f.dataset&&f.dataset.tmsave){e.preventDefault();const id=f.dataset.tmsave,name=$("#tm-name-"+id).value.trim().slice(0,40);if(!name)return;
-    team=team.map(p=>p.id===id?{...p,name,sheet:$("#tm-sheet-"+id).value.trim()}:p);teamEdit="";await saveTeam();render();return}
+  if(f.dataset&&f.dataset.tmsave){e.preventDefault();const id=f.dataset.tmsave,name=document.getElementById("tm-name-"+id).value.trim().slice(0,40);if(!name)return;
+    team=team.map(p=>p.id===id?{...p,name,sheet:document.getElementById("tm-sheet-"+id).value.trim()}:p);teamEdit="";await saveTeam();render();return}
   if(f.dataset&&f.dataset.tmadd){e.preventDefault();const inp=f.querySelector("input"),title=inp.value.trim();if(!title)return;const p=team.find(x=>x.id===f.dataset.tmadd);
     await write("t"+sid(),{title,area:"work",kind:"",pri:"blue",client:findClient(title)||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,assignee:f.dataset.tmadd},true);
-    toast(`اتضاف لـ${p?p.name:""}`);const n=document.querySelector(`[data-tmadd="${f.dataset.tmadd}"] input`);if(n)n.focus()}});
+    toast(`اتضاف لـ${p?p.name:""}`);const n=document.querySelector(`[data-tmadd="${CSS.escape(f.dataset.tmadd)}"] input`);if(n)n.focus()}});
 const KC=[["","من غير لون"],["coral","أحمر"],["peach","برتقالي"],["sand","أصفر"],["mint","أخضر"],["sage","أخضر مزرق"],["fog","لبني"],["storm","أزرق"],["dusk","بنفسجي"],["blossom","وردي"],["clay","بني"],["chalk","رمادي"]];
 const KI={
   pin:'<svg viewBox="0 0 24 24"><path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z"/><path d="M12 14v6.5"/></svg>',
@@ -3725,16 +3725,16 @@ let kc={open:false,title:"",text:"",list:false,items:[],color:"",pinned:false,ar
 const kPlain=n=>[n.title||"",n.text||"",...(n.items||[]).map(i=>i.t)].filter(Boolean).join("\n");
 const kIc=(name,attrs,label,pressed)=>`<button type="button" class="k-ic" ${attrs} aria-label="${label}" title="${label}"${pressed===undefined?"":` aria-pressed="${pressed}"`}>${KI[name]}</button>`;
 function kTools(n,scope){const id=n?n.id:"kc",arch=n&&n.resolved;
-  return `<div class="k-tools">${kIc("color",`data-kmenu="color|${id}|${scope}"`,"لون النوت")}${kIc("label",`data-kmenu="label|${id}|${scope}"`,"تصنيف")}
-    ${n?kIc("task",`data-ntask="${id}"`,"اعملها تاسك")+(arch?kIc("unarch",`data-nreopen="${id}"`,"رجّعها من الأرشيف"):kIc("arch",`data-nresolve="${id}"`,"أرشفها")):kIc("list",`data-kclist="1"`,kc.list?"شيل المربعات":"لستة بمربعات",kc.list)}
-    ${kIc("more",`data-kmenu="more|${id}|${scope}"`,"أكتر")}</div>`}
+  return `<div class="k-tools">${kIc("color",`data-kmenu="color|${esc(id)}|${scope}"`,"لون النوت")}${kIc("label",`data-kmenu="label|${esc(id)}|${scope}"`,"تصنيف")}
+    ${n?kIc("task",`data-ntask="${esc(id)}"`,"اعملها تاسك")+(arch?kIc("unarch",`data-nreopen="${esc(id)}"`,"رجّعها من الأرشيف"):kIc("arch",`data-nresolve="${esc(id)}"`,"أرشفها")):kIc("list",`data-kclist="1"`,kc.list?"شيل المربعات":"لستة بمربعات",kc.list)}
+    ${kIc("more",`data-kmenu="more|${esc(id)}|${scope}"`,"أكتر")}</div>`}
 function kPop(n,scope){if(!kMenu||kMenu.scope!==scope||kMenu.id!==(n?n.id:"kc"))return "";const id=kMenu.id,cur=n?(n.color||""):kc.color;
-  if(kMenu.kind==="color")return `<div class="k-pop k-colors" role="group" aria-label="لون النوت">${KC.map(([c,nm])=>`<button type="button" class="k-sw" data-c="${c}" data-kcolor="${id}|${c}" aria-label="${nm}" title="${nm}" aria-pressed="${cur===c}">${cur===c?KI.check:""}</button>`).join("")}</div>`;
+  if(kMenu.kind==="color")return `<div class="k-pop k-colors" role="group" aria-label="لون النوت">${KC.map(([c,nm])=>`<button type="button" class="k-sw" data-c="${c}" data-kcolor="${esc(id)}|${c}" aria-label="${nm}" title="${nm}" aria-pressed="${cur===c}">${cur===c?KI.check:""}</button>`).join("")}</div>`;
   if(kMenu.kind==="label")return `<div class="k-pop k-labs-pop"><div class="k-pop-h">صنّف النوت</div>${labPicker(n?n.id:"new",n?nLabelsOf(n):nNewLabels)}</div>`;
-  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,nm])=>`<option value="${k}" ${(n?n.area:kc.area)===k?"selected":""}>${esc(nm)}</option>`).join("");
-  return `<div class="k-pop k-menu" role="menu">${n?`<button type="button" class="k-mi danger" data-ndel="${id}">امسح</button><button type="button" class="k-mi" data-kcopy="${id}">اعمل نسخة</button>
-      <button type="button" class="k-mi" data-ktoggle="${id}">${n.items?"شيل المربعات":"ورّي المربعات"}</button>`:""}
-    <label class="k-mi k-area">القسم <select data-karea="${id}" aria-label="القسم">${areaOpts}</select></label></div>`}
+  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,nm])=>`<option value="${esc(k)}" ${(n?n.area:kc.area)===k?"selected":""}>${esc(nm)}</option>`).join("");
+  return `<div class="k-pop k-menu" role="menu">${n?`<button type="button" class="k-mi danger" data-ndel="${esc(id)}">امسح</button><button type="button" class="k-mi" data-kcopy="${esc(id)}">اعمل نسخة</button>
+      <button type="button" class="k-mi" data-ktoggle="${esc(id)}">${n.items?"شيل المربعات":"ورّي المربعات"}</button>`:""}
+    <label class="k-mi k-area">القسم <select data-karea="${esc(id)}" aria-label="القسم">${areaOpts}</select></label></div>`}
 function kListEd(scope,items){const open=items.map((it,i)=>[it,i]).filter(([it])=>!it.done),done=items.map((it,i)=>[it,i]).filter(([it])=>it.done);
   const row=([it,i])=>`<div class="kl-row ${it.done?"on":""}"><button type="button" class="k-cb" data-klcb="${scope}|${i}" aria-pressed="${!!it.done}" aria-label="${it.done?"شيل العلامة":"علّم"}">${it.done?KI.check:""}</button><input type="text" class="kl-in" data-kli="${scope}|${i}" value="${esc(it.t)}" maxlength="300" aria-label="عنصر"><button type="button" class="kl-x" data-klx="${scope}|${i}" aria-label="امسح العنصر">×</button></div>`;
   return `<div class="k-list">${open.map(row).join("")}<div class="kl-row kl-add"><span class="kl-plus">+</span><input type="text" class="kl-in" data-klnew="${scope}" maxlength="300" placeholder="عنصر جديد" aria-label="عنصر جديد"></div>
@@ -3746,10 +3746,10 @@ function kComposer(){if(!kc.open)return `<div class="kcomp" id="kc"><button type
     ${nNewLabels.length?`<div class="k-labs">${nNewLabels.map(l=>labChip(l,`data-labtog="new|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="k-bar">${kTools(null,"kc")}<button type="button" class="k-close" data-kcclose="1">قفل</button></div>${kPop(null,"kc")}</div>`}
 function noteCard3(n){const its=n.items||[],open=its.filter(i=>!i.done),done=its.length-open.length,ls=nLabelsOf(n),menu=kMenu&&kMenu.scope==="card"&&kMenu.id===n.id;
-  return `<article class="kcard ${menu?"menu-on":""}" data-nid="${n.id}" data-c="${esc(n.color||"")}" ${n.resolved?"":`data-kdrag="1"`} tabindex="0" aria-label="${esc(clip(kPlain(n)||"نوت فاضية",60))}">
-    ${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${n.id}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned).replace('class="k-ic"','class="k-ic k-pin"')}
+  return `<article class="kcard ${menu?"menu-on":""}" data-nid="${esc(n.id)}" data-c="${esc(n.color||"")}" ${n.resolved?"":`data-kdrag="1"`} tabindex="0" aria-label="${esc(clip(kPlain(n)||"نوت فاضية",60))}">
+    ${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned).replace('class="k-ic"','class="k-ic k-pin"')}
     ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}
-    ${n.items?`<div class="k-cl">${open.slice(0,10).map(i=>`<div class="k-it"><button type="button" class="k-cb" data-kcheck="${n.id}|${i.id}" aria-pressed="false" aria-label="علّم: ${esc(i.t)}"></button><span>${esc(i.t)}</span></div>`).join("")}${open.length>10?`<div class="k-more">+ ${open.length-10}</div>`:""}${done?`<div class="k-more">+ ${done} ${done===1?"عنصر متعلّم":"عناصر متعلّمة"}</div>`:""}</div>`
+    ${n.items?`<div class="k-cl">${open.slice(0,10).map(i=>`<div class="k-it"><button type="button" class="k-cb" data-kcheck="${esc(n.id)}|${esc(i.id)}" aria-pressed="false" aria-label="علّم: ${esc(i.t)}"></button><span>${esc(i.t)}</span></div>`).join("")}${open.length>10?`<div class="k-more">+ ${open.length-10}</div>`:""}${done?`<div class="k-more">+ ${done} ${done===1?"عنصر متعلّم":"عناصر متعلّمة"}</div>`:""}</div>`
       :n.text?`<div class="k-text">${esc(n.text)}</div>`:(n.title?"":`<div class="k-text k-empty">نوت فاضية</div>`)}
     ${(()=>{const tk=n.resolved&&(n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task"));return n.by==="claude"||ls.length||tk?`<div class="k-labs">${tk?`<span class="k-by">اتعملت تاسك</span>`:""}${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${ls.map(l=>labChip(l,`data-labfilter="${esc(l)}" title="اعرض «${esc(l)}» بس"`)).join("")}</div>`:""})()}
     ${kTools(n,"card")}${menu?kPop(n,"card"):""}</article>`}
@@ -3762,7 +3762,7 @@ function notesView3in(){if(kmId&&!notes.find(n=>n.id===kmId))setTimeout(()=>kClo
   const bar=`<div class="kbar" role="group" aria-label="النوتس والتصنيفات">${chip("","bulb","النوتس")}${labs.map(l=>chip(l,"label",l,notes.filter(n=>!n.resolved&&nLabelsOf(n).includes(l)).length)).join("")}${labs.length?chip("__none","label","من غير تصنيف"):""}${chip("__arch","arch","الأرشيف",nArch)}${chip("__trash","trash","المحذوفات")}<button type="button" class="kb-chip" data-klabels="1">${KI.edit}<span>عدّل التصنيفات</span></button></div>`;
   const viewBtn=`<div class="k-viewrow">${kIc(kListView?"grid":"rows",`data-klayout="1"`,kListView?"عرض الشبكة":"عرض اللستة")}</div>`;
   if(nFilter==="__trash")return bar+viewBtn+kTrashView();
-  const grid=(key,arr)=>`<div class="kgrid${kListView?" klist":""}" data-kgrid="${key}">${arr.map(noteCard3).join("")}</div>`;
+  const grid=(key,arr)=>`<div class="kgrid${kListView?" klist":""}" data-kgrid="${esc(key)}">${arr.map(noteCard3).join("")}</div>`;
   const empty=`<div class="k-emptyp">${KI[arch?"arch":"bulb"]}<p>${arch?"النوتس اللي بتأرشفها هتظهر هنا":nFilter?"مفيش نوتس في التصنيف ده":"النوتس اللي بتكتبها هتظهر هنا"}</p></div>`;
   return `<div class="kpage">${bar}${viewBtn}${arch?"":kComposer()}
     ${list.length?(pin.length?`<div class="k-h">مثبتة</div>${grid("pin",pin)}${rest.length?`<div class="k-h">التانية</div>`:""}`:"")+(rest.length?grid(arch?"arch":"rest",rest):""):empty}</div>`}
@@ -3783,9 +3783,9 @@ function kEdited(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new 
   return (n.editedAt?"اتعدلت ":"اتعملت ")+(ds===today()?"الساعة "+fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds))}
 function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kmodal")?(document.activeElement.id||document.activeElement.dataset.kli||document.activeElement.dataset.klnew):"";
   $("#kmodal").innerHTML=`<div class="kmod" data-c="${esc(n.color||"")}" role="dialog" aria-modal="true" aria-label="النوت">
-    <div class="k-top"><input type="text" id="km-title" class="k-title-in" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${n.id}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
+    <div class="k-top"><input type="text" id="km-title" class="k-title-in" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
     ${kmD.items?kListEd("km",kmD.items):`<textarea id="km-text" class="k-body-in" maxlength="2000" placeholder="اكتب نوت…" aria-label="النوت">${esc(kmD.text)}</textarea>`}
-    ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${n.id}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
+    ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${esc(n.id)}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="km-meta">${esc(kEdited(n))}${n.area&&AREA[n.area]?` · ${esc(AREA[n.area])}`:""}</div>
     <div class="k-bar">${kTools(n,"km")}<button type="button" class="k-close" data-kmclose="1">قفل</button></div>${kPop(n,"km")}</div>`;
   kGrow();if(keep){const el=document.getElementById(keep)||document.querySelector(`#kmodal [data-kli="${keep}"],#kmodal [data-klnew="${keep}"]`);if(el)el.focus()}}
@@ -3795,7 +3795,7 @@ async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD;kmId="";kmD
   if(d.items){const it=d.items.filter(i=>i.t.trim());if(JSON.stringify(it)!==JSON.stringify(n.items||[]))ch.items=it}
   else if(d.text.trim()!==(n.text||""))ch.text=d.text.trim();
   if(Object.keys(ch).length){ch.editedAt=Date.now();if(!await writeNote(id,ch)&&!kmId){kOpen(id);if(kmId===id){kmD=d;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
-  const c=document.querySelector(`.kcard[data-nid="${id}"]`);if(c)c.focus()}
+  const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"]`);if(c)c.focus()}
 // list editing (composer or window)
 const kItems=s=>s==="kc"?kc.items:kmD&&kmD.items;
 const kRepaint=s=>s==="kc"?kRender():kmPaint();
@@ -3860,9 +3860,9 @@ function knav(){const labs=allLabels(),it=(v,ic,name)=>`<button type="button" cl
     <button type="button" class="kn-it" data-klabels="1">${KI.edit}<span>عدّل التصنيفات</span></button>${it("__arch","arch","الأرشيف")}${it("__trash","trash","المحذوفات")}</nav>`}
 function kTrashView(){const list=trash.filter(x=>x.kind==="note").sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
   return `<div class="k-trash-h"><span>النوتس اللي في المحذوفات بتتمسح لوحدها بعد أسبوع.</span>${list.length?`<button type="button" class="k-close" data-ktrashall="1">فضّي المحذوفات</button>`:""}</div>`+
-    (list.length?`<div class="kgrid${kListView?" klist":""}" data-kgrid="trash">${list.map(x=>{const n=x.data||{};return `<article class="kcard ktr" data-tid="${x.id}" data-c="${esc(n.color||"")}">
+    (list.length?`<div class="kgrid${kListView?" klist":""}" data-kgrid="trash">${list.map(x=>{const n=x.data||{};return `<article class="kcard ktr" data-tid="${esc(x.id)}" data-c="${esc(n.color||"")}">
       ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):(n.text||""))}</div>
-      <div class="k-tools">${kIc("restore",`data-krestore="${x.id}"`,"رجّعها")}${kIc("trash",`data-ktrashdel="${x.id}"`,"امسحها خالص")}</div></article>`}).join("")}</div>`
+      <div class="k-tools">${kIc("restore",`data-krestore="${esc(x.id)}"`,"رجّعها")}${kIc("trash",`data-ktrashdel="${esc(x.id)}"`,"امسحها خالص")}</div></article>`}).join("")}</div>`
       :`<div class="k-emptyp">${KI.trash}<p>مفيش نوتس في المحذوفات</p></div>`)}
 function kLabelsWin(){const labs=allLabels();
   $("#klab").innerHTML=`<div class="kmod klab" role="dialog" aria-modal="true" aria-label="عدّل التصنيفات"><div class="k-pop-h klab-h">عدّل التصنيفات</div>
@@ -3894,16 +3894,16 @@ document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset||e
 function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut=!folded.has("pjo:"+t.id);let inner="";
   if(!shut){
     if(t.book){const b=t.book,on=t.planDate===today();
-      inner=`<form class="bk-log pj-in" data-bklog="${t.id}"><label for="bk-page-${t.id}">وصلت لصفحة</label><input id="bk-page-${t.id}" type="number" min="0" max="${b.total||5000}" value="${b.page||""}" placeholder="${b.page||0}" inputmode="numeric"><span class="bk-of">من ${b.total||0}</span><button class="btn" type="submit">سجّل</button><button type="button" class="c-today ${on?"on":""}" data-plan="${t.id}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>`}
+      inner=`<form class="bk-log pj-in" data-bklog="${esc(t.id)}"><label for="bk-page-${esc(t.id)}">وصلت لصفحة</label><input id="bk-page-${esc(t.id)}" type="number" min="0" max="${b.total||5000}" value="${b.page||""}" placeholder="${b.page||0}" inputmode="numeric"><span class="bk-of">من ${b.total||0}</span><button class="btn" type="submit">سجّل</button><button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>`}
     else if(t.course){const all=[];(t.course.chapters||[]).forEach(ch=>(ch.lessons||[]).forEach(l=>{if(!l.done)all.push([ch,l])}));
-      inner=all.length?`<div class="pj-les">${all.slice(0,4).map(([ch,l],i)=>`<div class="c-lw"><button type="button" class="c-l ${i===0?"nx":""}" data-les="${t.id}|${ch.id}|${l.id}" aria-pressed="false"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span></button>${lesTodayBtn(t,ch,l)}</div>`).join("")}</div>${all.length>4?`<button type="button" class="h-link pj-more" data-nav="project:${t.id}">كمان ${all.length-4} ›</button>`:""}`
-        :`<div class="empty">${p.n?"كل الدروس خلصت.":"لسه مفيش دروس."} <button type="button" class="h-link" data-nav="project:${t.id}">افتح الكورس</button></div>`}
+      inner=all.length?`<div class="pj-les">${all.slice(0,4).map(([ch,l],i)=>`<div class="c-lw"><button type="button" class="c-l ${i===0?"nx":""}" data-les="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-pressed="false"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span></button>${lesTodayBtn(t,ch,l)}</div>`).join("")}</div>${all.length>4?`<button type="button" class="h-link pj-more" data-nav="project:${esc(t.id)}">كمان ${all.length-4} ›</button>`:""}`
+        :`<div class="empty">${p.n?"كل الدروس خلصت.":"لسه مفيش دروس."} <button type="button" class="h-link" data-nav="project:${esc(t.id)}">افتح الكورس</button></div>`}
     else{const open=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"));
       const fresh=Date.now()-120000,shown=open.filter((x,i)=>i<6||(x.createdAt||0)>fresh);
-      inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${t.id}">كمان ${open.length-shown.length} ›</button>`:"")+
-        `<form class="inline pj-add pj-in" data-addsub="${t.id}"><input id="addsub-${t.id}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
-  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${t.id}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
-      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${t.id}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
+      inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${esc(t.id)}">كمان ${open.length-shown.length} ›</button>`:"")+
+        `<form class="inline pj-add pj-in" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
+  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
+      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
 const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings"};
 function routeKey(){if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
@@ -3945,9 +3945,9 @@ function paintRail2(){const r=document.getElementById("rail");if(!r)return;const
     <span class="rl-gap"></span>${it("settings","settings",NI.settings,"الإعدادات")}`}
 // 1 Nov (Malek): «الأقسام» and «المزيد» can be folded from their titles; the choice is remembered
 let sideFold={};try{sideFold=JSON.parse(localStorage.getItem("sideFold")||"{}")||{}}catch(_){}
-const secHead=(k,t)=>`<button type="button" class="nh nh-b" data-sidefold="${k}" aria-expanded="${!sideFold[k]}"><span>${t}</span><svg class="nh-a" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+const secHead=(k,t)=>`<button type="button" class="nh nh-b" data-sidefold="${esc(k)}" aria-expanded="${!sideFold[k]}"><span>${t}</span><svg class="nh-a" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 function paintLists(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
-  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""}><span class="ni">${ic}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
+  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${esc(k)}" ${cur===k?'aria-current="page"':""}><span class="ni">${ic}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
   box.innerHTML=`<div class="ng">${it("today",NI.today,"النهارده",c.today)}${it("upcoming",NI.upcoming,"الجاي",c.upcoming||0)}${it("all",NI.all,"كل التسكات",c.all)}</div>
     ${secHead("areas","الأقسام")}${sideFold.areas?"":`<div class="ng">${AREAS.map(([k,n])=>it("area:"+k,'<b class="hash">#</b>',n,c.areas[k]||0)).join("")}</div>`}
     <div class="ng">${it("clients",NI.clients,"العملاء",0)}${team.length?it("team",NI.team,"الفريق",0):""}${it("proj",NI.projects||NI.all,"المشاريع",0)}${it("focus",NI.focus,"تركيز",0)}${it("notes",NI.notes,"النوتس",0)}${mnHidden("content")?"":it("content",NI.content,"المحتوى",0)}</div>
@@ -3993,7 +3993,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   const b=$("#ed-done");b.hidden=!t;
   if(t){b.dataset.toggle=t.id;b.className="ed-check p-"+pk+(done?" is-done":"");b.textContent=done?"✓":"";b.setAttribute("aria-label",(done?"رجّعه مفتوح":"خلص")+": "+t.title)}
   $("#ed-flag").className="ed-ic ed-flag p-"+pk;$("#ed-flag").setAttribute("aria-label","الأولوية: "+PRI_N[pk]);
-  $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${k}" aria-pressed="${k===pk}" class="p-${k}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
+  $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${esc(k)}" aria-pressed="${k===pk}" class="p-${esc(k)}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
   const due=$("#f-due").value;$("#ed-due-t").textContent=due?"ديدلاين "+edDay(due):"ديدلاين";$("#ed-due").classList.toggle("on",!!due);
   $("#ed-due").classList.toggle("late",!!due&&!done&&due<today());$("#ed-due-x").hidden=!due;
   if(sync&&!edT&&t){$("#f-today").checked=!!(t.planDate&&t.planDate<=today());$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
@@ -4007,7 +4007,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
     const keep=document.activeElement&&document.activeElement.id==="ed-subin",kv=keep?$("#ed-subin").value:"";
     box.innerHTML=(subs.length?`<div class="ed-sh"><b>التسكات الفرعية</b><span>${nd}/${subs.length}</span></div>`:"")+
-      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${s.id}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${s.id}">${esc(s.title)}</button></div>`}).join("")+
+      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
       `<div class="ed-sadd"><span aria-hidden="true">+</span><input id="ed-subin" maxlength="160" placeholder="تاسك فرعي" aria-label="تاسك فرعي جديد" enterkeyhint="done"></div>`;
     if(keep){const i=$("#ed-subin");i.value=kv;i.focus()}}
   const m=t?focusOf(t):0;$("#ed-pomo-t").textContent="ابدأ التايمر"+(m?" · "+fmtMin(m)+" اتسجلت":"");
@@ -4102,7 +4102,7 @@ function paintLighter(){
 let tourEl=null,tourKeys=null;
 function startTour(o){o=o||{};if(tourEl)return;
   if(typeof view==="string"&&view!=="today"){try{goView("today")}catch(_){}}
-  const desk=isDesk(),nav=k=>desk?`#side .nv[data-nav="${k}"]`:`#tabs [data-view="${k}"]`;
+  const desk=isDesk(),nav=k=>desk?`#side .nv[data-nav="${esc(k)}"]`:`#tabs [data-view="${esc(k)}"]`;
   const S=[
     {t:"أهلاً في دفترك",b:"ده مكان تفضّي فيه دماغك. هنفرجك عليه في دقيقة، وتقدر تتخطى في أي وقت."},
     {sel:"#qa-title",t:"اكتب أي حاجة في دماغك",b:"اكتب التاسك هنا واضغط Enter. اكتب «بكره» أو اسم يوم عشان يتحط في يومه، واكتب «!» في أولها لو مهم جداً."},
@@ -4172,7 +4172,7 @@ function dockSummary(){
   return `<div class="ds"><div class="ds-top"><button type="button" class="mini dk-hide" data-dkhide="1" title="اخفي اللوحة اللي في الجنب">اخفي</button><b>ملخص النهارده</b><span>${esc(fmtDay(t0))}</span></div>
     ${dsBar()}${dsCards()}${cdnPin()}${m?`<div class="ds-card"><span><small>الميتنج الجاي</small><b>${esc(m.title)}</b><small>${when(m.date)} · ${fmtTime(m.time)}</small></span></div>`:""}
     ${tmin?`<button type="button" class="ds-card" data-nav="focus"><span><small>التركيز</small><b>اشتغلت ${dkMin(tmin)} النهارده</b>${wmin?`<small>${dkMin(wmin)} آخر 7 أيام</small>`:""}</span></button>`:""}
-    ${dl.length?`<div class="ds-sec"><h2>أقرب ديدلاين</h2>${dl.map(t=>`<button type="button" class="ds-row" data-edit="${t.id}"><i class="ds-dot ds-${PRI_KEY(t)}"></i><span>${esc(clip(t.title,36))}</span><small class="${t.due<t0?"ds-late":""}">${when(t.due)}</small></button>`).join("")}</div>`:""}
+    ${dl.length?`<div class="ds-sec"><h2>أقرب ديدلاين</h2>${dl.map(t=>`<button type="button" class="ds-row" data-edit="${esc(t.id)}"><i class="ds-dot ds-${PRI_KEY(t)}"></i><span>${esc(clip(t.title,36))}</span><small class="${t.due<t0?"ds-late":""}">${when(t.due)}</small></button>`).join("")}</div>`:""}
     <div class="ds-sec"><h2>فكرة في بالك؟</h2><textarea id="ds-idea" rows="2" maxlength="1000" placeholder="اكتبها هنا وهتتحفظ في النوتس" aria-label="فكرة سريعة"></textarea>
       <div class="ds-act"><small>Enter يحفظ، وShift+Enter سطر جديد</small><button type="button" class="mini" data-ds-idea="1">احفظها</button></div>
       </div>
@@ -4215,7 +4215,7 @@ function tidyPages(){
 const meetFull=s=>{const m=parseMeet(s);return m&&!m.partial?m:null};
 {const _row=row;row=function(t,o){const h=_row.apply(this,arguments);
   if(view==="all"&&t&&!t.parentId&&t.status!=="done"&&isLong(t)&&!(o&&o.inProj))
-    return h.replace(`<div class="task `,`<div class="task long-line `).replace(`<div class="meta">`,`<div class="meta"><button type="button" class="tag pj-link" data-nav="project:${t.id}" aria-label="افتح صفحة ${esc(t.title)}">${t.course?"صفحة الكورس":t.book?"صفحة الكتاب":"صفحة المشروع"} ›</button>`);
+    return h.replace(`<div class="task `,`<div class="task long-line `).replace(`<div class="meta">`,`<div class="meta"><button type="button" class="tag pj-link" data-nav="project:${esc(t.id)}" aria-label="افتح صفحة ${esc(t.title)}">${t.course?"صفحة الكورس":t.book?"صفحة الكتاب":"صفحة المشروع"} ›</button>`);
   return h}}
 document.addEventListener("click",e=>{
   const f=e.target.closest('[data-fold^="cl:"]');
@@ -4227,7 +4227,7 @@ function fillProj(){const f=$("#proj-field");if(!f)return;const t=editing&&tasks
   const par=parentOf(t),cur=par?par.id:"",area=par?par.area:$("#f-area").value;
   const ps=projsIn(area,t.id);if(par&&!ps.some(p=>p.id===par.id))ps.unshift(par);
   if(!ps.length){f.hidden=true;return}
-  f.hidden=false;$("#f-proj").innerHTML=`<option value="">مش تبع مشروع</option>`+ps.map(p=>`<option value="${p.id}">${esc(clip(p.title,44))}</option>`).join("");$("#f-proj").value=cur}
+  f.hidden=false;$("#f-proj").innerHTML=`<option value="">مش تبع مشروع</option>`+ps.map(p=>`<option value="${esc(p.id)}">${esc(clip(p.title,44))}</option>`).join("");$("#f-proj").value=cur}
 {const _o=openEditor;openEditor=function(t){_o.apply(this,arguments);try{fillProj()}catch(_){}}}
 document.addEventListener("change",async e=>{
   if(e.target.id==="f-area"){try{fillProj()}catch(_){}return}
@@ -4240,9 +4240,9 @@ document.addEventListener("change",async e=>{
   toast(p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده");
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=t.planDate||"";
-  const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||(d===today()&&cur&&cur<today())}" data-setday="${id}|${d}"><span>${l}</span></button>`;
+  const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
   return it(today(),"النهارده")+
-    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${id}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
+    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${esc(id)}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
 async function setDay(id,d){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
@@ -4798,7 +4798,7 @@ function ctSlashOpen(el,id,q,keepIdx){
     ctSlashEl.addEventListener("pointerdown",ev=>ev.preventDefault());
     document.body.appendChild(ctSlashEl);
   }
-  ctSlashEl.innerHTML=items.map((t,k)=>`<button type="button" class="ct-mi ct-mi-btn${k===ctSlash.idx?" on":""}" role="option" aria-selected="${k===ctSlash.idx}" tabindex="-1" data-ctslash="${t.k}">${ctIc(t.ic)}<span>${t.n}</span></button>`).join("")+`<div class="ct-hint2">اكتب للتصفية. Esc يقفل من غير ما يضيف حاجة.</div>`;
+  ctSlashEl.innerHTML=items.map((t,k)=>`<button type="button" class="ct-mi ct-mi-btn${k===ctSlash.idx?" on":""}" role="option" aria-selected="${k===ctSlash.idx}" tabindex="-1" data-ctslash="${esc(t.k)}">${ctIc(t.ic)}<span>${t.n}</span></button>`).join("")+`<div class="ct-hint2">اكتب للتصفية. Esc يقفل من غير ما يضيف حاجة.</div>`;
   const r=el.getBoundingClientRect(),w=ctSlashEl.offsetWidth,h=ctSlashEl.offsetHeight;
   const left=Math.max(8,Math.min(r.right-w,innerWidth-8-w));
   let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-6-h);
@@ -4828,7 +4828,7 @@ function ctSlashPick(k){
 function ctBlockMenu(grip,id){
   const ed=ctEd(),b=ed&&ed.blocks.find(x=>x.id===id);
   if(!b)return;
-  const conv=CT_BTYPES.map(t=>`<button type="button" class="ct-mi ct-mi-btn${b.t===t.k?" on":""}" role="menuitem" data-ctconv="${esc(id)}|${t.k}">${ctIc(t.ic)}<span>${t.n}</span>${b.t===t.k?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
+  const conv=CT_BTYPES.map(t=>`<button type="button" class="ct-mi ct-mi-btn${b.t===t.k?" on":""}" role="menuitem" data-ctconv="${esc(id)}|${esc(t.k)}">${ctIc(t.ic)}<span>${t.n}</span>${b.t===t.k?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
   const colors=(b.t==="h"||b.t==="h2")?`<div class="ct-grp">لون الخلفية</div><div class="ct-swatches"><button type="button" class="ct-sw none${b.c?"":" on"}" data-ctcolor="${esc(id)}|" aria-label="من غير لون"></button>${CT_COLORS.map(c=>`<button type="button" class="ct-sw ct-c-${c}${b.c===c?" on":""}" data-ctcolor="${esc(id)}|${c}" aria-label="${CT_COLNAME[c]}"></button>`).join("")}</div>`:"";
   ctPopOpen(grip,`<div class="ct-grp">حوّل لـ</div>${conv}${colors}<div class="ct-sep"></div><button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctdup="${esc(id)}">${ctIc("copy")}<span>كرر</span></button><button type="button" class="ct-mi ct-mi-btn danger" role="menuitem" data-ctbkdel="${esc(id)}">${ctIc("trash")}<span>امسح</span></button>`,"قايمة البلوك");
 }
@@ -6117,7 +6117,7 @@ const wtKindFor=area=>area==="work"&&view==="all"&&areaFilter==="work"&&wtActive
 function wtStrip(){if(areaFilter!=="work")return "";
   const ks=wtList(),open=tasks.filter(t=>isOpen(t)&&isTop(t)&&t.area==="work");
   const cnt=k=>open.filter(t=>t.kind===k).length,none=open.filter(t=>!t.kind||!ks.some(k=>k[0]===t.kind)).length,a=wtActive();
-  const tab=(key,label,n)=>`<button type="button" class="wt-tab" data-wtk="${key}" aria-pressed="${a===key}">${esc(label)}${n!=null?`<small>${n}</small>`:""}</button>`;
+  const tab=(key,label,n)=>`<button type="button" class="wt-tab" data-wtk="${esc(key)}" aria-pressed="${a===key}">${esc(label)}${n!=null?`<small>${n}</small>`:""}</button>`;
   const form=wtAdding?`<form class="wt-form" id="wt-form"><input id="wt-name" maxlength="24" placeholder="اسم التاب" aria-label="اسم التاب"><button class="btn" type="submit">أضف</button><button type="button" class="h-link" data-wtadd="0">إلغاء</button></form>`
     :`<button type="button" class="wt-tab wt-add" data-wtadd="1">+ تاب</button>`;
   const presets=!ks.length&&!wtAdding?`<div class="wt-hint">قسّم الشغل لتابات: <button type="button" class="h-link" data-wtpre="شغل الشركة">+ شغل الشركة</button> <button type="button" class="h-link" data-wtpre="شغل خاص">+ شغل خاص</button> أو اكتب اسم تاني.</div>`:"";
@@ -6147,7 +6147,7 @@ const qaKindEff=()=>{const a=qaAreaSel||"work";const ok=k=>k&&(KINDS[a]||[]).som
 const qaKindName=()=>{const k=qaKindEff();return k?(((KINDS[qaAreaSel]||[]).find(x=>x[0]===k))||[])[1]||"":""};
 document.addEventListener("click",e=>{
   const b=e.target.closest("#qa-kindbtn");if(b){e.stopPropagation();const a=qaAreaSel||"work";
-    openMenu(b,mi('data-qakind=""',"من غير نوع",{checked:!qaKindEff()})+(KINDS[a]||[]).filter(k=>!KHIDE.has(a+":"+k[0])).map(([k,n])=>mi(`data-qakind="${k}"`,esc(n),{checked:qaKindEff()===k})).join("")+mi('data-qakind="__new"',"+ نوع جديد"),"النوع");return}
+    openMenu(b,mi('data-qakind=""',"من غير نوع",{checked:!qaKindEff()})+(KINDS[a]||[]).filter(k=>!KHIDE.has(a+":"+k[0])).map(([k,n])=>mi(`data-qakind="${esc(k)}"`,esc(n),{checked:qaKindEff()===k})).join("")+mi('data-qakind="__new"',"+ نوع جديد"),"النوع");return}
   const m=e.target.closest("[data-qakind]");if(m){e.stopPropagation();const v=m.dataset.qakind;closeMenu(true);
     if(v==="__new"){qaKindAdding=true;render();setTimeout(()=>{const i=$("#qa-kindnew");if(i)i.focus()},0);return}
     qaKindSel=v;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0)}},true);
@@ -6157,15 +6157,15 @@ document.addEventListener("keydown",async e=>{if(e.target.id!=="qa-kindnew")retu
 
 function subPick(sel){const cur=tasks.find(x=>x.id===sel);if(!cur)return"";const root=parentOf(cur)||cur;
   const subs=subsOf(root.id).filter(x=>x.status!=="done");if(!subs.length)return"";
-  return `<select id="fs-sub" aria-label="الخطوة اللي هتركز عليها"><option value="${root.id}" ${sel===root.id?"selected":""}>التاسك كله</option>`+
-    subs.map(s=>`<option value="${s.id}" ${sel===s.id?"selected":""}>${esc(s.title)}</option>`).join("")+`</select>`}
+  return `<select id="fs-sub" aria-label="الخطوة اللي هتركز عليها"><option value="${esc(root.id)}" ${sel===root.id?"selected":""}>التاسك كله</option>`+
+    subs.map(s=>`<option value="${esc(s.id)}" ${sel===s.id?"selected":""}>${esc(s.title)}</option>`).join("")+`</select>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fsedit]");if(!b)return;e.preventDefault();e.stopPropagation();
   const id=b.dataset.fsedit==="1"?fsTask:b.dataset.fsedit,t=tasks.find(x=>x.id===id);if(t)openEditor(t)},true);
 document.addEventListener("click",async e=>{
   const rb=e.target.closest("[data-pomo-retask]");
   if(rb&&pomo){e.preventDefault();e.stopPropagation();
     const list=tasks.filter(t=>t.status!=="done").sort((a,b)=>(b.id===pomo.id)-(a.id===pomo.id)||(inToday(b)-inToday(a))||String(a.title).localeCompare(String(b.title),"ar")).slice(0,40);
-    openMenu(rb,list.map(t=>{const p=parentOf(t);return mi(`data-retaskto="${t.id}"`,esc(t.title),{checked:t.id===pomo.id,hint:p?esc(p.title):""})}).join("")||`<div class="pop-date">مفيش تسكات</div>`,"غيّر التاسك");return}
+    openMenu(rb,list.map(t=>{const p=parentOf(t);return mi(`data-retaskto="${esc(t.id)}"`,esc(t.title),{checked:t.id===pomo.id,hint:p?esc(p.title):""})}).join("")||`<div class="pop-date">مفيش تسكات</div>`,"غيّر التاسك");return}
   const rt=e.target.closest("[data-retaskto]");
   if(rt&&pomo){e.preventDefault();e.stopPropagation();const t=tasks.find(x=>x.id===rt.dataset.retaskto);if(!t)return;closeMenu(true);
     if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
@@ -6432,7 +6432,7 @@ function dsCards(){
   if(dr.note&&!dr.noteSeen)h+=`<div class="ds-card" role="region" aria-label="نوتس امبارح"><b>نوتس من امبارح</b><span>${esc(dr.note)}</span><button type="button" class="btn" data-dsnote="${p}">تمام</button></div>`;
   const st=dsStats(p);
   if(dsClosed(dr)&&st.low&&!dr.dayReason&&!dr.dayAsked&&!(dr.skip||{}).why&&p>=evCfg.since)
-    h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${x.k}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
+    h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
   if(!dsOn())return "";const h=dsHd();
@@ -6444,27 +6444,27 @@ function dsOpen(d){
   d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
-const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${k}|${i+1}" data-k="s-${k}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
+const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${esc(k)}|${i+1}" data-k="s-${esc(k)}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
-  return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${k}" data-k="sk-${k}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
+  return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${esc(k)}" data-k="sk-${esc(k)}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
 function dsHtml(){
   const dr=dsDraft,st=dsStats(dr.d),miss=dsMissed(dr.d),a=dsAnswers(dr),rd=(routineDays[dr.d]||{}).done||{},ext=dr.dayReason&&dr.dayReason.type==="external";
   const full=Object.values(a).every(Boolean);
-  const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${x.k}" data-k="d-${x.k}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
+  const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${esc(x.k)}" data-k="d-${esc(x.k)}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
     ${dr.dayReason?`<input class="ds-in" id="ds-dtext" maxlength="140" placeholder="تفصيل (اختياري)" value="${esc(dr.dayReason.text||"")}" aria-label="تفصيل سبب اليوم">`:""}`:"";
-  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><label for="dsrt-${t.id}">${esc(clip(t.title,50))}</label><input class="ds-in" id="dsrt-${t.id}" data-dsrt="${t.id}" maxlength="240" autocomplete="off" placeholder="اكتب ليه اتأجل بكلامك" value="${esc(dr.reasons[t.id]||"")}"></div>`).join("");
+  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><label for="dsrt-${esc(t.id)}">${esc(clip(t.title,50))}</label><input class="ds-in" id="dsrt-${esc(t.id)}" data-dsrt="${esc(t.id)}" maxlength="240" autocomplete="off" placeholder="اكتب ليه اتأجل بكلامك" value="${esc(dr.reasons[t.id]||"")}"></div>`).join("");
   const nset=miss.filter(t=>dr.reasons[t.id]).length;
   const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
     <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
-    ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
+    ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${esc(i.id)}" data-k="r-${esc(i.id)}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
       const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");
       return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
     ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}`)}
     ${dsSec("why","السبب",why)}
-    ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${k}" data-k="m-${k}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
+    ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${esc(k)}" data-k="m-${esc(k)}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
     <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
     <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1">${full?"خلّصت":"خلصت، مش هملى أكتر"}</button>
       <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div></div></div>`}
@@ -6473,7 +6473,7 @@ function dsPaint(first){
   const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,ak=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:"";
   el.innerHTML=dsHtml();const sh=el.querySelector(".ds-sheet");sh.scrollTop=sc;
   if(first){const f=el.querySelector("h2");if(f){f.setAttribute("tabindex","-1");f.focus()}}
-  else if(ak){const n=el.querySelector('[data-k="'+ak+'"]');if(n)n.focus()}}
+  else if(ak){const n=el.querySelector('[data-k="'+CSS.escape(ak)+'"]');if(n)n.focus()}}
 async function dsFinish(){
   const dr=dsDraft;if(!dr)return;const a=dsAnswers(dr);dr.status=Object.values(a).every(Boolean)?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
@@ -6544,7 +6544,7 @@ function habitsView(){
   const monthPct=totalCells?Math.round(totalDone/totalCells*100):0;
   const top=items.map((it,i)=>[it,stats[i]]).filter(x=>x[1].last).sort((a,b)=>b[1].pct-a[1].pct)[0];
   const sum=`<div class="hb-sum"><div><b>${monthPct}%</b><span>نسبة الشهر</span></div><div><b>${totalDone}</b><span>مربع اتعلّم</span></div><div><b>${top?esc(top[0].t):"-"}</b><span>الأكتر تطبيقاً${top?" ("+top[1].pct+"%)":""}</span></div></div>`;
-  const rows=items.map((it,i)=>`<tr><th scope="row" class="hb-n">${esc(it.t)}</th>${dayN.map(d=>{const k=dk(d),fut=k>T;return `<td><button type="button" class="hb-c" data-hb="${it.id}|${k}" aria-pressed="${hbDone(k,it.id)}" aria-label="${esc(it.t)}، ${d} ${esc(hbMonthName(m).split(" ")[0])}" ${fut?"disabled":""}${k===T?' data-today="1"':""}></button></td>`}).join("")}<td class="hb-s">${stats[i].c}/${stats[i].last}</td><td class="hb-s">${stats[i].pct}%</td><td class="hb-s">${stats[i].cur}${stats[i].best?` <i>(أفضل ${stats[i].best})</i>`:""}</td></tr>`).join("");
+  const rows=items.map((it,i)=>`<tr><th scope="row" class="hb-n">${esc(it.t)}</th>${dayN.map(d=>{const k=dk(d),fut=k>T;return `<td><button type="button" class="hb-c" data-hb="${esc(it.id)}|${esc(k)}" aria-pressed="${hbDone(k,it.id)}" aria-label="${esc(it.t)}، ${d} ${esc(hbMonthName(m).split(" ")[0])}" ${fut?"disabled":""}${k===T?' data-today="1"':""}></button></td>`}).join("")}<td class="hb-s">${stats[i].c}/${stats[i].last}</td><td class="hb-s">${stats[i].pct}%</td><td class="hb-s">${stats[i].cur}${stats[i].best?` <i>(أفضل ${stats[i].best})</i>`:""}</td></tr>`).join("");
   const dayPct=`<tr class="hb-tot"><th scope="row" class="hb-n">نسبة اليوم</th>${dayN.map(d=>{const k=dk(d);if(k>T)return `<td></td>`;const c=items.filter(it=>hbDone(k,it.id)).length;return `<td class="hb-p">${Math.round(c/items.length*100)}</td>`}).join("")}<td colspan="3"></td></tr>`;
   return head+sum+`<div class="hb-wrap" role="region" aria-label="جدول العادات" tabindex="0"><table class="hb-t"><caption class="sr-only">جدول العادات لشهر ${esc(hbMonthName(m))}. كل صف عادة وكل عمود يوم.</caption><thead><tr><th scope="col" class="hb-n">العادة</th>${dayN.map(d=>`<th scope="col" class="hb-d">${d}</th>`).join("")}<th scope="col" class="hb-s">مكتمل</th><th scope="col" class="hb-s">نسبة</th><th scope="col" class="hb-s">سلسلة</th></tr></thead><tbody>${rows}${dayPct}</tbody></table></div>`}
 /* opens on today's column (#146); a redraw keeps the grid where it was scrolled */
@@ -6560,7 +6560,7 @@ async function hbToggle(id,d){
   try{await routCol.doc(d).set({d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}}
 document.addEventListener("click",e=>{
   if(view!=="habits")return;let b;
-  if((b=e.target.closest("[data-hb]"))){const [id,d]=b.dataset.hb.split("|");const k=b.dataset.hb;hbToggle(id,d);setTimeout(()=>{const n=document.querySelector('[data-hb="'+k+'"]');if(n)n.focus()},50);return}
+  if((b=e.target.closest("[data-hb]"))){const [id,d]=b.dataset.hb.split("|");const k=b.dataset.hb;hbToggle(id,d);setTimeout(()=>{const n=document.querySelector('[data-hb="'+CSS.escape(k)+'"]');if(n)n.focus()},50);return}
   if((b=e.target.closest("[data-hbm]"))){const v=+b.dataset.hbm;hbMonth=v?hbShift(hbMonth||today().slice(0,7),v):today().slice(0,7);render()}});
 document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="hb-on")return;hbOn=e.target.checked;
   try{await db.collection("config").doc("habits").set({on:hbOn})}catch(_){toast("ماتحفظش، جرّب تاني")}if(!hbOn&&view==="habits")goView("today");else render()});
@@ -6582,25 +6582,25 @@ function mnyYearTable(y){
   const rows=mnyMonths(y).map(m=>{const i=mnyIncome(m),e=mnyExpense(m);if(!i.n&&!e.n)return `<tr><th scope="row" class="hb-n">${esc(mnyMName(m,"long"))}</th><td class="hb-s" colspan="6">–</td></tr>`;
     return `<tr><th scope="row" class="hb-n">${esc(mnyMName(m,"long"))}</th><td>${mnyFmt(i.work)}</td><td>${mnyFmt(i.paid)}</td><td>${mnyFmt(i.left)}</td><td>${mnyFmt(i.ch)}</td><td>${mnyFmt(i.after)}</td><td>${mnyFmt(e.paid)}</td></tr>`}).join("");
   return `<div class="hb-wrap" role="region" aria-label="ملخص السنة" tabindex="0"><table class="hb-t mny-t"><caption class="sr-only">ملخص سنة ${esc(y)} شهر بشهر (بالجنيه)</caption><thead><tr><th scope="col" class="hb-n">الشهر</th><th scope="col">إجمالي الشغل</th><th scope="col">المدفوع</th><th scope="col">باقي الفلوس</th><th scope="col">الصدقة</th><th scope="col">بعد الصدقة</th><th scope="col">مصاريف مدفوعة</th></tr></thead><tbody>${rows}</tbody></table></div>`}
-const mnyIn=(kind,id,f,v,t,lab,extra)=>`<input class="mny-i" type="${t||"text"}" ${t==="number"?'step="0.01" min="0" inputmode="decimal"':""} data-mf="${kind}|${id}|${f}" value="${esc(v==null?"":v)}" aria-label="${esc(lab)}" ${extra||""}>`;
+const mnyIn=(kind,id,f,v,t,lab,extra)=>`<input class="mny-i" type="${t||"text"}" ${t==="number"?'step="0.01" min="0" inputmode="decimal"':""} data-mf="${kind}|${esc(id)}|${f}" value="${esc(v==null?"":v)}" aria-label="${esc(lab)}" ${extra||""}>`;
 function mnyJobsTable(d){
-  const rows=d.jobs.map(j=>`<tr data-row="${j.id}"><td class="hb-n">${mnyIn("job",j.id,"name",j.name,"text","اسم الشغلانة","maxlength=80")}</td><td>${mnyIn("job",j.id,"client",j.client,"text","العميل","maxlength=60")}</td>
+  const rows=d.jobs.map(j=>`<tr data-row="${esc(j.id)}"><td class="hb-n">${mnyIn("job",j.id,"name",j.name,"text","اسم الشغلانة","maxlength=80")}</td><td>${mnyIn("job",j.id,"client",j.client,"text","العميل","maxlength=60")}</td>
     <td>${mnyIn("job",j.id,"price",j.price?mnyN(j.price):"","number","السعر")}</td><td>${mnyIn("job",j.id,"paid",j.paid?mnyN(j.paid):"","number","المدفوع")}</td>
-    <td class="hb-s" data-calc="rem|${j.id}">${mnyFmt((+j.price||0)-(+j.paid||0))}</td><td class="hb-s" data-calc="ch|${j.id}">${mnyFmt(mnyJobCh(j))}</td>
-    <td><input type="checkbox" class="mny-ck" data-mf="job|${j.id}|gave" ${j.gave?"checked":""} aria-label="اتصدقت؟ ${esc(j.name||"")}"></td><td>${mnyIn("job",j.id,"note",j.note,"text","ملاحظات","maxlength=120")}</td>
-    <td><button type="button" class="mini" data-mnydel="job|${j.id}" aria-label="شيل سطر ${esc(j.name||"")}">×</button></td></tr>`).join("");
+    <td class="hb-s" data-calc="rem|${esc(j.id)}">${mnyFmt((+j.price||0)-(+j.paid||0))}</td><td class="hb-s" data-calc="ch|${esc(j.id)}">${mnyFmt(mnyJobCh(j))}</td>
+    <td><input type="checkbox" class="mny-ck" data-mf="job|${esc(j.id)}|gave" ${j.gave?"checked":""} aria-label="اتصدقت؟ ${esc(j.name||"")}"></td><td>${mnyIn("job",j.id,"note",j.note,"text","ملاحظات","maxlength=120")}</td>
+    <td><button type="button" class="mini" data-mnydel="job|${esc(j.id)}" aria-label="شيل سطر ${esc(j.name||"")}">×</button></td></tr>`).join("");
   return `<div class="hb-wrap" role="region" aria-label="جدول الدخل" tabindex="0"><table class="hb-t mny-t mny-in"><caption class="sr-only">الدخل: كل صف شغلانة</caption><thead><tr><th scope="col" class="hb-n">الشغلانة</th><th scope="col">العميل</th><th scope="col">السعر</th><th scope="col">المدفوع</th><th scope="col">الباقي</th><th scope="col">الصدقة</th><th scope="col">اتصدقت؟</th><th scope="col">ملاحظات</th><th scope="col"><span class="sr-only">شيل</span></th></tr></thead><tbody>${rows||`<tr><td colspan="9" class="hb-s">مفيش شغل متسجل الشهر ده</td></tr>`}</tbody></table></div>`}
 function mnyExpTable(d){
-  const rows=d.exp.map(e=>`<tr data-row="${e.id}"><td class="hb-n">${mnyIn("exp",e.id,"name",e.name,"text","المصروف","maxlength=60")}</td><td>${mnyIn("exp",e.id,"amount",e.amount?mnyN(e.amount):"","number","القيمة")}</td>
-    <td>${mnyIn("exp",e.id,"day",e.day||"","number","يوم الاستحقاق",'min=1 max=31 step=1')}</td><td><input type="checkbox" class="mny-ck" data-mf="exp|${e.id}|done" ${e.done?"checked":""} aria-label="اتدفع؟ ${esc(e.name||"")}"></td>
-    <td>${mnyIn("exp",e.id,"note",e.note,"text","ملاحظات","maxlength=120")}</td><td><button type="button" class="mini" data-mnydel="exp|${e.id}" aria-label="شيل ${esc(e.name||"")}">×</button></td></tr>`).join("");
+  const rows=d.exp.map(e=>`<tr data-row="${esc(e.id)}"><td class="hb-n">${mnyIn("exp",e.id,"name",e.name,"text","المصروف","maxlength=60")}</td><td>${mnyIn("exp",e.id,"amount",e.amount?mnyN(e.amount):"","number","القيمة")}</td>
+    <td>${mnyIn("exp",e.id,"day",e.day||"","number","يوم الاستحقاق",'min=1 max=31 step=1')}</td><td><input type="checkbox" class="mny-ck" data-mf="exp|${esc(e.id)}|done" ${e.done?"checked":""} aria-label="اتدفع؟ ${esc(e.name||"")}"></td>
+    <td>${mnyIn("exp",e.id,"note",e.note,"text","ملاحظات","maxlength=120")}</td><td><button type="button" class="mini" data-mnydel="exp|${esc(e.id)}" aria-label="شيل ${esc(e.name||"")}">×</button></td></tr>`).join("");
   return `<div class="hb-wrap" role="region" aria-label="جدول المصاريف" tabindex="0"><table class="hb-t mny-t mny-in"><caption class="sr-only">المصاريف: كل صف مصروف</caption><thead><tr><th scope="col" class="hb-n">المصروف</th><th scope="col">القيمة</th><th scope="col">يوم الاستحقاق</th><th scope="col">اتدفع؟</th><th scope="col">ملاحظات</th><th scope="col"><span class="sr-only">شيل</span></th></tr></thead><tbody>${rows||`<tr><td colspan="6" class="hb-s">مفيش مصاريف متسجلة الشهر ده</td></tr>`}</tbody></table></div>`}
 function moneyView(){
   const T=today(),y0=(mnyMonth||T.slice(0,7)).slice(0,4),m=mnyMonth||T.slice(0,7),d=mnyDoc(m),prev=mnyDoc(mnyShift(m,-1));
   const tabs=`<div class="ds-chips mny-tabs" role="group" aria-label="الشهر">${mnyMonths(y0).map(mm=>`<button type="button" class="ds-c" data-mnym="${mm}" aria-pressed="${mm===m}">${esc(mnyMName(mm))}</button>`).join("")}</div>`;
   const yr=`<div class="hb-nav"><button type="button" class="btn" data-mnyy="-1" aria-label="السنة اللي قبلها">‹</button><b aria-live="polite">${esc(y0)}</b><button type="button" class="btn" data-mnyy="1" aria-label="السنة اللي بعدها" ${+y0>=+T.slice(0,4)?"disabled":""}>›</button></div>`;
   const doneTasks=tasks.filter(t=>t.status==="done"&&t.area==="work"&&t.client&&!parentOf(t)&&(t.doneDate||"").slice(0,7)===m&&!d.jobs.some(j=>j.taskId===t.id));
-  const pick=doneTasks.length?`<details class="mny-pick"><summary>+ من تاسك عميل خلص الشهر ده (${doneTasks.length})</summary><div class="ds-chips">${doneTasks.slice(0,20).map(t=>`<button type="button" class="ds-c" data-mnytask="${t.id}">${esc(clip(t.title,40))} · ${esc(t.client)}</button>`).join("")}</div></details>`:"";
+  const pick=doneTasks.length?`<details class="mny-pick"><summary>+ من تاسك عميل خلص الشهر ده (${doneTasks.length})</summary><div class="ds-chips">${doneTasks.slice(0,20).map(t=>`<button type="button" class="ds-c" data-mnytask="${esc(t.id)}">${esc(clip(t.title,40))} · ${esc(t.client)}</button>`).join("")}</div></details>`:"";
   return `<div id="mny"><div class="mny-top">${yr}${tabs}</div>
    <section class="mny-sec"><h2>الدخل · ${esc(mnyMName(m,"long"))}</h2>
     <label class="mny-rate">نسبة الصدقة % من المدفوع <input type="number" id="mny-ch" min="0" max="100" step="0.5" inputmode="decimal" value="${mnyN(mnyCfg.charity)}"></label>
@@ -6617,7 +6617,7 @@ function mnySave(d){d.upd=Math.max(Date.now(),((mnyM[d.m]||{}).upd||0)+1);mnyM[d
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
   const a=document.getElementById("mny-sum-job"),b=document.getElementById("mny-sum-exp");if(a)a.innerHTML=mnyIncomeSum(m);if(b)b.innerHTML=mnyExpSum(m);
-  d.jobs.forEach(j=>{const r=document.querySelector('[data-calc="rem|'+j.id+'"]'),c=document.querySelector('[data-calc="ch|'+j.id+'"]');if(r)r.textContent=mnyFmt((+j.price||0)-(+j.paid||0));if(c)c.textContent=mnyFmt(mnyJobCh(j))});
+  d.jobs.forEach(j=>{const r=document.querySelector('[data-calc="rem|'+CSS.escape(j.id)+'"]'),c=document.querySelector('[data-calc="ch|'+CSS.escape(j.id)+'"]');if(r)r.textContent=mnyFmt((+j.price||0)-(+j.paid||0));if(c)c.textContent=mnyFmt(mnyJobCh(j))});
   const yt=document.querySelector('[aria-label="ملخص السنة"]');if(yt)yt.outerHTML=mnyYearTable(m.slice(0,4))}
 document.addEventListener("change",async e=>{
   const t=e.target;if(!t)return;
@@ -6635,7 +6635,7 @@ document.addEventListener("click",async e=>{
   const d=mnyDoc(m);
   if((b=e.target.closest("[data-mnyadd]"))){const k=b.dataset.mnyadd,id="r"+sid();
     if(k==="job")d.jobs.push({id,name:"",client:"",price:0,paid:0,gave:false,note:""});else d.exp.push({id,name:"",amount:0,day:"",done:false,note:""});
-    await mnySave(d);render();const el=document.querySelector('[data-mf="'+k+'|'+id+'|name"]');if(el)el.focus();return}
+    await mnySave(d);render();const el=document.querySelector('[data-mf="'+CSS.escape(k+"|"+id+"|name")+'"]');if(el)el.focus();return}
   if((b=e.target.closest("[data-mnytask]"))){const t=tasks.find(x=>x.id===b.dataset.mnytask);if(!t)return;
     d.jobs.push({id:"r"+sid(),name:t.title.slice(0,80),client:t.client||"",price:0,paid:0,gave:false,note:"",taskId:t.id});await mnySave(d);render();return}
   if((b=e.target.closest("[data-mnycopy]"))){const p=mnyDoc(mnyShift(m,-1));
@@ -6810,7 +6810,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="457115508165";
+const NV_ID="214092290762";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6909,7 +6909,7 @@ function renderInner(){
   }
 }
 
-function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${k}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
+function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${esc(k)}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
 function trendChart(toggle){
   // a parent that closed because its subtasks closed is not counted twice
   const counted=tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length);
@@ -7044,9 +7044,9 @@ function cdnForm(){const x=cdnDraft;
     <div class="cdn-f"><label>الاسم<input id="cdn-t" data-cdnf="t" maxlength="80" autocomplete="off" placeholder="مستني إيه؟" aria-describedby="cdn-t-err" ${cdnWhy(x,"cdn-t")?'aria-invalid="true"':""} value="${esc(x.t)}"></label><div class="cdn-err" id="cdn-t-err" role="alert">${cdnWhy(x,"cdn-t")}</div></div>
     <div class="cdn-2"><div class="cdn-f"><label>التاريخ<input id="cdn-d" data-cdnf="d" type="date" min="1000-01-01" max="2999-12-31" aria-describedby="cdn-d-err" ${cdnWhy(x,"cdn-d")?'aria-invalid="true"':""} value="${esc(x.d)}"></label><div class="cdn-err" id="cdn-d-err" role="alert">${cdnWhy(x,"cdn-d")}</div></div>
       <label>الساعة (اختياري)<input id="cdn-h" data-cdnf="time" type="time" value="${esc(x.time)}"></label>
-      <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${k}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
-    <fieldset class="cdn-looks"><legend>الشكل</legend>${CDN_LOOK.map(([k,t])=>`<label><input type="radio" name="cdn-look" data-cdnf="look" value="${k}" ${x.look===k?"checked":""}><span class="cdn-th cdn-th-${k||"big"}" aria-hidden="true">${k==="clock"?"<b>5</b><b>08</b><b>30</b>":k==="dots"?"<i></i>".repeat(12):"<b>5</b>"}</span>${t}</label>`).join("")}</fieldset>
-    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${k}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}${cdnX.field?cdnX.field(x):""}</fieldset>
+      <label>بيتكرر<select id="cdn-r" data-cdnf="rep">${CDN_REP.map(([k,t])=>`<option value="${esc(k)}" ${x.rep===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
+    <fieldset class="cdn-looks"><legend>الشكل</legend>${CDN_LOOK.map(([k,t])=>`<label><input type="radio" name="cdn-look" data-cdnf="look" value="${esc(k)}" ${x.look===k?"checked":""}><span class="cdn-th cdn-th-${k||"big"}" aria-hidden="true">${k==="clock"?"<b>5</b><b>08</b><b>30</b>":k==="dots"?"<i></i>".repeat(12):"<b>5</b>"}</span>${t}</label>`).join("")}</fieldset>
+    <fieldset class="cdn-bgs"><legend>اللون</legend>${CDN_BG.map(([k,t])=>`<label><input type="radio" name="cdn-bg" data-cdnf="bg" value="${esc(k)}" ${x.bg===k?"checked":""}><span class="cdn-sw ${k?"cdn-pic cdn-"+k:""}" aria-hidden="true"></span>${t}</label>`).join("")}${cdnX.field?cdnX.field(x):""}</fieldset>
     <label class="sw cdn-pinl"><input type="checkbox" id="cdn-p" data-cdnf="pin" ${x.pin?"checked":""}> اظهره في «النهارده»</label>
     <div id="cdn-prev" role="group" aria-label="شكله هيبقى كده">${cdnSample()}</div>
     <div class="cdn-err" id="cdn-err" role="alert"></div>
@@ -7218,8 +7218,8 @@ function pkYears(){return `<div class="pk-grid pk-three">${Array.from({length:12
 const PK_H=36,PK_COL={h:"الساعة",m:"الدقيقة",p:"صباحًا أو مساءً"};
 const pkVals=()=>{const [h,m]=pkTm.split(":").map(Number);return {h:h%12||12,m,p:h>=12?1:0}};
 const pkOpts=k=>k==="h"?Array.from({length:12},(_,i)=>i+1):k==="p"?[0,1]:[...new Set([...Array.from({length:12},(_,i)=>i*5),pkVals().m])].sort((a,b)=>a-b);
-const pkLines=k=>pkOpts(k).map(v=>`<div role="option" id="pk-${k}-${v}" data-v="${v}" ${k==="p"?`aria-label="${v?"مساءً":"صباحًا"}"`:""}>${k==="p"?(v?"م":"ص"):k==="m"?String(v).padStart(2,"0"):v}</div>`).join("");
-const pkCol=k=>`<div class="pk-col" role="listbox" tabindex="0" data-pkc="${k}" aria-label="${PK_COL[k]}">${pkLines(k)}</div>`;
+const pkLines=k=>pkOpts(k).map(v=>`<div role="option" id="pk-${esc(k)}-${v}" data-v="${v}" ${k==="p"?`aria-label="${v?"مساءً":"صباحًا"}"`:""}>${k==="p"?(v?"م":"ص"):k==="m"?String(v).padStart(2,"0"):v}</div>`).join("");
+const pkCol=k=>`<div class="pk-col" role="listbox" tabindex="0" data-pkc="${esc(k)}" aria-label="${PK_COL[k]}">${pkLines(k)}</div>`;
 const pkClock=()=>`<div class="pk-wheel" dir="ltr">${pkCol("h")}<b aria-hidden="true">:</b>${pkCol("m")}${pkCol("p")}</div>`;
 // marks what is chosen and brings it to the middle; not in the column that is being turned by hand
 function pkTurn(by){const x=pkVals();pkEl.querySelectorAll(".pk-col").forEach(c=>{const k=c.dataset.pkc;
@@ -7430,7 +7430,7 @@ function focusView(){
     const live=tasks.find(t=>t.id===fsTask&&t.status!=="done");
     if(!fsPicked||(fsTask&&!live))fsPicked=false,fsTask=live&&(inPick(live)||(parentOf(live)&&inPick(parentOf(live))))?fsTask:first?first.id:"";
     const len=fmode==="focus"?pset.focus:fmode==="long"?pset.long:pset.brk;
-    card=`<div class="chips" role="group" aria-label="الوضع">${[["focus","تركيز"],["short","استراحة قصيرة"],["long","استراحة طويلة"]].map(([k,n])=>`<button type="button" class="chip" data-fmode="${k}" aria-pressed="${fmode===k}">${n}</button>`).join("")}</div>
+    card=`<div class="chips" role="group" aria-label="الوضع">${[["focus","تركيز"],["short","استراحة قصيرة"],["long","استراحة طويلة"]].map(([k,n])=>`<button type="button" class="chip" data-fmode="${esc(k)}" aria-pressed="${fmode===k}">${n}</button>`).join("")}</div>
       <div class="fbig">${clock(len*60000)}</div><div class="fstatus">${fmode==="focus"?"دوس ابدأ، مع تاسك أو من غيره":"وقت الاستراحة"}</div>
       ${fmode!=="focus"?`<div class="frow-btns"><button class="btn primary" type="button" data-fbreak="1">${IC.play}ابدأ الاستراحة</button></div>`
       :`<div class="fpick"><select id="fs-task" aria-label="التاسك">${taskOptions(fsTask,true)}</select>${subPick(fsTask)}${fsTask?`<button type="button" class="mini" data-fsedit="1">افتح التاسك</button>`:""}</div>
@@ -7466,7 +7466,7 @@ function focusView(){
   if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||(sortTasks(tasks.filter(t=>t.status!=="done"&&inToday(t)))[0]||{}).id||"";
   const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
     ${td.length?td.map(s=>`<div class="ses"><time>${new Date(s.at||Date.now()).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"})}</time><span class="st" title="${esc(s.title)}">${esc(s.title||(s.taskId?"تاسك اتمسح":NOTASK))}</span>
-      <input id="ses-${s.id}" type="number" min="1" max="600" value="${s.min}" aria-label="الدقايق" data-sesmin="${s.id}"><button class="x" type="button" data-sesdel="${s.id}" aria-label="امسح الجلسة">×</button></div>`).join("")
+      <input id="ses-${esc(s.id)}" type="number" min="1" max="600" value="${esc(s.min)}" aria-label="الدقايق" data-sesmin="${esc(s.id)}"><button class="x" type="button" data-sesdel="${esc(s.id)}" aria-label="امسح الجلسة">×</button></div>`).join("")
       :`<div class="empty">لسه مفيش جلسات النهارده.</div>`}
     ${maTask?`<form class="fman" id="f-manual"><span class="note">سجّل وقت بإيدك:</span><select id="ma-task" aria-label="التاسك">${taskOptions(maTask)}</select>
       <input id="ma-min" type="number" min="1" max="600" placeholder="دقايق" aria-label="الدقايق"><button class="btn" type="submit">سجّل</button></form>`:""}</section>`;
@@ -7596,7 +7596,7 @@ document.addEventListener("click",async e=>{
     try{await notesCol.doc(nd.dataset.ndel).delete();toast("اتمسحت، تقدر ترجّعها من الإعدادات لمدة أسبوع")}catch(_){toast("ماتمسحش")}}
 });
 function renderChips(){
-  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
+  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${esc(k)}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
 }
 
 async function writeRaw(id,data,isNew){
@@ -7646,8 +7646,8 @@ function paintResolve(){
   $("#resolve-box").innerHTML=`<h3>فاضل ${open.length} عشان «${esc(clip(p.title,50))}» يخلص</h3>
     <p class="note" style="margin:0">كل تاسك فرعي مفتوح لازم يتحل: يخلص، أو يتقفل بنوت، أو يبقى تاسك لوحده.</p>
     ${open.map(s=>`<div class="rs"><div class="title">${esc(s.title)}</div>
-      <div class="note-actions"><button class="mini" type="button" data-rdone="${s.id}">خلص</button><button class="mini" type="button" data-rnote="${s.id}">اقفله بنوت</button><button class="mini" type="button" data-rsplit="${s.id}">حوّله لتاسك لوحده</button></div>
-      ${noteOpen===s.id?`<form class="inline" data-rnoteform="${s.id}"><input id="rnote-${s.id}" required maxlength="300" placeholder="ليه اتقفل؟ مثلاً: العميل لغاه"><button class="btn primary" type="submit">اقفل</button></form>`:""}</div>`).join("")}
+      <div class="note-actions"><button class="mini" type="button" data-rdone="${esc(s.id)}">خلص</button><button class="mini" type="button" data-rnote="${esc(s.id)}">اقفله بنوت</button><button class="mini" type="button" data-rsplit="${esc(s.id)}">حوّله لتاسك لوحده</button></div>
+      ${noteOpen===s.id?`<form class="inline" data-rnoteform="${esc(s.id)}"><input id="rnote-${esc(s.id)}" required maxlength="300" placeholder="ليه اتقفل؟ مثلاً: العميل لغاه"><button class="btn primary" type="submit">اقفل</button></form>`:""}</div>`).join("")}
     <div class="actions"><span></span><button class="btn" type="button" id="resolve-close">رجوع</button></div>`;
   if(noteOpen){const el=document.getElementById("rnote-"+noteOpen);el&&el.focus()}
 }
@@ -7701,7 +7701,7 @@ document.addEventListener("click",e=>{
 
 function paintPri(){$("#f-pri").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===edPri))}
 function fillKinds(keep){const a=$("#f-area").value;const ks=(KINDS[a]||[]).filter(k=>!KHIDE.has(a+":"+k[0])||k[0]===keep);
-  $("#f-kind").innerHTML=`<option value="">—</option>`+ks.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("")+`<option value="__new">+ نوع جديد…</option>`;{const n=$("#f-kindnew");if(n){n.hidden=true;n.value=""}}
+  $("#f-kind").innerHTML=`<option value="">—</option>`+ks.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("")+`<option value="__new">+ نوع جديد…</option>`;{const n=$("#f-kindnew");if(n){n.hidden=true;n.value=""}}
   $("#f-kind").value=ks.some(k=>k[0]===keep)?keep:"";$("#kind-field").hidden=false;syncStage()}
 function syncStage(){const a=$("#f-area").value,k=$("#f-kind").value;
   $("#stage-wrap").style.visibility=a==="work"?"visible":"hidden";
@@ -7753,8 +7753,8 @@ function openEditor(t){
 }
 function closeEditor(){$("#overlay").hidden=true;editing=null}
 
-$("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
-$("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${k}" data-p="${k}" aria-pressed="false"><i class="dot"></i>${n}</button>`).join("");
+$("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");
+$("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${esc(k)}" data-p="${esc(k)}" aria-pressed="false"><i class="dot"></i>${n}</button>`).join("");
 $("#f-pri").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b){edPri=b.dataset.p;paintPri()}});
 $("#f-area").addEventListener("change",()=>{fillKinds("");courseBox()});$("#f-kind").addEventListener("change",syncStage);$("#f-client").addEventListener("input",clientInfo);
 $("#add-btn").addEventListener("click",()=>openEditor(null));
@@ -7853,7 +7853,7 @@ function clientCard2(name){
   const form=clEdit===name?`<form class="cl-form" data-clsave2="${esc(name)}">
       <label style="flex:1 1 160px">الاسم<input id="cl-name" maxlength="60" value="${esc(name)}" required></label>
       <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-clmode="single" aria-pressed="${mode==="single"}">بالقطعة</button><button type="button" class="chip" data-clmode="package" aria-pressed="${mode==="package"}">باكدج</button></div>
-      ${mode==="package"?`<label>عدد الفيديوهات<input id="cl-target" type="number" min="1" max="999" value="${pkg?pkg.target:""}" required></label>
+      ${mode==="package"?`<label>عدد الفيديوهات<input id="cl-target" type="number" min="1" max="999" value="${esc(pkg?pkg.target:"")}" required></label>
       <label>من يوم<input id="cl-since" type="date" value="${esc(pkg&&pkg.since?pkg.since:today().slice(0,8)+"01")}"></label>`:""}
       <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
   return `<article class="proj">
