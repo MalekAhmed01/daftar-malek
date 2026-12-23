@@ -54,7 +54,7 @@ const wtKindFor=area=>area==="work"&&view==="all"&&areaFilter==="work"&&wtActive
 function wtStrip(){if(areaFilter!=="work")return "";
   const ks=wtList(),open=tasks.filter(t=>isOpen(t)&&isTop(t)&&t.area==="work");
   const cnt=k=>open.filter(t=>t.kind===k).length,none=open.filter(t=>!t.kind||!ks.some(k=>k[0]===t.kind)).length,a=wtActive();
-  const tab=(key,label,n)=>`<button type="button" class="wt-tab" data-wtk="${key}" aria-pressed="${a===key}">${esc(label)}${n!=null?`<small>${n}</small>`:""}</button>`;
+  const tab=(key,label,n)=>`<button type="button" class="wt-tab" data-wtk="${esc(key)}" aria-pressed="${a===key}">${esc(label)}${n!=null?`<small>${n}</small>`:""}</button>`;
   const form=wtAdding?`<form class="wt-form" id="wt-form"><input id="wt-name" maxlength="24" placeholder="اسم التاب" aria-label="اسم التاب"><button class="btn" type="submit">أضف</button><button type="button" class="h-link" data-wtadd="0">إلغاء</button></form>`
     :`<button type="button" class="wt-tab wt-add" data-wtadd="1">+ تاب</button>`;
   const presets=!ks.length&&!wtAdding?`<div class="wt-hint">قسّم الشغل لتابات: <button type="button" class="h-link" data-wtpre="شغل الشركة">+ شغل الشركة</button> <button type="button" class="h-link" data-wtpre="شغل خاص">+ شغل خاص</button> أو اكتب اسم تاني.</div>`:"";
@@ -84,7 +84,7 @@ const qaKindEff=()=>{const a=qaAreaSel||"work";const ok=k=>k&&(KINDS[a]||[]).som
 const qaKindName=()=>{const k=qaKindEff();return k?(((KINDS[qaAreaSel]||[]).find(x=>x[0]===k))||[])[1]||"":""};
 document.addEventListener("click",e=>{
   const b=e.target.closest("#qa-kindbtn");if(b){e.stopPropagation();const a=qaAreaSel||"work";
-    openMenu(b,mi('data-qakind=""',"من غير نوع",{checked:!qaKindEff()})+(KINDS[a]||[]).filter(k=>!KHIDE.has(a+":"+k[0])).map(([k,n])=>mi(`data-qakind="${k}"`,esc(n),{checked:qaKindEff()===k})).join("")+mi('data-qakind="__new"',"+ نوع جديد"),"النوع");return}
+    openMenu(b,mi('data-qakind=""',"من غير نوع",{checked:!qaKindEff()})+(KINDS[a]||[]).filter(k=>!KHIDE.has(a+":"+k[0])).map(([k,n])=>mi(`data-qakind="${esc(k)}"`,esc(n),{checked:qaKindEff()===k})).join("")+mi('data-qakind="__new"',"+ نوع جديد"),"النوع");return}
   const m=e.target.closest("[data-qakind]");if(m){e.stopPropagation();const v=m.dataset.qakind;closeMenu(true);
     if(v==="__new"){qaKindAdding=true;render();setTimeout(()=>{const i=$("#qa-kindnew");if(i)i.focus()},0);return}
     qaKindSel=v;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0)}},true);

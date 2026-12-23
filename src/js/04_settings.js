@@ -32,7 +32,7 @@ function applyAreaCfg(){const c=areaCfg||{};
   list.filter(_okKey).forEach(([k,n])=>{n=String(n??"");AREAS.push([k,n]);AREA[k]=n;if(!KINDS[k])KINDS[k]=[]});
   Object.keys(KINDS).forEach(k=>{const l=(c.kinds&&c.kinds[k])||BASE_KINDS[k]||[];KINDS[k].length=0;l.filter(_okKey).forEach(x=>KINDS[k].push([x[0],String(x[1]??"")]))});
   KHIDE=new Set(c.hidden||[]);
-  const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
+  const fa=document.getElementById("f-area");if(fa){const v=fa.value;fa.innerHTML=AREAS.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");if(AREA[v])fa.value=v}}
 /* 22 Dec: one card per group, one row per setting: the name (and a line about it) on one side, the control on the other.
    setSec = a group (k: its key in the index, nav: its short name there); setRow = any control; setSwitch = on/off, the whole row is the label. */
 const setSec=(k,nav,title,body,o={})=>({k,nav:esc(nav),html:`<section class="section set-sec" id="${esc(o.id||"set-"+k)}" data-setsec="${esc(k)}" tabindex="-1" aria-label="${esc(title)}"><h2>${esc(title)}${o.small?`<small>${o.small}</small>`:""}</h2><div class="sets set-card">${body}</div>${o.note?`<p class="set-note">${o.note}</p>`:""}</section>`});
@@ -41,8 +41,8 @@ const setRow=(name,desc,ctl,cls="")=>`<div class="set-row ${esc(cls)}" role="gro
 const setSwitch=(name,desc,attrs,on)=>`<label class="set-row">${setText(name,desc)}<input type="checkbox" role="switch" class="swt" ${attrs} ${on?"checked":""}></label>`;
 const setNum=(name,desc,attrs,unit="")=>`<label class="set-row">${setText(name,desc)}<span class="set-c"><input type="number" ${attrs}>${unit?`<span class="set-u">${unit}</span>`:""}</span></label>`;
 function settingsPage(){const L=settingsGroups();
-  return `<div class="set-page"><div class="set-wrap"><nav class="set-nav" aria-label="أجزاء الإعدادات">${L.map(g=>`<button type="button" data-setgo="${g.k}">${g.nav}</button>`).join("")}</nav><div class="set-main">${L.map(g=>g.html).join("")}</div></div></div>`}
-function setGo(k){const s=document.querySelector(`[data-setsec="${k}"]`);if(!s)return;
+  return `<div class="set-page"><div class="set-wrap"><nav class="set-nav" aria-label="أجزاء الإعدادات">${L.map(g=>`<button type="button" data-setgo="${esc(g.k)}">${g.nav}</button>`).join("")}</nav><div class="set-main">${L.map(g=>g.html).join("")}</div></div></div>`}
+function setGo(k){const s=document.querySelector(`[data-setsec="${CSS.escape(k)}"]`);if(!s)return;
   s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});s.focus({preventScroll:true});setHere(k)}
 /* the index marks the group on screen: the last one whose top passed the upper part of the window. A group picked from the index stays marked until the next scroll by hand (the last groups are too short to reach the top). */
 let setPick="";
@@ -60,8 +60,8 @@ function settingsGroups(){
   const areasHtml=`<div class="ar-list">`+d.list.map(([k,name],i)=>{const all=tasks.filter(t=>t.area===k).length,open=tasks.filter(t=>t.area===k&&t.status!=="done"&&!t.parentId).length;
     const ask=d.ask===i?`<div class="del-ask"><span>فيه ${all} تاسك في «${esc(name)}». انقلهم لـ</span><select id="sa-move" aria-label="انقلهم لقسم">${d.list.filter((_,j)=>j!==i).map(([kk,nn])=>`<option value="${kk}">${esc(nn)}</option>`).join("")}</select><span class="da-b"><button class="mini danger" type="button" data-sadelok="${i}">انقل وامسح</button><button class="mini" type="button" data-sadelno="1">إلغاء</button></span></div>`:"";
     const kinds=`${(d.kinds[k]||[]).map(([kk,nn],j)=>{const off=d.hidden.includes(k+":"+kk);
-        return `<span class="kc ${off?"off":""}"><input type="text" data-skind="${k}|${j}" value="${esc(nn)}" size="${Math.max(3,[...nn].length)}" aria-label="اسم النوع" maxlength="24"><button type="button" class="kx" data-shide="${k}:${kk}" title="${off?"رجّع النوع":"خبّي النوع"}" aria-label="${off?"رجّع النوع":"خبّي النوع"}">${off?"↺":"×"}</button></span>`}).join("")}
-        <button type="button" class="kc add" data-skadd="${k}">+ نوع</button>${FIXED[k]?`<span class="ar-note">${FIXED[k]}</span>`:""}`;
+        return `<span class="kc ${off?"off":""}"><input type="text" data-skind="${esc(k)}|${j}" value="${esc(nn)}" size="${Math.max(3,[...nn].length)}" aria-label="اسم النوع" maxlength="24"><button type="button" class="kx" data-shide="${esc(k)}:${kk}" title="${off?"رجّع النوع":"خبّي النوع"}" aria-label="${off?"رجّع النوع":"خبّي النوع"}">${off?"↺":"×"}</button></span>`}).join("")}
+        <button type="button" class="kc add" data-skadd="${esc(k)}">+ نوع</button>${FIXED[k]?`<span class="ar-note">${FIXED[k]}</span>`:""}`;
     return `<div class="ar" data-ari="${i}"><div class="ar-h">
         <span class="ar-grip" draggable="true" data-ardrag="${i}" title="اسحب عشان ترتّب" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16"><g fill="currentColor"><circle cx="2" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="13" r="1.4"/><circle cx="8" cy="13" r="1.4"/></g></svg></span>
         <input type="text" class="ar-name" data-sname="${i}" value="${esc(name)}" aria-label="اسم القسم" maxlength="30">

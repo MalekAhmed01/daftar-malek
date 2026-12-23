@@ -20,7 +20,7 @@ function habitsView(){
   const monthPct=totalCells?Math.round(totalDone/totalCells*100):0;
   const top=items.map((it,i)=>[it,stats[i]]).filter(x=>x[1].last).sort((a,b)=>b[1].pct-a[1].pct)[0];
   const sum=`<div class="hb-sum"><div><b>${monthPct}%</b><span>نسبة الشهر</span></div><div><b>${totalDone}</b><span>مربع اتعلّم</span></div><div><b>${top?esc(top[0].t):"-"}</b><span>الأكتر تطبيقاً${top?" ("+top[1].pct+"%)":""}</span></div></div>`;
-  const rows=items.map((it,i)=>`<tr><th scope="row" class="hb-n">${esc(it.t)}</th>${dayN.map(d=>{const k=dk(d),fut=k>T;return `<td><button type="button" class="hb-c" data-hb="${esc(it.id)}|${k}" aria-pressed="${hbDone(k,it.id)}" aria-label="${esc(it.t)}، ${d} ${esc(hbMonthName(m).split(" ")[0])}" ${fut?"disabled":""}${k===T?' data-today="1"':""}></button></td>`}).join("")}<td class="hb-s">${stats[i].c}/${stats[i].last}</td><td class="hb-s">${stats[i].pct}%</td><td class="hb-s">${stats[i].cur}${stats[i].best?` <i>(أفضل ${stats[i].best})</i>`:""}</td></tr>`).join("");
+  const rows=items.map((it,i)=>`<tr><th scope="row" class="hb-n">${esc(it.t)}</th>${dayN.map(d=>{const k=dk(d),fut=k>T;return `<td><button type="button" class="hb-c" data-hb="${esc(it.id)}|${esc(k)}" aria-pressed="${hbDone(k,it.id)}" aria-label="${esc(it.t)}، ${d} ${esc(hbMonthName(m).split(" ")[0])}" ${fut?"disabled":""}${k===T?' data-today="1"':""}></button></td>`}).join("")}<td class="hb-s">${stats[i].c}/${stats[i].last}</td><td class="hb-s">${stats[i].pct}%</td><td class="hb-s">${stats[i].cur}${stats[i].best?` <i>(أفضل ${stats[i].best})</i>`:""}</td></tr>`).join("");
   const dayPct=`<tr class="hb-tot"><th scope="row" class="hb-n">نسبة اليوم</th>${dayN.map(d=>{const k=dk(d);if(k>T)return `<td></td>`;const c=items.filter(it=>hbDone(k,it.id)).length;return `<td class="hb-p">${Math.round(c/items.length*100)}</td>`}).join("")}<td colspan="3"></td></tr>`;
   return head+sum+`<div class="hb-wrap" role="region" aria-label="جدول العادات" tabindex="0"><table class="hb-t"><caption class="sr-only">جدول العادات لشهر ${esc(hbMonthName(m))}. كل صف عادة وكل عمود يوم.</caption><thead><tr><th scope="col" class="hb-n">العادة</th>${dayN.map(d=>`<th scope="col" class="hb-d">${d}</th>`).join("")}<th scope="col" class="hb-s">مكتمل</th><th scope="col" class="hb-s">نسبة</th><th scope="col" class="hb-s">سلسلة</th></tr></thead><tbody>${rows}${dayPct}</tbody></table></div>`}
 /* opens on today's column (#146); a redraw keeps the grid where it was scrolled */
@@ -36,7 +36,7 @@ async function hbToggle(id,d){
   try{await routCol.doc(d).set({d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}}
 document.addEventListener("click",e=>{
   if(view!=="habits")return;let b;
-  if((b=e.target.closest("[data-hb]"))){const [id,d]=b.dataset.hb.split("|");const k=b.dataset.hb;hbToggle(id,d);setTimeout(()=>{const n=document.querySelector('[data-hb="'+k+'"]');if(n)n.focus()},50);return}
+  if((b=e.target.closest("[data-hb]"))){const [id,d]=b.dataset.hb.split("|");const k=b.dataset.hb;hbToggle(id,d);setTimeout(()=>{const n=document.querySelector('[data-hb="'+CSS.escape(k)+'"]');if(n)n.focus()},50);return}
   if((b=e.target.closest("[data-hbm]"))){const v=+b.dataset.hbm;hbMonth=v?hbShift(hbMonth||today().slice(0,7),v):today().slice(0,7);render()}});
 document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="hb-on")return;hbOn=e.target.checked;
   try{await db.collection("config").doc("habits").set({on:hbOn})}catch(_){toast("ماتحفظش، جرّب تاني")}if(!hbOn&&view==="habits")goView("today");else render()});

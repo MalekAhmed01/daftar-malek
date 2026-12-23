@@ -42,11 +42,11 @@ function navCounts(){const open=tasks.filter(isOpen);
     areas:Object.fromEntries(AREAS.map(([k])=>[k,open.filter(t=>t.area===k&&isTop(t)).length])),notes:notes.filter(n=>!n.resolved).length}}
 function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
   paintRail();const desk=isDesk(),rail=document.body.classList.contains("side-rail");
-  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
+  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${esc(k)}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
   const MORE=["week","journal","files","habits","money","countdown"];
   const grp=(key,ic,name,inner,here)=>{if(!desk)return `<div class="nh">${name}</div>${inner}`;
     const open=!rail&&(sideOpenG[key]||here);
-    return `<button type="button" class="nv nv-g" data-sidegroup="${key}" aria-expanded="${open}" ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${name}</span><span class="g-arr" aria-hidden="true">${ARR}</span></button>${open?`<div class="ng-in">${inner}</div>`:""}`};
+    return `<button type="button" class="nv nv-g" data-sidegroup="${esc(key)}" aria-expanded="${open}" ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${name}</span><span class="g-arr" aria-hidden="true">${ARR}</span></button>${open?`<div class="ng-in">${inner}</div>`:""}`};
   box.innerHTML=`<div class="ng">${it("today","today","النهارده",c.today)}${it("upcoming","upcoming","الجاي",0)}${it("all","all","كل التسكات",0)}</div>
     <div class="ng">${grp("areas","area","الأقسام",AREAS.map(([k,n])=>it("area:"+k,"area",n,0)).join(""),cur.startsWith("area:"))}</div>
     <div class="ng">${it("clients","clients","العملاء",0)}${team.length?it("team","team","الفريق",0):""}${(NI.projects?it("proj","projects","المشاريع",0):"")}${it("focus","focus","تركيز",0)}${it("notes","notes","النوتس",0)}${mnHidden("content")?"":it("content","content","المحتوى",0)}</div>
@@ -96,7 +96,7 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>
     <input id="qa-title" maxlength="160" placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !" aria-label="تاسك جديد" value="${esc(qaState.t)}">
-    <select id="qa-area" hidden aria-hidden="true" tabindex="-1">${AREAS.map(([k,n])=>`<option value="${k}" ${k===qaAreaSel?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <select id="qa-area" hidden aria-hidden="true" tabindex="-1">${AREAS.map(([k,n])=>`<option value="${esc(k)}" ${k===qaAreaSel?"selected":""}>${esc(n)}</option>`).join("")}</select>
     <div class="qa-tools">
       <button type="button" class="qa-t qa-pri p-${pri}" id="qa-pri" aria-haspopup="menu" aria-expanded="false" aria-label="اللون: ${PRI_N[pri]}" title="اللون: ${PRI_N[pri]}"><i class="pdot p-${pri}"></i></button>
       <button type="button" class="qa-t" id="qa-areabtn" aria-haspopup="menu" aria-expanded="false" title="القسم"><span class="qa-hash">#</span><span id="qa-arealbl">${esc(AREA[qaAreaSel]||"")}</span></button>${qaKindAdding?`<input id="qa-kindnew" class="qa-kindnew" maxlength="24" placeholder="اسم النوع" aria-label="اسم النوع الجديد">`:`<button type="button" class="qa-t" id="qa-kindbtn" aria-haspopup="menu" aria-expanded="false" title="النوع"><span id="qa-kindlbl">${esc(qaKindName()||"النوع")}</span></button>`}
@@ -112,7 +112,7 @@ function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;con
 document.addEventListener("input",e=>{if(e.target.id==="qa-title")paintQa()});
 document.addEventListener("click",e=>{
   const pb=e.target.closest("#qa-pri");if(pb){e.stopImmediatePropagation();openMenu(pb,["red","blue","black"].map(p=>mi(`data-qapri="${p}"`,PRI_N[p],{checked:qaPick===p,dot:"p-"+p})).join(""),"اللون");return}
-  const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${k}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
+  const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${esc(k)}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
   const db=e.target.closest("#qa-daybtn");if(db){const opts=[[today(),"النهارده"]];
     for(let i=3;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===6){opts.push([d,"السبت الجاي"]);break}}
     openMenu(db,opts.map(([d,n])=>mi(`data-qaday="${d}"`,n,{checked:qaDaySel===d,hint:esc(fmtShort(d))})).join("")+mi('data-qaday=""',"من غير يوم",{checked:!qaDaySel})+

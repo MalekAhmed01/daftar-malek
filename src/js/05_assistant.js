@@ -139,7 +139,7 @@ async function aiApply(mi){
 function aiSetupHtml(msg){const c=aiCfg||{prov:"gemini",key:"",model:""};const p=AI_PROV[c.prov]||AI_PROV.gemini;
   return `<form class="ai-setup" id="ai-form" autocomplete="off">
     <div class="note">المساعد بيشتغل بمفتاح مجاني من حسابك، والمفتاح بيتحفظ في المتصفح ده بس.</div>
-    <div class="chips" role="group" aria-label="الخدمة">${Object.entries(AI_PROV).map(([k,v])=>`<button type="button" class="chip" data-aiprov="${k}" aria-pressed="${c.prov===k}">${v.name}</button>`).join("")}</div>
+    <div class="chips" role="group" aria-label="الخدمة">${Object.entries(AI_PROV).map(([k,v])=>`<button type="button" class="chip" data-aiprov="${esc(k)}" aria-pressed="${c.prov===k}">${v.name}</button>`).join("")}</div>
     <div class="note">${esc(p.hint)} اعمل مفتاح من <a href="${p.keyUrl}" target="_blank" rel="noopener">${p.keyUrl.replace(/^https:\/\//,"")}</a> والزقه هنا.</div>
     <label>المفتاح<input id="ai-key" type="password" placeholder="${c.key?"محفوظ، سيبه فاضي لو مش هتغيره":"الصق المفتاح"}" spellcheck="false"></label>
     ${c.models&&c.models.length?`<label>الموديل<select id="ai-model">${c.models.map(m=>`<option ${m===c.model?"selected":""}>${esc(m)}</option>`).join("")}</select></label>`:""}
@@ -246,7 +246,7 @@ function courseBlock2(t){const chs=t.course.chapters||[];const [d,n]=courseCount
       <button class="btn" type="submit">+ دروس</button></form></div>`}
 document.addEventListener("click",async e=>{
   const ce=e.target.closest("[data-chedit]");if(ce){const cid=ce.dataset.chedit.split("|")[1];chEdit=chEdit===cid?"":cid;render();
-    const f=document.querySelector(`[data-chname$="|${cid}"]`);if(f)f.focus();return}
+    const f=document.querySelector(`[data-chname$="|${CSS.escape(cid)}"]`);if(f)f.focus();return}
   const ld=e.target.closest("[data-lesdel]");if(ld){const [tid,cid,lid]=ld.dataset.lesdel.split("|");
     await setCourse(tid,c=>{const h=c.chapters.find(x=>x.id===cid);h.lessons=h.lessons.filter(x=>x.id!==lid)});return}
 });
@@ -256,13 +256,13 @@ document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset)re
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset)return;
   if(f.dataset.lesadd2){e.preventDefault();const [tid,cid]=f.dataset.lesadd2.split("|");const v=f.querySelector("input").value.trim();if(!v)return;
     await setCourse(tid,c=>{c.chapters.find(x=>x.id===cid).lessons.push({id:"l"+sid(),t:v,done:false,doneDate:null})});
-    const n=document.querySelector(`[data-lesadd2="${tid}|${cid}"] input`);if(n)n.focus();return}
+    const n=document.querySelector(`[data-lesadd2="${CSS.escape(tid+"|"+cid)}"] input`);if(n)n.focus();return}
   if(f.dataset.chadd2){e.preventDefault();const id=f.dataset.chadd2;const t=tasks.find(x=>x.id===id);if(!t)return;
-    const name=$("#chname2-"+id).value.trim();const raw=$("#chles-"+id).value.trim();
+    const name=document.getElementById("chname2-"+id).value.trim();const raw=document.getElementById("chles-"+id).value.trim();
     const loose=!name&&(((t.course||{}).chapters)||[]).find(x=>!x.t),from=loose?loose.lessons.length:0;
     let names=[];if(/^\d+$/.test(raw)){const k=Math.min(200,+raw);names=[...Array(k)].map((_,i)=>"درس "+(from+i+1))}
     else names=raw.split(/\n|،|,/).map(x=>x.trim()).filter(Boolean).slice(0,200);
-    if(!names.length){toast("اكتب الدروس أو عددهم");$("#chles-"+id).focus();return}
+    if(!names.length){toast("اكتب الدروس أو عددهم");document.getElementById("chles-"+id).focus();return}
     const base=sid();
     const les=names.map((x,i)=>({id:"l"+base+"_"+i,t:x,done:false,doneDate:null}));
     await setCourse(id,c=>{const g=!name&&c.chapters.find(x=>!x.t);if(g)g.lessons.push(...les);else c.chapters.push({id:"ch"+base,t:name,lessons:les})});
@@ -299,8 +299,8 @@ function goalsBox(where){
       <div class="g-sub">${s.rest?`فاضل ${fmtMin(s.rest)}${s.left>1?`، يعني حوالي ${fmtMin(s.perDay)} في اليوم`:" النهارده"}`:"وصلت للهدف ✓"}</div></div>`).join("")}
     <div class="flinks" style="padding:4px 0 0"><button type="button" data-goto-goals="1">عدّل الأهداف</button></div></div></section>`}
 function goalOptions(sel){const o=[];
-  o.push(`<optgroup label="قسم كامل">${AREAS.map(([k,n])=>`<option value="area:${k}">${esc(n)}</option>`).join("")}</optgroup>`);
-  const ks=AREAS.flatMap(([k,n])=>(KINDS[k]||[]).map(([kk,nn])=>`<option value="kind:${k}:${kk}">${esc(nn)} (${esc(n)})</option>`));
+  o.push(`<optgroup label="قسم كامل">${AREAS.map(([k,n])=>`<option value="area:${esc(k)}">${esc(n)}</option>`).join("")}</optgroup>`);
+  const ks=AREAS.flatMap(([k,n])=>(KINDS[k]||[]).map(([kk,nn])=>`<option value="kind:${esc(k)}:${kk}">${esc(nn)} (${esc(n)})</option>`));
   if(ks.length)o.push(`<optgroup label="نوع">${ks.join("")}</optgroup>`);
   const cl=[...new Set(tasks.filter(t=>t.area==="work"&&t.client).map(t=>t.client))];
   if(cl.length)o.push(`<optgroup label="عميل">${cl.map(c=>`<option value="client:${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`);
@@ -342,13 +342,13 @@ function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=docume
   const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=n}
 function appSetHtml(){
   return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`
-  +setRow("الألوان","بتتحفظ على الجهاز ده.",`<div class="set-seg">${[["sage","ميرمية"],["sand","رمل"]].map(([k,t])=>`<button type="button" data-look-set="${k}" aria-pressed="${lookGet()===k}">${t}</button>`).join("")}</div>`)
-  +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${k}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
+  +setRow("الألوان","بتتحفظ على الجهاز ده.",`<div class="set-seg">${[["sage","ميرمية"],["sand","رمل"]].map(([k,t])=>`<button type="button" data-look-set="${esc(k)}" aria-pressed="${lookGet()===k}">${t}</button>`).join("")}</div>`)
+  +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${esc(k)}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
   +`<div class="set-row"><label class="set-t" for="snd-on"><span>صوت لما أعلّم على تاسك</span></label><button type="button" class="mini" data-sndtest="1">اسمعه</button><input type="checkbox" role="switch" class="swt" id="snd-on" ${tickOn?"checked":""}></div>`
   +setRow("تفاصيل التاسك على الشاشات الكبيرة","",`<select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select>`,"dk-set")
   +setRow("الجولة التعريفية","لو مش فاكر القوايم بتعمل إيه.",`<button type="button" class="mini" data-tour="1">ابدأ الجولة</button>`)}
 function menuSetHtml(){
-  return MN_OPT.map(([k,t])=>setSwitch(t,"",`id="mn-${k}" data-mn="${k}"`,!mnHidden(k))).join("")
+  return MN_OPT.map(([k,t])=>setSwitch(t,"",`id="mn-${esc(k)}" data-mn="${esc(k)}"`,!mnHidden(k))).join("")
   +setSwitch("المحتوى","فيديوهاتك وسكريبتاتها.",'id="mn-content"',!mnHidden("content"))
   +setSwitch("العادات","جدول شهري للروتين والصلوات، في «المزيد».",'id="hb-on"',hbOn)
   +setSwitch("الفلوس","الدخل والمصاريف لكل شهر وملخص السنة، في «المزيد».",'id="mny-on"',mnyOn)

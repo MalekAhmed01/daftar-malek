@@ -66,7 +66,7 @@ function dsCards(){
   if(dr.note&&!dr.noteSeen)h+=`<div class="ds-card" role="region" aria-label="نوتس امبارح"><b>نوتس من امبارح</b><span>${esc(dr.note)}</span><button type="button" class="btn" data-dsnote="${p}">تمام</button></div>`;
   const st=dsStats(p);
   if(dsClosed(dr)&&st.low&&!dr.dayReason&&!dr.dayAsked&&!(dr.skip||{}).why&&p>=evCfg.since)
-    h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${x.k}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
+    h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
   if(!dsOn())return "";const h=dsHd();
@@ -78,13 +78,13 @@ function dsOpen(d){
   d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
-const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${k}|${i+1}" data-k="s-${k}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
+const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${esc(k)}|${i+1}" data-k="s-${esc(k)}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
-  return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${k}" data-k="sk-${k}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
+  return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${esc(k)}" data-k="sk-${esc(k)}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
 function dsHtml(){
   const dr=dsDraft,st=dsStats(dr.d),miss=dsMissed(dr.d),a=dsAnswers(dr),rd=(routineDays[dr.d]||{}).done||{},ext=dr.dayReason&&dr.dayReason.type==="external";
   const full=Object.values(a).every(Boolean);
-  const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${x.k}" data-k="d-${x.k}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
+  const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${esc(x.k)}" data-k="d-${esc(x.k)}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
     ${dr.dayReason?`<input class="ds-in" id="ds-dtext" maxlength="140" placeholder="تفصيل (اختياري)" value="${esc(dr.dayReason.text||"")}" aria-label="تفصيل سبب اليوم">`:""}`:"";
   const rows=ext?"":miss.map(t=>`<div class="ds-trow"><label for="dsrt-${esc(t.id)}">${esc(clip(t.title,50))}</label><input class="ds-in" id="dsrt-${esc(t.id)}" data-dsrt="${esc(t.id)}" maxlength="240" autocomplete="off" placeholder="اكتب ليه اتأجل بكلامك" value="${esc(dr.reasons[t.id]||"")}"></div>`).join("");
   const nset=miss.filter(t=>dr.reasons[t.id]).length;
@@ -98,7 +98,7 @@ function dsHtml(){
       return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
     ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}`)}
     ${dsSec("why","السبب",why)}
-    ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${k}" data-k="m-${k}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
+    ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${esc(k)}" data-k="m-${esc(k)}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
     <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
     <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1">${full?"خلّصت":"خلصت، مش هملى أكتر"}</button>
       <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div></div></div>`}
@@ -107,7 +107,7 @@ function dsPaint(first){
   const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,ak=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:"";
   el.innerHTML=dsHtml();const sh=el.querySelector(".ds-sheet");sh.scrollTop=sc;
   if(first){const f=el.querySelector("h2");if(f){f.setAttribute("tabindex","-1");f.focus()}}
-  else if(ak){const n=el.querySelector('[data-k="'+ak+'"]');if(n)n.focus()}}
+  else if(ak){const n=el.querySelector('[data-k="'+CSS.escape(ak)+'"]');if(n)n.focus()}}
 async function dsFinish(){
   const dr=dsDraft;if(!dr)return;const a=dsAnswers(dr);dr.status=Object.values(a).every(Boolean)?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";

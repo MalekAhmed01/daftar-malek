@@ -73,7 +73,7 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today(),txt=jText(d)
     <div class="jp-foot">${vault&&vaultOk?`بيتحفظ لوحده هنا، وكمان في Obsidian: <span dir="auto">${esc(jFolder())}/${d}.md</span>`:"بيتحفظ لوحده وانت بتكتب."}</div>
   </article>
   <aside class="jside">${dayCard(d)}
-    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${k}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
+    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
 function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk))return;const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
@@ -197,7 +197,7 @@ function filesView(){if(fOpen)return readerView();
     :!vaultOk?`<div class="lib-obs"><div><b dir="auto">${esc(vault.name)}</b><span>المتصفح محتاج موافقتك تاني عشان يفتح الفولدر.</span></div><button type="button" class="btn" data-vallow="1">افتح الفولدر</button></div>`
     :`<section class="section"><h2><span class="h-t">Obsidian<small class="h-date" dir="auto">${esc(vault.name)}</small></span><small>${V.length}</small></h2>
       ${vScanning?`<div class="empty">بيقرا الفولدر…</div>`:Object.keys(groups).sort().map(g=>{const k="vf:"+g,shut=folded.has(k);
-        return `<div class="vgroup"><button type="button" class="fold vg-h" data-fold="${k}" aria-expanded="${!shut}">${ARR}<span dir="auto">${esc(g||"الفولدر الرئيسي")}</span><small>${groups[g].length}</small></button>
+        return `<div class="vgroup"><button type="button" class="fold vg-h" data-fold="${esc(k)}" aria-expanded="${!shut}">${ARR}<span dir="auto">${esc(g||"الفولدر الرئيسي")}</span><small>${groups[g].length}</small></button>
           ${shut?"":groups[g].slice(0,300).map(f=>`<button type="button" class="vrow" data-vopen="${esc(f.path)}"><span dir="auto">${esc(f.name)}</span><small>${fAgo(f.mod)}</small></button>`).join("")}</div>`}).join("")}
       <div class="lib-obs-foot"><label>فولدر اليوميات<input id="j-folder" value="${esc(jFolder())}" dir="auto" maxlength="60"></label><button type="button" class="h-link" data-vrescan="1">حدّث</button><button type="button" class="h-link" data-vpick="1">فولدر تاني</button></div></section>`;
   return `<div class="lib" id="lib">

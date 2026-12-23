@@ -51,7 +51,7 @@ function mnySave(d){d.upd=Math.max(Date.now(),((mnyM[d.m]||{}).upd||0)+1);mnyM[d
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
   const a=document.getElementById("mny-sum-job"),b=document.getElementById("mny-sum-exp");if(a)a.innerHTML=mnyIncomeSum(m);if(b)b.innerHTML=mnyExpSum(m);
-  d.jobs.forEach(j=>{const r=document.querySelector('[data-calc="rem|'+j.id+'"]'),c=document.querySelector('[data-calc="ch|'+j.id+'"]');if(r)r.textContent=mnyFmt((+j.price||0)-(+j.paid||0));if(c)c.textContent=mnyFmt(mnyJobCh(j))});
+  d.jobs.forEach(j=>{const r=document.querySelector('[data-calc="rem|'+CSS.escape(j.id)+'"]'),c=document.querySelector('[data-calc="ch|'+CSS.escape(j.id)+'"]');if(r)r.textContent=mnyFmt((+j.price||0)-(+j.paid||0));if(c)c.textContent=mnyFmt(mnyJobCh(j))});
   const yt=document.querySelector('[aria-label="ملخص السنة"]');if(yt)yt.outerHTML=mnyYearTable(m.slice(0,4))}
 document.addEventListener("change",async e=>{
   const t=e.target;if(!t)return;
@@ -69,7 +69,7 @@ document.addEventListener("click",async e=>{
   const d=mnyDoc(m);
   if((b=e.target.closest("[data-mnyadd]"))){const k=b.dataset.mnyadd,id="r"+sid();
     if(k==="job")d.jobs.push({id,name:"",client:"",price:0,paid:0,gave:false,note:""});else d.exp.push({id,name:"",amount:0,day:"",done:false,note:""});
-    await mnySave(d);render();const el=document.querySelector('[data-mf="'+k+'|'+id+'|name"]');if(el)el.focus();return}
+    await mnySave(d);render();const el=document.querySelector('[data-mf="'+CSS.escape(k+"|"+id+"|name")+'"]');if(el)el.focus();return}
   if((b=e.target.closest("[data-mnytask]"))){const t=tasks.find(x=>x.id===b.dataset.mnytask);if(!t)return;
     d.jobs.push({id:"r"+sid(),name:t.title.slice(0,80),client:t.client||"",price:0,paid:0,gave:false,note:"",taskId:t.id});await mnySave(d);render();return}
   if((b=e.target.closest("[data-mnycopy]"))){const p=mnyDoc(mnyShift(m,-1));

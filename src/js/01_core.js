@@ -123,11 +123,11 @@ try{if(!localStorage.getItem("folded2")){folded.add("t:done");localStorage.setIt
 const ARR=`<span class="arr" aria-hidden="true"><svg width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 function foldSection(key,title,list,opts,emptyMsg){
   const shut=folded.has(key);
-  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${key}" aria-expanded="${!shut}">${ARR}${title}</button><small>${list.length}</small></h2>${shut?"":list.length?listRows(key,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
+  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${esc(key)}" aria-expanded="${!shut}">${ARR}${title}</button><small>${list.length}</small></h2>${shut?"":list.length?listRows(key,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fold]");if(!b)return;const k=b.dataset.fold;
   folded.has(k)?folded.delete(k):folded.add(k);try{localStorage.setItem("folded",JSON.stringify([...folded]))}catch(_){}
-  render();const nb=document.querySelector(`[data-fold="${k}"]`);if(nb)nb.focus()});
+  render();const nb=document.querySelector(`[data-fold="${CSS.escape(k)}"]`);if(nb)nb.focus()});
 let doneDay="";
 const prevDay=d=>ymd(new Date(new Date(d+"T12:00").getTime()-864e5));
 const nextDay=d=>ymd(new Date(new Date(d+"T12:00").getTime()+864e5));
@@ -145,7 +145,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-dpick]"))retur
 document.addEventListener("change",e=>{if(e.target.id!=="dpick"||!e.target.value)return;doneDay=e.target.value>=today()?"":e.target.value;render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dday]");if(!b||b.disabled)return;const k=+b.dataset.dday;
   const d=doneDay&&doneDay<today()?doneDay:today();doneDay=k===0?"":k<0?prevDay(d):nextDay(d);if(doneDay>=today())doneDay="";
-  render();const nb=document.querySelector(`[data-dday="${k}"]`);if(nb&&!nb.disabled)nb.focus()});
+  render();const nb=document.querySelector(`[data-dday="${CSS.escape(k)}"]`);if(nb&&!nb.disabled)nb.focus()});
 function nightFix(t){
   if(t.status!=="done"||!t.doneAt||!t.doneDate)return "";const at=new Date(t.doneAt);if(at.getHours()>=6)return "";const real=ymd(at);
   if(t.doneDate===real)return `<button class="mini night" type="button" data-nday="${esc(t.id)}" data-to="${prevDay(real)}" title="خلص الساعة ${at.getHours()||12} بالليل">احسبه على ${esc(dayName(prevDay(real)))}</button>`;

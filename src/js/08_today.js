@@ -36,9 +36,9 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-sndtest]")){con
 
 const PRI_KEY=t=>t.pri==="red"?"red":t.pri==="black"||!t.pri?"black":"blue";
 function priRuns(list,opts){const lv=new Set(list.map(PRI_KEY));let prev=null,out="";
-  list.forEach(t=>{const k=PRI_KEY(t);if(k!==prev){prev=k;if(k!=="blue"&&lv.size>1)out+=`<div class="pri-run p-${k}"><i class="pdot p-${k}" aria-hidden="true"></i>${PRI_N[k]}</div>`}out+=row(t,opts)});return out}
+  list.forEach(t=>{const k=PRI_KEY(t);if(k!==prev){prev=k;if(k!=="blue"&&lv.size>1)out+=`<div class="pri-run p-${esc(k)}"><i class="pdot p-${esc(k)}" aria-hidden="true"></i>${PRI_N[k]}</div>`}out+=row(t,opts)});return out}
 function foldSectionP(key,title,list,opts,act=""){const shut=key==="t:late"?lateShut():folded.has(key);
-  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${key}" aria-expanded="${!shut}">${ARR}${title}</button>${act}<small>${list.length}</small></h2>${shut?"":priRuns(list,opts)}</section>`}
+  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${esc(key)}" aria-expanded="${!shut}">${ARR}${title}</button>${act}<small>${list.length}</small></h2>${shut?"":priRuns(list,opts)}</section>`}
 
 {const hs=document.querySelector("header .h-sub"),c=document.getElementById("counts");if(hs&&c)hs.append(c)}
 
@@ -71,6 +71,6 @@ document.addEventListener("click",e=>{
   const g=e.target.closest("[data-sidegroup]");if(g){const k=g.dataset.sidegroup;
     if(document.body.classList.contains("side-rail")){sideOpenG[k]=true;setWide(true)}else{sideOpenG[k]=!sideOpenG[k];paintShell()}
     try{localStorage.setItem("sideGroups",JSON.stringify(sideOpenG))}catch(_){}
-    const nb=document.querySelector(`[data-sidegroup="${k}"]`);if(nb)nb.focus()}});
+    const nb=document.querySelector(`[data-sidegroup="${CSS.escape(k)}"]`);if(nb)nb.focus()}});
 addEventListener("resize",()=>{paintRail();try{paintShell()}catch(_){}});
 
