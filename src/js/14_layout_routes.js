@@ -1,16 +1,16 @@
 function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut=!folded.has("pjo:"+t.id);let inner="";
   if(!shut){
     if(t.book){const b=t.book,on=t.planDate===today();
-      inner=`<form class="bk-log pj-in" data-bklog="${t.id}"><label for="bk-page-${t.id}">وصلت لصفحة</label><input id="bk-page-${t.id}" type="number" min="0" max="${b.total||5000}" value="${b.page||""}" placeholder="${b.page||0}" inputmode="numeric"><span class="bk-of">من ${b.total||0}</span><button class="btn" type="submit">سجّل</button><button type="button" class="c-today ${on?"on":""}" data-plan="${t.id}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>`}
+      inner=`<form class="bk-log pj-in" data-bklog="${esc(t.id)}"><label for="bk-page-${esc(t.id)}">وصلت لصفحة</label><input id="bk-page-${esc(t.id)}" type="number" min="0" max="${b.total||5000}" value="${b.page||""}" placeholder="${b.page||0}" inputmode="numeric"><span class="bk-of">من ${b.total||0}</span><button class="btn" type="submit">سجّل</button><button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>`}
     else if(t.course){const all=[];(t.course.chapters||[]).forEach(ch=>(ch.lessons||[]).forEach(l=>{if(!l.done)all.push([ch,l])}));
-      inner=all.length?`<div class="pj-les">${all.slice(0,4).map(([ch,l],i)=>`<div class="c-lw"><button type="button" class="c-l ${i===0?"nx":""}" data-les="${t.id}|${ch.id}|${l.id}" aria-pressed="false"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span></button>${lesTodayBtn(t,ch,l)}</div>`).join("")}</div>${all.length>4?`<button type="button" class="h-link pj-more" data-nav="project:${t.id}">كمان ${all.length-4} ›</button>`:""}`
-        :`<div class="empty">${p.n?"كل الدروس خلصت.":"لسه مفيش دروس."} <button type="button" class="h-link" data-nav="project:${t.id}">افتح الكورس</button></div>`}
+      inner=all.length?`<div class="pj-les">${all.slice(0,4).map(([ch,l],i)=>`<div class="c-lw"><button type="button" class="c-l ${i===0?"nx":""}" data-les="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-pressed="false"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span></button>${lesTodayBtn(t,ch,l)}</div>`).join("")}</div>${all.length>4?`<button type="button" class="h-link pj-more" data-nav="project:${esc(t.id)}">كمان ${all.length-4} ›</button>`:""}`
+        :`<div class="empty">${p.n?"كل الدروس خلصت.":"لسه مفيش دروس."} <button type="button" class="h-link" data-nav="project:${esc(t.id)}">افتح الكورس</button></div>`}
     else{const open=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"));
       const fresh=Date.now()-120000,shown=open.filter((x,i)=>i<6||(x.createdAt||0)>fresh);
-      inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${t.id}">كمان ${open.length-shown.length} ›</button>`:"")+
-        `<form class="inline pj-add pj-in" data-addsub="${t.id}"><input id="addsub-${t.id}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
-  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${t.id}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
-      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${t.id}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
+      inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${esc(t.id)}">كمان ${open.length-shown.length} ›</button>`:"")+
+        `<form class="inline pj-add pj-in" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
+  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
+      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
 const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings"};
 function routeKey(){if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
@@ -52,9 +52,9 @@ function paintRail2(){const r=document.getElementById("rail");if(!r)return;const
     <span class="rl-gap"></span>${it("settings","settings",NI.settings,"الإعدادات")}`}
 // 1 Nov (Malek): «الأقسام» and «المزيد» can be folded from their titles; the choice is remembered
 let sideFold={};try{sideFold=JSON.parse(localStorage.getItem("sideFold")||"{}")||{}}catch(_){}
-const secHead=(k,t)=>`<button type="button" class="nh nh-b" data-sidefold="${k}" aria-expanded="${!sideFold[k]}"><span>${t}</span><svg class="nh-a" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+const secHead=(k,t)=>`<button type="button" class="nh nh-b" data-sidefold="${esc(k)}" aria-expanded="${!sideFold[k]}"><span>${t}</span><svg class="nh-a" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 function paintLists(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
-  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""}><span class="ni">${ic}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
+  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${esc(k)}" ${cur===k?'aria-current="page"':""}><span class="ni">${ic}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
   box.innerHTML=`<div class="ng">${it("today",NI.today,"النهارده",c.today)}${it("upcoming",NI.upcoming,"الجاي",c.upcoming||0)}${it("all",NI.all,"كل التسكات",c.all)}</div>
     ${secHead("areas","الأقسام")}${sideFold.areas?"":`<div class="ng">${AREAS.map(([k,n])=>it("area:"+k,'<b class="hash">#</b>',n,c.areas[k]||0)).join("")}</div>`}
     <div class="ng">${it("clients",NI.clients,"العملاء",0)}${team.length?it("team",NI.team,"الفريق",0):""}${it("proj",NI.projects||NI.all,"المشاريع",0)}${it("focus",NI.focus,"تركيز",0)}${it("notes",NI.notes,"النوتس",0)}${mnHidden("content")?"":it("content",NI.content,"المحتوى",0)}</div>
@@ -100,7 +100,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   const b=$("#ed-done");b.hidden=!t;
   if(t){b.dataset.toggle=t.id;b.className="ed-check p-"+pk+(done?" is-done":"");b.textContent=done?"✓":"";b.setAttribute("aria-label",(done?"رجّعه مفتوح":"خلص")+": "+t.title)}
   $("#ed-flag").className="ed-ic ed-flag p-"+pk;$("#ed-flag").setAttribute("aria-label","الأولوية: "+PRI_N[pk]);
-  $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${k}" aria-pressed="${k===pk}" class="p-${k}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
+  $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${esc(k)}" aria-pressed="${k===pk}" class="p-${esc(k)}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
   const due=$("#f-due").value;$("#ed-due-t").textContent=due?"ديدلاين "+edDay(due):"ديدلاين";$("#ed-due").classList.toggle("on",!!due);
   $("#ed-due").classList.toggle("late",!!due&&!done&&due<today());$("#ed-due-x").hidden=!due;
   if(sync&&!edT&&t){$("#f-today").checked=!!(t.planDate&&t.planDate<=today());$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
@@ -114,7 +114,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
     const keep=document.activeElement&&document.activeElement.id==="ed-subin",kv=keep?$("#ed-subin").value:"";
     box.innerHTML=(subs.length?`<div class="ed-sh"><b>التسكات الفرعية</b><span>${nd}/${subs.length}</span></div>`:"")+
-      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${s.id}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${s.id}">${esc(s.title)}</button></div>`}).join("")+
+      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
       `<div class="ed-sadd"><span aria-hidden="true">+</span><input id="ed-subin" maxlength="160" placeholder="تاسك فرعي" aria-label="تاسك فرعي جديد" enterkeyhint="done"></div>`;
     if(keep){const i=$("#ed-subin");i.value=kv;i.focus()}}
   const m=t?focusOf(t):0;$("#ed-pomo-t").textContent="ابدأ التايمر"+(m?" · "+fmtMin(m)+" اتسجلت":"");
@@ -209,7 +209,7 @@ function paintLighter(){
 let tourEl=null,tourKeys=null;
 function startTour(o){o=o||{};if(tourEl)return;
   if(typeof view==="string"&&view!=="today"){try{goView("today")}catch(_){}}
-  const desk=isDesk(),nav=k=>desk?`#side .nv[data-nav="${k}"]`:`#tabs [data-view="${k}"]`;
+  const desk=isDesk(),nav=k=>desk?`#side .nv[data-nav="${esc(k)}"]`:`#tabs [data-view="${esc(k)}"]`;
   const S=[
     {t:"أهلاً في دفترك",b:"ده مكان تفضّي فيه دماغك. هنفرجك عليه في دقيقة، وتقدر تتخطى في أي وقت."},
     {sel:"#qa-title",t:"اكتب أي حاجة في دماغك",b:"اكتب التاسك هنا واضغط Enter. اكتب «بكره» أو اسم يوم عشان يتحط في يومه، واكتب «!» في أولها لو مهم جداً."},
@@ -279,7 +279,7 @@ function dockSummary(){
   return `<div class="ds"><div class="ds-top"><button type="button" class="mini dk-hide" data-dkhide="1" title="اخفي اللوحة اللي في الجنب">اخفي</button><b>ملخص النهارده</b><span>${esc(fmtDay(t0))}</span></div>
     ${dsBar()}${dsCards()}${cdnPin()}${m?`<div class="ds-card"><span><small>الميتنج الجاي</small><b>${esc(m.title)}</b><small>${when(m.date)} · ${fmtTime(m.time)}</small></span></div>`:""}
     ${tmin?`<button type="button" class="ds-card" data-nav="focus"><span><small>التركيز</small><b>اشتغلت ${dkMin(tmin)} النهارده</b>${wmin?`<small>${dkMin(wmin)} آخر 7 أيام</small>`:""}</span></button>`:""}
-    ${dl.length?`<div class="ds-sec"><h2>أقرب ديدلاين</h2>${dl.map(t=>`<button type="button" class="ds-row" data-edit="${t.id}"><i class="ds-dot ds-${PRI_KEY(t)}"></i><span>${esc(clip(t.title,36))}</span><small class="${t.due<t0?"ds-late":""}">${when(t.due)}</small></button>`).join("")}</div>`:""}
+    ${dl.length?`<div class="ds-sec"><h2>أقرب ديدلاين</h2>${dl.map(t=>`<button type="button" class="ds-row" data-edit="${esc(t.id)}"><i class="ds-dot ds-${PRI_KEY(t)}"></i><span>${esc(clip(t.title,36))}</span><small class="${t.due<t0?"ds-late":""}">${when(t.due)}</small></button>`).join("")}</div>`:""}
     <div class="ds-sec"><h2>فكرة في بالك؟</h2><textarea id="ds-idea" rows="2" maxlength="1000" placeholder="اكتبها هنا وهتتحفظ في النوتس" aria-label="فكرة سريعة"></textarea>
       <div class="ds-act"><small>Enter يحفظ، وShift+Enter سطر جديد</small><button type="button" class="mini" data-ds-idea="1">احفظها</button></div>
       </div>
@@ -322,7 +322,7 @@ function tidyPages(){
 const meetFull=s=>{const m=parseMeet(s);return m&&!m.partial?m:null};
 {const _row=row;row=function(t,o){const h=_row.apply(this,arguments);
   if(view==="all"&&t&&!t.parentId&&t.status!=="done"&&isLong(t)&&!(o&&o.inProj))
-    return h.replace(`<div class="task `,`<div class="task long-line `).replace(`<div class="meta">`,`<div class="meta"><button type="button" class="tag pj-link" data-nav="project:${t.id}" aria-label="افتح صفحة ${esc(t.title)}">${t.course?"صفحة الكورس":t.book?"صفحة الكتاب":"صفحة المشروع"} ›</button>`);
+    return h.replace(`<div class="task `,`<div class="task long-line `).replace(`<div class="meta">`,`<div class="meta"><button type="button" class="tag pj-link" data-nav="project:${esc(t.id)}" aria-label="افتح صفحة ${esc(t.title)}">${t.course?"صفحة الكورس":t.book?"صفحة الكتاب":"صفحة المشروع"} ›</button>`);
   return h}}
 document.addEventListener("click",e=>{
   const f=e.target.closest('[data-fold^="cl:"]');
@@ -334,7 +334,7 @@ function fillProj(){const f=$("#proj-field");if(!f)return;const t=editing&&tasks
   const par=parentOf(t),cur=par?par.id:"",area=par?par.area:$("#f-area").value;
   const ps=projsIn(area,t.id);if(par&&!ps.some(p=>p.id===par.id))ps.unshift(par);
   if(!ps.length){f.hidden=true;return}
-  f.hidden=false;$("#f-proj").innerHTML=`<option value="">مش تبع مشروع</option>`+ps.map(p=>`<option value="${p.id}">${esc(clip(p.title,44))}</option>`).join("");$("#f-proj").value=cur}
+  f.hidden=false;$("#f-proj").innerHTML=`<option value="">مش تبع مشروع</option>`+ps.map(p=>`<option value="${esc(p.id)}">${esc(clip(p.title,44))}</option>`).join("");$("#f-proj").value=cur}
 {const _o=openEditor;openEditor=function(t){_o.apply(this,arguments);try{fillProj()}catch(_){}}}
 document.addEventListener("change",async e=>{
   if(e.target.id==="f-area"){try{fillProj()}catch(_){}return}
@@ -347,9 +347,9 @@ document.addEventListener("change",async e=>{
   toast(p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده");
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=t.planDate||"";
-  const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||(d===today()&&cur&&cur<today())}" data-setday="${id}|${d}"><span>${l}</span></button>`;
+  const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
   return it(today(),"النهارده")+
-    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${id}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
+    `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${esc(id)}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
 async function setDay(id,d){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);

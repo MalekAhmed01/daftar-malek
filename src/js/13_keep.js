@@ -15,16 +15,16 @@ let kc={open:false,title:"",text:"",list:false,items:[],color:"",pinned:false,ar
 const kPlain=n=>[n.title||"",n.text||"",...(n.items||[]).map(i=>i.t)].filter(Boolean).join("\n");
 const kIc=(name,attrs,label,pressed)=>`<button type="button" class="k-ic" ${attrs} aria-label="${label}" title="${label}"${pressed===undefined?"":` aria-pressed="${pressed}"`}>${KI[name]}</button>`;
 function kTools(n,scope){const id=n?n.id:"kc",arch=n&&n.resolved;
-  return `<div class="k-tools">${kIc("color",`data-kmenu="color|${id}|${scope}"`,"لون النوت")}${kIc("label",`data-kmenu="label|${id}|${scope}"`,"تصنيف")}
-    ${n?kIc("task",`data-ntask="${id}"`,"اعملها تاسك")+(arch?kIc("unarch",`data-nreopen="${id}"`,"رجّعها من الأرشيف"):kIc("arch",`data-nresolve="${id}"`,"أرشفها")):kIc("list",`data-kclist="1"`,kc.list?"شيل المربعات":"لستة بمربعات",kc.list)}
-    ${kIc("more",`data-kmenu="more|${id}|${scope}"`,"أكتر")}</div>`}
+  return `<div class="k-tools">${kIc("color",`data-kmenu="color|${esc(id)}|${scope}"`,"لون النوت")}${kIc("label",`data-kmenu="label|${esc(id)}|${scope}"`,"تصنيف")}
+    ${n?kIc("task",`data-ntask="${esc(id)}"`,"اعملها تاسك")+(arch?kIc("unarch",`data-nreopen="${esc(id)}"`,"رجّعها من الأرشيف"):kIc("arch",`data-nresolve="${esc(id)}"`,"أرشفها")):kIc("list",`data-kclist="1"`,kc.list?"شيل المربعات":"لستة بمربعات",kc.list)}
+    ${kIc("more",`data-kmenu="more|${esc(id)}|${scope}"`,"أكتر")}</div>`}
 function kPop(n,scope){if(!kMenu||kMenu.scope!==scope||kMenu.id!==(n?n.id:"kc"))return "";const id=kMenu.id,cur=n?(n.color||""):kc.color;
-  if(kMenu.kind==="color")return `<div class="k-pop k-colors" role="group" aria-label="لون النوت">${KC.map(([c,nm])=>`<button type="button" class="k-sw" data-c="${c}" data-kcolor="${id}|${c}" aria-label="${nm}" title="${nm}" aria-pressed="${cur===c}">${cur===c?KI.check:""}</button>`).join("")}</div>`;
+  if(kMenu.kind==="color")return `<div class="k-pop k-colors" role="group" aria-label="لون النوت">${KC.map(([c,nm])=>`<button type="button" class="k-sw" data-c="${c}" data-kcolor="${esc(id)}|${c}" aria-label="${nm}" title="${nm}" aria-pressed="${cur===c}">${cur===c?KI.check:""}</button>`).join("")}</div>`;
   if(kMenu.kind==="label")return `<div class="k-pop k-labs-pop"><div class="k-pop-h">صنّف النوت</div>${labPicker(n?n.id:"new",n?nLabelsOf(n):nNewLabels)}</div>`;
-  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,nm])=>`<option value="${k}" ${(n?n.area:kc.area)===k?"selected":""}>${esc(nm)}</option>`).join("");
-  return `<div class="k-pop k-menu" role="menu">${n?`<button type="button" class="k-mi danger" data-ndel="${id}">امسح</button><button type="button" class="k-mi" data-kcopy="${id}">اعمل نسخة</button>
-      <button type="button" class="k-mi" data-ktoggle="${id}">${n.items?"شيل المربعات":"ورّي المربعات"}</button>`:""}
-    <label class="k-mi k-area">القسم <select data-karea="${id}" aria-label="القسم">${areaOpts}</select></label></div>`}
+  const areaOpts=`<option value="">بدون قسم</option>`+AREAS.map(([k,nm])=>`<option value="${esc(k)}" ${(n?n.area:kc.area)===k?"selected":""}>${esc(nm)}</option>`).join("");
+  return `<div class="k-pop k-menu" role="menu">${n?`<button type="button" class="k-mi danger" data-ndel="${esc(id)}">امسح</button><button type="button" class="k-mi" data-kcopy="${esc(id)}">اعمل نسخة</button>
+      <button type="button" class="k-mi" data-ktoggle="${esc(id)}">${n.items?"شيل المربعات":"ورّي المربعات"}</button>`:""}
+    <label class="k-mi k-area">القسم <select data-karea="${esc(id)}" aria-label="القسم">${areaOpts}</select></label></div>`}
 function kListEd(scope,items){const open=items.map((it,i)=>[it,i]).filter(([it])=>!it.done),done=items.map((it,i)=>[it,i]).filter(([it])=>it.done);
   const row=([it,i])=>`<div class="kl-row ${it.done?"on":""}"><button type="button" class="k-cb" data-klcb="${scope}|${i}" aria-pressed="${!!it.done}" aria-label="${it.done?"شيل العلامة":"علّم"}">${it.done?KI.check:""}</button><input type="text" class="kl-in" data-kli="${scope}|${i}" value="${esc(it.t)}" maxlength="300" aria-label="عنصر"><button type="button" class="kl-x" data-klx="${scope}|${i}" aria-label="امسح العنصر">×</button></div>`;
   return `<div class="k-list">${open.map(row).join("")}<div class="kl-row kl-add"><span class="kl-plus">+</span><input type="text" class="kl-in" data-klnew="${scope}" maxlength="300" placeholder="عنصر جديد" aria-label="عنصر جديد"></div>
@@ -36,10 +36,10 @@ function kComposer(){if(!kc.open)return `<div class="kcomp" id="kc"><button type
     ${nNewLabels.length?`<div class="k-labs">${nNewLabels.map(l=>labChip(l,`data-labtog="new|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="k-bar">${kTools(null,"kc")}<button type="button" class="k-close" data-kcclose="1">قفل</button></div>${kPop(null,"kc")}</div>`}
 function noteCard3(n){const its=n.items||[],open=its.filter(i=>!i.done),done=its.length-open.length,ls=nLabelsOf(n),menu=kMenu&&kMenu.scope==="card"&&kMenu.id===n.id;
-  return `<article class="kcard ${menu?"menu-on":""}" data-nid="${n.id}" data-c="${esc(n.color||"")}" ${n.resolved?"":`data-kdrag="1"`} tabindex="0" aria-label="${esc(clip(kPlain(n)||"نوت فاضية",60))}">
-    ${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${n.id}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned).replace('class="k-ic"','class="k-ic k-pin"')}
+  return `<article class="kcard ${menu?"menu-on":""}" data-nid="${esc(n.id)}" data-c="${esc(n.color||"")}" ${n.resolved?"":`data-kdrag="1"`} tabindex="0" aria-label="${esc(clip(kPlain(n)||"نوت فاضية",60))}">
+    ${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned).replace('class="k-ic"','class="k-ic k-pin"')}
     ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}
-    ${n.items?`<div class="k-cl">${open.slice(0,10).map(i=>`<div class="k-it"><button type="button" class="k-cb" data-kcheck="${n.id}|${i.id}" aria-pressed="false" aria-label="علّم: ${esc(i.t)}"></button><span>${esc(i.t)}</span></div>`).join("")}${open.length>10?`<div class="k-more">+ ${open.length-10}</div>`:""}${done?`<div class="k-more">+ ${done} ${done===1?"عنصر متعلّم":"عناصر متعلّمة"}</div>`:""}</div>`
+    ${n.items?`<div class="k-cl">${open.slice(0,10).map(i=>`<div class="k-it"><button type="button" class="k-cb" data-kcheck="${esc(n.id)}|${esc(i.id)}" aria-pressed="false" aria-label="علّم: ${esc(i.t)}"></button><span>${esc(i.t)}</span></div>`).join("")}${open.length>10?`<div class="k-more">+ ${open.length-10}</div>`:""}${done?`<div class="k-more">+ ${done} ${done===1?"عنصر متعلّم":"عناصر متعلّمة"}</div>`:""}</div>`
       :n.text?`<div class="k-text">${esc(n.text)}</div>`:(n.title?"":`<div class="k-text k-empty">نوت فاضية</div>`)}
     ${(()=>{const tk=n.resolved&&(n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task"));return n.by==="claude"||ls.length||tk?`<div class="k-labs">${tk?`<span class="k-by">اتعملت تاسك</span>`:""}${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${ls.map(l=>labChip(l,`data-labfilter="${esc(l)}" title="اعرض «${esc(l)}» بس"`)).join("")}</div>`:""})()}
     ${kTools(n,"card")}${menu?kPop(n,"card"):""}</article>`}
@@ -52,7 +52,7 @@ function notesView3in(){if(kmId&&!notes.find(n=>n.id===kmId))setTimeout(()=>kClo
   const bar=`<div class="kbar" role="group" aria-label="النوتس والتصنيفات">${chip("","bulb","النوتس")}${labs.map(l=>chip(l,"label",l,notes.filter(n=>!n.resolved&&nLabelsOf(n).includes(l)).length)).join("")}${labs.length?chip("__none","label","من غير تصنيف"):""}${chip("__arch","arch","الأرشيف",nArch)}${chip("__trash","trash","المحذوفات")}<button type="button" class="kb-chip" data-klabels="1">${KI.edit}<span>عدّل التصنيفات</span></button></div>`;
   const viewBtn=`<div class="k-viewrow">${kIc(kListView?"grid":"rows",`data-klayout="1"`,kListView?"عرض الشبكة":"عرض اللستة")}</div>`;
   if(nFilter==="__trash")return bar+viewBtn+kTrashView();
-  const grid=(key,arr)=>`<div class="kgrid${kListView?" klist":""}" data-kgrid="${key}">${arr.map(noteCard3).join("")}</div>`;
+  const grid=(key,arr)=>`<div class="kgrid${kListView?" klist":""}" data-kgrid="${esc(key)}">${arr.map(noteCard3).join("")}</div>`;
   const empty=`<div class="k-emptyp">${KI[arch?"arch":"bulb"]}<p>${arch?"النوتس اللي بتأرشفها هتظهر هنا":nFilter?"مفيش نوتس في التصنيف ده":"النوتس اللي بتكتبها هتظهر هنا"}</p></div>`;
   return `<div class="kpage">${bar}${viewBtn}${arch?"":kComposer()}
     ${list.length?(pin.length?`<div class="k-h">مثبتة</div>${grid("pin",pin)}${rest.length?`<div class="k-h">التانية</div>`:""}`:"")+(rest.length?grid(arch?"arch":"rest",rest):""):empty}</div>`}
@@ -73,9 +73,9 @@ function kEdited(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new 
   return (n.editedAt?"اتعدلت ":"اتعملت ")+(ds===today()?"الساعة "+fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds))}
 function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kmodal")?(document.activeElement.id||document.activeElement.dataset.kli||document.activeElement.dataset.klnew):"";
   $("#kmodal").innerHTML=`<div class="kmod" data-c="${esc(n.color||"")}" role="dialog" aria-modal="true" aria-label="النوت">
-    <div class="k-top"><input type="text" id="km-title" class="k-title-in" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${n.id}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
+    <div class="k-top"><input type="text" id="km-title" class="k-title-in" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
     ${kmD.items?kListEd("km",kmD.items):`<textarea id="km-text" class="k-body-in" maxlength="2000" placeholder="اكتب نوت…" aria-label="النوت">${esc(kmD.text)}</textarea>`}
-    ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${n.id}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
+    ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${esc(n.id)}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="km-meta">${esc(kEdited(n))}${n.area&&AREA[n.area]?` · ${esc(AREA[n.area])}`:""}</div>
     <div class="k-bar">${kTools(n,"km")}<button type="button" class="k-close" data-kmclose="1">قفل</button></div>${kPop(n,"km")}</div>`;
   kGrow();if(keep){const el=document.getElementById(keep)||document.querySelector(`#kmodal [data-kli="${keep}"],#kmodal [data-klnew="${keep}"]`);if(el)el.focus()}}
@@ -85,7 +85,7 @@ async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD;kmId="";kmD
   if(d.items){const it=d.items.filter(i=>i.t.trim());if(JSON.stringify(it)!==JSON.stringify(n.items||[]))ch.items=it}
   else if(d.text.trim()!==(n.text||""))ch.text=d.text.trim();
   if(Object.keys(ch).length){ch.editedAt=Date.now();if(!await writeNote(id,ch)&&!kmId){kOpen(id);if(kmId===id){kmD=d;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
-  const c=document.querySelector(`.kcard[data-nid="${id}"]`);if(c)c.focus()}
+  const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"]`);if(c)c.focus()}
 // list editing (composer or window)
 const kItems=s=>s==="kc"?kc.items:kmD&&kmD.items;
 const kRepaint=s=>s==="kc"?kRender():kmPaint();
@@ -150,9 +150,9 @@ function knav(){const labs=allLabels(),it=(v,ic,name)=>`<button type="button" cl
     <button type="button" class="kn-it" data-klabels="1">${KI.edit}<span>عدّل التصنيفات</span></button>${it("__arch","arch","الأرشيف")}${it("__trash","trash","المحذوفات")}</nav>`}
 function kTrashView(){const list=trash.filter(x=>x.kind==="note").sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
   return `<div class="k-trash-h"><span>النوتس اللي في المحذوفات بتتمسح لوحدها بعد أسبوع.</span>${list.length?`<button type="button" class="k-close" data-ktrashall="1">فضّي المحذوفات</button>`:""}</div>`+
-    (list.length?`<div class="kgrid${kListView?" klist":""}" data-kgrid="trash">${list.map(x=>{const n=x.data||{};return `<article class="kcard ktr" data-tid="${x.id}" data-c="${esc(n.color||"")}">
+    (list.length?`<div class="kgrid${kListView?" klist":""}" data-kgrid="trash">${list.map(x=>{const n=x.data||{};return `<article class="kcard ktr" data-tid="${esc(x.id)}" data-c="${esc(n.color||"")}">
       ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):(n.text||""))}</div>
-      <div class="k-tools">${kIc("restore",`data-krestore="${x.id}"`,"رجّعها")}${kIc("trash",`data-ktrashdel="${x.id}"`,"امسحها خالص")}</div></article>`}).join("")}</div>`
+      <div class="k-tools">${kIc("restore",`data-krestore="${esc(x.id)}"`,"رجّعها")}${kIc("trash",`data-ktrashdel="${esc(x.id)}"`,"امسحها خالص")}</div></article>`}).join("")}</div>`
       :`<div class="k-emptyp">${KI.trash}<p>مفيش نوتس في المحذوفات</p></div>`)}
 function kLabelsWin(){const labs=allLabels();
   $("#klab").innerHTML=`<div class="kmod klab" role="dialog" aria-modal="true" aria-label="عدّل التصنيفات"><div class="k-pop-h klab-h">عدّل التصنيفات</div>

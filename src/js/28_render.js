@@ -76,7 +76,7 @@ function renderInner(){
   }
 }
 
-function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${k}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
+function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${esc(k)}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
 function trendChart(toggle){
   // a parent that closed because its subtasks closed is not counted twice
   const counted=tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length);

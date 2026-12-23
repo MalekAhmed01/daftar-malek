@@ -1,6 +1,6 @@
 const lessonTask=(tid,cid,lid)=>{const all=tasks.filter(x=>x.lessonOf===tid&&x.lesson===cid+"|"+lid);return all.find(x=>x.status!=="done")||all[0]||null};
 function lesTodayBtn(t,ch,l){const lt=lessonTask(t.id,ch.id,l.id);const on=!!lt&&lt.status!=="done"&&!!lt.planDate&&lt.planDate<=today();
-  return `<button type="button" class="c-today ${on?"on":""}" data-lestoday="${t.id}|${ch.id}|${l.id}" aria-pressed="${on}" aria-label="${esc(l.t)}: ${on?"شيله من النهارده":"حطه النهارده"}">${on?"✓ النهارده":"+ النهارده"}</button>`}
+  return `<button type="button" class="c-today ${on?"on":""}" data-lestoday="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-pressed="${on}" aria-label="${esc(l.t)}: ${on?"شيله من النهارده":"حطه النهارده"}">${on?"✓ النهارده":"+ النهارده"}</button>`}
 async function lessonToToday(tid,cid,lid){const c=tasks.find(x=>x.id===tid);if(!c||!c.course)return;
   const ch=c.course.chapters.find(h=>h.id===cid),l=ch&&ch.lessons.find(y=>y.id===lid);if(!l)return;
   const lt=lessonTask(tid,cid,lid);
@@ -31,7 +31,7 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
   const p=projProg(t);const pct=p.n?Math.round(p.d/p.n*100):0;
   let nextBtn="";
   if(t.course){const nx=courseNext(t.course);if(nx){const ch=t.course.chapters.find(h=>h.lessons.includes(nx.l));nextBtn=lesTodayBtn(t,ch,nx.l)}}
-  else{const nx=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"))[0];if(nx){const on=nx.planDate&&nx.planDate<=today();nextBtn=`<button type="button" class="c-today ${on?"on":""}" data-plan="${nx.id}" aria-pressed="${!!on}">${on?"✓ النهارده":"+ النهارده"}</button>`}}
+  else{const nx=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"))[0];if(nx){const on=nx.planDate&&nx.planDate<=today();nextBtn=`<button type="button" class="c-today ${on?"on":""}" data-plan="${esc(nx.id)}" aria-pressed="${!!on}">${on?"✓ النهارده":"+ النهارده"}</button>`}}
   const subs=subsOf(t.id),open=sortTasks(subs.filter(x=>x.status!=="done")),done=subs.filter(x=>x.status==="done");
   return `<button type="button" class="h-link pj-back" data-nav="proj">‹ المشاريع</button>
     <section class="section pj-head"><div class="pj-meta"><span>${esc(AREA[t.area]||"")}${t.client?" · "+esc(t.client):""}</span>${p.n?`<span class="pj-n">${p.d} من ${p.n}${p.unit?" "+p.unit:""}</span>`:""}</div>
@@ -39,10 +39,10 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
       ${p.next?`<div class="pj-nx"><span>الجاي: <b>${esc(p.next)}</b></span>${nextBtn}</div>`:""}
       ${pjMetaBlock(t)}
       ${t.notes?`<div class="pj-notes" dir="auto">${esc(t.notes)}</div>`:""}
-      <div class="pj-acts"><button type="button" class="h-link" data-edit="${t.id}">${t.notes?"عدّل الهدف والتفاصيل":"اكتب الهدف والتفاصيل"}</button></div></section>
+      <div class="pj-acts"><button type="button" class="h-link" data-edit="${esc(t.id)}">${t.notes?"عدّل الهدف والتفاصيل":"اكتب الهدف والتفاصيل"}</button></div></section>
     ${t.book?bookBlock(t):t.course?`<section class="section pj-course">${courseBlock2(t)}</section>`
       :`<section class="section"><h2><span class="h-t">الخطوات</span><small>${open.length}</small></h2>${open.map(s=>row(s,{timer:true,inProj:true})).join("")||`<div class="empty">ضيف أول خطوة تحت.</div>`}
-        <form class="inline pj-add" data-addsub="${t.id}"><input id="addsub-${t.id}" maxlength="160" placeholder="خطوة جديدة" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form></section>
+        <form class="inline pj-add" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" maxlength="160" placeholder="خطوة جديدة" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form></section>
         ${done.length?foldSection("pj:done:"+t.id,`<span class="h-t">خلصوا</span>`,done,{showPlan:false,inProj:true},""):""}`}`}
 document.addEventListener("submit",async e=>{const f=e.target.closest("[data-pjadd]");if(!f)return;e.preventDefault();e.stopPropagation();
   const inp=f.querySelector("input"),title=inp.value.trim();if(!title)return;const course=f.dataset.pjadd==="course";const id="t"+sid();
