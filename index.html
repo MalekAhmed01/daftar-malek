@@ -1669,6 +1669,8 @@ button.kc.add:hover{border-color:var(--accent)}button.kc.add:focus-visible{box-s
 .gp-bar{width:44px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.gp-bar i{display:block;height:100%;background:var(--accent)}
 .goal-pill.met .gp-bar i{background:var(--done)}.goal-pill.met .gp-v{color:var(--done)}.gp-v{color:var(--muted);font-variant-numeric:tabular-nums}
 .goal-hint{display:flex;align-items:center;gap:10px;justify-content:space-between}
+form.goal-hint{flex-wrap:wrap;justify-content:flex-start;width:auto}form.goal-hint label{display:flex;align-items:center;gap:6px;max-width:100%}
+form.goal-hint select,form.goal-hint input{font:inherit;min-height:40px;max-width:200px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;padding:4px 8px}form.goal-hint input{width:72px}
 .goal-ed select{flex:1;min-width:0}.g-h{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.g-h input{width:5em}
 .course2{grid-column:1/-1;margin-inline-start:32px;padding:8px 0 4px;padding-inline-start:12px;border-inline-start:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .c-head{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}.c-head b{color:var(--ink)}
@@ -2906,8 +2908,14 @@ function goalMatch(on){const [ty,a,b]=on.split(":");const ar=s=>LEGACY[s.area]?L
   return ()=>false}
 function goalStats(g){const w=weekFrom();const m=sumMin(sessions.filter(s=>s.date>=w.start&&goalMatch(g.on)(s)));const tgt=Math.round((+g.h||0)*60);
   const rest=Math.max(0,tgt-m);return {m,tgt,rest,perDay:rest?Math.ceil(rest/w.left/5)*5:0,pct:tgt?Math.min(100,m/tgt*100):0,left:w.left}}
+// «+ هدف» on the focus page asks first: nothing is saved before «احفظ» (#97). The draft survives redraws.
+let goalDraft=null;
+const goalForm=()=>`<form id="goal-new" class="hint goal-hint"><label>على إيه <select id="gn-on">${goalOptions(goalDraft.on)}</select></label>
+  <label>ساعات في الأسبوع <input id="gn-h" type="number" required min="0.5" max="80" step="0.5" value="${esc(goalDraft.h)}"></label>
+  <button type="submit" class="btn primary">احفظ الهدف</button><button type="button" class="btn" data-goalcancel="1">إلغاء</button></form>`;
+const goalHours=v=>Math.min(80,Math.max(.5,Math.round((parseFloat(v)||0)*2)/2));
 function goalsBox(where){
-  if(!goals.length)return where==="focus"?`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات سايبر.</span><button type="button" class="mini" data-goto-goals="1">+ هدف</button></div>`:"";
+  if(!goals.length)return where==="focus"?(goalDraft?goalForm():`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات سايبر.</span><button type="button" class="mini" data-goalnew="1">+ هدف</button></div>`):"";
   const rows=goals.map(g=>({g,s:goalStats(g),n:goalLabel(g)}));
   if(where==="today"){
     return `<div class="goal-pills" aria-label="أهداف الأسبوع">${rows.map(({s,n})=>`<button type="button" class="goal-pill ${s.rest?"":"met"}" data-goto="focus" title="${esc(n)}: ${fmtMin(s.m)} من ${fmtMin(s.tgt)} الأسبوع ده">
@@ -2933,9 +2941,17 @@ function goalsSetHtml(){
       <label class="g-h"><input type="number" min="0.5" max="80" step="0.5" value="${esc(g.h)}" data-goalh="${i}" aria-label="ساعات في الأسبوع"> ساعة</label>
       <button type="button" class="x" data-goaldel="${i}" aria-label="امسح الهدف">×</button></div>`).join("")}<div class="set-add"><button type="button" class="mini" data-goaladd="1">+ هدف</button></div>`,
     {id:"goals-set",small:"في الأسبوع",note:"اكتب اسم الهدف زي ما تحب، واختار هو بيتحسب من أنهي قسم أو نوع أو عميل أو مشروع أو كورس. الوقت بيتحسب من جلسات التركيز، والأسبوع بيبدأ السبت."})}
-async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}}
+async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓");return true}catch(_){toast("ماتحفظش، جرّب تاني");return false}}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-goalnew]")){goalDraft={on:"area:"+AREAS[0][0],h:3};render();const f=$("#gn-on");if(f)f.focus();return}
+  if(e.target.closest("[data-goalcancel]")){goalDraft=null;render();const b=$("[data-goalnew]");if(b)b.focus()}});
+document.addEventListener("input",e=>{if(!goalDraft)return;if(e.target.id==="gn-on")goalDraft.on=e.target.value;if(e.target.id==="gn-h")goalDraft.h=e.target.value});
+document.addEventListener("submit",async e=>{if(e.target.id!=="goal-new")return;e.preventDefault();
+  const draft=goalDraft,g={id:"g"+sid(),name:"",on:$("#gn-on").value,h:goalHours($("#gn-h").value)};goals.push(g);goalDraft=null;render();
+  if(!await saveGoals()){goals=goals.filter(x=>x!==g);goalDraft=draft;render();return}
+  const b=$("[data-goto-goals]");if(b)b.focus()});
 document.addEventListener("click",async e=>{
-  if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();if(!goals.length)goals=[{id:"g"+sid(),on:"area:study",h:3}],saveGoals();render();
+  if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();render();
     const s=document.getElementById("goals-set"),k=s&&s.closest("[data-setsec]");if(k)setGo(k.dataset.setsec);else if(s)s.scrollIntoView({block:"start"});return}
   const a=e.target.closest("[data-goaladd]");if(a){const used=new Set(goals.map(g=>g.on));const pick=AREAS.map(x=>"area:"+x[0]).find(x=>!used.has(x))||"area:"+AREAS[0][0];
     goals.push({id:"g"+sid(),name:"",on:pick,h:3});render();await saveGoals();const l=[...document.querySelectorAll("[data-goalname]")].pop();if(l)l.focus();return}
@@ -2943,7 +2959,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.goalon!==undefined){goals[+t.dataset.goalon].on=t.value;await saveGoals();render()}
   if(t.dataset.goalname!==undefined){goals[+t.dataset.goalname].name=t.value.trim().slice(0,40);await saveGoals();render()}
-  if(t.dataset.goalh!==undefined){const v=Math.min(80,Math.max(.5,Math.round((parseFloat(t.value)||0)*2)/2));goals[+t.dataset.goalh].h=v;await saveGoals();render()}});
+  if(t.dataset.goalh!==undefined){const v=goalHours(t.value);goals[+t.dataset.goalh].h=v;await saveGoals();render()}});
 
 let arFrom=-1;
 document.addEventListener("dragstart",e=>{const g=e.target.closest&&e.target.closest("[data-ardrag]");if(!g)return;arFrom=+g.dataset.ardrag;
@@ -3021,7 +3037,7 @@ const CHEV_R='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 const CHEV_L='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const J_PROMPTS=["إيه أحلى حاجة حصلت النهارده؟","اتعلمت إيه جديد؟","إيه اللي ضايقك؟","هتعمل إيه بكره؟"];
 function dayData(d){const rd=(routineDays[d]||{}).done||{};
-  const ss=sessions.filter(s=>s.date===d);const by={};ss.forEach(s=>{const a=AREA[LEGACY[s.area]?LEGACY[s.area][0]:s.area]||"تاني";by[a]=(by[a]||0)+(s.min||0)});
+  const ss=sessions.filter(s=>s.date===d);const by={};ss.forEach(s=>{const a=AREA[LEGACY[s.area]?LEGACY[s.area][0]:s.area]||(s.taskId?"تاني":NOTASK);by[a]=(by[a]||0)+(s.min||0)});
   return {routine:routineItems.map(i=>({t:i.t,on:!!rd[i.id]})),focus:sumMin(ss),by:Object.entries(by).sort((a,b)=>b[1]-a[1]),
     done:tasks.filter(t=>t.status==="done"&&t.doneDate===d&&!subsOf(t.id).length).sort((a,b)=>(a.doneAt||0)-(b.doneAt||0)),
     meets:meetings.filter(m=>m.date===d).sort((a,b)=>a.time<b.time?-1:1)}}
@@ -6153,7 +6169,7 @@ document.addEventListener("click",async e=>{
   const rt=e.target.closest("[data-retaskto]");
   if(rt&&pomo){e.preventDefault();e.stopPropagation();const t=tasks.find(x=>x.id===rt.dataset.retaskto);if(!t)return;closeMenu(true);
     if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
-    pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
+    pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id,fsPicked=true;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
 },true);
 /* ===== event log (M1-a), test branch only ===== */
 const EV_DEF=[{k:"tired",t:"تعبان"},{k:"eyes",t:"عيني"},{k:"sleep",t:"نوم"},{k:"money",t:"ضغط فلوس"},{k:"urgent",t:"شغل أهم طلع"},{k:"start",t:"ماكنتش عارف أبدأ"},{k:"forgot",t:"نسيت"},{k:"bored",t:"زهق"},{k:"other",t:"تاني"}];
@@ -6751,6 +6767,7 @@ const NEWS=[
   ,{id:"2026-12-22g",items:["ألوان أهدى في الدفتر كله، وغامق أوضح. من الإعدادات تختار «ميرمية» أو «رمل».",
     "التاسك المهم جداً عليه «!» في مربعه."]}
 ,{id:"2026-12-23-black-dark-mode",items:["الوضع الغامق بقى أسود بدل الأخضر الغامق، و«ميرمية» و«رمل» باينين في لون الحروف والعلامات بس."]}
+,{id:"2026-12-23-focus-without-task",items:["من صفحة التركيز تقدر تبدأ جلسة على أي تاسك، أو من غير تاسك خالص.","زرار «+ هدف» في صفحة التركيز بقى يسألك الأول، ومن غير ما ينقلك لصفحة تانية."]}
 ,{id:"2026-12-23-morning-cards-side",items:["«نوتس من امبارح» وسؤال سبب امبارح بقوا في «ملخص النهارده» اللي في الجنب على الشاشة الكبيرة."]}
 ,{id:"2026-12-23-phone-messages",items:["الميتنجات الجاية كلها بقت في «الجاي» في يومها، حتى اللي بعد شهر.","«العادات» بتفتح على عمود النهارده، والعادات والفلوس بأرقام زي باقي الدفتر.","على الموبايل الرسايل بقت فوق البار وشريط التايمر. ولو الحفظ وقف، السبب بيفضل ظاهر شوية، وتقدر تدوس على العلامة الحمرا اللي فوق عشان يحاول تاني."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
@@ -6793,7 +6810,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="636035213851";
+const NV_ID="457115508165";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7307,7 +7324,8 @@ const shortMin=m=>m<60?String(m):`${Math.floor(m/60)}:${String(m%60).padStart(2,
 const daysAgo=n=>ymd(new Date(Date.now()-n*864e5));
 function focusOf(t){const ids=new Set([t.id]);if(!t.parentId)subsOf(t.id).forEach(s=>ids.add(s.id));return sessions.reduce((a,s)=>a+(ids.has(s.taskId)?(s.min||0):0),0)}
 const sumMin=list=>list.reduce((a,s)=>a+(s.min||0),0);
-let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask="", maTask="";
+let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false, maTask="";   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
+const NOTASK="من غير تاسك", onWhat=title=>title?`على «${title}»`:NOTASK;
 try{pomo=JSON.parse(localStorage.getItem("pomo")||"null");cycle=+(localStorage.getItem("pomoCycle")||0)}catch(_){}
 const savePomo=()=>{try{pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");localStorage.setItem("pomoCycle",String(cycle))}catch(_){}};
 const leftMs=()=>pomo.start+pomo.len+(pomo.pausedMs||0)-(pomo.pausedAt||Date.now());
@@ -7327,10 +7345,10 @@ async function addSession(taskId,min,date){
 }
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume&&audioCtx.resume()}catch(_){}}
 async function startPomo(id){
-  const t=tasks.find(x=>x.id===id);if(!t)return;unlockAudio();
+  const t=id?tasks.find(x=>x.id===id):null;if(id&&!t)return;unlockAudio();
   if(pomo&&pomo.kind==="focus"&&!pomo.doneAt){if(pomo.id===id){pomo.pausedAt?resumePomo():pausePomo();return}
-    const m=doneMin(),old=pomo.title;await stopPomo(true);if(m>=1)toast(`اتسجل ${fmtMin(m)} على «${clip(old,30)}»`)}
-  pomo={id,title:t.title,kind:"focus",start:Date.now(),len:pset.focus*60000};savePomo();paintPomo();render();evStarted(t);
+    const m=doneMin(),old=pomo.title;await stopPomo(true);if(m>=1)toast(`اتسجل ${fmtMin(m)} ${onWhat(clip(old,30))}`)}
+  pomo={id:t?id:"",title:t?t.title:"",kind:"focus",start:Date.now(),len:pset.focus*60000};savePomo();paintPomo();render();if(t)evStarted(t);
 }
 async function stopPomo(silent){
   if(!pomo)return;
@@ -7343,26 +7361,29 @@ function resumePomo(){if(!pomo||!pomo.pausedAt)return;pomo.pausedMs=(pomo.paused
 function plusFive(){if(!pomo)return;pomo.len+=5*60000;savePomo();paintPomo();render()}
 async function switchTask(id){
   const t=tasks.find(x=>x.id===id);if(!pomo||!t||pomo.id===id)return;
-  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin(),left=leftMs();if(m>=1)await addSession(pomo.id,m);
+  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin(),left=leftMs(),from=pomo.id?"على التاسك القديم":NOTASK;if(m>=1)await addSession(pomo.id,m);
     pomo={id,title:t.title,kind:"focus",start:Date.now(),len:left,pausedAt:pomo.pausedAt?Date.now():null,pausedMs:0};
-    savePomo();toast(m>=1?`اتسجل ${fmtMin(m)} على التاسك القديم`:"اتغير التاسك");paintPomo();render()}
+    savePomo();toast(m>=1?`اتسجل ${fmtMin(m)} ${from}`:"اتغير التاسك");paintPomo();render()}
 }
 async function skipPomo(){
   if(!pomo){return}
   if(pomo.kind==="focus"&&!pomo.doneAt&&doneMin()<1){pomo=null;savePomo();paintPomo();render();toast("أقل من دقيقة، متسجلش");return}
-  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin();if(m>=1)await addSession(pomo.id,m);pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
+  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin();window.lastSesId=null;if(m>=1)await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
     toast(m>=1?`اتسجل ${fmtMin(m)}`:"اتخطت من غير تسجيل");if(pset.auto){startBreak();return}paintPomo();render();return}
   if(pomo.doneAt){startBreak();return}
-  if(pomo.kind==="break"){const id=pomo.id;pomo=null;savePomo();if(pset.autoFocus&&id&&tasks.some(t=>t.id===id&&t.status!=="done")){startPomo(id);return}paintPomo();render()}
+  if(pomo.kind==="break"){const next=afterBreak();pomo=null;savePomo();if(next!==null){startPomo(next);return}paintPomo();render()}
 }
+// what «التركيز يبدأ لوحده» starts after this break: a task id, "" for the taskless session it followed, null for nothing
+function afterBreak(){const {id,free}=pomo;if(!pset.autoFocus)return null;
+  if(free)return "";return id&&tasks.some(t=>t.id===id&&t.status!=="done")?id:null}
 function startIdleBreak(){unlockAudio();const long=fmode==="long";pomo={id:"",title:"",kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
 function startBreak(){const long=cycle>0&&cycle%pset.every===0;
-  pomo={id:pomo?pomo.id:"",title:pomo?pomo.title:"",kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
+  pomo={id:pomo?pomo.id:"",title:pomo?pomo.title:"",free:!!pomo&&pomo.kind==="focus"&&!pomo.id,kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
 async function finishPomo(){
   if(!pomo||pomo.doneAt)return;
   if(pomo.kind==="focus"){pomo.doneAt=Date.now();cycle++;savePomo();beep();window.lastSesId=null;await addSession(pomo.id,Math.round(pomo.len/60000));if(pomo&&pomo.doneAt&&window.lastSesId){pomo.sesId=window.lastSesId;savePomo()}
     if(pset.auto){startBreak();return}}
-  else{beep();const id=pomo.id;pomo=null;savePomo();if(pset.autoFocus&&id&&tasks.some(t=>t.id===id&&t.status!=="done")){startPomo(id);return}}
+  else{beep();const next=afterBreak();pomo=null;savePomo();if(next!==null){startPomo(next);return}}
   paintPomo();render();
 }
 function paintPomo(){
@@ -7372,10 +7393,10 @@ function paintPomo(){
   if(!pomo)return;
   const inn=$("#pomo-in");
   if(showBar){
-    if(pomo.doneAt)inn.innerHTML=`<div class="pomo-what">خلصت جلسة على «${esc(pomo.title)}»<small>اتسجلت على التاسك</small></div>
+    if(pomo.doneAt)inn.innerHTML=`<div class="pomo-what">خلصت جلسة ${esc(onWhat(pomo.title))}<small>${pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></div>
       <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
     else{const brk=pomo.kind==="break";
-      inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><div class="pomo-what">${brk?(pomo.long?"استراحة طويلة":"استراحة"):esc(pomo.title)}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></div>
+      inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><div class="pomo-what">${brk?(pomo.long?"استراحة طويلة":"استراحة"):esc(pomo.title||NOTASK)}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></div>
         ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}`}
   }
   if(pomo.doneAt)return;
@@ -7388,57 +7409,63 @@ function paintPomo(){
 // #142: the page keeps this much room under its last line while the bar shows (app.css)
 new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.documentElement.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
 function taskOptions(sel,rootsOnly){
-  const cur=tasks.find(x=>x.id===sel),selRoot=rootsOnly&&cur?(parentOf(cur)||cur).id:sel;
+  const cur=tasks.find(x=>x.id===sel),up=cur&&parentOf(cur), selRoot=rootsOnly&&cur?(up&&up.status!=="done"?up:cur).id:sel;
   const open=tasks.filter(t=>t.status!=="done");
   const planned=sortTasks(open.filter(inToday));
   const label=t=>{const p=parentOf(t);return esc(p?`${t.title} ← ${p.title}`:t.title)};
-  const opt=t=>`<option value="${t.id}" ${t.id===selRoot?"selected":""}>${label(t)}</option>`;
+  if(!rootsOnly&&cur&&cur.status!=="done"&&!planned.includes(cur))planned.push(cur);
+  const opt=t=>`<option value="${esc(t.id)}" ${t.id===selRoot?"selected":""}>${label(t)}</option>`;
   const out=[];planned.forEach(t=>{const p=parentOf(t);if(p&&p.status!=="done"&&!out.includes(p))out.push(p);if(!out.includes(t))out.push(t)});
-  return (rootsOnly?out.filter(t=>!parentOf(t)):out).map(opt).join("");
+  const list=(rootsOnly?out.filter(t=>!parentOf(t)):out);
+  // the focus picker also offers every other open task, and no task at all (#97)
+  if(!rootsOnly)return list.map(opt).join("");
+  const rest=sortTasks(open.filter(t=>(!parentOf(t)||parentOf(t).status==="done")&&!list.includes(t)));
+  return list.map(opt).join("")+(rest.length?`<optgroup label="تسكات تانية">${rest.map(opt).join("")}</optgroup>`:"")+`<option value="" ${selRoot?"":"selected"}>${NOTASK}</option>`;
 }
+const openLink=()=>pomo.id?`<button type="button" data-fsedit="${esc(pomo.id)}">افتح التاسك</button>`:"";
 function focusView(){
   let card;
   if(!pomo){
     const first=sortTasks(tasks.filter(t=>t.status!=="done"&&inToday(t)))[0];
-    if(!fsTask||!tasks.some(t=>t.id===fsTask&&t.status!=="done"&&(inPick(t)||(parentOf(t)&&inPick(parentOf(t))))))fsTask=first?first.id:"";
+    const live=tasks.find(t=>t.id===fsTask&&t.status!=="done");
+    if(!fsPicked||(fsTask&&!live))fsPicked=false,fsTask=live&&(inPick(live)||(parentOf(live)&&inPick(parentOf(live))))?fsTask:first?first.id:"";
     const len=fmode==="focus"?pset.focus:fmode==="long"?pset.long:pset.brk;
     card=`<div class="chips" role="group" aria-label="الوضع">${[["focus","تركيز"],["short","استراحة قصيرة"],["long","استراحة طويلة"]].map(([k,n])=>`<button type="button" class="chip" data-fmode="${k}" aria-pressed="${fmode===k}">${n}</button>`).join("")}</div>
-      <div class="fbig">${clock(len*60000)}</div><div class="fstatus">${fmode==="focus"?"اختار التاسك ودوس ابدأ":"وقت الاستراحة"}</div>
+      <div class="fbig">${clock(len*60000)}</div><div class="fstatus">${fmode==="focus"?"دوس ابدأ، مع تاسك أو من غيره":"وقت الاستراحة"}</div>
       ${fmode!=="focus"?`<div class="frow-btns"><button class="btn primary" type="button" data-fbreak="1">${IC.play}ابدأ الاستراحة</button></div>`
-      :fsTask?`<div class="fpick"><select id="fs-task" aria-label="التاسك">${taskOptions(fsTask,true)}</select>${subPick(fsTask)}<button type="button" class="mini" data-fsedit="1">افتح التاسك</button></div>
-      <div class="frow-btns"><button class="btn primary" type="button" data-fstart="1">${IC.play}ابدأ ${pset.focus} دقيقة</button></div>`
-      :`<div class="fsub">مفيش تسكات لليوم. ضيفها من «النهارده» الأول.</div>`}`;
+      :`<div class="fpick"><select id="fs-task" aria-label="التاسك">${taskOptions(fsTask,true)}</select>${subPick(fsTask)}${fsTask?`<button type="button" class="mini" data-fsedit="1">افتح التاسك</button>`:""}</div>
+      <div class="frow-btns"><button class="btn primary" type="button" data-fstart="1">${IC.play}ابدأ ${pset.focus} دقيقة</button></div>`}`;
   }else if(pomo.doneAt){
     const long=cycle%pset.every===0;
-    card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} على «${esc(pomo.title)}» اتسجلت</div>
+    card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} ${esc(onWhat(pomo.title))} اتسجلت</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-break="1">${long?"استراحة طويلة":"استراحة"} ${long?pset.long:pset.brk} د</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
+      <div class="flinks">${openLink()}<button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
   }else if(pomo.kind==="break"){
     card=`<div class="fbig" id="f-big">${clock(leftMs())}</div><div class="fsub">${pomo.long?"استراحة طويلة":"استراحة"}، قوم اتحرك شوية</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-skip="1">خلّص الاستراحة</button></div>
       <div class="flinks"><button type="button" data-pomo-plus="1">+5 دقايق</button></div>`;
   }else{
     card=pomo.over&&!pomo.keep?`<div class="fbig over ${pomo.pausedAt?"paused":""}" id="f-big">${overClock()}</div>
-      <div class="fstatus">${esc(pomo.title)}</div>
+      <div class="fstatus">${esc(pomo.title||NOTASK)}</div>
       <div class="fsub">التايمر خلص عند ${fmtMin(pomo.endMin)}، وبيعد الزيادة. تقف عند وقت التايمر ولا تكمّل؟</div>
       <div class="frow-btns">
         <button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button>
         <button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`
+      <div class="flinks">${openLink()}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`
      :`<div class="fbig ${pomo.over?"over":""} ${pomo.pausedAt?"paused":""}" id="f-big">${pomo.over?overClock():clock(leftMs())}</div>
-      <div class="fstatus">${esc(pomo.title)}</div>
+      <div class="fstatus">${esc(pomo.title||NOTASK)}</div>
       <div class="fsub">${pomo.pausedAt?"واقف مؤقتاً · ":""}${pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)} · `:""}اشتغلت ${fmtMin(doneMin())} لحد دلوقتي</div>
       <div class="frow-btns">
         <button class="btn primary" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button>
         <button class="btn" type="button" data-pomo-skip="1">✓ خلّصت${pomo.over?` (${fmtMin(Math.max(1,doneMin()))})`:""}</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button>${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
+      <div class="flinks">${openLink()}<button type="button" data-pomo-retask="1">غيّر التاسك</button>${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
   const td=sessions.filter(s=>s.date===today()).sort((a,b)=>(b.at||0)-(a.at||0));
-  if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||"";
+  if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||(sortTasks(tasks.filter(t=>t.status!=="done"&&inToday(t)))[0]||{}).id||"";
   const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
-    ${td.length?td.map(s=>`<div class="ses"><time>${new Date(s.at||Date.now()).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"})}</time><span class="st" title="${esc(s.title)}">${esc(s.title||"تاسك اتمسح")}</span>
+    ${td.length?td.map(s=>`<div class="ses"><time>${new Date(s.at||Date.now()).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"})}</time><span class="st" title="${esc(s.title)}">${esc(s.title||(s.taskId?"تاسك اتمسح":NOTASK))}</span>
       <input id="ses-${s.id}" type="number" min="1" max="600" value="${s.min}" aria-label="الدقايق" data-sesmin="${s.id}"><button class="x" type="button" data-sesdel="${s.id}" aria-label="امسح الجلسة">×</button></div>`).join("")
       :`<div class="empty">لسه مفيش جلسات النهارده.</div>`}
     ${maTask?`<form class="fman" id="f-manual"><span class="note">سجّل وقت بإيدك:</span><select id="ma-task" aria-label="التاسك">${taskOptions(maTask)}</select>
@@ -7469,13 +7496,13 @@ function focusChart(toggle){
 function focusBySection(){
   const ss=sessions.filter(s=>s.date>=daysAgo(6));
   const rows=AREAS.map(([k,n])=>{const list=ss.filter(s=>(LEGACY[s.area]?LEGACY[s.area][0]:s.area)===k);const by={};
-    if(k==="work")list.forEach(s=>{const c=s.client||"من غير عميل";by[c]=(by[c]||0)+(s.min||0)});return [n,sumMin(list),by]}).filter(r=>r[1]>0);
+    if(k==="work")list.forEach(s=>{const c=s.client||"من غير عميل";by[c]=(by[c]||0)+(s.min||0)});return [n,sumMin(list),by]}).concat([[NOTASK,sumMin(ss.filter(s=>!s.taskId)),{}]]).filter(r=>r[1]>0);
   const max=Math.max(1,...rows.map(r=>r[1]));
   return `<section class="section"><h2>الأسبوع ده حسب القسم<small>${fmtMin(sumMin(ss))}</small></h2><div class="week">${rows.length?"":`<div class="note">لسه مفيش وقت تركيز الأسبوع ده.</div>`}${rows.map(([n,m,by])=>`<div class="frow"><span>${esc(n)}</span><div class="track"><div class="fill" style="width:${m/max*100}%;background:var(--done)"></div></div><b>${fmtMin(m)}</b></div>${Object.keys(by).length?`<div class="wby" style="padding-inline-start:120px">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,m])=>`<span>${esc(c)} ${fmtMin(m)}</span>`).join("")}</div>`:""}`).join("")}</div></section>`;
 }
 document.addEventListener("click",async e=>{
   const go=e.target.closest("[data-pomo]");if(go){startPomo(go.dataset.pomo);return}
-  if(e.target.closest("[data-fstart]")){if(fsTask)startPomo(fsTask);return}
+  if(e.target.closest("[data-fstart]")){startPomo(fsTask||"");return}
   if(e.target.closest("[data-pomo-stop]")){stopPomo();return}
   if(e.target.closest("[data-pomo-skip]")){skipPomo();return}
   const fm=e.target.closest("[data-fmode]");if(fm){fmode=fm.dataset.fmode;render();return}
@@ -7483,7 +7510,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-ptest]")){unlockAudio();beep();return}
   if(e.target.closest("[data-pomo-cancel]")){cancelPomo();return}
   if(e.target.closest("[data-pomo-keep]")){if(pomo){pomo.keep=true;savePomo();paintPomo();render()}return}
-  if(e.target.closest("[data-pomo-stopat]")){if(pomo&&pomo.over){const m=pomo.endMin;await addSession(pomo.id,m);pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
+  if(e.target.closest("[data-pomo-stopat]")){if(pomo&&pomo.over){const m=pomo.endMin;window.lastSesId=null;await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
     if(pset.auto){startBreak();return}paintPomo();render()}return}
   if(e.target.closest("[data-pomo-pause]")){pausePomo();return}
   if(e.target.closest("[data-pomo-resume]")){resumePomo();return}
@@ -7498,8 +7525,8 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",async e=>{
   const id=e.target.id;
-  if(id==="fs-task"){const r=e.target.value,s=subsOf(r).filter(x=>x.status!=="done");fsTask=(s.find(x=>inToday(x))||{id:r}).id;render();return}
-  if(id==="fs-sub"){fsTask=e.target.value;return}
+  if(id==="fs-task"){const r=e.target.value;fsPicked=true;if(!r){fsTask="";render();return}const s=subsOf(r).filter(x=>x.status!=="done");fsTask=(s.find(x=>inToday(x))||{id:r}).id;render();return}
+  if(id==="fs-sub"){fsTask=e.target.value;fsPicked=true;return}
   if(id==="fs-switch"){switchTask(e.target.value);return}
   if(id==="ma-task"){maTask=e.target.value;return}
   if(e.target.dataset&&e.target.dataset.sesmin){const m=parseInt(e.target.value,10);if(!(m>=1))return;
@@ -7517,7 +7544,7 @@ document.addEventListener("keydown",e=>{
   if(view!=="focus"||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||tg==="BUTTON"&&e.code==="Space")return;
   if(!$("#overlay").hidden||!$("#resolve-ov").hidden)return;
   if(e.code==="Space"){e.preventDefault();
-    if(!pomo){if(fmode==="focus"){if(fsTask)startPomo(fsTask)}else startIdleBreak()}
+    if(!pomo){if(fmode==="focus")startPomo(fsTask||"");else startIdleBreak()}
     else if(pomo.doneAt)startBreak();
     else if(pomo.kind==="focus")pomo.pausedAt?resumePomo():pausePomo();return}
   if(e.code==="KeyS"){e.preventDefault();skipPomo()}
