@@ -100,9 +100,11 @@ function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
   return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
 function qaDefaults(){const k=navKey();if(qaCtx===k)return;qaCtx=k;
-  qaDaySel=view==="today"?today():view==="upcoming"?plusDays(1):"";
-  let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
-  qaAreaSel=view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
+  qaDaySel=qaDayDefault();qaAreaSel=qaAreaDefault()}
+/* where I am decides the day and the section: today's box and the «+» sheet (#121) share this */
+const qaDayDefault=()=>view==="today"?today():view==="upcoming"?plusDays(1):"";
+function qaAreaDefault(){let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
+  return view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
 function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day=pd||qaDaySel;const bang=qaBang(qaState.t||"");const pri=bang?"red":qaPick;
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>

@@ -97,14 +97,15 @@ function trendChart(toggle){
 }
 document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{localStorage.setItem("qaArea",e.target.value)}catch(_){}});
 /* One save path for today's box and the «+» sheet (#121). qaRead takes what was typed: «!», a day word, a meeting.
-   date and time are the two fields shown for a meeting with no time. */
-function qaRead(title,{day,pri,date,time}){
+   For a meeting with no time: date is the day the user picked in its date field, shown is what that field shows. With no time
+   it is a task, and only a picked date moves it: the pre-filled one must not replace the chosen day. */
+function qaRead(title,{day,pri,date,shown,time}){
   if(qaBang(title)&&!meetFull(title.replace(/[!！]/g,""))){pri="red";title=title.replace(/^\s*[!！]+\s*|\s*[!！]+\s*$/g,"").trim();if(!title)return null}
   {const [pd,rest]=qaParseDay(title);if(pd&&rest&&!meetFull(title)){day=pd;title=rest}}
   let meet=parseMeet(title);
   if(meet&&meet.partial){
     if(!time){meet=null;if(date)day=date}
-    else meet={title:meet.title,date:date||meet.date,time:pmFix(date||meet.date,time)}}
+    else{const d=date||shown||meet.date;meet={title:meet.title,date:d,time:pmFix(d,time)}}}
   return {title,day,pri,meet}}
 /* null = not saved. Nothing may be awaited before window.open: the calendar page opens only inside the tap. */
 async function qaStore(r,{area,kind,client,extra}){
@@ -119,12 +120,12 @@ async function qaStore(r,{area,kind,client,extra}){
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="quick-add")return;e.preventDefault();
   const inp=$("#qa-title"),typed=inp.value.trim();if(!typed)return;
-  const read=qaRead(typed,{day:qaDaySel,pri:qaPick,date:qaState.d||($("#qm-date")&&$("#qm-date").value),time:qaState.tm||($("#qm-time")&&$("#qm-time").value)});
+  const read=qaRead(typed,{day:qaDaySel,pri:qaPick,date:qaState.d,shown:$("#qm-date")&&$("#qm-date").value,time:qaState.tm||($("#qm-time")&&$("#qm-time").value)});
   inp.value="";if(!read)return;
   qaPick="blue";justAdded=Date.now();
   qaState={t:"",d:"",tm:""};$("#qa-meet").hidden=true;$("#qa-meet").innerHTML="";
   const area=$("#qa-area").value,saved=await qaStore(read,{area,kind:qaKindEff(),client:area==="work"?findClient(read.title):""});
-  if(!saved){if(!inp.value)inp.value=typed;if(read.meet)toast("ماتحفظش، جرّب تاني");return}
+  if(!saved){if(!inp.value)inp.value=qaState.t=typed;if(read.meet)toast("تعذّر الحفظ. أعد المحاولة.");return}
   if(saved.meet){if(saved.undo)toast(`الميتنج اتسجل: ${dayName(saved.meet.date)} ${fmtTime(saved.meet.time)}`,saved.undo);return}
   render();paintQa();const nid=saved.id,qaDay=read.day;
   if(tasks.some(x=>x.id===nid))toast(qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[area]||"")+"»",saved.undo,nid);

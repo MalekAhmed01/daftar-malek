@@ -157,7 +157,74 @@ with page(1280, 800) as pg:
     ok(not pg.evaluate(OPEN) and pg.input_value("#qa-title") == "n", "not while typing in a field")
     pg.fill("#qa-title", ""); pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Control+n")
     ok(not pg.evaluate(OPEN), "Ctrl+N is left to the browser")
-    pg.evaluate("openEditor(null)"); pg.wait_for_timeout(150)
-    pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("n")
-    ok(not pg.evaluate(OPEN) or pg.evaluate("document.body.classList.contains('dock-on')"), "not on top of an open dialog")
+# from the review
+with page(390, 844) as pg:
+    pg.evaluate("window.open=()=>null")
+    # a meeting word with no time is a task: it keeps the chosen day, and the date field shows that day
+    pg.tab("week"); pg.click("#tabs [data-quickadd]")
+    add(pg, "مكالمة المورد")
+    ok(pg.evaluate(FIND, "مكالمة المورد")["planDate"] == "", "no time and no day chosen: no day")
+    pg.click("#cap-day"); pg.click("#cap-opts [data-capday] >> nth=1")
+    pg.fill("#cap-title", "مكالمة المحاسب")
+    ok(pg.input_value("#cap-date") == day(pg, 1), "the date field shows the chosen day")
+    pg.press("#cap-title", "Enter"); pg.wait_for_timeout(200)
+    ok(pg.evaluate(FIND, "مكالمة المحاسب")["planDate"] == day(pg, 1), "no time: the chosen day wins")
+    close(pg)
+    # the same in today's box
+    pg.tab("all"); pg.fill("#qa-title", "مكالمة من الخانة القديمة"); pg.press("#qa-title", "Enter"); pg.wait_for_timeout(200)
+    ok(pg.evaluate(FIND, "مكالمة من الخانة القديمة")["planDate"] == "", "today's box on «الكل»: still no day")
+    # a meeting time typed before closing is still used after opening again
+    pg.click("#tabs [data-quickadd]")
+    pg.fill("#cap-title", "اجتماع التقرير غداً"); pg.fill("#cap-time", "11:30"); close(pg)
+    pg.click("#tabs [data-quickadd]")
+    ok(pg.input_value("#cap-time") == "11:30", "the typed time is still there")
+    pg.press("#cap-title", "Enter")
+    ok(until(pg, "meetings.some(m=>m.title==='اجتماع التقرير'&&m.time==='11:30')"), "and it is saved as a meeting")
+    # typing a date: nothing is rebuilt or saved while the year is half typed
+    pg.fill("#cap-title", "مهمة بتاريخ"); pg.click("#cap-day")
+    pg.evaluate("(()=>{const i=document.getElementById('cap-day-in');window._in=i;i.focus();i.value='0002-12-25';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    ok(pg.evaluate("window._in.isConnected&&document.activeElement===window._in"), "a half-typed year: the field stays, with the focus")
+    pg.evaluate("(d)=>{const i=window._in;i.value=d;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))}", day(pg, 9))
+    pg.press("#cap-title", "Enter"); pg.wait_for_timeout(200)
+    ok(pg.evaluate(FIND, "مهمة بتاريخ")["planDate"] == day(pg, 9), "the full date is used")
+    # a long idea switched to a task is cut to the task length
+    pg.click('#cap [data-capkind="idea"]'); pg.fill("#cap-title", "ط" * 300); pg.click('#cap [data-capkind="task"]')
+    pg.press("#cap-title", "Enter"); pg.wait_for_timeout(200)
+    ok(pg.evaluate("Math.max(...tasks.map(t=>t.title.length))") <= 160, "a task title stays within 160")
+    # a draft idea comes back as an idea
+    pg.click('#cap [data-capkind="idea"]'); pg.fill("#cap-title", "مسودة"); close(pg)
+    pg.click("#tabs [data-quickadd]")
+    ok(pg.get_attribute('#cap [data-capkind="idea"]', "aria-pressed") == "true", "the draft keeps its kind")
+    pg.fill("#cap-title", "")
+    # held edits: the line says the words are only on this device
+    pg.click('#cap [data-capkind="task"]')
+    pg.evaluate("db.held=()=>true")
+    add(pg, "مهمة بلا اتصال")
+    ok("على هذا الجهاز" in pg.inner_text("#cap-done"), "offline: " + pg.inner_text("#cap-done"))
+    pg.evaluate("db.held=()=>false;db.savePending=function(){this.lsBad=true}")   # storage full: the store sets this on every write
+    add(pg, "مهمة والذاكرة ممتلئة")
+    ok("لا تغلق الصفحة" in pg.inner_text("#cap-done"), "browser storage full: " + pg.inner_text("#cap-done"))
+    pg.evaluate("delete db.savePending;db.lsBad=false")
+    # an undo that fails says so
+    pg.evaluate("window._d=col.doc.bind(col);col.doc=id=>({delete:()=>Promise.reject(new Error('x'))})")
+    pg.click("#cap-undo"); pg.wait_for_timeout(200)
+    ok("تعذّر الحذف" in pg.inner_text("#toast"), "failed undo says so")
+    pg.evaluate("col.doc=window._d")
+    ok(pg.get_attribute("#cap-day", "aria-expanded") == "false" and "اليوم" in pg.get_attribute("#cap-day", "aria-label"), "the day button has a name and a state")
+    # keys pressed in the open sheet stay in it
+    pg.focus("#cap-x"); pg.keyboard.press("n"); pg.keyboard.press("Shift+N")
+    ok(pg.evaluate(OPEN) and pg.evaluate("view") == "all", "N on a button in the sheet does nothing behind it")
+    # phone «back» closes the sheet and stays on the screen
+    pg.go_back(); pg.wait_for_timeout(300)
+    ok(not pg.evaluate(OPEN) and pg.evaluate("view") == "all", "back closes the sheet only: " + pg.evaluate("view"))
+
+# N does nothing on top of another window
+with page(1000, 800) as pg:
+    for name, js in [("the editor", "openEditor(null)"), ("search", "document.getElementById('search-ov').hidden=false"), ("the paper copy", "document.getElementById('paper-ov').hidden=false")]:
+        pg.tab("week"); pg.evaluate(js); pg.wait_for_timeout(200); pg.evaluate("document.activeElement.blur()")
+        pg.keyboard.press("n"); pg.wait_for_timeout(100)
+        ok(not pg.evaluate(OPEN) and pg.evaluate("view") == "week", "N does nothing over " + name)
+        pg.evaluate("document.querySelectorAll('.overlay').forEach(e=>e.hidden=true)"); pg.wait_for_timeout(200)
+    pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Shift+N")
+    ok(not pg.evaluate(OPEN) and pg.evaluate("view") == "week", "Shift+N does nothing")
 done()
