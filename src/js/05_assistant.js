@@ -231,18 +231,18 @@ function courseBlock2(t){const chs=t.course.chapters||[];const [d,n]=courseCount
   const pct=n?Math.round(d/n*100):0;
   const head=n?`<div class="c-head"><div class="c-bar"><i style="transform:scaleX(${pct/100})"></i></div><span><b>${pct}%</b> · ${d} من ${n} درس${nx?"":" · خلصت كل الدروس"}</span></div>`:`<p class="c-empty">ضيف الدروس تحت. الفصول اختيارية.</p>`;
   return `<div class="course2">${head}
-    ${n&&d===n&&t.status!=="done"?`<div class="next"><b>كل الدروس خلصت.</b> <button class="mini" type="button" data-toggle="${t.id}">علّم الكورس خلص</button></div>`:""}
+    ${n&&d===n&&t.status!=="done"?`<div class="next"><b>كل الدروس خلصت.</b> <button class="mini" type="button" data-toggle="${esc(t.id)}">علّم الكورس خلص</button></div>`:""}
     ${chs.map(ch=>{const ld=ch.lessons.filter(l=>l.done).length,all=ch.lessons.length,open=!folded.has("ch:"+ch.id),ed=chEdit===ch.id;
       return `<div class="c-ch ${ld===all&&all?"full":""}">
-        <div class="c-ch-h"><button type="button" class="fold" data-fold="ch:${ch.id}" aria-expanded="${open}">${ARR}<span>${esc(ch.t||"الدروس")}</span></button><span class="c-n">${ld}/${all}</span>
-          <button type="button" class="mini" data-chedit="${t.id}|${ch.id}">${ed?"تمام":"تعديل"}</button></div>
-        ${open||ed?`<div class="c-les">${ed?`<div class="c-l ed"><input class="c-in" data-chname="${t.id}|${ch.id}" value="${esc(ch.t)}" aria-label="اسم الفصل"></div>`:""}
-          ${ch.lessons.map(l=>ed?`<div class="c-l ed"><input class="c-in" data-lesname="${t.id}|${ch.id}|${l.id}" value="${esc(l.t)}" aria-label="اسم الدرس"><button type="button" class="x" data-lesdel="${t.id}|${ch.id}|${l.id}" aria-label="امسح الدرس">×</button></div>`
-            :`<div class="c-lw"><button type="button" class="c-l ${l.done?"on":""} ${nx&&nx.l.id===l.id?"nx":""}" data-les="${t.id}|${ch.id}|${l.id}" aria-pressed="${!!l.done}"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span>${l.done&&l.doneDate?`<small>${esc(fmtShort(l.doneDate))}</small>`:""}</button>${l.done?"":lesTodayBtn(t,ch,l)}</div>`).join("")}
-          ${ed?`<div class="c-tools"><form class="inline" data-lesadd2="${t.id}|${ch.id}"><input placeholder="درس جديد" maxlength="80" aria-label="درس جديد"><button class="btn" type="submit">+ درس</button></form><button class="mini danger" type="button" data-chdel="${t.id}|${ch.id}">امسح الفصل</button></div>`:""}</div>`:""}
+        <div class="c-ch-h"><button type="button" class="fold" data-fold="ch:${esc(ch.id)}" aria-expanded="${open}">${ARR}<span>${esc(ch.t||"الدروس")}</span></button><span class="c-n">${ld}/${all}</span>
+          <button type="button" class="mini" data-chedit="${esc(t.id)}|${esc(ch.id)}">${ed?"تمام":"تعديل"}</button></div>
+        ${open||ed?`<div class="c-les">${ed?`<div class="c-l ed"><input class="c-in" data-chname="${esc(t.id)}|${esc(ch.id)}" value="${esc(ch.t)}" aria-label="اسم الفصل"></div>`:""}
+          ${ch.lessons.map(l=>ed?`<div class="c-l ed"><input class="c-in" data-lesname="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" value="${esc(l.t)}" aria-label="اسم الدرس"><button type="button" class="x" data-lesdel="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-label="امسح الدرس">×</button></div>`
+            :`<div class="c-lw"><button type="button" class="c-l ${l.done?"on":""} ${nx&&nx.l.id===l.id?"nx":""}" data-les="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-pressed="${!!l.done}"><span class="c-box"></span><span class="c-t">${esc(l.t)}</span>${l.done&&l.doneDate?`<small>${esc(fmtShort(l.doneDate))}</small>`:""}</button>${l.done?"":lesTodayBtn(t,ch,l)}</div>`).join("")}
+          ${ed?`<div class="c-tools"><form class="inline" data-lesadd2="${esc(t.id)}|${esc(ch.id)}"><input placeholder="درس جديد" maxlength="80" aria-label="درس جديد"><button class="btn" type="submit">+ درس</button></form><button class="mini danger" type="button" data-chdel="${esc(t.id)}|${esc(ch.id)}">امسح الفصل</button></div>`:""}</div>`:""}
       </div>`}).join("")}
-    <form class="c-add" data-chadd2="${t.id}"><input id="chname2-${t.id}" placeholder="اسم الفصل (اختياري)" maxlength="80" aria-label="اسم الفصل، اختياري">
-      <textarea id="chles-${t.id}" rows="2" placeholder="الدروس أو الفيديوهات: كل واحد في سطر، أو عددهم بس (مثلاً 5)" aria-label="الدروس"></textarea>
+    <form class="c-add" data-chadd2="${esc(t.id)}"><input id="chname2-${esc(t.id)}" placeholder="اسم الفصل (اختياري)" maxlength="80" aria-label="اسم الفصل، اختياري">
+      <textarea id="chles-${esc(t.id)}" rows="2" placeholder="الدروس أو الفيديوهات: كل واحد في سطر، أو عددهم بس (مثلاً 5)" aria-label="الدروس"></textarea>
       <button class="btn" type="submit">+ دروس</button></form></div>`}
 document.addEventListener("click",async e=>{
   const ce=e.target.closest("[data-chedit]");if(ce){const cid=ce.dataset.chedit.split("|")[1];chEdit=chEdit===cid?"":cid;render();
@@ -305,7 +305,7 @@ function goalOptions(sel){const o=[];
   const cl=[...new Set(tasks.filter(t=>t.area==="work"&&t.client).map(t=>t.client))];
   if(cl.length)o.push(`<optgroup label="عميل">${cl.map(c=>`<option value="client:${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`);
   const big=tasks.filter(t=>!t.parentId&&t.status!=="done"&&t.area!=="work"&&(t.course||subsOf(t.id).length||t.area==="side"));
-  if(big.length)o.push(`<optgroup label="مشروع أو كورس">${big.map(t=>`<option value="task:${t.id}">${esc(clip(t.title,40))}</option>`).join("")}</optgroup>`);
+  if(big.length)o.push(`<optgroup label="مشروع أو كورس">${big.map(t=>`<option value="task:${esc(t.id)}">${esc(clip(t.title,40))}</option>`).join("")}</optgroup>`);
   let h=o.join("");if(sel&&!h.includes(`value="${esc(sel)}"`))h=`<option value="${esc(sel)}">${esc(goalName(sel))}</option>`+h;
   return h.replace(`value="${esc(sel)}"`,`value="${esc(sel)}" selected`)}
 function goalsSetHtml(){

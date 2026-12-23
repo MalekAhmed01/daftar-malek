@@ -86,12 +86,12 @@ function dsHtml(){
   const full=Object.values(a).every(Boolean);
   const reasons=st.low?`<p class="ds-q">اليوم ده الإنجاز فيه كان ${st.done} من ${st.planned}. في سبب معيّن؟</p><div class="ds-chips" role="group" aria-label="سبب اليوم">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsday="${x.k}" data-k="d-${x.k}" aria-pressed="${!!dr.dayReason&&dr.dayReason.k===x.k}">${esc(x.t)}</button>`).join("")}</div>
     ${dr.dayReason?`<input class="ds-in" id="ds-dtext" maxlength="140" placeholder="تفصيل (اختياري)" value="${esc(dr.dayReason.text||"")}" aria-label="تفصيل سبب اليوم">`:""}`:"";
-  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><label for="dsrt-${t.id}">${esc(clip(t.title,50))}</label><input class="ds-in" id="dsrt-${t.id}" data-dsrt="${t.id}" maxlength="240" autocomplete="off" placeholder="اكتب ليه اتأجل بكلامك" value="${esc(dr.reasons[t.id]||"")}"></div>`).join("");
+  const rows=ext?"":miss.map(t=>`<div class="ds-trow"><label for="dsrt-${esc(t.id)}">${esc(clip(t.title,50))}</label><input class="ds-in" id="dsrt-${esc(t.id)}" data-dsrt="${esc(t.id)}" maxlength="240" autocomplete="off" placeholder="اكتب ليه اتأجل بكلامك" value="${esc(dr.reasons[t.id]||"")}"></div>`).join("");
   const nset=miss.filter(t=>dr.reasons[t.id]).length;
   const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
     <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
-    ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${i.id}" data-k="r-${i.id}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
+    ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${esc(i.id)}" data-k="r-${esc(i.id)}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
       const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");

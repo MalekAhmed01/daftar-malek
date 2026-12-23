@@ -7,7 +7,7 @@ function todayView(todayList,doneToday){
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   const grp=(key,title,list,opts,extra="",act="")=>list.length?foldSectionP(key,`<span class="h-t">${title}${extra}</span>`,list,opts,act):"";
   return dsBar()+dsCards()+meetStrip()+quickAdd2()+
-    `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${i.id}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
+    `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${esc(i.id)}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
     (todayList.length?"":doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">بص على الجاي</button></div>`
@@ -21,13 +21,13 @@ function todayView(todayList,doneToday){
 
 document.addEventListener("click",async e=>{
   const rm=e.target.closest("[data-rowmenu]");if(rm){const t=tasks.find(x=>x.id===rm.dataset.rowmenu);if(!t)return;const onT=inToday(t)||(t.planDate&&t.planDate>today());
-    openMenu(rm,`<button type="button" role="menuitem" data-pomo="${t.id}">${IC.play}<span>ابدأ التايمر</span></button>
-      <button type="button" role="menuitem" data-plan="${t.id}"><span>${onT?(view==="today"?"شيله من النهارده (من غير يوم)":"شيله من يومه"):"حطه النهارده"}</span></button>
-      ${!t.repeat&&t.planDate&&t.planDate<today()&&!isLong(t)?`<button type="button" role="menuitem" data-keeptoday="${t.id}"><span>النهارده</span></button>`:""}
-      ${t.repeat?"":`<button type="button" role="menuitem" data-tomorrow="${t.id}"><span>بكره</span></button>`}
-      ${t.repeat?"":`<button type="button" role="menuitem" data-dayother="${t.id}"><span>يوم تاني…</span></button>`}
-      <button type="button" role="menuitem" data-edit="${t.id}"><span>افتح التفاصيل</span></button>
-      <button type="button" role="menuitem" class="pop-del" data-rowdel="${t.id}"><span>امسح</span></button>`,"حاجات تانية");return}
+    openMenu(rm,`<button type="button" role="menuitem" data-pomo="${esc(t.id)}">${IC.play}<span>ابدأ التايمر</span></button>
+      <button type="button" role="menuitem" data-plan="${esc(t.id)}"><span>${onT?(view==="today"?"شيله من النهارده (من غير يوم)":"شيله من يومه"):"حطه النهارده"}</span></button>
+      ${!t.repeat&&t.planDate&&t.planDate<today()&&!isLong(t)?`<button type="button" role="menuitem" data-keeptoday="${esc(t.id)}"><span>النهارده</span></button>`:""}
+      ${t.repeat?"":`<button type="button" role="menuitem" data-tomorrow="${esc(t.id)}"><span>بكره</span></button>`}
+      ${t.repeat?"":`<button type="button" role="menuitem" data-dayother="${esc(t.id)}"><span>يوم تاني…</span></button>`}
+      <button type="button" role="menuitem" data-edit="${esc(t.id)}"><span>افتح التفاصيل</span></button>
+      <button type="button" role="menuitem" class="pop-del" data-rowdel="${esc(t.id)}"><span>امسح</span></button>`,"حاجات تانية");return}
   const tm=e.target.closest("[data-tomorrow]");if(tm){const t=tasks.find(x=>x.id===tm.dataset.tomorrow);if(!t)return;if((t.planDate||"")===plusDays(1)){toast("هو أصلاً بكره");return}const was=t.planDate||"";
     toast(was&&was<=today()?"اتأجل لبكره":"اتنقل لبكره",undoMove(t),t.id);if(!await write(t.id,{planDate:plusDays(1)}))return;render()}});
 

@@ -95,7 +95,7 @@ function taskOptions(sel,rootsOnly){
   const open=tasks.filter(t=>t.status!=="done");
   const planned=sortTasks(open.filter(inToday));
   const label=t=>{const p=parentOf(t);return esc(p?`${t.title} ← ${p.title}`:t.title)};
-  const opt=t=>`<option value="${t.id}" ${t.id===selRoot?"selected":""}>${label(t)}</option>`;
+  const opt=t=>`<option value="${esc(t.id)}" ${t.id===selRoot?"selected":""}>${label(t)}</option>`;
   const out=[];planned.forEach(t=>{const p=parentOf(t);if(p&&p.status!=="done"&&!out.includes(p))out.push(p);if(!out.includes(t))out.push(t)});
   return (rootsOnly?out.filter(t=>!parentOf(t)):out).map(opt).join("");
 }
@@ -115,7 +115,7 @@ function focusView(){
     const long=cycle%pset.every===0;
     card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} على «${esc(pomo.title)}» اتسجلت</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-break="1">${long?"استراحة طويلة":"استراحة"} ${long?pset.long:pset.brk} د</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
+      <div class="flinks"><button type="button" data-fsedit="${esc(pomo.id)}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
   }else if(pomo.kind==="break"){
     card=`<div class="fbig" id="f-big">${clock(leftMs())}</div><div class="fsub">${pomo.long?"استراحة طويلة":"استراحة"}، قوم اتحرك شوية</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-skip="1">خلّص الاستراحة</button></div>
@@ -127,14 +127,14 @@ function focusView(){
       <div class="frow-btns">
         <button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button>
         <button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`
+      <div class="flinks"><button type="button" data-fsedit="${esc(pomo.id)}">افتح التاسك</button><button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`
      :`<div class="fbig ${pomo.over?"over":""} ${pomo.pausedAt?"paused":""}" id="f-big">${pomo.over?overClock():clock(leftMs())}</div>
       <div class="fstatus">${esc(pomo.title)}</div>
       <div class="fsub">${pomo.pausedAt?"واقف مؤقتاً · ":""}${pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)} · `:""}اشتغلت ${fmtMin(doneMin())} لحد دلوقتي</div>
       <div class="frow-btns">
         <button class="btn primary" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button>
         <button class="btn" type="button" data-pomo-skip="1">✓ خلّصت${pomo.over?` (${fmtMin(Math.max(1,doneMin()))})`:""}</button></div>
-      <div class="flinks"><button type="button" data-fsedit="${pomo.id}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button>${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
+      <div class="flinks"><button type="button" data-fsedit="${esc(pomo.id)}">افتح التاسك</button><button type="button" data-pomo-retask="1">غيّر التاسك</button>${pomo.over?"":`<button type="button" data-pomo-plus="1">+5 دقايق</button>`}<button type="button" data-pomo-cancel="1">ألغي من غير تسجيل</button></div>`;
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
@@ -142,7 +142,7 @@ function focusView(){
   if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||"";
   const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
     ${td.length?td.map(s=>`<div class="ses"><time>${new Date(s.at||Date.now()).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"})}</time><span class="st" title="${esc(s.title)}">${esc(s.title||"تاسك اتمسح")}</span>
-      <input id="ses-${s.id}" type="number" min="1" max="600" value="${s.min}" aria-label="الدقايق" data-sesmin="${s.id}"><button class="x" type="button" data-sesdel="${s.id}" aria-label="امسح الجلسة">×</button></div>`).join("")
+      <input id="ses-${esc(s.id)}" type="number" min="1" max="600" value="${s.min}" aria-label="الدقايق" data-sesmin="${esc(s.id)}"><button class="x" type="button" data-sesdel="${esc(s.id)}" aria-label="امسح الجلسة">×</button></div>`).join("")
       :`<div class="empty">لسه مفيش جلسات النهارده.</div>`}
     ${maTask?`<form class="fman" id="f-manual"><span class="note">سجّل وقت بإيدك:</span><select id="ma-task" aria-label="التاسك">${taskOptions(maTask)}</select>
       <input id="ma-min" type="number" min="1" max="600" placeholder="دقايق" aria-label="الدقايق"><button class="btn" type="submit">سجّل</button></form>`:""}</section>`;

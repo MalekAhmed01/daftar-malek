@@ -190,8 +190,8 @@ const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"ا
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
   const V=vault&&vaultOk?vFiles.filter(f=>!q||f.path.toLowerCase().includes(q)):[];
-  const row=f=>`<div class="frow2"><button type="button" class="fr-main" data-fopen="${f.id}">${fBadge(f.type)}<span class="fr-t"><b dir="auto">${esc(f.name.replace(/\.[^.]+$/,""))}</b><small>${fSize(f.size||0)}، ${fAgo(f.at)}</small></span></button>
-    <button type="button" class="mini row-more" data-fmenu="${f.id}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(f.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`;
+  const row=f=>`<div class="frow2"><button type="button" class="fr-main" data-fopen="${esc(f.id)}">${fBadge(f.type)}<span class="fr-t"><b dir="auto">${esc(f.name.replace(/\.[^.]+$/,""))}</b><small>${fSize(f.size||0)}، ${fAgo(f.at)}</small></span></button>
+    <button type="button" class="mini row-more" data-fmenu="${esc(f.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(f.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`;
   const groups={};V.forEach(f=>{(groups[f.folder||""]=groups[f.folder||""]||[]).push(f)});
   const vaultHtml=!FS_OK?"":!vault?`<div class="lib-obs"><div><b>عندك Obsidian؟</b><span>اربط الفولدر بتاعه، وملفاته هتظهر هنا تقراها وتعدّلها. واليوميات هتتحفظ فيه.</span></div><button type="button" class="btn" data-vpick="1">اربط الفولدر</button></div>`
     :!vaultOk?`<div class="lib-obs"><div><b dir="auto">${esc(vault.name)}</b><span>المتصفح محتاج موافقتك تاني عشان يفتح الفولدر.</span></div><button type="button" class="btn" data-vallow="1">افتح الفولدر</button></div>`
@@ -225,7 +225,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
       <button type="button" class="mini rd-back" data-fback="1">${CHEV_R}<span>الملفات</span></button>
       <div class="rd-t">${fBadge(f.type)}<div><b dir="auto">${esc(f.name)}</b><small>${f.src==="vault"?"Obsidian، ":""}${fSize(f.size||0)}${f.at?"، "+fAgo(f.at):""}</small></div></div>
       <div class="rd-act">${editable?(fEdit?`<button type="button" class="mini" data-fcancel="1">إلغاء</button><button type="button" class="btn primary" data-fsave="1">احفظ</button>`:`<button type="button" class="btn" data-fedit="1">عدّل</button>`):""}
-        <button type="button" class="mini" data-fdl="1">نزّله</button>${f.src==="lib"?`<button type="button" class="mini danger" data-fdel="${f.id}">${fConfirm===f.id?"متأكد؟ امسح":"امسح"}</button>`:""}</div>
+        <button type="button" class="mini" data-fdl="1">نزّله</button>${f.src==="lib"?`<button type="button" class="mini danger" data-fdel="${esc(f.id)}">${fConfirm===f.id?"متأكد؟ امسح":"امسح"}</button>`:""}</div>
     </div><div class="rd-body">${body}</div></article>`}
 document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="f-up"||t.id==="f-up2"){fAdd(t.files);t.value=""}
@@ -236,7 +236,7 @@ document.addEventListener("input",e=>{const t=e.target;
 document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="files")return;const b=e.target.closest("button,a");if(!b)return;
   if(b.dataset.fopen){fOpenLib(b.dataset.fopen);return}
   if(b.dataset.vopen){fOpenVault(b.dataset.vopen);return}
-  if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${id}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${id}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${id}"><span>امسحه</span></button>`,"الملف");return}
+  if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
   if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m){const keep=fOpen;fOpen={src:"lib",...m};await fDownload();fOpen=keep}return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
   if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}

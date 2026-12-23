@@ -8,14 +8,14 @@ function bookBlock(t){const b=t.book||{},total=b.total||0,page=Math.min(b.page||
   const days=Object.keys(byDay).sort().reverse();const shut=!folded.has("bk-log:"+t.id);
   return `<section class="section bk"><div class="bk-now">
       ${b.author?`<div class="bk-author">${esc(b.author)}</div>`:""}
-      <form class="bk-log" data-bklog="${t.id}"><label for="bk-page-${t.id}">وصلت لصفحة</label><input id="bk-page-${t.id}" type="number" min="0" max="${total||5000}" value="${page||""}" placeholder="${page}" inputmode="numeric"><span class="bk-of">من ${total}</span><button class="btn primary" type="submit">سجّل</button>
-        <button type="button" class="c-today ${on?"on":""}" data-plan="${t.id}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
+      <form class="bk-log" data-bklog="${esc(t.id)}"><label for="bk-page-${esc(t.id)}">وصلت لصفحة</label><input id="bk-page-${esc(t.id)}" type="number" min="0" max="${total||5000}" value="${page||""}" placeholder="${page}" inputmode="numeric"><span class="bk-of">من ${total}</span><button class="btn primary" type="submit">سجّل</button>
+        <button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
       <div class="bk-stats">${left?`<span>فاضل <b>${left}</b> صفحة</span>`:`<span><b>وصلت لآخر الكتاب.</b></span>`}
         ${pc.pages?`<span>آخر أسبوعين: ${pc.pages} صفحة في ${pc.days===1?"يوم واحد":pc.days===2?"يومين":pc.days+(pc.days<=10?" أيام":" يوم")}</span>`:""}
         ${eta?`<span>بالمعدل ده هتخلصه في حوالي ${eta} ${eta===1?"يوم":eta===2?"يومين":eta<=10?"أيام":"يوم"}</span>`:""}</div>
-      ${!left&&total&&t.status!=="done"?`<div class="next"><button class="mini" type="button" data-toggle="${t.id}">علّم الكتاب خلص</button></div>`:""}
-      <div class="bk-set"><label>عدد الصفحات<input type="number" min="1" max="5000" value="${total}" data-bktotal="${t.id}"></label><label>الكاتب<input maxlength="60" value="${esc(b.author||"")}" data-bkauthor="${t.id}" placeholder="اختياري"></label></div></div></section>
-    ${days.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="bk-log:${t.id}" aria-expanded="${!shut}">${ARR}أيام القراية</button><small>${days.length}</small></h2>
+      ${!left&&total&&t.status!=="done"?`<div class="next"><button class="mini" type="button" data-toggle="${esc(t.id)}">علّم الكتاب خلص</button></div>`:""}
+      <div class="bk-set"><label>عدد الصفحات<input type="number" min="1" max="5000" value="${total}" data-bktotal="${esc(t.id)}"></label><label>الكاتب<input maxlength="60" value="${esc(b.author||"")}" data-bkauthor="${esc(t.id)}" placeholder="اختياري"></label></div></div></section>
+    ${days.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="bk-log:${esc(t.id)}" aria-expanded="${!shut}">${ARR}أيام القراية</button><small>${days.length}</small></h2>
       ${shut?"":`<div class="bk-days">${days.map(d=>`<div class="bk-day"><span>${esc(dayName(d))} ${esc(fmtShort(d))}</span><span>ص ${byDay[d].from} ← ${byDay[d].to} · <b>${byDay[d].to-byDay[d].from}</b> صفحة</span></div>`).join("")}</div>`}</section>`:""}`}
 async function setBook(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.book)return;const b=JSON.parse(JSON.stringify(t.book));fn(b);await write(id,{book:b})}
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset)return;
@@ -45,14 +45,14 @@ function teamCard(p){const m=today().slice(0,8)+"01";
   const open=sortTasks(tasks.filter(t=>t.assignee===p.id&&isOpen(t))),doneM=tasks.filter(t=>t.assignee===p.id&&t.status==="done"&&(t.doneDate||"")>=m);
   const ed=teamEdit===p.id;
   return `<section class="section tm-card"><h2><span class="h-t">${esc(p.name)}</span><small>${open.length} مفتوح · ${doneM.length} خلص الشهر ده</small></h2>
-    ${ed?`<form class="tm-form" data-tmsave="${p.id}"><label>الاسم<input type="text" id="tm-name-${p.id}" maxlength="40" value="${esc(p.name)}" required></label>
-        <label>لينك الشيت<input type="url" id="tm-sheet-${p.id}" maxlength="300" value="${esc(p.sheet||"")}" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
-        <div class="tm-acts"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-tmedit="">إلغاء</button><span style="flex:1"></span><button class="mini danger" type="button" data-tmdel="${p.id}">شيله من الفريق</button></div></form>`:""}
+    ${ed?`<form class="tm-form" data-tmsave="${esc(p.id)}"><label>الاسم<input type="text" id="tm-name-${esc(p.id)}" maxlength="40" value="${esc(p.name)}" required></label>
+        <label>لينك الشيت<input type="url" id="tm-sheet-${esc(p.id)}" maxlength="300" value="${esc(p.sheet||"")}" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
+        <div class="tm-acts"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-tmedit="">إلغاء</button><span style="flex:1"></span><button class="mini danger" type="button" data-tmdel="${esc(p.id)}">شيله من الفريق</button></div></form>`:""}
     ${open.map(t=>row(t,{timer:true})).join("")||`<div class="empty">مفيش فيديوهات مفتوحة معاه.</div>`}
-    <form class="inline pj-add" data-tmadd="${p.id}"><input type="text" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
+    <form class="inline pj-add" data-tmadd="${esc(p.id)}"><input type="text" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
     <div class="tm-foot">${p.sheet&&/^\s*https?:\/\//i.test(p.sheet)?`<a class="h-link" href="${esc(p.sheet.trim())}" target="_blank" rel="noopener">افتح الشيت ↗</a>`:`<span class="note">مفيش لينك شيت.</span>`}
-      <button type="button" class="h-link" data-tmcopy="${p.id}">${teamCopyAt[p.id]&&Date.now()-teamCopyAt[p.id]<4000?"✓ اتنسخ":"انسخ فيديوهات الشهر للشيت"}</button>
-      ${ed?"":`<button type="button" class="h-link" data-tmedit="${p.id}">تعديل</button>`}</div></section>`}
+      <button type="button" class="h-link" data-tmcopy="${esc(p.id)}">${teamCopyAt[p.id]&&Date.now()-teamCopyAt[p.id]<4000?"✓ اتنسخ":"انسخ فيديوهات الشهر للشيت"}</button>
+      ${ed?"":`<button type="button" class="h-link" data-tmedit="${esc(p.id)}">تعديل</button>`}</div></section>`}
 function teamView(){
   return (team.length?team.map(teamCard).join(""):`<div class="empty big-empty">ضيف اللي بيشتغلوا معاك، وبعدين ادّي أي فيديو لحد منهم من نافذة التاسك («مع مين») أو من هنا.</div>`)+
     (team.length&&!tmNewOpen?`<button type="button" class="btn tm-open" data-tmnew="1">+ حد جديد في الفريق</button>`:

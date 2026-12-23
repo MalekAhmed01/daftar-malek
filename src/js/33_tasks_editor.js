@@ -89,8 +89,8 @@ function paintResolve(){
   $("#resolve-box").innerHTML=`<h3>فاضل ${open.length} عشان «${esc(clip(p.title,50))}» يخلص</h3>
     <p class="note" style="margin:0">كل تاسك فرعي مفتوح لازم يتحل: يخلص، أو يتقفل بنوت، أو يبقى تاسك لوحده.</p>
     ${open.map(s=>`<div class="rs"><div class="title">${esc(s.title)}</div>
-      <div class="note-actions"><button class="mini" type="button" data-rdone="${s.id}">خلص</button><button class="mini" type="button" data-rnote="${s.id}">اقفله بنوت</button><button class="mini" type="button" data-rsplit="${s.id}">حوّله لتاسك لوحده</button></div>
-      ${noteOpen===s.id?`<form class="inline" data-rnoteform="${s.id}"><input id="rnote-${s.id}" required maxlength="300" placeholder="ليه اتقفل؟ مثلاً: العميل لغاه"><button class="btn primary" type="submit">اقفل</button></form>`:""}</div>`).join("")}
+      <div class="note-actions"><button class="mini" type="button" data-rdone="${esc(s.id)}">خلص</button><button class="mini" type="button" data-rnote="${esc(s.id)}">اقفله بنوت</button><button class="mini" type="button" data-rsplit="${esc(s.id)}">حوّله لتاسك لوحده</button></div>
+      ${noteOpen===s.id?`<form class="inline" data-rnoteform="${esc(s.id)}"><input id="rnote-${esc(s.id)}" required maxlength="300" placeholder="ليه اتقفل؟ مثلاً: العميل لغاه"><button class="btn primary" type="submit">اقفل</button></form>`:""}</div>`).join("")}
     <div class="actions"><span></span><button class="btn" type="button" id="resolve-close">رجوع</button></div>`;
   if(noteOpen){const el=document.getElementById("rnote-"+noteOpen);el&&el.focus()}
 }

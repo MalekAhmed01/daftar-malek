@@ -94,15 +94,15 @@ document.addEventListener("keydown",async e=>{if(e.target.id!=="qa-kindnew")retu
 
 function subPick(sel){const cur=tasks.find(x=>x.id===sel);if(!cur)return"";const root=parentOf(cur)||cur;
   const subs=subsOf(root.id).filter(x=>x.status!=="done");if(!subs.length)return"";
-  return `<select id="fs-sub" aria-label="الخطوة اللي هتركز عليها"><option value="${root.id}" ${sel===root.id?"selected":""}>التاسك كله</option>`+
-    subs.map(s=>`<option value="${s.id}" ${sel===s.id?"selected":""}>${esc(s.title)}</option>`).join("")+`</select>`}
+  return `<select id="fs-sub" aria-label="الخطوة اللي هتركز عليها"><option value="${esc(root.id)}" ${sel===root.id?"selected":""}>التاسك كله</option>`+
+    subs.map(s=>`<option value="${esc(s.id)}" ${sel===s.id?"selected":""}>${esc(s.title)}</option>`).join("")+`</select>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fsedit]");if(!b)return;e.preventDefault();e.stopPropagation();
   const id=b.dataset.fsedit==="1"?fsTask:b.dataset.fsedit,t=tasks.find(x=>x.id===id);if(t)openEditor(t)},true);
 document.addEventListener("click",async e=>{
   const rb=e.target.closest("[data-pomo-retask]");
   if(rb&&pomo){e.preventDefault();e.stopPropagation();
     const list=tasks.filter(t=>t.status!=="done").sort((a,b)=>(b.id===pomo.id)-(a.id===pomo.id)||(inToday(b)-inToday(a))||String(a.title).localeCompare(String(b.title),"ar")).slice(0,40);
-    openMenu(rb,list.map(t=>{const p=parentOf(t);return mi(`data-retaskto="${t.id}"`,esc(t.title),{checked:t.id===pomo.id,hint:p?esc(p.title):""})}).join("")||`<div class="pop-date">مفيش تسكات</div>`,"غيّر التاسك");return}
+    openMenu(rb,list.map(t=>{const p=parentOf(t);return mi(`data-retaskto="${esc(t.id)}"`,esc(t.title),{checked:t.id===pomo.id,hint:p?esc(p.title):""})}).join("")||`<div class="pop-date">مفيش تسكات</div>`,"غيّر التاسك");return}
   const rt=e.target.closest("[data-retaskto]");
   if(rt&&pomo){e.preventDefault();e.stopPropagation();const t=tasks.find(x=>x.id===rt.dataset.retaskto);if(!t)return;closeMenu(true);
     if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
