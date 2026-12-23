@@ -1436,6 +1436,8 @@ button.kc.add:hover{border-color:var(--accent)}button.kc.add:focus-visible{box-s
 .gp-bar{width:44px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.gp-bar i{display:block;height:100%;background:var(--accent)}
 .goal-pill.met .gp-bar i{background:var(--done)}.goal-pill.met .gp-v{color:var(--done)}.gp-v{color:var(--muted);font-variant-numeric:tabular-nums}
 .goal-hint{display:flex;align-items:center;gap:10px;justify-content:space-between}
+form.goal-hint{flex-wrap:wrap;justify-content:flex-start;width:auto}form.goal-hint label{display:flex;align-items:center;gap:6px;max-width:100%}
+form.goal-hint select,form.goal-hint input{font:inherit;min-height:40px;max-width:200px;border:1px solid var(--line);border-radius:8px;background:var(--surface,transparent);color:inherit;padding:4px 8px}form.goal-hint input{width:72px}
 .goal-ed select{flex:1;min-width:0}.g-h{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.g-h input{width:5em}
 .course2{grid-column:1/-1;margin-inline-start:32px;padding:8px 0 4px;padding-inline-start:12px;border-inline-start:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .c-head{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}.c-head b{color:var(--ink)}
