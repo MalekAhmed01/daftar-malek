@@ -53,4 +53,4 @@ document.addEventListener("click",async e=>{
 document.addEventListener("keydown",async e=>{const el=e.target;
   if(el.dataset&&el.dataset.labnew&&e.key==="Enter"){e.preventDefault();const l=el.value.trim().replace(/\s+/g," ").slice(0,24);if(!l)return;const key=el.dataset.labnew;
     const cur=key==="new"?[...nNewLabels]:nLabelsOf(notes.find(x=>x.id===key)||{});if(!cur.includes(l))await setNoteLabels(key,[...cur,l]);
-    const i=document.querySelector(`[data-labnew="${key}"]`);if(i)i.focus()}});
+    const i=document.querySelector(`[data-labnew="${CSS.escape(key)}"]`);if(i)i.focus()}});

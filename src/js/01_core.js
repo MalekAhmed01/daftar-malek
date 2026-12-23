@@ -72,17 +72,17 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const parent=parentOf(t);
   const subs=parent?[]:subsOf(t.id);
   const meta=[];
-  if(parent&&!inProj)meta.push(`<span class="tag parent-of" data-crumb="${parent.id}" role="link" tabindex="0">↳ ${esc(clip(parent.title))}</span>`);
+  if(parent&&!inProj)meta.push(`<span class="tag parent-of" data-crumb="${esc(parent.id)}" role="link" tabindex="0">↳ ${esc(clip(parent.title))}</span>`);
   if(t.waitingOn)meta.push(`<span class="tag pj-wtag">${esc(waitTxt(t.waitingOn))}</span>`);
-  if(inProj&&t.status!=="done")meta.push(`<button type="button" class="tag pj-wbtn" data-wait="${t.id}">${t.waitingOn?"مبقتش مستني":"+ مستني"}</button>`);
+  if(inProj&&t.status!=="done")meta.push(`<button type="button" class="tag pj-wbtn" data-wait="${esc(t.id)}">${t.waitingOn?"مبقتش مستني":"+ مستني"}</button>`);
   if(t.lessonOf&&!inProj){const lc=tasks.find(x=>x.id===t.lessonOf);if(lc)meta.push(`<span class="tag parent-of">↳ ${esc(clip(lc.title))}</span>`)}
   if(t.course){const [d,n]=courseCount(t.course);
-    meta.push(`<button type="button" class="subprog" data-expand="c:${t.id}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
+    meta.push(`<button type="button" class="subprog" data-expand="c:${esc(t.id)}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
     {const nx=courseNext(t.course);if(nx&&t.status!=="done")meta.push(`<span class="tag next-les">الجاي: ${esc(clip(nx.l.t,34))}</span>`)}}
   {const p=personOf(t);if(p)meta.push(`<span class="tag who">مع ${esc(p.name)}</span>`)}
   if(t.book&&t.status!=="done"&&t.book.total)meta.push(`<span class="tag next-les">ص ${Math.min(t.book.page||0,t.book.total)} من ${t.book.total}</span>`);
   if(subs.length){const d=subs.filter(s=>s.status==="done").length;
-    meta.push(`<button type="button" class="subprog" data-expand="${t.id}" aria-expanded="${expanded.has(t.id)}"><span class="track"><span class="fill" style="width:${d/subs.length*100}%"></span></span>${d}/${subs.length}</button>`)}
+    meta.push(`<button type="button" class="subprog" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}"><span class="track"><span class="fill" style="width:${d/subs.length*100}%"></span></span>${d}/${subs.length}</button>`)}
   if(!noArea&&!(view==="today"&&t.client&&!parent))meta.push(`<span class="tag">${esc(AREA[t.area]||"")}</span>`);
   if(t.client&&!parent&&!noClient)meta.push(`<span class="tag">${esc(t.client)}</span>`);
   if(kindName(t)&&!parent&&view!=="today")meta.push(`<span class="tag">${esc(kindName(t))}</span>`);
@@ -97,9 +97,9 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const onT=t.repeat?inToday(t):(planned||late);
   const planBtn=(!done&&showPlan)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&t.planDate&&t.planDate<=today()&&!(t.noteId&&t.noteKind!=="task")?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
-    ${subs.length?`<button type="button" class="sub-chev" data-expand="${t.id}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${t.id}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${t.id}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}</div></div>
-    ${done?(nightFix(t)||"<span></span>"):`<div class="tools">${lateRow?`<button class="mini keep-today" type="button" data-keeptoday="${t.id}" aria-label="${esc(t.title)}: النهارده">النهارده</button>`:""}${timer||pomo&&pomo.id===t.id?`<button class="mini pomo-go ${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?"live":""}" type="button" data-pomo="${t.id}" aria-label="ابدأ التايمر على ${esc(t.title)}" title="ابدأ التايمر">${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?(pomo.pausedAt?"واقف":"● شغال"):IC.play}</button>`:""}${planBtn}<button class="mini row-more" type="button" data-rowmenu="${t.id}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(t.title)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`}${!parent&&expanded.has(t.id)?subsBlock(t,subs):""}${t.course&&expanded.has("c:"+t.id)?courseBlock2(t):""}</div>`;
+    ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}</div></div>
+    ${done?(nightFix(t)||"<span></span>"):`<div class="tools">${lateRow?`<button class="mini keep-today" type="button" data-keeptoday="${esc(t.id)}" aria-label="${esc(t.title)}: النهارده">النهارده</button>`:""}${timer||pomo&&pomo.id===t.id?`<button class="mini pomo-go ${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?"live":""}" type="button" data-pomo="${esc(t.id)}" aria-label="ابدأ التايمر على ${esc(t.title)}" title="ابدأ التايمر">${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?(pomo.pausedAt?"واقف":"● شغال"):IC.play}</button>`:""}${planBtn}<button class="mini row-more" type="button" data-rowmenu="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(t.title)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`}${!parent&&expanded.has(t.id)?subsBlock(t,subs):""}${t.course&&expanded.has("c:"+t.id)?courseBlock2(t):""}</div>`;
 }
 function subRow(s){
   const done=s.status==="done";
@@ -109,13 +109,13 @@ function subRow(s){
   if(late)meta.push(`<span class="tag late">متأجل من ${esc(fmtDay(s.planDate))}</span>`);
   {const ec=evChip(s);if(ec)meta.push(ec)}
   return `<div class="sub p-${esc(s.pri||"black")} ${done?"is-done":""}">
-    <button class="check" data-toggle="${s.id}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${s.id}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
+    <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(s.id)}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
     ${done?"<span></span>":`<button class="mini ${planned||late?"on":""}" ${(planned||late)&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}"`} type="button">${planned||late?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
 }
 function subsBlock(t,subs){
   return `<div class="subs">${subs.map(subRow).join("")}
-    <form class="inline" data-addsub="${t.id}"><input id="addsub-${t.id}" placeholder="تاسك فرعي جديد" maxlength="160" aria-label="تاسك فرعي جديد"><button class="btn" type="submit">أضف</button></form></div>`;
+    <form class="inline" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" placeholder="تاسك فرعي جديد" maxlength="160" aria-label="تاسك فرعي جديد"><button class="btn" type="submit">أضف</button></form></div>`;
 }
 
 let folded=new Set();try{folded=new Set(JSON.parse(localStorage.getItem("folded")||"[]"))}catch(_){}
@@ -123,11 +123,11 @@ try{if(!localStorage.getItem("folded2")){folded.add("t:done");localStorage.setIt
 const ARR=`<span class="arr" aria-hidden="true"><svg width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 function foldSection(key,title,list,opts,emptyMsg){
   const shut=folded.has(key);
-  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${key}" aria-expanded="${!shut}">${ARR}${title}</button><small>${list.length}</small></h2>${shut?"":list.length?listRows(key,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
+  return `<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="${esc(key)}" aria-expanded="${!shut}">${ARR}${title}</button><small>${list.length}</small></h2>${shut?"":list.length?listRows(key,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fold]");if(!b)return;const k=b.dataset.fold;
   folded.has(k)?folded.delete(k):folded.add(k);try{localStorage.setItem("folded",JSON.stringify([...folded]))}catch(_){}
-  render();const nb=document.querySelector(`[data-fold="${k}"]`);if(nb)nb.focus()});
+  render();const nb=document.querySelector(`[data-fold="${CSS.escape(k)}"]`);if(nb)nb.focus()});
 let doneDay="";
 const prevDay=d=>ymd(new Date(new Date(d+"T12:00").getTime()-864e5));
 const nextDay=d=>ymd(new Date(new Date(d+"T12:00").getTime()+864e5));
@@ -145,11 +145,11 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-dpick]"))retur
 document.addEventListener("change",e=>{if(e.target.id!=="dpick"||!e.target.value)return;doneDay=e.target.value>=today()?"":e.target.value;render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dday]");if(!b||b.disabled)return;const k=+b.dataset.dday;
   const d=doneDay&&doneDay<today()?doneDay:today();doneDay=k===0?"":k<0?prevDay(d):nextDay(d);if(doneDay>=today())doneDay="";
-  render();const nb=document.querySelector(`[data-dday="${k}"]`);if(nb&&!nb.disabled)nb.focus()});
+  render();const nb=document.querySelector(`[data-dday="${CSS.escape(k)}"]`);if(nb&&!nb.disabled)nb.focus()});
 function nightFix(t){
   if(t.status!=="done"||!t.doneAt||!t.doneDate)return "";const at=new Date(t.doneAt);if(at.getHours()>=6)return "";const real=ymd(at);
-  if(t.doneDate===real)return `<button class="mini night" type="button" data-nday="${t.id}" data-to="${prevDay(real)}" title="خلص الساعة ${at.getHours()||12} بالليل">احسبه على ${esc(dayName(prevDay(real)))}</button>`;
-  if(t.doneDate===prevDay(real))return `<button class="mini night on" type="button" data-nday="${t.id}" data-to="${real}" title="محسوب على اليوم اللي قبله">رجّعه لـ${esc(dayName(real))}</button>`;
+  if(t.doneDate===real)return `<button class="mini night" type="button" data-nday="${esc(t.id)}" data-to="${prevDay(real)}" title="خلص الساعة ${at.getHours()||12} بالليل">احسبه على ${esc(dayName(prevDay(real)))}</button>`;
+  if(t.doneDate===prevDay(real))return `<button class="mini night on" type="button" data-nday="${esc(t.id)}" data-to="${real}" title="محسوب على اليوم اللي قبله">رجّعه لـ${esc(dayName(real))}</button>`;
   return "";
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday]");if(!b)return;const t=tasks.find(x=>x.id===b.dataset.nday);

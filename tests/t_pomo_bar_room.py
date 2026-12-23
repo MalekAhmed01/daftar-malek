@@ -36,6 +36,11 @@ for w,h in ((1000,700),(1280,720)):
         pg.evaluate("startPomo('d1018-3')"); pg.wait_for_timeout(300)
         if fits: ok(pg.evaluate("document.documentElement.scrollHeight<=innerHeight"),f"{w}: a short page gets no scroll from the bar")
         ok(fits,f"{w}: (the notes page fits without a timer)")
+        # with the side list hidden the bar runs across the page again, and the page must end above it
+        pg.click("header .s-menu"); pg.wait_for_timeout(200)
+        for v in ("all","week","settings"):
+            pg.tab(v); r=pg.evaluate(END); ok(0<r["low"]<=r["top"] and 0<r["view"]<=r["top"],f"{w} list hidden {v}: the end of the page is above the bar {r}")
+        pg.click("header .s-menu"); pg.wait_for_timeout(200)
         pg.tab("all"); pg.evaluate("window.scrollTo(0,1e6)")
         rail=pg.evaluate("[document.getElementById('side').getBoundingClientRect().top,scrollY,document.documentElement.scrollHeight,document.querySelector('.maincol').offsetHeight,document.getElementById('pomo').offsetHeight,document.body.className]"); ok(round(rail[0])>=0,f"{w}: the side menu stays on screen at the end of a page {rail}")
 done()

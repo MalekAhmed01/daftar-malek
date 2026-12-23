@@ -27,7 +27,6 @@ function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
 
 // ---------- notes / journal / files are three places in the side list now
 let notesMode="notes";try{notesMode=localStorage.getItem("notesMode")||"notes"}catch(_){}
-function notesTabs(){return ""}
 
 // ---------- journal: a page that looks like paper, the day's numbers beside it, the days you wrote on
 let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={};
@@ -40,7 +39,7 @@ const CHEV_R='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 const CHEV_L='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const J_PROMPTS=["إيه أحلى حاجة حصلت النهارده؟","اتعلمت إيه جديد؟","إيه اللي ضايقك؟","هتعمل إيه بكره؟"];
 function dayData(d){const rd=(routineDays[d]||{}).done||{};
-  const ss=sessions.filter(s=>s.date===d);const by={};ss.forEach(s=>{const a=AREA[LEGACY[s.area]?LEGACY[s.area][0]:s.area]||"تاني";by[a]=(by[a]||0)+(s.min||0)});
+  const ss=sessions.filter(s=>s.date===d);const by={};ss.forEach(s=>{const a=AREA[LEGACY[s.area]?LEGACY[s.area][0]:s.area]||(s.taskId?"تاني":NOTASK);by[a]=(by[a]||0)+(s.min||0)});
   return {routine:routineItems.map(i=>({t:i.t,on:!!rd[i.id]})),focus:sumMin(ss),by:Object.entries(by).sort((a,b)=>b[1]-a[1]),
     done:tasks.filter(t=>t.status==="done"&&t.doneDate===d&&!subsOf(t.id).length).sort((a,b)=>(a.doneAt||0)-(b.doneAt||0)),
     meets:meetings.filter(m=>m.date===d).sort((a,b)=>a.time<b.time?-1:1)}}
@@ -73,7 +72,7 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today(),txt=jText(d)
     <div class="jp-foot">${vault&&vaultOk?`بيتحفظ لوحده هنا، وكمان في Obsidian: <span dir="auto">${esc(jFolder())}/${d}.md</span>`:"بيتحفظ لوحده وانت بتكتب."}</div>
   </article>
   <aside class="jside">${dayCard(d)}
-    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${k}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
+    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
 function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk))return;const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
@@ -190,14 +189,14 @@ const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"ا
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
   const V=vault&&vaultOk?vFiles.filter(f=>!q||f.path.toLowerCase().includes(q)):[];
-  const row=f=>`<div class="frow2"><button type="button" class="fr-main" data-fopen="${f.id}">${fBadge(f.type)}<span class="fr-t"><b dir="auto">${esc(f.name.replace(/\.[^.]+$/,""))}</b><small>${fSize(f.size||0)}، ${fAgo(f.at)}</small></span></button>
-    <button type="button" class="mini row-more" data-fmenu="${f.id}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(f.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`;
+  const row=f=>`<div class="frow2"><button type="button" class="fr-main" data-fopen="${esc(f.id)}">${fBadge(f.type)}<span class="fr-t"><b dir="auto">${esc(f.name.replace(/\.[^.]+$/,""))}</b><small>${fSize(f.size||0)}، ${fAgo(f.at)}</small></span></button>
+    <button type="button" class="mini row-more" data-fmenu="${esc(f.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(f.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`;
   const groups={};V.forEach(f=>{(groups[f.folder||""]=groups[f.folder||""]||[]).push(f)});
   const vaultHtml=!FS_OK?"":!vault?`<div class="lib-obs"><div><b>عندك Obsidian؟</b><span>اربط الفولدر بتاعه، وملفاته هتظهر هنا تقراها وتعدّلها. واليوميات هتتحفظ فيه.</span></div><button type="button" class="btn" data-vpick="1">اربط الفولدر</button></div>`
     :!vaultOk?`<div class="lib-obs"><div><b dir="auto">${esc(vault.name)}</b><span>المتصفح محتاج موافقتك تاني عشان يفتح الفولدر.</span></div><button type="button" class="btn" data-vallow="1">افتح الفولدر</button></div>`
     :`<section class="section"><h2><span class="h-t">Obsidian<small class="h-date" dir="auto">${esc(vault.name)}</small></span><small>${V.length}</small></h2>
       ${vScanning?`<div class="empty">بيقرا الفولدر…</div>`:Object.keys(groups).sort().map(g=>{const k="vf:"+g,shut=folded.has(k);
-        return `<div class="vgroup"><button type="button" class="fold vg-h" data-fold="${k}" aria-expanded="${!shut}">${ARR}<span dir="auto">${esc(g||"الفولدر الرئيسي")}</span><small>${groups[g].length}</small></button>
+        return `<div class="vgroup"><button type="button" class="fold vg-h" data-fold="${esc(k)}" aria-expanded="${!shut}">${ARR}<span dir="auto">${esc(g||"الفولدر الرئيسي")}</span><small>${groups[g].length}</small></button>
           ${shut?"":groups[g].slice(0,300).map(f=>`<button type="button" class="vrow" data-vopen="${esc(f.path)}"><span dir="auto">${esc(f.name)}</span><small>${fAgo(f.mod)}</small></button>`).join("")}</div>`}).join("")}
       <div class="lib-obs-foot"><label>فولدر اليوميات<input id="j-folder" value="${esc(jFolder())}" dir="auto" maxlength="60"></label><button type="button" class="h-link" data-vrescan="1">حدّث</button><button type="button" class="h-link" data-vpick="1">فولدر تاني</button></div></section>`;
   return `<div class="lib" id="lib">
@@ -225,7 +224,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
       <button type="button" class="mini rd-back" data-fback="1">${CHEV_R}<span>الملفات</span></button>
       <div class="rd-t">${fBadge(f.type)}<div><b dir="auto">${esc(f.name)}</b><small>${f.src==="vault"?"Obsidian، ":""}${fSize(f.size||0)}${f.at?"، "+fAgo(f.at):""}</small></div></div>
       <div class="rd-act">${editable?(fEdit?`<button type="button" class="mini" data-fcancel="1">إلغاء</button><button type="button" class="btn primary" data-fsave="1">احفظ</button>`:`<button type="button" class="btn" data-fedit="1">عدّل</button>`):""}
-        <button type="button" class="mini" data-fdl="1">نزّله</button>${f.src==="lib"?`<button type="button" class="mini danger" data-fdel="${f.id}">${fConfirm===f.id?"متأكد؟ امسح":"امسح"}</button>`:""}</div>
+        <button type="button" class="mini" data-fdl="1">نزّله</button>${f.src==="lib"?`<button type="button" class="mini danger" data-fdel="${esc(f.id)}">${fConfirm===f.id?"متأكد؟ امسح":"امسح"}</button>`:""}</div>
     </div><div class="rd-body">${body}</div></article>`}
 document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="f-up"||t.id==="f-up2"){fAdd(t.files);t.value=""}
@@ -236,7 +235,7 @@ document.addEventListener("input",e=>{const t=e.target;
 document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="files")return;const b=e.target.closest("button,a");if(!b)return;
   if(b.dataset.fopen){fOpenLib(b.dataset.fopen);return}
   if(b.dataset.vopen){fOpenVault(b.dataset.vopen);return}
-  if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${id}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${id}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${id}"><span>امسحه</span></button>`,"الملف");return}
+  if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
   if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m){const keep=fOpen;fOpen={src:"lib",...m};await fDownload();fOpen=keep}return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
   if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}

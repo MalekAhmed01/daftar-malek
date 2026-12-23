@@ -1,8 +1,5 @@
 const NI={ // nav icons, 18px strokes
   today:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/></svg>',
-  upcoming:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h2M12 14.5h2M16 14.5h.5M8 17.5h2M12 17.5h2"/></svg>',
-  all:'<svg viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
-  area:'<svg viewBox="0 0 24 24"><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg>',
   clients:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.6-3.4 3.2-5.5 6.2-5.5s5.6 2.1 6.2 5.5"/><path d="M15.5 5.3a3.3 3.3 0 0 1 0 6.4M17.6 14.8c2 .8 3.3 2.6 3.7 5.2"/></svg>',
   focus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4"/></svg>',
   week:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
@@ -10,8 +7,6 @@ const NI={ // nav icons, 18px strokes
   countdown:'<svg viewBox="0 0 24 24"><path d="M6 3.5h12M6 20.5h12M7.5 3.5v3.2c0 2.2 4.5 3.6 4.5 5.3s-4.5 3.1-4.5 5.3v3.2M16.5 3.5v3.2c0 2.2-4.5 3.6-4.5 5.3s4.5 3.1 4.5 5.3v3.2"/></svg>',
   habits:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5l2.5 2.5 4.5-5"/></svg>',
   notes:'<svg viewBox="0 0 24 24"><path d="M5 3.5h10l4 4V20.5H5z"/><path d="M14.5 3.5v4.5H19M8.5 12.5h7M8.5 16h5"/></svg>',
-  journal:'<svg viewBox="0 0 24 24"><path d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5a2 2 0 0 1 2-2h11M9.5 8h5M9.5 11.5h5"/></svg>',
-  files:'<svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
   settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
@@ -52,19 +47,19 @@ const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","
 function paintSegs(cur){const box=$("#segs"),g=navGroup(cur);
   const keys=ghScreen?[]:g==="today"?NV_DAY:g==="work"&&view!=="project"?workKeys():NV_NOTES.includes(cur)?noteKeys():[];
   const on=cur.startsWith("area:")?"all":cur;
-  const html=keys.map(k=>`<button type="button" data-nav="${k}" aria-pressed="${k===on}">${NV_NAME[k]}</button>`).join("");
+  const html=keys.map(k=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${NV_NAME[k]}</button>`).join("");
   const had=box.contains(document.activeElement)&&document.activeElement.dataset.nav;
   box.hidden=keys.length<2;
-  if(box.innerHTML!==html){box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}}
+  if(box.painted!==html){box.painted=html;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}}
 function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey(),desk=isDesk(),g=navGroup(cur);
-  const it=(key,nav,ic,on,extra="")=>`<button type="button" class="nv" data-nav="${nav}" ${on?'aria-current="page"':""}><span class="ni">${NI[ic]}</span><span class="nn">${NV_NAME[key]}</span>${extra}</button>`;
+  const it=(key,nav,ic,on,extra="")=>`<button type="button" class="nv" data-nav="${esc(nav)}" ${on?'aria-current="page"':""}><span class="ni">${NI[ic]}</span><span class="nn">${NV_NAME[key]}</span>${extra}</button>`;
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
     ["focus","week","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
   const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
-  if(box.innerHTML!==html){const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
+  if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
   paintSegs(cur);
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
     vt.textContent=pt?pt.title:g==="today"?NV_NAME.today:g==="work"?NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
@@ -76,7 +71,7 @@ function sideState(open){document.body.classList.toggle("side-open",open);const 
 function openSide(){sideState(true);const f=document.querySelector("#side .nv");if(f)f.focus()}
 function closeSide(){sideState(false)}
 /* «+» until #121: today's quick box. The focus happens inside the tap itself, so iOS opens the keyboard. */
-function quickAddOpen(){goView("today");const i=$("#qa-title");if(i)i.focus()}
+function quickAddOpen(){if(ghScreen)return;goView("today");const i=$("#qa-title");if(i)i.focus();else toast("جارٍ التحميل…")}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();e.stopPropagation();goView(n.dataset.nav);return}
   if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();quickAddOpen();return}
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
@@ -114,7 +109,7 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>
     <input id="qa-title" maxlength="160" placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !" aria-label="تاسك جديد" value="${esc(qaState.t)}">
-    <select id="qa-area" hidden aria-hidden="true" tabindex="-1">${AREAS.map(([k,n])=>`<option value="${k}" ${k===qaAreaSel?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <select id="qa-area" hidden aria-hidden="true" tabindex="-1">${AREAS.map(([k,n])=>`<option value="${esc(k)}" ${k===qaAreaSel?"selected":""}>${esc(n)}</option>`).join("")}</select>
     <div class="qa-tools">
       <button type="button" class="qa-t qa-pri p-${pri}" id="qa-pri" aria-haspopup="menu" aria-expanded="false" aria-label="اللون: ${PRI_N[pri]}" title="اللون: ${PRI_N[pri]}"><i class="pdot p-${pri}"></i></button>
       <button type="button" class="qa-t" id="qa-areabtn" aria-haspopup="menu" aria-expanded="false" title="القسم"><span class="qa-hash">#</span><span id="qa-arealbl">${esc(AREA[qaAreaSel]||"")}</span></button>${qaKindAdding?`<input id="qa-kindnew" class="qa-kindnew" maxlength="24" placeholder="اسم النوع" aria-label="اسم النوع الجديد">`:`<button type="button" class="qa-t" id="qa-kindbtn" aria-haspopup="menu" aria-expanded="false" title="النوع"><span id="qa-kindlbl">${esc(qaKindName()||"النوع")}</span></button>`}
@@ -130,7 +125,7 @@ function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;con
 document.addEventListener("input",e=>{if(e.target.id==="qa-title")paintQa()});
 document.addEventListener("click",e=>{
   const pb=e.target.closest("#qa-pri");if(pb){e.stopImmediatePropagation();openMenu(pb,["red","blue","black"].map(p=>mi(`data-qapri="${p}"`,PRI_N[p],{checked:qaPick===p,dot:"p-"+p})).join(""),"اللون");return}
-  const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${k}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
+  const ab=e.target.closest("#qa-areabtn");if(ab){openMenu(ab,AREAS.map(([k,n])=>mi(`data-qaarea="${esc(k)}"`,esc(n),{checked:qaAreaSel===k})).join(""),"القسم");return}
   const db=e.target.closest("#qa-daybtn");if(db){const opts=[[today(),"النهارده"]];
     for(let i=3;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===6){opts.push([d,"السبت الجاي"]);break}}
     openMenu(db,opts.map(([d,n])=>mi(`data-qaday="${d}"`,n,{checked:qaDaySel===d,hint:esc(fmtShort(d))})).join("")+mi('data-qaday=""',"من غير يوم",{checked:!qaDaySel})+

@@ -144,7 +144,7 @@ body .wt-add{border-style:dashed;color:var(--muted)}
 @media (min-width:1280px){html body.dz.dock-on .pomo{left:400px}}
 @media (min-width:1440px){html body.dz.dock-on .pomo{left:440px}}
 html body.dz.dock-on.dk-w .pomo{left:var(--dockw)!important}
-@media (min-width:960px){html body.has-pomo header #ai-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}}
+@media (min-width:960px){html body.has-pomo:not(.lists-on) header #ai-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}}
 /* 3 Dec: project goal / deadline / waiting */
 .pj-metabox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px}
 .pj-goal{flex:1 1 100%;font-size:15px;font-weight:600;line-height:1.7}
@@ -1406,6 +1406,8 @@ button.kc.add:hover{border-color:var(--accent)}button.kc.add:focus-visible{box-s
 .gp-bar{width:44px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.gp-bar i{display:block;height:100%;background:var(--accent)}
 .goal-pill.met .gp-bar i{background:var(--done)}.goal-pill.met .gp-v{color:var(--done)}.gp-v{color:var(--muted);font-variant-numeric:tabular-nums}
 .goal-hint{display:flex;align-items:center;gap:10px;justify-content:space-between}
+form.goal-hint{flex-wrap:wrap;justify-content:flex-start;width:auto}form.goal-hint label{display:flex;align-items:center;gap:6px;max-width:100%}
+form.goal-hint select,form.goal-hint input{font:inherit;min-height:40px;max-width:200px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;padding:4px 8px}form.goal-hint input{width:72px}
 .goal-ed select{flex:1;min-width:0}.g-h{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.g-h input{width:5em}
 .course2{grid-column:1/-1;margin-inline-start:32px;padding:8px 0 4px;padding-inline-start:12px;border-inline-start:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .c-head{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}.c-head b{color:var(--ink)}
@@ -1580,7 +1582,7 @@ select{-webkit-appearance:none;appearance:none;
 .mini .ic{margin-inline-end:4px;width:10px;height:10px}
 /* #144: above the bottom bar (phone) and above the timer, whatever its height */
 @media (max-width:959px){.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}body.has-pomo .toast{bottom:calc(84px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
-@media (min-width:960px){body.has-pomo .toast{bottom:calc(var(--pomo-h,64px) + 16px)}}
+@media (min-width:960px){body.has-pomo:not(.lists-on) .toast{bottom:calc(var(--pomo-h,64px) + 16px)}}
 .fcard{padding:4px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .fbig{font-size:64px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .fbig.paused{opacity:.45}
@@ -1745,7 +1747,7 @@ html body #view .set-card .mini:hover{background:var(--grid)}
 /* above the page, the bottom bar and the assistant button (45); below every menu, window and backdrop (50 and up) */
 #news{position:fixed;z-index:46;bottom:24px;left:88px;width:360px;box-sizing:border-box;padding:16px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:10px;animation:popin .18s ease-out}
 html body.dz.dock-on #news{left:calc(var(--dockw,440px) + 88px)}
-html body.has-pomo #news{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+html body.has-pomo:not(.lists-on) #news{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 #news h2{margin:0;font-size:17px;font-weight:700}#news ul{margin:0;max-height:min(40vh,320px);overflow:auto}
 .news-b{display:flex;gap:8px}.news-b .btn{flex:1;justify-content:center;min-height:44px}
 @media (max-width:760px){html body #news{left:12px;right:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom))}html body.has-pomo #news{bottom:calc(180px + env(safe-area-inset-bottom,0px))}}
@@ -1796,6 +1798,6 @@ button.pomo-what{border:0;background:none;padding:0;font-family:inherit;color:in
 @media (min-width:960px){
   html body.dz.lists-on.has-pomo .pomo{left:auto!important;right:0;width:var(--side-w);box-sizing:border-box;padding:10px 12px}
   html body.dz.lists-on.has-pomo .pomo-in{gap:8px}
-  html body.dz.lists-on.has-pomo .pomo-what{flex:1 1 96px}
+  html body.dz.lists-on.has-pomo .pomo-what{flex:1 1 100%;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
   html body.dz.lists-on.has-pomo #side{padding-bottom:calc(var(--pomo-h,64px) + 8px)!important}
 }

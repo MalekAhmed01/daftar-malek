@@ -39,7 +39,7 @@ document.addEventListener("click",async e=>{
     try{await notesCol.doc(nd.dataset.ndel).delete();toast("اتمسحت، تقدر ترجّعها من الإعدادات لمدة أسبوع")}catch(_){toast("ماتمسحش")}}
 });
 function renderChips(){
-  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${k}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
+  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${esc(k)}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
 }
 
 async function writeRaw(id,data,isNew){
@@ -89,8 +89,8 @@ function paintResolve(){
   $("#resolve-box").innerHTML=`<h3>فاضل ${open.length} عشان «${esc(clip(p.title,50))}» يخلص</h3>
     <p class="note" style="margin:0">كل تاسك فرعي مفتوح لازم يتحل: يخلص، أو يتقفل بنوت، أو يبقى تاسك لوحده.</p>
     ${open.map(s=>`<div class="rs"><div class="title">${esc(s.title)}</div>
-      <div class="note-actions"><button class="mini" type="button" data-rdone="${s.id}">خلص</button><button class="mini" type="button" data-rnote="${s.id}">اقفله بنوت</button><button class="mini" type="button" data-rsplit="${s.id}">حوّله لتاسك لوحده</button></div>
-      ${noteOpen===s.id?`<form class="inline" data-rnoteform="${s.id}"><input id="rnote-${s.id}" required maxlength="300" placeholder="ليه اتقفل؟ مثلاً: العميل لغاه"><button class="btn primary" type="submit">اقفل</button></form>`:""}</div>`).join("")}
+      <div class="note-actions"><button class="mini" type="button" data-rdone="${esc(s.id)}">خلص</button><button class="mini" type="button" data-rnote="${esc(s.id)}">اقفله بنوت</button><button class="mini" type="button" data-rsplit="${esc(s.id)}">حوّله لتاسك لوحده</button></div>
+      ${noteOpen===s.id?`<form class="inline" data-rnoteform="${esc(s.id)}"><input id="rnote-${esc(s.id)}" required maxlength="300" placeholder="ليه اتقفل؟ مثلاً: العميل لغاه"><button class="btn primary" type="submit">اقفل</button></form>`:""}</div>`).join("")}
     <div class="actions"><span></span><button class="btn" type="button" id="resolve-close">رجوع</button></div>`;
   if(noteOpen){const el=document.getElementById("rnote-"+noteOpen);el&&el.focus()}
 }
@@ -142,7 +142,7 @@ document.addEventListener("click",e=>{
 
 function paintPri(){$("#f-pri").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===edPri))}
 function fillKinds(keep){const a=$("#f-area").value;const ks=(KINDS[a]||[]).filter(k=>!KHIDE.has(a+":"+k[0])||k[0]===keep);
-  $("#f-kind").innerHTML=`<option value="">—</option>`+ks.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("")+`<option value="__new">+ نوع جديد…</option>`;{const n=$("#f-kindnew");if(n){n.hidden=true;n.value=""}}
+  $("#f-kind").innerHTML=`<option value="">—</option>`+ks.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("")+`<option value="__new">+ نوع جديد…</option>`;{const n=$("#f-kindnew");if(n){n.hidden=true;n.value=""}}
   $("#f-kind").value=ks.some(k=>k[0]===keep)?keep:"";$("#kind-field").hidden=false;syncStage()}
 function syncStage(){const a=$("#f-area").value,k=$("#f-kind").value;
   $("#stage-wrap").style.visibility=a==="work"?"visible":"hidden";
@@ -194,8 +194,8 @@ function openEditor(t){
 }
 function closeEditor(){$("#overlay").hidden=true;editing=null}
 
-$("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
-$("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${k}" data-p="${k}" aria-pressed="false"><i class="dot"></i>${n}</button>`).join("");
+$("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");
+$("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${esc(k)}" data-p="${esc(k)}" aria-pressed="false"><i class="dot"></i>${n}</button>`).join("");
 $("#f-pri").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b){edPri=b.dataset.p;paintPri()}});
 $("#f-area").addEventListener("change",()=>{fillKinds("");courseBox()});$("#f-kind").addEventListener("change",syncStage);$("#f-client").addEventListener("input",clientInfo);
 $("#add-btn").addEventListener("click",()=>openEditor(null));

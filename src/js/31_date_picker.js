@@ -38,8 +38,8 @@ function pkYears(){return `<div class="pk-grid pk-three">${Array.from({length:12
 const PK_H=36,PK_COL={h:"الساعة",m:"الدقيقة",p:"صباحًا أو مساءً"};
 const pkVals=()=>{const [h,m]=pkTm.split(":").map(Number);return {h:h%12||12,m,p:h>=12?1:0}};
 const pkOpts=k=>k==="h"?Array.from({length:12},(_,i)=>i+1):k==="p"?[0,1]:[...new Set([...Array.from({length:12},(_,i)=>i*5),pkVals().m])].sort((a,b)=>a-b);
-const pkLines=k=>pkOpts(k).map(v=>`<div role="option" id="pk-${k}-${v}" data-v="${v}" ${k==="p"?`aria-label="${v?"مساءً":"صباحًا"}"`:""}>${k==="p"?(v?"م":"ص"):k==="m"?String(v).padStart(2,"0"):v}</div>`).join("");
-const pkCol=k=>`<div class="pk-col" role="listbox" tabindex="0" data-pkc="${k}" aria-label="${PK_COL[k]}">${pkLines(k)}</div>`;
+const pkLines=k=>pkOpts(k).map(v=>`<div role="option" id="pk-${esc(k)}-${v}" data-v="${v}" ${k==="p"?`aria-label="${v?"مساءً":"صباحًا"}"`:""}>${k==="p"?(v?"م":"ص"):k==="m"?String(v).padStart(2,"0"):v}</div>`).join("");
+const pkCol=k=>`<div class="pk-col" role="listbox" tabindex="0" data-pkc="${esc(k)}" aria-label="${PK_COL[k]}">${pkLines(k)}</div>`;
 const pkClock=()=>`<div class="pk-wheel" dir="ltr">${pkCol("h")}<b aria-hidden="true">:</b>${pkCol("m")}${pkCol("p")}</div>`;
 // marks what is chosen and brings it to the middle; not in the column that is being turned by hand
 function pkTurn(by){const x=pkVals();pkEl.querySelectorAll(".pk-col").forEach(c=>{const k=c.dataset.pkc;

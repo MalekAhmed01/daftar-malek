@@ -59,8 +59,8 @@ if n != 1: sys.exit("patch_beta.py: the calendar row in settings was not found")
 # The beta has no calendar link-up, so that link goes; instead every meeting gets a calendar button that opens
 # Google Calendar with the meeting filled in (a real link, so phone pop-up blockers don't eat it). He presses Save there.
 rep('''هيفتح الكالندر متكتب · <a href="#" data-calsetup="1">اربطه عشان يتضاف لوحده</a>''', '''هيفتح جوجل كالندر متكتب، دوس Save هناك. وتقدر تفتحه تاني من زرار الكالندر جنب الميتنج''')
-rep('''      <button type="button" class="x" data-meetdel="${m.id}" aria-label="امسح الميتنج">×</button></div>`}''',
-'''      ${calCfg?"":`<a class="x meet-cal" href="${esc(calUrl(m))}" target="_blank" rel="noopener" aria-label="ضيفه لجوجل كالندر" title="ضيفه لجوجل كالندر"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></a>`}<button type="button" class="x" data-meetdel="${m.id}" aria-label="امسح الميتنج">×</button></div>`}''')
+rep('''      <button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}''',
+'''      ${calCfg?"":`<a class="x meet-cal" href="${esc(calUrl(m))}" target="_blank" rel="noopener" aria-label="ضيفه لجوجل كالندر" title="ضيفه لجوجل كالندر"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></a>`}<button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}''')
 src = src.replace('</style>', '.meet .meet-cal{display:inline-grid;place-items:center;color:var(--muted);text-decoration:none}.meet .meet-cal:hover{color:var(--accent)}\n</style>', 1)
 
 # a new account has no personal routine: the three defaults (الورد، أذكار الصباح والمساء) are Malek's; each person adds their own in Settings
@@ -348,6 +348,7 @@ class SupabaseDB{
 }
 
 const _bgv=goView;goView=function(k){return _bgv.call(this,k==="files"?"notes":k)};
+NV_NOTES.splice(NV_NOTES.indexOf("files"),1);   // no library in the beta: not in the switch at the top of the notes either
 {const _ohm=openHdMenu;openHdMenu=function(){_ohm();const m=document.getElementById("hd-menu");if(m&&!m.querySelector("[data-bt]"))
   m.insertAdjacentHTML("beforeend",`<button type="button" role="menuitem" data-bt="feedback">${lsvg("note",19)}<span>ابعت رأيك</span></button><button type="button" role="menuitem" data-bt="account">${lsvg("gear",19)}<span>حسابي</span></button>`)}}
 /* ----- sign in ----- */

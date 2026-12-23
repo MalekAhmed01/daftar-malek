@@ -86,7 +86,7 @@ with page(390, 844) as pg:
     pg.evaluate("menuHide=new Set(['notes','journal','files','content','clients','proj']);team=[];goView('today')"); pg.wait_for_timeout(120)
     ok(pg.evaluate(TABS) == ["اليوم", "إضافة", "المزيد"], "clients and projects hidden: no «العمل»: " + str(pg.evaluate(TABS)))
     tab(pg, "more")
-    ok(pg.evaluate("ROWS_" if False else ROWS) == ["التركيز", "الأسبوع", "العادات", "المالية", "العد التنازلي", "الإعدادات"], "all three hidden: no notes row: " + str(pg.evaluate(ROWS)))
+    ok(pg.evaluate(ROWS) == ["التركيز", "الأسبوع", "العادات", "المالية", "العد التنازلي", "الإعدادات"], "all three hidden: no notes row: " + str(pg.evaluate(ROWS)))
 
 with page(390, 844) as pg:
     pg.evaluate("menuHide=new Set(['content']);render()"); tab(pg, "more")
@@ -121,4 +121,22 @@ with page(1280, 900) as pg:
     ok(pg.evaluate("document.querySelector('#side .nv[data-nav=settings]').getBoundingClientRect().bottom<=document.getElementById('pomo').getBoundingClientRect().top+1"), "«الإعدادات» can be scrolled above the bar")
     pg.tab("week"); pg.click("header .s-menu"); pg.wait_for_timeout(150)
     ok(pg.evaluate("document.getElementById('pomo').getBoundingClientRect().width>innerWidth-2"), "side list hidden: the bar is across the page")
+
+# from the review
+with page(1280, 900, init="localStorage.setItem('listsHidden','1');localStorage.setItem('test:listsHidden','1')") as pg:
+    ok(pg.is_visible("#side"), "someone who had hidden the old lists still gets the side list, the only menu now")
+    fab = "Math.round(document.getElementById('ai-fab').getBoundingClientRect().bottom)"
+    before = pg.evaluate(fab)
+    pg.evaluate("startPomo(tasks.find(t=>isOpen(t)&&t.title.length>12).id)"); pg.wait_for_timeout(250)
+    pg.evaluate("()=>{pomo.doneAt=Date.now();savePomo();paintPomo()}"); pg.wait_for_timeout(300)
+    ok(pg.evaluate(fab) == before, "the bar is in the side list, so the assistant button stays where it was")
+    ok(pg.evaluate("(()=>{const w=document.querySelector('#pomo .pomo-what'),p=document.getElementById('pomo-in');return w.getBoundingClientRect().width>=p.getBoundingClientRect().width-2})()"), "in the side list the bar's text has its own row, so the task's name can be read")
+    pg.evaluate("menuHide=new Set(['focus']);paintPomo()")
+    ok(pg.evaluate("document.querySelector('#pomo .pomo-what').tagName") == "DIV", "timer section hidden: the bar's text is not a button")
+
+with page(390, 844) as pg:
+    pg.evaluate("goView('week');loaded=false;render()"); pg.click("#tabs [data-quickadd]"); pg.wait_for_timeout(100)
+    ok(pg.is_visible("#toast") and "التحميل" in pg.inner_text("#toast"), "«+» before the notebook has loaded says so")
+    pg.evaluate("loaded=true;goView('week');ghConnectView('')"); pg.click("#tabs [data-quickadd]"); pg.wait_for_timeout(100)
+    ok(pg.evaluate("view") == "week", "«+» on the connect screen changes nothing")
 done()

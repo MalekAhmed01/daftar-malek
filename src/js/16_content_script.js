@@ -348,7 +348,7 @@ function ctSlashOpen(el,id,q,keepIdx){
     ctSlashEl.addEventListener("pointerdown",ev=>ev.preventDefault());
     document.body.appendChild(ctSlashEl);
   }
-  ctSlashEl.innerHTML=items.map((t,k)=>`<button type="button" class="ct-mi ct-mi-btn${k===ctSlash.idx?" on":""}" role="option" aria-selected="${k===ctSlash.idx}" tabindex="-1" data-ctslash="${t.k}">${ctIc(t.ic)}<span>${t.n}</span></button>`).join("")+`<div class="ct-hint2">اكتب للتصفية. Esc يقفل من غير ما يضيف حاجة.</div>`;
+  ctSlashEl.innerHTML=items.map((t,k)=>`<button type="button" class="ct-mi ct-mi-btn${k===ctSlash.idx?" on":""}" role="option" aria-selected="${k===ctSlash.idx}" tabindex="-1" data-ctslash="${esc(t.k)}">${ctIc(t.ic)}<span>${t.n}</span></button>`).join("")+`<div class="ct-hint2">اكتب للتصفية. Esc يقفل من غير ما يضيف حاجة.</div>`;
   const r=el.getBoundingClientRect(),w=ctSlashEl.offsetWidth,h=ctSlashEl.offsetHeight;
   const left=Math.max(8,Math.min(r.right-w,innerWidth-8-w));
   let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-6-h);
@@ -378,7 +378,7 @@ function ctSlashPick(k){
 function ctBlockMenu(grip,id){
   const ed=ctEd(),b=ed&&ed.blocks.find(x=>x.id===id);
   if(!b)return;
-  const conv=CT_BTYPES.map(t=>`<button type="button" class="ct-mi ct-mi-btn${b.t===t.k?" on":""}" role="menuitem" data-ctconv="${esc(id)}|${t.k}">${ctIc(t.ic)}<span>${t.n}</span>${b.t===t.k?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
+  const conv=CT_BTYPES.map(t=>`<button type="button" class="ct-mi ct-mi-btn${b.t===t.k?" on":""}" role="menuitem" data-ctconv="${esc(id)}|${esc(t.k)}">${ctIc(t.ic)}<span>${t.n}</span>${b.t===t.k?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
   const colors=(b.t==="h"||b.t==="h2")?`<div class="ct-grp">لون الخلفية</div><div class="ct-swatches"><button type="button" class="ct-sw none${b.c?"":" on"}" data-ctcolor="${esc(id)}|" aria-label="من غير لون"></button>${CT_COLORS.map(c=>`<button type="button" class="ct-sw ct-c-${c}${b.c===c?" on":""}" data-ctcolor="${esc(id)}|${c}" aria-label="${CT_COLNAME[c]}"></button>`).join("")}</div>`:"";
   ctPopOpen(grip,`<div class="ct-grp">حوّل لـ</div>${conv}${colors}<div class="ct-sep"></div><button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctdup="${esc(id)}">${ctIc("copy")}<span>كرر</span></button><button type="button" class="ct-mi ct-mi-btn danger" role="menuitem" data-ctbkdel="${esc(id)}">${ctIc("trash")}<span>امسح</span></button>`,"قايمة البلوك");
 }
