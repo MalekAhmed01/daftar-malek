@@ -42,7 +42,7 @@ function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.n
 document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
-function setTabs(){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===view));const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
+function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
 function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>{window.toastUndo=null;t.hidden=true;undo()};b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
   t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
 

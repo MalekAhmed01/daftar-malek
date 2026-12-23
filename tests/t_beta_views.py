@@ -27,7 +27,7 @@ def run(p, w, h, scheme):
     pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     tag = f"{w}-{scheme}"
     keys = pg.evaluate("[...document.querySelectorAll('#side .nv[data-nav], #tabs [data-view]')].map(e=>e.dataset.nav||e.dataset.view)")
-    keys = list(dict.fromkeys(keys + ["today", "settings"]))
+    keys = list(dict.fromkeys(keys + ["today", "upcoming", "all", "area:work", "clients", "proj", "journal", "files", "settings"]))
     for k in keys:
         try:
             if k == "settings": pg.evaluate("document.getElementById('open-settings').click()")

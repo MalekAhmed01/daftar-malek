@@ -51,7 +51,7 @@ h1{font-family:var(--f-display);font-weight:700;font-size:26px;margin:0;line-hei
 
 .tabs{display:flex;gap:4px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:4px;overflow-x:auto}
 .tabs button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;padding:8px 12px;border-radius:7px;cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.tabs button[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .btn{border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:15px;font-weight:500;padding:8px 14px;border-radius:8px;cursor:pointer}

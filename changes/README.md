@@ -4,7 +4,7 @@ One small file for every pull request that changes the app. Because each has its
 
 **Name:** `YYYY-MM-DD-short-name.md` (today's date, lowercase English letters, digits and `-`).
 
-**Inside:** first what changed, in English, for developers. Then what is new for users, in Egyptian Arabic, one sentence per line: what it is
+**Inside:** first what changed, in English, for developers. Then what is new for users, in simple Arabic (#101), one sentence per line: what it is
 and where to find it. `build.py` puts those lines in «جديد في دفترك», and every account sees them once.
 
 ```md

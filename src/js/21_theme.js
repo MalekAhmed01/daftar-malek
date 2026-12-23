@@ -11,9 +11,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeApply)
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set]");if(!b)return;
   try{if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
-const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "تركيز"], ["notes", "النوتس"], ["week", "الأسبوع"], ["journal", "يوميات"], ["files", "ملفات"]];
-function mnTabs(){document.querySelectorAll('[role="tab"][data-view]').forEach(b=>{const v=b.dataset.view;b.hidden=!!(MN_OPT.some(o=>o[0]===v)&&mnHidden(v))})}
-{const _mnR=render;render=function(){try{mnTabs()}catch(_){}return _mnR.apply(this,arguments)}}
+const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["journal", "اليوميات"], ["files", "الملفات"]];
 {const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
 document.addEventListener("change",async e=>{
   const k=e.target&&e.target.dataset&&e.target.dataset.mn;if(!k)return;

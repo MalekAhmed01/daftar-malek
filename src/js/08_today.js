@@ -60,17 +60,6 @@ const lateShut=()=>lateSet?lateSet==="shut":lateFoldable;
 document.addEventListener("click",e=>{const b=e.target.closest('[data-fold="t:late"]');if(!b)return;e.stopImmediatePropagation();
   lateSet=lateShut()?"open":"shut";try{localStorage.setItem("lateFold",today()+":"+lateSet)}catch(_){}render();const nb=document.querySelector('[data-fold="t:late"]');if(nb)nb.focus()},true);
 
-let sideWide=false,sideOpenG={areas:false,more:false};
-try{sideWide=localStorage.getItem("sideWide")==="1";Object.assign(sideOpenG,JSON.parse(localStorage.getItem("sideGroups")||"{}"))}catch(_){}
 const isDesk=()=>matchMedia("(min-width:960px)").matches;
-function paintRail(){const rail=isDesk()&&!sideWide;document.body.classList.toggle("side-rail",rail);
-  const b=document.getElementById("side-tg");if(b){const l=rail?"كبّر القايمة":"صغّر القايمة";b.setAttribute("aria-expanded",String(!rail));b.setAttribute("aria-label",l);b.title=l}}
-function setWide(w){sideWide=w;try{localStorage.setItem("sideWide",w?"1":"0")}catch(_){}paintRail();paintShell()}
-document.addEventListener("click",e=>{
-  if(e.target.closest("#side-tg")){setWide(!sideWide);const b=document.getElementById("side-tg");if(b)b.focus();return}
-  const g=e.target.closest("[data-sidegroup]");if(g){const k=g.dataset.sidegroup;
-    if(document.body.classList.contains("side-rail")){sideOpenG[k]=true;setWide(true)}else{sideOpenG[k]=!sideOpenG[k];paintShell()}
-    try{localStorage.setItem("sideGroups",JSON.stringify(sideOpenG))}catch(_){}
-    const nb=document.querySelector(`[data-sidegroup="${k}"]`);if(nb)nb.focus()}});
-addEventListener("resize",()=>{paintRail();try{paintShell()}catch(_){}});
+addEventListener("resize",()=>{try{paintShell()}catch(_){}});
 

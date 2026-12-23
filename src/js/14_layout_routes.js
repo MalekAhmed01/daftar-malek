@@ -36,43 +36,19 @@ addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
   routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}
 document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.remove("v-enter"),900);
-document.addEventListener("click",e=>{const b=e.target.closest("[data-sidewide]");if(!b)return;setWide(!sideWide);const n=document.querySelector("[data-sidewide]");if(n){n.setAttribute("aria-expanded",String(sideWide));n.focus()}});
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");
-// 30 Oct: the lists stay on every page and hold everything the old side list had (Malek compared it with the old one)
-const LISTV=k=>["focus","notes","journal","files","week","proj","content","habits","money","countdown"].includes(k);
 let listsHidden=false;try{listsHidden=localStorage.getItem("listsHidden")==="1"}catch(_){}
-const SPARK='<svg viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor" stroke="none"/></svg>';
-function paintRail2(){const r=document.getElementById("rail");if(!r)return;const cur=navKey();
-  const sec=cur==="proj"||view==="project"?"proj":TASKV(cur)?"tasks":["notes","journal","files"].includes(cur)?"notes":cur;
-  const it=(key,nav,ic,name)=>mnHidden(key)?"":`<button type="button" class="rl" ${nav?`data-nav="${nav}"`:""} ${sec===key?'aria-current="page"':""} aria-label="${name}" title="${name}"><span class="ni">${ic}</span></button>`;
-  r.innerHTML=`<button type="button" class="rl rl-home" data-nav="today" aria-label="النهارده" title="النهارده"><span class="logo" aria-hidden="true"></span></button>
-    ${it("tasks","today",NI.all,"التسكات")}${it("focus","focus",NI.focus,"تركيز")}${it("notes","notes",NI.notes,"النوتس")}${mnHidden("content")?"":it("content","content",NI.content,"المحتوى")}${it("proj","proj",NI.projects||NI.all,"المشاريع")}${it("week","week",NI.week,"الأسبوع")}
-    <button type="button" class="rl" data-search="1" aria-label="دوّر" title="دوّر (Ctrl+K)"><span class="ni">${NI.search}</span></button>
-    <button type="button" class="rl" data-aiopen="1" aria-label="المساعد" title="المساعد"><span class="ni">${SPARK}</span></button>
-    <span class="rl-gap"></span>${it("settings","settings",NI.settings,"الإعدادات")}`}
-// 1 Nov (Malek): «الأقسام» and «المزيد» can be folded from their titles; the choice is remembered
-let sideFold={};try{sideFold=JSON.parse(localStorage.getItem("sideFold")||"{}")||{}}catch(_){}
-const secHead=(k,t)=>`<button type="button" class="nh nh-b" data-sidefold="${k}" aria-expanded="${!sideFold[k]}"><span>${t}</span><svg class="nh-a" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
-function paintLists(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
-  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${k}" ${cur===k?'aria-current="page"':""}><span class="ni">${ic}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
-  box.innerHTML=`<div class="ng">${it("today",NI.today,"النهارده",c.today)}${it("upcoming",NI.upcoming,"الجاي",c.upcoming||0)}${it("all",NI.all,"كل التسكات",c.all)}</div>
-    ${secHead("areas","الأقسام")}${sideFold.areas?"":`<div class="ng">${AREAS.map(([k,n])=>it("area:"+k,'<b class="hash">#</b>',n,c.areas[k]||0)).join("")}</div>`}
-    <div class="ng">${it("clients",NI.clients,"العملاء",0)}${team.length?it("team",NI.team,"الفريق",0):""}${it("proj",NI.projects||NI.all,"المشاريع",0)}${it("focus",NI.focus,"تركيز",0)}${it("notes",NI.notes,"النوتس",0)}${mnHidden("content")?"":it("content",NI.content,"المحتوى",0)}</div>
-    ${secHead("more","المزيد")}${sideFold.more?"":`<div class="ng">${it("week",NI.week,"الأسبوع",0)}${it("journal",NI.journal,"يوميات",0)}${it("files",NI.files,"ملفات",0)}${it("habits",NI.habits,"العادات",0)}${it("money",NI.money,"الفلوس",0)}${it("countdown",NI.countdown,"العد التنازلي",0)}</div>`}`}
 function paintShell2(){const desk=isDesk();const cur=navKey();
   document.body.classList.toggle("dz",desk);
   if(!desk){document.body.classList.remove("lists-on","dock-on");return}
-  document.body.classList.remove("side-rail");
-  paintRail2();
   const task=TASKV(cur)&&view!=="project";
-  document.body.classList.toggle("lists-on",(task||LISTV(cur))&&!listsHidden);
+  document.body.classList.toggle("lists-on",!listsHidden);
+  const m=document.querySelector("[data-sidewide]");if(m)m.setAttribute("aria-expanded",String(!listsHidden));
   document.body.classList.toggle("dock-on",task&&!dockHidden&&matchMedia("(min-width:1280px)").matches);
-  document.body.classList.toggle("dock-off",task&&dockHidden&&matchMedia("(min-width:1280px)").matches);
-  if(task||LISTV(cur))paintLists()}
+  document.body.classList.toggle("dock-off",task&&dockHidden&&matchMedia("(min-width:1280px)").matches)}
 {const _p=paintShell;paintShell=function(){_p();paintShell2()}}
 addEventListener("resize",()=>{try{paintShell2()}catch(_){}});
 document.addEventListener("click",e=>{
-  const fb=e.target.closest("[data-sidefold]");if(fb){e.stopImmediatePropagation();const k=fb.dataset.sidefold;sideFold[k]=!sideFold[k];try{localStorage.setItem("sideFold",JSON.stringify(sideFold))}catch(_){}paintShell2();return}
   const w=e.target.closest("[data-sidewide]");if(w&&isDesk()){e.stopImmediatePropagation();listsHidden=!listsHidden;try{localStorage.setItem("listsHidden",listsHidden?"1":"0")}catch(_){}paintShell2();return}
   if(e.target.closest("[data-aiopen]")){e.preventDefault();openAi();return}},true);
 // the detail panel: switching to another task saves the open one first
@@ -174,7 +150,7 @@ function closeHdMenu(){if(hdMenuEl){hdMenuEl.remove();hdMenuEl=null}const b=docu
 function openHdMenu(){const b=document.getElementById("hd-more");if(!b)return;closeHdMenu();
   const n=claudeNotes(),it=(ic,t,a,x="")=>`<button type="button" role="menuitem" ${a}>${lsvg(ic,19)}<span>${t}</span>${x}</button>`;
   const m=document.createElement("div");m.id="hd-menu";m.setAttribute("role","menu");m.setAttribute("aria-label","حاجات تانية");
-  m.innerHTML=it("note",n?"نوتس من كلود":"النوتس",'data-goto="notes"',n?`<i class="hd-n">${n}</i>`:"")+it("copy","انسخ للورقة",'data-paper="1"')+it("gear","الإعدادات",'data-hdset="1"');
+  m.innerHTML=it("note",n?"ملاحظات من Claude":"الملاحظات",'data-goto="notes"',n?`<i class="hd-n">${n}</i>`:"")+it("copy","انسخ للورقة",'data-paper="1"')+it("gear","الإعدادات",'data-hdset="1"');
   document.body.appendChild(m);hdMenuEl=m;b.setAttribute("aria-expanded","true");
   const r=b.getBoundingClientRect();m.style.top=Math.round(r.bottom+8)+"px";m.style.left=Math.max(10,Math.round(r.left))+"px";
   const f=m.querySelector("button");if(f)f.focus()}
@@ -214,12 +190,13 @@ function startTour(o){o=o||{};if(tourEl)return;
     {t:"أهلاً في دفترك",b:"ده مكان تفضّي فيه دماغك. هنفرجك عليه في دقيقة، وتقدر تتخطى في أي وقت."},
     {sel:"#qa-title",t:"اكتب أي حاجة في دماغك",b:"اكتب التاسك هنا واضغط Enter. اكتب «بكره» أو اسم يوم عشان يتحط في يومه، واكتب «!» في أولها لو مهم جداً."},
     {sel:"#view .task .check",t:"علّم لما تخلص",b:"دوس على الدايرة لما تخلص التاسك. ودوس على التاسك نفسه تفتح تفاصيله وتضيف تاسكات فرعية. الألوان: أحمر مهم جداً، أزرق أقل أهمية، أسود ممكن يتأجل."},
-    {sel:nav("today"),t:"النهارده",b:"اللي عليك النهارده بس. الباقي مستني في القوايم التانية."},
-    {sel:nav("upcoming"),t:"الجاي",b:"التسكات اللي ليها معاد في الأسبوعين الجايين، وكل الميتنجات الجاية."},
-    {sel:nav("all"),t:desk?"كل التسكات":"التسكات",b:"كل تسكاتك المفتوحة مقسّمة بالأقسام، فتلاقي أي حاجة بسرعة."},
-    {sel:nav("focus"),t:"تركيز",b:"تايمر للشغل: اختار تاسك وابدأ، والوقت اللي اشتغلته بيتسجل لوحده."},
-    desk?{sel:nav("notes"),t:"وتحتها كمان",b:"النوتس، واليوميات، ومتابعة الأسبوع، والعملاء، والمشاريع. مش لازم تستخدمهم كلهم، استخدم اللي يفيدك."}
-        :{sel:nav("more"),t:"المزيد",b:"هنا النوتس، واليوميات، ومتابعة الأسبوع، والعملاء، والمشاريع. مش لازم تستخدمهم كلهم."},
+    {sel:nav("today"),t:"اليوم",b:"مهام اليوم فقط. بقية المهام في «القادم» و«الكل» أعلى الصفحة."},
+    {sel:'#segs [data-nav="upcoming"]',t:"القادم",b:"المهام التي لها موعد في الأسبوعين القادمين، وكل الاجتماعات القادمة."},
+    {sel:'#segs [data-nav="all"]',t:"الكل",b:"كل المهام المفتوحة مقسّمة على الأقسام."},
+    {sel:desk?nav("clients"):nav("work"),t:"العمل",b:"العملاء والمشاريع."},
+    desk?{sel:nav("focus"),t:"التركيز",b:"مؤقت للعمل: اختيار مهمة ثم البدء، والوقت يُسجّل تلقائياً."}
+        :{sel:nav("more"),t:"المزيد",b:"الملاحظات، والتركيز، والأسبوع، والإعدادات."},
+    desk?{sel:nav("notes"),t:"الملاحظات",b:"الملاحظات واليوميات والملفات. لا يلزم استخدام كل شيء."}:null,
     desk?null:{sel:"#hd-more",t:"النقط التلاتة",b:"فيها الإعدادات و«انسخ للورقة»، اللي بتطلّع خطة يومك كنص تنقله على ورقة."},
     {sel:"#ai-fab",t:"المساعد",b:"قوله مثلاً «صحيت 10 الصبح وقدامي 8 ساعات، رتّبلي اليوم» وهو يقترح عليك خطة."},
     {t:"جاهز",b:o.feedback?"ابدأ بأول تاسك. ولو حاجة لخبطتك أو عايز تغيّرها، دوس «ابعت رأيك» في آخر الصفحة. تقدر تشوف الجولة دي تاني من «حسابي»."

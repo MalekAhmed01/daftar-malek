@@ -18,5 +18,5 @@ for w in (1366,1600):
         R=rects(pg); ok(R["bar"]["l"]>=R["ed"]["r"]-1,f"{w}: follows dragged panel width")
         # panel closed: full width bar
         pg.evaluate("document.body.classList.remove('dock-on')"); pg.wait_for_timeout(100)
-        ok(pg.evaluate("document.querySelector('#pomo').getBoundingClientRect().left")<2,f"{w}: no panel, bar full width")
+        ok(pg.evaluate("(()=>{const b=document.querySelector('#pomo').getBoundingClientRect(),s=document.querySelector('#side').getBoundingClientRect();return Math.abs(b.left-s.left)<=2&&Math.abs(b.right-s.right)<=2})()"),f"{w}: no panel, the bar stays in the side list")
 done()

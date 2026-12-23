@@ -137,9 +137,7 @@ document.addEventListener("click",e=>{
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
   const ch=e.target.closest("[data-area]");
-  if(ch){areaFilter=ch.dataset.area;renderChips();render();return}
-  const tb=e.target.closest("#tabs button");
-  if(tb){view=tb.dataset.view;setTabs();render();paintPomo();try{localStorage.setItem("view",view)}catch(_){}}
+  if(ch){const a=ch.dataset.area;goView(a?"area:"+a:"all");const b=[...document.querySelectorAll("#chips [data-area]")].find(x=>x.dataset.area===a);if(b)b.focus({preventScroll:true});return}
 });
 
 function paintPri(){$("#f-pri").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===edPri))}
