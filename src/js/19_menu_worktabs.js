@@ -106,5 +106,5 @@ document.addEventListener("click",async e=>{
   const rt=e.target.closest("[data-retaskto]");
   if(rt&&pomo){e.preventDefault();e.stopPropagation();const t=tasks.find(x=>x.id===rt.dataset.retaskto);if(!t)return;closeMenu(true);
     if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
-    pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
+    pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id,fsPicked=true;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
 },true);
