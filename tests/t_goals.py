@@ -2,8 +2,9 @@ from harness import *
 with page(420,900) as pg:
     pg.tab("focus"); pg.wait_for_timeout(150)
     ok(pg.locator(".goal-hint").count()==1,"focus shows a hint when no goals")
-    pg.click(".goal-hint [data-goto-goals]"); pg.wait_for_timeout(300)
-    ok(pg.locator("#goals-set [data-goalon]").count()==1,"settings opened with a first goal")
+    pg.click(".goal-hint [data-goalnew]"); pg.click("#goal-new button[type=submit]"); pg.wait_for_timeout(300)
+    pg.click("[data-goto-goals]"); pg.wait_for_timeout(300)
+    ok(pg.locator("#goals-set [data-goalon]").count()==1,"«edit goals» opens settings with the saved goal")
     pg.select_option('[data-goalon="0"]',"kind:study:cyber"); pg.wait_for_timeout(200)
     pg.fill('[data-goalh="0"]',"4"); pg.press('[data-goalh="0"]',"Tab"); pg.wait_for_timeout(200)
     pg.click("[data-goaladd]"); pg.wait_for_timeout(200)

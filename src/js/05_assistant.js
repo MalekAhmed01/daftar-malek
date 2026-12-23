@@ -286,8 +286,14 @@ function goalMatch(on){const [ty,a,b]=on.split(":");const ar=s=>LEGACY[s.area]?L
   return ()=>false}
 function goalStats(g){const w=weekFrom();const m=sumMin(sessions.filter(s=>s.date>=w.start&&goalMatch(g.on)(s)));const tgt=Math.round((+g.h||0)*60);
   const rest=Math.max(0,tgt-m);return {m,tgt,rest,perDay:rest?Math.ceil(rest/w.left/5)*5:0,pct:tgt?Math.min(100,m/tgt*100):0,left:w.left}}
+// «+ هدف» on the focus page asks first: nothing is saved before «احفظ» (#97). The draft survives redraws.
+let goalDraft=null;
+const goalForm=()=>`<form id="goal-new" class="hint goal-hint"><label>على إيه <select id="gn-on">${goalOptions(goalDraft.on)}</select></label>
+  <label>ساعات في الأسبوع <input id="gn-h" type="number" required min="0.5" max="80" step="0.5" value="${esc(goalDraft.h)}"></label>
+  <button type="submit" class="btn primary">احفظ الهدف</button><button type="button" class="btn" data-goalcancel="1">إلغاء</button></form>`;
+const goalHours=v=>Math.min(80,Math.max(.5,Math.round((parseFloat(v)||0)*2)/2));
 function goalsBox(where){
-  if(!goals.length)return where==="focus"?`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات سايبر.</span><button type="button" class="mini" data-goto-goals="1">+ هدف</button></div>`:"";
+  if(!goals.length)return where==="focus"?(goalDraft?goalForm():`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات سايبر.</span><button type="button" class="mini" data-goalnew="1">+ هدف</button></div>`):"";
   const rows=goals.map(g=>({g,s:goalStats(g),n:goalLabel(g)}));
   if(where==="today"){
     return `<div class="goal-pills" aria-label="أهداف الأسبوع">${rows.map(({s,n})=>`<button type="button" class="goal-pill ${s.rest?"":"met"}" data-goto="focus" title="${esc(n)}: ${fmtMin(s.m)} من ${fmtMin(s.tgt)} الأسبوع ده">
@@ -313,9 +319,17 @@ function goalsSetHtml(){
       <label class="g-h"><input type="number" min="0.5" max="80" step="0.5" value="${esc(g.h)}" data-goalh="${i}" aria-label="ساعات في الأسبوع"> ساعة</label>
       <button type="button" class="x" data-goaldel="${i}" aria-label="امسح الهدف">×</button></div>`).join("")}<div class="set-add"><button type="button" class="mini" data-goaladd="1">+ هدف</button></div>`,
     {id:"goals-set",small:"في الأسبوع",note:"اكتب اسم الهدف زي ما تحب، واختار هو بيتحسب من أنهي قسم أو نوع أو عميل أو مشروع أو كورس. الوقت بيتحسب من جلسات التركيز، والأسبوع بيبدأ السبت."})}
-async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}}
+async function saveGoals(){try{await db.collection("config").doc("goals").set({items:goals});toast("اتحفظ ✓");return true}catch(_){toast("ماتحفظش، جرّب تاني");return false}}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-goalnew]")){goalDraft={on:"area:"+AREAS[0][0],h:3};render();const f=$("#gn-on");if(f)f.focus();return}
+  if(e.target.closest("[data-goalcancel]")){goalDraft=null;render();const b=$("[data-goalnew]");if(b)b.focus()}});
+document.addEventListener("input",e=>{if(!goalDraft)return;if(e.target.id==="gn-on")goalDraft.on=e.target.value;if(e.target.id==="gn-h")goalDraft.h=e.target.value});
+document.addEventListener("submit",async e=>{if(e.target.id!=="goal-new")return;e.preventDefault();
+  const draft=goalDraft,g={id:"g"+sid(),name:"",on:$("#gn-on").value,h:goalHours($("#gn-h").value)};goals.push(g);goalDraft=null;render();
+  if(!await saveGoals()){goals=goals.filter(x=>x!==g);goalDraft=draft;render();return}
+  const b=$("[data-goto-goals]");if(b)b.focus()});
 document.addEventListener("click",async e=>{
-  if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();if(!goals.length)goals=[{id:"g"+sid(),on:"area:study",h:3}],saveGoals();render();
+  if(e.target.closest("[data-goto-goals]")){view="settings";setDraft=null;setTabs();render();
     const s=document.getElementById("goals-set"),k=s&&s.closest("[data-setsec]");if(k)setGo(k.dataset.setsec);else if(s)s.scrollIntoView({block:"start"});return}
   const a=e.target.closest("[data-goaladd]");if(a){const used=new Set(goals.map(g=>g.on));const pick=AREAS.map(x=>"area:"+x[0]).find(x=>!used.has(x))||"area:"+AREAS[0][0];
     goals.push({id:"g"+sid(),name:"",on:pick,h:3});render();await saveGoals();const l=[...document.querySelectorAll("[data-goalname]")].pop();if(l)l.focus();return}
@@ -323,7 +337,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.goalon!==undefined){goals[+t.dataset.goalon].on=t.value;await saveGoals();render()}
   if(t.dataset.goalname!==undefined){goals[+t.dataset.goalname].name=t.value.trim().slice(0,40);await saveGoals();render()}
-  if(t.dataset.goalh!==undefined){const v=Math.min(80,Math.max(.5,Math.round((parseFloat(t.value)||0)*2)/2));goals[+t.dataset.goalh].h=v;await saveGoals();render()}});
+  if(t.dataset.goalh!==undefined){const v=goalHours(t.value);goals[+t.dataset.goalh].h=v;await saveGoals();render()}});
 
 let arFrom=-1;
 document.addEventListener("dragstart",e=>{const g=e.target.closest&&e.target.closest("[data-ardrag]");if(!g)return;arFrom=+g.dataset.ardrag;
