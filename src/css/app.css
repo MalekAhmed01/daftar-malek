@@ -1842,6 +1842,7 @@ html body #view .dl-go{background:var(--accent-soft);border-color:transparent;co
 html body #view .meta .dl-go{margin-inline-start:auto}
 .dl-l{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:4px 0;border-top:1px solid var(--line)}
 .dl-l>div{min-width:0}.dl-l b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}.dl-l span{font-size:13px;color:var(--muted)}.dl-l .mini{flex:none}
+.dl-day{display:block;box-sizing:border-box;width:12em;max-width:100%;min-height:44px;margin-top:4px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .dl-more h3,.dl-wait h3,.dl-form h3{font-size:15px;font-weight:600;margin:10px 0 6px}
 .dl-old{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.dl-old :is(form,.dl-more){flex:1 1 100%;color:var(--ink)}
 .dl-form{display:flex;flex-direction:column;gap:10px}.dl-form h3,.dl-form p{margin:0}

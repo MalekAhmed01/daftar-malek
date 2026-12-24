@@ -226,9 +226,11 @@ The agreement on a client's card («العمل» ← «العملاء»), for th
   optional reason). It is shown under «التفاصيل», the latest first and the first agreement last. A payment is not an edit.
 - **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
 - **The first day splits:** a delivery belongs to the last agreement that had started by that day (`dealFor`), as in `project_deals` below.
-  Before the first one it belongs to none. Deleting a delivered task takes it off the count.
+  Before the first one it belongs to none. Deleting a delivered task takes it off the count. So a new agreement starts by default after the
+  last one, or on a day that takes no delivery from it (`dlFirst`), and the form says what another first day would move (`dlWarn`).
+- **The day of a delivery** is today when the button is pressed, and is corrected under «التفاصيل» (`dealDay`), from 2000-01-01 to today.
 - A client with an agreement no longer shows the old package (`target` / `since`); the package's fields are kept.
-- Until both collections have loaded (`dlReady()`), nothing can be added and two clients cannot be merged. Two clients that both have an
+- Until `deals`, `dealpays` and `clients` have loaded (`dlReady()`), nothing can be added and two clients cannot be merged. Two clients that both have an
   agreement are never merged: the deliveries would be split again.
 - Not connected to «المالية»: a payment written here is not added there.
 - A client that becomes shared later (#115) needs an import in SQL that keeps the old delivery days, and a table for payments.

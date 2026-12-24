@@ -351,7 +351,7 @@ document.addEventListener("click",e=>{
   setCol=db.collection("settings");
   setCol.onSnapshot(snap=>{const cc=snap.docs.find(x=>x.id==="calendar");calCfg=cc&&okScriptUrl(cc.data().url)?cc.data():null;const d=snap.docs.find(x=>x.id==="pomo");if(d){pset=safeNums(pset,d.data());render();if(pomo)paintPomo()}},()=>{});
   clientsCol=db.collection("clients");
-  clientsCol.onSnapshot(snap=>{clients=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
+  clientsCol.onSnapshot(snap=>{dlIn.clients=true;clients=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   dealsCol=db.collection("deals");dealsCol.onSnapshot(snap=>{dlIn.deals=true;deals=snap.docs.map(d=>dealSafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
   dealEditsCol=db.collection("dealedits");dealEditsCol.onSnapshot(snap=>{dealEdits=snap.docs.map(d=>dealEditSafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
   dealPaysCol=db.collection("dealpays");dealPaysCol.onSnapshot(snap=>{dlIn.pays=true;dealPays=snap.docs.map(d=>dealPaySafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
