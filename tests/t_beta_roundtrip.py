@@ -9,6 +9,7 @@ SEED = {
     "deals":       {"d1": {"clientId": "c1", "count": 4, "start": "2026-12-01", "end": "2026-12-31", "price": 100.5, "cur": "USD", "bdone": 1, "bpaid": 20, "createdAt": 1},
                     "d2": {"clientId": "c1", "count": 4, "start": "2027-01-01", "end": "2027-01-31", "price": None, "cur": "EGP", "bdone": 0, "bpaid": 0, "createdAt": 1}},
     "dealpays":    {"p1": {"dealId": "d1", "amount": 50, "day": "2026-12-03", "createdAt": 1}},
+    "dealedits":   {"e1": {"dealId": "d1", "at": 5, "from": {"count": 5, "price": 50, "cur": "USD"}, "to": {"count": 4, "price": 100.5, "cur": "USD"}, "note": "سبب"}},
     "projects":    {"pj1": {"name": "مشروع للتصدير", "area": "work", "createdAt": 1}},
     "daysheet":    {"2026-12-01": {"d": "2026-12-01", "upd": 1}},
     "moneymonths": {"2026-11": {"m": "2026-11", "jobs": [], "upd": 1}},

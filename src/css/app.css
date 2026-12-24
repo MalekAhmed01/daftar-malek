@@ -1850,3 +1850,8 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 #dl-before{display:flex;flex-direction:column;gap:8px}#dl-before[hidden]{display:none}
 .dl-live{padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:15px}.dl-live:empty{display:none}
 .dl-err{color:var(--red);font-size:15px;font-weight:600}.dl-form .btn{min-height:44px}.dl-form .dl-del{margin-inline-start:auto;color:var(--red)}
+.dl-h .dl-ed{flex:1 1 100%}
+#dl-why{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}#dl-why[hidden]{display:none}
+#dl-why input{box-sizing:border-box;width:100%;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.dl-hist{list-style:none;margin:0;padding:0}.dl-hist li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.dl-hist span{font-size:13px;color:var(--muted)}
+.dl-hist b{display:block;font-weight:500;font-size:15px}.dl-hist p{margin:2px 0 0;font-size:15px;color:var(--muted)}

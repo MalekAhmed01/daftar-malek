@@ -353,6 +353,7 @@ document.addEventListener("click",e=>{
   clientsCol=db.collection("clients");
   clientsCol.onSnapshot(snap=>{clients=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   dealsCol=db.collection("deals");dealsCol.onSnapshot(snap=>{dlIn.deals=true;deals=snap.docs.map(d=>dealSafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
+  dealEditsCol=db.collection("dealedits");dealEditsCol.onSnapshot(snap=>{dealEdits=snap.docs.map(d=>dealEditSafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
   dealPaysCol=db.collection("dealpays");dealPaysCol.onSnapshot(snap=>{dlIn.pays=true;dealPays=snap.docs.map(d=>dealPaySafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
   ctBoot();
 })();

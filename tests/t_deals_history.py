@@ -1,0 +1,33 @@
+# #167: what was agreed before, what it became, when and why. Every edit of an agreement is kept by itself.
+from deals_kit import *
+def log(pg): return pg.inner_text('[data-dlhist="h"]')
+def edit(pg): pg.click('[data-dledit="h"]')
+with page(400,900) as pg:
+    pg.set_default_timeout(3000); pg.tab("clients")
+    put(pg,"deals","h",{"clientId":"c-fix-5","count":10,"start":day(-5),"end":day(30),"price":50,"cur":"USD","bdone":0,"bpaid":0,"createdAt":1}); until(pg,"document.querySelector('[data-dl=\"h\"]')")
+    pg.click('[data-fold="dl-open:h"]'); ok(pg.locator("[data-dlhist]").count()==0,"never edited: no history")
+    edit(pg); ok(not pg.is_visible("#dl-note"),"nothing changed yet: no reason asked")
+    save(pg); ok(saved(pg,"dealedits")=={},"saving without a change writes no history")
+    edit(pg); pg.fill("#dl-price","20"); ok(pg.is_visible("#dl-note"),"a change asks for a reason, which can stay empty")
+    pg.fill("#dl-note","العميل طلب سعراً أقل"); save(pg)
+    e=list(saved(pg,"dealedits").values()); ok(len(e)==1 and e[0]["dealId"]=="h" and e[0]["from"]["price"]==50 and e[0]["to"]["price"]==20 and e[0]["note"]=="العميل طلب سعراً أقل","one row: before, after and why: "+str(e))
+    t=log(pg); ok("50 دولار" in t and "20 دولار" in t and t.index("50 دولار")<t.index("20 دولار") and "العميل طلب سعراً أقل" in t,"the history says it was 50 and became 20: "+t)
+    ok("عدد" not in t.split("الاتفاق الأول")[0],"what did not change is not listed"); ok(num(pg,"due")=="20 دولار","what is unpaid follows the new price")
+    ok("عُدّل" in pg.inner_text('[data-dl="h"] .dl-h'),"the card says it was edited, also with the details closed")
+    edit(pg); pg.fill("#dl-count","6"); pg.select_option("#dl-cur","EGP"); pg.fill("#dl-price","900"); save(pg)
+    t=log(pg); first=t[t.index("الاتفاق الأول"):]
+    ok("20 دولار" in t and "900 جنيه" in t and "من 10 إلى 6" in t,"a second edit, with the currency of its time: "+t)
+    ok(t.index("900 جنيه")<t.index("العميل طلب"),"the latest is first"); ok("50 دولار" in first and "10" in first,"the first agreement is at the end: "+first)
+    print("== two devices, reload, delete")
+    edit(pg); pg.fill("#dl-count","7"); pg.evaluate("db.collection('deals').doc('h').update({price:800})"); save(pg)
+    last=max(saved(pg,"dealedits").values(),key=lambda x:x["at"]); ok(last["from"]["price"]==800 and last["to"]["price"]==800 and last["to"]["count"]==7,"a change from another device is not written as mine: "+str(last))
+    sent(pg); pg.reload(); until(pg,"loaded&&deals.length&&dealEdits.length===3"); pg.tab("clients"); pg.evaluate("folded.add('dl-open:h');render()"); ok("العميل طلب" in log(pg),"still there after a reload")
+    edit(pg); pg.click('[data-dldel="h"]'); pg.click('[data-dldel="h"]'); until(pg,"!deals.length"); ok(saved(pg,"dealedits")=={},"deleting the agreement deletes its history")
+    undo(pg); ok(until(pg,"deals.length===1&&dealEdits.length===3"),"and undo brings it back")
+    print("== odd rows, long reason, phone width")
+    X='"><img src=x onerror="window.pwned=1">'
+    put(pg,"dealedits",X,{"dealId":"h","at":X,"from":X,"to":{"count":X,"price":X,"cur":X,"start":X},"note":X}); put(pg,"dealedits","n",{"dealId":"h","at":9,"from":None,"note":{"a":1}})
+    put(pg,"dealedits","l",{"dealId":"h","at":5,"from":{"count":1},"to":{"count":2},"note":"س"*200}); pg.wait_for_timeout(200)
+    ok(pg.evaluate("window.pwned") is None and pg.locator("#view img").count()==0 and "NaN" not in log(pg) and "Invalid" not in log(pg) and "object" not in log(pg),"a broken row is text, not HTML or NaN")
+    ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),"a long reason does not widen the phone")
+done()

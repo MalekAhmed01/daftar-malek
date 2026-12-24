@@ -222,6 +222,8 @@ The agreement on a client's card («العمل» ← «العملاء»), for th
 - **Data:** `deals` (`clientId`, `count`, `start`, `end`, `price` or null, `cur`, `bdone` / `bpaid` = delivered and paid before it was written
   here) and `dealpays` (`dealId`, `amount`, `day`), one row each, so two devices do not write over each other. A task has `deliveredOn`,
   and `closedAt` = when it was marked finished (`doneAt` can be an earlier day chosen in the editor).
+- **History:** every edit writes one row in `dealedits` (`dealId`, `at`, `from` and `to` = the whole agreement before and after, `note` = the
+  optional reason). It is shown under «التفاصيل», the latest first and the first agreement last. A payment is not an edit.
 - **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
 - **The first day splits:** a delivery belongs to the last agreement that had started by that day (`dealFor`), as in `project_deals` below.
   Before the first one it belongs to none. Deleting a delivered task takes it off the count.
