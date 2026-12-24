@@ -1,76 +1,7 @@
 # 24 Dec 2026, #45: scripts/sb_backup.py (backup, restore, compare of one account's rows in the docs table), run as a real
 # program against the fake Supabase (sb_mock.py) behind a small local HTTP server. All data here is invented.
-import json, os, shutil, subprocess, sys, tempfile, threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import urlsplit, parse_qs, urlencode
-from sb_mock import FakeSupabase
-
-S = os.path.dirname(os.path.abspath(__file__))
-SCRIPT = os.path.join(S, "..", "scripts", "sb_backup.py")
+from sb_server import *
 TEMPLATE = os.path.join(S, "..", "scripts", "templates", "supabase-backup.yml")
-KEY = "sb_publishable_EXAMPLE"
-fails = []
-def ok(c, m): print(("PASS " if c else "FAIL ") + str(m)); c or fails.append(m)
-
-sb = FakeSupabase(KEY)
-# what the server does wrong in one test: cap = most rows per answer, fail = f(method, url) -> "500" | "cut", after = f(method, url)
-net = {"cap": None, "fail": None, "after": None}
-seen = []   # (method, path, authorization) of every request that reached the server
-
-class Req:
-    def __init__(self, method, url, headers, data): self.method, self.url, self.headers, self.post_data, self.failure = method, url, headers, data, None
-class Route:
-    def __init__(self, req): self.request, self.answer = req, None
-    def fulfill(self, status=200, headers=None, body="", **_): self.answer = (status, headers or {}, body)
-    def abort(self, *_): self.answer = None
-
-class Server(BaseHTTPRequestHandler):
-    def log_message(self, *_): pass
-    def go(self):
-        n = int(self.headers.get("content-length") or 0)
-        data = self.rfile.read(n).decode() if n else None
-        path = self.path
-        u = urlsplit(path); q = parse_qs(u.query)
-        if net["cap"] and "limit" in q:
-            q["limit"] = [str(min(int(q["limit"][0]), net["cap"]))]; path = u.path + "?" + urlencode(q, doseq=True)
-        seen.append((self.command, self.path, self.headers.get("authorization")))
-        how = net["fail"] and net["fail"](self.command, self.path)
-        if how == "302":
-            self.send_response(302); self.send_header("location", "/elsewhere"); self.send_header("content-length", "0"); self.end_headers(); return
-        if how == "lost":   # says the write was done and does nothing
-            self.send_response(201); self.send_header("content-length", "0"); self.end_headers(); return
-        if how == "500":
-            self.send_response(500); self.send_header("content-length", "46"); self.end_headers()
-            self.wfile.write(b'{"message":"SECRET-ROW-CONTENT failing row!!"}'); return
-        r = Route(Req(self.command, "http://x" + path, {k.lower(): v for k, v in self.headers.items()}, data))
-        sb.handle(r)
-        status, headers, body = r.answer
-        raw = body.encode() if isinstance(body, str) else body
-        self.send_response(status)
-        for k, v in headers.items():
-            if k.lower() != "content-length": self.send_header(k, v)
-        self.send_header("content-length", str(len(raw) + (100 if how == "cut" else 0)))
-        self.end_headers(); self.wfile.write(raw[: len(raw) // 2] if how == "cut" else raw)
-        if how == "cut": self.close_connection = True
-        if net["after"]: net["after"](self.command, self.path)
-    do_GET = do_POST = do_DELETE = go
-
-httpd = HTTPServer(("127.0.0.1", 0), Server)
-threading.Thread(target=httpd.serve_forever, daemon=True).start()
-URL = "http://127.0.0.1:%d" % httpd.server_address[1]
-
-def run(*args, email="owner@example.com", pw="pass-a-123", url=URL):
-    env = {**os.environ, "DAFTAR_SB_URL": url, "DAFTAR_SB_KEY": KEY, "DAFTAR_SB_EMAIL": email, "DAFTAR_SB_PASSWORD": pw, "NO_PROXY": "127.0.0.1"}
-    r = subprocess.run([sys.executable, SCRIPT, *args], env=env, capture_output=True, text=True, timeout=60)
-    return r.returncode, r.stdout + r.stderr
-
-def tree(d):
-    out = {}
-    for base, _, files in os.walk(d):
-        for f in files:
-            p = os.path.join(base, f); out[os.path.relpath(p, d)] = open(p, "rb").read()
-    return out
-def load(d, col): return json.load(open(os.path.join(d, "data", col + ".json"), encoding="utf8"))
 
 A = sb.add_user("owner@example.com", "pass-a-123")
 B = sb.add_user("sara@example.com", "pass-b-123")
@@ -199,10 +130,11 @@ try:
     for col in ("tasks", "config", "events-2026-12-abc123", "files", "notes"):
         rows = {k[2]: v for k, v in sb.docs.items() if k[0] == A and k[1] == col}
         open(os.path.join(gh, col + ".json"), "w", encoding="utf8").write(json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
-    open(os.path.join(gh, "trash.json"), "w").write("{}\n"); open(os.path.join(gh, "journal.json"), "w").write("")
+    open(os.path.join(gh, "trash.json"), "w").write("{}\n"); open(os.path.join(gh, "journal.json"), "w").write("{}")
     n0 = len(sb.reqs)
     code, log = run("compare", out, "--github", gh)
     ok(code == 0 and "PASS" in log and len(sb.reqs) == n0, "github files equal the backup: pass, without asking the server (%s)" % log[-200:])
+    open(os.path.join(gh, "journal.json"), "w").close(); ok(run("compare", out, "--github", gh)[0] == 2, "a blank github file is a damaged copy (the store writes {}), not an empty section"); os.remove(os.path.join(gh, "journal.json"))
     d = json.load(open(os.path.join(gh, "tasks.json"))); d["t2"]["title"] = SECRET + "2"; d["t9"] = {"title": SECRET}
     open(os.path.join(gh, "tasks.json"), "w").write(json.dumps(d))
     open(os.path.join(gh, "daysheet.json"), "w").write('{"2026-12-01":{"d":"2026-12-01"}}')
