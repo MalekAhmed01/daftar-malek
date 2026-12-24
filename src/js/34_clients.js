@@ -90,7 +90,7 @@ const dlMoney=(v,cur)=>typeof v==="number"&&isFinite(v)&&v>0?Math.round(v*10**dl
 const dlInt=v=>typeof v==="number"&&v>0?Math.min(999,Math.floor(v)):0;
 const dlSum=l=>Math.round(l.reduce((a,x)=>a+x*1000,0))/1000;   // in thousandths: exact for 2 and 3 decimals
 const dealSafe=x=>{const cur=DL_CUR[x.cur]?x.cur:"EGP";return {...x,count:dlInt(x.count),start:dlDay(x.start),end:dlDay(x.end),price:dlMoney(x.price,cur)||null,cur,bdone:dlInt(x.bdone),bpaid:dlMoney(x.bpaid,cur),createdAt:+x.createdAt||0}};
-/* a payment has no currency of its own (it is the agreement's): keep the finest one here, the form rounds by the currency */
+/* a payment has no currency of its own (it is the agreement's): keep the finest one here; the form and dealNums round by the currency */
 const dealPaySafe=x=>({...x,amount:dlMoney(x.amount,"KWD"),day:dlDay(x.day),createdAt:+x.createdAt||0});
 /* history: one row in «dealedits» for every edit, with the whole agreement before and after it, so each line keeps the currency of its time */
 const dlTerms=x=>{const {count,start,end,price,cur,bdone,bpaid}=dealSafe(x&&typeof x==="object"?x:{});return {count,start,end,price,cur,bdone,bpaid}};
@@ -105,7 +105,7 @@ const dealFor=(list,day)=>list.filter(d=>d.start<=day).pop();
 const dealNow=list=>dealFor(list,today())||list[0];
 const dealDelivered=(d,list,name)=>tasks.filter(t=>t.status==="done"&&!t.dropped&&!t.parentId&&cname(t.client)===cname(name)&&dlDay(t.deliveredOn)&&dealFor(list,t.deliveredOn)===d);
 function dealNums(d,list,name){
-  const done=d.bdone+dealDelivered(d,list,name).length,paid=dlSum([d.bpaid,...dealPays.filter(p=>p.dealId===d.id).map(p=>p.amount)]),due=dlSum([d.price||0,-paid]);
+  const done=d.bdone+dealDelivered(d,list,name).length,paid=dlSum([d.bpaid,...dealPays.filter(p=>p.dealId===d.id).map(p=>dlMoney(p.amount,d.cur))]),due=dlSum([d.price||0,-paid]);
   return {done,left:Math.max(0,d.count-done),over:Math.max(0,done-d.count),paid,due:d.price?Math.max(0,due):0,overpaid:d.price?Math.max(0,-due):0}}
 const dealOwes=(d,list,name)=>{const n=dealNums(d,list,name);return n.left>0||n.due>0};
 const canDeliver=t=>!t.parentId&&!t.repeat&&!t.repeatOf&&!t.course&&!t.book&&t.kind!=="leads";
