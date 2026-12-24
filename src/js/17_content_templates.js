@@ -7,7 +7,7 @@ function ctSyncTplDraft(id){
   ctDirtyT=false;
 }
 function ctOpenTpl(id){
-  if(!ctCfgReady){toast("القوالب لسه ماتحمّلتش، جرّب كمان لحظة");return}
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return}
   if(ctOpenId&&ctOpenId!==CT_TPL_ID)ctFlush();
   ctOpenId=CT_TPL_ID;ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;
   ctSyncTplDraft(id||ctCfg().defaultTemplate);
@@ -212,7 +212,7 @@ async function ctWriteScript(id,doc,changes){
 async function ctSaveConfig(nextCfg){
   if(!db){toast("الحفظ مش متاح هنا");return false}
   /* before the settings loaded, what is on screen is the defaults: writing them would replace the real ones */
-  if(!ctCfgReady){toast("القوالب لسه ماتحمّلتش، جرّب كمان لحظة");return false}
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return false}
   /* only the templates are edited here: statuses and fields are never written from this page */
   const part={templates:ctClone(nextCfg.templates),defaultTemplate:nextCfg.defaultTemplate};
   try{
