@@ -152,6 +152,7 @@ function ctEnsureScripts(){
     vscripts=next;
     vscriptsLoaded=true;vscriptsErr=false;
     if(!$("#search-ov").hidden)paintSearch();
+    if(ctArchView){const l=document.getElementById("ct-arch-list");if(l)l.innerHTML=ctArchList()}
     if(ctSelfS&&wasLoaded)return;
     if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
     if(!wasLoaded){ctSyncScriptDraft(ctOpenId);ctPaintDetail()}

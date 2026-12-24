@@ -285,6 +285,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)ctFlush()})
 
 function ctFilteredVideos(cfg){
   return videos.filter(v=>{
+    if(v.arch)return false;
     if(ctFStatus&&v.status!==ctFStatus)return false;
     const vf=v.f||{};
     for(const fid of Object.keys(ctFFields)){
@@ -439,10 +440,11 @@ function ctDetailHtml(v,cfg,isModal){
       <span class="ct-saved${ctSaved==="err"?" err":""}" id="ct-saved">${savedHtml}</span>
       <span class="ct-sp"></span>
       <button type="button" class="ct-btn ct-icbtn ct-modebtn" data-ctmode="1" aria-label="${isModal?"رجّعها للوحة الجنب":"كبّرها"}" title="${isModal?"رجّعها للوحة الجنب":"كبّرها"}">${ctIc(isModal?"shrink":"expand")}</button>
+      ${v.arch?"":`<button type="button" class="ct-btn ct-icbtn" data-ctarch="${esc(v.id)}" aria-label="أرشفة" title="أرشفة">${ctIc("archive")}</button>`}
       <button type="button" class="ct-btn ct-icbtn ct-delbtn" data-ctdel="${esc(v.id)}" aria-label="امسح الفيديو" title="امسح الفيديو">${ctIc("trash")}</button>
     </div>
     <textarea id="ct-title" class="ct-dtitle" rows="1" maxlength="200" placeholder="عنوان الفيديو" aria-label="عنوان الفيديو">${esc(d.title||"")}</textarea>
-    ${verb?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
+    ${verb&&!v.arch?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
     <div class="ct-fields">${fieldsHtml}</div>
     ${addRow}
     <div class="ct-script">${scriptBody}</div>
@@ -714,7 +716,7 @@ function ctAsk(msg,buttons){
 function ctOnTaskDone(t){
   if(!t||!t.videoId)return;
   const v=videos.find(x=>x.id===t.videoId);
-  if(!v||(t.videoStatus&&t.videoStatus!==v.status))return;   // the video already moved on from that stage
+  if(!v||v.arch||(t.videoStatus&&t.videoStatus!==v.status))return;   // the video already moved on from that stage
   const cfg=ctCfg();
   const idx=ctStIdx(v.status,cfg);
   if(idx<0||idx>=cfg.statuses.length-1)return;
@@ -844,7 +846,7 @@ function ctDragSlot(x,y){
 }
 // the order between two neighbours; a column shows only its first cards, so the other neighbour comes from all of them
 function ctDropOrder(status,id,prevId,nextId){
-  const col=videos.filter(v=>v.status===status&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
+  const col=videos.filter(v=>v.status===status&&!v.arch&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
   const n=nextId?col.findIndex(v=>v.id===nextId):-1,p=prevId?col.findIndex(v=>v.id===prevId):-1;
   const prev=n>=0?col[n-1]:col[p],next=n>=0?col[n]:col[p+1];
   if(!prev&&!next)return 0;
@@ -888,7 +890,7 @@ function ctDragEnd(save){
 
 document.addEventListener("pointerdown",e=>{
   if(view!=="content"||e.button!==0)return;
-  const c=e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
+  const c=!ctPick&&e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
   if(!c||e.target.closest("button,input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
   ctd={id:c.dataset.vid,card:c,fromStatus:colEl.dataset.ctcol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",slot:null};
@@ -1027,7 +1029,7 @@ document.addEventListener("click",async e=>{
     e.stopPropagation();
     const vid=mv.dataset.ctmove,v=videos.find(x=>x.id===vid),cfg=ctCfg();
     if(!v)return;
-    ctPopOpen(mv,ctStatusMenu(v,cfg),"انقل إلى");return;
+    ctPopOpen(mv,ctStatusMenu(v,cfg)+ctArchMenuItem(v),"خيارات");return;
   }
 
   // Show more in column

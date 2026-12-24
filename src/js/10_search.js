@@ -11,7 +11,7 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
     return {k:"task:"+t.id,title:has(t.title)?sSnip(t.title,q):esc(t.title),sub:has(t.notes)&&!has(t.title)?sSnip(t.notes,q):esc(sub),done:t.status==="done"}})]);
   const scr=v=>vscripts[v.id]?ctBlocksOf(vscripts[v.id],ctCfg()).map(b=>b.x).filter(Boolean).join(" "):"";
   const vs=videos.map(v=>({v,t:has(v.title),x:scr(v)})).filter(o=>o.t||has(o.x));
-  if(vs.length)g.push(["المحتوى",vs.length,vs.slice(0,8).map(({v,t,x})=>({k:"video:"+v.id,title:t?sSnip(v.title,q):esc(v.title||"بدون عنوان"),sub:t?esc(ctStObj(v.status,ctCfg()).name):sSnip(x,q)}))]);
+  if(vs.length)g.push(["المحتوى",vs.length,vs.slice(0,8).map(({v,t,x})=>({k:"video:"+v.id,title:t?sSnip(v.title,q):esc(v.title||"بدون عنوان"),sub:(v.arch?"في الأرشيف · ":"")+(t?esc(ctStObj(v.status,ctCfg()).name):sSnip(x,q)),done:!!v.arch}))]);
   const ns=notes.filter(n=>has(kPlain(n))||nLabelsOf(n).some(has));
   if(ns.length)g.push(["النوتس",ns.length,ns.slice(0,6).map(n=>({k:"note:"+n.id,title:sSnip(kPlain(n),q),sub:n.resolved?"في الأرشيف":"",done:!!n.resolved}))]);
   const js=Object.values(journal).filter(j=>j&&j.d&&has(j.text)).sort((a,b)=>a.d<b.d?1:-1);

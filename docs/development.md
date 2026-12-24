@@ -156,6 +156,12 @@ A card can be open on a page older than what is stored, so it never writes a who
 A script is editable only after it really loaded, only templates are written to `config/content` and only after it loaded, and «رجوع»
 goes back to the page it was made on. `tests/t_content_safety.py` holds these rules.
 
+## Content archive
+
+`arch = {at, reason}` on a video document; nothing else about it changes and no file moves. The board, table and counts skip it, search
+says «في الأرشيف», and only «استرجاع» (or «رجوع» on the toast) removes the field. The weekly trash cleaning never sees it. Code:
+`src/js/39_content_archive.js`.
+
 ## Navigation (#22)
 
 Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and
