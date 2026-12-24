@@ -17,9 +17,12 @@ def today():
 def noon():
     return datetime.datetime.combine(today(), datetime.time(12, 0), tzinfo=ZONE)
 
-def install(ctx):
-    """Call right after browser.new_context(..., timezone_id=testclock.TZ)."""
+def install(ctx, sw=False):
+    """Call right after browser.new_context(..., timezone_id=testclock.TZ).
+    The page's offline worker is not registered unless sw=True: its requests do not pass the test's fake servers,
+    so on the fake github.io pages it would fetch the real site (t_offline.py tests it on a local server)."""
     ctx.clock.install(time=noon())
+    if not sw: ctx.add_init_script("if('serviceWorker' in navigator)navigator.serviceWorker.register=()=>Promise.resolve()")
 
 def fresh():
     """Regenerate tests/db_live when it is missing, was made on another day, or is older than make_fixtures.py."""

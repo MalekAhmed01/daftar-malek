@@ -66,6 +66,21 @@ In more detail:
 - Pictures behind countdowns (`src/js/30_countdown_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
   (`daftar-cdn`), where the big page on the same device reads them (`img-src blob:`). A shared link carries `mini`, a copy 16 dots wide, not the picture.
 
+## Opening with no network (#42)
+
+`src/pwa/sw.js` is a service worker published next to the `index.html` of every copy (`build_site.sh` copies it; `src/js/37_offline.js`
+registers it). It keeps the page, the icons, the manifest and the fonts on the device.
+- The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
+  answers with an error (also 404, a bad publish), or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
+  gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
+- It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
+  calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
+- A copy works offline after it was opened once with network; the fonts after the second time.
+- A pull request's preview registers no worker, so try this on `/test/`.
+- **To switch it off**, make `build_site.sh` publish `src/pwa/sw-off.js` under the name `sw.js` (one line in `assets()`), and skip `t_offline`. Deleting the file leaves it running on people's devices.
+- Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
+  requests would pass their fake servers. A new test that opens the app on the faked github.io pages must call `testclock.install`.
+
 ## Build
 
 ```sh
@@ -180,12 +195,21 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - A daily sheet is never written whole: `create()` if this device has no document for the day, then `update()` with only the fields
   touched there. `update(fields, unless, merge)` is left out when the stored status is in `unless` (a finished day is not closed again); the
   keys in `merge` (`sum`, `skip`, `reasons`) are added into the stored group, so each answer is written on its own.
+- A document that holds many entries (a routine day, a money month, a journal day) is never written whole either:
+  `patch(change, how, empty)` sends only the change, and makes the document from `empty` when there is none. The merge is in
+  `src/js/38_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
+  `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_del:true` removes, an edit of a removed row is
+  dropped); `{was}` merges a text line by line from the text the edit started from, keeping both versions of a line changed on both.
+- Patches wait under their own queue key (`gh-patches:<repo>`, so they never go to another repo; `sbdb:<uid>:patches`), so a tab still running an older version never sends
+  them. The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once.
+- A new screen that edits such a document writes the same way, and keeps no copy of its own that outranks the store's.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
 - They start again:
   - on a new edit, when the network comes back, or when the tab is shown again;
   - when the red pill is tapped (for passing failures).
 - A dead key, no permission, a missing repo or branch, a refused save (422) or a broken file opens the connect screen instead.
+- Edits left from last time in a collection nothing has opened are loaded and sent 5 seconds after the start, or after another tab made them.
 - Two open tabs share the waiting edits. A tab reloads, without putting its edits back, when another tab
   changes the repo or disconnects; a new key saved there is taken in place.
 - Changing the repo or disconnecting with edits still waiting asks first.
