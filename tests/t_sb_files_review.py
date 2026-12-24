@@ -6,7 +6,7 @@ try:
     for how in ("damaged", "unreadable"):
         for flags in (["--apply"], ["--apply", "--only-missing"]):
             filled(); run("backup", out); sb.put_file(A, f1, b"damaged") if how == "damaged" else sb.no_bytes.add(A + "/" + f1); n0 = len(sb.log); code, log = run("restore", out); ok(code == 0 and f1 in log and "nothing to restore" not in log and not wrote(n0), "%s: the dry run names it" % how)
-            code, log = run("restore", out, *flags); sb.no_bytes.clear(); fixed = sb.files_of(A)[f1] == WANT[f1]; ok(code == 0 and fixed == (how == "unreadable" or len(flags) == 1), "%s: restore %s: %s" % (how, " ".join(flags), log[-200:]))
+            code, log = run("restore", out, *flags); fixed = sb.files_of(A)[f1] == WANT[f1] and not sb.no_bytes; sb.no_bytes.clear(); ok(code == 0 and fixed == (how == "unreadable" or len(flags) == 1), "%s: restore %s: %s" % (how, " ".join(flags), log[-200:]))
     # the app saves a row while restore --delete-extra or import --replace is busy: the file it names stays
     for what in ("restore", "import"):
         filled(); run("backup", out); sb.put_file(A, "files/f3-1", b"f3"); sb.put(A, "tasks", "extra", {"title": "x"}); hit = []
