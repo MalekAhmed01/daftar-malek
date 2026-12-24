@@ -16,7 +16,7 @@ with page(400,900) as pg:
     ok(nums(pg,b)==["2","4","0 جنيه","5,000 جنيه"],f"from its first day on, deliveries are the new one's, also when written late: {nums(pg,b)}")
     old=pg.inner_text('[data-dlold="a"]'); ok("2 من 4" in old and "200 دولار" in old,"before that day they stay on the old one, which still shows its money: "+old)
     ok("5,200" not in pg.inner_text("#view"),"two currencies are never added")
-    pg.click('[data-dlpay="a"]'); pg.fill("#dl-amt","200"); pg.click("#dl-pay button[type=submit]"); until(pg,"dealPays.length===1"); ok("غير المدفوع" not in pg.inner_text('[data-dlold="a"]'),"the old one can still be paid")
+    pg.click('[data-dlpay="a"]'); pg.fill("#dl-amt","200"); pg.click("#dl-pay button[type=submit]"); until(pg,"dealPays.length===1"); ok(any(v["dealId"]=="a" and v["amount"]==200 for v in saved(pg,"dealpays").values()) and pg.locator('[data-dlold="a"]').count()==0,"the old one can still be paid, and once paid it leaves the front of the card")
     pg.click(f'[data-dledit="{b}"]'); pg.fill("#dl-start",day(-12)); save(pg); ok(num(pg,"done",b)=="3","moving the first day splits the deliveries again")
     put(pg,"deals","c",{"clientId":"c-fix-5","count":9,"start":day(5),"end":day(30),"price":None,"cur":"EGP","createdAt":99}); until(pg,"deals.length===3")
     ok(pg.locator(f'[data-dl="{b}"]').count()==1 and "يبدأ" in pg.inner_text('[data-dlold="c"]'),"one written early waits: the running one stays in front")

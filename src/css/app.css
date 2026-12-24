@@ -1834,7 +1834,7 @@ body.cap-on{overflow:hidden}
 .dl{display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums}
 .dl-h{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--muted)}.dl-h .late{color:var(--red);font-weight:600}
 .dl-n{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.dl-n>div{min-width:0}.dl-n span{display:block;font-size:13px;color:var(--muted)}
-.dl-n b{font-size:21px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.dl-n small{font-size:13px;color:var(--muted);margin-inline-start:6px;white-space:nowrap}
+.dl-n b{font-size:20px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.dl-n small{font-size:13px;color:var(--muted);margin-inline-start:6px;white-space:nowrap}
 .dl .track{height:8px}
 .dl-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 html body #view .dl-b{min-height:44px;padding:0 14px;font-size:15px;color:var(--ink);border-color:var(--line);border-radius:10px;display:inline-flex;align-items:center;gap:6px}
@@ -1843,7 +1843,7 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 .dl-l{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:4px 0;border-top:1px solid var(--line)}
 .dl-l>div{min-width:0}.dl-l b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}.dl-l span{font-size:13px;color:var(--muted)}.dl-l .mini{flex:none}
 .dl-more h3,.dl-wait h3,.dl-form h3{font-size:15px;font-weight:600;margin:10px 0 6px}
-.dl-old{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.dl-old form{flex:1 1 100%}
+.dl-old{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.dl-old :is(form,.dl-more){flex:1 1 100%;color:var(--ink)}
 .dl-form{display:flex;flex-direction:column;gap:10px}.dl-form h3,.dl-form p{margin:0}
 .dl-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:end}.dl-g label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;color:var(--muted)}
 .dl-g :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px}

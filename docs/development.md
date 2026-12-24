@@ -215,10 +215,14 @@ the row security.
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
 
 - **Data:** `deals` (`clientId`, `count`, `start`, `end`, `price` or null, `cur`, `bdone` / `bpaid` = delivered and paid before it was written
-  here) and `dealpays` (`dealId`, `amount`, `day`), one row each, so two devices do not write over each other. A task has `deliveredOn`.
+  here) and `dealpays` (`dealId`, `amount`, `day`), one row each, so two devices do not write over each other. A task has `deliveredOn`,
+  and `closedAt` = when it was marked finished (`doneAt` can be an earlier day chosen in the editor).
 - **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
 - **The first day splits:** a delivery belongs to the last agreement that had started by that day (`dealFor`), as in `project_deals` below.
+  Before the first one it belongs to none. Deleting a delivered task takes it off the count.
 - A client with an agreement no longer shows the old package (`target` / `since`); the package's fields are kept.
+- Until both collections have loaded (`dlReady()`), nothing can be added and two clients cannot be merged. Two clients that both have an
+  agreement are never merged: the deliveries would be split again.
 - Not connected to «المالية»: a payment written here is not added there.
 - A client that becomes shared later (#115) needs an import in SQL that keeps the old delivery days, and a table for payments.
 

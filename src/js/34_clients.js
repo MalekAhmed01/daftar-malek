@@ -5,10 +5,10 @@ function clientLast(n){let d="";tasks.forEach(t=>{if(cname(t.client)!==n)return;
 function findClient(text){const t=" "+String(text).toLowerCase()+" ";return clientNames().sort((a,b)=>b.length-a.length).find(n=>n.length>1&&t.includes(n.toLowerCase()))||""}
 function clientsList(names){
   const rows=names.map(n=>({n,...clientStats(n)}));
-  const busy=rows.filter(r=>r.open.length||(r.pkg&&r.pkg.done<r.pkg.target)||r.deals.some(d=>dealOwes(d,r.deals,r.n))||(dlForm&&dlForm.client===r.n)).sort((a,b)=>b.open.length-a.open.length||a.n.localeCompare(b.n,"ar"));
+  const busy=rows.filter(r=>r.open.length||(r.pkg&&r.pkg.done<r.pkg.target)||(r.deals.length&&dealBusy(r.deals,r.n))||(dlForm&&dlForm.client===r.n)).sort((a,b)=>b.open.length-a.open.length||a.n.localeCompare(b.n,"ar"));
   const idle=rows.filter(r=>!busy.includes(r)).map(r=>({...r,last:clientLast(r.n)})).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
   const shut=!folded.has("cl-idle-open");
-  return busy.map(r=>clientCard2(r.n)).join("")+(busy.length?"":`<div class="empty" style="padding-top:16px">مفيش شغل مفتوح لأي عميل دلوقتي.</div>`)+
+  return (dlReady()?"":`<p class="note">لم تُحمَّل الاتفاقات بعد. تحقق من الاتصال.</p>`)+busy.map(r=>clientCard2(r.n)).join("")+(busy.length?"":`<div class="empty" style="padding-top:16px">مفيش شغل مفتوح لأي عميل دلوقتي.</div>`)+
     (idle.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="cl-idle-open" aria-expanded="${!shut}">${ARR}مفيش ليهم شغل مفتوح</button><small>${idle.length}</small></h2>
       ${shut?"":idle.map(r=>clOpen===r.n?clientCard2(r.n):`<button type="button" class="cl-line" data-clopen="${esc(r.n)}"><b>${esc(r.n)}</b><span>${r.done.length} خلص${r.last?` · آخر شغل ${esc(dayName(r.last))}`:""}${r.pkg?` · باكدج ${r.pkg.done}/${r.pkg.target}`:""}</span></button>`).join("")}</section>`:"");
 }
@@ -30,7 +30,7 @@ function clientCard2(name){
     <div class="proj-head"><h2><button type="button" class="fold" data-fold="cl:${esc(name)}" aria-expanded="${!shutC}">${ARR}${esc(name)}</button></h2><span class="cl-tools">${clEdit===name?"":`<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك</button><button class="mini" type="button" data-cledit="${esc(name)}">تعديل</button>`}</span></div>
     <div class="note">${sub}${pkg||dl.length?"":" · بالقطعة"}</div>
     ${shutC?"":pkgHtml+form}${dealBlock(name,shutC)}
-    ${open.length&&!shutC?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true,extra:dl.length?x=>canDeliver(x)?dlvBtn(x):"":null})).join("")}</div>`:""}
+    ${open.length&&!shutC?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true,extra:dl.length&&dealFor(dl,today())?x=>canDeliver(x)?dlvBtn(x):"":null})).join("")}</div>`:""}
   </article>`;
 }
 let clMode="";
@@ -46,10 +46,13 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.
   const data=hasDeal?{name:nw}:pkgOn?{mode:"package",target:parseInt($("#cl-target").value,10)||null,since:$("#cl-since").value||""}:{mode:"single",target:null,since:""};
   if(pkgOn&&!(data.target>0))return;
   if(nw!==old){
+    const rows=clients.filter(x=>cname(x.name)===old), nc=clients.find(x=>cname(x.name)===nw);   // a client can have two rows, one from each device
+    if(nc&&!dlReady()){toast("لم تُحمَّل الاتفاقات بعد، فلا يمكن دمج عميلين الآن.");return}
+    if(nc&&hasDeal&&dealsOf(nw).length){toast("لكل من العميلين اتفاق، فلا يمكن دمجهما.");return}
     for(const t of tasks.filter(x=>cname(x.client)===old))await write(t.id,{client:nw});
     for(const x of sessions.filter(x=>cname(x.client)===old))try{await sesCol.doc(x.id).update({client:nw})}catch(_){}
-    const oc=clients.find(x=>cname(x.name)===old), nc=clients.find(x=>cname(x.name)===nw);
-    if(oc&&!nc){try{await clientsCol.doc(oc.id).update({name:nw})}catch(_){}}else if(oc&&nc){try{for(const d of deals.filter(x=>x.clientId===oc.id))await dealsCol.doc(d.id).update({clientId:nc.id});await clientsCol.doc(oc.id).delete()}catch(_){}}
+    for(const oc of rows)if(!nc){try{await clientsCol.doc(oc.id).update({name:nw})}catch(_){}}else{try{for(const d of deals.filter(x=>x.clientId===oc.id))await dealsCol.doc(d.id).update({clientId:nc.id});await clientsCol.doc(oc.id).delete()}catch(_){}}
+    if(dlForm&&dlForm.client===old)dlForm.client=nw;
   }
   if(await writeClient(nw,data)){clEdit=null;clMode="";if(clOpen===old)clOpen=nw;toast(nw!==old?`اتغير لـ«${nw}» في كل التسكات`:"اتحفظ");render()}
 });
@@ -78,7 +81,7 @@ document.addEventListener("submit",async e=>{
    Two collections, one row each: «deals» and «dealpays», so two devices never write over each other's row. The fields and the rules follow
    project_deals in supabase/space/schema.sql, for a client that becomes shared later (#115).
    Delivered = a finished task with deliveredOn. «Done» alone never counts. write() clears deliveredOn when a task is opened again. */
-let deals=[],dealPays=[],dealsCol=null,dealPaysCol=null,dlForm=null,dlPay=null;   // dlForm / dlPay keep what is typed, so a render loses nothing
+let deals=[],dealPays=[],dealsCol=null,dealPaysCol=null,dlForm=null,dlPay=null,dlIn={};   // dlIn: what has loaded; dlForm / dlPay keep what is typed, so a render loses nothing
 const DL_CUR={EGP:"جنيه",USD:"دولار",SAR:"ريال سعودي",AED:"درهم إماراتي",KWD:"دينار كويتي",QAR:"ريال قطري",EUR:"يورو"};
 const dlDay=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
 const dlMoney=v=>typeof v==="number"&&isFinite(v)&&v>0?Math.round(v*100)/100:0;
@@ -87,9 +90,12 @@ const dlSum=l=>Math.round(l.reduce((a,x)=>a+x*100,0))/100;
 const dealSafe=x=>({...x,count:dlInt(x.count),start:dlDay(x.start),end:dlDay(x.end),price:dlMoney(x.price)||null,cur:DL_CUR[x.cur]?x.cur:"EGP",bdone:dlInt(x.bdone),bpaid:dlMoney(x.bpaid),createdAt:+x.createdAt||0});
 const dealPaySafe=x=>({...x,amount:dlMoney(x.amount),day:dlDay(x.day),createdAt:+x.createdAt||0});
 const dlSort=l=>l.sort((a,b)=>a.start.localeCompare(b.start)||a.createdAt-b.createdAt);
-function dealsOf(name){const n=cname(name),ids=new Set(clients.filter(c=>cname(c.name)===n).map(c=>c.id));return dlSort(deals.filter(d=>ids.has(d.clientId)))}
-/* the first day of an agreement splits the deliveries (decided in #122): a day belongs to the last agreement that had started by then */
-const dealFor=(list,day)=>list.filter(d=>d.start<=day).pop()||list[0];
+const dlReady=()=>!!(dlIn.deals&&dlIn.pays);   // not loaded is not «no agreement»
+function dealsOf(name){if(!dlReady())return [];const n=cname(name),ids=new Set(clients.filter(c=>cname(c.name)===n).map(c=>c.id));return dlSort(deals.filter(d=>ids.has(d.clientId)))}
+/* the first day of an agreement splits the deliveries (decided in #122): a day belongs to the last agreement that had started by then,
+   and to none before the first. dealNow = the one in front on the card */
+const dealFor=(list,day)=>list.filter(d=>d.start<=day).pop();
+const dealNow=list=>dealFor(list,today())||list[0];
 const dealDelivered=(d,list,name)=>tasks.filter(t=>t.status==="done"&&!t.dropped&&!t.parentId&&cname(t.client)===cname(name)&&dlDay(t.deliveredOn)&&dealFor(list,t.deliveredOn)===d);
 function dealNums(d,list,name){
   const done=d.bdone+dealDelivered(d,list,name).length,paid=dlSum([d.bpaid,...dealPays.filter(p=>p.dealId===d.id).map(p=>p.amount)]),due=dlSum([d.price||0,-paid]);
@@ -97,8 +103,13 @@ function dealNums(d,list,name){
 const dealOwes=(d,list,name)=>{const n=dealNums(d,list,name);return n.left>0||n.due>0};
 const canDeliver=t=>!t.parentId&&!t.repeat&&!t.repeatOf&&!t.course&&!t.book&&t.kind!=="leads";
 /* finished after the first agreement was written here, and not delivered. Older work is in «delivered before», so it is not offered twice */
-const dealWaiting=(list,name)=>{const from=Math.min(...list.map(d=>d.createdAt));
-  return tasks.filter(t=>t.status==="done"&&!t.dropped&&canDeliver(t)&&!dlDay(t.deliveredOn)&&cname(t.client)===cname(name)&&(t.doneAt||0)>from).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0))};
+/* closedAt (from write()) is when it was marked; doneAt can be an earlier day chosen in the editor */
+const dealWaiting=(list,name)=>{if(!dealFor(list,today()))return [];const from=Math.min(...list.map(d=>d.createdAt));
+  return tasks.filter(t=>t.status==="done"&&!t.dropped&&canDeliver(t)&&!dlDay(t.deliveredOn)&&cname(t.client)===cname(name)&&(t.closedAt||t.doneAt||0)>from).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0))};
+/* in front on the page: work or money left, a running agreement, something to deliver, or the last video delivered today (time to renew).
+   A replaced agreement counts only for its money: its videos can no longer be delivered on it */
+const dealBusy=(list,name)=>{const now=dealNow(list);
+  return dealWaiting(list,name).length>0||dealDelivered(now,list,name).some(t=>t.deliveredOn===today())||list.some(d=>d===now||d.start>today()?d.end>=today()||dealOwes(d,list,name):dealNums(d,list,name).due>0)};
 
 const dlDate=d=>d?new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"long",...(d.slice(0,4)===today().slice(0,4)?{}:{year:"numeric"})}):"";
 const dlAmt=(n,cur)=>`${mnyFmt(n)} ${DL_CUR[cur]}`;
@@ -109,56 +120,70 @@ function dlWhen(d,owes){
 const dlvBtn=t=>`<button type="button" class="mini dl-b dl-go" data-dlv="${esc(t.id)}" aria-label="تم تسليم ${esc(t.title)}">تم التسليم</button>`;
 const dlCell=(k,l,v,more)=>`<div><span>${l}</span><b data-n="${k}">${esc(v)}</b>${more?` <small>${esc(more)}</small>`:""}</div>`;
 
+const dlLine=(a,b,c)=>`<div class="dl-l"><div><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}</div>${c||""}</div>`;
+function dealLists(d,list,name){
+  const pays=dealPays.filter(p=>p.dealId===d.id).sort((a,b)=>b.day.localeCompare(a.day)||b.createdAt-a.createdAt),got=dealDelivered(d,list,name).sort((a,b)=>b.deliveredOn.localeCompare(a.deliveredOn));
+  return `<h3>تم تسليمها</h3>${got.map(t=>dlLine(t.title,dlDate(t.deliveredOn),`<button type="button" class="mini dl-b" data-dlback="${esc(t.id)}" aria-label="تراجع عن تسليم ${esc(t.title)}">تراجع</button>`)).join("")}${d.bdone?dlLine(`${d.bdone} قبل كتابة الاتفاق هنا`,""):""}${got.length||d.bdone?"":`<p class="note">لا تسليمات بعد.</p>`}
+      ${d.price?`<h3>الدفعات</h3>${pays.map(p=>dlLine(dlAmt(p.amount,d.cur),dlDate(p.day),`<button type="button" class="mini dl-b" data-dlpaydel="${esc(p.id)}" aria-label="حذف دفعة ${esc(dlAmt(p.amount,d.cur))}">حذف</button>`)).join("")}${d.bpaid?dlLine(dlAmt(d.bpaid,d.cur),"قبل كتابة الاتفاق هنا"):""}${pays.length||d.bpaid?"":`<p class="note">لا دفعات بعد.</p>`}`:""}`}
 /* everything about agreements on a client's card; shut = the card is folded, so only what is left */
 function dealBlock(name,shut){
   const list=dealsOf(name),form=dlForm&&dlForm.client===name?dlForm:null;
+  if(!dlReady()&&!form)return "";
   if(!list.length)return form?dealFormHtml(form):shut?"":`<div><button type="button" class="mini dl-b" data-dlnew="${esc(name)}">إضافة اتفاق</button></div>`;
-  const d=dealFor(list,today()),n=dealNums(d,list,name),owes=n.left>0||n.due>0,late=owes&&d.end&&d.end<today();
+  const d=dealNow(list),n=dealNums(d,list,name),owes=n.left>0||n.due>0,late=owes&&d.end&&d.end<today();
   const when=dlWhen(d,owes),head=`<div class="dl-h"><span>${d.count} فيديو، من ${esc(dlDate(d.start))} إلى ${esc(dlDate(d.end))}</span>${when?`<span class="${late?"late":""}">${esc(when)}</span>`:""}</div>`;
   const left=dlCell("left","المتبقي",n.left,n.over?`زيادة ${n.over}`:shut?`من ${d.count} فيديو`:""),due=d.price?dlCell("due","غير المدفوع",dlAmt(n.due,d.cur),n.overpaid?`زيادة ${dlAmt(n.overpaid,d.cur)}`:shut?`من ${mnyFmt(d.price)}`:""):"";
   if(shut&&!form)return `<div class="dl" data-dl="${esc(d.id)}">${head}<div class="dl-n">${left}${due}</div></div>`;
-  const more=folded.has("dl-open:"+d.id),pays=dealPays.filter(p=>p.dealId===d.id).sort((a,b)=>b.day.localeCompare(a.day)||b.createdAt-a.createdAt),got=dealDelivered(d,list,name).sort((a,b)=>b.deliveredOn.localeCompare(a.deliveredOn));
+  const isOpen=x=>folded.has("dl-open:"+x.id),more=isOpen(d);
   const old=list.filter(x=>x!==d).reverse(),renew=`<button type="button" class="mini dl-b" data-dlnew="${esc(name)}">اتفاق جديد</button>`,over=!n.left||(d.end&&d.end<today());
-  const line=(a,b,c)=>`<div class="dl-l"><div><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}</div>${c||""}</div>`;
+  const foldBtn=x=>`<button type="button" class="mini dl-b fold" data-fold="dl-open:${esc(x.id)}" aria-expanded="${isOpen(x)}">${ARR}التفاصيل</button>`;
+  const oldRow=x=>{if(form&&form.id===x.id)return dealFormHtml(form);const m=dealNums(x,list,name);
+    return `<div class="dl-old" data-dlold="${esc(x.id)}"><span>${x.start>today()?esc(dlWhen(x))+": "+x.count+" فيديو":`اتفاق سابق حتى ${esc(dlDate(x.end))}: تم تسليم ${m.done} من ${x.count}`}${m.due?` · غير المدفوع ${esc(dlAmt(m.due,x.cur))}`:m.overpaid?` · زيادة ${esc(dlAmt(m.overpaid,x.cur))}`:""}</span>
+        <span class="dl-a">${m.due?`<button type="button" class="mini dl-b dl-go" data-dlpay="${esc(x.id)}">+ دفعة</button>`:""}<button type="button" class="mini dl-b" data-dledit="${esc(x.id)}">تعديل</button>${foldBtn(x)}</span>${dealPayHtml(x,m)}${isOpen(x)?`<div class="dl-more">${dealLists(x,list,name)}</div>`:""}</div>`};
+  const front=x=>{const m=dealNums(x,list,name);return x.start>today()||m.due>0||m.overpaid>0||(form&&form.id===x.id)},rest=old.filter(x=>!front(x));
   const box=form&&form.id===d.id?dealFormHtml(form):`<div class="dl" data-dl="${esc(d.id)}">${head}
     <div class="dl-n">${dlCell("done","تم تسليم",n.done)}${left}</div>
     <div class="track" role="img" aria-label="تم تسليم ${n.done} من ${d.count}"><div class="fill" style="width:${d.count?Math.min(100,Math.round(n.done/d.count*100)):0}%"></div></div>
     ${d.price?`<div class="dl-n">${dlCell("paid","المدفوع",dlAmt(n.paid,d.cur))}${due}</div>`:""}
-    <div class="dl-a">${d.price?`<button type="button" class="mini dl-b dl-go" data-dlpay="${esc(d.id)}">+ دفعة</button>`:""}<button type="button" class="mini dl-b" data-dledit="${esc(d.id)}">تعديل الاتفاق</button>${over?renew:""}
-      <button type="button" class="mini dl-b fold" data-fold="dl-open:${esc(d.id)}" aria-expanded="${more}">${ARR}التفاصيل</button></div>
+    <div class="dl-a">${d.price?`<button type="button" class="mini dl-b dl-go" data-dlpay="${esc(d.id)}">+ دفعة</button>`:""}<button type="button" class="mini dl-b" data-dledit="${esc(d.id)}">تعديل الاتفاق</button>${over?renew:""}${foldBtn(d)}</div>
     ${dealPayHtml(d,n)}
-    ${more?`<div class="dl-more"><h3>تم تسليمها</h3>${got.map(t=>line(t.title,dlDate(t.deliveredOn),`<button type="button" class="mini dl-b" data-dlback="${esc(t.id)}" aria-label="تراجع عن تسليم ${esc(t.title)}">تراجع</button>`)).join("")}${d.bdone?line(`${d.bdone} قبل كتابة الاتفاق هنا`,""):""}${got.length||d.bdone?"":`<p class="note">لا تسليمات بعد.</p>`}
-      ${d.price?`<h3>الدفعات</h3>${pays.map(p=>line(dlAmt(p.amount,d.cur),dlDate(p.day),`<button type="button" class="mini dl-b" data-dlpaydel="${esc(p.id)}" aria-label="حذف دفعة ${esc(dlAmt(p.amount,d.cur))}">حذف</button>`)).join("")}${d.bpaid?line(dlAmt(d.bpaid,d.cur),"قبل كتابة الاتفاق هنا"):""}${pays.length||d.bpaid?"":`<p class="note">لا دفعات بعد.</p>`}`:""}
+    ${more?`<div class="dl-more">${dealLists(d,list,name)}${rest.length?`<h3>اتفاقات سابقة</h3>${rest.map(oldRow).join("")}`:""}
       ${over?"":`<div class="dl-a">${renew}</div>`}</div>`:""}</div>`;
   const wait=dealWaiting(list,name);
-  return (form&&!form.id?dealFormHtml(form):"")+box+
-    old.map(x=>{if(form&&form.id===x.id)return dealFormHtml(form);const m=dealNums(x,list,name);
-      return `<div class="dl-old" data-dlold="${esc(x.id)}"><span>${x.start>today()?esc(dlWhen(x))+": "+x.count+" فيديو":`اتفاق سابق حتى ${esc(dlDate(x.end))}: تم تسليم ${m.done} من ${x.count}`}${m.due?` · غير المدفوع ${esc(dlAmt(m.due,x.cur))}`:""}</span>
-        <span class="dl-a">${m.due?`<button type="button" class="mini dl-b dl-go" data-dlpay="${esc(x.id)}">+ دفعة</button>`:""}<button type="button" class="mini dl-b" data-dledit="${esc(x.id)}">تعديل</button></span>${dealPayHtml(x,m)}</div>`}).join("")+
-    (wait.length?`<div class="dl-wait"><h3>مكتملة بانتظار التسليم</h3>${wait.map(t=>line(t.title,"اكتملت "+dlDate(t.doneDate),dlvBtn(t))).join("")}</div>`:"")}
+  return (form&&!list.some(x=>x.id===form.id)?dealFormHtml(form):"")+box+
+    old.filter(front).map(oldRow).join("")+
+    (wait.length?`<div class="dl-wait"><h3>مكتملة بانتظار التسليم</h3>${wait.map(t=>dlLine(t.title,"اكتملت "+dlDate(t.doneDate),dlvBtn(t))).join("")}</div>`:"")}
 
 /* ---- the form ---- */
-const dlBefore=f=>{const others=dealsOf(f.client).filter(x=>x.id!==f.id);return !!dlDay(f.v.start)&&f.v.start<today()&&(!others.length||+f.v.bdone>0||+f.v.bpaid>0)};
+/* «before» is asked for the client's first agreement only, when it began before the day it was written here; once answered it stays in the form */
+const dlOthers=f=>dealsOf(f.client).filter(x=>x.id!==f.id);
+const dlBefore=f=>{const r=f.row,s=dlDay(f.v.start);if(r&&(r.bdone||r.bpaid))return true;
+  return !!s&&s<(r&&r.createdAt?ymd(new Date(r.createdAt)):today())&&!dlOthers(f).some(x=>x.start<=s)};
+const dlMe=(f,d)=>{const me={...d,id:f.id||"",createdAt:0};return [me,dlSort([...dlOthers(f),me]),f.client]};
+function dlRec(f){const d=dealRead(f),n=d.start?dealDelivered(...dlMe(f,d)).length:0;return n?`تسليمات مسجّلة هنا ومحسوبة: ${n}. اكتب غيرها فقط.`:""}
 function dealRead(f){const v=f.v,before=dlBefore(f),price=dlMoney(parseFloat(v.price));
-  return {count:/^\d{1,3}$/.test(String(v.count).trim())?+v.count:0,start:dlDay(v.start),end:dlDay(v.end),price:price||null,cur:DL_CUR[v.cur]?v.cur:"EGP",bdone:before?dlInt(parseFloat(v.bdone)):0,bpaid:before&&price?dlMoney(parseFloat(v.bpaid)):0}}
-function dealCheck(f,d){const others=dealsOf(f.client).filter(x=>x.id!==f.id);
+  return {count:/^\d{1,3}$/.test(String(v.count).trim())?+v.count:0,start:dlDay(v.start),end:dlDay(v.end),price:price||null,cur:DL_CUR[v.cur]?v.cur:"EGP",bdone:before?dlInt(parseFloat(v.bdone)):0,bpaid:before?dlMoney(parseFloat(v.bpaid)):0}}
+function dealCheck(f,d){const others=dlOthers(f),odd=id=>{const el=$("#"+id);return !!el&&el.validity.badInput};   // a number field gives "" for text it cannot read
   if(!d.count)return ["dl-count","اكتب عدد الفيديوهات، من 1 إلى 999."];
   if(!d.start)return ["dl-start","اختر أول يوم في الاتفاق."];
   if(!d.end)return ["dl-end","اختر آخر يوم في الاتفاق."];
   if(d.end<d.start)return ["dl-end","آخر يوم يجب أن يكون بعد أول يوم."];
-  if(String(f.v.price).trim()&&!d.price)return ["dl-price","اكتب السعر رقماً أكبر من صفر، أو اترك الخانة فارغة."];
+  if(odd("dl-price")||(String(f.v.price).trim()&&!d.price))return ["dl-price","اكتب السعر رقماً أكبر من صفر، أو اترك الخانة فارغة."];
   if(!f.id&&others.some(x=>x.start>=d.start))return ["dl-start",`الاتفاق الجديد يبدأ بعد ${dlDate(others[others.length-1].start)}، أول يوم في الاتفاق السابق. لتغيير السابق استخدم «تعديل».`];
+  if(odd("dl-bdone")||(dlBefore(f)&&!/^\d{0,3}$/.test(String(f.v.bdone).trim())))return ["dl-bdone","اكتب عدد ما تم تسليمه رقماً صحيحاً، أو اترك الخانة فارغة."];
+  if(odd("dl-bpaid")||(dlBefore(f)&&parseFloat(f.v.bpaid)<0))return ["dl-bpaid","اكتب المبلغ المدفوع رقماً، أو اترك الخانة فارغة."];
+  if(f.row&&d.cur!==f.row.cur&&dealPays.some(p=>p.dealId===f.id))return ["dl-cur","لهذا الاتفاق دفعات مسجّلة بالعملة السابقة. احذفها قبل تغيير العملة."];
   if(others.some(x=>x.start===d.start))return ["dl-start","يوجد اتفاق آخر يبدأ في اليوم نفسه."];
   return null}
 function dealLive(f){const d=dealRead(f);if(!d.count||!d.start)return "";
-  const me={...d,id:f.id||"",createdAt:0},n=dealNums(me,dlSort([...dealsOf(f.client).filter(x=>x.id!==f.id),me]),f.client);
+  const n=dealNums(...dlMe(f,d));
   return `المتبقي ${n.left} فيديو${d.price?`، وغير المدفوع ${dlAmt(n.due,d.cur)}`:""}.`}
 function dealFormHtml(f){const v=f.v,inp=(id,k,l,at)=>`<label>${l}<input id="${id}" data-dlf="${k}" value="${esc(v[k])}" ${at}></label>`;
   return `<form class="dl dl-form" id="dl-form" autocomplete="off" novalidate><h3>${f.id?"تعديل الاتفاق":"اتفاق جديد"}</h3>
     <div class="dl-g">${inp("dl-count","count","عدد الفيديوهات",'type="number" min="1" max="999" step="1" inputmode="numeric"')}<span></span>
       ${inp("dl-start","start","من يوم",'type="date"')}${inp("dl-end","end","إلى يوم",'type="date"')}
       ${inp("dl-price","price","السعر الكامل (اختياري)",'type="number" min="0" step="0.01" inputmode="decimal"')}<label>العملة<select id="dl-cur" data-dlf="cur">${Object.entries(DL_CUR).map(([k,n])=>`<option value="${k}" ${k===v.cur?"selected":""}>${n}</option>`).join("")}</select></label></div>
-    <div id="dl-before" ${dlBefore(f)?"":"hidden"}><p class="note">بدأ الاتفاق قبل اليوم. ما الذي تم قبل كتابته هنا؟</p><div class="dl-g">${inp("dl-bdone","bdone","فيديوهات تم تسليمها",'type="number" min="0" max="999" step="1" inputmode="numeric"')}${inp("dl-bpaid","bpaid","المبلغ المدفوع",'type="number" min="0" step="0.01" inputmode="decimal"')}</div></div>
+    <div id="dl-before" ${dlBefore(f)?"":"hidden"}><p class="note">بدأ الاتفاق قبل اليوم. ما الذي تم قبل كتابته هنا؟ <span id="dl-rec">${esc(dlRec(f))}</span></p><div class="dl-g">${inp("dl-bdone","bdone","فيديوهات تم تسليمها",'type="number" min="0" max="999" step="1" inputmode="numeric"')}${inp("dl-bpaid","bpaid","المبلغ المدفوع",'type="number" min="0" step="0.01" inputmode="decimal"')}</div></div>
     <p class="dl-live" id="dl-live" aria-live="polite">${esc(dealLive(f))}</p>${f.err?`<p class="dl-err" id="dl-err" role="alert">${esc(f.err)}</p>`:""}
     <div class="dl-a"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-dlcancel="1">إلغاء</button>${f.id?`<button class="btn dl-del" type="button" data-dldel="${esc(f.id)}">حذف</button>`:""}</div></form>`}
 function dealPayHtml(d,n){if(!dlPay||dlPay.deal!==d.id)return "";
@@ -168,17 +193,23 @@ function dealPayHtml(d,n){if(!dlPay||dlPay.deal!==d.id)return "";
 function dealPayLive(d,n){const a=dlMoney(parseFloat(dlPay.amt)),r=dlSum([d.price||0,-n.paid,-a]);return !a?"":r<0?`زيادة ${dlAmt(-r,d.cur)} عن السعر.`:`غير المدفوع بعدها ${dlAmt(r,d.cur)}.`}
 const dealName=d=>{const c=clients.find(x=>x.id===d.clientId);return c?cname(c.name):""};
 document.addEventListener("input",e=>{const t=e.target;if(!t.dataset)return;
-  if(t.dataset.dlf&&dlForm){dlForm.v[t.dataset.dlf]=t.value;const b=$("#dl-before"),l=$("#dl-live");if(b)b.hidden=!dlBefore(dlForm);if(l)l.textContent=dealLive(dlForm)}
+  if(t.dataset.dlf&&dlForm){dlForm.v[t.dataset.dlf]=t.value;const b=$("#dl-before"),l=$("#dl-live"),r=$("#dl-rec");if(b)b.hidden=!dlBefore(dlForm);if(r)r.textContent=dlRec(dlForm);if(l)l.textContent=dealLive(dlForm)}
   if(t.dataset.dlp&&dlPay){dlPay[t.dataset.dlp]=t.value;const d=deals.find(x=>x.id===dlPay.deal),l=$("#dl-paylive");if(d&&l){const n=dealName(d);l.textContent=dealPayLive(d,dealNums(d,dealsOf(n),n))}}});
 const dlFocus=s=>{const el=document.querySelector(s);if(el)el.focus()};
+/* after a press that removes its own button: the next one like it on the card, or the card's name */
+function dlKeep(b,name){const sel=["[data-dlv]","[data-dlback]","[data-dlpaydel]"].find(s=>b.matches(s)),card=()=>{const f=document.querySelector(`[data-fold="cl:${CSS.escape(name)}"]`);return f&&f.closest(".proj")},all=()=>card()?[...card().querySelectorAll(sel)]:[],at=all().indexOf(b);
+  return ()=>{const l=all(),el=l[Math.min(at,l.length-1)]||(card()&&card().querySelector(".fold"));if(el)el.focus({preventScroll:true})}}
 const dlFail=()=>toast("تعذّر الحفظ. تحقق من الاتصال ثم أعد المحاولة.");
 
 document.addEventListener("submit",async e=>{
-  if(e.target.id==="dl-form"){e.preventDefault();const f=dlForm;if(!f||f.busy)return;const d=dealRead(f),bad=dealCheck(f,d);
+  if(e.target.id==="dl-form"){e.preventDefault();const f=dlForm;if(!f||f.busy)return;
+    if(f.id&&!deals.some(x=>x.id===f.id)){f.id="";f.row=null;f.err="حُذف هذا الاتفاق من جهاز آخر. اضغط «حفظ» لكتابته من جديد.";render();dlFocus("#dl-count");return}
+    const d=dealRead(f),bad=dealCheck(f,d);
     if(bad){f.err=bad[1];render();dlFocus("#"+bad[0]);return}
     if(!dealsCol||!clientsCol){dlFail();return}
     f.busy=true;let id=f.id;
-    try{if(id)await dealsCol.doc(id).update(d);
+    try{if(id){const ch=Object.entries(d).filter(([k,x])=>x!==f.row[k]);if(ch.length)await dealsCol.doc(id).update(Object.fromEntries(ch))}   // only what changed here: another device may have changed the rest
+
       else{let c=clients.find(x=>cname(x.name)===f.client),cid=c&&c.id;
         if(!cid){cid="c"+sid();await clientsCol.doc(cid).set({name:f.client,createdAt:Date.now(),mode:"single",target:null,since:""})}
         id="d"+sid();await dealsCol.doc(id).set({clientId:cid,...d,createdAt:Date.now()})}}
@@ -193,31 +224,34 @@ document.addEventListener("submit",async e=>{
     toast("تم حفظ الدفعة"+capHeld(),async()=>{try{await dealPaysCol.doc(id).delete();render()}catch(_){dlFail()}})}});
 
 async function dealDeliver(t){
-  if(subsOf(t.id).some(s=>s.status!=="done")){openResolve(t.id);return}
+  if(subsOf(t.id).some(s=>s.status!=="done")){openResolve(t.id);return false}
   const was=t.status==="done",on={deliveredOn:today()};
-  if(!(was?await write(t.id,on):await applyDone(t,true,on)))return;
+  if(!(was?await write(t.id,on):await applyDone(t,true,on)))return false;
   sndDone();render();
   toast(`تم تسليم «${clip(t.title,30)}»`+capHeld(),async()=>{const c=tasks.find(x=>x.id===t.id);if(!c||!c.deliveredOn)return;
-    window.evSrc="undo";const p=was?write(c.id,{deliveredOn:null}):applyDone(c,false);window.evSrc=null;await p;render()})}
+    window.evSrc="undo";const p=was?write(c.id,{deliveredOn:null}):applyDone(c,false);window.evSrc=null;await p;render()});
+  return true}
 async function dealDelete(id){
-  const row=deals.find(d=>d.id===id),pays=dealPays.filter(p=>p.dealId===id);if(!row)return;
+  const row=deals.find(d=>d.id===id),pays=dealPays.filter(p=>p.dealId===id);if(!row)return;const name=dealName(row);
   try{await dealsCol.doc(id).delete();for(const p of pays)await dealPaysCol.doc(p.id).delete()}catch(_){dlFail();return}
-  dlForm=null;render();
-  toast("تم حذف الاتفاق",async()=>{const put=(c,{id,...x})=>c.doc(id).set(x);try{await put(dealsCol,row);for(const p of pays)await put(dealPaysCol,p);render()}catch(_){dlFail()}})}
+  dlForm=null;render();dlFocus(`[data-fold="cl:${CSS.escape(name)}"]`);
+  toast("تم حذف الاتفاق"+capHeld(),async()=>{const put=(c,{id,...x})=>c.doc(id).set(x);try{await put(dealsCol,row);for(const p of pays)await put(dealPaysCol,p);render()}catch(_){dlFail()}})}
 /* capture: these buttons sit inside a task's row, and a click on the row opens the editor */
 document.addEventListener("click",async e=>{
   const b=e.target.closest&&e.target.closest("[data-dlv],[data-dlback],[data-dlnew],[data-dledit],[data-dldel],[data-dlpay],[data-dlpaydel],[data-dlcancel]");if(!b)return;
   e.stopPropagation();const x=b.dataset;
   if(x.dlv||x.dlback){const t=tasks.find(y=>y.id===(x.dlv||x.dlback));if(!t)return;
-    if(x.dlv)await dealDeliver(t);else if(await write(t.id,{deliveredOn:null}))render();return}
+    const keep=dlKeep(b,cname(t.client));
+    if(x.dlv){if(await dealDeliver(t))keep()}else if(await write(t.id,{deliveredOn:null})){render();keep()}return}
+  if((x.dlnew||x.dledit||x.dlpay||x.dlcancel)&&document.activeElement)document.activeElement.blur();   // render() keeps what is typed in the focused field: not for another form
   if(x.dlcancel){const f=dlForm,p=dlPay;dlForm=dlPay=null;render();dlFocus(p?`[data-dlpay="${CSS.escape(p.deal)}"]`:f&&f.id?`[data-dledit="${CSS.escape(f.id)}"]`:f?`[data-dlnew="${CSS.escape(f.client)}"]`:"#view");return}
   if(x.dlnew!==undefined){const c=clients.find(y=>cname(y.name)===x.dlnew),pk=c&&c.mode!=="single"&&c.target>0&&!dealsOf(x.dlnew).length?c:null,last=dealsOf(x.dlnew).pop();
-    dlPay=null;dlForm={client:x.dlnew,id:"",v:{count:pk?pk.target:last?last.count:"",start:pk&&dlDay(pk.since)||today(),end:"",price:last&&last.price||"",cur:last?last.cur:"EGP",bdone:"",bpaid:""}};folded.delete("cl:"+x.dlnew);render();dlFocus("#dl-count");return}
+    dlPay=null;dlForm={client:x.dlnew,id:"",row:null,v:{count:pk?pk.target:last?last.count:"",start:pk&&dlDay(pk.since)||today(),end:"",price:last&&last.price||"",cur:last?last.cur:"EGP",bdone:"",bpaid:""}};folded.delete("cl:"+x.dlnew);render();dlFocus("#dl-count");return}
   if(x.dledit){const d=deals.find(y=>y.id===x.dledit);if(!d)return;
-    dlPay=null;dlForm={client:dealName(d),id:d.id,v:{count:d.count||"",start:d.start,end:d.end,price:d.price||"",cur:d.cur,bdone:d.bdone||"",bpaid:d.bpaid||""}};render();dlFocus("#dl-count");return}
-  if(x.dldel){if(x.sure!=="1"){x.sure="1";b.textContent="حذف الاتفاق ودفعاته؟";return}await dealDelete(x.dldel);return}
+    dlPay=null;dlForm={client:dealName(d),id:d.id,row:d,v:{count:d.count||"",start:d.start,end:d.end,price:d.price||"",cur:d.cur,bdone:d.bdone||"",bpaid:d.bpaid||""}};render();dlFocus("#dl-count");return}
+  if(x.dldel){if(x.sure!=="1"){x.sure="1";const n=dealPays.filter(p=>p.dealId===x.dldel).length;b.textContent=n?`حذف نهائياً مع دفعاته (${n})؟`:"حذف نهائياً؟";return}await dealDelete(x.dldel);return}
   if(x.dlpay){dlForm=null;dlPay={deal:x.dlpay,amt:"",day:today()};render();dlFocus("#dl-amt");return}
-  if(x.dlpaydel){const p=dealPays.find(y=>y.id===x.dlpaydel);if(!p)return;const {id,...row}=p;
-    try{await dealPaysCol.doc(id).delete()}catch(_){dlFail();return}render();
-    toast("تم حذف الدفعة",async()=>{try{await dealPaysCol.doc(id).set(row);render()}catch(_){dlFail()}})}
+  if(x.dlpaydel){const p=dealPays.find(y=>y.id===x.dlpaydel);if(!p)return;const {id,...row}=p,d=deals.find(y=>y.id===p.dealId),keep=dlKeep(b,d?dealName(d):"");
+    try{await dealPaysCol.doc(id).delete()}catch(_){dlFail();return}render();keep();
+    toast("تم حذف الدفعة"+capHeld(),async()=>{try{await dealPaysCol.doc(id).set(row);render()}catch(_){dlFail()}})}
 },true);
