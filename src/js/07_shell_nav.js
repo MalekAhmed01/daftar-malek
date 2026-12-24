@@ -1,8 +1,5 @@
 const NI={ // nav icons, 18px strokes
   today:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/></svg>',
-  upcoming:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h2M12 14.5h2M16 14.5h.5M8 17.5h2M12 17.5h2"/></svg>',
-  all:'<svg viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
-  area:'<svg viewBox="0 0 24 24"><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg>',
   clients:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.6-3.4 3.2-5.5 6.2-5.5s5.6 2.1 6.2 5.5"/><path d="M15.5 5.3a3.3 3.3 0 0 1 0 6.4M17.6 14.8c2 .8 3.3 2.6 3.7 5.2"/></svg>',
   focus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4"/></svg>',
   week:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
@@ -10,12 +7,11 @@ const NI={ // nav icons, 18px strokes
   countdown:'<svg viewBox="0 0 24 24"><path d="M6 3.5h12M6 20.5h12M7.5 3.5v3.2c0 2.2 4.5 3.6 4.5 5.3s-4.5 3.1-4.5 5.3v3.2M16.5 3.5v3.2c0 2.2-4.5 3.6-4.5 5.3s4.5 3.1 4.5 5.3v3.2"/></svg>',
   habits:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5l2.5 2.5 4.5-5"/></svg>',
   notes:'<svg viewBox="0 0 24 24"><path d="M5 3.5h10l4 4V20.5H5z"/><path d="M14.5 3.5v4.5H19M8.5 12.5h7M8.5 16h5"/></svg>',
-  journal:'<svg viewBox="0 0 24 24"><path d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5a2 2 0 0 1 2-2h11M9.5 8h5M9.5 11.5h5"/></svg>',
-  files:'<svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
   settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
-function goView(k){if(k==="more"){openSide();return}closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
+function goView(k){if(k==="more"){openSide();return}if(k==="work")k=workKeys()[0]||"today";closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
   if(k.startsWith("project:")){projId=k.slice(8);k="project"}
   if(k.startsWith("area:")){view="all";areaFilter=k.slice(5)}else if(k==="all"){view="all";areaFilter=""}
   else if(k==="notes"||k==="journal"||k==="files"){view="notes";notesMode=k==="notes"?"notes":k;try{localStorage.setItem("notesMode",notesMode)}catch(_){}if(k!=="notes")vaultBoot()}
@@ -24,7 +20,7 @@ function goView(k){if(k==="more"){openSide();return}closeSide();expanded.clear()
   meetEdit=null;hbMonth="";   // a form left open elsewhere would stop the redraws; habits opens on this month
   try{localStorage.setItem("view",view);localStorage.setItem("areaFilter",areaFilter)}catch(_){}
   setTabs();renderChips&&renderChips();render();paintPomo&&paintPomo();scrollTo(0,0);
-  const t=document.getElementById("view-title");if(t&&!document.activeElement?.closest?.("#side"))t.focus({preventScroll:true})}
+  const t=document.getElementById("view-title");if(t&&!document.activeElement?.closest?.("#side,#segs,#chips"))t.focus({preventScroll:true})}
 function upDays(){const out=[];for(let i=1;i<=14;i++){const d=ymd(new Date(Date.now()+i*864e5));const dow=new Date(d+"T12:00").getDay();
   const l=tasks.filter(t=>isOpen(t)&&(t.repeat?(t.repeat.days||[]).includes(dow):(t.planDate===d||(!t.planDate&&t.due===d))));if(l.length)out.push([d,l])}return out}
 /* the tasks of the next two weeks, and every meeting after today, however far (#98) */
@@ -40,27 +36,44 @@ function upcomingView(){const by=new Map(upDays().map(([d,l])=>[d,{l,ms:[]}]));
 function navCounts(){const open=tasks.filter(isOpen);
   return {today:tasks.filter(t=>inToday(t)).length,upcoming:upDays().reduce((a,[,l])=>a+l.length,0)+laterMeets().length,all:open.filter(isTop).length,
     areas:Object.fromEntries(AREAS.map(([k])=>[k,open.filter(t=>t.area===k&&isTop(t)).length])),notes:notes.filter(n=>!n.resolved).length}}
-function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey();
-  paintRail();const desk=isDesk(),rail=document.body.classList.contains("side-rail");
-  const it=(k,ic,name,n)=>mnHidden(k)?"":`<button type="button" class="nv" data-nav="${esc(k)}" ${cur===k?'aria-current="page"':""} ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${esc(name)}</span>${n?`<i class="nc">${n}</i>`:""}</button>`;
-  const MORE=["week","journal","files","habits","money","countdown"];
-  const grp=(key,ic,name,inner,here)=>{if(!desk)return `<div class="nh">${name}</div>${inner}`;
-    const open=!rail&&(sideOpenG[key]||here);
-    return `<button type="button" class="nv nv-g" data-sidegroup="${esc(key)}" aria-expanded="${open}" ${rail?`title="${esc(name)}"`:""}><span class="ni">${NI[ic]}</span><span class="nn">${name}</span><span class="g-arr" aria-hidden="true">${ARR}</span></button>${open?`<div class="ng-in">${inner}</div>`:""}`};
-  box.innerHTML=`<div class="ng">${it("today","today","النهارده",c.today)}${it("upcoming","upcoming","الجاي",0)}${it("all","all","كل التسكات",0)}</div>
-    <div class="ng">${grp("areas","area","الأقسام",AREAS.map(([k,n])=>it("area:"+k,"area",n,0)).join(""),cur.startsWith("area:"))}</div>
-    <div class="ng">${it("clients","clients","العملاء",0)}${team.length?it("team","team","الفريق",0):""}${(NI.projects?it("proj","projects","المشاريع",0):"")}${it("focus","focus","تركيز",0)}${it("notes","notes","النوتس",0)}${mnHidden("content")?"":it("content","content","المحتوى",0)}</div>
-    <div class="ng">${grp("more","more","المزيد",it("week","week","الأسبوع",0)+it("journal","journal","يوميات",0)+it("files","files","ملفات",0)+it("habits","habits","العادات",0)+it("money","money","الفلوس",0)+it("countdown","countdown","العد التنازلي",0),MORE.includes(cur))}</div>
-    <div class="ng ng-foot">${it("settings","settings","الإعدادات",0)}</div>`;
-  const titles={team:"الفريق",proj:"المشاريع",today:"النهارده",upcoming:"الجاي",all:"كل التسكات",clients:"العملاء",focus:"تركيز",week:"الأسبوع",notes:"النوتس",content:"المحتوى",journal:"يوميات",files:"ملفات",habits:"العادات",money:"الفلوس",countdown:"العد التنازلي",settings:"الإعدادات"};
-  const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);vt.textContent=pt?pt.title:cur.startsWith("area:")?(AREA[areaFilter]||"قسم"):(titles[cur]||"");vt.tabIndex=-1}
+/* #22: three places and «+» on a phone, one side list on a computer. Each place belongs to one of three groups, and the
+   places of a group are switched between at the top of the page (#segs). */
+const NV_DAY=["today","upcoming","all"],NV_NOTES=["notes","journal","files"];
+const NV_NAME={today:"اليوم",upcoming:"القادم",all:"الكل",work:"العمل",clients:"العملاء",proj:"المشاريع",team:"الفريق",notes:"الملاحظات",journal:"اليوميات",files:"الملفات",
+  focus:"التركيز",week:"الأسبوع",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
+const workKeys=()=>["clients","proj",...(team.length||view==="team"?["team"]:[])].filter(k=>!mnHidden(k));
+const noteKeys=()=>NV_NOTES.filter(k=>!mnHidden(k));
+const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","proj","team"].includes(k)?"work":"more";
+function paintSegs(cur){const box=$("#segs"),g=navGroup(cur);
+  const keys=ghScreen?[]:g==="today"?NV_DAY:g==="work"&&view!=="project"?workKeys():NV_NOTES.includes(cur)?noteKeys():[];
+  const on=cur.startsWith("area:")?"all":cur;
+  const html=keys.map(k=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${NV_NAME[k]}</button>`).join("");
+  const had=box.contains(document.activeElement)&&document.activeElement.dataset.nav;
+  box.hidden=keys.length<2;
+  if(box.painted!==html){box.painted=html;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}}
+function paintShell(){const box=document.getElementById("side-list");if(!box)return;const c=navCounts(),cur=navKey(),desk=isDesk(),g=navGroup(cur);
+  const it=(key,nav,ic,on,extra="")=>`<button type="button" class="nv" data-nav="${esc(nav)}" ${on?'aria-current="page"':""}><span class="ni">${NI[ic]}</span><span class="nn">${NV_NAME[key]}</span>${extra}</button>`;
+  const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
+  const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
+    ["focus","week","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
+  const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
+  const foot=it("settings","settings","settings",cur==="settings");
+  const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
+  if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
+  paintSegs(cur);
+  const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
+    vt.textContent=pt?pt.title:g==="today"?NV_NAME.today:g==="work"?NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
   const tl=document.getElementById("today-label");if(tl)tl.textContent=view==="today"?fmtDay(today()):view==="all"?`${areaFilter?c.areas[areaFilter]||0:c.all} مفتوح`:"";
   const cn=document.getElementById("counts");if(cn)cn.hidden=view!=="today";
-  document.querySelectorAll("#tabs button").forEach(b=>{const v=b.dataset.view;const on=v==="more"?!["today","upcoming","all","focus"].includes(cur)&&!cur.startsWith("area:"):v==="all"?(cur==="all"||cur.startsWith("area:")):v===cur;b.setAttribute("aria-selected",on)});
+  document.querySelectorAll("#tabs [data-view]").forEach(b=>{const v=b.dataset.view;if(v===g)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(v==="work")b.hidden=!work.length});
   document.querySelectorAll("#tabs .ti").forEach(s=>{if(!s.firstChild)s.innerHTML=NI[s.dataset.ic]})}
-function openSide(){document.body.classList.add("side-open");const o=$("#side-ov");if(o)o.hidden=false;const f=document.querySelector("#side .nv");if(f)f.focus()}
-function closeSide(){document.body.classList.remove("side-open");const o=$("#side-ov");if(o)o.hidden=true}
+function sideState(open){document.body.classList.toggle("side-open",open);const o=$("#side-ov");if(o)o.hidden=!open;const m=$('#tabs [data-view="more"]');if(m)m.setAttribute("aria-expanded",open)}
+function openSide(){sideState(true);const f=document.querySelector("#side .nv");if(f)f.focus()}
+function closeSide(){sideState(false)}
+/* «+» until #121: today's quick box. The focus happens inside the tap itself, so iOS opens the keyboard. */
+function quickAddOpen(){if(ghScreen)return;goView("today");const i=$("#qa-title");if(i)i.focus();else toast("جارٍ التحميل…")}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();e.stopPropagation();goView(n.dataset.nav);return}
+  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();quickAddOpen();return}
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);

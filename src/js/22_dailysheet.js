@@ -117,7 +117,7 @@ function dsSnooze(kind){
   const d=dsDraft.d,s=dsSnz(d);let until;
   if(kind==="night"){const t=new Date();if(d!==evWd()){const m=dsSheetMin();t.setHours(Math.floor(m/60),m%60,0,0)}else{t.setHours(5,0,0,0);if(t<=new Date())t.setDate(t.getDate()+1)}until=t.getTime()}else until=Date.now()+(+kind)*60000;
   try{localStorage.setItem("ds-snooze",JSON.stringify({d,until,n:s.n+1}))}catch(_){}
-  const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[d]=clean;dsClose();toast(s.n+1>=2?"هيفضل شريط فوق «النهارده» لحد ما تملاه":"تمام، هفكّرك بعدين")}
+  const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[d]=clean;dsClose();toast(s.n+1>=2?"هيفضل شريط فوق «اليوم» لحد ما تملاه":"تمام، هفكّرك بعدين")}
 document.addEventListener("click",async e=>{
   const g=s=>e.target.closest(s);
   let b;

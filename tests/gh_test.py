@@ -40,7 +40,7 @@ with sync_playwright() as p:
     ok("مش لاقي الريبو" in view(), "wrong repo gives a clear message")
     pg.fill("#gh-repo", "MalekAhmed01/daftar-malek-data"); pg.fill("#gh-token", "good-token"); pg.click("#gh-form button[type=submit]")
     pg.wait_for_load_state(); settle(800)
-    ok(pg.inner_text("#view-title")=="النهارده" and pg.is_visible("#tabs"), "after connect the notebook loads")
+    ok(pg.inner_text("#view-title")=="اليوم" and pg.is_visible("#tabs"), "after connect the notebook loads")
     ok(pg.evaluate("localStorage.getItem('gh-cfg')").count("good-token") == 1, "token kept in this browser")
     ok("اتحفظ" in pg.inner_text("#sync"), "status shows saved")
     n_open = pg.evaluate("document.querySelectorAll('#view .task').length"); ok(n_open >= 3 and pg.locator('[data-toggle="d1018-3"]').count() == 1, f"the seeded tasks are on screen ({n_open}): the fixtures plan 3 open tasks today, and the late group is folded")

@@ -133,6 +133,14 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Navigation (#22)
+
+Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and
+«المزيد» (the rest). The group decides which button or side-list row is marked, and the places of a group are switched at the top of the page
+(`#segs`, painted by `paintShell` in `src/js/07_shell_nav.js`). Under 960px there is a bottom bar with «+», and «المزيد» is a sheet; from
+960px there is one side list (`#side`), and the timer bar sits at its foot. The addresses (`#/today`, `#/area/work`, `#/projects`, …) are
+what bookmarks use: do not rename them with the visible names.
+
 ## Data
 
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is

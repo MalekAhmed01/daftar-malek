@@ -1,7 +1,7 @@
 from harness import *
 with page(1100,900) as pg:
     pg.context.grant_permissions(["clipboard-read","clipboard-write"])
-    ok(pg.locator('#side [data-nav="team"]').count()==0,"no team yet: not in the side list")
+    ok(pg.locator('#segs [data-nav="team"]').count()==0,"no team yet: no third button")
     pg.evaluate("openEditor(tasks.find(t=>t.id==='d1018-3'))"); pg.wait_for_timeout(100)
     ok(pg.locator("#who-field").is_hidden(),"no team: no «مع مين»"); pg.click("#ed-close")
     pg.tab("clients"); pg.click('.tm-hint [data-nav="team"]'); pg.wait_for_timeout(150)
@@ -9,7 +9,7 @@ with page(1100,900) as pg:
     pg.click("[data-tmnew]"); pg.fill("#tm-new-name","كريم"); pg.click("#tm-new button[type=submit]"); pg.wait_for_timeout(1400)
     tm=pg.gh.load_json("config")["team"]["people"]
     ok([p["name"] for p in tm]==["أحمد","كريم"] and tm[0]["sheet"].endswith("/edit"),"people saved: "+str(tm))
-    ok(pg.locator('#side [data-nav="team"]').count()==1,"«الفريق» in the side list")
+    ok(pg.locator('#segs [data-nav="team"]').count()==1,"«الفريق» inside «العمل»")
     mo=tm[0]["id"]
     # assign from the task window
     pg.evaluate("openEditor(tasks.find(t=>t.id==='d1018-3'))"); pg.wait_for_timeout(100)

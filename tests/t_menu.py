@@ -20,7 +20,7 @@ with page(1366, 860) as pg:
     pg.uncheck("#mn-content"); pg.wait_for_timeout(2200)
     ok(pg.locator('[data-nav="content"]').count() == 0, "unticked: «المحتوى» is gone from the menu")
     pg.evaluate("goView('all')"); pg.wait_for_timeout(250)
-    ok(pg.locator('[data-nav="area:content"]').count() >= 1, "the task section named «محتوى» is NOT affected")
+    ok(pg.locator('#chips [data-area="content"]').count() >= 1, "the task section named «محتوى» is NOT affected")
     ok(pg.gh.load_json("config").get("menu", {}).get("hidden") == ["content"], "saved in config/menu: " + str(pg.gh.load_json("config").get("menu")))
     ok(pg.gh.load_json("videos") == VID and pg.gh.load_json("videoscripts") == SCR, "videos and scripts are untouched")
     pg.reload(); pg.wait_for_timeout(1000)

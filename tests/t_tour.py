@@ -64,6 +64,6 @@ with page(1366, 800, "light") as pg:
         if len(names) == 4: pg.screenshot(path="tour_d3.png")
         if "يلا نبدأ" in pg.inner_text(".tour-next"): break
         pg.click(".tour-next"); pg.wait_for_timeout(80)
-    ok(not any("النقط" in n for n in names) and any("وتحتها" in n for n in names), "laptop: the side menu steps, no ⋯ step: " + str(names))
+    ok(not any("النقط" in n for n in names) and any(n=="الملاحظات" for n in names), "laptop: the side menu steps, no ⋯ step: " + str(names))
     pg.keyboard.press("Escape")
 done()

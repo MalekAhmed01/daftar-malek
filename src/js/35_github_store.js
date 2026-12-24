@@ -233,7 +233,7 @@ async function ghCheck(cfg){
 const ghWaiting=()=>Object.values((typeof db!=="undefined"&&db&&db.pending)||ghLoad(GH_PENDING_KEY)||{}).reduce((a,l)=>a+(Array.isArray(l)?l.length:0),0);
 function ghConnectView(msg){
   const cfg=ghLoad(GH_CFG_KEY)||{};ghScreen=true;$("#tabs").hidden=!cfg.token;$("#foot").hidden=true;
-  $("#chips").hidden=true;const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=true;
+  $("#chips").hidden=true;$("#segs").hidden=true;const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=true;
   $("#view").innerHTML=`<section class="section"><form class="gh" id="gh-form" autocomplete="off">
     <h2>وصّل الدفتر بالداتا بتاعتك</h2>
     <p class="note" style="margin:0">التسكات محفوظة في الريبو الخاص بتاعك على GitHub. الصفحة محتاجة مفتاح يدخل على الريبو ده بس. المفتاح بيتحفظ في المتصفح ده بس، ومحدش غيرك بيشوفه.</p>

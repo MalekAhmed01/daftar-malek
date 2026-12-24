@@ -21,7 +21,7 @@ with page(1300,800) as pg:
     ok(pg.evaluate("sessions.some(s=>s.taskId==='pr_b')") and not pg.evaluate("sessions.some(s=>s.taskId==='pr_a')"),"saved session moved to the new task")
     pg.wait_for_timeout(900)
     r=pg.evaluate("(()=>{const s=document.querySelector('#side').getBoundingClientRect(),b=document.querySelector('#pomo').getBoundingClientRect();return [s.left,b.right,s.height,innerHeight]})()")
-    ok(r[1]<=r[0]+1 and abs(r[1]-r[0])<=2,f"bar ends at the sidebar edge, not over it {r}")
+    ok(pg.evaluate("(()=>{const s=document.querySelector('#side').getBoundingClientRect(),b=document.querySelector('#pomo').getBoundingClientRect();return Math.abs(b.left-s.left)<=2&&Math.abs(b.right-s.right)<=2})()"),f"bar is inside the side list, not over the page {r}")
     ok(r[2]>=r[3]-60,f"sidebar keeps its full height {r}")
     pg.screenshot(path=S+"/pomoretask.png")
 done()

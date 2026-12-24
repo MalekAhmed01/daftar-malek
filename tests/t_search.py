@@ -1,7 +1,7 @@
 from harness import *
 with page(1100,850) as pg:
     # the name at the top goes to today
-    pg.tab("all"); pg.click("#rail .rl-home"); pg.wait_for_timeout(150)
+    pg.tab("all"); pg.click("#side .app-home"); pg.wait_for_timeout(150)
     ok(pg.evaluate("view")=="today","«دفتر مالك» opens today")
     pg.evaluate("notes.push({id:'nx1',text:'راجع اختبار',by:'claude',resolved:false,d:today(),createdAt:Date.now()});render()")
     ok("نوتس (" in pg.inner_text("#counts") and "كلود كاتبلك" not in pg.inner_text("#counts"),"«نوتس (n)» instead of «كلود كاتبلك نوت»")
@@ -28,7 +28,7 @@ with page(1100,850) as pg:
     pg.keyboard.press("Control+k"); pg.fill("#s-q","subnetting"); pg.wait_for_timeout(100)
     pg.click('[data-sr="journal:2026-10-20"]'); pg.wait_for_timeout(200)
     ok(pg.evaluate("notesMode")=="journal" and pg.evaluate("jDay")=="2026-10-20" and "subnetting" in pg.input_value("#j-text"),"journal hit opens that day")
-    pg.set_viewport_size({"width":1100,"height":850}); pg.evaluate("setWide(false)"); pg.wait_for_timeout(150)
+    pg.set_viewport_size({"width":1100,"height":850}); pg.wait_for_timeout(150)
     pg.screenshot(path=S+"/search_rail.png")
 with page(390,844) as pg:
     ok(pg.locator("header .s-open").is_visible(),"phone: magnifier in the header")
