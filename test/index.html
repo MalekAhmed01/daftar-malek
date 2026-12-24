@@ -27,7 +27,7 @@
 <style>
 /* Layout: a graph-paper notebook page — one narrow column, header, view switcher, task rows ruled like a pad. Priority = the four pen colors Malek already uses. */
 /* 22 Dec 2026 (#124): every colour of the interface is here. Two looks, picked in Settings (data-look on <html>, 21_theme.js):
-   «ميرمية» is the default, «رمل» is data-look="sand"; each in light and dark. Dark is black with no colour cast (the look shows
+   «ميرمية» is the default, «رمل» is data-look="sand"; each in light and dark. The default dark is black with no colour cast (the look shows
    only in the accent), with clear, not hazy, contrast and no paper dots.
    --blue/--red/--yellow/--black are the pens: priorities. In light «رمل» red and the accent look alike to some colour-blind people,
    so red always comes with a sign or a word (the «!» in a red task's box, the words on delete buttons). t_colors.py checks all of it. */
@@ -56,6 +56,12 @@
   --ct-shadow:0 10px 24px rgba(0,0,0,.5);--ct-scrim:rgba(0,0,0,.55);color-scheme:dark;
   --accent:#B4CBBB;--accent-soft:#303030}
 :root:root[data-look="sand"][data-theme="dark"]{--accent:#E3C79F}
+/* 24 Dec 2026: «جرافيت», a lighter second dark picked in Settings (data-dark on <html>, 21_theme.js). Surfaces and text only:
+   the accent and the pens stay as in black. */
+@media (prefers-color-scheme:dark){:root:root:root[data-dark="graphite"]:not([data-theme="light"]){
+  --paper:#1C1C1E;--side:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}}
+:root:root:root[data-dark="graphite"][data-theme="dark"]{
+  --paper:#1C1C1E;--side:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}
 /* dark has no coloured fill, so the main buttons take their edge from the accent, and the tour dims with plain black */
 @media (prefers-color-scheme:dark){
   html:not([data-theme="light"]) body .btn.primary,html:not([data-theme="light"]) body .ct-btn.pri{border-color:var(--accent)!important}
@@ -2995,6 +3001,7 @@ function appSetHtml(){
   return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`
   +setRow("الألوان","بتتحفظ على الجهاز ده.",`<div class="set-seg">${[["sage","ميرمية"],["sand","رمل"]].map(([k,t])=>`<button type="button" data-look-set="${esc(k)}" aria-pressed="${lookGet()===k}">${t}</button>`).join("")}</div>`)
   +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${esc(k)}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
+  +setRow("لون الغامق","بيبان لما الدفتر يبقى غامق.",`<div class="set-seg">${[["black","أسود"],["graphite","جرافيت"]].map(([k,t])=>`<button type="button" data-dark-set="${esc(k)}" aria-pressed="${darkGet()===k}">${t}</button>`).join("")}</div>`)
   +`<div class="set-row"><label class="set-t" for="snd-on"><span>صوت لما أعلّم على تاسك</span></label><button type="button" class="mini" data-sndtest="1">اسمعه</button><input type="checkbox" role="switch" class="swt" id="snd-on" ${tickOn?"checked":""}></div>`
   +setRow("تفاصيل التاسك على الشاشات الكبيرة","",`<select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select>`,"dk-set")
   +setRow("الجولة التعريفية","لو مش فاكر القوايم بتعمل إيه.",`<button type="button" class="mini" data-tour="1">ابدأ الجولة</button>`)}
@@ -6313,20 +6320,23 @@ document.addEventListener("click",async e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("ev-sheet")){e.preventDefault();e.stopPropagation()}},true);
 const THEME_KEY="daftar-theme";
 function themeGet(){try{const v=LS.getItem(THEME_KEY);return v==="light"||v==="dark"?v:"auto"}catch(_){return"auto"}}
+const DARK_KEY="daftar-dark";
+function darkGet(){try{return LS.getItem(DARK_KEY)==="graphite"?"graphite":"black"}catch(_){return"black"}}
 const LOOK_KEY="daftar-look";
 function lookGet(){try{return LS.getItem(LOOK_KEY)==="sand"?"sand":"sage"}catch(_){return"sage"}}
-/* the look («ميرمية» or «رمل») and light/dark are kept on the device, not in the account */
+/* the look («ميرمية» or «رمل»), light/dark and which dark («أسود» or «جرافيت») are kept on the device, not in the account */
 function themeApply(){const m=themeGet(),r=document.documentElement;
   if(m==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
   if(lookGet()==="sand")r.setAttribute("data-look","sand");else r.removeAttribute("data-look");
+  if(darkGet()==="graphite")r.setAttribute("data-dark","graphite");else r.removeAttribute("data-dark");
   /* the browser's own bar takes the paper colour of what is on screen */
   const c=getComputedStyle(r).getPropertyValue("--paper").trim();
   document.querySelectorAll('meta[name="theme-color"]').forEach(x=>{x.removeAttribute("media");x.content=c});
 }
 themeApply();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeApply);
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set]");if(!b)return;
-  try{if(b.dataset.lookSet)LS.setItem(LOOK_KEY,b.dataset.lookSet);else LS.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set],[data-dark-set]");if(!b)return;
+  try{if(b.dataset.darkSet)LS.setItem(DARK_KEY,b.dataset.darkSet);else if(b.dataset.lookSet)LS.setItem(LOOK_KEY,b.dataset.lookSet);else LS.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
 const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["journal", "اليوميات"], ["files", "الملفات"]];
 {const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
@@ -6765,6 +6775,7 @@ const NEWS=[
 ,{id:"2026-12-23-phone-messages",items:["الميتنجات الجاية كلها بقت في «الجاي» في يومها، حتى اللي بعد شهر.","«العادات» بتفتح على عمود النهارده، والعادات والفلوس بأرقام زي باقي الدفتر.","على الموبايل الرسايل بقت فوق البار وشريط التايمر. ولو الحفظ وقف، السبب بيفضل ظاهر شوية، وتقدر تدوس على العلامة الحمرا اللي فوق عشان يحاول تاني."]}
 ,{id:"2026-12-23-quick-add",items:["زر «+» يفتح خانة إضافة من أي شاشة: مهمة أو فكرة، مع «تراجع» بعد الحفظ.","وعلى الكمبيوتر زر «+ إضافة» ومفتاح N."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
+,{id:"2026-12-24-graphite-dark",items:["في الإعدادات بقى تقدر تختار لون الوضع الغامق: «أسود» أو «جرافيت»."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6804,7 +6815,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="805853126334";
+const NV_ID="926095732832";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6831,7 +6842,7 @@ function section(title,list,opts,emptyMsg){
 
 function render(){
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
-  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
+  const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
