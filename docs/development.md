@@ -170,6 +170,13 @@ list of templates.
 - Search covers video titles (first) and the text of the scripts, and says so when the scripts are not loaded.
 - `tests/t_content_ux.py`, `t_content_drop.py` and `t_content_ways.py` hold these rules.
 
+## Content archive
+
+`arch = {at, reason}` on a video document; nothing else about it changes and no file moves. The board, table and counts skip it, search
+lists it last and says «في الأرشيف», and only «استعادة» (or «رجوع» on the toast) brings it back (`arch: null`). The weekly trash cleaning never sees it. Code:
+`src/js/39_content_archive.js`. «إغلاقها كملغاة» drops the video's open tasks and their open sub-tasks (`tests/t_content_archive_fix.py`),
+and «رجوع» puts them back as they were. A video that a filter hides is not archived with a selection (`tests/t_content_archive_ways.py`).
+
 ## Navigation (#22)
 
 Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and

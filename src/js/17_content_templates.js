@@ -71,7 +71,9 @@ function ctSmartRepaint(stageOnly){
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");
-    if(stage){const cfg=ctCfg(),back=ctSideways();stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg);back()}
+    /* the stage comes from contentView, so the archive list and «تحديد» stay as they are */
+    if(stage){const back=ctSideways(),t=document.createElement("div");t.innerHTML=contentView();
+      const s=t.querySelector(".ct-stage");if(s){stage.innerHTML=s.innerHTML;back()}}
     return;
   }
   render();
@@ -109,10 +111,10 @@ function ctFillDraft(){
   const det=document.querySelector(".ct-detail[data-ctopen]"),v=det&&videos.find(x=>x.id===det.dataset.ctopen);
   if(v&&!ctPopEl){
     const t=document.createElement("div");t.innerHTML=ctDetailHtml(v,ctCfg(),false);
-    for(const s of [".ct-today-row",".ct-fields"]){
+    for(const s of [".ct-notice",".ct-today-row",".ct-fields"]){
       const cur=det.querySelector(s),next=t.querySelector(s);
       if(cur&&cur.contains(document.activeElement))continue;
-      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle").after(next);
+      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle")[s===".ct-notice"?"before":"after"](next);
     }
   }
   ctGrowAll();
@@ -308,6 +310,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)ctFlush()})
 
 function ctFilteredVideos(cfg){
   return videos.filter(v=>{
+    if(v.arch)return false;
     if(ctFStatus&&v.status!==ctFStatus)return false;
     const vf=v.f||{};
     for(const fid of Object.keys(ctFFields)){
@@ -336,7 +339,7 @@ function ctCardHtml(v,cfg){
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
   return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1" tabindex="0" role="button" aria-label="${esc(v.title||"بدون عنوان")}">
-    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="انقل إلى" title="انقل إلى">${ctIc("dots")}</button></div>
+    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }
@@ -394,7 +397,7 @@ function ctTableHtml(cfg){
     <td>${ctStBadge(v.status,cfg)}</td>
     ${cfg.fields.map(f=>`<td>${cell(v,f)}</td>`).join("")}
     <td><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات ${esc(v.title||"بدون عنوان")}" title="خيارات">${ctIc("dots")}</button></td>
-  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.length?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
+  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.some(v=>!v.arch)?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
   return `<div class="ct-tbl-wrap"><table class="ct-tbl"><thead><tr>${th("title","العنوان")}${th("status","الحالة")}${cfg.fields.map(f=>th(f.id,f.label)).join("")}<th><span class="ct-sr">خيارات</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -462,10 +465,11 @@ function ctDetailHtml(v,cfg,isModal){
       <span class="ct-saved${ctSaved==="err"?" err":""}" id="ct-saved">${savedHtml}</span>
       <span class="ct-sp"></span>
       <button type="button" class="ct-btn ct-icbtn ct-modebtn" data-ctmode="1" aria-label="${isModal?"رجّعها للوحة الجنب":"كبّرها"}" title="${isModal?"رجّعها للوحة الجنب":"كبّرها"}">${ctIc(isModal?"shrink":"expand")}</button>
+      ${v.arch?"":`<button type="button" class="ct-btn ct-icbtn" data-ctarch="${esc(v.id)}" aria-label="أرشفة" title="أرشفة">${ctIc("archive")}</button>`}
       <button type="button" class="ct-btn ct-icbtn ct-delbtn" data-ctdel="${esc(v.id)}" aria-label="امسح الفيديو" title="امسح الفيديو">${ctIc("trash")}</button>
     </div>
     <textarea id="ct-title" class="ct-dtitle" rows="1" maxlength="200" placeholder="عنوان الفيديو" aria-label="عنوان الفيديو">${esc(d.title||"")}</textarea>
-    ${verb?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
+    ${verb&&!v.arch?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
     <div class="ct-fields">${fieldsHtml}</div>
     ${addRow}
     <div class="ct-script">${scriptBody}</div>
@@ -604,7 +608,7 @@ function ctClose(flush=true){
 }
 // Tab stays inside the full card
 document.addEventListener("keydown",e=>{
-  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&document.querySelector("#ct-ov:not([hidden]) .ct-modal");
+  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&(document.querySelector("#ct-arch:not([hidden]) .ct-modal")||document.querySelector("#ct-ov:not([hidden]) .ct-modal"));
   if(!m||(e.target&&e.target.id==="ct-blocks"&&m.contains(e.target)))return;
   const list=[...m.querySelectorAll("button,input,textarea,select,a[href],[contenteditable='true'],[tabindex='0']")].filter(el=>!el.disabled&&el.offsetParent);
   if(!list.length)return;
@@ -686,7 +690,7 @@ async function ctMoveVideo(id,toStatus,customOrder){
 
 async function ctAddToToday(id){
   const v=videos.find(x=>x.id===id);
-  if(!v)return;
+  if(!v||v.arch)return;
   ctFlushVideo();
   const cfg=ctCfg();
   const verb=(cfg.taskVerbs||{})[v.status];
@@ -740,7 +744,7 @@ function ctAsk(msg,buttons){
 function ctOnTaskDone(t){
   if(!t||!t.videoId)return;
   const v=videos.find(x=>x.id===t.videoId);
-  if(!v)return;
+  if(!v||v.arch)return;
   const cfg=ctCfg(),job=s=>(cfg.taskVerbs||{})[s];
   const idx=ctStIdx(v.status,cfg),from=t.videoStatus||v.status;
   /* the video already moved on from that stage. Two stages in a row can be one job («اكتب سكريبت»): then the task still counts */
@@ -880,7 +884,7 @@ function ctDragSlot(x,y){
 }
 // the order between two neighbours; a column shows only its first cards, so the other neighbour comes from all of them
 function ctDropOrder(status,id,prevId,nextId){
-  const col=videos.filter(v=>v.status===status&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
+  const col=videos.filter(v=>v.status===status&&!v.arch&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
   const n=nextId?col.findIndex(v=>v.id===nextId):-1,p=prevId?col.findIndex(v=>v.id===prevId):-1;
   const prev=n>=0?col[n-1]:col[p],next=n>=0?col[n]:col[p+1];
   if(!prev&&!next)return 0;
@@ -924,7 +928,7 @@ function ctDragEnd(save){
 
 document.addEventListener("pointerdown",e=>{
   if(view!=="content"||e.button!==0||(ctd&&ctd.on))return;   // a second finger does not take over a drag
-  const c=e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
+  const c=!ctPick&&e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
   if(!c||e.target.closest("button,input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
   ctd={id:c.dataset.vid,card:c,fromStatus:colEl.dataset.ctcol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",slot:null};
@@ -1065,7 +1069,7 @@ document.addEventListener("click",async e=>{
     e.stopPropagation();
     const vid=mv.dataset.ctmove,v=videos.find(x=>x.id===vid),cfg=ctCfg();
     if(!v)return;
-    ctPopOpen(mv,ctStatusMenu(v,cfg),"انقل إلى");return;
+    ctPopOpen(mv,ctStatusMenu(v,cfg)+ctArchMenuItem(v),"خيارات");return;
   }
 
   // Show more in column
@@ -1238,6 +1242,7 @@ document.addEventListener("keydown",e=>{
     if(ctGd&&ctGd.on){e.preventDefault();e.stopImmediatePropagation();ctGripEnd(false);return}
     if(ctSlash){e.preventDefault();e.stopImmediatePropagation();ctSlashClose();return}
     if(ctPopEl){e.preventDefault();e.stopImmediatePropagation();ctPopClose(true);return}
+    if(ctArchAsk)return;   // the archive sheet is on top: its own handler closes it
     if(view==="content"&&ctOpenId&&$("#overlay").hidden){e.preventDefault();e.stopImmediatePropagation();ctCollapseOrClose();return}
   }
   if(view!=="content")return;
@@ -1246,7 +1251,9 @@ document.addEventListener("keydown",e=>{
   if(e.target&&e.target.id==="ct-blocks"){ctBlockKey(e);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.ctgrip){e.preventDefault();ctBlockMenu(e.target,e.target.dataset.ctgrip);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&(e.target.matches(".ct-card[data-vid]")||e.target.matches(".ct-tbl tr[data-vid]"))){
-    e.preventDefault();ctOpen(e.target.dataset.vid);return;
+    e.preventDefault();
+    if(ctPick)ctPickToggle(e.target.dataset.vid);else ctOpen(e.target.dataset.vid);
+    return;
   }
 },true);
 

@@ -134,7 +134,7 @@ function ctBoot(){
     if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId)){ctClose(false);if(!ctSelfV)toast("تم حذف الفيديو من جهاز آخر")}
     const fresh=!ctSelfV&&ctOpenId&&ctOpenId!==CT_TPL_ID&&ctRefreshVideoDraft();
     if(view==="content")ctSmartRepaint(ctSelfV);
-    const moved=!ctSelfV&&was&&videos.some(v=>v.id===was.id&&v.status!==was.status);
+    const moved=!ctSelfV&&was&&videos.some(v=>v.id===was.id&&(v.status!==was.status||!v.arch!==!was.arch));
     if((fresh||moved)&&view==="content")ctFillDraft();
   },()=>{videosLoaded=true;videosErr=true;if(view==="content")render()});
   db.doc("config/content").onSnapshot(d=>{
@@ -156,10 +156,12 @@ function ctEnsureScripts(){
     vscripts=next;
     vscriptsLoaded=true;vscriptsErr=false;
     if(!$("#search-ov").hidden)paintSearch();
+    if(ctArchView){const l=document.getElementById("ct-arch-list");if(l)l.innerHTML=ctArchList()}
     if(ctSelfS&&wasLoaded)return;
     if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
     if(document.getElementById("ct-blocks"))ctResyncScript();
     else{ctSyncScriptDraft(ctOpenId);if(view==="content")render()}   // render keeps the caret in the title
-  },()=>{vscriptsErr=true;if(!$("#search-ov").hidden)paintSearch();if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
+  },()=>{vscriptsErr=true;if(!$("#search-ov").hidden)paintSearch();
+    const al=ctArchView&&document.getElementById("ct-arch-list");if(al)al.innerHTML=ctArchList();if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 
