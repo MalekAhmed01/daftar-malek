@@ -321,27 +321,35 @@ It reads the account again after writing and says if a row is not as asked. A ro
 written. Running it twice is safe. A rehearsal: sign in as a separate, empty test account and restore into it; an account that has rows and is
 not the backup's own also needs `--other-account`.
 
-**Copying the GitHub store into an account (the move, #45).** It only reads the data repo's folder, so the old notebook stays as it is.
+**Copying the GitHub store into an account (the move, #45).** It never changes the data repo, so the old notebook stays as it is.
 
 ```sh
-python3 scripts/sb_backup.py import <data repo>/data            # dry run: what would be copied, and what cannot be
-python3 scripts/sb_backup.py import <data repo>/data --apply    # copy, read the account again and compare every row
+python3 scripts/sb_backup.py import <data repo>/data                        # dry run: what would be copied, and what cannot be
+python3 scripts/sb_backup.py import <data repo>/data --apply --rehearsal    # into a test account
+python3 scripts/sb_backup.py import <data repo>/data --apply                # the real copy
 ```
 
 1. Open the app on every device, online, wait until it says «اتحفظ», then close it. Edits still waiting on a device are not in GitHub.
-2. `git pull` the data repo, on `main`. The first lines of the output name the branch and the time of the last pull. **Read them:** an old copy
-   looks just like a new one.
-3. Set the four variables for the account to fill (a test account for a rehearsal), and do not open the app with that account before the copy.
-4. Dry run, then `--apply`. It must end with `PASS: no difference`.
+2. `git pull` the data repo, on `main`, and read what it answers. `--apply` asks GitHub if this is the newest copy, and refuses an old one, the
+   trial copy's branch, and a folder with changed or missing files. `--any-copy` skips that check.
+3. Set the four variables for the account to fill, and do not open the app with that account before the copy. For a rehearsal use a test account and
+   `--rehearsal`: it leaves out `settings/calendar` and `settings/sleepcal`, the links to the owner's own Google scripts. **Without it, a meeting
+   changed or deleted in the test account changes the owner's real calendar.**
+4. Dry run, then `--apply`. It must end with `PASS: no difference`. On `FAIL` the last line says what to do.
+5. After the real copy, use only the new address. An edit that still reaches the old notebook is not in the new one: `git pull`, `backup DIR`, then
+   `compare DIR --github <data repo>/data` lists it (with everything written in the new one since), to be typed again by hand.
 
 - Every collection is copied, with ids and values as they are. Not one row is written if any of them cannot be stored (over 256 KB, a name that is too
-  long, not an object): they are named, to be fixed in the notebook first.
+  long, not an object): they are named, to be fixed first.
 - It writes down what is in no data file: `welcomed` and `introDone` in `config/app` (or the owner gets the new user's welcome), and the kinds and
   routine items the owner's page has in its code when they were never saved. Half an emoji and NUL are left out. Every such row is listed.
 - An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, after a copy is saved
-  in `<folder>.before-<time>`. Never use it once the account is the one in use. A run that stopped half way needs no `--replace`: run it again.
+  in `<data repo>.before-<time>`, beside the repo. Never use it once the account is the one in use. That copy holds real data: do not commit it.
+- A run that stopped half way: run the same command again. If it had `--replace`, the **first** `.before-` folder is the account as it was.
+- To undo a copy into an account that was empty: delete that account in Supabase (Authentication > Users) and add it again.
 - **Not copied:** the contents of library files and countdown pictures (`files/` in the data repo). The output counts them.
-- `settings/calendar` and `settings/sleepcal` hold the keys of the owner's own scripts; they are copied too, into the account's private rows.
+- **Copied but not shown yet:** the daily sheet and the event history. The Supabase page does not have them, and records no new events, so they have
+  to come before the real move.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal.
 

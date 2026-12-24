@@ -130,10 +130,11 @@ try:
     for col in ("tasks", "config", "events-2026-12-abc123", "files", "notes"):
         rows = {k[2]: v for k, v in sb.docs.items() if k[0] == A and k[1] == col}
         open(os.path.join(gh, col + ".json"), "w", encoding="utf8").write(json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
-    open(os.path.join(gh, "trash.json"), "w").write("{}\n"); open(os.path.join(gh, "journal.json"), "w").write("")
+    open(os.path.join(gh, "trash.json"), "w").write("{}\n"); open(os.path.join(gh, "journal.json"), "w").write("{}")
     n0 = len(sb.reqs)
     code, log = run("compare", out, "--github", gh)
     ok(code == 0 and "PASS" in log and len(sb.reqs) == n0, "github files equal the backup: pass, without asking the server (%s)" % log[-200:])
+    open(os.path.join(gh, "journal.json"), "w").close(); ok(run("compare", out, "--github", gh)[0] == 2, "a blank github file is a damaged copy (the store writes {}), not an empty section"); os.remove(os.path.join(gh, "journal.json"))
     d = json.load(open(os.path.join(gh, "tasks.json"))); d["t2"]["title"] = SECRET + "2"; d["t9"] = {"title": SECRET}
     open(os.path.join(gh, "tasks.json"), "w").write(json.dumps(d))
     open(os.path.join(gh, "daysheet.json"), "w").write('{"2026-12-01":{"d":"2026-12-01"}}')

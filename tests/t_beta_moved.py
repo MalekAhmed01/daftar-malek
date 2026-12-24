@@ -1,4 +1,5 @@
-# 24 Dec 2026 (#45): the beta page opened by an account filled with `sb_backup.py import`: the owner's notebook as he left it, not a new user's.
+# 24 Dec 2026 (#45): the beta page opened by an account filled with `sb_backup.py import`: name, menu, kinds and routine
+# as they were, and no welcome as for a new user. (The daily sheet and event history are stored, but this page does not show them yet.)
 from beta_harness import *
 import sys; sys.path.insert(0, os.path.join(S, "..", "scripts")); import sb_backup
 A = sb.add_user("sara@example.com", "pass-a-123")

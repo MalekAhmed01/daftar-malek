@@ -1,6 +1,7 @@
 # 24 Dec 2026, #45: `sb_backup.py import DATA`, the copy of the GitHub store's data folder into a Supabase account, run as a real program
 # against the fake Supabase. All data here is invented.
 from sb_server import *
+from sb_server import run as run_script
 
 A = sb.add_user("owner@example.com", "pass-a-123"); B = sb.add_user("sara@example.com", "pass-b-123")
 SECRET = "نص-سري-لا-يظهر"
@@ -11,17 +12,24 @@ def base():
             "settings": {"calendar": {"url": "https://example.com/x", "key": "k"}},
             "events-2026-12-abc123": {"e1": {"k": "add", "ts": 1}}, "files": {"f1": {"name": "ملف", "path": "files/x.pdf"}}, "trash": {}}
 tmp = tempfile.mkdtemp(); data = os.path.join(tmp, "clone", "data")
-def github(d, head=None):
-    shutil.rmtree(os.path.join(tmp, "clone"), ignore_errors=True); os.makedirs(data)
+def run(*a, **k): return run_script(*a, *(["--any-copy"] if a[0] == "import" and not k.pop("strict", 0) else []), **k)   # most parts use a plain folder, not a git copy
+def git(where, *a): subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-C", where, *a], check=True, capture_output=True)
+def github(d):
+    for n in os.listdir(tmp):
+        if n.startswith(("clone", "origin")): shutil.rmtree(os.path.join(tmp, n))
+    os.makedirs(data)
     for c, rows in d.items(): open(os.path.join(data, c + ".json"), "w", encoding="utf8").write(json.dumps(rows, ensure_ascii=True))
-    if head: os.mkdir(os.path.join(tmp, "clone", ".git")); open(os.path.join(tmp, "clone", ".git", "HEAD"), "w").write("ref: refs/heads/%s\n" % head)
+def repo(branch="main"):
+    """makes the folder a git copy of an «origin» beside it, like the owner's"""
+    c, o = os.path.join(tmp, "clone"), os.path.join(tmp, "origin")
+    git(tmp, "init", "-q", "--bare", "-b", branch, o); git(tmp, "init", "-q", "-b", branch, c); git(c, "add", "-A"); git(c, "commit", "-qm", "x"); git(c, "remote", "add", "origin", o); git(c, "push", "-q", "-u", "origin", branch)
 def mine(): return {(c, i): v for (u, c, i), v in sb.docs.items() if u == A}
 def clear(): sb.docs.clear(); sb.stamp.clear()
 def writes(n0): return [m for m, p in sb.log[n0:] if m in ("POST", "DELETE", "PATCH") and p == "/rest/v1/docs"]
-def copies(): return [n for n in os.listdir(os.path.join(tmp, "clone")) if ".before-" in n]
+def copies(): return sorted(os.path.join(b, n) for b, ds, _ in os.walk(tmp) for n in ds if ".before-" in n)
 try:
     # ---------- a dry run writes nothing
-    github(base(), "main"); tree0 = tree(tmp); n0 = len(sb.log); code, log = run("import", data)
+    github(base()); repo(); tree0 = tree(tmp); n0 = len(sb.log); code, log = run("import", data, strict=1)
     ok(code == 0 and not writes(n0) and tree(tmp) == tree0, "without --apply nothing is written anywhere (%s)" % log[-200:])
     ok("459" in log and "events-2026-12-abc123" in log and "--apply" in log, "it counts the rows of every collection")
     ok("owner@example.com" in log and "main" in log, "it names the account and the branch the data is of")
@@ -29,7 +37,8 @@ try:
     ok(SECRET not in log and "pass-a-123" not in log, "it prints no contents and no password")
 
     # ---------- the copy
-    code, log = run("import", data, "--apply"); d = base()
+    ok("trash" in log, "an empty collection is listed too"); ok("not shown" in log.lower(), "it says which sections the page does not show yet")
+    code, log = run("import", data, "--apply", strict=1); d = base()
     ok(code == 0 and "PASS" in log, "--apply copies, reads the account again and says PASS (%s)" % log[-300:])
     same = [(c, i) for c, rows in d.items() for i, v in rows.items() if (c, i) != ("config", "app") and mine().get((c, i)) != v]
     ok(not same, "every row arrives as it is, odd values and ids too: %s" % same[:3])
@@ -55,28 +64,70 @@ try:
     # ---------- an account that has something else
     clear(); github(base()); sb.put(A, "tasks", "t1", {"title": "تعديل هنا"}); sb.put(A, "notes", "mine", {"text": "هنا بس"}); was = mine(); n0 = len(sb.log)
     code, log = run("import", data, "--apply"); ok(code == 2 and mine() == was and not writes(n0) and "--replace" in log and "mine" in log and "t1" in log, "an account with other rows is not touched, and they are named")
+    ok("DELETE" in log and "owner@example.com" in log and "already use" in log, "the refusal says --replace deletes, whose account it is, and when not to use it: " + log[-420:])
     ok(run("import", data)[0] == 0, "the dry run only says so")
     sb.put(B, "notes", "hers", {"text": "حساب تاني"}); code, log = run("import", data, "--apply", "--replace")
     ok(code == 0 and "PASS" in log and ("notes", "mine") not in mine() and mine()[("tasks", "t1")]["title"] == SECRET, "--replace makes it the same as GitHub")
     ok((B, "notes", "hers") in sb.docs, "and never touches another account")
-    ok(len(copies()) == 1, "what was there is saved first"); run("restore", os.path.join(tmp, "clone", copies()[0]), "--apply", "--delete-extra"); ok(mine() == was, "and can be put back")
+    ok(len(copies()) == 1, "what was there is saved first"); run("restore", copies()[0], "--apply", "--delete-extra"); ok(mine() == was, "and can be put back")
 
     # ---------- stopped half way, then run again
     clear(); github(base()); net["fail"] = lambda m, p: "500" if m == "POST" and "/rest/v1/docs" in p and len(mine()) >= 200 else None
     code, log = run("import", data, "--apply"); net["fail"] = None; ok(code == 2 and 0 < len(mine()) < 459 and "again" in log, "the server fails half way: an error that says to run it again")
     code, log = run("import", data, "--apply"); ok(code == 0 and "PASS" in log and len(mine()) == 459, "and running it again finishes it, without --replace")
 
+    clear(); github(base()); repo(); sb.put(A, "tasks", "t1", {"title": "الأصل"}); sb.put(A, "tasks", "x1", {"title": "زيادة"}); was = mine(); net["fail"] = lambda m, p: "500" if m == "DELETE" else None
+    code, log = run("import", data, "--apply", "--replace"); net["fail"] = None; first = copies(); ok(code == 2 and len(first) == 1 and first[0] in log.split("ERROR")[1], "--replace dies half way: the error names the copy from before")
+    ok(not first[0].startswith(os.path.join(tmp, "clone") + os.sep), "the copy is not inside the data repo, where it could be committed: " + first[0])
+    code, log = run("import", data, "--apply", "--replace"); ok(code == 0 and "PASS" in log and first[0] in log and "first" in log, "run again: it finishes, and points at the first copy as the one to undo with")
+    run("restore", first[0], "--apply", "--delete-extra"); ok(mine() == was, "which brings everything back")
+
+    # ---------- PASS is about what is in the account now
+    clear(); github(base()); net["fail"] = lambda m, p: "lost" if m == "POST" and "/rest/v1/docs" in p else None
+    code, log = run("import", data, "--apply"); net["fail"] = None; ok(code == 1 and "PASS" not in log and "FAIL" in log and "same command again" in log, "a server that says yes and stores nothing: FAIL, and what to do")
+    def once(m, p, c=[]):
+        if m == "GET" and "/rest/v1/docs" in p and "data" not in p and not c: c.append(1); sb.put(A, "tasks", "t1", {"title": "من الموبايل"})
+    clear(); net["after"] = once; code, log = run("import", data, "--apply"); net["after"] = None
+    ok(code == 1 and mine()[("tasks", "t1")] == {"title": "من الموبايل"} and "FAIL" in log and "close" in log.lower(), "a row written by an open app meanwhile is not overwritten: FAIL, and it says to close the app")
+    clear(); sb.put(A, "tasks", "t1", {"title": "قبل"}); stamp = [0]
+    def late(m, p):
+        if m == "GET" and "/rest/v1/docs" in p and "data" not in p and not stamp[0] and "offset=0" not in p: stamp[0] = 1; sb.put(A, "tasks", "t1", {"title": "تعديل متأخر"})
+    net["after"] = late; code, log = run("import", data, "--apply", "--replace"); net["after"] = None
+    ok(stamp[0] and code == 2 and mine() == {("tasks", "t1"): {"title": "تعديل متأخر"}} and "close" in log.lower(), "--replace: an edit made after the copy was saved is not lost: nothing is written")
+    clear(); sb.max_row = 2000; d = base(); d["notes"]["long"] = {"text": "x" * 3000}; github(d); code, log = run("import", data, "--apply"); sb.max_row = None; ok(code == 1 and "long" in log and "refused" in log, "a row only the server finds too big is named")
+    clear(); d = base(); d["videoscripts"] = {"v%d" % i: {"text": "x" * 100000} for i in range(40)}; github(d); big = []; net["fail"] = lambda m, p: None
+    import sb_server; go = sb_server.Req.__init__
+    def size(self, m, u, h, body): go(self, m, u, h, body); big.append(len(body or ""))
+    sb_server.Req.__init__ = size; code, log = run("import", data, "--apply"); sb_server.Req.__init__ = go; net["fail"] = None
+    ok(code == 0 and max(big) < 1300000, "big rows go in requests of about 1 MB, so a slow line can finish them: %d" % max(big))
+
+    # ---------- a rehearsal must not reach the owner's real calendar
+    clear(); d = base(); d["settings"]["sleepcal"] = {"url": "https://example.com/y"}; github(d); code, log = run("import", data); ok("calendar" in log and "--rehearsal" in log, "the dry run warns that the copy can change the real calendar")
+    code, log = run("import", data, "--apply", "--rehearsal"); ok(code == 0 and "PASS" in log and not [k for k in mine() if k[0] == "settings"] and "settings/calendar" in log, "--rehearsal leaves the script links out, and says so")
+
     # ---------- rows that cannot be stored: nothing is written at all
     for what, col, id, v in (("over 256 KB", "notes", "big", {"text": "ك" * 140000}), ("not a row", "notes", "list", [1]), ("not a row", "notes", "none", None), ("a long id", "notes", "x" * 81, {"a": 1}),
                              ("a long collection name", "c" * 41, "a", {"a": 1}), ("NaN", "notes", "nan", {"a": float("nan")}), ("two names that become one", "notes", "twice", {"a": 1, "a\0": 2})):
         clear(); d = base(); d.setdefault(col, {})[id] = v; github(d); n0 = len(sb.log); code, log = run("import", data, "--apply")
         ok(code == 2 and not mine() and id[:20] in log and "Nothing was written" in log and len(sb.log) == n0, "%s: named, and nothing is written" % what)
+        ok(("shorten" in log) == (what == "over 256 KB") and ("data/%s.json" % col in log), "%s: advice that fits" % what)
     clear(); d = base(); d["notes"]["near"] = {"text": "x" * 262100}; github(d); sb.max_row = 262144; code, log = run("import", data, "--apply"); sb.max_row = None; ok(code == 0 and "PASS" in log, "a row just under the limit is copied: %s" % log[-200:])
-    clear(); d = base(); d["notes"]["emo"] = {"text": "نص \ud83d", "ok": "😀\0"}; github(d); code, log = run("import", data, "--apply")
+    clear(); d = base(); d["notes"]["emo"] = {"text": "نص \ud83d", "ok": "😀\0"}; d["config"]["app"]["name"] = "ا\ud83d"; github(d); code, log = run("import", data, "--apply")
     ok(code == 0 and mine()[("notes", "emo")] == {"text": "نص ", "ok": "😀"} and "emo" in log, "half an emoji and NUL are left out, and the row is named")
+    line = [l for l in log.split("\n") if "config/app" in l][0]; ok("broken" in line and "new user" in line, "a row both cleaned and completed says both: " + line)
+    shutil.rmtree(out); run("backup", out); ok(run("compare", out, "--github", data)[0] == 0, "`compare --github` takes a cleaned row as equal"); sb.put(A, "notes", "emo", {"text": "تاني"}); run("backup", out); ok(run("compare", out, "--github", data)[0] == 1, "but not another change in it")
 
     # ---------- the wrong folder
-    github(base(), "test"); code, log = run("import", data); ok("trial" in log, "the trial copy's branch is pointed out")
+    clone = os.path.join(tmp, "clone")
+    def refused(why, word):
+        clear(); n0 = len(sb.log); code, log = run("import", data, "--apply", strict=1); ok(code == 2 and not mine() and len(sb.log) == n0 and word in log and "--any-copy" in log, "%s: refused before signing in: %s" % (why, log[-260:]))
+        ok(run("import", data, strict=1)[0] == 0, "%s: the dry run still answers" % why)
+    github(base()); refused("not a git copy", "unknown")
+    github(base()); repo("test"); refused("the trial copy's branch", "trial")
+    github(base()); repo(); other = os.path.join(tmp, "clone2"); git(tmp, "clone", "-q", os.path.join(tmp, "origin"), other); open(os.path.join(other, "data", "notes.json"), "w").write('{"new":{"text":"a"}}'); git(other, "commit", "-qam", "y"); git(other, "push", "-q")
+    refused("GitHub has newer data", "git pull"); git(clone, "fetch", "-q"); refused("fetched but not pulled", "git pull"); git(clone, "pull", "-q"); code, log = run("import", data, "--apply", strict=1); ok(code == 0 and ("notes", "new") in mine(), "after git pull it copies")
+    os.remove(os.path.join(data, "tasks.json")); refused("a file is missing", "changed or missing"); git(clone, "checkout", "-q", "."); shutil.rmtree(os.path.join(tmp, "origin")); refused("GitHub cannot be reached", "could not")
+    github(base()); open(os.path.join(data, "tasks.json"), "w").close(); clear(); code, log = run("import", data, "--apply"); ok(code == 2 and not mine() and "tasks.json" in log, "a blank file is a damaged copy, not an empty section")
     ok(run("import", os.path.join(tmp, "clone"))[0] == 2, "the repo's folder instead of data/ is an error"); github(base()); open(os.path.join(data, "tasks.json"), "w").write('{"t1": {"title": "' + SECRET)
     clear(); code, log = run("import", data, "--apply"); ok(code == 2 and not mine() and SECRET not in log, "a damaged file: nothing is written, nothing is quoted")
     d = base(); d["config"]["countdowns"] = {"on": True, "items": [{"id": "a", "bg": "photo", "img": "abcdef12"}, {"id": "b", "bg": "red"}]}; github(d); ok("1 countdown picture" in run("import", data)[1], "countdown pictures are counted too")
