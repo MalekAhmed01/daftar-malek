@@ -174,6 +174,9 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 `src/js/35_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
 - An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
 - A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
+- What the page writes **by itself** (nothing typed) first calls `db.current([...files])`, which asks GitHub that the copy in memory is
+  still the newest (a phone page can be days old). It then uses `create()` for a missing document and `update()` for an existing one, never a
+  whole-document `set`. The daily sheet (closing old days, opening by itself) and the silent-postponement log work this way; offline they wait.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
 - They start again:

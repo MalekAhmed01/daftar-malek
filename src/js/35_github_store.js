@@ -198,6 +198,17 @@ class GitHubDB{
       if(!this.busy())this.note();
     }catch(e){f.inflight=false;f.clash=0;this.fail(name,e)}
   }
+  /* 24 Dec: asked before the page writes something by itself. true = GitHub answered just now that these files are the ones in memory
+     (a newer one is read first). fresh alone is not enough: a page a phone kept in memory for days is still "fresh". */
+  async current(names){
+    if(this.authBad||this.until>Date.now()||!names.every(n=>this.files[n]&&this.files[n].fresh))return false;
+    try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
+      const sha={};(await r.json()).forEach(it=>{sha[it.name.replace(/\.json$/,"")]=it.sha});
+      for(const n of names){const f=this.files[n];if((sha[n]||null)===f.sha)continue;
+        if(f.inflight)return false;await this.fetch(n)}
+      return true
+    }catch(e){this.waitFor(e);return false}
+  }
   async poll(){
     if(this.authBad||this.until>Date.now()||!Object.keys(this.files).length)return;
     try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);

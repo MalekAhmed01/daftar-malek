@@ -1,0 +1,137 @@
+# 24 Dec: what the notebook writes by itself (or on one tap) must not rest on the old copy this device kept.
+# A phone with an old copy, offline or not yet refreshed, must not replace a sheet filled on the laptop,
+# nor log «rescheduled» for a task finished there. The fake GitHub plays the laptop; all data is invented.
+import sys, json, datetime
+from harness import *
+B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
+T=testclock.today()
+day=lambda n:(T-datetime.timedelta(days=n)).isoformat()
+def sheet(n,**x): return {"d":day(n),"status":"done","energy":0,"mood":0,"eyes":0,"sleep":{"from":"","to":"","cuts":0},"sum":{"k":"","why":""},"note":"","dayReason":None,"reasons":{},"skip":{},"upd":1,**x}
+def task(title,**x): return {"title":title,"area":"study","kind":"","pri":"blue","client":"","stage":"","due":"","notes":"","status":"open","planDate":"","createdAt":1,"doneAt":None,"doneDate":None,**x}
+LAPTOP=lambda n,**x:sheet(n,mood=7,energy=7,note="من اللابتوب",**x)
+FRESH="Object.values(db.files).every(f=>f.fresh)"
+IDLE=FRESH+"&&!db.busy()"
+QUEUED="(db.pending.daysheet||[]).length"
+AUTO="Object.keys(db.pending).filter(k=>k.startsWith('events-')).flatMap(k=>db.pending[k]).filter(o=>o.d&&o.d.auto).map(o=>o.d.task)"
+sleep_mode={"v":"down"}
+def script(route):
+    b=json.loads(route.request.post_data or "{}")
+    if sleep_mode["v"]=="down": return route.abort("internetdisconnected")
+    route.fulfill(status=200,content_type="application/json",body=json.dumps({"ok":True,"day":b["day"],"sleep":{"from":"01:00","to":"09:00","cuts":1,"minutes":450}}),headers={"access-control-allow-origin":"*"})
+
+def write(pg,name,docs): pg.gh.put_text("data/%s.json"%name,json.dumps(docs,ensure_ascii=False))
+def stored(pg,n): return pg.gh.load_json("daysheet").get(day(n),{})
+def phone(pg,sheets,tasks=None,settings=None):
+    """The phone opens the notebook once with these files: that is the copy it keeps."""
+    until(pg,"!db.busy()")
+    for f in list(pg.gh.files):
+        if f.startswith("data/events-"): del pg.gh.files[f]; del pg.gh.shas[f]
+    write(pg,"config",{"eventlog":{"since":day(10),"reasons":[],"hardDays":{},"sheetTime":"23:59"}})
+    write(pg,"daysheet",sheets); write(pg,"tasks",tasks or {"t_idle":task("تاسك مخترع")}); write(pg,"settings",settings or {})
+    pg.evaluate("Object.keys(localStorage).filter(k=>!k.endsWith('gh-cfg')).forEach(k=>localStorage.removeItem(k))"); pg.reload()
+    ok(until(pg,"typeof dsLoaded!=='undefined'&&dsLoaded&&"+IDLE,10000),"the phone read its copy")
+    pg.wait_for_timeout(1000); until(pg,"(typeof dsBusy==='undefined'||!dsBusy)&&"+IDLE,10000)   # its own writes on opening are over
+    # the copy was kept before the later days passed: it holds only these sheets, not the ones closed just now
+    pg.evaluate("s=>{db.files.daysheet.docs=s;db.remember('daysheet');dsDocs=JSON.parse(JSON.stringify(s))}",sheets)
+def open_offline(pg):
+    pg.gh.offline=True; pg.reload(); until(pg,"typeof dsLoaded!=='undefined'&&dsLoaded")
+def back_online(pg):
+    pg.gh.offline=False; pg.evaluate("db.resume()")
+    ok(until(pg,IDLE,15000),"back online, everything sent")
+
+with page(400,900,build=B) as pg:
+    print("- auto-close, opened offline with an old copy")
+    phone(pg,{day(1):sheet(1,status="closed")})
+    write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(2):LAPTOP(2),day(3):LAPTOP(3)})
+    open_offline(pg); pg.wait_for_timeout(1200)
+    ok(pg.evaluate(QUEUED)==0,"nothing is written from the copy while GitHub has not answered")
+    back_online(pg)
+    for n in (2,3): ok(stored(pg,n).get("mood")==7 and stored(pg,n).get("status")=="done","the sheet of %d days ago filled on the laptop is still there: %s"%(n,stored(pg,n).get("status")))
+
+    print("- auto-close, a page that stayed in memory (read once, old by now)")
+    phone(pg,{day(1):sheet(1,status="closed"),day(3):sheet(3,status="open",energy=3)})
+    pg.evaluate("LS.removeItem('ds-opened')")
+    write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(2):LAPTOP(2),day(3):LAPTOP(3)})
+    pg.evaluate("dsTick()"); pg.wait_for_timeout(1500); until(pg,IDLE,10000)
+    ok(stored(pg,2).get("mood")==7,"a sheet the phone never saw is not replaced by a blank one")
+    ok(stored(pg,3).get("mood")==7 and stored(pg,3).get("status")=="done","a sheet the phone holds half filled does not go over the finished one: %s"%stored(pg,3).get("status"))
+
+    print("- auto-close still works once GitHub answered")
+    phone(pg,{day(1):sheet(1,status="closed")})
+    write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(3):sheet(3,status="open",energy=3)})
+    pg.evaluate("dsTick()")
+    ok(until(pg,"(dsDocs['%s']||{}).status==='partial'&&(dsDocs['%s']||{}).status==='partial'"%(day(2),day(3)),10000),"a day nobody filled, and a half filled one, close as partial")
+    until(pg,IDLE,10000)
+    ok(stored(pg,2).get("status")=="partial" and stored(pg,3).get("status")=="partial" and stored(pg,3).get("energy")==3,"saved in GitHub, keeping what was filled")
+
+    print("- the sheet of yesterday, opened from an old copy and closed untouched")
+    phone(pg,{day(2):sheet(2,status="closed"),day(3):sheet(3,status="closed")})
+    ok(pg.locator("#dsheet").count()==1,"online it still opens by itself")
+    pg.evaluate("dsClose()")
+    write(pg,"daysheet",{day(1):LAPTOP(1),day(2):sheet(2,status="closed"),day(3):sheet(3,status="closed")})
+    pg.evaluate("LS.removeItem('ds-opened')")
+    open_offline(pg); pg.wait_for_timeout(1200)
+    ok(pg.locator("#dsheet").count()==0,"offline it does not open by itself from the copy")
+    ok(pg.locator(".ds-bar:visible").count()==1,"the reminder bar is there instead")
+    pg.evaluate("dsClose()")   # nothing to do when it did not open
+    pg.evaluate("dsOpen()"); pg.keyboard.press("Escape")
+    pg.evaluate("dsOpen()"); pg.click("#dsheet [data-dsx]")
+    pg.evaluate("dsOpen()"); pg.click('#dsheet [data-dssnz="60"]')
+    ok(pg.evaluate(QUEUED)==0,"looking and leaving (Escape, ×, snooze) writes nothing")
+    back_online(pg)
+    ok(stored(pg,1).get("mood")==7,"the laptop's sheet is still there")
+
+    print("- an open, untouched sheet takes the newer answers")
+    phone(pg,{day(2):sheet(2,status="closed")})
+    ok(pg.locator("#dsheet").count()==1,"open on the phone")
+    write(pg,"daysheet",{day(1):LAPTOP(1,status="open"),day(2):sheet(2,status="closed")})
+    pg.evaluate("db.poll()")
+    ok(until(pg,"!!document.querySelector('#dsheet [data-dsset=\"energy|7\"][aria-pressed=\"true\"]')"),"it shows what the laptop filled")
+    pg.click("#dsheet [data-dsset='mood|4']"); pg.keyboard.press("Escape"); until(pg,IDLE,10000)
+    ok(stored(pg,1).get("mood")==4 and stored(pg,1).get("energy")==7,"what was typed is saved on leaving, on top of the newer sheet")
+
+    print("- the morning cards write only their own mark")
+    phone(pg,{day(1):sheet(1,note="سطر قديم")})
+    write(pg,"daysheet",{day(1):LAPTOP(1)})
+    pg.locator("[data-dsnote]:visible").click(); until(pg,IDLE,10000)
+    s=stored(pg,1); ok(s.get("mood")==7 and s.get("note")=="من اللابتوب" and s.get("noteSeen") is True,"«تمام» keeps the newer sheet: %s"%s.get("note"))
+
+    print("- sleep arriving on a sheet opened from an old copy")
+    pg.context.route("https://script.google.com/**",script)
+    cal={"sleepcal":{"url":"https://script.google.com/macros/s/TEST/exec","key":"k"*48}}
+    sleep_mode["v"]="down"
+    phone(pg,{day(2):sheet(2,status="closed")},settings=cal)
+    pg.evaluate("dsClose()")
+    write(pg,"daysheet",{day(1):LAPTOP(1),day(2):sheet(2,status="closed")})
+    sleep_mode["v"]="ok"; open_offline(pg)
+    pg.evaluate("dsOpen('%s')"%day(1))
+    ok(until(pg,"!!dsDraft&&dsDraft.sleep.from==='01:00'",10000),"the calendar answered for the open sheet")
+    pg.wait_for_timeout(700); pg.keyboard.press("Escape")
+    back_online(pg)
+    ok(stored(pg,1).get("mood")==7 and stored(pg,1).get("note")=="من اللابتوب","the laptop's sheet is not replaced by the blank one with sleep: %s"%stored(pg,1))
+    sleep_mode["v"]="down"
+
+with page(400,900,build=B) as pg:
+    old={"t_done_there":task("خلصت على اللابتوب",planDate=day(2)),"t_late":task("لسه متأخرة",planDate=day(2))}
+    new={**old,"t_done_there":task("خلصت على اللابتوب",planDate=day(2),status="done",doneDate=day(2))}
+    def forget():   # the copy was kept before those days passed: nothing was logged for them yet
+        for f in list(pg.gh.files):
+            if f.startswith("data/events-"): pg.gh.put_text(f,"{}")   # emptied, not removed: the phone holds its sha
+        pg.evaluate("LS.removeItem('ev-auto')")
+    logged=lambda:[e["task"] for f,t in pg.gh.files.items() if f.startswith("data/events-") for e in json.loads(t).values() if e.get("auto")]
+
+    print("- event log, opened offline with an old copy")
+    phone(pg,{},tasks=old); pg.wait_for_timeout(3000); until(pg,IDLE,10000); forget()
+    write(pg,"tasks",new)
+    open_offline(pg); pg.wait_for_timeout(3500)
+    ok(pg.evaluate(AUTO)==[],"no postponement is queued from the copy: %s"%pg.evaluate(AUTO))
+    back_online(pg); pg.evaluate("evAutoLog()"); pg.wait_for_timeout(300); until(pg,IDLE,10000)
+    ok("t_done_there" not in logged(),"none for the task finished on the laptop")
+    ok("t_late" in logged(),"the task that is really late is still logged")
+
+    print("- event log, a page that stayed in memory")
+    phone(pg,{},tasks=old); pg.wait_for_timeout(3000); until(pg,IDLE,10000); forget()
+    write(pg,"tasks",new)
+    pg.evaluate("evAutoLog()"); pg.wait_for_timeout(300); until(pg,IDLE,10000)
+    ok("t_done_there" not in logged() and "t_late" in logged(),"the tasks are read again first: %s"%sorted(set(logged())))
+done()

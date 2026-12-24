@@ -10,7 +10,7 @@ function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.le
 function evBoot(d){
   if(!evOn())return;
   if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
-    if(view==="today")render();setTimeout(()=>{try{evAutoLog()}catch(_){}if(view==="today")evCheckSheet()},2500)}
+    if(view==="today")render();setTimeout(()=>{evAutoSoon(0);if(view==="today")evCheckSheet()},2500)}
   /* 12 Dec 2026 (review 3.2): the defaults are written only when GitHub itself says the doc is missing, never from the saved copy
      (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
   else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
@@ -74,8 +74,13 @@ function evSheetCap(){try{const x=JSON.parse(localStorage.getItem("ev-sheets")||
 /* 10 Dec: a day that passed with the task planned/due and not done IS a postponement, even if nobody pressed «أجّل».
    Counted at read time (evCountFrom) and ALSO written once as a `rescheduled` event {auto:true,src:"auto"}, id ea_<task>_<day>, so the log and the analytics see it.
    Analytics: one rescheduled per (task, from-day); prefer the explicit one when both exist. */
-function evAutoLog(){
+/* 24 Dec: only from tasks GitHub has just confirmed: a task finished or moved on another device is not «rescheduled» from an old copy.
+   false = not now (no answer yet): tried again in a minute. */
+let evAutoT=0;
+function evAutoSoon(ms){clearTimeout(evAutoT);evAutoT=setTimeout(()=>evAutoLog().then(done=>{if(done===false)evAutoSoon(60000)},()=>{}),ms)}
+async function evAutoLog(){
   if(!evActive())return;
+  if(!await db.current(["tasks","config"]))return false;
   tasks.forEach(t=>{if(t.status==="done"&&!t.dropped&&t.doneDate&&/^اتشال بعد \d+ تأجيلات/.test(t.closeNote||"")){const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})}});let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
   const y=evAdd(today(),-1);let w=0;
   tasks.forEach(t=>{

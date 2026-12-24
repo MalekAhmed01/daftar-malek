@@ -23,7 +23,7 @@ async function slGet(){
   slBusy=true;
   try{const s=slClean(await slFetch(dr.d));
     if(!s||!dsDraft||dsDraft.d!==dr.d||dsDraft.sleep.from||dsDraft.sleep.to)return;
-    dsDraft.sleep=s;dsSave(dsDraft)}
+    slGot.push([dr.d,s]);slFlush()}/* only the sleep is written, never the whole draft */
   catch(_){}finally{slBusy=false}}
 /* 22 Dec: sleep of finished days comes from the calendar by itself, also for a day whose sheet was never opened. Newest first, a few days
    a round, on the sheet's own minute tick. Only an empty sleep is filled; the round is saved together (one commit), with update()
