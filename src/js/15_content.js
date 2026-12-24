@@ -68,7 +68,7 @@ const ctIc=n=>`<svg class="ct-ico" viewBox="0 0 24 24" aria-hidden="true">${CT_I
 let videos=[], videosCol=null, videosLoaded=false;
 let vscripts={}, vscriptsCol=null, vscriptsLoaded=false, vscriptsSub=false;
 /* 24 Dec: a script is editable only when it really loaded (or was made on this page); a failed load is not an empty script */
-let vscriptsErr=false, ctCfgReady=false;
+let vscriptsErr=false, ctCfgReady=false, videosErr=false;
 const ctNewIds=new Set();
 /* the store has read all the scripts, not only this device's offline copy: a script missing from an old copy is not an empty one */
 const ctScriptsRead=()=>{const f=db&&db.files&&db.files.videoscripts;return !f||!!(f.fresh||f.st)};
@@ -121,18 +121,22 @@ const ctPanelW=()=>{try{const n=+localStorage.getItem("ctPanelW");return n>=320&
 // the board always keeps at least 420px (+16 gap) beside the panel
 const ctPanelMax=()=>{const sh=document.querySelector(".ct-shell");const sw=sh?sh.getBoundingClientRect().width:innerWidth;return Math.max(320,Math.min(900,Math.round(sw-436)))};
 const ctIsMobile=()=>innerWidth<960;
+// from 2400px the page is zoomed: rects and pointers are in screen pixels, styles in page pixels
+const ctZoom=()=>parseFloat(getComputedStyle(document.documentElement).zoom)||1;
 
 function ctBoot(){
   if(!db)return;
   videosCol=db.collection("videos");
   videosCol.onSnapshot(snap=>{
+    const was=ctOpenId&&videos.find(v=>v.id===ctOpenId);
     videos=snap.docs.map(d=>({id:d.id,...d.data()}));
-    videosLoaded=true;
-    if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId))ctClose(false);
+    videosLoaded=true;videosErr=false;
+    if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId)){ctClose(false);if(!ctSelfV)toast("تم حذف الفيديو من جهاز آخر")}
     const fresh=!ctSelfV&&ctOpenId&&ctOpenId!==CT_TPL_ID&&ctRefreshVideoDraft();
     if(view==="content")ctSmartRepaint(ctSelfV);
-    if(fresh&&view==="content")ctFillDraft();
-  },()=>{videosLoaded=true;if(view==="content")render()});
+    const moved=!ctSelfV&&was&&videos.some(v=>v.id===was.id&&(v.status!==was.status||!v.arch!==!was.arch));
+    if((fresh||moved)&&view==="content")ctFillDraft();
+  },()=>{videosLoaded=true;videosErr=true;if(view==="content")render()});
   db.doc("config/content").onSnapshot(d=>{
     ctRawCfg=d.exists?d.data():null;
     ctCfgReady=true;
@@ -151,10 +155,13 @@ function ctEnsureScripts(){
     snap.docs.forEach(d=>{next[d.id]=d.data()});
     vscripts=next;
     vscriptsLoaded=true;vscriptsErr=false;
+    if(!$("#search-ov").hidden)paintSearch();
+    if(ctArchView){const l=document.getElementById("ct-arch-list");if(l)l.innerHTML=ctArchList()}
     if(ctSelfS&&wasLoaded)return;
     if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
     if(document.getElementById("ct-blocks"))ctResyncScript();
     else{ctSyncScriptDraft(ctOpenId);if(view==="content")render()}   // render keeps the caret in the title
-  },()=>{vscriptsErr=true;if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
+  },()=>{vscriptsErr=true;if(!$("#search-ov").hidden)paintSearch();
+    const al=ctArchView&&document.getElementById("ct-arch-list");if(al)al.innerHTML=ctArchList();if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 

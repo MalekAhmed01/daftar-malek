@@ -169,6 +169,24 @@ A script is editable only after it really loaded (one that is missing from an ol
 `t_content_devices.py` and `t_beta_content.py` hold these rules. Still last-writer-wins: the same line edited on two devices, and the
 list of templates.
 
+## Using «المحتوى»
+
+- From 1280px a card opens in the side panel; below that (or enlarged) it is a window over the page (`#ct-ov`), one step of Back like the others
+  in `OVS` (`src/js/14_layout_routes.js`). Back closes an open menu first, then the window.
+- From 2400px the page is zoomed: rects and pointers are screen pixels, styles are page pixels. Divide by `ctZoom()`.
+- A drag drops where «سيبه هنا» shows: the column at the pointer, also below its last card or in the gap beside it (`ctColAt`). Outside the
+  board nothing shows and nothing moves.
+- `#ct-saved` says «اتحفظ» only when nothing of this section waits in the browser (`ctWaits`), in both stores.
+- Search covers video titles (first) and the text of the scripts, and says so when the scripts are not loaded.
+- `tests/t_content_ux.py`, `t_content_drop.py` and `t_content_ways.py` hold these rules.
+
+## Content archive
+
+`arch = {at, reason}` on a video document; nothing else about it changes and no file moves. The board, table and counts skip it, search
+lists it last and says «في الأرشيف», and only «استعادة» (or «رجوع» on the toast) brings it back (`arch: null`). The weekly trash cleaning never sees it. Code:
+`src/js/39_content_archive.js`. «إغلاقها كملغاة» drops the video's open tasks and their open sub-tasks (`tests/t_content_archive_fix.py`),
+and «رجوع» puts them back as they were. A video that a filter hides is not archived with a selection (`tests/t_content_archive_ways.py`).
+
 ## Navigation (#22)
 
 Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and
