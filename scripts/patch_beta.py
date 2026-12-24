@@ -193,7 +193,7 @@ class SupabaseDB{
     const seen={};   // in a full storage the keys cannot be stored: remembered here, or each look would give the same edit another key
     for(const n in st)for(const o of st[n]||[])if(!o.k){const j=n+JSON.stringify(o),i=j+(seen[j]=(seen[j]||0)+1);o.k=this.oldKeys[i]=this.oldKeys[i]||sbKey();o.old=1;put=true}
     if(put&&this.keep(st))this.oldKeys={};return st}
-  /* the queue is kept in two keys (queuePatches in 37_doc_merge.js) */
+  /* the queue is kept in two keys (queuePatches in 38_doc_merge.js) */
   keep(q){const a=this.store(this.xk,queuePatches(q));return this.store(this.pk,queueRest(q))&&a}
   /* a section with waiting edits that this page has not opened (another tab's, or left from the last visit: the daily sheet, a video script) is opened, so they go out */
   openWaiting(){if(!this.authBad)for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}

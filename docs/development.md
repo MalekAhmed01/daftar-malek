@@ -196,7 +196,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   keys in `merge` (`sum`, `skip`, `reasons`) are added into the stored group, so each answer is written on its own.
 - A document that holds many entries (a routine day, a money month, a journal day) is never written whole either:
   `patch(change, how, empty)` sends only the change, and makes the document from `empty` when there is none. The merge is in
-  `src/js/37_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
+  `src/js/38_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
   `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_del:true` removes, an edit of a removed row is
   dropped); `{was}` merges a text line by line from the text the edit started from, keeping both versions of a line changed on both.
 - Patches wait under their own queue key (`gh-patches:<repo>`, so they never go to another repo; `sbdb:<uid>:patches`), so a tab still running an older version never sends

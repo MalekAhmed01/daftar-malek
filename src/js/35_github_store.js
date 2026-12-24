@@ -8,7 +8,7 @@
 const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache";
 const ghLoad=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}};
 const ghSave=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
-/* the unsent queue: patches under their own key (37_doc_merge.js). null clears both */
+/* the unsent queue: patches under their own key (38_doc_merge.js). null clears both */
 const GH_PATCH_KEY="gh-patches:";   // + the repo: a tab on an older version that changes the repo does not know them, and they must never go to another one
 const ghPatchKey=repo=>GH_PATCH_KEY+String(repo||(ghLoad(GH_CFG_KEY)||{}).repo||"").toLowerCase();
 const ghQueue=()=>queueJoin(ghLoad(GH_PENDING_KEY),ghLoad(ghPatchKey()));
@@ -134,7 +134,7 @@ class GitHubDB{
      create writes only when the document is absent (default settings must not replace real ones on replay).
      unless: an update left out when the document's status is one of these (a day closed elsewhere is not closed again).
      merge: fields that are groups of answers, added into the stored group instead of replacing it.
-     patch: a change to some entries of a document (37_doc_merge.js); it makes the document if there is none. */
+     patch: a change to some entries of a document (38_doc_merge.js); it makes the document if there is none. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
     else if(op.patch)docs[op.id]=docPatch(docs[op.id],op.patch);
