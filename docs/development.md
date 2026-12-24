@@ -155,6 +155,8 @@ A card can be open on a page older than what is stored, so it never writes a who
 (`base`) and sends only the difference: title and fields one by one, script lines by id with `doc(id).patch(…, {blocks:"rows"})`.
 A script is editable only after it really loaded, only templates are written to `config/content` and only after it loaded, and «رجوع»
 goes back to the page it was made on. `tests/t_content_safety.py` holds these rules.
+A dragged card goes to the column under the pointer anywhere below its head (`ctColAt`), and search says so when the scripts have not loaded
+(`tests/t_content_drop.py`).
 
 ## Content archive
 

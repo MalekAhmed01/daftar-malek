@@ -31,7 +31,9 @@ new MutationObserver(()=>{const o=ovOpen();
   else if(!o&&ovDepth){ovDepth=0;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
-    setTimeout(()=>{OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&typeof kClose==="function")kClose()},0);return}
+    setTimeout(()=>{OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&typeof kClose==="function")kClose();
+      /* only a menu inside the window closed: it still takes one «back» */
+      if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
   routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}

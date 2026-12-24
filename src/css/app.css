@@ -243,7 +243,7 @@ html body .ct-slot{border:var(--ct-bw-dash) dashed var(--accent);border-radius:v
 body.ctdrag-on,body.ctdrag-on *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
 
 /* Table */
-html body .ct-tbl-wrap{width:100%;overflow-x:auto;border:var(--ct-bw) solid var(--line);border-radius:var(--ct-r-md);background:var(--sheet)}
+html body .ct-tbl-wrap{position:relative;width:100%;overflow-x:auto;border:var(--ct-bw) solid var(--line);border-radius:var(--ct-r-md);background:var(--sheet)}
 html body .ct-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--ct-fs-md);background:var(--sheet)}
 html body .ct-tbl th{font-weight:500;color:var(--muted);text-align:start;padding:0;background:var(--grid);font-size:var(--ct-fs-sm);white-space:nowrap}
 html body .ct-th-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:var(--ct-sp-1);width:100%;padding:var(--ct-sp-3) var(--ct-sp-4);color:inherit;font-weight:inherit}

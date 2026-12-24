@@ -7,7 +7,7 @@ function ctSyncTplDraft(id){
   ctDirtyT=false;
 }
 function ctOpenTpl(id){
-  if(!ctCfgReady){toast("القوالب لسه ماتحمّلتش، جرّب كمان لحظة");return}
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return}
   if(ctOpenId&&ctOpenId!==CT_TPL_ID)ctFlush();
   ctOpenId=CT_TPL_ID;ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;
   ctSyncTplDraft(id||ctCfg().defaultTemplate);
@@ -101,6 +101,16 @@ function ctFillDraft(){
   const put=(id,val)=>{const el=document.getElementById(id);if(el&&el!==document.activeElement&&"value" in el&&el.value!==String(val))el.value=val};
   put("ct-title",ctVDraft.title);
   document.querySelectorAll(".ct-detail [data-ctfield]").forEach(el=>put(el.id,ctVDraft.f[el.dataset.ctfield]??""));
+  /* the status and what hangs on it are buttons: made again, unless the focus or an open menu is on them */
+  const det=document.querySelector(".ct-detail[data-ctopen]"),v=det&&videos.find(x=>x.id===det.dataset.ctopen);
+  if(v&&!ctPopEl){
+    const t=document.createElement("div");t.innerHTML=ctDetailHtml(v,ctCfg(),false);
+    for(const s of [".ct-today-row",".ct-fields"]){
+      const cur=det.querySelector(s),next=t.querySelector(s);
+      if(cur&&cur.contains(document.activeElement))continue;
+      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle").after(next);
+    }
+  }
   ctGrowAll();
 }
 const ctStored=s=>s&&Array.isArray(s.blocks)&&s.blocks.every(b=>b&&b.id);
@@ -167,7 +177,7 @@ function ctUndoer(before){
   };
 }
 
-const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":typeof db!=="undefined"&&db&&db.held&&db.held()?"اتسجّل هنا، لسه ماتبعتش":`${ctIc("check")}اتحفظ`;
+const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":typeof db!=="undefined"&&db&&db.held&&db.held()?"محفوظ هنا، ولم يتم الإرسال بعد":`${ctIc("check")}اتحفظ`;
 function ctPaintSaved(){const el=document.getElementById("ct-saved");if(el){el.innerHTML=ctSavedHtml();el.classList.toggle("err",ctSaved==="err")}}
 {const _s=setSync;setSync=function(){const r=_s.apply(this,arguments);ctPaintSaved();return r}}
 function ctSetSaved(st){
@@ -213,7 +223,7 @@ async function ctWriteScript(id,doc,changes){
 async function ctSaveConfig(nextCfg){
   if(!db){toast("الحفظ مش متاح هنا");return false}
   /* before the settings loaded, what is on screen is the defaults: writing them would replace the real ones */
-  if(!ctCfgReady){toast("القوالب لسه ماتحمّلتش، جرّب كمان لحظة");return false}
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return false}
   /* only the templates are edited here: statuses and fields are never written from this page */
   const part={templates:ctClone(nextCfg.templates),defaultTemplate:nextCfg.defaultTemplate};
   try{
@@ -832,10 +842,17 @@ function ctDragEdge(){
   if(dy)scrollBy(0,dy);
   ctDragSlot(ctd.x,ctd.y);
 }
+// a column takes a card anywhere under its head, also below its last card; above the board, beside it or on another bar: none
+function ctColAt(x,y){
+  const br=document.getElementById("ct-board"),hit=document.elementFromPoint(x,y);
+  if(!br||!hit||!(br.contains(hit)||hit.contains(br)))return null;
+  const b=br.getBoundingClientRect();
+  if(x<b.left||x>b.right||y<b.top)return null;
+  return [...br.querySelectorAll(".ct-col")].find(c=>{const r=c.getBoundingClientRect();return x>=r.left&&x<=r.right})||null;
+}
 // the drop place follows the pointer
 function ctDragSlot(x,y){
-  const hit=document.elementFromPoint(x,y);
-  const colEl=hit&&hit.closest(".ct-col");
+  const colEl=ctColAt(x,y);
   const listEl=colEl&&colEl.querySelector(".ct-col-list");
   if(!listEl||!ctd.slot)return;
   const emptyEl=listEl.querySelector(".ct-empty");
@@ -911,8 +928,9 @@ document.addEventListener("pointermove",e=>{
 },{passive:false});
 // released outside every column: nothing moves
 document.addEventListener("pointerup",e=>{
-  const h=ctd&&ctd.on&&document.elementFromPoint(e.clientX,e.clientY);
-  ctDragEnd(!!(h&&h.closest(".ct-col")));
+  const col=ctd&&ctd.on&&ctColAt(e.clientX,e.clientY);
+  if(col)ctDragSlot(e.clientX,e.clientY);
+  ctDragEnd(!!col);
 });
 document.addEventListener("pointercancel",()=>ctDragEnd(false));
 document.addEventListener("touchmove",e=>{if(ctd&&ctd.on)e.preventDefault()},{passive:false});
