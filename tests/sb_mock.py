@@ -1,7 +1,7 @@
 # A fake Supabase (auth + the docs/feedback tables with the same per-user rule as beta/schema.sql), served through Playwright routes.
 import json, time, uuid, re
 import testclock  # the browsers run on the fixed test clock, so token expiry must too
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, parse_qs, unquote
 
 CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-expose-headers": "Content-Encoding, Content-Location, Content-Range, Content-Type, Date, Location, Server, Transfer-Encoding, Range-Unit"}   # PostgREST's list: no Retry-After, so a test that wants it readable exposes it itself
 
@@ -26,6 +26,7 @@ class FakeSupabase:
         self.n = 0
         self.t0 = time.time()   # real seconds since the mock started are added to the fixed clock
         self.refresh_calls = 0
+        self.lasts = 3600      # expires_in of a session, in seconds
         self.offline = False
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
@@ -37,6 +38,10 @@ class FakeSupabase:
         self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
         self.fail_delete = False   # rpc/delete_my_account answers 500
         self.limit = None          # (status, headers): the answer to every request while it is set, e.g. (429, {"retry-after": "120", "access-control-expose-headers": "Retry-After"})
+        self.files = {}            # "<uid>/<path>" -> {body, type, at, id}: the bucket of storage.sql
+        self.bucket = True         # False: storage.sql was never run
+        self.max_file = 20971520   # its file_size_limit
+        self.no_bytes = set()      # names that are in the list while their contents are lost
         self.hold = None           # f(method, path, query) -> True: the request gets no answer until release()
         self.held = []
 
@@ -48,7 +53,7 @@ class FakeSupabase:
         at, rt = f"at-{uid}-{self.n}", f"rt-{uid}-{self.n}"
         self.access[at] = uid; self.refresh[rt] = uid
         self.sid[at] = self.sid[rt] = sid or self.n
-        return {"access_token": at, "refresh_token": rt, "token_type": "bearer", "expires_in": 3600, "expires_at": int(testclock.noon().timestamp()) + 3600 + int(time.time() - self.t0), "user": {"id": uid, "email": email}}
+        return {"access_token": at, "refresh_token": rt, "token_type": "bearer", "expires_in": self.lasts, "expires_at": int(testclock.noon().timestamp()) + 3600 + int(time.time() - self.t0), "user": {"id": uid, "email": email}}
 
     def rows_of(self, uid, col=None):
         return {k[2]: v for k, v in self.docs.items() if k[0] == uid and (col is None or k[1] == col)}
@@ -60,6 +65,11 @@ class FakeSupabase:
         self.docs[(uid, col, id)] = data; self.stamp[(uid, col, id)] = self._stamp()
     def drop(self, uid, col, id):
         self.docs.pop((uid, col, id), None); self.stamp.pop((uid, col, id), None)
+    def put_file(self, uid, path, body, type="application/octet-stream"):
+        self.no_bytes.discard(uid + "/" + path)
+        self.files[uid + "/" + path] = {"body": body, "type": type, "at": self._stamp(), "id": str(uuid.uuid4())}
+    def files_of(self, uid):
+        return {k[len(uid) + 1:]: v["body"] for k, v in self.files.items() if k.startswith(uid + "/")}
     def sessions_of(self, uid):
         return {self.sid[t] for t, u in self.refresh.items() if u == uid}
 
@@ -84,6 +94,7 @@ class FakeSupabase:
         self.log.append((m, u.path)); self.reqs.append((m, u.path, u.query))
         if self.limit: route.fulfill(status=self.limit[0], headers={**CORS, "content-type": "application/json", **self.limit[1]}, body='{"message":"limited"}'); return
         if req.headers.get("apikey") != self.key: return out(401, {"message": "No API key"})
+        if u.path.startswith("/storage/v1/object/"): return self.storage(route, m, unquote(u.path[len("/storage/v1/object/"):]), out)
         body = None
         if req.post_data:
             try: body = json.loads(req.post_data)
@@ -167,9 +178,47 @@ class FakeSupabase:
             if t == "feedback" and m == "POST":
                 self.feedback.append({"user_id": uid, **body}); return out(201)
             if t == "rpc/delete_my_account" and m == "POST" and self.fail_delete: return out(500, {"message": "delete boom"})
+            if t == "rpc/delete_my_account" and m == "POST" and self.files_of(uid): return out(400, {"code": "P0001", "message": "files_left"})
             if t == "rpc/delete_my_account" and m == "POST":
                 self.users = {e: x for e, x in self.users.items() if x["id"] != uid}
                 self.docs = {k: v for k, v in self.docs.items() if k[0] != uid}
                 self.feedback = [f for f in self.feedback if f["user_id"] != uid]
                 return out(204)
         return out(404, {"message": "unhandled " + m + " " + u.path})
+
+    def storage(self, route, m, path, out):
+        """Supabase Storage with the bucket and the policies of beta/storage.sql, as its source was on 24 Dec 2026 (github.com/supabase/storage): a refusal is HTTP
+        400 with the real status inside, a file the policies hide is «not found», and a list of a bucket that does not exist is empty."""
+        req = route.request
+        no = lambda status, code, error, message: out(400, {"statusCode": str(status), "code": code, "error": error, "message": message})
+        uid = self.access.get((req.headers.get("authorization") or "").replace("Bearer ", ""))
+        if not uid: return no(403, "InvalidJWT", "Unauthorized", '"exp" claim timestamp check failed')
+        mine = lambda name: name.split("/")[0] == uid and "/" in name
+        if m == "POST" and path.startswith("list/"):
+            b = json.loads(req.post_data_buffer); pre = b["prefix"].rstrip("/") + "/" if b["prefix"] else ""; rows = {}
+            for n, f in self.files.items() if self.bucket and path == "list/notebook" else ():
+                if not mine(n) or not n.lower().startswith(pre.lower()): continue
+                first, _, more = n[len(pre):].partition("/")
+                rows[first] = {"name": first, "id": None, "updated_at": None, "created_at": None, "last_accessed_at": None, "metadata": None} if more else \
+                    {"name": first, "id": f["id"], "updated_at": f["at"], "created_at": f["at"], "last_accessed_at": f["at"], "metadata": {"size": len(f["body"]), "mimetype": f["type"]}}
+            at = b.get("offset", 0); return out(200, [rows[k] for k in sorted(rows)][at:at + min(b.get("limit", 100), 1500)])
+        if m == "DELETE" and path == "notebook":
+            gone = [n for n in json.loads(req.post_data_buffer)["prefixes"] if mine(n) and n in self.files]
+            for n in gone: del self.files[n]
+            return out(200, [{"name": n, "bucket_id": "notebook"} for n in gone])
+        if m == "GET" and path.startswith("authenticated/"): path = path[len("authenticated/"):]
+        bucket, _, name = path.partition("/")
+        if not self.bucket or bucket != "notebook": return no(404, "NoSuchBucket", "Bucket not found", "Bucket not found")
+        if m == "GET":
+            if not mine(name) or name not in self.files or name in self.no_bytes: return no(404, "NoSuchKey", "not_found", "Object not found")
+            f = self.files[name]; route.fulfill(status=200, headers={**CORS, "content-type": f["type"], "cache-control": "no-cache"}, body=f["body"]); return
+        if m in ("POST", "PUT"):
+            body = req.post_data_buffer or b""
+            if not re.fullmatch(r"[A-Za-z0-9_/!.*'() &$=@;:+,?-]+", name): return no(400, "InvalidKey", "InvalidKey", "Invalid key: " + name)
+            if len(body) > self.max_file: return no(413, "EntityTooLarge", "Payload too large", "The object exceeded the maximum allowed size")
+            # replacing needs an update policy, and there is none
+            if not mine(name) or m == "PUT" or req.headers.get("x-upsert") == "true": return no(403, "AccessDenied", "Unauthorized", "new row violates row-level security policy")
+            if name in self.files: return no(409, "KeyAlreadyExists", "Duplicate", "The resource already exists")
+            self.put_file(uid, name[len(uid) + 1:], body, req.headers.get("content-type") or "application/octet-stream")
+            return out(200, {"Id": self.files[name]["id"], "Key": "notebook/" + name})
+        return out(404, {"message": "unhandled " + m + " " + path})

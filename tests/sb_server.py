@@ -1,5 +1,5 @@
 # Runs scripts/sb_backup.py as a real program against the fake Supabase (sb_mock.py) behind a small local HTTP server.
-# For t_sb_backup and t_sb_import. All data in them is invented.
+# For t_sb_backup, t_sb_import and t_sb_files. All data in them is invented.
 import json, os, shutil, subprocess, sys, tempfile, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit, parse_qs, urlencode
@@ -12,12 +12,12 @@ fails = []
 def ok(c, m): print(("PASS " if c else "FAIL ") + str(m)); c or fails.append(m)
 
 sb = FakeSupabase(KEY)
-# what the server does wrong in one test: cap = most rows per answer, fail = f(method, url) -> "500" | "cut", after = f(method, url)
-net = {"cap": None, "fail": None, "after": None}
+# what the server does wrong in one test: cap = most rows per answer, list = most files per answer, fail = f(method, url) -> "500" | "cut", after = f(method, url)
+net = {"cap": None, "list": None, "fail": None, "after": None}
 seen = []   # (method, path, authorization) of every request that reached the server
 
 class Req:
-    def __init__(self, method, url, headers, data): self.method, self.url, self.headers, self.post_data, self.failure = method, url, headers, data, None
+    def __init__(self, method, url, headers, data): self.method, self.url, self.headers, self.post_data, self.post_data_buffer, self.failure = method, url, headers, data, data, None
 class Route:
     def __init__(self, req): self.request, self.answer = req, None
     def fulfill(self, status=200, headers=None, body="", **_): self.answer = (status, headers or {}, body)
@@ -27,11 +27,12 @@ class Server(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
     def go(self):
         n = int(self.headers.get("content-length") or 0)
-        data = self.rfile.read(n).decode() if n else None
+        data = self.rfile.read(n) if n else None
         path = self.path
         u = urlsplit(path); q = parse_qs(u.query)
         if net["cap"] and "limit" in q:
             q["limit"] = [str(min(int(q["limit"][0]), net["cap"]))]; path = u.path + "?" + urlencode(q, doseq=True)
+        if net["list"] and "/object/list/" in path: b = json.loads(data); data = json.dumps({**b, "limit": min(b["limit"], net["list"])}).encode()
         seen.append((self.command, self.path, self.headers.get("authorization")))
         how = net["fail"] and net["fail"](self.command, self.path)
         if how == "302":
