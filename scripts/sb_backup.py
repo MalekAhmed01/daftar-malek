@@ -103,7 +103,7 @@ class Account:
 
     def write(self, rows, how):
         """returns the (col, id) the server refuses as too big. One such row fails its whole request, so the batch is halved
-        until only the bad ones are left (as the app's sbUpsert does)."""
+        until only the bad ones are left (as the app's sbInsert does)."""
         def send(part, what):
             try:
                 self.call("POST", "/rest/v1/docs?on_conflict=user_id,col,id", [{"user_id": self.uid, "col": c, "id": d, "data": v} for c, d, v in part],

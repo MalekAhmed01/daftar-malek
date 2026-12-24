@@ -231,9 +231,11 @@ the row security.
   Only `config` rows are created by an update.
 - When the browser storage is full, the offline copy makes room for the waiting edits; if that is not enough, the pill says not to close the page.
 - «اتحفظ» is not said while an edit can only stay in this browser.
-- A tab that slept more than 20 s between reading a row and writing it reads it again first.
-- A row the server refuses (over 256 KB) is named in the pill, stays in the browser and does not stop the others.
-- Every minute, in a visible tab, only ids and stamps are read, then the rows whose stamp changed.
+- A row is replaced only while its `updated_at` is the one that was read, and a new row is added only if it is not there yet. When another device
+  was faster, nothing is written: the row is read again and the edit goes on top (one request per changed row, six at a time).
+- Half an emoji and the NUL character are left out of what is sent, because Postgres cannot store them.
+- A row the server refuses (over 256 KB, or text it cannot store) is named in the pill, stays in the browser and does not stop the others.
+- Every minute, in a visible tab, only ids and stamps are read, then the rows whose stamp changed. A section with waiting edits is skipped.
 - Logging out ends the session on the server and in the other tabs, and waits for unsent edits of any tab. A tab never takes over
   another account's session: it starts again.
 - Days, minutes and timer numbers are cleaned where rows enter the page (`safeDays`, `safeSession`, `safeNums` in `01_core.js`),

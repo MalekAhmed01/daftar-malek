@@ -3,7 +3,13 @@ import json, time, uuid, re
 import testclock  # the browsers run on the fixed test clock, so token expiry must too
 from urllib.parse import urlsplit, parse_qs
 
-CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-expose-headers": "Content-Encoding, Content-Location, Content-Range, Content-Type, Date, Location, Server, Transfer-Encoding, Range-Unit"}   # PostgREST's list: no Retry-After, so a test that wants it readable exposes it itself
+CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-expose-headers": "Content-Encoding, Content-Location, Content-Range, Content-Type, Date, Location, Server, Transfer-Encoding, Range-Unit"}   # PostgREST's list: no Retry-After, so a test that wants it readable exposes it itself
+
+def unstorable(v):
+    """what the real server refuses, checked on Postgres 17 + PostgREST 12: half an emoji (the body is not valid JSON) or a NUL character, in a value or a key"""
+    t = json.dumps(v, ensure_ascii=False)
+    if re.search("[\ud800-\udfff]", t): return {"code": "PGRST102", "details": None, "hint": None, "message": "Empty or invalid json"}
+    if "\\u0000" in t: return {"code": "22P05", "details": "\\u0000 cannot be converted to text.", "hint": None, "message": "unsupported Unicode escape sequence"}
 
 class FakeSupabase:
     def __init__(self, key):
@@ -23,6 +29,7 @@ class FakeSupabase:
         self.offline = False
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
+        self.fail_patch = set()    # ids of rows whose PATCH answers 500
         self.fail_logout = False   # /auth/v1/logout answers 500
         self.bad_400 = False       # POST docs answers a 400 that is not about one row
         self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
@@ -128,11 +135,23 @@ class FakeSupabase:
                 if self.bad_400: return out(400, {"code": "PGRST204", "message": "Could not find a column in the schema cache"})
                 if self.max_row and any(len(json.dumps(r["data"], ensure_ascii=False).encode()) > self.max_row for r in body):
                     return out(400, {"code": "23514", "message": 'new row for relation "docs" violates check constraint "docs_data_size"'})
-                keep = "ignore-duplicates" in (route.request.headers.get("prefer") or "")
+                if any(unstorable(r["data"]) for r in body): return out(400, next(filter(None, (unstorable(r["data"]) for r in body))))
+                pref = req.headers.get("prefer") or ""; keep = "ignore-duplicates" in pref; put = []
                 for r in body:
                     if keep and (uid, r["col"], r["id"]) in self.docs: continue
+                    put.append({"id": r["id"]})
                     self.docs[(uid, r["col"], r["id"])] = r["data"]; self.stamp[(uid, r["col"], r["id"])] = self._stamp()
-                return out(201)
+                return out(201, put if "return=representation" in pref else None)
+            if t == "docs" and m == "PATCH":
+                # one row, and only while its updated_at is the one the page read; the answer lists the rows that were changed
+                k = (uid, q["col"][0][3:], q["id"][0][3:]); at = q["updated_at"][0][3:]
+                if self.fail_post or k[2] in self.fail_patch: return out(500, {"message": "patch boom"})
+                if self.bad_400: return out(400, {"code": "PGRST204", "message": "Could not find a column in the schema cache"})
+                if unstorable(body["data"]): return out(400, unstorable(body["data"]))
+                if self.max_row and len(json.dumps(body["data"], ensure_ascii=False).encode()) > self.max_row:
+                    return out(400, {"code": "23514", "message": 'new row for relation "docs" violates check constraint "docs_data_size"'})
+                if k not in self.docs or self.stamp.get(k, "1970-01-01T00:00:00+00:00") != at: return out(200, [])
+                self.docs[k] = body["data"]; self.stamp[k] = self._stamp(); return out(200, [{"id": k[2]}])
             if t == "docs" and m == "DELETE":
                 col = q["col"][0][3:]; ids = [re.sub(r"\\(.)", r"\1", x) for x in re.findall(r'"((?:\\.|[^"\\])*)"', q["id"][0])]   # PostgREST escapes " and \ with a backslash
                 for i in ids: self.drop(uid, col, i)

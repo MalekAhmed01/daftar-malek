@@ -141,14 +141,26 @@ async function sbRest(path,opt,again){
   if(r.status===401){if(again===false){throw new Error("auth")}
     sbRefused(t);return sbRest(path,opt,false)}
   return r}
-/* write rows; returns the ones over the size limit in schema.sql (check violation 23514, or 413). One such row fails the whole request,
-   so the batch is halved until only the bad ones are left. Anything else (network, 5xx, another 400) throws and is tried again later. */
-async function sbUpsert(rows,how){if(!rows.length)return[];
-  const r=await sbRest("docs?on_conflict=user_id,col,id",{method:"POST",headers:{"Prefer":"resolution="+how+",return=minimal"},body:JSON.stringify(rows)});
-  if(r.ok)return[];let t="";try{t=(await r.text()).slice(0,200)}catch(_){}
-  if(r.status!==413&&!(r.status===400&&/"23514"/.test(t)))throw sbErr(r,t);
-  if(rows.length===1)return rows;const h=rows.length>>1;
-  return[...await sbUpsert(rows.slice(0,h),how),...await sbUpsert(rows.slice(h),how)]}
+/* why the server refused a row for what is in it: "big" = over the size limit in schema.sql (check violation 23514, or 413), "text" = a character
+   Postgres cannot store. "" = anything else (network, 5xx, another 400): not about one row, thrown and tried again later. */
+const sbBad=(status,t)=>status===413||(status===400&&/"23514"/.test(t))?"big":status===400&&/"(22P02|22P05|PGRST102)"/.test(t)?"text":"";
+/* Postgres refuses half an emoji (a text cut in the middle of one) and the NUL character: they are left out of what is sent */
+const sbClean=v=>typeof v==="string"?v.replace(/[\0\uD800-\uDFFF]/gu,""):Array.isArray(v)?v.map(sbClean):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,sbClean(x)])):v;
+/* add rows that are not there yet: {in: ids added, no: [{id, why}] refused}. A row in neither list is on the server already, and is left as it is.
+   One refused row fails the whole request, so the batch is halved until only the bad ones are left. */
+async function sbInsert(rows){if(!rows.length)return{in:[],no:[]};
+  const r=await sbRest("docs?on_conflict=user_id,col,id&select=id",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=representation"},body:JSON.stringify(rows.map(x=>({...x,data:sbClean(x.data)})))});
+  if(r.ok)return{in:(await r.json()).map(x=>x.id),no:[]};let t="";try{t=(await r.text()).slice(0,200)}catch(_){}
+  const why=sbBad(r.status,t);if(!why)throw sbErr(r,t);
+  if(rows.length===1)return{in:[],no:[{id:rows[0].id,why}]};const h=rows.length>>1,a=await sbInsert(rows.slice(0,h)),b=await sbInsert(rows.slice(h));
+  return{in:a.in.concat(b.in),no:a.no.concat(b.no)}}
+/* 24 Dec (#45): replace a row only while it is the one we read (its updated_at, which the server changes on every write). "ok", "miss" = another
+   device changed or deleted it meanwhile and nothing was written, else why it was refused. Before, two devices saving a row at the same
+   moment both wrote it whole: the first one's edit was lost, and both said «اتحفظ». */
+async function sbReplace(col,id,data,at){
+  const r=await sbRest("docs?col=eq."+encodeURIComponent(col)+"&id=eq."+encodeURIComponent(id)+"&updated_at=eq."+encodeURIComponent(at)+"&select=id",{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify({data,updated_at:new Date().toISOString()})});
+  if(r.ok)return(await r.json()).length?"ok":"miss";let t="";try{t=(await r.text()).slice(0,200)}catch(_){}
+  const why=sbBad(r.status,t);if(!why)throw sbErr(r,t);return why}
 /* ids for a PostgREST in.(…) filter, 50 at a time and encoded, so a big batch cannot make a URL the server refuses */
 const sbIdParts=ids=>{const out=[];for(let i=0;i<ids.length;i+=50)out.push(encodeURIComponent(ids.slice(i,i+50).map(x=>'"'+String(x).replace(/"/g,"")+'"').join(",")));return out};
 const sbErr=(r,t)=>Object.assign(new Error("http "+r.status+" "+t),{wait:sbWait(r)});
@@ -178,7 +190,7 @@ class SupabaseDB{
   /* edits that can still go out: not the ones on a row the server refused, until that row is edited again (f.bad[id].k = the keys of its edits then) */
   open(name){const f=this.files[name],l=this.pending[name]||[];if(!f)return l;const more=new Set(l.filter(o=>f.bad[o.id]&&!f.bad[o.id].k.includes(o.k)).map(o=>o.id));return l.filter(o=>!f.bad[o.id]||more.has(o.id))}
   sending(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.keys(this.pending).some(n=>this.open(n).length)}
-  big(){for(const n in this.files)for(const id in this.files[n].bad)return "«"+this.files[n].bad[id].t+"» كبير أوي ومش بيتحفظ. قصّره أو قسّمه";return ""}
+  big(){for(const n in this.files)for(const id in this.files[n].bad){const b=this.files[n].bad[id];return "«"+b.t+"» "+(b.why==="text"?"فيه رمز تالف يمنع حفظه. احذف الرمز أو اكتب النص من جديد":"كبير أوي ومش بيتحفظ. قصّره أو قسّمه")}return ""}
   saved(){if(this.sending())return;const t=this.big();if(t)setSync("err",t);else if(Object.values(this.files).every(x=>x.loaded))setSync("","اتحفظ")}
   /* ms left of the wait the server asked for. sbWait gives an hour at most, so more than that means the device's clock was put back: the wait is over */
   left(){const l=this.until-Date.now();if(l>3600000)this.until=0;return l>0&&l<=3600000?l:0}
@@ -266,10 +278,11 @@ class SupabaseDB{
   /* 23 Dec (#45 step 3, as in the GitHub store): update never creates. An edit that arrives after the row was deleted (here or on another device) is
      dropped, not turned into a row with only the edited fields. Settings rows (config) are never deleted and are first written with update, so there it still creates. */
   applyOne(d,op,name){return op.patch?docPatch(d,op.patch):op.t==="set"?clone(op.d):op.t==="update"&&(d||name==="config")?{...(d||{}),...clone(op.d)}:undefined}
-  async rowsByIds(name,ids){const out={};
+  /* st, when given, gets each row's updated_at */
+  async rowsByIds(name,ids,st){const out={};
     for(const part of sbIdParts(ids)){
-      const r=await sbRest("docs?select=id,data&col=eq."+encodeURIComponent(name)+"&id=in.("+part+")");
-      if(!r.ok)await sbHttp(r);(await r.json()).forEach(x=>{out[x.id]=x.data})}
+      const r=await sbRest("docs?select=id,data"+(st?",updated_at":"")+"&col=eq."+encodeURIComponent(name)+"&id=in.("+part+")");
+      if(!r.ok)await sbHttp(r);(await r.json()).forEach(x=>{out[x.id]=x.data;if(st)st[x.id]=x.updated_at})}
     return out}
   apply(docs,op,name){const d=this.applyOne(docs[op.id],op,name);if(d===undefined)delete docs[op.id];else docs[op.id]=d}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
@@ -308,37 +321,47 @@ class SupabaseDB{
   /* one save of a section, in this tab's turn: another tab may have sent some of the edits while we waited for it */
   async send(name){const f=this.files[name];this.sync();
     const ops=this.open(name);if(!ops.length)return;
-    const ids=[...new Set(ops.map(o=>o.id))],up=[],del=[],fresh={};
+    const ids=[...new Set(ops.map(o=>o.id))],add=[],put=[],del=[],fresh={},st={},done=new Set(),no={};let err=null;
     /* re-read the rows we are about to write and apply our changes on top, so an edit made on another device meanwhile is not overwritten by an older copy */
     /* 12 Dec (review 7.10): if the re-read fails nothing is written. It used to send the whole local copy, which could replace a newer edit
        from another device while the pill said «اتحفظ». The error goes to the retry in flush; the queue is kept in this browser. */
-    const asked=Date.now(),remote=await this.rowsByIds(name,ids);
+    const remote=await this.rowsByIds(name,ids,st);
     /* another tab went ahead while this one was frozen: what was read is older than what that tab wrote. flush starts again with what is left */
     this.sync();{const now=new Set((this.pending[name]||[]).map(o=>o.k));if(ops.some(o=>!now.has(o.k)))return}
-    /* the phone slept between reading and writing: another device may have changed the row meanwhile. Read once more (once: a line can be that slow) */
-    if(Math.abs(Date.now()-asked)>20000&&!f.reread){f.reread=true;return}f.reread=false;
-    ids.forEach(id=>{let d=remote[id];for(const op of ops)if(op.id===id)d=this.applyOne(d,op,name);fresh[id]=d;
-      if(d!==undefined)up.push({user_id:this.uid,col:name,id,data:d,updated_at:new Date().toISOString()});else if(id in remote)del.push(id)});
-    const no=new Set((await sbUpsert(up,"merge-duplicates")).map(r=>r.id));
-    for(const part of sbIdParts(del)){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+part+")",{method:"DELETE"});if(!r.ok)await sbHttp(r)}
+    ids.forEach(id=>{let d=remote[id];for(const op of ops)if(op.id===id)d=this.applyOne(d,op,name);fresh[id]=d=sbClean(d);
+      if(d===undefined)(id in remote?del.push(id):done.add(id));else if(id in remote)put.push(id);else add.push({user_id:this.uid,col:name,id,data:d,updated_at:new Date().toISOString()})});
+    /* a row changed by another device since it was read is not written: its edits stay in the queue, and flush starts again with what is there now.
+       When something fails, what was written before it still counts as sent. */
+    try{const r=await sbInsert(add);r.in.forEach(id=>done.add(id));r.no.forEach(x=>{no[x.id]=x.why});
+      const left=put.slice();   // six at a time
+      await Promise.all(Array.from({length:6},async()=>{while(left.length&&!err){const id=left.shift();
+        try{const w=await sbReplace(name,id,fresh[id],st[id]);if(w==="ok")done.add(id);else if(w!=="miss")no[id]=w}catch(e){err=err||e}}}));
+      if(err)throw err;
+      const parts=sbIdParts(del);for(let i=0;i<parts.length;i++){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+parts[i]+")",{method:"DELETE"});if(!r.ok)await sbHttp(r);
+        del.slice(i*50,i*50+50).forEach(id=>done.add(id))}}
+    catch(e){err=e}
     /* an edit of a row deleted elsewhere is dropped (see applyOne): say so, and «رجوع» brings the row back as it was here, with the edit */
-    const lost=ids.filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);ids.forEach(id=>{delete f.gone[id]});
+    const lost=[...done].filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);done.forEach(id=>{delete f.gone[id]});
     if(lost.length){const t=lost.length>1?lost.length+" حاجات اتمسحوا":"«"+String(lost[0][1].title||lost[0][1].name||lost[0][1].text||{deals:"اتفاق عميل",dealpays:"دفعة من عميل",dealedits:"تعديل اتفاق"}[name]||"").slice(0,30)+"» اتمسح";
       toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>this.write(name,{t:"set",id,d})))}
     /* a refused row keeps its edits in the queue of this browser, and is named in the pill */
-    ids.forEach(id=>{if(no.has(id)){const d=fresh[id]||{};f.bad[id]={k:ops.filter(o=>o.id===id).map(o=>o.k),t:String(d.title||d.name||d.text||id).slice(0,30)}}else delete f.bad[id]});
-    const sent=new Set(ops.filter(o=>!no.has(o.id)).map(o=>o.k));this.sync();
+    ids.forEach(id=>{if(no[id]){const d=fresh[id]||{};f.bad[id]={why:no[id],k:ops.filter(o=>o.id===id).map(o=>o.k),t:String(d.title||d.name||d.text||id).slice(0,30)}}else if(done.has(id))delete f.bad[id]});
+    const sent=new Set(ops.filter(o=>done.has(o.id)).map(o=>o.k));this.sync();
     const rest=(this.pending[name]||[]).filter(o=>!sent.has(o.k)),later=new Set(rest.map(o=>o.id));let moved=false;
-    ids.forEach(id=>{if(later.has(id))return;if(sbStable(f.docs[id])!==sbStable(fresh[id])){if(fresh[id]===undefined)delete f.docs[id];else f.docs[id]=fresh[id];moved=true}});
+    done.forEach(id=>{if(later.has(id))return;if(sbStable(f.docs[id])!==sbStable(fresh[id])){if(fresh[id]===undefined)delete f.docs[id];else f.docs[id]=fresh[id];moved=true}});
     /* the poll's "gone" check only knows rows in f.st: note the rows just written (stamp unknown = '', so the next poll downloads
        them once) and forget the deleted ones. Without this a row this tab wrote and another device then deleted stayed on screen. */
-    f.w++;if(f.st)ids.forEach(id=>{if(fresh[id]===undefined)delete f.st[id];else if(!no.has(id))f.st[id]=""});
+    f.w++;if(f.st)done.forEach(id=>{if(fresh[id]===undefined)delete f.st[id];else f.st[id]=""});
     /* the keys first, then the queue without them: a tab that sees them gone must already see that they were sent */
     this.noteSent(name,sent);
-    this.pending[name]=rest;this.savePending();this.remember(name);if(moved)this.emit(name)}
+    this.pending[name]=rest;this.savePending();this.remember(name);if(moved)this.emit(name);
+    if(err)throw err;
+    /* the same rows missed again and again with nothing written: wait longer each time instead of asking without end */
+    if(done.size||ids.every(id=>no[id]))f.miss=0;else if((f.miss=(f.miss||0)+1)>5)throw new Error("conflict")}
+  /* a section with edits still waiting is left out: its own save reads the rows it needs, and the others must not stop with it */
   async poll(){
-    if(this.authBad||this.left()>0||this.sending())return;
-    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded)continue;try{await this.fetchNew(name)}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return}}
+    if(this.authBad||this.left()>0)return;
+    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded||f.inflight||f.timer||this.open(name).length)continue;try{await this.fetchNew(name)}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return}}
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
@@ -465,7 +488,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   {const w=await btSending();if(w){btMsg(w,true);return}}
   btMsg("بيتضاف "+rows.length+"…");
   /* no page reload: every open collection is read again, so the message about what was left out stays on screen */
-  try{for(let i=0;i<rows.length;i+=300)skipped+=(await sbUpsert(rows.slice(i,i+300),"ignore-duplicates")).length;
+  try{for(let i=0;i<rows.length;i+=300)skipped+=(await sbInsert(rows.slice(i,i+300))).no.length;
     btMsg("اتضافوا."+btSkip()+btLeft,!!(skipped||left.length));
     await Promise.all(Object.keys(db.files).map(n=>db.load(n)));
     setDraft=null;render()}   // Settings left open holds a draft of the sections and routine from before the import; its next edit would save that over them

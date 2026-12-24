@@ -24,12 +24,16 @@ def user(email, pw):
     return uid
 
 def context(p, w=400, h=860):
-    b = p.chromium.launch(); ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": w, "height": h}, reduced_motion="reduce", accept_downloads=True); testclock.install(ctx)
+    b = p.chromium.launch(); return b, device(b, w, h)
+
+def device(b, w=400, h=860):
+    """a browser with its own storage: a second one is another device of the same person"""
+    ctx = b.new_context(timezone_id=testclock.TZ, viewport={"width": w, "height": h}, reduced_motion="reduce", accept_downloads=True); testclock.install(ctx)
     ctx.route("https://*.supabase.co/**", sb.handle)
     ctx.route(SITE + "**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=HTML))
     fontmock.install(ctx)
     ctx.route("https://script.google.com/**", lambda r: r.abort())
-    return b, ctx
+    return ctx
 
 def open_page(ctx):
     pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
@@ -56,7 +60,7 @@ def T(title, **k): return {"title": title, "area": "work", "pri": "blue", "statu
 def put(pg, id, d, col="tasks"): pg.evaluate("([c,i,d])=>{db.collection(c).doc(i).set(d)}", [col, id, d])
 def upd(pg, id, d, col="tasks"): pg.evaluate("([c,i,d])=>{db.collection(c).doc(i).update(d)}", [col, id, d])
 def pill(pg): return pg.inner_text("#sync-t")
-def posts(): return sum(1 for m, path in sb.log if m == "POST" and path.endswith("/docs"))
+def posts(): return sum(1 for m, path in sb.log if m in ("POST", "PATCH") and path.endswith("/docs"))
 def until(pg, cond, ms=8000):
     """wait for a result instead of a fixed time"""
     for _ in range(ms // 100):
@@ -71,7 +75,7 @@ def run_parts(fns):
     """each part has a fresh browser and an empty account (only its settings stay); a crash fails that part only"""
     with sync_playwright() as p:
         for fn in fns:
-            sb.refresh.clear(); sb.access.clear(); sb.offline = False; sb.max_row = sb.hold = sb.limit = None; sb.held = []
+            sb.refresh.clear(); sb.access.clear(); sb.offline = False; sb.max_row = sb.hold = sb.limit = None; sb.held = []; sb.fail_patch = set()
             for k in [k for k in sb.docs if k[1] != "config"]: sb.drop(*k)
             b, ctx = context(p)
             try: fn(ctx)
