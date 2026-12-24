@@ -11,7 +11,7 @@ def rep(old, new, count=1):
     src = src.replace(old, new)
 
 import os
-SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co")  # your own Supabase project (optional; only for the friends-beta build)
+SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co").strip().rstrip("/")  # your own Supabase project (optional; only for the friends-beta build)
 SB_KEY = os.environ.get("DAFTAR_SB_KEY","sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")   # publishable key: meant to be public, RLS protects the data
 
 # ---------- identity ----------

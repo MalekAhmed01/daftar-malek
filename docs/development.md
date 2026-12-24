@@ -101,7 +101,8 @@ deployed `/` and `/test/` pages) carry that Apps Script link; the script itself 
 - **A new outside address** (an API, a script, a font, an image host) has to be added in `scripts/csp.py`, or the browser refuses it.
   The beta's Supabase address is read from the built page, so `DAFTAR_SB_URL` needs nothing extra.
 - Images from other sites are not allowed (`img-src 'self' data: blob:`).
-- A `<meta>` policy cannot forbid being put in a frame (`frame-ancestors`); GitHub Pages sends no headers of ours.
+- A build stops when `DAFTAR_SB_URL` is not an address, or the sleep or demo script link is not on the Apps Script hosts.
+- A `<meta>` policy does not stop a link or a redirect from leaving the page, and cannot forbid being put in a frame (`frame-ancestors`); GitHub Pages sends no headers of ours.
 
 ## Tests
 
@@ -134,10 +135,10 @@ JOBS=4 sh suite.sh              # 4 tests at once (about one per CPU core); line
 
 Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); nothing real is touched.
 
-Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the script's hash, because some tests edit the
+Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the script's hash (not for the `c/` page), because some tests edit the
 script, and adds `'unsafe-eval'` (for `wait_for_function`) and the two font hosts in `connect-src` (for axe). A test with its own web
 server passes the page through `testcsp.serve()`. With the `page()` harness, a refusal reported in the console fails the test, unless it sets
-`pg.csp_expected`. `t_csp` runs the page with the published policy. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
+`pg.csp_expected`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
 
 ## CI, previews and deploy (GitHub Actions)
 

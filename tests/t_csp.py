@@ -1,6 +1,6 @@
 # #47: every built page carries a Content-Security-Policy, so HTML that slips past esc() cannot run a script or send the
 # notebook's key anywhere: only the page's own script (by hash) runs, and it talks only to the listed places.
-import base64, hashlib, re
+import base64, hashlib, os, re, shutil, subprocess, sys, tempfile
 from harness import page, ok, done
 import testcsp
 testcsp.strict = True   # the published policy as it is: the app itself must not need eval
@@ -24,6 +24,51 @@ for name in ("stage_full.html", "site_full.html", "demo_full.html", "beta_full.h
     con = p.get("connect-src", [])
     ok(not {"*", "https:"} & set(con), name + ": no open connect-src")
     ok(("https://example-project.supabase.co" in con) == (name == "beta_full.html"), name + ": only the beta talks to Supabase: %s" % con)
+
+# the policy's Supabase address comes from a secret typed by hand: a stray space, newline or path must not silently drop it
+import csp
+con = lambda u: csp.template('<script>const SB_URL="%s",X=1;</script>' % u).split("connect-src ")[1].split(";")[0].split()
+for u in ("https://abc.supabase.co/", "https://abc.supabase.co\\n", " https://abc.supabase.co ", "https://abc.supabase.co/rest/v1"):
+    ok("https://abc.supabase.co" in con(u), "the Supabase address is found in %r" % u)
+def refused(page):
+    try: csp.template(page); return False
+    except SystemExit: return True
+ok(refused('<script>const SB_URL="abc.supabase.co",X=1;</script>'), "an address with no origin stops the build")
+ok(refused('<script>const SL_URL="https://example.org/s";</script>') and refused('<script>const DEMO_AI_URL="https://example.org/s";</script>'),
+   "a script link on a host the policy does not list stops the build")
+ok(not refused('<script>const SL_URL="";const DEMO_AI_URL="https://script.google.com/macros/s/x/exec";</script>'), "an Apps Script link or none is fine")
+
+for name in ("stage_full.html", "site_full.html", "demo_full.html", "beta_full.html"):
+    js = re.findall(r"<script>(.*?)</script>", read(name), re.S)[0]
+    ok(not re.search(r"(?<![\w.])eval\(|new Function\(", js), name + ": no eval in the app")
+
+# the deploy check must notice a page whose script the browser refuses
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+site = tempfile.mkdtemp()
+for f in os.listdir(root + "/src/pwa/test"): shutil.copy(root + "/src/pwa/test/" + f, site)
+shutil.copy(root + "/src/pwa/sw.js", site)
+subprocess.run([sys.executable, root + "/scripts/build_share.py", site + "/c/index.html"], check=True, capture_output=True)
+def smoke(html):
+    open(site + "/index.html", "w", encoding="utf8").write(html)
+    return subprocess.run([sys.executable, root + "/tests/site_smoke.py", site, "preview"], capture_output=True, text=True)
+r = smoke(read("stage_full.html")); ok(r.returncode == 0, "the smoke check passes a good page " + r.stdout[-300:])
+r = smoke(re.sub(r"'sha256-[^']*'", "'sha256-AAAA'", read("stage_full.html"))); ok(r.returncode == 1, "and fails a page whose script is refused " + r.stdout[-300:])
+
+# the published bytes in a browser, untouched: the trial page and the beta's login screen
+from playwright.sync_api import sync_playwright
+import fontmock
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for name, first in (("stage_full.html", "#view"), ("beta_full.html", "#bt-email")):
+        ctx = b.new_context(); fontmock.install(ctx)
+        html = read(name)
+        ctx.route("https://site.test/**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=html))
+        pg = ctx.new_page(); seen = []
+        pg.on("console", lambda m: seen.append(m.text[:200]) if "Content Security Policy" in m.text else None)
+        pg.goto("https://site.test/"); pg.wait_for_timeout(1200)
+        ok(pg.locator(first).count() == 1 and not seen, "%s runs as published %s" % (name, seen[:2]))
+        ctx.close()
+    b.close()
 
 SEE = "window.csp=[];addEventListener('securitypolicyviolation',e=>csp.push(e.violatedDirective+' '+e.blockedURI))"
 with page(init=SEE) as pg:

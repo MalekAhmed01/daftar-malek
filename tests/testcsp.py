@@ -12,9 +12,9 @@ strict = False
 _fulfill = Route.fulfill
 def serve(html):
     """The page as a test serves it. For a test with its own web server; pages served through a route come here by themselves."""
-    if 'http-equiv="Content-Security-Policy" content="default-src' not in html or "<script>" not in html: return html
-    html = csp.rehash(html)
-    if not strict: html = html.replace("script-src ", "script-src 'unsafe-eval' ", 1).replace("connect-src ", "connect-src https://fonts.googleapis.com https://fonts.gstatic.com ", 1)
+    # strict: exactly the published bytes. The shared-countdown page keeps its own policy and hash (build_share.py), so its tests check them
+    if strict or 'name="share-version"' in html or 'http-equiv="Content-Security-Policy" content="default-src' not in html or "<script>" not in html: return html
+    html = csp.rehash(html).replace("script-src ", "script-src 'unsafe-eval' ", 1).replace("connect-src ", "connect-src https://fonts.googleapis.com https://fonts.gstatic.com ", 1)
     return html
 def fulfill(self, *args, **kw):
     if isinstance(kw.get("body"), str): kw["body"] = serve(kw["body"])

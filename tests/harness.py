@@ -4,6 +4,7 @@ import json, glob, os, contextlib
 from playwright.sync_api import sync_playwright
 from gh_mock import FakeGitHub
 import testclock
+import testcsp
 S=os.path.dirname(os.path.abspath(__file__))
 SITE="https://malekahmed01.github.io/daftar-malek/test/"
 fails=[]
@@ -13,7 +14,7 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build="stage_full.
     SITE_=site or SITE
     testclock.fresh()
     HTML=open("../build/"+build,encoding="utf8").read()
-    HTML=re.sub(r's\.integrity="sha384-[^"]*";s\.crossOrigin="anonymous";',"",HTML)  # tests serve the npm copy of mammoth, whose bytes differ from the CDN file the hash was made for
+    if not testcsp.strict: HTML=re.sub(r's\.integrity="sha384-[^"]*";s\.crossOrigin="anonymous";',"",HTML)  # tests serve the npm copy of mammoth, whose bytes differ from the CDN file the hash was made for
     data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine","clients","focus"]}
     # the «جديد في دفترك» card counts as read, so it does not sit on top of what a test clicks; news=None is a notebook that has not read it
     ids=re.findall(r'\{id:"(\d{4}-\d\d-\d\d[0-9a-z-]*)",items:',HTML)
