@@ -1,20 +1,7 @@
 # 24 Dec 2026 (#45): the daily sheet, the postponement counter and the event history in an account (Supabase). The same tests that run on the
 # GitHub store also run on an account (t_dailysheet_supabase, t_eventlog_supabase, t_stale_sheet_supabase); here is what only accounts have:
 # the switch, two devices at the same moment, and tabs that still run an older version.
-import datetime
-from beta_harness import *
-A = user("sara@example.com", "pass-a-123")
-def row(id, col="tasks"): return sb.rows_of(A, col).get(id)
-def start(ctx): pg = open_page(ctx); login(pg, "sara@example.com", "pass-a-123"); pg.on("dialog", lambda d: d.accept()); return pg
-def day(n): return (testclock.today() - datetime.timedelta(days=n)).isoformat()
-def events(): return [v for (u, c, i), v in sb.docs.items() if u == A and c.startswith("events-")]
-def eventlog(**k): sb.put(A, "config", "eventlog", {"since": day(10), "reasons": [], "hardDays": {}, "sheetTime": "23:59", **k})
-def sheet(n, **k): return {"d": day(n), "status": "open", "energy": 0, "mood": 0, "sum": {"k": "", "why": ""}, "note": "", "dayReason": None, "reasons": {}, "skip": {}, "upd": 1, **k}
-def idle(pg): return until(pg, lambda: pg.evaluate("!db.busy()"))
-def settings(pg): pg.evaluate("goView('settings')"); pg.wait_for_selector("#ds-on", state="attached")
-WRITES = lambda m, path, q: m in ("POST", "PATCH") and path.endswith("/docs")
-CLOSED = {day(1): sheet(1, status="closed"), day(2): sheet(2, status="closed"), day(3): sheet(3, status="closed")}   # nothing old to close by itself
-def closed_days(): [sb.put(A, "daysheet", d, s) for d, s in CLOSED.items()]
+from daysheet_kit import *
 
 def off_for_friends(ctx):
     sb.drop(A, "config", "eventlog"); sb.put(A, "tasks", "t1", T("متأخرة", planDate=day(5), createdAt=1)); pg = start(ctx); pg.wait_for_timeout(3000)

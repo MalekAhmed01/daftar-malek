@@ -26,14 +26,19 @@ function evBoot(d){
      (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
   else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
 }
-/* the switch. First time: from today on. The row is made only if there is none (another device may have turned it on long ago) */
-document.addEventListener("change",e=>{if(!e.target||e.target.id!=="ds-on")return;
-  const on=e.target.checked,had=evRow,r=db.collection("config").doc("eventlog");
+/* the switch. First time: from today on. The row is made only if there is none (another device may have turned it on long ago).
+   The server is asked first, 3 seconds at most: another device may have used the switch since this page read it, and its days off must stay */
+document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="ds-on")return;
+  const on=e.target.checked;e.target.disabled=true;setSync("busy","بيحفظ…");
+  await Promise.race([db.current(["config"]).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
+  const free=document.activeElement===document.body;   // the keyboard goes back to the switch, unless something else is being typed in by now
+  if(on!==evOn())evTurn(on);else db.saved();
+  render();const n=document.getElementById("ds-on");if(n&&free)n.focus({preventScroll:true})});
+function evTurn(on){const had=evRow,r=db.collection("config").doc("eventlog");
   if(on&&!had)r.create({on,since:today(),reasons:EV_DEF,hardDays:{}});
   /* the days it was off are remembered when it is turned on again; off and on on the same day is nothing */
   r.update(!on?{on,offAt:today()}:!had?{on}:{on,offAt:"",...(had.since?{}:{since:today()}),
-    ...(had.offAt&&had.offAt<today()?{offs:[...(Array.isArray(had.offs)?had.offs:[]),[had.offAt,today()]].slice(-50)}:{})});
-  render();const n=document.getElementById("ds-on");if(n)n.focus()});
+    ...(had.offAt&&had.offAt<today()?{offs:[...(Array.isArray(had.offs)?had.offs:[]),[had.offAt,today()]].slice(-50)}:{})})}
 const evShard=ts=>{const d=new Date(ts||Date.now());return "events-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+evDev()};
 function evSave(e){if(!evActive())return;if(e.type==="rescheduled"&&e.reason===undefined)e.reason=null;try{db.collection(evShard(e.ts)).doc(e.id).set(e)}catch(_){}}
 function evBase(type,t,extra){const ts=Date.now();

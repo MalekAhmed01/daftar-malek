@@ -241,7 +241,7 @@ the row security.
   `create` or with conditions wait under a key of their own (`sbdb:<account>:rules`): a tab from before 25 Dec 2026 would take them for a delete.
   So do all edits of a daily sheet and of `config/eventlog`. Logging out from such an old tab leaves them in the browser; the same account sends them at its next login.
   An edit's key holds the order it was made in, so the three waiting lists join in the right order.
-- The event history (`events-*`) is only added to, by one device: it is never read as a whole, the minute check skips it, and it is not kept in the
+- The event history (`events-*`) is only added to, by one device: the page never reads it back, the minute check skips it, and it is not kept in the
   offline copy. The device's id (`ev-dev`) stays after a logout, so the same late days are not written again under another one.
 - An edit that leaves the row as it is on the server is not written.
 - When the network comes back or the page is shown again, waiting saves and reads go at once.

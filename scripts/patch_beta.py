@@ -186,10 +186,10 @@ class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
     this.pk="sbdb:"+uid+":pending";this.xk="sbdb:"+uid+":patches";this.nk="sbdb:"+uid+":rules";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
     this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();this.oldKeys={};
-    /* lists of sent edits of sections nobody writes any more (the event history has one a month) */
-    try{Object.keys(localStorage).filter(k=>k.startsWith(this.sk+":")).forEach(k=>{if(!Object.values(sbLS.get(k)||{}).some(t=>Date.now()-t<6048e5))localStorage.removeItem(k)})}catch(_){}
     this.pending=this.stored()||{};this.cache=sbLS.get(this.ck)||{};
     this.sync();   // a page closed in the middle of a save left edits here that are already on the server: they must not be shown over newer ones
+    /* lists of sent edits of sections nobody writes any more (the event history has one a month). After sync(), which needs them */
+    try{Object.keys(localStorage).filter(k=>k.startsWith(this.sk+":")).forEach(k=>{if(!Object.values(sbLS.get(k)||{}).some(t=>Date.now()-t<6048e5))localStorage.removeItem(k)})}catch(_){}
     /* another tab of this account changed the shared queue or the offline copy */
     addEventListener("storage",e=>{if(e.key===this.pk||e.key===this.xk||e.key===this.nk)this.sync();
       else if(e.key===this.ck){const c=sbLS.get(this.ck)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}});
@@ -447,7 +447,7 @@ async function sbNeedLogin(){if(sbRelogin)return;sbRelogin=true;setSync("err","�
   await sbLoginScreen();sbRelogin=false;
   const cur=typeof db!=="undefined"?db:null;
   if(cur&&cur.uid&&sbSess&&sbSess.user.id!==cur.uid){location.reload();return}
-  if(cur&&cur.flushAll){cur.authBad=false;for(const n in cur.files)if(!cur.files[n].loaded)cur.load(n);cur.flushAll();cur.openWaiting();cur.poll()}}
+  if(cur&&cur.flushAll){cur.authBad=false;for(const n in cur.files)if(!cur.files[n].fresh)cur.load(n);cur.flushAll();cur.openWaiting();cur.poll()}}
 async function bootBeta(){
   if(!sbSess)await sbLoginScreen();
   const d=new SupabaseDB(sbSess.user.id);
@@ -503,7 +503,7 @@ async function btUnsaved(){db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++
    sheets and money months were dropped without a word). «files» stays out: the library is not in the beta. A new db.collection("…") in the
    app needs its name here; anything else in the file is left out and the message names it. */
 const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits"]);
-const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=5*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
+const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=20*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
 const btStr=x=>x==null||typeof x==="string", btIs=(x,re)=>x==null||x===""||(typeof x==="string"&&re.test(x));
@@ -524,14 +524,14 @@ const BT_ROW={
   dealedits:v=>btStr(v.dealId)&&btNum(v.at)&&btStr(v.note),
   clients:v=>btStr(v.name)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
-  if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من 5 ميجا).",true);return}
+  if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من "+BT_MAXFILE/1048576+" ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   /* the event history goes in last and has its own limit: it must not take the place of tasks and notes */
   const rows=[],logs=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)&&!/^events-\d{4}-\d\d-[a-z0-9]{1,8}$/.test(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
     for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
       const to=sbLog(col)?logs:rows;if(to.length<(to===logs?BT_MAXLOGS:BT_MAXROWS)&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))to.push({user_id:db.uid,col,id,data:v});else skipped++}}
-  const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length-logs.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":"")+".":"";
+  const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length-logs.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":logs.length>=BT_MAXLOGS?"، أو السجل أطول من المسموح":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
   rows.push(...logs);if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return}
   {const w=await btSending();if(w){btMsg(w,true);return}}
@@ -539,7 +539,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   /* no page reload: every open collection is read again, so the message about what was left out stays on screen */
   try{for(let i=0;i<rows.length;i+=300)skipped+=(await sbInsert(rows.slice(i,i+300))).length;
     btMsg("اتضافوا."+btSkip()+btLeft,!!(skipped||left.length));
-    await Promise.all(Object.keys(db.files).map(n=>db.load(n)));
+    await Promise.all(Object.keys(db.files).filter(n=>!sbLog(n)).map(n=>db.load(n)));
     setDraft=null;render()}   // Settings left open holds a draft of the sections and routine from before the import; its next edit would save that over them
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */

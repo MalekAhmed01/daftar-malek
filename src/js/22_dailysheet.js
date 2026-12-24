@@ -62,7 +62,7 @@ function dsListen(){
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
   if(y>=evCfg.since&&!evOff(y)&&!dsClosed(dsDoc(y)))o.push(y);
-  if(dsDue()&&!dsClosed(dsDoc(T)))o.push(T);return o}
+  if(dsDue()&&!evOff(T)&&!dsClosed(dsDoc(T)))o.push(T);return o}
 const dsTarget=()=>dsPending()[0]||"";
 /* 24 Dec: writes made by the page itself never rest on the copy this device kept: GitHub is asked first, a missing day is
    made with create() (dropped if another device made it meanwhile), and only the status is changed, unless it is closed by then. */

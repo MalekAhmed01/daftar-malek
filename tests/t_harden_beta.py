@@ -58,10 +58,10 @@ with sync_playwright() as p:
     ok('bad"id<x>' not in t and "has space" not in t and "arr1" not in t, "import: ids with quotes/brackets/spaces and array values are refused")
     ok(not sb.rows_of(A, "notes"), "import: a collection given as an array is skipped")
     # oversized file is refused before it is read
-    open("beta_big.json", "w").write('{"data":{"tasks":{"tbig":{"title":"' + "x" * (5 * 1024 * 1024 + 10) + '"}}}}')
+    open("beta_big.json", "w").write('{"data":{"tasks":{"tbig":{"title":"' + "x" * (20 * 1024 * 1024 + 10) + '"}}}}')
     # 22 Dec: the import no longer reloads the page, the account window is still open
     pg.set_input_files("#bt-imp", "beta_big.json"); pg.wait_for_timeout(1200)
-    ok("tbig" not in sb.rows_of(A, "tasks") and "كبير" in pg.inner_text("body"), "import: a file over 5 MB is refused with a message")
+    ok("tbig" not in sb.rows_of(A, "tasks") and "كبير" in pg.inner_text("body"), "import: a file over 20 MB is refused with a message")
     os.remove("beta_big.json")
 
     # ---------- 3. refused token, good refresh token: renew once, save, and never show the sign-in
