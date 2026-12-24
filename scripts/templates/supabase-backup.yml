@@ -1,0 +1,50 @@
+# Nightly backup of one Daftar account (Supabase) into the owner's PRIVATE data repo (#45).
+# This file is a template: copy it to .github/workflows/supabase-backup.yml of the private repo. It must never run in a
+# public repo, because what it commits is the whole notebook. How to turn it on and how to restore: docs/development.md.
+name: supabase backup
+
+on:
+  schedule:
+    - cron: "17 1 * * *"   # every night, 01:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: supabase-backup
+
+env:
+  # the commit of daftar-malek whose script gets the password. Change it only after reading what changed in scripts/sb_backup.py.
+  SCRIPT_REF: REPLACE_WITH_COMMIT_SHA
+
+jobs:
+  backup:
+    if: github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: MalekAhmed01/daftar-malek
+          ref: ${{ env.SCRIPT_REF }}
+          path: .daftar
+          persist-credentials: false
+      - name: Back up the account
+        env:
+          DAFTAR_SB_URL: ${{ secrets.DAFTAR_SB_URL }}
+          DAFTAR_SB_KEY: ${{ secrets.DAFTAR_SB_KEY }}
+          DAFTAR_SB_EMAIL: ${{ secrets.DAFTAR_SB_EMAIL }}
+          DAFTAR_SB_PASSWORD: ${{ secrets.DAFTAR_SB_PASSWORD }}
+        run: python3 -I .daftar/scripts/sb_backup.py backup backup
+      - name: Commit when something changed
+        run: |
+          git config user.name "supabase backup"
+          git config user.email "backup@users.noreply.github.com"
+          git add -- backup
+          if git diff --cached --quiet; then echo "No change since the last backup."; exit 0; fi
+          git commit -q -m "backup: supabase"
+          # the app saves into this repo too: put the backup on top of what arrived meanwhile
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 10; done
+          exit 1
