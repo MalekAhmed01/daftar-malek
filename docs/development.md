@@ -149,6 +149,16 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Saving in «المحتوى»
+
+A card can be open on a page older than what is stored, so it never writes a whole document. The draft keeps what it was made from
+(`base`) and sends only the difference: title and fields one by one, script lines by id with `doc(id).patch(…, {blocks:"rows"})`.
+A new or moved line is placed beside the line it was typed after, and words typed in a line that another device removed bring that line back.
+A script is editable only after it really loaded (one that is missing from an old offline copy did not), only templates are written to
+`config/content` and only after it loaded, and «رجوع» goes back to the page it was made on. `tests/t_content_safety.py`,
+`t_content_devices.py` and `t_beta_content.py` hold these rules. Still last-writer-wins: the same line edited on two devices, and the
+list of templates.
+
 ## Navigation (#22)
 
 Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and
@@ -206,10 +216,12 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - A document that holds many entries (a routine day, a money month, a journal day) is never written whole either:
   `patch(change, how, empty)` sends only the change, and makes the document from `empty` when there is none. The merge is in
   `src/js/38_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
-  `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_del:true` removes, an edit of a removed row is
-  dropped); `{was}` merges a text line by line from the text the edit started from, keeping both versions of a line changed on both.
+  `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_move:i` moves, `_del:true` removes, an edit of a
+  removed row is dropped); `{was}` merges a text line by line from the text the edit started from, keeping both versions of a line changed on both.
+  In a list whose order matters (a script), also send `_after:<id of the row before>`, so the row lands beside it even when another device
+  added rows above; `_back:{fields}` on an edit puts a removed row back instead of dropping the edit. `empty: null` never makes a document.
 - Patches wait under their own queue key (`gh-patches:<repo>`, so they never go to another repo; `sbdb:<uid>:patches`), so a tab still running an older version never sends
-  them. The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once.
+  them. The two queues are joined in the order the edits were made (`queueJoin`). The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once.
 - A new screen that edits such a document writes the same way, and keeps no copy of its own that outranks the store's.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
