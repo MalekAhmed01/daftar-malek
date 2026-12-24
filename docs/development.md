@@ -10,8 +10,8 @@ the page is kept as plain HTML, CSS and JS files in `src/`, and `scripts/build.p
 | `src/` | **The app. Work here.** `index.html`, `css/`, `js/`, plus `share/` (the shared-countdown page) and `pwa/` (icons, manifests) |
 | `tests/` | Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` the shared browser harness |
 | `scripts/` | Build and deploy: `build.py`, `build_pages.sh`, `build_site.sh`, and the `patch_*.py` that make the trial copy and the beta |
-| `scripts/sb_backup.py`, `scripts/templates/` | Backup, restore and compare one account, and the nightly workflow for the private data repo |
-| `supabase/beta/` | The beta's database: `schema.sql`, run by hand, and `rls_test.sql` |
+| `scripts/sb_backup.py`, `scripts/templates/` | Backup, restore and compare one account (rows and files), and the nightly workflow for the private data repo |
+| `supabase/beta/` | The beta's database: `schema.sql`, then `storage.sql` (the bucket for files), run by hand, and their tests `rls_test.sql` and `storage_test.sql` |
 | `supabase/space/` | The shared space's database (#115), run by hand. See "Shared space" below |
 | `changes/` | One file per change: a line for developers and the news for users |
 | `docs/` | This guide |
@@ -98,7 +98,7 @@ deployed `/` and `/test/` pages) carry that Apps Script link; the script itself 
 ```sh
 cd tests
 pip install 'playwright>=1.45' && playwright install chromium   # 1.45 or newer: the tests use its clock API
-mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0 axe-core@4.10.2 @electric-sql/pglite@0.6.4)   # mammoth stubs a CDN script; axe-core checks accessibility; PGlite is a real Postgres inside node, for the t_space tests
+mkdir -p npmm && (cd npmm && npm init -y >/dev/null && npm i mammoth@1.8.0 axe-core@4.10.2 @electric-sql/pglite@0.6.4)   # mammoth stubs a CDN script; axe-core checks accessibility; PGlite is a real Postgres inside node, for the t_space tests and t_storage_db
 python3 make_fixtures.py        # writes SYNTHETIC data into tests/db_live and four sample files (git-ignored)
 python3 t_eventlog.py           # one test (needs build/stage_full.html: run `sh ../scripts/build_pages.sh` first)
 sh suite.sh                     # builds every page, then runs the main list
@@ -202,6 +202,14 @@ The app stores user data in a **separate private GitHub repo** through a token t
 never in this repo and you will not have it. Use your own sandbox: either the synthetic fixtures above, or create your
 own private data repo and token for your own test copy.
 
+The daily sheet, the postponement counter and the event history (`events-YYYY-MM-<device>`, `20_eventlog.js`) go on and off together (`evOn()`):
+
+- In the owner's notebook on GitHub they are always on.
+- In an account (Supabase) they are a switch, Settings → «الشيت اليومي», kept as `on` in `config/eventlog`. Off until someone turns it on, and nothing is
+  recorded before that. A notebook moved from GitHub has the row without `on` and stays on. Turning it off keeps what was recorded and the first day (`since`).
+  The days it was off are kept as `offs: [[from, on again], …]`: no postponement is counted or written for them, and no sheet is asked for.
+- Sleep from the calendar is not in accounts yet.
+
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
@@ -259,6 +267,14 @@ the row security.
   saved before then; tapping the pill says how long. Supabase hides `Retry-After` from browsers, so a 429 is taken as a minute.
 - An edit of a row that was deleted on another device is dropped, and a message says so, with «رجوع» to bring the row back with the edit.
   Only `config` rows are created by an update.
+- `create()`, `update(fields, unless, merge)`, `patch()` and `current([...sections])` mean the same as in the GitHub store (above). Edits made with
+  `create` or with conditions wait under a key of their own (`sbdb:<account>:rules`): a tab from before 25 Dec 2026 would take them for a delete.
+  So do all edits of a daily sheet and of `config/eventlog`. Logging out from such an old tab leaves them in the browser; the same account sends them at its next login.
+  An edit's key holds the order it was made in, so the three waiting lists join in the right order.
+- The event history (`events-*`) is only added to, by one device: the page never reads it back, the minute check skips it, and it is not kept in the
+  offline copy. The device's id (`ev-dev`) stays after a logout, so the same late days are not written again under another one.
+- An edit that leaves the row as it is on the server is not written.
+- When the network comes back or the page is shown again, waiting saves and reads go at once.
 - When the browser storage is full, the offline copy makes room for the waiting edits; if that is not enough, the pill says not to close the page.
 - «اتحفظ» is not said while an edit can only stay in this browser.
 - A row is replaced only while its `updated_at` is the one that was read, and a new row is added only if it is not there yet. When another device
@@ -273,7 +289,9 @@ the row security.
   another account's session: it starts again.
 - Days, minutes and timer numbers are cleaned where rows enter the page (`safeDays`, `safeSession`, `safeNums` in `01_core.js`),
   because they are printed as they are.
-- Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`.
+- Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`. A test written for the GitHub store can run on an
+  account too: `page(build=SB_BUILD)` in `tests/harness.py`, with `pg.gh` standing for the account's rows (`t_dailysheet_supabase.py`, `t_eventlog_supabase.py`,
+  `t_stale_sheet_supabase.py`).
 
 ## Client agreements (#167)
 
@@ -303,6 +321,28 @@ The agreement on a client's card («العمل» ← «العملاء»), for th
 - Not connected to «المالية»: a payment written here is not added there.
 - A client that becomes shared later (#115) needs an import in SQL that keeps the old delivery days, and a table for payments.
 
+### Library files and countdown pictures (`supabase/beta/storage.sql`, #45)
+
+The place for them in Supabase Storage. **The page does not use it yet** (in the beta there is no library); `sb_backup.py` does.
+
+- **To apply, by hand:** Supabase > SQL Editor: `schema.sql` again (its `delete_my_account` changed), then `storage.sql`, then `storage_test.sql`. The last one ends
+  with an error on purpose, which rolls it back; the text must start with `ALL PASSED`. All three are safe to run again.
+- **One private bucket, `notebook`**, 20 MB a file (the page's own limit). An account can list, download, upload and delete only names that start with its own
+  user id. Nobody else can, and a visitor sees nothing.
+- **Names:** `<user id>/<path>`, and the row holds `<path>` only, so a row can move to another account. A library file is `files/<row id>-<version>` in the row's `path`;
+  a picture is `files/cdn/<img>.jpg`, from the card's `img`. Storage takes no Arabic letters in a name, so the file's own name stays in the row's `name`.
+- **A name is written once.** There is no update policy, so Storage refuses to replace a file, for everybody. To save an edited file: upload it under a new
+  `<version>`, then save the row, then delete the old file. So an old copy never overwrites a newer file, and no cache answers with the old text.
+  **For the page:** the new `path` must not go through a plain `update()`. The store reads the row again and puts the edit on top (`SupabaseDB.send`), so an old copy would point the
+  row at its own older text without a word. Save it only while the row still has the `path` that was opened; if not, delete the new file and tell the user.
+- **`delete_my_account()` answers `files_left`** while the account has files: SQL cannot delete their bytes, and nobody could reach them afterwards. The page
+  has to delete them first, through the Storage API (today it only says «try again», but no account has files unless `sb_backup.py` put them there).
+- Storage answers HTTP 400 to every refusal and puts the real status in the body (`statusCode`: 404 not there, 409 the name is taken, 413 too big, 403 not allowed).
+- **Free plan** ([pricing](https://supabase.com/pricing), read 24 Dec 2026): 1 GB of files for the whole organization, 50 MB a file, 5 GB of traffic a month (another 5 GB from the cache),
+  and a project without activity for a week is paused. There is no limit per account: every account that can sign in could fill the 1 GB.
+- Tests: `t_storage_db.py` (both SQL files on a real Postgres; Supabase's own tables come from `storage_stub.sql`) and `t_sb_files*.py` (the copy tool against the fake
+  server in `sb_mock.py`). There is no real Storage server in them: its answers were taken from its source code.
+
 ### Backup, restore and compare one account (`scripts/sb_backup.py`, #45)
 
 Plain Python 3, nothing to install. It signs in as the account, so row security keeps it to that account's rows (no service role key), and it
@@ -310,18 +350,26 @@ signs out only its own session. Set four variables in the shell: `DAFTAR_SB_URL`
 `DAFTAR_SB_PASSWORD`. Type the password with `read -rs DAFTAR_SB_PASSWORD && export DAFTAR_SB_PASSWORD`, so it is not kept in the shell history.
 
 ```sh
-python3 scripts/sb_backup.py backup  DIR                  # every row of the account into DIR
+python3 scripts/sb_backup.py backup  DIR                  # every row and file of the account into DIR
 python3 scripts/sb_backup.py compare DIR                  # DIR against the account
-python3 scripts/sb_backup.py compare DIR --github DATA    # the GitHub store's data/ folder against DIR (no sign-in)
+python3 scripts/sb_backup.py compare DIR --github DATA    # the GitHub store's data/ folder, and its files/, against DIR (no sign-in)
 python3 scripts/sb_backup.py restore DIR                  # dry run: says what would change
-python3 scripts/sb_backup.py restore DIR --apply          # write the rows that are missing or different
-python3 scripts/sb_backup.py import DATA                  # the GitHub store's data/ folder into the account (see the move, below)
+python3 scripts/sb_backup.py restore DIR --apply          # write the rows that are missing or different, and the files they name
+python3 scripts/sb_backup.py import DATA                  # the GitHub store's data/ and files/ into the account (see the move, below)
 ```
 
-- `DIR` holds `data/<collection>.json` (`{"<id>": data}`, the same shape as the GitHub store, so `git diff` reads well), `updated_at.json` and
-  `manifest.json` (rows and a checksum per collection). Capitals and unusual characters in a collection name are written as `%xx`.
+- `DIR` holds `data/<collection>.json` (`{"<id>": data}`, the same shape as the GitHub store, so `git diff` reads well), `files/<sha256>` (the contents of a
+  file, under their own hash), `updated_at.json` and `manifest.json` (rows and a checksum per collection; `files`: the size and hash of each path). Capitals and unusual characters in a collection name are written as `%xx`.
   `DIR` holds real data: **keep it out of this repo.**
-- Exit code: 0 done or no difference, 1 `compare` found a difference, 2 error, 3 backed up but more than half of the rows are gone. Only collection names, ids and counts are printed.
+- Exit code: 0 done or no difference, 1 `compare` found a difference, 2 error, 3 backed up, but look at it: more than half of the rows are gone, or a file could not be
+  read. Only collection names, ids, paths and counts are printed.
+- **Files:** `backup` downloads only what the last backup in `DIR` does not have. `compare` and `import` download every file to check it, which counts as traffic.
+  A file that no row names is kept and mentioned, and is not a difference. `compare` never says `PASS` while a row's file is missing in the account.
+- **A file that is gone from the account, or cannot be read,** does not stop the backup of the rows. The last copy stays in `DIR` while a row names the file, the manifest lists it under
+  `missing`, and the exit code is 3 the first night (later nights only warn, or they would hide the next loss). `restore DIR --only-missing --apply` puts it back. When Storage
+  does not answer at all, the rows are saved, the files stay as they were in the last backup, and the exit code is 3.
+- A backup made before files were kept (no `files` in its manifest) still works for the rows: `compare` says so, and restoring it never deletes a file. The other way
+  round, the old script does not write into a folder that has `files/`: move the commit id of the nightly job forward, not back.
 - A backup is replaced only by a complete read. It is kept as it was when a request fails or is cut, when rows keep changing during the read,
   when the sign-in is another account's, and when the account reads as empty (`--allow-empty` if it really is). The last line says how many rows
   it had before: a big drop is worth a look in git.
@@ -329,8 +377,7 @@ python3 scripts/sb_backup.py import DATA                  # the GitHub store's d
   folder away (git keeps it) and run again. If a run was killed between two steps and `DIR` is gone, the old copy is in `.<name>.old-*/b` beside it.
 - `compare` treats `25` and `25.0`, and another key order, as equal. `true` and `1`, `null` and `""` are different. `updated_at` is not compared
   (the server sets it on every write).
-- Only the `docs` table is covered: not `feedback`, not the accounts themselves, not the shared space. The library's files and the countdown
-  pictures are not in this table (the `files` collection is their list).
+- Covered: the `docs` table and the account's folder in Storage. Not `feedback`, not the accounts themselves, not the shared space.
 
 **The values:** `DAFTAR_SB_URL` and `DAFTAR_SB_KEY` are the project's URL and publishable key (Supabase > Project Settings > API).
 
@@ -344,14 +391,16 @@ python3 scripts/sb_backup.py import DATA                  # the GitHub store's d
 3. `restore DIR` (dry run) and read what it would do. Then one of:
    - `restore DIR --only-missing --apply` brings back lost rows and touches nothing else.
    - `restore DIR --apply` also puts changed rows back as they were in the backup. **Edits made since that backup are lost.**
-   - `restore DIR --apply --delete-extra` also deletes rows made since that backup.
-   - `--col tasks` limits any of these to one collection.
+   - `restore DIR --apply --delete-extra` also deletes rows and files made since that backup.
+   - `--col tasks` limits any of these to one collection (`files`: the library; `config`: also the countdown pictures). The others do not need Storage, so they work while it is down.
+
+   A file that is in the account but damaged or unreadable is deleted there and put back from the backup. A row whose file is in neither is named, and the command ends with an error.
 4. `compare DIR` before opening the app again. Rows you chose to leave alone are listed as differences; that is expected.
 
 `restore --apply` first saves what the account has in `DIR.before-<time>`, beside `DIR`, and writes nothing if it cannot. A wrong restore is undone
 with `restore DIR.before-<time> --apply --delete-extra`. It holds real data: delete it when you no longer need it, and do not commit it.
 
-**If the whole Supabase project is lost:** make a new project, run `supabase/beta/schema.sql`, turn sign-ups off, add the account (Authentication >
+**If the whole Supabase project is lost:** make a new project, run `supabase/beta/schema.sql` and `storage.sql`, turn sign-ups off, add the account (Authentication >
 Users), set the four variables for it, then `restore DIR --apply` (it says the backup is of another account, and an empty one is allowed). Then put
 the new URL and key in this repo's secrets and deploy.
 
@@ -367,12 +416,13 @@ python3 scripts/sb_backup.py import <data repo>/data --apply --rehearsal    # in
 python3 scripts/sb_backup.py import <data repo>/data --apply                # the real copy
 ```
 
+0. Once: run `storage.sql` in Supabase (above). Without it `--apply` stops at the first file, before any row is written.
 1. Open the app on every device, online, wait until it says «اتحفظ», then close it. Edits still waiting on a device are not in GitHub.
 2. `git pull` the data repo, on `main`, and read what it answers. `--apply` asks GitHub if this is the newest copy, and refuses an old one, another
-   branch or folder, and one with changed or missing files. `--any-copy` skips that check.
+   branch or folder, and one with changed or missing files (in `files/` too, byte by byte). `--any-copy` skips that check.
 3. Set the four variables for the account to fill, and do not open the app with that account before the copy. For a rehearsal use a test account and
    `--rehearsal`: it leaves out `settings/calendar` and `settings/sleepcal`, the links to the owner's own Google scripts. **Without it, a meeting
-   changed or deleted in the test account changes the owner's real calendar.**
+   changed or deleted in the test account changes the owner's real calendar.** Afterwards empty the test account's folder (Storage > `notebook`): its copy counts in the same 1 GB.
 4. Dry run, then `--apply`. It must end with `PASS: no difference`. On `FAIL` the last line says what to do.
 5. After the real copy, use only the new address. An edit that still reaches the old notebook is not in the new one: `git pull`, `backup DIR`, then
    `compare DIR --github <data repo>/data` lists it (with everything written in the new one since), to be typed again by hand.
@@ -381,13 +431,17 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
   long, not an object): they are named, to be fixed first.
 - It writes down what is in no data file: `welcomed` and `introDone` in `config/app` (or the owner gets the new user's welcome), and the kinds and
   routine items the owner's page has in its code when they were never saved. Half an emoji and NUL are left out. Every such row is listed.
-- An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, after a copy is saved
+- An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, files are deleted (the dry run names them), after a copy is saved
   in `<data repo>.before-<time>`, beside the repo. Never use it once the account is the one in use. That copy holds real data: do not commit it.
 - A run that stopped half way: run the same command again. If it had `--replace`, the error names the folder with the account as it was; keep it.
-- To undo a copy into an account that was empty: delete that account in Supabase (Authentication > Users) and add it again.
-- **Not copied:** the contents of library files and countdown pictures (`files/` in the data repo). The output counts them.
-- **Copied but not shown yet:** the daily sheet and the event history. The Supabase page does not have them, and records no new events, so they have
-  to come before the real move.
+- To undo a copy into an account that was empty: delete its folder in Supabase (Storage > `notebook` > the folder named with its user id), then the account
+  (Authentication > Users), and add it again. An account deleted first leaves its files there.
+- **Files** (`files/` in the data repo, beside `data/`) go first, then the rows, so a row never names a file that is not there. Each gets a new name with the hash of its
+  contents, which is written in the row's `path`; nothing else in the row changes. At the end every file is downloaded again and its SHA-256 compared: no `PASS` while one is missing
+  or different. A row or a countdown card whose file is not in the data repo, or is over 20 MB, stops everything before anything is written, and is named. Files that no row
+  names are listed and left out.
+- **Copied but not shown yet:** the library and the countdown pictures. The Supabase page does not have them, so they have to come before the real move.
+- **Not running yet:** sleep from the calendar. The days already saved are copied, but the Supabase page does not ask the calendar for new ones.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».
@@ -398,7 +452,8 @@ then:** GitHub sends an email when a run fails, not when runs stop. To turn it o
 
 1. Copy the file to `.github/workflows/supabase-backup.yml` on the default branch of the private repo.
 2. Replace `REPLACE_WITH_COMMIT_SHA` with the full commit id of `daftar-malek`'s `main` whose `scripts/sb_backup.py` you have read. That
-   script receives the password, so a later change in this public repo does not reach the job until you change the id.
+   script receives the password, so a later change in this public repo does not reach the job until you change the id. To have the files in the backup
+   too, move it to a commit that has them (after 24 Dec 2026) and copy the template again: its message for exit code 3 changed.
 3. In the private repo, Settings → Secrets and variables → Actions, add `DAFTAR_SB_URL`, `DAFTAR_SB_KEY`, `DAFTAR_SB_EMAIL`, `DAFTAR_SB_PASSWORD`.
 4. Actions → «supabase backup» → Run workflow. Check that the run is green and that `backup/manifest.json` counts the rows you expect. The next
    day, check that the scheduled run is there too.
@@ -406,7 +461,7 @@ then:** GitHub sends an email when a run fails, not when runs stop. To turn it o
    Settings of your GitHub account → Notifications → Actions). After a password change,
    update the secret.
 
-Tests: `tests/t_sb_backup.py`, `tests/t_sb_import.py` (both through `sb_server.py` and `sb_mock.py`) and `tests/t_beta_moved.py` (the page on a moved notebook).
+Tests: `tests/t_sb_backup.py`, `tests/t_sb_import.py`, `tests/t_sb_files*.py` (all through `sb_server.py` and `sb_mock.py`) and `tests/t_beta_moved.py` (the page on a moved notebook).
 
 ## Shared space (`supabase/space/`, #115)
 

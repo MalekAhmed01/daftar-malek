@@ -247,7 +247,7 @@ class GitHubDB{
 }
 /* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
 {const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
-  if(typeof m==="string"&&/^(النوت )?اتحفظ/.test(m)&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
+  if(typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
     m=db.authBad?"اتسجّل هنا، هيتبعت لما تحط مفتاح جديد":db.fatal()?"اتسجّل هنا، ومش هيتبعت قبل ما تحل اللي في الخانة الحمرا"
       :navigator.onLine===false||Object.values(db.files).some(f=>/^مش متصل/.test(f.why||""))?"اتسجّل هنا، هيتبعت لما الاتصال يرجع":"اتسجّل هنا، هيتبعت لما GitHub يرد";
   return _toast(m,...rest)}}
