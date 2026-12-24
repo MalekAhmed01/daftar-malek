@@ -1,0 +1,101 @@
+# 24 Dec (#42): the notebook opens with no network, after it was opened once. The worker is src/pwa/sw.js, next to index.html.
+# A real local server stands for GitHub Pages (a worker does not run on the faked github.io pages of the other tests):
+# "down" hangs up without an answer, "error" answers 503, "slow" answers after 9 s.
+import os
+os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"   # the worker's own requests (fonts) go to the fakes too
+import glob, http.server, json, re, shutil, tempfile, threading, time
+from playwright.sync_api import sync_playwright
+import fontmock, testclock
+from gh_mock import FakeGitHub
+S = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(S)
+fails = []
+def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
+
+testclock.fresh()
+site = tempfile.mkdtemp(); base_dir = os.path.join(site, "daftar-malek"); os.makedirs(os.path.join(base_dir, "test"))
+page_html = open(os.path.join(ROOT, "build", "stage_full.html"), encoding="utf8").read()
+open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html)
+open(os.path.join(base_dir, "test", "index.html"), "w").write("<!doctype html><title>other copy</title><p id=other>other copy</p>")
+for f in glob.glob(os.path.join(ROOT, "src", "pwa", "test", "*")): shutil.copy(f, base_dir)
+if os.path.exists(os.path.join(ROOT, "src", "pwa", "sw.js")): shutil.copy(os.path.join(ROOT, "src", "pwa", "sw.js"), base_dir)
+
+mode = {"v": "up"}
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if mode["v"] == "down": self.close_connection = True; return
+        if mode["v"] == "error": self.send_error(503); return
+        if mode["v"] == "slow": time.sleep(9)
+        try: super().do_GET()
+        except (BrokenPipeError, ConnectionResetError): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), lambda *a: H(*a, directory=site))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = f"http://localhost:{srv.server_address[1]}/daftar-malek/"
+
+data = {c: {os.path.basename(f)[:-5]: json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks", "notes", "routine", "clients", "focus"]}
+gh = FakeGitHub(); gh.seed(data)
+data_ok = {"v": True}
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 400, "height": 860}, timezone_id=testclock.TZ)
+    testclock.install(ctx, sw=True)
+    ctx.route("https://api.github.com/**", lambda r: gh.handle(r) if data_ok["v"] else r.abort())
+    fontmock.install(ctx)
+    ctx.route("https://fonts.g*.com/**", lambda r: r.fallback() if data_ok["v"] else r.abort())
+    pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    def net(v): mode["v"] = v; data_ok["v"] = v == "up"
+    def until(js, t=8000):
+        try: pg.wait_for_function(js, timeout=t); return True
+        except Exception: return False
+    def open_(url=None):
+        """Reload (or go to url); False when the browser could not load the page at all."""
+        try: pg.goto(url, timeout=20000) if url else pg.reload(timeout=20000); return True
+        except Exception as e: print("   load failed:", str(e).split("\n")[0]); return False
+    def nv():
+        try: return pg.evaluate("typeof NV_ID==='string'?NV_ID:''")
+        except Exception: return ""
+    def shows_tasks(): return until("typeof tasks!=='undefined'&&tasks.length>0&&!!document.querySelector('#view .task')")
+
+    pg.goto(BASE); pg.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token'}))")
+    pg.reload(); ok(shows_tasks(), "online: the tasks show")
+    ok(until("!!navigator.serviceWorker.controller"), "a worker controls the page after the first visit")
+    n_tasks = pg.evaluate("tasks.length"); first = nv()
+
+    net("down")
+    ok(open_(), "no network: the page opens")
+    ok(shows_tasks() and pg.evaluate("tasks.length") == n_tasks, "no network: the tasks kept on the device show")
+    ok(until("(document.querySelector('#sync.err')||{}).textContent?.includes('مش متصل')"), "no network: the notebook says it is not connected")
+    got = pg.evaluate("""Promise.all(['manifest.webmanifest','icon-192.png'].map(u=>fetch(u).then(r=>r.status,()=>0)))""")
+    ok(got == [200, 200], f"no network: manifest and icon come from the device {got}")
+
+    # a new version on the server: the bar still shows (the check is never answered from the device), and the new page is the one kept
+    net("up")
+    newer = page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="222222222222"')
+    ok(newer != page_html, "test setup: the build id was replaced")
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(newer)
+    ok(open_(), "back online: reload works")
+    ok(nv() == "222222222222", "online: the newest page is shown, not the kept one")
+    pg.wait_for_timeout(600)
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"'))
+    pg.evaluate("window.nvCheck&&nvCheck(true)")
+    ok(until("!!document.querySelector('#newver')"), "a newer page on the server: the «نسخة جديدة» bar shows")
+    ok(open_(), "reload after the bar"); ok(nv() == "333333333333", "reload gets the new version")
+    net("down"); ok(open_(), "no network again: opens"); ok(nv() == "333333333333", "and it is the last version seen, not an older one")
+
+    fonts = pg.evaluate("fetch('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap',{mode:'no-cors'}).then(()=>true,()=>false)")
+    ok(fonts, "no network: the font style sheet comes from the device")
+
+    net("error"); ok(open_(), "server error: the page loads"); ok(nv() == "333333333333", "server answers 503: the kept notebook opens, not the error page")
+    net("slow"); t = time.time(); r = open_(); took = time.time() - t
+    ok(r and nv() == "333333333333" and took < 8, f"a server that does not answer: the kept notebook opens after a few seconds ({took:.1f}s)")
+
+    # the other copies under the same folder (/test/, /beta/, previews) are left alone
+    net("up"); ok(open_(BASE + "test/") and pg.locator("#other").count() == 1, "another copy in a sub-folder loads from the server")
+    keys = pg.evaluate("caches.keys().then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.keys()).then(rs=>rs.map(r=>r.url))))).then(a=>a.flat())")
+    ok(bool(keys) and not any("/daftar-malek/test/" in k for k in keys), "nothing of the other copy is kept")
+    ok(not any("api.github.com" in k for k in keys), "no data answers are kept by the worker")
+    net("down"); ok(not open_(BASE + "test/"), "no network: the root worker does not show its notebook in the other copy's place")
+
+    ok(errs == [], "no script errors " + str(errs))
+    b.close()
+srv.shutdown(); shutil.rmtree(site, ignore_errors=True)
+print(len(fails), "failures")

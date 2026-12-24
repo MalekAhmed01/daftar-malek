@@ -65,6 +65,19 @@ In more detail:
 - Pictures behind countdowns (`src/js/30_countdown_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
   (`daftar-cdn`), where the big page on the same device reads them (`img-src blob:`). A shared link carries `mini`, a copy 16 dots wide, not the picture.
 
+## Opening with no network (#42)
+
+`src/pwa/sw.js` is a service worker published next to the `index.html` of every copy (`build_site.sh` copies it; `src/js/37_offline.js`
+registers it). It keeps the page, the icons, the manifest and the fonts on the device.
+- The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
+  answers 5xx, or says nothing for 4 seconds. The «نسخة جديدة» check always goes to the network. A deploy needs no version number in `sw.js`.
+- It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
+  calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
+- A copy works offline after it was opened once with network; the fonts after the second time.
+- **To switch it off**, publish a `sw.js` that calls `self.registration.unregister()`. Deleting the file leaves it running on people's devices.
+- Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
+  requests would pass their fake servers. A new test that opens the app must call `testclock.install`.
+
 ## Build
 
 ```sh
