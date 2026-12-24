@@ -330,8 +330,8 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 ```
 
 1. Open the app on every device, online, wait until it says «اتحفظ», then close it. Edits still waiting on a device are not in GitHub.
-2. `git pull` the data repo, on `main`, and read what it answers. `--apply` asks GitHub if this is the newest copy, and refuses an old one, the
-   trial copy's branch, and a folder with changed or missing files. `--any-copy` skips that check.
+2. `git pull` the data repo, on `main`, and read what it answers. `--apply` asks GitHub if this is the newest copy, and refuses an old one, another
+   branch or folder, and one with changed or missing files. `--any-copy` skips that check.
 3. Set the four variables for the account to fill, and do not open the app with that account before the copy. For a rehearsal use a test account and
    `--rehearsal`: it leaves out `settings/calendar` and `settings/sleepcal`, the links to the owner's own Google scripts. **Without it, a meeting
    changed or deleted in the test account changes the owner's real calendar.**
@@ -345,13 +345,14 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
   routine items the owner's page has in its code when they were never saved. Half an emoji and NUL are left out. Every such row is listed.
 - An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, after a copy is saved
   in `<data repo>.before-<time>`, beside the repo. Never use it once the account is the one in use. That copy holds real data: do not commit it.
-- A run that stopped half way: run the same command again. If it had `--replace`, the **first** `.before-` folder is the account as it was.
+- A run that stopped half way: run the same command again. If it had `--replace`, the error names the folder with the account as it was; keep it.
 - To undo a copy into an account that was empty: delete that account in Supabase (Authentication > Users) and add it again.
 - **Not copied:** the contents of library files and countdown pictures (`files/` in the data repo). The output counts them.
 - **Copied but not shown yet:** the daily sheet and the event history. The Supabase page does not have them, and records no new events, so they have
   to come before the real move.
 
-To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal.
+To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
+the two script links it left out are listed as «only in github».
 
 **Nightly backup.** `scripts/templates/supabase-backup.yml` is a workflow for the owner's **private** data repo (it does nothing in a public
 one). It commits a `backup/` folder, so git keeps every night's version, and `backup-last-check.txt` every night. **Look at that date now and

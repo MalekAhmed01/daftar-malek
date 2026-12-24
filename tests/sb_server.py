@@ -54,7 +54,9 @@ class Server(BaseHTTPRequestHandler):
         if net["after"]: net["after"](self.command, self.path)
     do_GET = do_POST = do_DELETE = go
 
-httpd = HTTPServer(("127.0.0.1", 0), Server)
+class Quiet(HTTPServer):
+    def handle_error(self, *_): pass     # a program stopped in the middle hangs up on us
+httpd = Quiet(("127.0.0.1", 0), Server)
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = "http://127.0.0.1:%d" % httpd.server_address[1]
 

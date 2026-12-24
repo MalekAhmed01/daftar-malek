@@ -87,7 +87,7 @@ class Account:
     def sign_out(self):
         # scope=local: only this session. The default would sign the owner's phones and computers out.
         try: self.call("POST", "/auth/v1/logout?scope=local")
-        except Stop: pass
+        except (Stop, KeyboardInterrupt): pass             # the work is done: Ctrl-C here must not turn its result into an error
 
     def pages(self, select):
         rows = []
@@ -230,7 +230,9 @@ def read_github(d):
         docs = read_json(os.path.join(d, f), f)
         if not isinstance(docs, dict): raise Stop(f + " is not a collection file")
         # the store writes {} for an empty collection, so a blank file is one that git or the disk cut
-        if not docs and os.path.getsize(os.path.join(d, f)) < 2: raise Stop("%s is blank: this copy of the data repo is damaged. In that repo run git checkout -- . and git pull, then run it again" % f)
+        if not docs:
+            with open(os.path.join(d, f), "rb") as g: blank = not g.read().strip(b"\xef\xbb\xbf \r\n\t")
+            if blank: raise Stop("%s is blank: this copy of the data repo is damaged. In that repo run git checkout -- . and git pull, then run it again. If it is still blank, it is blank on GitHub: look at the file's history there" % f)
         for id, v in docs.items(): rows[(f[:-5], id)] = v
     return rows
 
@@ -288,15 +290,20 @@ def source(d):
     pull that failed, so GitHub itself is asked."""
     if not os.path.isdir(d): raise Stop("there is no folder " + d)
     top, head = git(d, "rev-parse", "--show-toplevel"), git(d, "rev-parse", "HEAD")
-    if not top or not head: return None, "this folder is not in a git copy of the data repo, so its age is unknown"
+    if not top or not head: return None, "git could not read this folder as a copy of the data repo, so its age is unknown"
     branch = git(d, "symbolic-ref", "--short", "-q", "HEAD")
     print("GitHub data: %s, last saved change %s" % (safe(branch or "no branch"), git(d, "log", "-1", "--format=%cd", "--date=format:%Y-%m-%d %H:%M")))
     if not branch: return top, "this is an older commit, not a branch"
     if branch == "test": return top, "this is the trial copy's data (branch test), not the notebook's"
-    if git(d, "status", "--porcelain", "--", ".") != "": return top, "files in it are changed or missing (git status shows them)"
-    there = git(d, "ls-remote", "origin", "refs/heads/" + branch)
-    if not there: return top, "GitHub could not be asked if this is the newest copy"
-    if there.split()[0] != head: return top, "it is not what is on GitHub now. Run git pull, and read what it answers"
+    if branch != "main": return top, "this is the branch %s, and the notebook is on main" % safe(branch)
+    if os.path.realpath(d) != os.path.realpath(os.path.join(top, "data")): return top, "this is another folder of the repo: the notebook is in its data folder"
+    # git status says nothing about a file it was told to ignore or skip, so the names are compared too
+    known = git(d, "ls-tree", "-z", "--name-only", "HEAD", "./")
+    if git(d, "status", "--porcelain", "--", ".") != "" or {n for n in (known or "").split("\0") if n.endswith(".json")} != {n for n in entries(d) if n.endswith(".json")}:
+        return top, "files in it are changed or missing (git status shows most of them)"
+    there = git(d, "ls-remote", "origin", "refs/heads/main")
+    if there is None: return top, "GitHub could not be asked if this is the newest copy"
+    if not there or there.split()[0] != head: return top, "it is not what is on GitHub now. Run git pull, and read what it answers (if it says «up to date», this copy has a change that was never sent)"
     return top, None
 
 def say_files(rows):
@@ -408,8 +415,8 @@ def cmd_restore(a):
             refused = acc.write([(c, i, w[(c, i)]) for c, i in missing + changed], "ignore-duplicates" if a.only_missing else "merge-duplicates")
             for col in sorted({c for c, _ in gone}): acc.delete(col, [i for c, i in gone if c == col])
             now = {k: v[0] for k, v in acc.read().items()}
-        except Stop as e:
-            raise Stop("%s\nSome rows may already be written or deleted. Running the same command again is safe" % e) from None
+        except (Stop, KeyboardInterrupt) as e:
+            raise Stop("%s\nSome rows may already be written or deleted. Running the same command again is safe" % (str(e) or "stopped")) from None
         wrong = [k for k in missing if k not in now] + [k for k in changed if k not in now or norm(now[k]) != norm(w[k])] + [k for k in gone if k in now]
         wrong = [k for k in wrong if k not in refused]
         if refused:
@@ -460,29 +467,36 @@ def cmd_import(a):
             print("dry run: nothing was written. %d rows, %d of them to add. Add --apply to do it." % (len(want), len(missing)))
             if changed or extra: print("NOTE: " + other)
             return 0
-        kept = sorted(glob.glob(glob.escape(base) + ".before-*"))
+        keep = None
         if (changed or extra) and not a.replace: raise Stop("%s. Nothing was written" % other)
         if changed or extra:
             keep = save_first(base, acc.uid, now_there, "import")
-            if kept: print("NOTE: there is an earlier copy. If that run stopped half way, the first one is the account as it was, so undo with it: " + kept[0])
+            older = [k for k in sorted(glob.glob(glob.escape(base) + ".before-*")) if k != keep and saved_of(k) == acc.uid]
+            if older: print("NOTE: this account was saved before, by an earlier run. If that run stopped half way and the account was not used since, undo with the first copy after it began: " + ", ".join(older))
             if {k: v[1] for k, v in acc.read().items()} != {k: v[1] for k, v in now_there.items()}:
                 raise Stop("the account changed while it was being saved. Nothing was written. Close the app on every device and run it again")
-            kept = kept or [keep]
         print("copying %d rows..." % len(missing + changed), flush=True)
         try:
-            refused = acc.write([(c, i, want[(c, i)]) for c, i in missing + changed], "merge-duplicates" if a.replace else "ignore-duplicates")   # without --replace nothing is ever overwritten
+            # only rows that are in the saved copy are ever overwritten
+            refused = acc.write([(c, i, want[(c, i)]) for c, i in missing], "ignore-duplicates") + acc.write([(c, i, want[(c, i)]) for c, i in changed], "merge-duplicates")
             for col in sorted({c for c, _ in extra}): acc.delete(col, [i for c, i in extra if c == col])
             now = {k: v[0] for k, v in acc.read().items()}
         except (Stop, KeyboardInterrupt) as e:
-            raise Stop("%s\nSome rows may already be written. Running the same command again is safe%s" % (e if isinstance(e, Stop) else "stopped",
-                       ". Keep %s: it is the account as it was" % kept[0] if a.replace and kept else "")) from None
+            raise Stop("%s\nSome rows may already be written. Running the same command again is safe%s" % (str(e) or "stopped",
+                       ". Keep %s: it is the account as it was before this run" % keep if keep else "")) from None
         if refused: listed((refused,), ("refused by the server as too big",))
         code = compare(want, now, "github", "account")
-        if code:
+        if code and refused: print("The copy is not complete: the rows the server refused have to be made smaller in the notebook first. Then git pull, and run it again.")
+        elif code:
             print("The copy is not complete. Rows «only in github»: run the same command again. Rows «different» or «only in account»: the app was open with this account. "
                   "Close it on every device and run it again; if it asks for --replace, that is right only when nobody has used this account yet.")
         return code
     return signed_in(job)
+
+def saved_of(d):
+    """the account a saved copy is of, None when it is not one"""
+    try: return (old_manifest(d) or {}).get("user_id")
+    except Stop: return None
 
 def save_first(d, uid, rows, what):
     keep = d + ".before-" + time.strftime("%Y%m%d-%H%M%S")
