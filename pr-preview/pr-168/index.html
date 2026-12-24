@@ -2090,6 +2090,11 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 #dl-before{display:flex;flex-direction:column;gap:8px}#dl-before[hidden]{display:none}
 .dl-live{padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:15px}.dl-live:empty{display:none}
 .dl-err{color:var(--red);font-size:15px;font-weight:600}.dl-form .btn{min-height:44px}.dl-form .dl-del{margin-inline-start:auto;color:var(--red)}
+.dl-h .dl-ed{flex:1 1 100%}
+#dl-why{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}#dl-why[hidden]{display:none}
+#dl-why input{box-sizing:border-box;width:100%;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.dl-hist{list-style:none;margin:0;padding:0}.dl-hist li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.dl-hist span{font-size:13px;color:var(--muted)}
+.dl-hist b{display:block;font-weight:500;font-size:15px}.dl-hist p{margin:2px 0 0;font-size:15px;color:var(--muted)}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -6860,7 +6865,7 @@ const NEWS=[
 ,{id:"2026-12-23-phone-messages",items:["الميتنجات الجاية كلها بقت في «الجاي» في يومها، حتى اللي بعد شهر.","«العادات» بتفتح على عمود النهارده، والعادات والفلوس بأرقام زي باقي الدفتر.","على الموبايل الرسايل بقت فوق البار وشريط التايمر. ولو الحفظ وقف، السبب بيفضل ظاهر شوية، وتقدر تدوس على العلامة الحمرا اللي فوق عشان يحاول تاني."]}
 ,{id:"2026-12-23-quick-add",items:["زر «+» يفتح خانة إضافة من أي شاشة: مهمة أو فكرة، مع «تراجع» بعد الحفظ.","وعلى الكمبيوتر زر «+ إضافة» ومفتاح N."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
-,{id:"2026-12-24-client-deals",items:["في «العمل» ثم «العملاء» يمكنك كتابة اتفاق كل عميل: عدد الفيديوهات والمدة والسعر، ويظهر المتبقي وغير المدفوع.","زر «تم التسليم» بجانب مهام العميل يحسب الفيديو من الاتفاق، وإكمال المهمة وحده لا يحسبه."]}
+,{id:"2026-12-24-client-deals",items:["في «العمل» ثم «العملاء» يمكنك كتابة اتفاق كل عميل: عدد الفيديوهات والمدة والسعر، ويظهر المتبقي وغير المدفوع.","زر «تم التسليم» بجانب مهام العميل يحسب الفيديو من الاتفاق، وإكمال المهمة وحده لا يحسبه.","إذا تغيّر الاتفاق، مثل السعر أو العدد، يبقى ما كان قبله في «سجل التعديلات» مع التاريخ والسبب."]}
 ,{id:"2026-12-24-graphite-dark",items:["في الإعدادات بقى تقدر تختار لون الوضع الغامق: «أسود» أو «جرافيت»."]}
 ,{id:"2026-12-24-stale-copy-autoclose",items:["لو فتحت الدفتر على موبايل نسخته قديمة، مش هيكتب فوق الشيت اليومي اللي مليته على اللابتوب.","الشيت اليومي بقى يفتح لوحده بعد ما الدفتر يتأكد من GitHub. من غير نت هتلاقي شريط التذكير وتفتحه منه."]}
 ];
@@ -6902,7 +6907,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="102042796356";
+const NV_ID="765964623918";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8017,7 +8022,7 @@ document.addEventListener("submit",async e=>{
    Two collections, one row each: «deals» and «dealpays», so two devices never write over each other's row. The fields and the rules follow
    project_deals in supabase/space/schema.sql, for a client that becomes shared later (#115).
    Delivered = a finished task with deliveredOn. «Done» alone never counts. write() clears deliveredOn when a task is opened again. */
-let deals=[],dealPays=[],dealsCol=null,dealPaysCol=null,dlForm=null,dlPay=null,dlIn={};   // dlIn: what has loaded; dlForm / dlPay keep what is typed, so a render loses nothing
+let deals=[],dealPays=[],dealEdits=[],dealsCol=null,dealPaysCol=null,dealEditsCol=null,dlForm=null,dlPay=null,dlIn={};   // dlIn: what has loaded; dlForm / dlPay keep what is typed, so a render loses nothing
 const DL_CUR={EGP:"جنيه",USD:"دولار",SAR:"ريال سعودي",AED:"درهم إماراتي",KWD:"دينار كويتي",QAR:"ريال قطري",EUR:"يورو"};
 const dlDay=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
 const dlMoney=v=>typeof v==="number"&&isFinite(v)&&v>0?Math.round(v*100)/100:0;
@@ -8025,6 +8030,10 @@ const dlInt=v=>typeof v==="number"&&v>0?Math.min(999,Math.floor(v)):0;
 const dlSum=l=>Math.round(l.reduce((a,x)=>a+x*100,0))/100;
 const dealSafe=x=>({...x,count:dlInt(x.count),start:dlDay(x.start),end:dlDay(x.end),price:dlMoney(x.price)||null,cur:DL_CUR[x.cur]?x.cur:"EGP",bdone:dlInt(x.bdone),bpaid:dlMoney(x.bpaid),createdAt:+x.createdAt||0});
 const dealPaySafe=x=>({...x,amount:dlMoney(x.amount),day:dlDay(x.day),createdAt:+x.createdAt||0});
+/* history: one row in «dealedits» for every edit, with the whole agreement before and after it, so each line keeps the currency of its time */
+const dlTerms=x=>{const {count,start,end,price,cur,bdone,bpaid}=dealSafe(x&&typeof x==="object"?x:{});return {count,start,end,price,cur,bdone,bpaid}};
+const dealEditSafe=x=>({...x,at:typeof x.at==="number"&&x.at>0&&x.at<864e13?x.at:0,from:dlTerms(x.from),to:dlTerms(x.to),note:typeof x.note==="string"?x.note.slice(0,200):""});
+const dealLog=d=>dealEdits.filter(x=>x.dealId===d.id).sort((a,b)=>b.at-a.at);
 const dlSort=l=>l.sort((a,b)=>a.start.localeCompare(b.start)||a.createdAt-b.createdAt);
 const dlReady=()=>!!(dlIn.deals&&dlIn.pays);   // not loaded is not «no agreement»
 function dealsOf(name){if(!dlReady())return [];const n=cname(name),ids=new Set(clients.filter(c=>cname(c.name)===n).map(c=>c.id));return dlSort(deals.filter(d=>ids.has(d.clientId)))}
@@ -8054,20 +8063,27 @@ function dlWhen(d,owes){
   const n=Math.round((Date.parse(d.end)-Date.parse(today()))/864e5),h=n%100;
   return n<0?(owes?"انتهت المدة":"اكتمل"):n===0?"ينتهي اليوم":n===1?"ينتهي غداً":n===2?"ينتهي بعد يومين":`ينتهي بعد ${n} ${h>=3&&h<=10?"أيام":h>10?"يوماً":"يوم"}`}
 const dlvBtn=t=>`<button type="button" class="mini dl-b dl-go" data-dlv="${esc(t.id)}" aria-label="تم تسليم ${esc(t.title)}">تم التسليم</button>`;
-const dlCell=(k,l,v,more)=>`<div><span>${l}</span><b data-n="${k}">${esc(v)}</b>${more?` <small>${esc(more)}</small>`:""}</div>`;
+const dlCell=(k,l,v,more)=>`<div><span>${l}</span><b data-n="${esc(k)}">${esc(v)}</b>${more?` <small>${esc(more)}</small>`:""}</div>`;
 
+const dlPrice=x=>x.price?dlAmt(x.price,x.cur):"بلا سعر";
+function dealHistory(d){const l=dealLog(d);if(!l.length)return "";
+  const show={count:["عدد الفيديوهات",x=>x.count],start:["أول يوم",x=>dlDate(x.start)||"غير محدد"],end:["آخر يوم",x=>dlDate(x.end)||"غير محدد"],price:["السعر",dlPrice],bdone:["تم تسليمه قبل الكتابة هنا",x=>x.bdone],bpaid:["المدفوع قبل الكتابة هنا",x=>dlAmt(x.bpaid,x.cur)]};
+  const o=l[l.length-1].from;
+  return `<h3>سجل التعديلات</h3><ol class="dl-hist" data-dlhist="${esc(d.id)}">${l.map(e=>`<li>${e.at?`<span>${esc(dlDate(ymd(new Date(e.at))))}، ${esc(new Date(e.at).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"}))}</span>`:""}${
+    Object.values(show).filter(([,f])=>f(e.from)!==f(e.to)).map(([n,f])=>`<b>${n}: من ${esc(f(e.from))} إلى ${esc(f(e.to))}</b>`).join("")}${e.note?`<p dir="auto">${esc(e.note)}</p>`:""}</li>`).join("")}
+    <li><span>الاتفاق الأول</span><b>${o.count} فيديو، ${esc(dlPrice(o))}، من ${esc(dlDate(o.start))} إلى ${esc(dlDate(o.end))}</b></li></ol>`}
 const dlLine=(a,b,c)=>`<div class="dl-l"><div><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}</div>${c||""}</div>`;
 function dealLists(d,list,name){
   const pays=dealPays.filter(p=>p.dealId===d.id).sort((a,b)=>b.day.localeCompare(a.day)||b.createdAt-a.createdAt),got=dealDelivered(d,list,name).sort((a,b)=>b.deliveredOn.localeCompare(a.deliveredOn));
   return `<h3>تم تسليمها</h3>${got.map(t=>dlLine(t.title,dlDate(t.deliveredOn),`<button type="button" class="mini dl-b" data-dlback="${esc(t.id)}" aria-label="تراجع عن تسليم ${esc(t.title)}">تراجع</button>`)).join("")}${d.bdone?dlLine(`${d.bdone} قبل كتابة الاتفاق هنا`,""):""}${got.length||d.bdone?"":`<p class="note">لا تسليمات بعد.</p>`}
-      ${d.price?`<h3>الدفعات</h3>${pays.map(p=>dlLine(dlAmt(p.amount,d.cur),dlDate(p.day),`<button type="button" class="mini dl-b" data-dlpaydel="${esc(p.id)}" aria-label="حذف دفعة ${esc(dlAmt(p.amount,d.cur))}">حذف</button>`)).join("")}${d.bpaid?dlLine(dlAmt(d.bpaid,d.cur),"قبل كتابة الاتفاق هنا"):""}${pays.length||d.bpaid?"":`<p class="note">لا دفعات بعد.</p>`}`:""}`}
+      ${d.price?`<h3>الدفعات</h3>${pays.map(p=>dlLine(dlAmt(p.amount,d.cur),dlDate(p.day),`<button type="button" class="mini dl-b" data-dlpaydel="${esc(p.id)}" aria-label="حذف دفعة ${esc(dlAmt(p.amount,d.cur))}">حذف</button>`)).join("")}${d.bpaid?dlLine(dlAmt(d.bpaid,d.cur),"قبل كتابة الاتفاق هنا"):""}${pays.length||d.bpaid?"":`<p class="note">لا دفعات بعد.</p>`}`:""}${dealHistory(d)}`}
 /* everything about agreements on a client's card; shut = the card is folded, so only what is left */
 function dealBlock(name,shut){
   const list=dealsOf(name),form=dlForm&&dlForm.client===name?dlForm:null;
   if(!dlReady()&&!form)return "";
   if(!list.length)return form?dealFormHtml(form):shut?"":`<div><button type="button" class="mini dl-b" data-dlnew="${esc(name)}">إضافة اتفاق</button></div>`;
   const d=dealNow(list),n=dealNums(d,list,name),owes=n.left>0||n.due>0,late=owes&&d.end&&d.end<today();
-  const when=dlWhen(d,owes),head=`<div class="dl-h"><span>${d.count} فيديو، من ${esc(dlDate(d.start))} إلى ${esc(dlDate(d.end))}</span>${when?`<span class="${late?"late":""}">${esc(when)}</span>`:""}</div>`;
+  const when=dlWhen(d,owes),ed=dealLog(d)[0],head=`<div class="dl-h"><span>${d.count} فيديو، من ${esc(dlDate(d.start))} إلى ${esc(dlDate(d.end))}</span>${when?`<span class="${late?"late":""}">${esc(when)}</span>`:""}${ed&&ed.at?`<span class="dl-ed">عُدّل الاتفاق في ${esc(dlDate(ymd(new Date(ed.at))))}</span>`:""}</div>`;
   const left=dlCell("left","المتبقي",n.left,n.over?`زيادة ${n.over}`:shut?`من ${d.count} فيديو`:""),due=d.price?dlCell("due","غير المدفوع",dlAmt(n.due,d.cur),n.overpaid?`زيادة ${dlAmt(n.overpaid,d.cur)}`:shut?`من ${mnyFmt(d.price)}`:""):"";
   if(shut&&!form)return `<div class="dl" data-dl="${esc(d.id)}">${head}<div class="dl-n">${left}${due}</div></div>`;
   const isOpen=x=>folded.has("dl-open:"+x.id),more=isOpen(d);
@@ -8095,6 +8111,7 @@ function dealBlock(name,shut){
 const dlOthers=f=>dealsOf(f.client).filter(x=>x.id!==f.id);
 const dlBefore=f=>{const r=f.row,s=dlDay(f.v.start);if(r&&(r.bdone||r.bpaid))return true;
   return !!s&&s<(r&&r.createdAt?ymd(new Date(r.createdAt)):today())&&!dlOthers(f).some(x=>x.start<=s)};
+const dlChanged=f=>!!f.row&&Object.entries(dealRead(f)).some(([k,x])=>x!==f.row[k]);
 const dlMe=(f,d)=>{const me={...d,id:f.id||"",createdAt:0};return [me,dlSort([...dlOthers(f),me]),f.client]};
 function dlRec(f){const d=dealRead(f),n=d.start?dealDelivered(...dlMe(f,d)).length:0;return n?`تسليمات مسجّلة هنا ومحسوبة: ${n}. اكتب غيرها فقط.`:""}
 function dealRead(f){const v=f.v,before=dlBefore(f),price=dlMoney(parseFloat(v.price));
@@ -8114,12 +8131,13 @@ function dealCheck(f,d){const others=dlOthers(f),odd=id=>{const el=$("#"+id);ret
 function dealLive(f){const d=dealRead(f);if(!d.count||!d.start)return "";
   const n=dealNums(...dlMe(f,d));
   return `المتبقي ${n.left} فيديو${d.price?`، وغير المدفوع ${dlAmt(n.due,d.cur)}`:""}.`}
-function dealFormHtml(f){const v=f.v,inp=(id,k,l,at)=>`<label>${l}<input id="${id}" data-dlf="${k}" value="${esc(v[k])}" ${at}></label>`;
+function dealFormHtml(f){const v=f.v,inp=(id,k,l,at)=>`<label>${l}<input id="${esc(id)}" data-dlf="${esc(k)}" value="${esc(v[k])}" ${at}></label>`;
   return `<form class="dl dl-form" id="dl-form" autocomplete="off" novalidate><h3>${f.id?"تعديل الاتفاق":"اتفاق جديد"}</h3>
     <div class="dl-g">${inp("dl-count","count","عدد الفيديوهات",'type="number" min="1" max="999" step="1" inputmode="numeric"')}<span></span>
       ${inp("dl-start","start","من يوم",'type="date"')}${inp("dl-end","end","إلى يوم",'type="date"')}
-      ${inp("dl-price","price","السعر الكامل (اختياري)",'type="number" min="0" step="0.01" inputmode="decimal"')}<label>العملة<select id="dl-cur" data-dlf="cur">${Object.entries(DL_CUR).map(([k,n])=>`<option value="${k}" ${k===v.cur?"selected":""}>${n}</option>`).join("")}</select></label></div>
+      ${inp("dl-price","price","السعر الكامل (اختياري)",'type="number" min="0" step="0.01" inputmode="decimal"')}<label>العملة<select id="dl-cur" data-dlf="cur">${Object.entries(DL_CUR).map(([k,n])=>`<option value="${esc(k)}" ${k===v.cur?"selected":""}>${n}</option>`).join("")}</select></label></div>
     <div id="dl-before" ${dlBefore(f)?"":"hidden"}><p class="note">بدأ الاتفاق قبل اليوم. ما الذي تم قبل كتابته هنا؟ <span id="dl-rec">${esc(dlRec(f))}</span></p><div class="dl-g">${inp("dl-bdone","bdone","فيديوهات تم تسليمها",'type="number" min="0" max="999" step="1" inputmode="numeric"')}${inp("dl-bpaid","bpaid","المبلغ المدفوع",'type="number" min="0" step="0.01" inputmode="decimal"')}</div></div>
+    <label id="dl-why" ${dlChanged(f)?"":"hidden"}>سبب التعديل (اختياري)، ويُحفظ في سجل التعديلات<input id="dl-note" data-dlf="note" maxlength="200" dir="auto" value="${esc(v.note||"")}"></label>
     <p class="dl-live" id="dl-live" aria-live="polite">${esc(dealLive(f))}</p>${f.err?`<p class="dl-err" id="dl-err" role="alert">${esc(f.err)}</p>`:""}
     <div class="dl-a"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-dlcancel="1">إلغاء</button>${f.id?`<button class="btn dl-del" type="button" data-dldel="${esc(f.id)}">حذف</button>`:""}</div></form>`}
 function dealPayHtml(d,n){if(!dlPay||dlPay.deal!==d.id)return "";
@@ -8129,7 +8147,7 @@ function dealPayHtml(d,n){if(!dlPay||dlPay.deal!==d.id)return "";
 function dealPayLive(d,n){const a=dlMoney(parseFloat(dlPay.amt)),r=dlSum([d.price||0,-n.paid,-a]);return !a?"":r<0?`زيادة ${dlAmt(-r,d.cur)} عن السعر.`:`غير المدفوع بعدها ${dlAmt(r,d.cur)}.`}
 const dealName=d=>{const c=clients.find(x=>x.id===d.clientId);return c?cname(c.name):""};
 document.addEventListener("input",e=>{const t=e.target;if(!t.dataset)return;
-  if(t.dataset.dlf&&dlForm){dlForm.v[t.dataset.dlf]=t.value;const b=$("#dl-before"),l=$("#dl-live"),r=$("#dl-rec");if(b)b.hidden=!dlBefore(dlForm);if(r)r.textContent=dlRec(dlForm);if(l)l.textContent=dealLive(dlForm)}
+  if(t.dataset.dlf&&dlForm){dlForm.v[t.dataset.dlf]=t.value;const b=$("#dl-before"),l=$("#dl-live"),r=$("#dl-rec");if(b)b.hidden=!dlBefore(dlForm);if(r)r.textContent=dlRec(dlForm);const w=$("#dl-why");if(w)w.hidden=!dlChanged(dlForm);if(l)l.textContent=dealLive(dlForm)}
   if(t.dataset.dlp&&dlPay){dlPay[t.dataset.dlp]=t.value;const d=deals.find(x=>x.id===dlPay.deal),l=$("#dl-paylive");if(d&&l){const n=dealName(d);l.textContent=dealPayLive(d,dealNums(d,dealsOf(n),n))}}});
 const dlFocus=s=>{const el=document.querySelector(s);if(el)el.focus()};
 /* after a press that removes its own button: the next one like it on the card, or the card's name */
@@ -8144,7 +8162,8 @@ document.addEventListener("submit",async e=>{
     if(bad){f.err=bad[1];render();dlFocus("#"+bad[0]);return}
     if(!dealsCol||!clientsCol){dlFail();return}
     f.busy=true;let id=f.id;
-    try{if(id){const ch=Object.entries(d).filter(([k,x])=>x!==f.row[k]);if(ch.length)await dealsCol.doc(id).update(Object.fromEntries(ch))}   // only what changed here: another device may have changed the rest
+    try{if(id){const now=deals.find(x=>x.id===id),ch=Object.entries(d).filter(([k,x])=>x!==f.row[k]&&x!==now[k]);
+      if(ch.length){const from=dlTerms(now),to=Object.fromEntries(ch);await dealsCol.doc(id).update(to);await dealEditsCol.doc("e"+sid()).set({dealId:id,at:Date.now(),from,to:{...from,...to},note:String(f.v.note||"").trim().slice(0,200)})}}   // only what changed here: another device may have changed the rest
 
       else{let c=clients.find(x=>cname(x.name)===f.client),cid=c&&c.id;
         if(!cid){cid="c"+sid();await clientsCol.doc(cid).set({name:f.client,createdAt:Date.now(),mode:"single",target:null,since:""})}
@@ -8168,10 +8187,10 @@ async function dealDeliver(t){
     window.evSrc="undo";const p=was?write(c.id,{deliveredOn:null}):applyDone(c,false);window.evSrc=null;await p;render()});
   return true}
 async function dealDelete(id){
-  const row=deals.find(d=>d.id===id),pays=dealPays.filter(p=>p.dealId===id);if(!row)return;const name=dealName(row);
-  try{await dealsCol.doc(id).delete();for(const p of pays)await dealPaysCol.doc(p.id).delete()}catch(_){dlFail();return}
+  const row=deals.find(d=>d.id===id),pays=dealPays.filter(p=>p.dealId===id),log=dealEdits.filter(p=>p.dealId===id);if(!row)return;const name=dealName(row);
+  try{await dealsCol.doc(id).delete();for(const p of pays)await dealPaysCol.doc(p.id).delete();for(const p of log)await dealEditsCol.doc(p.id).delete()}catch(_){dlFail();return}
   dlForm=null;render();dlFocus(`[data-fold="cl:${CSS.escape(name)}"]`);
-  toast("تم حذف الاتفاق"+capHeld(),async()=>{const put=(c,{id,...x})=>c.doc(id).set(x);try{await put(dealsCol,row);for(const p of pays)await put(dealPaysCol,p);render()}catch(_){dlFail()}})}
+  toast("تم حذف الاتفاق"+capHeld(),async()=>{const put=(c,{id,...x})=>c.doc(id).set(x);try{await put(dealsCol,row);for(const p of pays)await put(dealPaysCol,p);for(const p of log)await put(dealEditsCol,p);render()}catch(_){dlFail()}})}
 /* capture: these buttons sit inside a task's row, and a click on the row opens the editor */
 document.addEventListener("click",async e=>{
   const b=e.target.closest&&e.target.closest("[data-dlv],[data-dlback],[data-dlnew],[data-dledit],[data-dldel],[data-dlpay],[data-dlpaydel],[data-dlcancel]");if(!b)return;
@@ -8546,6 +8565,7 @@ document.addEventListener("click",e=>{
   clientsCol=db.collection("clients");
   clientsCol.onSnapshot(snap=>{clients=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   dealsCol=db.collection("deals");dealsCol.onSnapshot(snap=>{dlIn.deals=true;deals=snap.docs.map(d=>dealSafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
+  dealEditsCol=db.collection("dealedits");dealEditsCol.onSnapshot(snap=>{dealEdits=snap.docs.map(d=>dealEditSafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
   dealPaysCol=db.collection("dealpays");dealPaysCol.onSnapshot(snap=>{dlIn.pays=true;dealPays=snap.docs.map(d=>dealPaySafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
   ctBoot();
 })();
