@@ -91,14 +91,18 @@ def imports(ctx):
     T = lambda **k: dict({"title": "تاسك من الملف", "area": "work", "pri": "blue", "status": "open", "planDate": TODAY, "createdAt": 1}, **k)
     d = {"tasks": {"iok": T(), "bad id!": T(), "iday": T(planDate='9">' + XSS), "idue": T(due=XSS)}, "notes": {"ibig": {"text": "ك" * 4000, "createdAt": 1}, "iok2": {"text": "نوت", "createdAt": 1}},
          "focus": {"f1": {"date": TODAY, "min": XSS, "title": "x"}, "f2": {"date": TODAY, "min": 25, "title": "تركيز"}}, "settings": {"pomo": {"focus": XSS}},
-         "moneymonths": {"2026-12": {"jobs": [None], "exp": []}}, "links": {"a": {"x": 1}}}
+         "moneymonths": {"2026-12": {"jobs": [None], "exp": []}}, "links": {"a": {"x": 1}},
+         "deals": {"gok": {"clientId": "c1", "count": 3, "start": TODAY, "end": TODAY, "price": None, "cur": "EGP"}, "gday": {"clientId": "c1", "count": 3, "start": XSS, "end": TODAY, "cur": "EGP"}, "gcur": {"clientId": "c1", "count": 3, "start": TODAY, "end": TODAY, "cur": XSS}},
+         "dealpays": {"yok": {"dealId": "gok", "amount": 5, "day": TODAY}, "yamt": {"dealId": "gok", "amount": XSS, "day": TODAY}}}
+    d["tasks"]["idlv"] = T(status="done", deliveredOn=XSS)
     open("beta_imp_review.json", "w", encoding="utf8").write(json.dumps({"data": d}, ensure_ascii=False))
     account(pg); pg.set_input_files("#bt-imp", "beta_imp_review.json"); pg.wait_for_timeout(5000); os.remove("beta_imp_review.json")
     got = {c: sorted(sb.rows_of(B, c)) for c in ("tasks", "notes", "focus", "settings", "moneymonths")}
+    ok(sorted(sb.rows_of(B, "deals")) == ["gok"] and sorted(sb.rows_of(B, "dealpays")) == ["yok"] and "idlv" not in got["tasks"], "import: agreements and payments come in, rows with a wrong day, amount or currency do not")
     ok("iok" in got["tasks"] and "iok2" in got["notes"] and "f2" in got["focus"], "import: good rows come in, also next to one the server refuses: %s" % got)
     ok(not {"iday", "idue"} & set(got["tasks"]) and "f1" not in got["focus"] and "pomo" not in got["settings"] and got["moneymonths"] == [], "import: rows with a wrong day, minutes, timer or money list are refused")
     m = pg.inner_text("#bt-ae") if pg.locator("#bt-ae").count() else "(gone)"
-    ok("7" in m and "links" in m, "import: all 7 left-out rows are counted, the section named, and the message is still there after 5 s: " + m)
+    ok("11" in m and "links" in m, "import: all 11 left-out rows are counted, the section named, and the message is still there after 5 s: " + m)
     pg.click('[data-bt="close-acc"]') if pg.locator('[data-bt="close-acc"]').count() else None
     pg.wait_for_timeout(2500); ok(pg.evaluate("tasks.some(t=>t.id==='iok')"), "closing the window opens the page with the new rows")
 

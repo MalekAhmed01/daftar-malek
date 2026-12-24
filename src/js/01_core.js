@@ -36,9 +36,10 @@ function clientNames(){const s=new Set(clients.map(c=>cname(c.name)));
 function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.name)===n)||null;
   const ts=tasks.filter(t=>!t.parentId&&cname(t.client)===n);
   const open=ts.filter(t=>t.status!=="done"), done=ts.filter(t=>t.status==="done");
-  let pkg=null;if(c&&c.mode!=="single"&&c.target>0){const since=c.since||"";
+  const list=dealsOf(n);   // an agreement (#167) takes the place of the old package
+  let pkg=null;if(!list.length&&c&&c.mode!=="single"&&c.target>0){const since=c.since||"";
     pkg={target:c.target,since,done:done.filter(t=>t.kind!=="leads"&&!t.noPkg&&(!since||(t.doneDate||"")>=since)).length}}
-  return {c,open,done,pkg}}
+  return {c,open,done,pkg,deals:list}}
 document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
@@ -65,7 +66,7 @@ const isLong=t=>!!t&&!t.parentId&&(!!t.long||!!t.course||!!t.book||tasks.some(x=
 const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())));
 const repText=r=>{const d=(r&&r.days)||[];if(d.length===7)return "كل يوم";return "كل "+[6,0,1,2,3,4,5].filter(x=>d.includes(x)).map(x=>DOW[x]).join(" و")};
 
-function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=false,lateRow=false,inProj=false}={}){
+function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=false,lateRow=false,inProj=false,extra=null}={}){
   const done=t.status==="done";
   const late=!done&&t.planDate&&t.planDate<today()&&!isLong(t);
   const overdue=!done&&t.due&&t.due<today();
@@ -98,7 +99,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const planBtn=(!done&&showPlan)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&t.planDate&&t.planDate<=today()&&!(t.noteId&&t.noteKind!=="task")?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
     ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}</div></div>
+    <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
     ${done?(nightFix(t)||"<span></span>"):`<div class="tools">${lateRow?`<button class="mini keep-today" type="button" data-keeptoday="${esc(t.id)}" aria-label="${esc(t.title)}: النهارده">النهارده</button>`:""}${timer||pomo&&pomo.id===t.id?`<button class="mini pomo-go ${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?"live":""}" type="button" data-pomo="${esc(t.id)}" aria-label="ابدأ التايمر على ${esc(t.title)}" title="ابدأ التايمر">${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?(pomo.pausedAt?"واقف":"● شغال"):IC.play}</button>`:""}${planBtn}<button class="mini row-more" type="button" data-rowmenu="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(t.title)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`}${!parent&&expanded.has(t.id)?subsBlock(t,subs):""}${t.course&&expanded.has("c:"+t.id)?courseBlock2(t):""}</div>`;
 }
 function subRow(s){

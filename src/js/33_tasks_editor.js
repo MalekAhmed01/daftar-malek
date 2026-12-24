@@ -154,7 +154,7 @@ function clientInfo(){courseBox();const el=$("#client-info");const n=cname($("#f
   {const s0=n&&$("#f-area").value==="work"?clientStats(n):null;$("#nopkg-wrap").hidden=!(s0&&s0.pkg)}
   if($("#f-area").value!=="work"||!n){el.textContent="";return}
   const s=clientStats(n);if(!s.c&&!s.open.length&&!s.done.length){el.textContent="عميل جديد، هيتضاف لصفحة العملاء.";return}
-  el.textContent=[`${s.open.length} مفتوح`,`${s.done.length} خلص`,s.pkg?`الباكدج ${s.pkg.done} من ${s.pkg.target}`:""].filter(Boolean).join(" · ")}
+  el.textContent=[`${s.open.length} مفتوح`,`${s.done.length} خلص`,s.pkg?`الباكدج ${s.pkg.done} من ${s.pkg.target}`:s.deals.length?(d=>`تم تسليم ${dealNums(d,s.deals,n).done} من ${d.count}`)(dealNow(s.deals)):""].filter(Boolean).join(" · ")}
 let fromNote=null;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ntask]");if(!b)return;const n=notes.find(x=>x.id===b.dataset.ntask);if(!n)return;
   openEditor(null);fromNote=n.id;$("#ed-title").textContent="تاسك من نوت";

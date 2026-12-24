@@ -58,6 +58,10 @@ function evPrep(id,data,isNew,old){
   if("status" in data&&data.status!==old.status){if(data.status==="done")evs.push(mk(data.closeNote?"dropped":"done",{}));else evs.push(mk("reopened",{}))}
   return {data:d,evs,push}}
 async function write(id,data,isNew){
+  // a task that is opened again was not delivered (#167): every way of opening it comes through here
+  if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
+  // when it was marked finished, for a client with an agreement: doneAt can be an earlier day
+  if(data.status==="done"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
   let d=data,evs=[],push=false;
   if(evActive()){try{const old=isNew?null:tasks.find(x=>x.id===id);const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs;push=r.push}catch(_){d=data;evs=[]}}
   const okk=await writeRaw(id,d,isNew);

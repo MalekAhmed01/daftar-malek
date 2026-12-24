@@ -240,6 +240,26 @@ the row security.
   because they are printed as they are.
 - Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`.
 
+## Client agreements (#167)
+
+The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
+
+- **Data:** `deals` (`clientId`, `count`, `start`, `end`, `price` or null, `cur`, `bdone` / `bpaid` = delivered and paid before it was written
+  here) and `dealpays` (`dealId`, `amount`, `day`), one row each, so two devices do not write over each other. A task has `deliveredOn`,
+  and `closedAt` = when it was marked finished (`doneAt` can be an earlier day chosen in the editor).
+- **History:** every edit writes one row in `dealedits` (`dealId`, `at`, `from` and `to` = the whole agreement before and after, `note` = the
+  optional reason). It is shown under «التفاصيل», the latest first and the first agreement last. A payment is not an edit.
+- **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
+- **The first day splits:** a delivery belongs to the last agreement that had started by that day (`dealFor`), as in `project_deals` below.
+  Before the first one it belongs to none. Deleting a delivered task takes it off the count. So a new agreement starts by default after the
+  last one, or on a day that takes no delivery from it (`dlFirst`), and the form says what another first day would move (`dlWarn`).
+- **The day of a delivery** is today when the button is pressed, and is corrected under «التفاصيل» (`dealDay`), from 2000-01-01 to today.
+- A client with an agreement no longer shows the old package (`target` / `since`); the package's fields are kept.
+- Until `deals`, `dealpays` and `clients` have loaded (`dlReady()`), nothing can be added and two clients cannot be merged. Two clients that both have an
+  agreement are never merged: the deliveries would be split again.
+- Not connected to «المالية»: a payment written here is not added there.
+- A client that becomes shared later (#115) needs an import in SQL that keeps the old delivery days, and a table for payments.
+
 ### Backup, restore and compare one account (`scripts/sb_backup.py`, #45)
 
 Plain Python 3, nothing to install. It signs in as the account, so row security keeps it to that account's rows (no service role key), and it
