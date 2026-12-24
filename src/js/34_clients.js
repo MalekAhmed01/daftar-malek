@@ -147,8 +147,8 @@ function dealBlock(name,shut){
     ${d.price?`<div class="dl-n">${dlCell("paid","المدفوع",dlAmt(n.paid,d.cur))}${due}</div>`:""}
     <div class="dl-a">${d.price?`<button type="button" class="mini dl-b dl-go" data-dlpay="${esc(d.id)}">+ دفعة</button>`:""}<button type="button" class="mini dl-b" data-dledit="${esc(d.id)}">تعديل الاتفاق</button>${over?renew:""}${foldBtn(d)}</div>
     ${dealPayHtml(d,n)}
-    ${more?`<div class="dl-more">${dealLists(d,list,name)}${rest.length?`<h3>اتفاقات سابقة</h3>${rest.map(oldRow).join("")}`:""}
-      ${over?"":`<div class="dl-a">${renew}</div>`}</div>`:""}</div>`;
+    ${more?`<div class="dl-more">${dealLists(d,list,name)}
+      ${over?"":`<div class="dl-a">${renew}</div>`}${rest.length?`<h3>اتفاقات سابقة</h3>${rest.map(oldRow).join("")}`:""}</div>`:""}</div>`;
   const wait=dealWaiting(list,name);
   return (form&&!list.some(x=>x.id===form.id)?dealFormHtml(form):"")+box+
     old.filter(front).map(oldRow).join("")+
