@@ -126,12 +126,14 @@ function ctBoot(){
   if(!db)return;
   videosCol=db.collection("videos");
   videosCol.onSnapshot(snap=>{
+    const was=ctOpenId&&videos.find(v=>v.id===ctOpenId);
     videos=snap.docs.map(d=>({id:d.id,...d.data()}));
     videosLoaded=true;videosErr=false;
-    if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId)){ctClose(false);if(!ctSelfV)toast("الفيديو ده اتمسح من جهاز تاني")}
+    if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId)){ctClose(false);if(!ctSelfV)toast("تم حذف الفيديو من جهاز آخر")}
     const fresh=!ctSelfV&&ctOpenId&&ctOpenId!==CT_TPL_ID&&ctRefreshVideoDraft();
     if(view==="content")ctSmartRepaint(ctSelfV);
-    if(fresh&&view==="content")ctFillDraft();
+    const moved=!ctSelfV&&was&&videos.some(v=>v.id===was.id&&v.status!==was.status);
+    if((fresh||moved)&&view==="content")ctFillDraft();
   },()=>{videosLoaded=true;videosErr=true;if(view==="content")render()});
   db.doc("config/content").onSnapshot(d=>{
     ctRawCfg=d.exists?d.data():null;
@@ -156,6 +158,6 @@ function ctEnsureScripts(){
     if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
     if(!wasLoaded){ctSyncScriptDraft(ctOpenId);ctPaintDetail()}
     else ctResyncScript();
-  },()=>{vscriptsErr=true;if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
+  },()=>{vscriptsErr=true;if(!$("#search-ov").hidden)paintSearch();if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 

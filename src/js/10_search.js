@@ -23,8 +23,10 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
   return g}
 function paintSearch(){const box=$("#s-res");const g=searchHits($("#s-q").value);
   if(!g){box.innerHTML=`<p class="s-hint">اكتب حرفين أو أكتر. <kbd>Ctrl</kbd>+<kbd>K</kbd> بيفتح البحث من أي حتة.</p>`;return}
-  if(!g.length){box.innerHTML=`<p class="s-hint">مفيش حاجة فيها «${esc($("#s-q").value.trim())}».</p>`;return}
-  box.innerHTML=g.map(([name,n,items])=>`<div class="s-grp"><div class="s-h">${name}<small>${n>items.length?`أول ${items.length} من ${n}`:n}</small></div>
+  /* scripts that did not load are not searched: say so, not «nothing» */
+  const miss=videos.length&&!vscriptsLoaded?`<p class="s-hint" role="status">${vscriptsErr?"تعذّر تحميل نصوص الفيديوهات، والبحث لا يشملها.":"جارٍ تحميل نصوص الفيديوهات…"}</p>`:"";
+  if(!g.length){box.innerHTML=miss||`<p class="s-hint">مفيش حاجة فيها «${esc($("#s-q").value.trim())}».</p>`;return}
+  box.innerHTML=miss+g.map(([name,n,items])=>`<div class="s-grp"><div class="s-h">${name}<small>${n>items.length?`أول ${items.length} من ${n}`:n}</small></div>
     ${items.map(it=>`<button type="button" class="s-it ${it.done?"done":""}" data-sr="${esc(it.k)}"><span class="s-t">${it.title}</span>${it.sub?`<span class="s-s">${it.sub}</span>`:""}</button>`).join("")}</div>`).join("")}
 function goSearch(k){closeSearch();const i=k.indexOf(":"),ty=i<0?k:k.slice(0,i),v=k.slice(i+1);
   if(ty==="task"){const t=tasks.find(x=>x.id===v);if(t)openEditor(t);return}
