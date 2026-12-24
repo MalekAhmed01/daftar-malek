@@ -1,20 +1,44 @@
-/* ===== event log (M1-a), test branch only ===== */
+/* ===== event log: what happened to each task, and how many times it was postponed ===== */
 const EV_DEF=[{k:"tired",t:"تعبان"},{k:"eyes",t:"عيني"},{k:"sleep",t:"نوم"},{k:"money",t:"ضغط فلوس"},{k:"urgent",t:"شغل أهم طلع"},{k:"start",t:"ماكنتش عارف أبدأ"},{k:"forgot",t:"نسيت"},{k:"bored",t:"زهق"},{k:"other",t:"تاني"}];
 let evCfg={since:"",reasons:EV_DEF,hardDays:{}}, evReady=false, evInit=false;
-const evOn=()=>typeof sbRest==="undefined"&&!!(db&&db.cfg&&(db.cfg.branch==="test"||((db.cfg.branch||"main")==="main"&&!/\/(beta|demo|test)(\/|$)/.test(location.pathname))));
+/* on in the owner's notebook (GitHub). In an account (Supabase) it is a switch in Settings, «on» in config/eventlog: off until it is turned on;
+   a notebook moved from GitHub has the row without «on», and stays on. The daily sheet goes with it. */
+const evGh=()=>!!(db&&db.cfg&&(db.cfg.branch==="test"||((db.cfg.branch||"main")==="main"&&!/\/(beta|demo|test)(\/|$)/.test(location.pathname))));
+const evAcc=()=>!!(db&&db.current&&!db.cfg);
+let evRow=null,evWas=false,evSeen=false;
+const evOn=()=>evGh()||(evAcc()&&!!evRow&&!!evRow.since&&evRow.on!==false);
 const evActive=()=>evOn()&&evReady&&!!evCfg.since&&today()>=evCfg.since;
-const evDev=()=>{let d=localStorage.getItem("ev-dev");if(!d){d=Math.random().toString(36).slice(2,5);localStorage.setItem("ev-dev",d)}return d};
+let evId="";const evDev=()=>{let d=evId||localStorage.getItem("ev-dev");if(!d){d=evId=Math.random().toString(36).slice(2,5);try{localStorage.setItem("ev-dev",d)}catch(_){}}return d};
 const evWd=ts=>ymd(new Date((ts||Date.now())-6*36e5));
 const evAdd=(d,n)=>ymd(new Date(new Date(d+"T12:00").getTime()+n*864e5));
+/* days the switch was off: [from, the day it was turned on again]. Nothing is counted, written or asked for them */
+const evOff=d=>(evCfg.offs||[]).some(p=>Array.isArray(p)&&d>=p[0]&&d<p[1]);
 function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.length<60){o.push(d);d=evAdd(d,1)}return o}
 function evBoot(d){
+  evRow=d.exists?d.data()||{}:null;
+  const turned=evAcc()&&(evWas!==evOn()||!evSeen);evWas=evOn();evSeen=true;
+  if(turned){if(!evWas){evReady=false;const e=document.getElementById("ev-sheet");if(e)e.remove();if(document.getElementById("dsheet"))dsClose()}setTimeout(render,0)}
   if(!evOn())return;
-  if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
+  if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{},
+      sheetTime:x.sheetTime||"21:00",hd:x.hd||{min:3,pct:25},offs:Array.isArray(x.offs)?x.offs:[]};evReady=true;
     if(view==="today")render();setTimeout(()=>{evAutoSoon(0);if(view==="today")evCheckSheet()},2500)}
   /* 12 Dec 2026 (review 3.2): the defaults are written only when GitHub itself says the doc is missing, never from the saved copy
      (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
   else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
 }
+/* the switch. First time: from today on. The row is made only if there is none (another device may have turned it on long ago).
+   The server is asked first, 3 seconds at most: another device may have used the switch since this page read it, and its days off must stay */
+document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="ds-on")return;
+  const on=e.target.checked;e.target.disabled=true;setSync("busy","بيحفظ…");
+  await Promise.race([db.current(["config"]).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
+  const free=document.activeElement===document.body;   // the keyboard goes back to the switch, unless something else is being typed in by now
+  if(on!==evOn())evTurn(on);else db.saved();
+  render();const n=document.getElementById("ds-on");if(n&&free)n.focus({preventScroll:true})});
+function evTurn(on){const had=evRow,r=db.collection("config").doc("eventlog");
+  if(on&&!had)r.create({on,since:today(),reasons:EV_DEF,hardDays:{}});
+  /* the days it was off are remembered when it is turned on again; off and on on the same day is nothing */
+  r.update(!on?{on,offAt:today()}:!had?{on}:{on,offAt:"",...(had.since?{}:{since:today()}),
+    ...(had.offAt&&had.offAt<today()?{offs:[...(Array.isArray(had.offs)?had.offs:[]),[had.offAt,today()]].slice(-50)}:{})})}
 const evShard=ts=>{const d=new Date(ts||Date.now());return "events-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+evDev()};
 function evSave(e){if(!evActive())return;if(e.type==="rescheduled"&&e.reason===undefined)e.reason=null;try{db.collection(evShard(e.ts)).doc(e.id).set(e)}catch(_){}}
 function evBase(type,t,extra){const ts=Date.now();
@@ -27,7 +51,7 @@ function evCountFrom(t){
   if(!t||t.status==="done"||t.repeat)return 0;const s=new Set(t.pp||[]);
   const s0=t.planDate||t.due;/* 10 Dec: a task with only a due date counts from that day (its due day passed without it being done) */
   if(s0&&s0<today()&&!isLong(t))evDays(s0,evAdd(today(),-1)).forEach(d=>s.add(d));
-  const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d])n++});return n}
+  const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d))n++});return n}
 const evCount=t=>evOn()&&evCfg.since?evCountFrom(t):0;
 function evChip(t){
   if(!evOn()||!evReady||!evCfg.since||!t||t.status==="done")return "";
@@ -62,6 +86,8 @@ async function write(id,data,isNew){
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
   // when it was marked finished, for a client with an agreement: doneAt can be an earlier day
   if(data.status==="done"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
+  /* a parked task that gets a day is not parked any more (with the log on, evPrep does it) */
+  if(!isNew&&data.planDate&&!("park" in data)&&!evActive()){const o=tasks.find(x=>x.id===id);if(o&&o.park)data={...data,park:null}}
   let d=data,evs=[],push=false;
   if(evActive()){try{const old=isNew?null:tasks.find(x=>x.id===id);const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs;push=r.push}catch(_){d=data;evs=[]}}
   const okk=await writeRaw(id,d,isNew);
@@ -89,9 +115,9 @@ function evAutoPlan(){
   const y=evAdd(today(),-1),miss=[];
   tasks.forEach(t=>{
     if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
-    const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]).length;
+    const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d)).length;
     evDays(s0,y).forEach(d=>{
-      if(d<evCfg.since||d<fl||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
+      if(d<evCfg.since||d<fl||evOff(d)||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
       const hard=!!evCfg.hardDays[d];if(!hard)c++;
       const id="ea_"+t.id+"_"+d;if(seen[id]||miss.length>=40)return;seen[id]=1;miss.push({t,d,c,hard,id})})});
   return {drop,miss,seen}}
@@ -100,6 +126,7 @@ async function evAutoLog(){
   if(!["tasks","config"].every(n=>(db.files[n]||{}).fresh))return false;
   let p=evAutoPlan();if(!p.drop.length&&!p.miss.length)return;
   if(!await db.current(["tasks","config"]))return false;
+  if(!evActive())return;   // that answer may be the one that says it was turned off
   p=evAutoPlan();
   p.drop.forEach(t=>{const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})});
   p.miss.forEach(({t,d,c,hard,id})=>{
@@ -155,7 +182,7 @@ async function evDecide(t,kind){
   return ok}
 document.addEventListener("click",async e=>{
   const sh=e.target.closest("#ev-sheet");if(!sh)return;
-  const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t)return;
+  const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t){sh.remove();render();return}   // deleted on another device while the window was open
   const b=e.target.closest("[data-evd]");
   if(b){const k=b.dataset.evd;
     evSheet(t,k);return}
