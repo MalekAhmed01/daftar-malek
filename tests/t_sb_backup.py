@@ -358,10 +358,33 @@ try:
     code, log = run("backup", out)
     ok("was 28" in log, "backup says how many rows it had before")
 
+    ok(code == 3 and len(load(out, "notes")) == 3, "a loss of more than half is backed up and answered with its own exit code, so the night can fail (%s)" % code)
+    ok(run("backup", out)[0] == 0, "and the next one, with the same rows, is a normal one")
+
+    # ---------- the way back from a wrong restore: what the account had is kept first
+    before = lambda: [n for n in os.listdir(tmp) if "before" in n]
+    for n in before(): shutil.rmtree(os.path.join(tmp, n))
+    seed(); shutil.rmtree(out); run("backup", out); mess(); had = dict(sb.rows_of(A, "notes")), dict(sb.rows_of(A, "tasks"))
+    run("restore", out); ok(not before(), "a dry run keeps nothing")
+    code, log = run("restore", out, "--apply", "--delete-extra"); kept = before()
+    ok(code == 0 and len(kept) == 1 and kept[0] in log, "a restore first saves what the account had, and says where: %s" % log[-300:])
+    if kept: code, log = run("restore", os.path.join(tmp, kept[0]), "--apply", "--delete-extra"); ok(code == 0 and (dict(sb.rows_of(A, "notes")), dict(sb.rows_of(A, "tasks"))) == had, "and it can be put back")
+    mess(); was = dict(sb.rows_of(A, "notes")); os.chmod(tmp, 0o500); code, log = run("restore", out, "--apply"); os.chmod(tmp, 0o700)
+    ok(os.geteuid() == 0 or (code == 2 and dict(sb.rows_of(A, "notes")) == was), "when it cannot be saved, nothing is written (%s)" % log[-200:])
+    for k in [k for k in sb.docs if k[0] == A]: del sb.docs[k]
+    n = len(os.listdir(tmp)); code, log = run("restore", out, "--apply"); ok(code == 0 and len(os.listdir(tmp)) == n, "an empty account has nothing to keep")
+    ok("newest change in it: 20" in log, "a restore says how old the backup is: " + log[:200])
+    # ---------- Git for Windows changes the line ends when it takes the repo down
+    for f in os.listdir(os.path.join(out, "data")): p = os.path.join(out, "data", f); raw = open(p, "rb").read(); open(p, "wb").write(raw.replace(b"\n", b"\r\n"))
+    ok(run("compare", out)[0] == 0, "a backup whose line ends Git changed is still whole")
+
     # ---------- the nightly workflow template
     y = open(TEMPLATE, encoding="utf8").read()
     ok(all("secrets.%s" % s in y for s in ("DAFTAR_SB_URL", "DAFTAR_SB_KEY", "DAFTAR_SB_EMAIL", "DAFTAR_SB_PASSWORD")), "template: the four values come from secrets")
     ok("schedule:" in y and "workflow_dispatch" in y and "sb_backup.py backup backup" in y, "template: nightly and by hand, runs the backup")
+    ok("github.event.repository" not in y and "--jq .private" in y, "template: asks GitHub itself whether the repo is private; a scheduled run may not carry it")
+    ok("backup-last-check" in y and "steps.b.outputs.drop" in y, "template: every night leaves a date, and a big loss fails the run after it is saved")
+    ok("rebase --abort" in y and "ref: ${{ github.ref_name }}" in y, "template: a second run starts from the newest commit")
     ok("\n    if:" not in y and 'test "$PRIVATE" = true' in y, "template: in a public repo the run fails, it is not skipped in silence")
     ok("REPLACE_WITH_COMMIT_SHA" in y, "template: the script is taken at one commit the owner chooses")
     ok("git add -- backup" in y and "git add -A" not in y and "git add ." not in y, "template: commits the backup folder only")

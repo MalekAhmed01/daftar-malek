@@ -11,12 +11,13 @@
 
 Signs in as the account (row security keeps it to its own rows) with DAFTAR_SB_URL, DAFTAR_SB_KEY (the publishable
 key), DAFTAR_SB_EMAIL and DAFTAR_SB_PASSWORD from the environment.
-Exit code: 0 done / no difference, 1 compare found a difference, 2 error. Only names, ids and counts are printed:
+restore --apply first saves what the account has now in DIR.before-<time>, so a wrong restore can be undone.
+Exit code: 0 done / no difference, 1 compare found a difference, 2 error, 3 backed up but more than half of the rows are gone. Only names, ids and counts are printed:
 never a row's contents, a server's error text or a password.
 
 DIR holds data/<collection>.json = {"<id>": data} (the GitHub store's shape), updated_at.json and manifest.json.
 """
-import argparse, hashlib, http.client, json, os, shutil, sys, tempfile
+import argparse, hashlib, http.client, json, os, shutil, sys, tempfile, time
 import urllib.error, urllib.request
 from urllib.parse import quote, urlsplit
 
@@ -193,11 +194,18 @@ def read_backup(d):
             with open(os.path.join(d, "data", name), "rb") as f: body = f.read()
         except OSError: raise Stop("the backup is not whole: data/%s is missing" % name) from None
         if hashlib.sha256(body).hexdigest() != want.get("sha256"):
+            body = body.replace(b"\r\n", b"\n")               # Git for Windows writes other line ends (inside a value a line end is written \n)
+        if hashlib.sha256(body).hexdigest() != want.get("sha256"):
             raise Stop("data/%s is not what the backup wrote (cut or edited). Take it again, or an earlier one from git" % name)
         for id, v in json.loads(body).items(): rows[(col, id)] = v
     there = entries(os.path.join(d, "data")) if os.path.isdir(os.path.join(d, "data")) else set()
     if there - names or len(rows) != m.get("rows"): raise Stop("the backup's files do not match manifest.json")
     return rows, m.get("user_id")
+
+def say_age(d):
+    """a nightly job can stop without a word: say how old the backup is, before it is used"""
+    stamps = [s for ids in read_json(os.path.join(d, "updated_at.json"), "updated_at.json").values() for s in ids.values()]
+    if stamps: print("newest change in it: %s" % str(max(stamps))[:19])
 
 def read_github(d):
     """{(col, id): data} of the GitHub store's data folder"""
@@ -266,18 +274,21 @@ def cmd_backup(a):
         for c, x in sorted(m["collections"].items()): print("%-32s %6d" % (safe(c), x["rows"]))
         was = "" if old is None else " (it was %s)" % old.get("rows")
         print("backed up %d rows in %d collections to %s%s" % (m["rows"], len(m["collections"]), a.dir, was))
+        if old and not a.allow_empty and isinstance(old.get("rows"), int) and old["rows"] >= 20 and m["rows"] * 2 < old["rows"]:
+            print("WARNING: more than half of the rows are gone since the last backup. This one is written; the one before is in git", file=sys.stderr)
+            return 3
         return 0
     return signed_in(job)
 
 def cmd_compare(a):
-    b = read_backup(a.dir)[0]
+    b = read_backup(a.dir)[0]; say_age(a.dir)
     if a.github: return compare(read_github(a.github), b, "github", "backup")
     return signed_in(lambda acc: compare(b, {k: v[0] for k, v in acc.read().items()}, "backup", "account"))
 
 def cmd_restore(a):
-    want, whose = read_backup(a.dir)
+    want, whose = read_backup(a.dir); say_age(a.dir)
     def job(acc):
-        have = {k: v[0] for k, v in acc.read().items()}
+        now_there = acc.read(); have = {k: v[0] for k, v in now_there.items()}
         w, h = want, have
         if a.col:
             if not any(c == a.col for c, _ in list(want) + list(have)): raise Stop("no collection named %s in the backup or the account" % a.col)
@@ -297,6 +308,11 @@ def cmd_restore(a):
             print("dry run: nothing was written. %d to add, %d to overwrite, %d to delete. Add --apply to do it." % (len(missing), len(changed), len(gone)))
             return 0
         if foreign and have and not a.other_account: raise Stop("this account has rows and the backup is of another one. Nothing was written (--other-account if you mean it)")
+        if have:
+            keep = os.path.abspath(a.dir) + ".before-" + time.strftime("%Y%m%d-%H%M%S")
+            while os.path.lexists(keep): keep += "x"
+            write_backup(keep, acc.uid, now_there, False)
+            print("what the account has now is saved in %s. To undo this restore: restore that folder with --apply --delete-extra" % keep)
         try:
             # only-missing never writes over a row that appeared since the read
             refused = acc.write([(c, i, w[(c, i)]) for c, i in missing + changed], "ignore-duplicates" if a.only_missing else "merge-duplicates")
