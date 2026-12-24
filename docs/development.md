@@ -257,8 +257,16 @@ the row security.
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
 
 - **Data:** `deals` (`clientId`, `count`, `start`, `end`, `price` or null, `cur`, `bdone` / `bpaid` = delivered and paid before it was written
-  here) and `dealpays` (`dealId`, `amount`, `day`), one row each, so two devices do not write over each other. A task has `deliveredOn`,
+  here) and `dealpays` (`dealId`, `amount`, `day`, optional `egp`), one row each, so two devices do not write over each other. A task has `deliveredOn`,
   and `closedAt` = when it was marked finished (`doneAt` can be an earlier day chosen in the editor).
+- **Decimals** (#45): `price`, `bpaid` and `amount` keep 3 decimals in KWD (1000 fils) and 2 in every other currency (`dlDec`). A payment row
+  has no currency of its own, so it is read with up to 3 and rounded by the agreement's currency when it is typed and summed. The shared space's
+  `project_prices.price` is still `numeric(12,2)`, and `project_deal_save` casts to it: widen both before the app writes a KWD price there,
+  or a change in the third decimal is dropped as «no change».
+- **Pounds received** (`egp` on a payment): on an agreement in another currency, what the owner types as actually received. Stored as typed
+  (piastres), never worked out from a rate, and the field is absent when left empty. Shown on the payment's line and summed under «المدفوع»
+  and under «الدفعات» (`dealEgp`), with a note when some paid money has none (a payment without it, or `bpaid`). A payment is not edited:
+  to correct it, delete it and add it again.
 - **History:** every edit writes one row in `dealedits` (`dealId`, `at`, `from` and `to` = the whole agreement before and after, `note` = the
   optional reason). It is shown under «التفاصيل», the latest first and the first agreement last. A payment is not an edit.
 - **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
