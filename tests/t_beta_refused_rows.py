@@ -20,7 +20,7 @@ def part(fn):
 def account(pg): pg.click('[data-bt="account"]'); pg.wait_for_timeout(300)
 def put(pg, col, id, d): pg.evaluate("([c,i,d])=>{db.collection(c).doc(i).set(d)}", [col, id, d])
 
-def posts(): return sum(1 for m, path in sb.log if m == "POST" and path.endswith("/docs"))
+def posts(): return sum(1 for m, path in sb.log if m in ("POST", "PATCH") and path.endswith("/docs"))
 
 def import_in_settings(ctx):
     pg = open_page(ctx); login(pg, "omar@example.com", "pass-b-456"); pg.evaluate("goView('settings')"); pg.wait_for_timeout(500)
