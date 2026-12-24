@@ -65,7 +65,7 @@ class GitHubDB{
     addEventListener("beforeunload",e=>{if(!ghLeaving&&this.busy()){e.preventDefault();e.returnValue=""}});}
   /* a new key for the same repo, without a reload: load what the dead key could not, send what waits */
   takeKey(token){this.cfg.token=token;this.authBad=false;this.until=0;
-    for(const n in this.files){const f=this.files[n];clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;if(f.fresh)this.flushSoon(n,300);else this.load(n)}
+    this.openWaiting();for(const n in this.files){const f=this.files[n];clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;if(f.fresh)this.flushSoon(n,300);else this.load(n)}
     this.note()}
   /* the stored settings no longer point at this tab's repo */
   gone(){const c=ghLoad(GH_CFG_KEY);return !c||!c.repo||c.repo.toLowerCase()!==this.cfg.repo.toLowerCase()}
@@ -149,6 +149,7 @@ class GitHubDB{
       for(const op of st[name]||[])if(!has.has(op.k)){got=true;if(f)this.apply(f.docs,op,name)}
       const lost=mine.filter(o=>this.own.has(o.k)&&!in_st.has(o.k)&&!this.seen.has(o.k));if(lost.length)put=true;lost.forEach(o=>this.seen.add(o.k));in_st.forEach(k=>this.seen.add(k));
       this.pending[name]=(st[name]||[]).concat(lost);
+      if(got&&!f)setTimeout(()=>this.openWaiting(),5000);   // from a tab that may be closed before it can send
       if(got&&f){this.emit(name);if(later&&!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
     if(put)this.savePending()}
   /* one place for every failed read or write: say why, retry with back-off (2 s doubling, about 8.5 min in all) and stop after 8 tries.
@@ -164,7 +165,7 @@ class GitHubDB{
     this.note()}
   go(name){const f=this.files[name];if(f.fresh)this.flush(name);else this.load(name)}
   /* try again now (tab shown again, network back, red pill), unless GitHub asked to wait */
-  resume(){if(this.until>Date.now())return;for(const name in this.files){const f=this.files[name];
+  resume(){if(this.until>Date.now())return;this.openWaiting();for(const name in this.files){const f=this.files[name];
     if(f.stuck||f.retryT){clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;this.go(name)}}}
   emit(name){const f=this.files[name];if(!f.loaded&&!this.cache[name])return;
     for(const s of f.subs)this.deliver(f,s)}

@@ -2,8 +2,8 @@
 // It answers only for its own page, its own icons and manifest, and the fonts. Everything else (the data calls, the other copies
 // under this folder, the new-version check) goes to the network as if there were no worker.
 // The page is network first: online nothing changes; the kept copy is used only when the server cannot be reached,
-// answers 5xx or 429, or has not sent the whole page within WAIT ms. So a deploy needs no version number here.
-// To switch it off for everyone, publish a sw.js that calls self.registration.unregister(): deleting the file is not enough.
+// answers with an error, or has not sent the whole page within WAIT ms. So a deploy needs no version number here.
+// To switch it off for everyone, publish sw-off.js under this file's name: deleting the file is not enough.
 const HOME = new URL("./", self.location).href, WAIT = 4000;
 const CACHE = "daftar-offline:" + new URL(HOME).pathname;   // the storage is shared by the whole site: one cache per copy
 const ASSETS = ["manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"].map(f => HOME + f);
@@ -28,31 +28,37 @@ self.addEventListener("fetch", e => {
   else if (FONTS.some(f => r.url.startsWith(f))) answer(kept(e, r.url, new Request(r.url, { mode: "cors", credentials: "omit" })), r);
 });
 
+const later = (ms, v) => new Promise(ok => setTimeout(() => ok(v), ms));
+// the cache and the copy kept in it, or {} when the browser's storage fails or does not answer (Safari's can stall)
+const look = key => Promise.race([caches.open(CACHE).then(async c => ({ c, old: await c.match(key, { ignoreVary: true }) })).catch(() => ({})), later(1500, {})]);
 const keep = (e, c, key, res) => e.waitUntil(c.put(key, res).catch(() => {}));   // full storage: the answer still reaches the page
 
 async function page(e) {
-  const c = await caches.open(CACHE), old = await c.match(HOME, { ignoreVary: true });
-  const net = fetch(e.request, { cache: "no-cache" }).then(async res => {
-    if (old && (res.status >= 500 || res.status === 429)) return old.clone();
+  const raw = fetch(e.request, { cache: "no-cache" });                          // first: nothing the storage does may delay it
+  const store = look(HOME);
+  const net = raw.then(async res => {
+    const { c, old } = await store;
+    if (old && res.status >= 400) return old.clone();                            // a server error, too many requests, or a bad publish (404)
     if (!res.ok || res.redirected) return res;
     // with a kept copy, take the new page only when all of it has arrived: a connection that stops half way shows the kept one
     const full = old ? new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers }) : res;
-    keep(e, c, HOME, full.clone());
+    if (c) keep(e, c, HOME, full.clone());
     return full;
   });
-  if (!old) return net;
   e.waitUntil(net.catch(() => {}));                                              // a slow answer still updates the kept page
-  return Promise.race([net.catch(() => old.clone()), new Promise(ok => setTimeout(() => ok(old.clone()), WAIT))]);
+  const { old } = await store;
+  if (!old) return net;
+  return Promise.race([net.catch(() => old.clone()), later(WAIT).then(() => old.clone())]);
 }
 async function check(e) {
   const res = await fetch(e.request);
-  if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(HOME, copy)).catch(() => {})); }
+  if (res.ok) { const copy = res.clone(); e.waitUntil(look(HOME).then(({ c }) => c && c.put(HOME, copy)).catch(() => {})); }
   return res;
 }
 // icons, manifest and fonts: the kept one at once, refreshed for next time
 async function kept(e, key, req) {
-  const c = await caches.open(CACHE), old = await c.match(key, { ignoreVary: true });
-  const net = fetch(req).then(res => { if (res.ok) keep(e, c, key, res.clone()); return res; });
+  const { c, old } = await look(key);
+  const net = fetch(req).then(res => { if (res.ok && c) keep(e, c, key, res.clone()); return res; });
   if (!old) return net;
   e.waitUntil(net.catch(() => {}));
   return old;

@@ -20,7 +20,7 @@ open(os.path.join(base_dir, "test", "index.html"), "w").write("<!doctype html><t
 for f in glob.glob(os.path.join(ROOT, "src", "pwa", "test", "*")): shutil.copy(f, base_dir)
 if os.path.exists(os.path.join(ROOT, "src", "pwa", "sw.js")): shutil.copy(os.path.join(ROOT, "src", "pwa", "sw.js"), base_dir)
 if os.path.exists(os.path.join(base_dir, "sw.js")):
-    open(os.path.join(base_dir, "sw.js"), "a").write("self.addEventListener('message',()=>{caches.open=()=>Promise.reject(new Error('broken'))});\n")
+    open(os.path.join(base_dir, "sw.js"), "a").write("self.addEventListener('message',e=>{caches.open=()=>e.data==='hang-cache'?new Promise(()=>{}):Promise.reject(new Error('broken'))});\n")
 
 mode = {"v": "up"}
 class H(http.server.SimpleHTTPRequestHandler):
@@ -29,6 +29,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if mode["v"] == "down": self.close_connection = True; return
         if mode["v"] == "error": self.send_error(503); return
         if mode["v"] == "busy": self.send_error(429); return
+        if mode["v"] == "gone": self.send_error(404); return
         if mode["v"] in ("cut", "stall") and self.path.split("?")[0] == "/daftar-malek/":
             body = open(os.path.join(base_dir, "index.html"), "rb").read()
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(body))); self.end_headers()
@@ -124,6 +125,24 @@ with sync_playwright() as p:
         net(v); t = time.time(); r = open_(); took = time.time() - t
         ok(r and nv() == "333333333333" and shows_tasks() and took < 8, f"{what}: the kept notebook opens ({took:.1f}s)")
 
+    net("gone"); ok(open_() and nv() == "333333333333", "a bad publish answers 404: the kept notebook opens, not GitHub's error page")
+    # a slow answer that arrives in the end is the page kept for next time
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="444444444444"'))
+    net("slow"); open_(); ok(nv() == "333333333333", "slow server: the kept page opens")
+    for _ in range(60):
+        if kept() == "444444444444": break
+        pg.wait_for_timeout(250)
+    ok(kept() == "444444444444", "and the new page that came late is kept"); net("down"); open_(); ok(nv() == "444444444444", "and shown next time")
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"')); net("up"); open_()
+
+    # two tabs with no network: one edits a section the other never opened, and is closed; the network comes back
+    net("down"); two = ctx.new_page(); two.goto(BASE); two.wait_for_function("typeof db!=='undefined'&&db&&db.files.tasks"); pg.wait_for_timeout(5500)
+    two.evaluate("db.collection('videoscripts').doc('tab2').set({text:'من تاب تاني'})"); two.wait_for_timeout(300); two.close(); net("up"); pg.evaluate("dispatchEvent(new Event('online'))")
+    for _ in range(50):
+        if "tab2" in gh.load_json("videoscripts"): break
+        pg.wait_for_timeout(250)
+    ok("tab2" in gh.load_json("videoscripts"), "an edit from a tab that was closed is sent by the one still open")
+
     # the other copies under the same folder (/test/, /beta/, previews) are left alone
     net("up"); ok(open_(BASE + "test/") and pg.locator("#other").count() == 1, "another copy in a sub-folder loads from the server")
     keys = pg.evaluate("caches.keys().then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.keys()).then(rs=>rs.map(r=>r.url))))).then(a=>a.flat())")
@@ -135,6 +154,20 @@ with sync_playwright() as p:
     pg.evaluate("navigator.serviceWorker.controller.postMessage('break-cache')"); pg.wait_for_timeout(500)
     ok(open_() and nv() == "333333333333", "the browser's cache storage fails: the page still comes from the server")
 
+    pg.evaluate("navigator.serviceWorker.controller.postMessage('hang-cache')"); pg.wait_for_timeout(300); t = time.time(); r = open_(); took = time.time() - t
+    ok(r and nv() == "333333333333" and took < 7, f"the browser's cache storage never answers: the page still opens ({took:.1f}s)")
+    # the off switch: published as sw.js, it takes itself and what it kept off the device
+    c2 = b.new_context(); fontmock.install(c2); q = c2.new_page(); q.goto(BASE); q.wait_for_function("!!navigator.serviceWorker.controller"); q.evaluate("caches.open('daftar-offline:/daftar-malek/test/').then(()=>1)")
+    had = q.evaluate("caches.keys()"); shutil.copy(os.path.join(ROOT, "src", "pwa", "sw-off.js"), os.path.join(base_dir, "sw.js")); q.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>1)")
+    for _ in range(50):
+        if q.evaluate("caches.keys()") == ["daftar-offline:/daftar-malek/test/"]: break
+        q.wait_for_timeout(200)
+    ok(len(had) == 2 and q.evaluate("caches.keys()") == ["daftar-offline:/daftar-malek/test/"], "sw-off.js: what the worker kept is gone, another copy's is left: %s" % q.evaluate("caches.keys()"))
+    c2.set_offline(True); 
+    try: q.reload(timeout=8000); opened = True
+    except Exception: opened = False
+    ok(not opened, "and the worker does not answer any more"); c2.close()
+    ok("/pr-preview/" in open(os.path.join(ROOT, "src", "js", "37_offline.js"), encoding="utf8").read(), "a preview registers no worker")
     ok('serviceWorker.register("sw.js")' in open(os.path.join(ROOT, "build", "beta_full.html"), encoding="utf8").read(), "the beta copy registers the worker too")
     ok(errs == [], "no script errors " + str(errs))
     b.close()
