@@ -67,6 +67,10 @@ const ctIc=n=>`<svg class="ct-ico" viewBox="0 0 24 24" aria-hidden="true">${CT_I
 
 let videos=[], videosCol=null, videosLoaded=false;
 let vscripts={}, vscriptsCol=null, vscriptsLoaded=false, vscriptsSub=false;
+/* 24 Dec: a script is editable only when it really loaded (or was made on this page); a failed load is not an empty script */
+let vscriptsErr=false, ctCfgReady=false;
+const ctNewIds=new Set();
+const ctScriptReady=id=>vscriptsLoaded||ctNewIds.has(id);
 let ctRawCfg=null, ctView="board", ctCardMode="panel", ctOpenId="";
 let ctFStatus="", ctFFields={}, ctSort={key:"",dir:1}, ctColMore=new Set();
 let ctPopEl=null, ctPopAnchor=null, ctExtra=new Set();
@@ -123,10 +127,13 @@ function ctBoot(){
     videos=snap.docs.map(d=>({id:d.id,...d.data()}));
     videosLoaded=true;
     if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId))ctClose(false);
+    const fresh=!ctSelfV&&ctOpenId&&ctOpenId!==CT_TPL_ID&&ctRefreshVideoDraft();
     if(view==="content")ctSmartRepaint(ctSelfV);
+    if(fresh&&view==="content")ctFillDraft();
   },()=>{videosLoaded=true;if(view==="content")render()});
   db.doc("config/content").onSnapshot(d=>{
     ctRawCfg=d.exists?d.data():null;
+    ctCfgReady=true;
     // while a template is being edited the page is driven by its draft (and its own saves echo back here): only the board repaints
     if(view==="content")ctSmartRepaint(ctOpenId===CT_TPL_ID);
   },()=>{});
@@ -140,16 +147,12 @@ function ctEnsureScripts(){
     const wasLoaded=vscriptsLoaded;
     const next={};
     snap.docs.forEach(d=>{next[d.id]=d.data()});
-    if(ctOpenId&&ctDirtyS&&ctSDraft&&ctSDraft.id===ctOpenId){
-      next[ctOpenId]={blocks:ctClone(ctSDraft.blocks),at:Date.now()};
-    }
     vscripts=next;
-    vscriptsLoaded=true;
+    vscriptsLoaded=true;vscriptsErr=false;
     if(ctSelfS&&wasLoaded)return;
-    if(ctOpenId&&!ctDirtyS){
-      ctSyncScriptDraft(ctOpenId);
-      ctPaintDetail();
-    }
-  },()=>{vscriptsLoaded=true;if(ctOpenId)ctPaintDetail()});
+    if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
+    if(!wasLoaded){ctSyncScriptDraft(ctOpenId);ctPaintDetail()}
+    else ctResyncScript();
+  },()=>{vscriptsErr=true;if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 

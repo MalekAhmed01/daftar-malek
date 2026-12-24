@@ -275,7 +275,7 @@ class SupabaseDB{
     if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
     this.saved()}
   /* a row that is not on the server any more and has an edit waiting here: the copy we had is kept for «رجوع» (see send), also when the page was closed meanwhile */
-  keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if(o.t==="update"&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
+  keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if((o.t==="update"||o.patch)&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* 23 Dec (#45 step 3, as in the GitHub store): update never creates. An edit that arrives after the row was deleted (here or on another device) is
      dropped, not turned into a row with only the edited fields. Settings rows (config) are never deleted and are first written with update, so there it still creates. */
@@ -289,7 +289,11 @@ class SupabaseDB{
   apply(docs,op,name){const d=this.applyOne(docs[op.id],op,name);if(d===undefined)delete docs[op.id];else docs[op.id]=d}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   store(k,v){if(sbLS.set(k,v))return true;sbLS.set(this.ck,null);this.noCache=true;return sbLS.set(k,v)}
-  remember(name){const f=this.files[name];this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
+  remember(name){const f=this.files[name];
+    /* 24 Dec: the offline copy is only ever a copy of something loaded. A script written before the scripts arrived would otherwise
+       stand for all of them, and the old ones would look empty */
+    if(name==="videoscripts"&&!f.loaded&&!this.cache[name])return;
+    this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
     sbLS.set(this.ck,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}
   savePending(){this.lsBad=!this.keep(this.pending)}
   fail(name,e){const f=this.files[name];

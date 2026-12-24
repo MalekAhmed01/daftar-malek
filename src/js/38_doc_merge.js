@@ -3,7 +3,7 @@
    dropped what another device had added. doc(id).patch(d, how, empty) says only what changed, and every store (GitHub, Supabase,
    demo) applies it here; a document that is missing starts as «empty». how, per key of d (a key not named is set as it is):
      "map"    d[key] holds only the changed entries
-     "rows"   d[key] is a list of row changes: {id, fields…} edits a row (dropped if the row is gone), _add:i puts it at i if absent, _del:true removes it
+     "rows"   d[key] is a list of row changes: {id, fields…} edits a row (dropped if the row is gone), _add:i puts it at i if absent, _move:i moves it (and edits it) if it is there, _del:true removes it
      {was}    d[key] is the new text and was is the text it was made from: merged line by line, nothing written elsewhere is lost
    Patches wait under a queue key of their own: a tab still running an older version sends the shared queue, and would drop an edit
    it does not know (the beta one would delete the document). A patch carries its page and number, kept in the document: one that is already there is skipped, so a save whose answer was lost and is
@@ -12,6 +12,7 @@ const DOC_WRITER=Math.random().toString(36).slice(2,8);let docPatches=0;
 const docPatchOp=(d,how,empty)=>({d:JSON.parse(JSON.stringify(d)),how,empty,n:[DOC_WRITER,++docPatches]});
 function docPatch(o,p){
   const [w,n]=p.n;if(o&&(o.edits||{})[w]>=n)return o;
+  if(!o&&p.empty===null)return o;   // «empty» null: only a document that exists is changed
   const out=docMerge(o||p.empty,p.d,p.how);out.edits={...((o||{}).edits),[w]:n};return out}
 /* the queue as it is stored, in two parts: the patches, and everything an older version also understands.
    Functions, not consts: the store is made while 35_github_store.js is still running, before this file */
@@ -27,9 +28,12 @@ function docMerge(o,d,how){
       if(out[k]!==n[k]&&n.at)out.at=Date.now()}}/* newer than an Obsidian file written just before, which would otherwise replace the merged text */
   return out}
 function rowsMerge(list,changes){
-  const out=Array.isArray(list)?list.slice():[];
-  for(const c of changes){const {_add,_del,...f}=c,i=out.findIndex(r=>r.id===f.id);
-    if(_del){if(i>=0)out.splice(i,1)}
+  const out=Array.isArray(list)?list.slice():[],moved={};
+  /* rows that move are taken out first, so each goes back in at its final place */
+  for(const c of changes)if(c._move!==undefined){const i=out.findIndex(r=>r.id===c.id);if(i>=0)moved[c.id]=out.splice(i,1)[0]}
+  for(const c of changes){const {_add,_del,_move,...f}=c,i=out.findIndex(r=>r.id===f.id);
+    if(_move!==undefined){if(moved[f.id])out.splice(_move,0,{...moved[f.id],...f})}
+    else if(_del){if(i>=0)out.splice(i,1)}
     else if(_add!==undefined){if(i<0)out.splice(_add,0,f)}
     else if(i>=0)out[i]={...out[i],...f}}
   return out}

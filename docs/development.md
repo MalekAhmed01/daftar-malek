@@ -149,6 +149,13 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Saving in «المحتوى»
+
+A card can be open on a page older than what is stored, so it never writes a whole document. The draft keeps what it was made from
+(`base`) and sends only the difference: title and fields one by one, script lines by id with `doc(id).patch(…, {blocks:"rows"})`.
+A script is editable only after it really loaded, only templates are written to `config/content` and only after it loaded, and «رجوع»
+goes back to the page it was made on. `tests/t_content_safety.py` holds these rules.
+
 ## Navigation (#22)
 
 Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and

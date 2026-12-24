@@ -7,6 +7,7 @@ function ctSyncTplDraft(id){
   ctDirtyT=false;
 }
 function ctOpenTpl(id){
+  if(!ctCfgReady){toast("القوالب لسه ماتحمّلتش، جرّب كمان لحظة");return}
   if(ctOpenId&&ctOpenId!==CT_TPL_ID)ctFlush();
   ctOpenId=CT_TPL_ID;ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;
   ctSyncTplDraft(id||ctCfg().defaultTemplate);
@@ -17,14 +18,14 @@ function ctSaveTpl(now){
   if(!ctTplDraft)return;
   ctDirtyT=true;ctSetSaved("saving");
   const go=()=>{
-    ctTplT=null;
+    ctTplT=null;ctSince.t=0;
     if(!ctTplDraft||!ctDirtyT)return;
     ctDirtyT=false;
     const cfg=ctCfg(),d=ctTplDraft;
     const templates=cfg.templates.map(t=>t.id===d.id?{id:d.id,name:(d.name||"").trim()||"قالب",blocks:ctNormBlocks(ctClone(d.blocks))}:t);
     ctSaveConfig({...cfg,templates}).then(ok=>ctSetSaved(ok?"saved":"err"));
   };
-  if(now)go();else ctTplT=setTimeout(go,500);
+  if(now)go();else ctTplT=setTimeout(go,ctWait("t"));
 }
 function ctFlushTpl(){if(ctTplT||ctDirtyT)ctSaveTpl(true)}
 // change the list of templates (add / copy / delete / default / switch), after saving the open one
@@ -71,18 +72,98 @@ function ctSmartRepaint(stageOnly){
   render();
 }
 
+/* 24 Dec: an open card may be older than what is stored (another device). A draft remembers what it was made from (base), writes only
+   what changed against it, and takes in the rest; the script's lines are merged by id (docPatch «rows»). */
 function ctSyncVideoDraft(id){
   const v=videos.find(x=>x.id===id);
   if(!v){ctVDraft=null;return}
-  ctVDraft={id:v.id,title:v.title||"",f:ctClone(v.f||{})};
+  ctVDraft={id:v.id,title:v.title||"",f:ctClone(v.f||{}),base:{title:v.title||"",f:ctClone(v.f||{})}};
   ctDirtyV=false;
 }
+// what another device changed, taken into the open card; what was typed here and not yet written stays
+function ctRefreshVideoDraft(){
+  const d=ctVDraft,v=d&&videos.find(x=>x.id===d.id);
+  if(!v||!d.base)return false;
+  let changed=false;
+  const title=v.title||"";
+  if(title!==d.base.title){if(d.title===d.base.title){d.title=title;changed=true}d.base.title=title}
+  const vf=v.f||{};
+  for(const k of new Set([...Object.keys(vf),...Object.keys(d.base.f)])){
+    if(JSON.stringify(vf[k])===JSON.stringify(d.base.f[k]))continue;
+    if(JSON.stringify(d.f[k])===JSON.stringify(d.base.f[k])){if(vf[k]===undefined)delete d.f[k];else d.f[k]=vf[k];changed=true}
+    if(vf[k]===undefined)delete d.base.f[k];else d.base.f[k]=ctClone(vf[k]);
+  }
+  return changed;
+}
+// a card with the focus inside is not rebuilt: the other fields get their new values in place
+function ctFillDraft(){
+  const put=(id,val)=>{const el=document.getElementById(id);if(el&&el!==document.activeElement&&"value" in el&&el.value!==String(val))el.value=val};
+  put("ct-title",ctVDraft.title);
+  document.querySelectorAll(".ct-detail [data-ctfield]").forEach(el=>put(el.id,ctVDraft.f[el.dataset.ctfield]??""));
+  ctGrowAll();
+}
+const ctStored=s=>s&&Array.isArray(s.blocks)&&s.blocks.every(b=>b&&b.id);
 function ctSyncScriptDraft(id){
   const cfg=ctCfg();
   const s=vscripts[id];
-  ctSDraft={id,blocks:ctBlocksOf(s,cfg)};
+  ctSDraft={id,blocks:ctBlocksOf(s,cfg),base:ctStored(s)?ctNormBlocks(s.blocks):[]};
   if(!ctSDraft.blocks.length)ctSDraft.blocks.push({id:ctBid(),t:"p",x:""});
   ctDirtyS=false;
+}
+// the stored script changed under an open, saved card: show it, with the caret where it was
+function ctResyncScript(){
+  const d=ctSDraft;
+  if(!d||d.id!==ctOpenId||ctDirtyS||!vscriptsLoaded)return;
+  const s=vscripts[d.id];
+  if(!ctStored(s))return;
+  const stored=ctNormBlocks(s.blocks),same=JSON.stringify(stored)===JSON.stringify(ctNormBlocks(d.blocks));
+  d.base=stored;
+  if(same||!stored.length)return;
+  const inBox=document.activeElement&&document.activeElement.id==="ct-blocks",p=inBox?ctSelPts():null,b=p&&d.blocks[p.s.i];
+  d.blocks=ctClone(stored);
+  ctH=null;ctHInit(d.blocks);   // Ctrl+Z from here: an older step would take the other device's lines out again
+  if(!document.getElementById("ct-blocks"))return;
+  ctRenderBlocks(null);
+  if(b&&stored.some(x=>x.id===b.id))ctFocusAt(b.id,p.s.o);
+}
+// the changes that turn the lines «base» into «now», for docPatch «rows»: removed, then added or moved (at its place), then edited
+function ctRowChanges(base,now){
+  const a=ctNormBlocks(base),b=ctNormBlocks(now),old=new Map(a.map((x,i)=>[x.id,{x,i}]));
+  /* lines that did not move: the longest run that kept its order */
+  const seq=b.filter(x=>old.has(x.id)),len=[],prev=[];let end=-1;
+  seq.forEach((x,i)=>{len[i]=1;prev[i]=-1;
+    for(let j=0;j<i;j++)if(old.get(seq[j].id).i<old.get(x.id).i&&len[j]+1>len[i]){len[i]=len[j]+1;prev[i]=j}
+    if(end<0||len[i]>len[end])end=i});
+  const stay=new Set();for(let i=end;i>=0;i=prev[i])stay.add(seq[i].id);
+  const now_=new Set(b.map(x=>x.id)),dels=a.filter(x=>!now_.has(x.id)).map(x=>({id:x.id,_del:true})),rest=[];
+  /* only the fields this page changed */
+  const edit=(x,was)=>{const o={id:x.id};for(const k of ["t","x","c","d"])if((x[k]||"")!==(was[k]||""))o[k]=k==="d"?!!x[k]:x[k]||"";return o};
+  b.forEach((x,i)=>{
+    const was=old.get(x.id);
+    if(!was)rest.push({...x,_add:i});
+    else if(!stay.has(x.id))rest.push({...edit(x,was.x),_move:i});
+    else if(JSON.stringify(x)!==JSON.stringify(was.x))rest.push(edit(x,was.x));
+  });
+  return [...dels,...rest];
+}
+
+/* 24 Dec: «رجوع» can be pressed after another video was opened: it remembers its own page, and takes back only its own change */
+function ctUndoer(before){
+  const id=ctOpenId,tpl=ctTplSel,changes=ctRowChanges(ctEd().blocks,before);
+  return async()=>{
+    const ed=ctEd();
+    if(ed&&ctOpenId===id&&(id!==CT_TPL_ID||ctTplSel===tpl)){
+      ed.blocks.splice(0,ed.blocks.length,...ctNormBlocks(rowsMerge(ed.blocks,changes)));
+      ctChanged(true);ctPaintDetail();return;
+    }
+    if(id===CT_TPL_ID){
+      const cfg=ctCfg();
+      await ctSaveConfig({...cfg,templates:cfg.templates.map(t=>t.id===tpl?{...t,blocks:ctNormBlocks(rowsMerge(t.blocks,changes))}:t)});
+      return;
+    }
+    const s=vscripts[id];
+    if(ctStored(s)&&videos.some(v=>v.id===id))await ctWriteScript(id,{blocks:ctNormBlocks(rowsMerge(s.blocks,changes)),at:Date.now()},changes);
+  };
 }
 
 function ctSetSaved(st){
@@ -98,6 +179,7 @@ async function ctWriteVideo(id,patch,isNew){
   ctSelfV=true;
   try{
     if(isNew)await videosCol.doc(id).set(patch);
+    else if(patch.f)await videosCol.doc(id).patch(patch,{f:"map"},null);   // null: a video deleted elsewhere is not made again
     else await videosCol.doc(id).update(patch);
     ctSetSaved("saved");
     return true;
@@ -107,13 +189,18 @@ async function ctWriteVideo(id,patch,isNew){
     return false;
   }finally{ctSelfV=false}
 }
-async function ctWriteScript(id,doc){
+// «changes» (when given) writes only those lines into the stored script; «doc» is the whole script as this page has it
+async function ctWriteScript(id,doc,changes){
   if(!db){toast("الحفظ مش متاح هنا");return false}
   const colS=vscriptsCol||db.collection("videoscripts");
   ctSelfS=true;
   try{
-    vscripts[id]=ctClone(doc);
-    await colS.doc(id).set(doc);
+    if(changes){
+      /* before the scripts load no snapshot comes back: keep this page's own copy current */
+      if(!vscriptsLoaded&&vscripts[id])vscripts[id]={...vscripts[id],blocks:rowsMerge(vscripts[id].blocks,changes),at:doc.at};
+      await colS.doc(id).patch({blocks:changes,at:doc.at},{blocks:"rows"},{blocks:[],at:0});
+    }
+    else{vscripts[id]=ctClone(doc);await colS.doc(id).set(doc)}
     ctSetSaved("saved");
     return true;
   }catch(_){
@@ -124,12 +211,16 @@ async function ctWriteScript(id,doc){
 }
 async function ctSaveConfig(nextCfg){
   if(!db){toast("الحفظ مش متاح هنا");return false}
+  /* before the settings loaded, what is on screen is the defaults: writing them would replace the real ones */
+  if(!ctCfgReady){toast("القوالب لسه ماتحمّلتش، جرّب كمان لحظة");return false}
+  /* only the templates are edited here: statuses and fields are never written from this page */
+  const part={templates:ctClone(nextCfg.templates),defaultTemplate:nextCfg.defaultTemplate};
   try{
-    ctRawCfg=ctClone(nextCfg);
+    ctRawCfg={...(ctRawCfg||{}),...part};
     // the write echoes to every config listener at once; while the template editor is open that must not rebuild the page under the cursor
     ctMute=true;
     let pr;
-    try{pr=db.collection("config").doc("content").set(ctRawCfg)}finally{ctMute=false}
+    try{pr=db.collection("config").doc("content").update(part)}finally{ctMute=false}
     await pr;
     return true;
   }catch(_){
@@ -138,38 +229,58 @@ async function ctSaveConfig(nextCfg){
   }
 }
 
+// half a second after the last key, and at least every 2 seconds while the typing goes on
+const ctSince={v:0,s:0,t:0};
+const ctWait=k=>{ctSince[k]=ctSince[k]||Date.now();return Math.max(0,Math.min(500,ctSince[k]+2000-Date.now()))};
 function ctSaveVideo(now){
   clearTimeout(ctSaveVT);ctSaveVT=null;
   if(!ctVDraft||!ctOpenId||ctVDraft.id!==ctOpenId)return;
   ctDirtyV=true;ctSetSaved("saving");
   const go=()=>{
-    ctSaveVT=null;
+    ctSaveVT=null;ctSince.v=0;
     if(!ctVDraft||!ctDirtyV)return;
-    const d=ctVDraft;
+    const d=ctVDraft,base=d.base||{title:"",f:{}};
     ctDirtyV=false;
-    const title=(d.title||"").trim()||"بدون عنوان";
     const v=videos.find(x=>x.id===d.id);
-    if(v){v.title=title;v.f=ctClone(d.f);v.updatedAt=Date.now()}
-    ctWriteVideo(d.id,{title,f:ctClone(d.f),updatedAt:Date.now()},false);
+    if(!v)return;
+    const patch={updatedAt:Date.now()},f={};
+    if(d.title!==base.title)patch.title=(d.title||"").trim()||"بدون عنوان";
+    for(const k in d.f)if(JSON.stringify(d.f[k])!==JSON.stringify(base.f[k]))f[k]=d.f[k];
+    if(Object.keys(f).length)patch.f=f;
+    if(patch.title===undefined&&!patch.f){ctSetSaved("saved");return}
+    d.base={title:d.title,f:ctClone(d.f)};
+    if(patch.title!==undefined)v.title=patch.title;
+    v.f={...(v.f||{}),...ctClone(f)};v.updatedAt=patch.updatedAt;
+    ctWriteVideo(d.id,patch,false);
   };
-  if(now)go();else ctSaveVT=setTimeout(go,500);
+  if(now)go();else ctSaveVT=setTimeout(go,ctWait("v"));
 }
 function ctSaveScript(now){
   clearTimeout(ctSaveST);ctSaveST=null;
-  if(!ctSDraft||!ctOpenId||ctSDraft.id!==ctOpenId)return;
+  if(!ctSDraft||!ctOpenId||ctSDraft.id!==ctOpenId||!ctScriptReady(ctOpenId))return;
   ctDirtyS=true;ctSetSaved("saving");
   const go=()=>{
-    ctSaveST=null;
+    ctSaveST=null;ctSince.s=0;
     if(!ctSDraft||!ctDirtyS)return;
     const d=ctSDraft;
     ctDirtyS=false;
-    ctWriteScript(d.id,{blocks:ctNormBlocks(ctClone(d.blocks)),at:Date.now()});
+    const blocks=ctNormBlocks(ctClone(d.blocks));
+    /* a script in the old shape (sections / free text) is written whole once; after that only what changed */
+    const s=vscripts[d.id],changes=s===undefined||ctStored(s)?ctRowChanges(d.base,blocks):null;
+    d.base=blocks;
+    if(changes&&!changes.length){ctSetSaved("saved");return}
+    ctWriteScript(d.id,{blocks,at:Date.now()},changes).then(()=>{if(!ctSaveST)ctResyncScript()});
   };
-  if(now)go();else ctSaveST=setTimeout(go,500);
+  if(now)go();else ctSaveST=setTimeout(go,ctWait("s"));
 }
 function ctFlushVideo(){if(ctSaveVT||ctDirtyV)ctSaveVideo(true)}
 function ctFlushScript(){if(ctSaveST||ctDirtyS)ctSaveScript(true)}
 function ctFlush(){ctFlushVideo();ctFlushScript();ctFlushTpl()}
+/* closing, reloading or leaving the page right after typing: what waits for the pause goes into the store's queue now.
+   These listen before the store does (it is made later), so its «leave the page?» check sees the edit. */
+addEventListener("beforeunload",ctFlush);
+addEventListener("pagehide",ctFlush);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)ctFlush()});
 
 function ctFilteredVideos(cfg){
   return videos.filter(v=>{
@@ -310,12 +421,14 @@ function ctDetailHtml(v,cfg,isModal){
   const addChips=hiddenFs.map(f=>`<button type="button" class="ct-chip" data-ctaddf="${esc(f.id)}">${ctIc("plus")}${esc(f.label)}</button>`).join("")+(viewFs.length&&!showViews?`<button type="button" class="ct-chip" data-ctaddf="@views">${ctIc("plus")}المشاهدات</button>`:"");
   // a page that already has headings has its structure: no template button. One template: one press applies it. Several: a menu.
   const hasHeads=s.blocks.some(b=>b.t==="h"||b.t==="h2");
-  const tplChip=hasHeads?"":(cfg.templates.length>1
+  const tplChip=hasHeads||!ctScriptReady(v.id)?"":(cfg.templates.length>1
     ?`<button type="button" class="ct-chip" data-cttplmenu="1" aria-haspopup="menu" aria-expanded="false">${ctIc("plus")}قالب</button>`
     :`<button type="button" class="ct-chip" data-ctapply="${esc(cfg.templates[0].id)}">${ctIc("plus")}${esc(cfg.templates[0].name)}</button>`)
     +`<button type="button" class="ct-btn ct-icbtn" data-cttpledit="1" aria-label="تعديل القوالب" title="تعديل القوالب">${ctIc("pen")}</button>`;
   const addRow=`<div class="ct-addf" role="group" aria-label="حقول تانية">${addChips}${tplChip}</div>`;
-  const scriptBody=vscriptsLoaded?ctBlocksEditorHtml(s.blocks):`<div class="ct-loading">بيحمّل السكريبت…</div>`;
+  const scriptBody=ctScriptReady(v.id)?ctBlocksEditorHtml(s.blocks)
+    :vscriptsErr?`<div class="ct-loading" role="alert">تعذّر تحميل السكريبت. <button type="button" class="ct-btn" data-ctretry="1">إعادة المحاولة</button></div>`
+    :`<div class="ct-loading">بيحمّل السكريبت…</div>`;
     return `<div class="ct-detail" data-ctopen="${esc(v.id)}">
     <div class="ct-dtop">
       <button type="button" class="ct-btn ct-icbtn" data-ctclose="1" aria-label="إغلاق" title="إغلاق">${ctIc("x")}</button>
@@ -479,7 +592,7 @@ async function ctCreateVideo(statusId,tplId){
   ctEnsureScripts();
   videos.push({id,...vdoc});
   vscripts[id]=ctClone(sdoc);
-  vscriptsLoaded=true;
+  ctNewIds.add(id);
   await ctWriteVideo(id,vdoc,true);
   await ctWriteScript(id,sdoc);
   ctOpen(id);
@@ -923,14 +1036,12 @@ document.addEventListener("click",async e=>{
       ctPaintDetail();
       const f=add.find(b=>(b.t==="p"||b.t==="li"||b.t==="td")&&!b.x)||add[0];
       ctFocusAt(f.id,0);
-      toast("اتطبّق القالب",()=>{
-        const e2=ctEd();if(!e2||ctOpenId===CT_TPL_ID)return;
-        ctSDraft.blocks=snap;ctChanged(true);ctPaintDetail();
-      });
+      toast("اتطبّق القالب",ctUndoer(snap));
     }
     return;
   }
   if(t.closest("[data-cttpledit]")){ctPopClose(false);ctOpenTpl();return}
+  if(t.closest("[data-ctretry]")){vscriptsErr=false;ctPaintDetail();if(db.resume)db.resume();return}
   const tp=t.closest("[data-cttpl]");
   if(tp){ctFlushTpl();ctSyncTplDraft(tp.dataset.cttpl);ctPaintDetail();return}
   if(t.closest("[data-cttpladd]")){
@@ -945,13 +1056,22 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-cttpldel]")){
     const before=ctCfg();
     if(before.templates.length<2)return;
+    let gone=null,at=0,wasDef=false;
     await ctTplCommit((list,def)=>{
       const i=list.findIndex(x=>x.id===ctTplSel);if(i<0)return null;
-      const gone=list.splice(i,1)[0];
-      const nd=def===gone.id?list[0].id:def;
+      gone=list.splice(i,1)[0];at=i;wasDef=def===gone.id;
+      const nd=wasDef?list[0].id:def;
       return {templates:list,def:nd,sel:nd};
     });
-    toast("اتمسح القالب. الفيديوهات اللي ضفته فيها زي ما هي",async()=>{await ctSaveConfig(before);ctSyncTplDraft(ctTplSel);ctPaintDetail()});
+    /* only the deleted template comes back: what was edited since stays */
+    toast("اتمسح القالب. الفيديوهات اللي ضفته فيها زي ما هي",async()=>{
+      if(!gone)return;
+      ctFlushTpl();
+      const cfg=ctCfg(),templates=cfg.templates.slice();
+      if(!templates.some(t=>t.id===gone.id))templates.splice(at,0,gone);
+      await ctSaveConfig({...cfg,templates,defaultTemplate:wasDef?gone.id:cfg.defaultTemplate});
+      ctSyncTplDraft(gone.id);ctPaintDetail();
+    });
     return;
   }
 
