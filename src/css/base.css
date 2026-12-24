@@ -33,9 +33,9 @@
 /* 24 Dec 2026: «جرافيت», a lighter second dark picked in Settings (data-dark on <html>, 21_theme.js). Surfaces and text only:
    the accent and the pens stay as in black. */
 @media (prefers-color-scheme:dark){:root:root:root[data-dark="graphite"]:not([data-theme="light"]){
-  --paper:#1C1C1E;--side:#161618;--rail:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}}
+  --paper:#1C1C1E;--side:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}}
 :root:root:root[data-dark="graphite"][data-theme="dark"]{
-  --paper:#1C1C1E;--side:#161618;--rail:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}
+  --paper:#1C1C1E;--side:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}
 /* dark has no coloured fill, so the main buttons take their edge from the accent, and the tour dims with plain black */
 @media (prefers-color-scheme:dark){
   html:not([data-theme="light"]) body .btn.primary,html:not([data-theme="light"]) body .ct-btn.pri{border-color:var(--accent)!important}

@@ -4,9 +4,9 @@ from harness import *
 src = open(f"{S}/t_colors.py", encoding="utf8").read()
 exec(src[src.index("def lum"):src.index("VIEWS =")])   # lum, cr, TOK, LOW: the same contrast rules as t_colors
 exec(src[src.index("VIEWS ="):src.index("SIZES =")])
-NAMES = "paper side rail ct-s-0 sheet grid line hair ink muted accent-soft ct-on-accent".split()
-BLACK = dict(zip(NAMES, "0E0E0E 070707 070707 ABABA8 181818 242424 333333 2A2A2A EDEDEB ABABA8 303030 0E0E0E".split()))
-GRAPHITE = dict(zip(NAMES, "1C1C1E 161618 161618 ADADB3 262629 303033 3C3C40 333337 ECECEE ADADB3 39393E 1C1C1E".split()))
+NAMES = "paper side ct-s-0 sheet grid line hair ink muted accent-soft ct-on-accent".split()
+BLACK = dict(zip(NAMES, "0E0E0E 070707 ABABA8 181818 242424 333333 2A2A2A EDEDEB ABABA8 303030 0E0E0E".split()))
+GRAPHITE = dict(zip(NAMES, "1C1C1E 161618 ADADB3 262629 303033 3C3C40 333337 ECECEE ADADB3 39393E 1C1C1E".split()))
 pressed = lambda k: f'[data-dark-set="{k}"][aria-pressed="true"]'
 
 for scheme, by_hand in (("dark", None), ("light", "dark")):
