@@ -20,12 +20,13 @@ def github(d):
         if n.startswith(("clone", "origin")): shutil.rmtree(os.path.join(tmp, n))
     os.makedirs(data)
     for c, rows in d.items(): open(os.path.join(data, c + ".json"), "w", encoding="utf8").write(json.dumps(rows, ensure_ascii=True))
+    os.makedirs(os.path.join(tmp, "clone", "files", "cdn")); open(os.path.join(tmp, "clone", "files", "x.pdf"), "wb").write(b"%PDF"); open(os.path.join(tmp, "clone", "files", "cdn", "abcdef12.jpg"), "wb").write(b"jpg")   # the files themselves: t_sb_files
 def repo(branch="main"):
     """makes the folder a git copy of an «origin» beside it, like the owner's"""
     c, o = os.path.join(tmp, "clone"), os.path.join(tmp, "origin")
     git(tmp, "init", "-q", "--bare", "-b", branch, o); git(tmp, "init", "-q", "-b", branch, c); git(c, "add", "-A"); git(c, "commit", "-qm", "x"); git(c, "remote", "add", "origin", o); git(c, "push", "-q", "-u", "origin", branch)
 def mine(): return {(c, i): v for (u, c, i), v in sb.docs.items() if u == A}
-def clear(): sb.docs.clear(); sb.stamp.clear()
+def clear(): sb.docs.clear(); sb.stamp.clear(); sb.files.clear()
 def writes(n0): return [m for m, p in sb.log[n0:] if m in ("POST", "DELETE", "PATCH") and p == "/rest/v1/docs"]
 def copies(): return sorted(os.path.join(b, n) for b, ds, _ in os.walk(tmp) for n in ds if ".before-" in n)
 try:
@@ -34,14 +35,14 @@ try:
     ok(code == 0 and not writes(n0) and tree(tmp) == tree0, "without --apply nothing is written anywhere (%s)" % log[-200:])
     ok("459" in log and "events-2026-12-abc123" in log and "--apply" in log, "it counts the rows of every collection")
     ok("owner@example.com" in log and "main" in log, "it names the account and the branch the data is of")
-    ok("1 library file" in log and "not copied" in log.lower(), "it says the files themselves are not copied")
+    ok("1 library file," in log and "1 of them to add" in log, "it counts the files that go with the rows")
     ok(SECRET not in log and "pass-a-123" not in log, "it prints no contents and no password")
 
     # ---------- the copy
     ok("trash" in log, "an empty collection is listed too"); ok("not shown" in log.lower(), "it says which sections the page does not show yet")
     code, log = run("import", data, "--apply", strict=1); d = base()
     ok(code == 0 and "PASS" in log, "--apply copies, reads the account again and says PASS (%s)" % log[-300:])
-    same = [(c, i) for c, rows in d.items() for i, v in rows.items() if (c, i) != ("config", "app") and mine().get((c, i)) != v]
+    same = [(c, i) for c, rows in d.items() for i, v in rows.items() if (c, i) != ("config", "app") and mine().get((c, i)) != (v if c != "files" else {**v, "path": mine()[(c, i)]["path"]})]
     ok(not same, "every row arrives as it is, odd values and ids too: %s" % same[:3])
     ok(mine()[("config", "app")] == {"name": "دفتر تجربة", "seenRelease": "r9", "welcomed": True, "introDone": True}, "the owner is not welcomed as a new user, and the name stays")
     ok(mine()[("config", "areas")]["kinds"].keys() == {"content", "study", "side"} and [x["id"] for x in mine()[("config", "routine")]["items"]] == ["ward", "sabah", "masaa"],
