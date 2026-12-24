@@ -132,7 +132,7 @@ with page(1440, 900) as pg:
     pg.wait_for_timeout(1500)
     pg.gh.offline = True
     pg.keyboard.type("!")
-    ok(until(pg, "/اتسجّل هنا/.test(document.querySelector('#ct-saved').textContent)", 6000), "offline says it is waiting, not saved")
+    ok(until(pg, "/على هذا الجهاز/.test(document.querySelector('#ct-saved').textContent)", 6000), "offline says it is waiting, not saved")
     pg.gh.offline = False
     pg.evaluate("ctOnTaskDone({videoId:'v1',videoStatus:'script',title:'t'})")
     ok(pg.evaluate("document.querySelector('#ct-ask').hidden"), "a task of an old stage asks nothing")

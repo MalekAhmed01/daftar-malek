@@ -60,7 +60,7 @@ const ctChanged=now=>{ctHPush();if(ctOpenId===CT_TPL_ID)ctSaveTpl(!!now);else ct
 const ctOpenObj=()=>ctOpenId===CT_TPL_ID?{id:CT_TPL_ID,tpl:true}:(ctOpenId?videos.find(v=>v.id===ctOpenId):null);
 
 function ctBlockHtml(b){
-  const grip=`<span class="ct-grip" data-ctgrip="${esc(b.id)}" contenteditable="false" role="button" tabindex="0" aria-label="قايمة البلوك: دوس أو اسحب للترتيب" title="دوس للقايمة، اسحب للترتيب">${ctIc("grip")}</span>`;
+  const grip=`<span class="ct-grip" data-ctgrip="${esc(b.id)}" contenteditable="false" role="button" tabindex="-1" aria-label="قايمة البلوك: دوس أو اسحب للترتيب" title="دوس للقايمة، اسحب للترتيب">${ctIc("grip")}</span>`;
   if(b.t==="hr")return `<div class="ct-brow ct-brow-hr" data-ctrow="${esc(b.id)}" contenteditable="false">${grip}<div class="ct-bk ct-hr" role="separator"><i></i></div></div>`;
   const cls="ct-bk ct-bk-"+b.t+(b.c?" ct-c-"+b.c:"")+(b.x?"":" ct-bk-e");
   const ed=`<div class="${cls}" data-ctbk="${esc(b.id)}" data-ph="${CT_PH[b.t]}">${b.x?esc(b.x):"<br>"}</div>`;
@@ -334,6 +334,9 @@ document.addEventListener("selectionchange",()=>{
   const s=getSelection(),prev=box.querySelector(".ct-here");
   let cur=null;
   if(s.rangeCount&&box.contains(s.anchorNode)){const n=s.anchorNode,el=n.nodeType===1?n:n.parentElement;cur=el&&el.closest?el.closest("[data-ctbk]"):null}
+  /* Tab goes to the menu of this line only: a stop on every line would be sixty in a long script */
+  const tab=(bk,n)=>{const g=bk&&bk.closest(".ct-brow").querySelector("[data-ctgrip]");if(g)g.tabIndex=n};
+  if(cur&&prev!==cur){box.querySelectorAll('[data-ctgrip][tabindex="0"]').forEach(g=>{g.tabIndex=-1});tab(cur,0)}
   if(prev&&prev!==cur)prev.classList.remove("ct-here");
   if(cur&&!cur.classList.contains("ct-here"))cur.classList.add("ct-here");
 });

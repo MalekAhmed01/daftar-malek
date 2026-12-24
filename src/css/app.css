@@ -271,8 +271,8 @@ html body .ct-modebtn{display:none}
 @media (min-width:1280px){html body .ct-modebtn{display:inline-flex}}
 
 /* 24 Dec: the open card scrolls by itself, the page behind stays, and its top bar stays in reach */
-html body .ct-panel,html body .ct-modal{overscroll-behavior:contain}
-html.ct-lock,html.ct-lock body{overflow:hidden}
+html body .ct-panel,html body .ct-modal{overscroll-behavior:contain;scroll-padding-top:calc(var(--ct-ctl-touch) + var(--ct-sp-4))}
+html.ct-lock{overflow:hidden}/* not body too: it would become the scroll box of the sticky side list, which then jumps away */
 html body .ct-detail .ct-dtop{position:sticky;top:calc(var(--ct-sp-5) * -1);z-index:3;background:var(--sheet);margin-block:calc(var(--ct-sp-2) * -1);padding-block:var(--ct-sp-2)}
 html body .ct-modal .ct-detail .ct-dtop{top:calc(var(--ct-sp-6) * -1)}
 html body .ct-modal.ct-full .ct-detail .ct-dtop{top:calc(var(--ct-sp-4) * -1)}

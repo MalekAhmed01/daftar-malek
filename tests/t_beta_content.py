@@ -72,6 +72,21 @@ with sync_playwright() as p:
     pg.wait_for_timeout(700)
     idle(pg)
     ok("b" not in sb.rows_of(uid, "videoscripts"), f"no leftover script: {sb.rows_of(uid, 'videoscripts').get('b')}")
+
+    # no network: the open card says the words are only here; back online it says saved
+    open_(pg, "c")
+    sb.offline = True
+    pg.evaluate("ctFocusAt('c1',null)")
+    pg.keyboard.type("!")
+    try:
+        pg.wait_for_function("/على هذا الجهاز/.test(document.querySelector('#ct-saved').textContent)", timeout=9000)
+        ok(True, "offline is not «saved»")
+    except Exception:
+        ok(False, f"offline is not «saved»: {pg.inner_text('#ct-saved')}")
+    sb.offline = False
+    pg.evaluate("db.flushAll()")
+    idle(pg)
+    ok("اتحفظ" in pg.inner_text("#ct-saved") and lines(uid, "c")[0] == "one!", f"sent and saved: {pg.inner_text('#ct-saved')}")
     ok(pg.errs == [], f"no script errors {pg.errs}")
     b.close()
 

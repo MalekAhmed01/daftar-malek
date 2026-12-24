@@ -130,7 +130,7 @@ function ctBoot(){
   videosCol.onSnapshot(snap=>{
     videos=snap.docs.map(d=>({id:d.id,...d.data()}));
     videosLoaded=true;videosErr=false;
-    if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId)){ctClose(false);if(!ctSelfV)toast("الفيديو ده اتمسح من جهاز تاني")}
+    if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId)){ctClose(false);if(!ctSelfV)toast("تم حذف هذا الفيديو من جهاز آخر")}
     const fresh=!ctSelfV&&ctOpenId&&ctOpenId!==CT_TPL_ID&&ctRefreshVideoDraft();
     if(view==="content")ctSmartRepaint(ctSelfV);
     if(fresh&&view==="content")ctFillDraft();
@@ -158,6 +158,6 @@ function ctEnsureScripts(){
     if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
     if(document.getElementById("ct-blocks"))ctResyncScript();
     else{ctSyncScriptDraft(ctOpenId);if(view==="content")render()}   // render keeps the caret in the title
-  },()=>{vscriptsErr=true;if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
+  },()=>{vscriptsErr=true;if(!$("#search-ov").hidden)paintSearch();if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 

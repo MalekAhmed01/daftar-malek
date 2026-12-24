@@ -61,13 +61,17 @@ function ctTplHtml(cfg,isModal){
   </div>`;
 }
 
+// the board or the table keeps its sideways place through a repaint
+function ctSideways(){
+  const q="#ct-board,.ct-tbl-wrap",e=document.querySelector(q),x=e?e.scrollLeft:0;
+  return()=>{const n=x&&document.querySelector(q);if(n&&n.className===e.className)n.scrollLeft=x};
+}
 function ctSmartRepaint(stageOnly){
   const ae=focusEl();
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");
-    if(stage){const cfg=ctCfg(),b=document.getElementById("ct-board"),left=b?b.scrollLeft:0;stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg);
-      const b2=left&&document.getElementById("ct-board");if(b2)b2.scrollLeft=left}
+    if(stage){const cfg=ctCfg(),back=ctSideways();stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg);back()}
     return;
   }
   render();
@@ -169,7 +173,12 @@ function ctUndoer(before){
   };
 }
 
-const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":typeof db!=="undefined"&&db&&db.held&&db.held()?"اتسجّل هنا، لسه ماتبعتش":`${ctIc("check")}اتحفظ`;
+/* an edit of this section that can only stay in this browser now. Not held() alone: in an account it leaves out «no network» and a failed save */
+function ctWaits(){
+  const d=typeof db!=="undefined"&&db,l=d&&d.pending?["videos","videoscripts","config"].filter(n=>(d.pending[n]||[]).length):[];
+  return !!l.length&&(navigator.onLine===false||!!(d.held&&d.held())||l.some(n=>{const f=d.files[n];return !!f&&!!(f.why||f.down||f.retry)}));
+}
+const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":!ctWaits()?`${ctIc("check")}اتحفظ`:db.lsBad?"لم يُحفظ على الجهاز: لا تغلق الصفحة":"على هذا الجهاز، ويُرسل لاحقاً";
 function ctPaintSaved(){const el=document.getElementById("ct-saved");if(el){el.innerHTML=ctSavedHtml();el.classList.toggle("err",ctSaved==="err")}}
 {const _s=setSync;setSync=function(){const r=_s.apply(this,arguments);ctPaintSaved();return r}}
 function ctSetSaved(st){
@@ -522,9 +531,11 @@ function ctPaintOverlay(){
   ov.hidden=false;
   const old=ov.querySelector(".ct-modal"),det=old&&old.querySelector(".ct-detail"),top=det&&det.dataset.ctopen===openV.id?old.scrollTop:0;
   const f=document.activeElement,held=f&&ov.contains(f)?(f.hasAttribute("data-ctclose")?"[data-ctclose]":f.id&&f.id!=="ct-blocks"?"#"+CSS.escape(f.id):""):"";
+  const caret=held&&f.selectionStart!=null?[f.selectionStart,f.selectionEnd]:null;
   ov.innerHTML=`<div class="ct-modal${ctIsMobile()?" ct-full":""}" role="dialog" aria-modal="true" aria-label="${esc(openV.title||"تفاصيل الفيديو")}">${ctDetailHtml(openV,cfg,true)}</div>`;
   ctGrowAll();
-  const again=held&&ov.querySelector(held);if(again&&document.activeElement===document.body)again.focus({preventScroll:true});
+  const again=held&&ov.querySelector(held);
+  if(again&&document.activeElement===document.body){again.focus({preventScroll:true});if(caret)try{again.setSelectionRange(...caret)}catch(_){}}
   ov.querySelector(".ct-modal").scrollTop=top;
   ctLock(true);ctFitKeyboard();
 }
@@ -588,6 +599,7 @@ document.addEventListener("keydown",e=>{
   const list=[...m.querySelectorAll("button,input,textarea,select,a[href],[contenteditable='true'],[tabindex='0']")].filter(el=>!el.disabled&&el.offsetParent);
   if(!list.length)return;
   const first=list[0],last=list[list.length-1],a=document.activeElement;
+  if(!m.contains(a)&&a!==document.body)return;   // a window above the card (search, a message) has the keyboard
   if(!m.contains(a)||(e.shiftKey?a===first:a===last)){e.preventDefault();(e.shiftKey?last:first).focus()}
 },true);
 
@@ -718,9 +730,11 @@ function ctAsk(msg,buttons){
 function ctOnTaskDone(t){
   if(!t||!t.videoId)return;
   const v=videos.find(x=>x.id===t.videoId);
-  if(!v||(t.videoStatus&&t.videoStatus!==v.status))return;   // the video already moved on from that stage
-  const cfg=ctCfg();
-  const idx=ctStIdx(v.status,cfg);
+  if(!v)return;
+  const cfg=ctCfg(),job=s=>(cfg.taskVerbs||{})[s];
+  const idx=ctStIdx(v.status,cfg),from=t.videoStatus||v.status;
+  /* the video already moved on from that stage. Two stages in a row can be one job («اكتب سكريبت»): then the task still counts */
+  if(from!==v.status&&!(job(from)&&job(from)===job(v.status)&&ctStIdx(from,cfg)<idx))return;
   if(idx<0||idx>=cfg.statuses.length-1)return;
   const next=cfg.statuses[idx+1];
   ctAsk(`خلصت «${clip(t.title||v.title||"",40)}». تنقل الفيديو لـ ${next.name}؟`,[
@@ -781,9 +795,9 @@ function ctSnapFocus(){
   if(ctMute&&view==="content"&&ctOpenId===CT_TPL_ID)return;
   const f=view==="content"&&ctOpenId?ctSnapFocus():null;
   const pn=document.getElementById("ct-panel"),top=pn?pn.scrollTop:0;
-  const br=view==="content"&&document.getElementById("ct-board"),left=br?br.scrollLeft:0;
+  const back=view==="content"?ctSideways():null;
   const r=_rn.apply(this,arguments);
-  const br2=left&&document.getElementById("ct-board");if(br2)br2.scrollLeft=left;
+  if(back)back();
   if(f){
     if(f.bk)ctFocusAt(f.bk,f.pos);
     else{const el=document.getElementById(f.id);if(el){el.focus({preventScroll:true});if(f.s!=null){try{el.setSelectionRange(f.s,f.e)}catch(_){}}}}
@@ -825,7 +839,7 @@ function ctDragStart(){
 // held near an edge, the board (or the page) scrolls, so far columns can be reached
 function ctDragEdge(){
   const br=document.getElementById("ct-board");
-  if(!ctd||!ctd.on||!br)return;
+  if(!ctd||!ctd.on||!ctd.moved||!br)return;   // a finger that only holds the card must not scroll the board away under it
   const r=br.getBoundingClientRect(),near=48,step=14;
   const dx=ctd.x<Math.max(r.left,0)+near?-step:ctd.x>Math.min(r.right,innerWidth)-near?step:0;
   const dy=ctd.y<near?-step:ctd.y>innerHeight-near?step:0;
@@ -834,12 +848,18 @@ function ctDragEdge(){
   if(dy)scrollBy(0,dy);
   ctDragSlot(ctd.x,ctd.y);
 }
-// the drop place follows the pointer
+// the column the pointer is at, null outside the board. Columns are only as tall as their cards: below one, or in the gap, the nearest counts
+function ctDragCol(x,y){
+  const br=document.getElementById("ct-board"),r=br&&br.getBoundingClientRect();
+  if(!r||x<r.left-16||x>r.right+16||y<r.top)return null;
+  const far=c=>{const q=c.getBoundingClientRect();return Math.max(q.left-x,x-q.right,0)};
+  return [...br.querySelectorAll(".ct-col")].sort((a,b)=>far(a)-far(b))[0]||null;
+}
+// the drop place follows the pointer, and is not shown where a release would move nothing
 function ctDragSlot(x,y){
-  const hit=document.elementFromPoint(x,y);
-  const colEl=hit&&hit.closest(".ct-col");
-  const listEl=colEl&&colEl.querySelector(".ct-col-list");
-  if(!listEl||!ctd.slot)return;
+  if(!ctd.slot)return;
+  const colEl=ctDragCol(x,y),listEl=colEl&&colEl.querySelector(".ct-col-list");
+  if(!listEl){ctd.slot.remove();return}
   const emptyEl=listEl.querySelector(".ct-empty");
   if(emptyEl)emptyEl.style.display="none";
   const before=[...listEl.querySelectorAll(".ct-card:not(.ct-lift)")].find(cd=>{const r=cd.getBoundingClientRect();return y<r.top+r.height/2});
@@ -891,7 +911,7 @@ function ctDragEnd(save){
 }
 
 document.addEventListener("pointerdown",e=>{
-  if(view!=="content"||e.button!==0)return;
+  if(view!=="content"||e.button!==0||(ctd&&ctd.on))return;   // a second finger does not take over a drag
   const c=e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
   if(!c||e.target.closest("button,input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
@@ -907,15 +927,13 @@ document.addEventListener("pointermove",e=>{
     if(far<6)return;
     ctDragStart();
   }
+  if(far>8)ctd.moved=true;
   e.preventDefault();
   ctDragPlace(e.clientX,e.clientY);
   ctDragSlot(e.clientX,e.clientY);
 },{passive:false});
-// released outside every column: nothing moves
-document.addEventListener("pointerup",e=>{
-  const h=ctd&&ctd.on&&document.elementFromPoint(e.clientX,e.clientY);
-  ctDragEnd(!!(h&&h.closest(".ct-col")));
-});
+// released outside the board: nothing moves
+document.addEventListener("pointerup",e=>ctDragEnd(!!(ctd&&ctd.on&&ctDragCol(e.clientX,e.clientY))));
 document.addEventListener("pointercancel",()=>ctDragEnd(false));
 document.addEventListener("touchmove",e=>{if(ctd&&ctd.on)e.preventDefault()},{passive:false});
 document.addEventListener("click",e=>{
@@ -1111,8 +1129,11 @@ document.addEventListener("click",async e=>{
     return;
   }
   if(t.closest("[data-cttpledit]")){ctPopClose(false);ctOpenTpl();return}
-  if(t.closest("[data-ctretry]")){vscriptsErr=false;render();ctPaintDetail();
-    if(db.load)db.load("videoscripts").then(()=>{if(ctOpenId&&!document.getElementById("ct-blocks"))ctPaintDetail()});return}
+  if(t.closest("[data-ctretry]")){
+    vscriptsErr=false;const all=videosErr;if(all){videosErr=false;videosLoaded=false}
+    render();ctPaintDetail();
+    if(all&&db.load)db.load("videos");
+    if(db.load&&ctOpenId)db.load("videoscripts").then(()=>{if(ctOpenId&&!document.getElementById("ct-blocks"))ctPaintDetail()});return}
   const tp=t.closest("[data-cttpl]");
   if(tp){ctFlushTpl();ctSyncTplDraft(tp.dataset.cttpl);ctPaintDetail();return}
   if(t.closest("[data-cttpladd]")){
