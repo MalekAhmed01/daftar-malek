@@ -91,7 +91,8 @@ const dlInt=v=>typeof v==="number"&&v>0?Math.min(999,Math.floor(v)):0;
 const dlSum=l=>Math.round(l.reduce((a,x)=>a+x*1000,0))/1000;   // in thousandths: exact for 2 and 3 decimals
 const dealSafe=x=>{const cur=DL_CUR[x.cur]?x.cur:"EGP";return {...x,count:dlInt(x.count),start:dlDay(x.start),end:dlDay(x.end),price:dlMoney(x.price,cur)||null,cur,bdone:dlInt(x.bdone),bpaid:dlMoney(x.bpaid,cur),createdAt:+x.createdAt||0}};
 /* a payment has no currency of its own (it is the agreement's): keep the finest one here; the form and dealNums round by the currency */
-const dealPaySafe=x=>({...x,amount:dlMoney(x.amount,"KWD"),day:dlDay(x.day),createdAt:+x.createdAt||0});
+/* egp = the pounds the owner says they received for a payment in another currency: kept as typed, never worked out from a rate. No value, no field */
+const dealPaySafe=({egp,...x})=>{const e=dlMoney(egp,"EGP");return {...x,amount:dlMoney(x.amount,"KWD"),day:dlDay(x.day),createdAt:+x.createdAt||0,...(e?{egp:e}:{})}};
 /* history: one row in «dealedits» for every edit, with the whole agreement before and after it, so each line keeps the currency of its time */
 const dlTerms=x=>{const {count,start,end,price,cur,bdone,bpaid}=dealSafe(x&&typeof x==="object"?x:{});return {count,start,end,price,cur,bdone,bpaid}};
 const dealEditSafe=x=>({...x,at:typeof x.at==="number"&&x.at>0&&x.at<864e13?x.at:0,from:dlTerms(x.from),to:dlTerms(x.to),note:typeof x.note==="string"?x.note.slice(0,200):""});
@@ -107,6 +108,10 @@ const dealDelivered=(d,list,name)=>tasks.filter(t=>t.status==="done"&&!t.dropped
 function dealNums(d,list,name){
   const done=d.bdone+dealDelivered(d,list,name).length,paid=dlSum([d.bpaid,...dealPays.filter(p=>p.dealId===d.id).map(p=>dlMoney(p.amount,d.cur))]),due=dlSum([d.price||0,-paid]);
   return {done,left:Math.max(0,d.count-done),over:Math.max(0,done-d.count),paid,due:d.price?Math.max(0,due):0,overpaid:d.price?Math.max(0,-due):0}}
+/* the pounds received on a foreign-currency agreement; partial = some of what was paid has no pounds written */
+function dealEgp(d){if(d.cur==="EGP")return null;const l=dealPays.filter(p=>p.dealId===d.id),sum=dlSum(l.map(p=>p.egp||0));
+  return sum?{text:dlAmt(sum,"EGP"),partial:d.bpaid>0||l.some(p=>!p.egp)}:null}
+const dlEgpSay=e=>e?`المستلم ${e.text}${e.partial?" (لا يشمل كل المدفوع)":""}`:"";
 const dealOwes=(d,list,name)=>{const n=dealNums(d,list,name);return n.left>0||n.due>0};
 const canDeliver=t=>!t.parentId&&!t.repeat&&!t.repeatOf&&!t.course&&!t.book&&t.kind!=="leads";
 /* finished after the first agreement was written here, and not delivered. Older work is in «delivered before», so it is not offered twice */
@@ -140,8 +145,9 @@ const dlLine=(a,b,c,html)=>`<div class="dl-l"><div><b>${esc(a)}</b>${b?`<span>${
 const dlDayIn=t=>`<input type="date" class="dl-day" id="dl-day-${esc(t.id)}" data-dlday="${esc(t.id)}" min="2000-01-01" max="${esc(today())}" value="${esc(t.deliveredOn)}" aria-label="يوم تسليم ${esc(t.title)}">`;
 function dealLists(d,list,name){
   const pays=dealPays.filter(p=>p.dealId===d.id).sort((a,b)=>b.day.localeCompare(a.day)||b.createdAt-a.createdAt),got=dealDelivered(d,list,name).sort((a,b)=>b.deliveredOn.localeCompare(a.deliveredOn));
+  const egp=dealEgp(d);
   return `<h3>تم تسليمها</h3>${got.map(t=>dlLine(t.title,"",`<button type="button" class="mini dl-b" data-dlback="${esc(t.id)}" aria-label="تراجع عن تسليم ${esc(t.title)}">تراجع</button>`,dlDayIn(t))).join("")}${d.bdone?dlLine(`${d.bdone} قبل كتابة الاتفاق هنا`,""):""}${got.length||d.bdone?"":`<p class="note">لا تسليمات بعد.</p>`}
-      ${d.price||pays.length||d.bpaid?`<h3>الدفعات</h3>${pays.map(p=>dlLine(dlAmt(p.amount,d.cur),dlDate(p.day),`<button type="button" class="mini dl-b" data-dlpaydel="${esc(p.id)}" aria-label="حذف دفعة ${esc(dlAmt(p.amount,d.cur))}">حذف</button>`)).join("")}${d.bpaid?dlLine(dlAmt(d.bpaid,d.cur),"قبل كتابة الاتفاق هنا"):""}${pays.length||d.bpaid?"":`<p class="note">لا دفعات بعد.</p>`}`:""}${dealHistory(d)}`}
+      ${d.price||pays.length||d.bpaid?`<h3>الدفعات</h3>${pays.map(p=>dlLine(dlAmt(p.amount,d.cur),dlDate(p.day)+(p.egp&&d.cur!=="EGP"?` · المستلم ${dlAmt(p.egp,"EGP")}`:""),`<button type="button" class="mini dl-b" data-dlpaydel="${esc(p.id)}" aria-label="حذف دفعة ${esc(dlAmt(p.amount,d.cur))}">حذف</button>`)).join("")}${d.bpaid?dlLine(dlAmt(d.bpaid,d.cur),"قبل كتابة الاتفاق هنا"):""}${pays.length||d.bpaid?"":`<p class="note">لا دفعات بعد.</p>`}${egp?`<p class="note">${esc(dlEgpSay(egp))}</p>`:""}`:""}${dealHistory(d)}`}
 /* everything about agreements on a client's card; shut = the card is folded, so only what is left */
 function dealBlock(name,shut){
   const list=dealsOf(name),form=dlForm&&dlForm.client===name?dlForm:null;
@@ -161,7 +167,7 @@ function dealBlock(name,shut){
   const box=form&&form.id===d.id?dealFormHtml(form):`<div class="dl" data-dl="${esc(d.id)}">${head}
     <div class="dl-n">${dlCell("done","تم تسليم",n.done)}${left}</div>
     <div class="track" role="img" aria-label="تم تسليم ${n.done} من ${d.count}"><div class="fill" style="width:${d.count?Math.min(100,Math.round(n.done/d.count*100)):0}%"></div></div>
-    ${d.price?`<div class="dl-n">${dlCell("paid","المدفوع",dlAmt(n.paid,d.cur))}${due}</div>`:""}
+    ${d.price?`<div class="dl-n">${dlCell("paid","المدفوع",dlAmt(n.paid,d.cur),dlEgpSay(dealEgp(d)))}${due}</div>`:""}
     <div class="dl-a">${d.price?`<button type="button" class="mini dl-b dl-go" data-dlpay="${esc(d.id)}">+ دفعة</button>`:""}<button type="button" class="mini dl-b" data-dledit="${esc(d.id)}">تعديل الاتفاق</button>${over?renew:""}${foldBtn(d)}</div>
     ${dealPayHtml(d,n)}
     ${more?`<div class="dl-more">${dealLists(d,list,name)}
@@ -220,14 +226,14 @@ function dealFormHtml(f){const v=f.v,inp=(id,k,l,at)=>`<label>${l}<input id="${e
     <p class="dl-live" id="dl-live" aria-live="polite">${esc(dealLive(f))}</p>${f.err?`<p class="dl-err" id="dl-err" role="alert">${esc(f.err)}</p>`:""}
     <div class="dl-a"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-dlcancel="1">إلغاء</button>${f.id?`<button class="btn dl-del" type="button" data-dldel="${esc(f.id)}">حذف</button>`:""}</div></form>`}
 function dealPayHtml(d,n){if(!dlPay||dlPay.deal!==d.id)return "";
-  return `<form class="dl-form" id="dl-pay" autocomplete="off" novalidate><div class="dl-g"><label>المبلغ (${DL_CUR[d.cur]})<input id="dl-amt" data-dlp="amt" type="number" min="0" step="${dlStep(d.cur)}" inputmode="decimal" value="${esc(dlPay.amt)}"></label><label>يوم الدفع<input id="dl-pday" data-dlp="day" type="date" value="${esc(dlPay.day)}"></label></div>
+  return `<form class="dl-form" id="dl-pay" autocomplete="off" novalidate><div class="dl-g"><label>المبلغ (${DL_CUR[d.cur]})<input id="dl-amt" data-dlp="amt" type="number" min="0" step="${dlStep(d.cur)}" inputmode="decimal" value="${esc(dlPay.amt)}"></label><label>يوم الدفع<input id="dl-pday" data-dlp="day" type="date" value="${esc(dlPay.day)}"></label>${d.cur==="EGP"?"":`<label>المستلم بالجنيه (اختياري)<input id="dl-egp" data-dlp="egp" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(dlPay.egp||"")}"></label>`}</div>
     <p class="dl-live" id="dl-paylive" aria-live="polite">${esc(dealPayLive(d,n))}</p>${dlPay.err?`<p class="dl-err" id="dl-err" role="alert">${esc(dlPay.err)}</p>`:""}
     <div class="dl-a"><button class="btn primary" type="submit">حفظ الدفعة</button><button class="btn" type="button" data-dlcancel="1">إلغاء</button></div></form>`}
 function dealPayLive(d,n){const a=dlMoney(parseFloat(dlPay.amt),d.cur),r=dlSum([d.price||0,-n.paid,-a]);return !a?"":r<0?`زيادة ${dlAmt(-r,d.cur)} عن السعر.`:`غير المدفوع بعدها ${dlAmt(r,d.cur)}.`}
 const dealName=d=>{const c=clients.find(x=>x.id===d.clientId);return c?cname(c.name):""};
 document.addEventListener("input",e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.dlf&&dlForm){dlForm.v[t.dataset.dlf]=t.value;dlForm.odd[t.id]=t.validity.badInput;if(t.dataset.dlf==="cur")for(const i of ["#dl-price","#dl-bpaid"]){const el=$(i);if(el)el.step=dlStep(t.value)}const m=$("#dl-warn");if(m)m.textContent=dlWarn(dlForm);const b=$("#dl-before"),l=$("#dl-live"),r=$("#dl-rec");if(b)b.hidden=!dlBefore(dlForm);if(r)r.textContent=dlRec(dlForm);const w=$("#dl-why");if(w)w.hidden=!dlChanged(dlForm);if(l)l.textContent=dealLive(dlForm)}
-  if(t.dataset.dlp&&dlPay){dlPay[t.dataset.dlp]=t.value;const d=deals.find(x=>x.id===dlPay.deal),l=$("#dl-paylive");if(d&&l){const n=dealName(d);l.textContent=dealPayLive(d,dealNums(d,dealsOf(n),n))}}});
+  if(t.dataset.dlp&&dlPay){dlPay[t.dataset.dlp]=t.value;if(t.dataset.dlp==="egp")dlPay.odd=t.validity.badInput;const d=deals.find(x=>x.id===dlPay.deal),l=$("#dl-paylive");if(d&&l){const n=dealName(d);l.textContent=dealPayLive(d,dealNums(d,dealsOf(n),n))}}});
 const dlFocus=s=>{const el=document.querySelector(s);if(el)el.focus()};
 /* after a press that removes its own button: the next one like it on the card, or the card's name */
 function dlKeep(b,name){const sel=["[data-dlv]","[data-dlback]","[data-dlpaydel]"].find(s=>b.matches(s)),card=()=>{const f=document.querySelector(`[data-fold="cl:${CSS.escape(name)}"]`);return f&&f.closest(".proj")},all=()=>card()?[...card().querySelectorAll(sel)]:[],at=all().indexOf(b);
@@ -249,11 +255,13 @@ document.addEventListener("submit",async e=>{
         id="d"+sid();await dealsCol.doc(id).set({clientId:cid,...d,createdAt:Date.now()})}}
     catch(_){f.busy=false;dlFail();return}
     dlForm=null;render();dlFocus(`[data-dledit="${CSS.escape(id)}"]`);toast("تم حفظ الاتفاق"+capHeld());return}
-  if(e.target.id==="dl-pay"){e.preventDefault();const p=dlPay;if(!p||p.busy)return;const amount=dlMoney(parseFloat(p.amt),(deals.find(x=>x.id===p.deal)||{}).cur),day=dlDay(p.day);
+  if(e.target.id==="dl-pay"){e.preventDefault();const p=dlPay;if(!p||p.busy)return;const cur=(deals.find(x=>x.id===p.deal)||{}).cur,amount=dlMoney(parseFloat(p.amt),cur),day=dlDay(p.day),egp=cur==="EGP"?0:dlMoney(parseFloat(p.egp),"EGP");
     if(!amount||!day){p.err=amount?"اختر يوم الدفع.":"اكتب مبلغاً أكبر من صفر.";render();dlFocus(amount?"#dl-pday":"#dl-amt");return}
+    const bad=cur==="EGP"?"":p.odd?DL_ODD:String(p.egp||"").trim()&&!egp?"اكتب المبلغ المستلم بالجنيه رقماً أكبر من صفر، أو اترك الخانة فارغة.":"";
+    if(bad){p.err=bad;p.odd=false;render();dlFocus("#dl-egp");return}
     if(!dealPaysCol){dlFail();return}
     p.busy=true;const id="p"+sid();
-    try{await dealPaysCol.doc(id).set({dealId:p.deal,amount,day,createdAt:Date.now()})}catch(_){p.busy=false;dlFail();return}
+    try{await dealPaysCol.doc(id).set({dealId:p.deal,amount,...(egp?{egp}:{}),day,createdAt:Date.now()})}catch(_){p.busy=false;dlFail();return}
     dlPay=null;render();dlFocus(`[data-dlpay="${CSS.escape(p.deal)}"]`);
     toast("تم حفظ الدفعة"+capHeld(),async()=>{try{await dealPaysCol.doc(id).delete();render()}catch(_){dlFail()}})}});
 
