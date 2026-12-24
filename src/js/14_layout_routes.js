@@ -24,7 +24,7 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   const t=document.getElementById("view-title");if(t&&t.textContent)document.title=t.textContent+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك")}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab"];let ovDepth=0,ovIgnore=0;
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#cap-back"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden});
 new MutationObserver(()=>{const o=ovOpen();
   if(o&&!ovDepth){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}

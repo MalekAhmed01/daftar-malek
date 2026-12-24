@@ -141,6 +141,17 @@ Every place belongs to one of three groups: «اليوم» (today, upcoming, all
 960px there is one side list (`#side`), and the timer bar sits at its foot. The addresses (`#/today`, `#/area/work`, `#/projects`, …) are
 what bookmarks use: do not rename them with the visible names.
 
+## Quick add, «+» (#121)
+
+`src/js/36_capture.js` is the sheet opened by «+» in the phone bar, «+ إضافة» above the side list and the N key.
+
+- It focuses the field inside the tap (iOS opens the keyboard only then): no timer or animation before `focus()`.
+- Its options are rows inside the sheet, and `mousedown` on its buttons is cancelled, so the keyboard stays open.
+- It saves through `qaRead` / `qaStore` (`28_render.js`), the same path as the box on «اليوم»; an idea goes to the notes as typed.
+- The sheet follows `visualViewport`, so it sits on the keyboard. It is in `OVS` (`14_layout_routes.js`), so phone «back» closes it.
+- The saved line says when the words are only on this device (`capHeld`), for both stores.
+- The box on «اليوم» stays until the sheet has been tried on a real iPhone and a real Android phone.
+
 ## Data
 
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is

@@ -121,9 +121,6 @@ document.addEventListener("click",async e=>{
   if(b.dataset.aisetopen){openAi();aiShowSet=!!(aiCfg&&aiCfg.key);paintAi();return}
   if(b.dataset.ghset){const g=$("#gh-settings");if(g)g.click();return}
 });
-document.addEventListener("keydown",e=>{if(e.key!=="n"&&e.key!=="N"&&e.key!=="ى")return;if(e.ctrlKey||e.metaKey||e.altKey)return;const a=document.activeElement;
-  if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"||a.isContentEditable))return;if(!$("#overlay").hidden||aiOpen)return;
-  e.preventDefault();if(view!=="today"){view="today";setTabs();render()}const q=$("#qa-title");if(q){q.focus();q.scrollIntoView({block:"center"})}});
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-paper]")){$("#paper-btn").click();return}
   if(e.target.closest("[data-qamore]")){const t=$("#qa-title").value.trim(),a=$("#qa-area").value;openEditor(null);$("#f-title").value=t;$("#f-area").value=a;fillKinds(qaKindEff());if(a==="work")$("#f-client").value=findClient(t);clientInfo();$("#f-today").checked=true;$("#qa-title").value="";qaState={t:"",d:"",tm:""};$("#qa-meet").hidden=true;return}

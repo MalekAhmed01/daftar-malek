@@ -64,10 +64,9 @@ with page(390, 844) as pg:
 
     # «+» opens today's quick box, from anywhere, with the keyboard ready
     tab(pg, "more"); pg.click('#side [data-nav="focus"]'); pg.wait_for_timeout(150)
-    pg.click('#tabs [data-quickadd]')
-    ok(pg.evaluate("view") == "today" and pg.evaluate("document.activeElement.id") == "qa-title", "«+» puts the cursor in today's quick box")
-    pg.click('#tabs [data-quickadd]')
-    ok(pg.evaluate("document.activeElement.id") == "qa-title", "«+» on today too")
+    pg.click('#tabs [data-quickadd]')   # #121: the sheet replaced the jump to today's box
+    ok(pg.evaluate("document.activeElement.id") == "cap-title", "«+» opens the quick add sheet")
+    pg.keyboard.press("Escape")
 
     # old addresses
     for h, k in (("#/journal", "journal"), ("#/clients", "clients"), ("#/area/work", "area:work"), ("#/all", "all"), ("#/week", "week"), ("#/upcoming", "upcoming")):

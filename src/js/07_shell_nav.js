@@ -70,10 +70,8 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
 function sideState(open){document.body.classList.toggle("side-open",open);const o=$("#side-ov");if(o)o.hidden=!open;const m=$('#tabs [data-view="more"]');if(m)m.setAttribute("aria-expanded",open)}
 function openSide(){sideState(true);const f=document.querySelector("#side .nv");if(f)f.focus()}
 function closeSide(){sideState(false)}
-/* «+» until #121: today's quick box. The focus happens inside the tap itself, so iOS opens the keyboard. */
-function quickAddOpen(){if(ghScreen)return;goView("today");const i=$("#qa-title");if(i)i.focus();else toast("جارٍ التحميل…")}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();e.stopPropagation();goView(n.dataset.nav);return}
-  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();quickAddOpen();return}
+  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();capOpen();return}
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);
@@ -102,9 +100,11 @@ function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
   return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
 function qaDefaults(){const k=navKey();if(qaCtx===k)return;qaCtx=k;
-  qaDaySel=view==="today"?today():view==="upcoming"?plusDays(1):"";
-  let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
-  qaAreaSel=view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
+  qaDaySel=qaDayDefault();qaAreaSel=qaAreaDefault()}
+/* where I am decides the day and the section: today's box and the «+» sheet (#121) share this */
+const qaDayDefault=()=>view==="today"?today():view==="upcoming"?plusDays(1):"";
+function qaAreaDefault(){let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
+  return view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
 function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day=pd||qaDaySel;const bang=qaBang(qaState.t||"");const pri=bang?"red":qaPick;
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>
