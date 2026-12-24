@@ -6181,7 +6181,7 @@ function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.le
 function evBoot(d){
   if(!evOn())return;
   if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
-    if(view==="today")render();setTimeout(()=>{try{evAutoLog()}catch(_){}if(view==="today")evCheckSheet()},2500)}
+    if(view==="today")render();setTimeout(()=>{evAutoSoon(0);if(view==="today")evCheckSheet()},2500)}
   /* 12 Dec 2026 (review 3.2): the defaults are written only when GitHub itself says the doc is missing, never from the saved copy
      (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
   else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
@@ -6245,21 +6245,35 @@ function evSheetCap(){try{const x=JSON.parse(localStorage.getItem("ev-sheets")||
 /* 10 Dec: a day that passed with the task planned/due and not done IS a postponement, even if nobody pressed «أجّل».
    Counted at read time (evCountFrom) and ALSO written once as a `rescheduled` event {auto:true,src:"auto"}, id ea_<task>_<day>, so the log and the analytics see it.
    Analytics: one rescheduled per (task, from-day); prefer the explicit one when both exist. */
-function evAutoLog(){
-  if(!evActive())return;
-  tasks.forEach(t=>{if(t.status==="done"&&!t.dropped&&t.doneDate&&/^اتشال بعد \d+ تأجيلات/.test(t.closeNote||"")){const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})}});let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
-  const y=evAdd(today(),-1);let w=0;
+/* 24 Dec: only from tasks GitHub has just confirmed: a task finished or moved on another device is not «rescheduled» from an old copy.
+   false = not now (no answer yet): tried again in a minute. */
+let evAutoT=0;
+function evAutoSoon(ms){clearTimeout(evAutoT);evAutoT=setTimeout(()=>evAutoLog().then(done=>{if(done===false)evAutoSoon(60000)},()=>{}),ms)}
+/* what would be written, from the tasks in memory: closed «dropped» tasks still counted as done, and missed days not logged here yet */
+function evAutoPlan(){
+  const drop=tasks.filter(t=>t.status==="done"&&!t.dropped&&t.doneDate&&/^اتشال بعد \d+ تأجيلات/.test(t.closeNote||""));
+  let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
+  const y=evAdd(today(),-1),miss=[];
   tasks.forEach(t=>{
     if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
     const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]).length;
     evDays(s0,y).forEach(d=>{
       if(d<evCfg.since||d<fl||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
       const hard=!!evCfg.hardDays[d];if(!hard)c++;
-      const id="ea_"+t.id+"_"+d;if(seen[id]||w>=40)return;w++;seen[id]=1;
-      const e=evBase("rescheduled",t,{from:d,to:evAdd(d,1),n:c,auto:true,reasonText:""});
-      e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)})});
-  const k=Object.keys(seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete seen[x]);
-  try{localStorage.setItem("ev-auto",JSON.stringify(seen))}catch(_){}}
+      const id="ea_"+t.id+"_"+d;if(seen[id]||miss.length>=40)return;seen[id]=1;miss.push({t,d,c,hard,id})})});
+  return {drop,miss,seen}}
+async function evAutoLog(){
+  if(!evActive())return;
+  if(!["tasks","config"].every(n=>(db.files[n]||{}).fresh))return false;
+  let p=evAutoPlan();if(!p.drop.length&&!p.miss.length)return;
+  if(!await db.current(["tasks","config"]))return false;
+  p=evAutoPlan();
+  p.drop.forEach(t=>{const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})});
+  p.miss.forEach(({t,d,c,hard,id})=>{
+    const e=evBase("rescheduled",t,{from:d,to:evAdd(d,1),n:c,auto:true,reasonText:""});
+    e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)});
+  const k=Object.keys(p.seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete p.seen[x]);
+  try{localStorage.setItem("ev-auto",JSON.stringify(p.seen))}catch(_){}}
 function evCheckSheet(){const tu=window.toastUndo,te=document.getElementById("toast");
   if(tu&&te&&!te.hidden){setTimeout(evCheckSheet,800);return}
   if(!evActive()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
@@ -6368,7 +6382,7 @@ const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",typ
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
 const DS_HIST=400;/* days of sheets kept in the page, for the analytics (the file is read whole anyway) */
-let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false,dsRoutOpen=false;
+let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false,dsRoutOpen=false,dsBase={},dsTouched=new Set(),dsBusy=false;
 const dsOn=()=>evActive()&&!!db;
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
 const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
@@ -6395,7 +6409,25 @@ function dsAnswers(dr){
   const rd=(routineDays[dr.d]||{}).done||{};
   return {feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
     why:!!sk.why||ext||!st.low||!!dr.dayReason,sum:!!sk.sum||!!dr.sum.k}}
-function dsSave(dr,now){dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return db.collection("daysheet").doc(dr.d).set(JSON.parse(JSON.stringify(dr)))}catch(_){}};
+/* 24 Dec: a sheet is never written whole. It is made if this device has none for that day (dropped if GitHub has one), then only
+   what differs from the sheet as it was opened is changed, so answers from another device stay. */
+const DS_MAPS=["sum","skip","reasons"];/* groups of answers: each answer in them is tracked and written on its own */
+function dsMark(dr){for(const k in dr){
+  if(k==="openedFrom"||k==="upd")continue;
+  const now=dr[k],was=dsBase[k];
+  if(DS_MAPS.includes(k)){for(const i in {...was,...now})if((now||{})[i]!==(was||{})[i])dsTouched.add(k+"."+i)}
+  else if(JSON.stringify(now)!==JSON.stringify(was))dsTouched.add(k)}}
+/* puts what was touched in dr onto «to»; an answer rubbed out is written as "" */
+function dsCopy(dr,to){dsTouched.forEach(p=>{const i=p.indexOf("."),k=p.slice(0,i);
+  if(i<0)to[p]=dr[p];else to[k]={...to[k],[p.slice(i+1)]:(dr[k]||{})[p.slice(i+1)]??""}});return to}
+function dsPut(dr){
+  const {openedFrom,...rest}=dr,x=JSON.parse(JSON.stringify(rest)),had=dsDocs[x.d],r=db.collection("daysheet").doc(x.d),patch=dsCopy(x,{});
+  delete patch.status;
+  if(!had)(r.create||r.set)(x);
+  /* status apart: «done» always counts, «closed» never goes over «done», anything else only fills a day that has no status (sleep alone) */
+  if(!had||had.status!==x.status)r.update({status:x.status},x.status==="done"?undefined:x.status==="closed"?["done"]:["open","done","closed","partial"]);
+  return r.update({...patch,d:x.d,upd:x.upd},undefined,DS_MAPS)}
+function dsSave(dr,now){dsMark(dr);dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return dsPut(dr)}catch(_){}};
   if(now)return go();dsSave.t=setTimeout(go,500)}
 function dsEmit(dr){
   if(dr.emitted)return;dr.emitted=true;
@@ -6404,25 +6436,42 @@ function dsEmit(dr){
 function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hardDays={...evCfg.hardDays,[d]:true};try{db.collection("config").doc("eventlog").update({hardDays:evCfg.hardDays})}catch(_){}}}
 function dsListen(){
   if(dsListening||!dsOn())return;dsListening=true;
-  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsTick()},()=>{});
+  db.collection("tasks").onSnapshot(()=>dsTick());/* the tasks may be the last file GitHub answers for */
+  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsRefresh();dsTick()},()=>{});
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
   if(y>=evCfg.since&&!dsClosed(dsDoc(y)))o.push(y);
   if(dsDue()&&!dsClosed(dsDoc(T)))o.push(T);return o}
 const dsTarget=()=>dsPending()[0]||"";
+/* 24 Dec: writes made by the page itself never rest on the copy this device kept: GitHub is asked first, a missing day is
+   made with create() (dropped if another device made it meanwhile), and only the status is changed, unless it is closed by then. */
+function dsUnclosed(){
+  if(!Object.values(dsDocs).some(x=>x.status&&x.d>=evAdd(today(),-14)))return [];/* only for someone who uses the sheet: a day can hold sleep alone */
+  return [2,3].map(i=>evAdd(evWd(),-i)).filter(d=>d>=evCfg.since&&!(dsDocs[d]&&dsClosed(dsDocs[d]))&&!(dsDraft&&dsDraft.d===d))}
 function dsAutoClose(){
-  if(!Object.values(dsDocs).some(x=>x.status&&x.d>=evAdd(today(),-14)))return;/* only for someone who uses the sheet: a day can hold sleep alone */
-  for(let i=2;i<=3;i++){const d=evAdd(evWd(),-i);if(d<evCfg.since)continue;const dr=dsDocs[d];
-    if(dr&&dsClosed(dr))continue;const x=dr?dsDoc(d):dsBlank(d);x.status="partial";x.finAt=Date.now();if(!(dsDraft&&dsDraft.d===d)){dsEmit(x);dsHard(d);dsSave(x,true);dsDocs[d]=x}}}
+  dsUnclosed().forEach(d=>{const had=dsDocs[d],x=had?dsDoc(d):dsBlank(d);x.status="partial";x.finAt=x.upd=Date.now();dsEmit(x);dsHard(d);
+    const r=db.collection("daysheet").doc(d);
+    if(!had)(r.create||r.set)(x);
+    r.update({status:x.status,finAt:x.finAt,upd:x.upd,emitted:true},["done","closed","partial"])})}
 function dsShowBar(){
   if(!dsOn()||!dsLoaded)return false;const d=dsTarget();if(!d)return false;
   const s=dsSnz(d);return s.n>=2||Date.now()>=s.until}
-function dsTick(){
-  if(!dsOn()||!dsLoaded)return;dsAutoClose();
+/* the day to open by itself now, or "" */
+function dsDueOpen(){
   const d=dsTarget(),s=dsSnz(d);
-  if(d&&s.n<2&&Date.now()>=s.until&&!document.getElementById("dsheet")&&!document.getElementById("ev-sheet")&&!document.querySelector(".welcome")){
-    let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
-    if(seen!==d+":"+s.n){try{localStorage.setItem("ds-opened",d+":"+s.n)}catch(_){}dsOpen()}}
+  if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.getElementById("ev-sheet")||document.querySelector(".welcome"))return "";
+  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return "";/* not on top of something being typed */
+  let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
+  return seen===d+":"+s.n?"":d}
+/* closing old days and opening by itself wait for GitHub; offline the bar is the reminder */
+async function dsByItself(){
+  if(dsBusy||!(dsUnclosed().length||dsDueOpen()))return;dsBusy=true;
+  try{if(!await db.current(["daysheet","tasks","config"]))return;
+    dsAutoClose();
+    const d=dsDueOpen();if(d){try{localStorage.setItem("ds-opened",d+":"+dsSnz(d).n)}catch(_){}dsOpen(d)}
+  }finally{dsBusy=false}}
+function dsTick(){
+  if(!dsOn()||!dsLoaded)return;dsByItself();
   const sig=[dsShowBar(),Object.values(dsDocs).filter(x=>x.status).length,(dsDocs[evAdd(evWd(),-1)]||{}).upd,evWd()].join("|");
   if(sig!==dsSig){dsSig=sig;if(view==="today")render();else paintDock()}}
 const dsBar=()=>dsShowBar()&&!document.getElementById("dsheet")?`<div class="ds-bar" role="region" aria-label="الشيت اليومي"><span>${dsTarget()===evWd()?"الشيت اليومي لسه ما اتملاش":"شيت امبارح لسه ما اتملاش"}</span><button type="button" class="btn" data-dsopen="1">املاه</button></div>`:"";
@@ -6440,9 +6489,17 @@ function dsSettingsRow(){
   +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
-  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
+  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+/* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
+function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true)}
+/* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
+function dsRefresh(){
+  if(!dsDraft||(document.activeElement&&document.activeElement.matches("#dsheet input")))return;
+  const stored=dsDoc(dsDraft.d),n=dsCopy(dsDraft,clone(stored));let changed=false;
+  for(const k in n)if(k!=="upd"){dsBase[k]=clone(stored[k]??null);if(JSON.stringify(n[k])!==JSON.stringify(dsDraft[k])){dsDraft[k]=n[k];changed=true}}
+  if(changed)dsPaint()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${esc(k)}|${i+1}" data-k="s-${esc(k)}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
   return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${esc(k)}" data-k="sk-${esc(k)}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
@@ -6455,7 +6512,7 @@ function dsHtml(){
   const nset=miss.filter(t=>dr.reasons[t.id]).length;
   const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
-    <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
+    <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" data-k="x" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
     ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${esc(i.id)}" data-k="r-${esc(i.id)}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
@@ -6465,8 +6522,8 @@ function dsHtml(){
     ${dsSec("why","السبب",why)}
     ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${esc(k)}" data-k="m-${esc(k)}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
     <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
-    <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1">${full?"خلّصت":"خلصت، مش هملى أكتر"}</button>
-      <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div></div></div>`}
+    <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1" data-k="fin">${full?"خلّصت":"خلصت، مش هملى أكتر"}</button>
+      <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div></div></div>`}
 function dsPaint(first){
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
   const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,ak=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:"";
@@ -6476,25 +6533,27 @@ function dsPaint(first){
 async function dsFinish(){
   const dr=dsDraft;if(!dr)return;const a=dsAnswers(dr);dr.status=Object.values(a).every(Boolean)?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
-  const {openedFrom,...clean}=dr;dsDocs[dr.d]=clean;dsEmit(dr);dsHard(dr.d);await dsSave({...clean,emitted:true},true);dsDocs[dr.d].emitted=true;
+  dsEmit(dr);dsHard(dr.d);await dsSave(dr,true);
   dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
 function dsSnooze(kind){
   const d=dsDraft.d,s=dsSnz(d);let until;
   if(kind==="night"){const t=new Date();if(d!==evWd()){const m=dsSheetMin();t.setHours(Math.floor(m/60),m%60,0,0)}else{t.setHours(5,0,0,0);if(t<=new Date())t.setDate(t.getDate()+1)}until=t.getTime()}else until=Date.now()+(+kind)*60000;
   try{localStorage.setItem("ds-snooze",JSON.stringify({d,until,n:s.n+1}))}catch(_){}
-  const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[d]=clean;dsClose();toast(s.n+1>=2?"هيفضل شريط فوق «اليوم» لحد ما تملاه":"تمام، هفكّرك بعدين")}
+  dsLeave();dsClose();toast(s.n+1>=2?"هيفضل شريط فوق «اليوم» لحد ما تملاه":"تمام، هفكّرك بعدين")}
 document.addEventListener("click",async e=>{
   const g=s=>e.target.closest(s);
   let b;
   if((b=g("[data-dsopen]"))){dsOpen();return}
-  if((b=g("[data-dsnote]"))){const d=b.dataset.dsnote,x=dsDoc(d);x.noteSeen=true;dsDocs[d]=x;dsSave(x,true);render();return}
+  /* the morning cards write only their own mark, so the rest of the sheet stays as GitHub has it */
+  if((b=g("[data-dsnote]"))){const d=b.dataset.dsnote;db.collection("daysheet").doc(d).update({noteSeen:true});render();return}
   if((b=g("[data-dsmorn]"))){const [d,k]=b.dataset.dsmorn.split("|"),x=dsDoc(d);x.dayAsked=true;
-    if(k!=="skip"){const r=DS_DAYR.find(y=>y.k===k);x.dayReason={k,type:r.type,text:""};dsEmit(x)}
-    dsDocs[d]=x;await dsSave(x,true);render();return}
+    const mark={dayAsked:true};
+    if(k!=="skip"){const r=DS_DAYR.find(y=>y.k===k);x.dayReason={k,type:r.type,text:""};dsEmit(x);Object.assign(mark,{dayReason:x.dayReason,emitted:true})}
+    await db.collection("daysheet").doc(d).update(mark);render();return}
   const sh=g("#dsheet");if(!sh||!dsDraft)return;
   if(e.target===sh){return}
   const dr=dsDraft;
-  if((b=g("[data-dsx]"))){const {openedFrom,...clean}=dr;dsSave(clean,true);dsDocs[dr.d]=clean;dsClose();return}
+  if((b=g("[data-dsx]"))){dsLeave();dsClose();return}
   if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
   if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
@@ -6517,7 +6576,7 @@ document.addEventListener("change",e=>{
   try{db.collection("config").doc("eventlog").update({sheetTime:evCfg.sheetTime||"21:00",hd:evCfg.hd||{min:3,pct:25}})}catch(_){}toast("اتحفظ ✓");dsTick()});
 document.addEventListener("keydown",e=>{
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
-  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[dsDraft.d]=clean;dsClose();return}
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();dsLeave();dsClose();return}
   if(e.key==="Tab"){const f=[...el.querySelectorAll("button,input,select")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}},true);
 {const _eb=evBoot;evBoot=function(d){_eb(d);if(d&&d.exists){const x=d.data()||{};evCfg.sheetTime=x.sheetTime||"21:00";evCfg.hd=x.hd||{min:3,pct:25}}if(evReady){dsListen();setTimeout(dsTick,400)}}}
@@ -6666,7 +6725,7 @@ async function slGet(){
   slBusy=true;
   try{const s=slClean(await slFetch(dr.d));
     if(!s||!dsDraft||dsDraft.d!==dr.d||dsDraft.sleep.from||dsDraft.sleep.to)return;
-    dsDraft.sleep=s;dsSave(dsDraft)}
+    slGot.push([dr.d,s]);slFlush()}/* only the sleep is written, never the whole draft */
   catch(_){}finally{slBusy=false}}
 /* 22 Dec: sleep of finished days comes from the calendar by itself, also for a day whose sheet was never opened. Newest first, a few days
    a round, on the sheet's own minute tick. Only an empty sleep is filled; the round is saved together (one commit), with update()
@@ -6773,6 +6832,7 @@ const NEWS=[
 ,{id:"2026-12-23-quick-add",items:["زر «+» يفتح خانة إضافة من أي شاشة: مهمة أو فكرة، مع «تراجع» بعد الحفظ.","وعلى الكمبيوتر زر «+ إضافة» ومفتاح N."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
 ,{id:"2026-12-24-graphite-dark",items:["في الإعدادات بقى تقدر تختار لون الوضع الغامق: «أسود» أو «جرافيت»."]}
+,{id:"2026-12-24-stale-copy-autoclose",items:["لو فتحت الدفتر على موبايل نسخته قديمة، مش هيكتب فوق الشيت اليومي اللي مليته على اللابتوب.","الشيت اليومي بقى يفتح لوحده بعد ما الدفتر يتأكد من GitHub. من غير نت هتلاقي شريط التذكير وتفتحه منه."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6812,7 +6872,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="853028994721";
+const NV_ID="277556445977";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8043,10 +8103,13 @@ class GitHubDB{
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* update never creates: an edit that arrives after the document was deleted (here or on another device) is dropped,
      not turned into a document with only the edited fields. settings docs (config) are never deleted and are first written with update, so there it still creates.
-     create writes only when the document is absent (default settings must not replace real ones on replay). */
+     create writes only when the document is absent (default settings must not replace real ones on replay).
+     unless: an update left out when the document's status is one of these (a day closed elsewhere is not closed again).
+     merge: fields that are groups of answers, added into the stored group instead of replacing it. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
-    else if(op.t==="update"){if(docs[op.id]||name==="config")docs[op.id]={...(docs[op.id]||{}),...clone(op.d)}}
+    else if(op.t==="update"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
+      if(o||name==="config"){const d=clone(op.d);for(const k of op.merge||[])if(d[k])d[k]={...((o||{})[k]||{}),...d[k]};docs[op.id]={...(o||{}),...d}}}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
@@ -8119,17 +8182,29 @@ class GitHubDB{
       if(!this.busy())this.note();
     }catch(e){f.inflight=false;f.clash=0;this.fail(name,e)}
   }
+  async shas(){const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
+    return Object.fromEntries((await r.json()).map(it=>[it.name.replace(/\.json$/,""),it.sha]))}
+  /* 24 Dec: asked before the page writes something by itself. true = GitHub answered just now that these files are the ones in memory
+     (a newer one is read first). fresh alone is not enough: a page a phone kept in memory for days is still "fresh". */
+  async current(names){
+    if(this.authBad||this.until>Date.now()||!names.every(n=>this.files[n]&&this.files[n].fresh))return false;
+    let sha;try{sha=await this.shas()}catch(e){this.waitFor(e);return false}
+    for(const n of names){const f=this.files[n];if((sha[n]||null)===f.sha)continue;
+      if(f.inflight)return false;
+      /* the read clears a "gave up" mark, so what waits is sent again from here */
+      try{await this.fetch(n);this.flushSoon(n,10)}catch(e){this.fail(n,e);return false}}
+    return true}
   async poll(){
     if(this.authBad||this.until>Date.now()||!Object.keys(this.files).length)return;
-    try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
-      const list=await r.json();for(const it of list){const name=it.name.replace(/\.json$/,"");const f=this.files[name];
-        if(f&&f.loaded&&f.sha!==it.sha&&!f.inflight&&!f.timer&&!(this.pending[name]||[]).length){await this.fetch(name)}}
+    try{const sha=await this.shas();
+      for(const name in sha){const f=this.files[name];
+        if(f&&f.loaded&&f.sha!==sha[name]&&!f.inflight&&!f.timer&&!(this.pending[name]||[]).length){await this.fetch(name)}}
       if(!this.busy())this.note();
     }catch(e){this.waitFor(e)}
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:"update",id,d,unless,merge}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
