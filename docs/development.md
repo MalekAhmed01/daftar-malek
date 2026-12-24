@@ -277,6 +277,7 @@ python3 scripts/sb_backup.py compare DIR                  # DIR against the acco
 python3 scripts/sb_backup.py compare DIR --github DATA    # the GitHub store's data/ folder against DIR (no sign-in)
 python3 scripts/sb_backup.py restore DIR                  # dry run: says what would change
 python3 scripts/sb_backup.py restore DIR --apply          # write the rows that are missing or different
+python3 scripts/sb_backup.py import DATA                  # the GitHub store's data/ folder into the account (see the move, below)
 ```
 
 - `DIR` holds `data/<collection>.json` (`{"<id>": data}`, the same shape as the GitHub store, so `git diff` reads well), `updated_at.json` and
@@ -320,8 +321,29 @@ It reads the account again after writing and says if a row is not as asked. A ro
 written. Running it twice is safe. A rehearsal: sign in as a separate, empty test account and restore into it; an account that has rows and is
 not the backup's own also needs `--other-account`.
 
-**Comparing with the GitHub store** (the day of the move): with the app closed, `git pull` the data repo, run `backup DIR` now (not last
-night's), then `compare DIR --github <data repo>/data`.
+**Copying the GitHub store into an account (the move, #45).** It only reads the data repo's folder, so the old notebook stays as it is.
+
+```sh
+python3 scripts/sb_backup.py import <data repo>/data            # dry run: what would be copied, and what cannot be
+python3 scripts/sb_backup.py import <data repo>/data --apply    # copy, read the account again and compare every row
+```
+
+1. Open the app on every device, online, wait until it says «اتحفظ», then close it. Edits still waiting on a device are not in GitHub.
+2. `git pull` the data repo, on `main`. The first lines of the output name the branch and the time of the last pull. **Read them:** an old copy
+   looks just like a new one.
+3. Set the four variables for the account to fill (a test account for a rehearsal), and do not open the app with that account before the copy.
+4. Dry run, then `--apply`. It must end with `PASS: no difference`.
+
+- Every collection is copied, with ids and values as they are. Not one row is written if any of them cannot be stored (over 256 KB, a name that is too
+  long, not an object): they are named, to be fixed in the notebook first.
+- It writes down what is in no data file: `welcomed` and `introDone` in `config/app` (or the owner gets the new user's welcome), and the kinds and
+  routine items the owner's page has in its code when they were never saved. Half an emoji and NUL are left out. Every such row is listed.
+- An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, after a copy is saved
+  in `<folder>.before-<time>`. Never use it once the account is the one in use. A run that stopped half way needs no `--replace`: run it again.
+- **Not copied:** the contents of library files and countdown pictures (`files/` in the data repo). The output counts them.
+- `settings/calendar` and `settings/sleepcal` hold the keys of the owner's own scripts; they are copied too, into the account's private rows.
+
+To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal.
 
 **Nightly backup.** `scripts/templates/supabase-backup.yml` is a workflow for the owner's **private** data repo (it does nothing in a public
 one). It commits a `backup/` folder, so git keeps every night's version, and `backup-last-check.txt` every night. **Look at that date now and
@@ -337,7 +359,7 @@ then:** GitHub sends an email when a run fails, not when runs stop. To turn it o
    Settings of your GitHub account → Notifications → Actions). After a password change,
    update the secret.
 
-Tests: `tests/t_sb_backup.py` (against `sb_mock.py`).
+Tests: `tests/t_sb_backup.py`, `tests/t_sb_import.py` (both through `sb_server.py` and `sb_mock.py`) and `tests/t_beta_moved.py` (the page on a moved notebook).
 
 ## Shared space (`supabase/space/`, #115)
 

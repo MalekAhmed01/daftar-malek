@@ -8,10 +8,12 @@
   sb_backup.py restore DIR --apply          write the rows that are missing or different (--only-missing: missing only;
                                             --delete-extra: also delete rows DIR does not have; --col NAME: one collection;
                                             --other-account: DIR is of another account and this one has rows)
+  sb_backup.py import DATA                  the GitHub store's data/ folder into the account (the move): say what would be copied
+  sb_backup.py import DATA --apply          copy it, then compare every row (--replace: the account has other rows; make it the same as DATA)
 
 Signs in as the account (row security keeps it to its own rows) with DAFTAR_SB_URL, DAFTAR_SB_KEY (the publishable
 key), DAFTAR_SB_EMAIL and DAFTAR_SB_PASSWORD from the environment.
-restore --apply first saves what the account has now in DIR.before-<time>, so a wrong restore can be undone.
+restore --apply and import --apply first save what the account has now in DIR.before-<time>, so a wrong one can be undone.
 Exit code: 0 done / no difference, 1 compare found a difference, 2 error, 3 backed up but more than half of the rows are gone. Only names, ids and counts are printed:
 never a row's contents, a server's error text or a password.
 
@@ -26,6 +28,7 @@ BATCH = 200          # rows written in one request
 IDS = 50             # ids in one delete
 SHOW = 40            # ids printed per collection and kind of difference
 TRIES = 3            # reads of the whole account before giving up on rows that keep changing
+MAX_ROW = 262144     # bytes of one row as text (docs_data_size in supabase/beta/schema.sql)
 LAYOUT = {"manifest.json", "updated_at.json", "data"}
 
 class Stop(Exception):
@@ -219,6 +222,63 @@ def read_github(d):
         for id, v in docs.items(): rows[(f[:-5], id)] = v
     return rows
 
+# ---------- the move from the GitHub store
+# what the owner's page uses when a section's kinds or the routine were never saved (src/js/01_core.js). They are in no data file, and the
+# Supabase page starts without them (scripts/patch_beta.py), so they are written down. t_sb_import checks that they are the page's.
+PAGE_KINDS = {"content": [["script", "اسكريبت"], ["shoot", "تصوير"], ["edit", "إيديت"], ["visual", "تغذية بصرية"]],
+              "study": [["edit", "إيديت"], ["cyber", "سايبر"]],
+              "side": [["spices", "بهارات"], ["cake", "كيك"], ["claude", "كلود والدفتر"]]}
+PAGE_ROUTINE = [{"id": "ward", "t": "الورد اليومي"}, {"id": "sabah", "t": "أذكار الصباح"}, {"id": "masaa", "t": "أذكار المساء"}]
+
+def storable(v):
+    """the value without what Postgres refuses in a text (half an emoji, NUL), as sbClean in the page does"""
+    if isinstance(v, str): return "".join(ch for ch in v if ch != "\0" and not "\ud800" <= ch <= "\udfff")
+    if isinstance(v, list): return [storable(x) for x in v]
+    if isinstance(v, dict):
+        out = {storable(k): storable(x) for k, x in v.items()}
+        if len(out) != len(v): raise ValueError("two field names become one")
+        return out
+    return v
+
+def for_account(raw):
+    """the GitHub rows as the account should hold them: (rows, {row: what was added or left out}, {row: why it cannot be stored})"""
+    rows, notes, bad = {}, {}, {}
+    for (col, id), v in raw.items():
+        k = (col, id)
+        if not isinstance(v, dict): bad[k] = "not a row"; continue
+        if not 1 <= len(col) <= 40 or not 1 <= len(id) <= 80: bad[k] = "its name is too long or empty"; continue
+        try:
+            if storable(col) != col or storable(id) != id: raise ValueError("a broken character in its name")
+            rows[k] = storable(v); size = len(json.dumps(rows[k], ensure_ascii=False, allow_nan=False).encode())
+        except ValueError as e: bad[k] = str(e) if "become" in str(e) or "broken" in str(e) else "a number that is not JSON"; continue
+        if size > MAX_ROW: bad[k] = "too big: %d bytes, and the most is %d" % (size, MAX_ROW)
+        elif rows[k] != v: notes[k] = "broken characters left out"
+    def fill(id, new, why):
+        k = ("config", id)
+        if k not in bad: rows[k] = {**rows.get(k, {}), **new}; notes[k] = why
+    fill("app", {"welcomed": True, "introDone": True}, "marked as not a new user")
+    kinds = rows.get(("config", "areas"), {}).get("kinds"); kinds = kinds if isinstance(kinds, dict) else {}
+    missing = {c: l for c, l in PAGE_KINDS.items() if kinds.get(c) is None}
+    if missing: fill("areas", {"kinds": {**kinds, **missing}}, "the page's own kinds written down: " + ", ".join(missing))
+    if not rows.get(("config", "routine"), {}).get("items"): fill("routine", {"items": PAGE_ROUTINE}, "the page's own routine written down")
+    return rows, notes, bad
+
+def say_source(d):
+    """which copy of the data repo this is: an old one, or the trial copy's branch, looks just like the right one"""
+    git = os.path.join(os.path.abspath(d), "..", ".git")
+    try:
+        with open(os.path.join(git, "HEAD"), encoding="utf8") as f: head = f.read().strip()
+        branch = head[len("ref: refs/heads/"):] if head.startswith("ref: refs/heads/") else "an older commit, not a branch"
+        print("GitHub data: %s" % safe(branch) + (" (NOTE: this is the trial copy's data, not the notebook's)" if branch == "test" else ""))
+        print("last git pull: %s" % time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(os.path.join(git, "FETCH_HEAD")))))
+    except OSError: pass
+
+def say_files(rows):
+    lib = sum(1 for c, _ in rows if c == "files"); items = rows.get(("config", "countdowns"), {}).get("items")
+    pics = sum(1 for x in items if isinstance(x, dict) and x.get("img")) if isinstance(items, list) else 0
+    say = ["%d %s%s" % (n, w, "" if n == 1 else "s") for n, w in ((lib, "library file"), (pics, "countdown picture")) if n]
+    if say: print("NOT COPIED: the contents of %s. They are in files/ of the GitHub repo; only their list is copied." % " and ".join(say))
+
 # ---------- compare
 def norm(v):
     """the same value, one spelling: keys in any order, 25.0 is 25; true is not 1"""
@@ -282,7 +342,12 @@ def cmd_backup(a):
 
 def cmd_compare(a):
     b = read_backup(a.dir)[0]; say_age(a.dir)
-    if a.github: return compare(read_github(a.github), b, "github", "backup")
+    if a.github:
+        want = read_github(a.github)
+        # a row `import` completed or cleaned is right as it left it, and as it is in GitHub
+        made, notes, _ = for_account(want)
+        want.update({k: made[k] for k in notes if k in b and norm(b[k]) == norm(made[k])})
+        return compare(want, b, "github", "backup")
     return signed_in(lambda acc: compare(b, {k: v[0] for k, v in acc.read().items()}, "backup", "account"))
 
 def cmd_restore(a):
@@ -309,10 +374,7 @@ def cmd_restore(a):
             return 0
         if foreign and have and not a.other_account: raise Stop("this account has rows and the backup is of another one. Nothing was written (--other-account if you mean it)")
         if have:
-            keep = os.path.abspath(a.dir) + ".before-" + time.strftime("%Y%m%d-%H%M%S")
-            while os.path.lexists(keep): keep += "x"
-            write_backup(keep, acc.uid, now_there, False)
-            print("what the account has now is saved in %s. To undo this restore: restore that folder with --apply --delete-extra" % keep)
+            save_first(os.path.abspath(a.dir), acc.uid, now_there, "restore")
         try:
             # only-missing never writes over a row that appeared since the read
             refused = acc.write([(c, i, w[(c, i)]) for c, i in missing + changed], "ignore-duplicates" if a.only_missing else "merge-duplicates")
@@ -332,6 +394,46 @@ def cmd_restore(a):
         return 0
     return signed_in(job)
 
+def cmd_import(a):
+    say_source(a.data)
+    want, notes, bad = for_account(read_github(a.data))
+    for title, what in (("completed or cleaned on the way:", notes), ("CANNOT BE STORED:", bad)):
+        if what: print(title)
+        for (c, i), why in sorted(what.items()): print("  %s/%s: %s" % (safe(c), safe(i), why))
+    if bad: raise Stop("%d rows cannot be stored. Nothing was written. Fix them in the notebook (shorten or split a big one), git pull, and run it again" % len(bad))
+    say_files(want)
+    def job(acc):
+        print("into the account: %s" % safe(os.environ["DAFTAR_SB_EMAIL"].strip()))
+        now_there = acc.read(); have = {k: v[0] for k, v in now_there.items()}
+        missing, extra, changed = diff(want, have)
+        if not (missing or extra or changed): return compare(want, have, "github", "account")
+        if not a.apply:
+            n = counts(want)
+            for c in sorted(n): print("%-32s %6d" % (safe(c), n[c]))
+        listed((changed, extra), ("different in the account", "only in the account"))
+        other = "the account has %d rows that are different or not in GitHub" % (len(changed) + len(extra))
+        if not a.apply:
+            print("dry run: nothing was written. %d rows, %d of them to add. Add --apply to do it." % (len(want), len(missing)))
+            if changed or extra: print("%s: --apply also needs --replace, which overwrites and deletes them (a copy is saved first)." % other)
+            return 0
+        if (changed or extra) and not a.replace: raise Stop("%s. Nothing was written (--replace makes the account the same as GitHub; a copy of it is saved first)" % other)
+        if changed or extra: save_first(os.path.abspath(a.data), acc.uid, now_there, "import")
+        try:
+            refused = acc.write([(c, i, want[(c, i)]) for c, i in missing + changed], "merge-duplicates" if a.replace else "ignore-duplicates")   # without --replace nothing is ever overwritten
+            for col in sorted({c for c, _ in extra}): acc.delete(col, [i for c, i in extra if c == col])
+            now = {k: v[0] for k, v in acc.read().items()}
+        except Stop as e:
+            raise Stop("%s\nSome rows may already be written. Running the same command again is safe" % e) from None
+        if refused: listed((refused,), ("refused by the server as too big",))
+        return compare(want, now, "github", "account")
+    return signed_in(job)
+
+def save_first(d, uid, rows, what):
+    keep = d + ".before-" + time.strftime("%Y%m%d-%H%M%S")
+    while os.path.lexists(keep): keep += "x"
+    write_backup(keep, uid, rows, False)
+    print("what the account has now is saved in %s. To undo this %s: restore that folder with --apply --delete-extra" % (keep, what))
+
 def main():
     p = argparse.ArgumentParser(description="Backup, restore and compare one Daftar account (Supabase).")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -340,6 +442,7 @@ def main():
     r = sub.add_parser("restore"); r.add_argument("dir"); r.add_argument("--apply", action="store_true")
     g = r.add_mutually_exclusive_group(); g.add_argument("--only-missing", action="store_true"); g.add_argument("--delete-extra", action="store_true")
     r.add_argument("--col"); r.add_argument("--other-account", action="store_true"); r.set_defaults(run=cmd_restore)
+    i = sub.add_parser("import"); i.add_argument("data"); i.add_argument("--apply", action="store_true"); i.add_argument("--replace", action="store_true"); i.set_defaults(run=cmd_import)
     a = p.parse_args()
     for s in (sys.stdout, sys.stderr): s.reconfigure(errors="backslashreplace")   # an Arabic id on a terminal that cannot show it
     try: return a.run(a)
