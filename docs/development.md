@@ -235,23 +235,37 @@ python3 scripts/sb_backup.py restore DIR --apply          # write the rows that 
   `DIR` holds real data: **keep it out of this repo.**
 - Exit code: 0 done or no difference, 1 `compare` found a difference, 2 error. Only collection names, ids and counts are printed.
 - A backup is replaced only by a complete read. It is kept as it was when a request fails or is cut, when rows keep changing during the read,
-  when the sign-in is another account's, and when the account reads as empty (`--allow-empty` if it really is).
+  when the sign-in is another account's, and when the account reads as empty (`--allow-empty` if it really is). The last line says how many rows
+  it had before: a big drop is worth a look in git.
+- Only an empty folder or one this tool made is written into. A damaged `manifest.json`, or a new account or Supabase project: move the old
+  folder away (git keeps it) and run again. If a run was killed between two steps and `DIR` is gone, the old copy is in `.<name>.old-*/b` beside it.
 - `compare` treats `25` and `25.0`, and another key order, as equal. `true` and `1`, `null` and `""` are different. `updated_at` is not compared
   (the server sets it on every write).
 - Only the `docs` table is covered: not `feedback`, not the accounts themselves, not the shared space. The library's files and the countdown
   pictures are not in this table (the `files` collection is their list).
 
-**To restore:** close the app on every device first (a device with unsent edits sends them on top of what you restore). Take the backup you want
-(an older night: `git checkout <commit> -- backup` in the private repo, or `git worktree add ../old <commit>`), then:
+**The values:** `DAFTAR_SB_URL` and `DAFTAR_SB_KEY` are the project's URL and publishable key (Supabase > Project Settings > API).
 
-1. `restore DIR` and read what it would do.
-2. `restore DIR --only-missing --apply` brings back lost rows and touches nothing else.
-3. `restore DIR --apply` also puts changed rows back as they were in the backup. **Edits made since that backup are lost.**
-4. `restore DIR --apply --delete-extra` also deletes rows made since that backup.
-5. `--col tasks` limits any of these to one collection.
+**To restore:**
 
-It reads the account again afterwards and says if a row is not as asked. Running it twice is safe. A rehearsal: sign in as a separate test
-account and restore into it.
+1. A device with unsent edits keeps them, even when the app is closed, and sends them on the next open, over what you restored. So first open
+   the app on every device, online, wait until it says «اتحفظ», then close it.
+2. Get the backup you want. The last one: `git pull` the private repo and use `backup`. An older night: `git log -- backup`, then
+   `git worktree add ../old <commit>` and use `../old/backup`. (Do not `git checkout <commit> -- backup`: files added since stay, and the
+   folder no longer matches its manifest.)
+3. `restore DIR` (dry run) and read what it would do. Then one of:
+   - `restore DIR --only-missing --apply` brings back lost rows and touches nothing else.
+   - `restore DIR --apply` also puts changed rows back as they were in the backup. **Edits made since that backup are lost.**
+   - `restore DIR --apply --delete-extra` also deletes rows made since that backup.
+   - `--col tasks` limits any of these to one collection.
+4. `compare DIR` after opening the app again.
+
+It reads the account again after writing and says if a row is not as asked. A row the server refuses (over 256 KB) is named and the others are
+written. Running it twice is safe. A rehearsal: sign in as a separate, empty test account and restore into it; an account that has rows and is
+not the backup's own also needs `--other-account`.
+
+**Comparing with the GitHub store** (the day of the move): with the app closed, `git pull` the data repo, run `backup DIR` now (not last
+night's), then `compare DIR --github <data repo>/data`.
 
 **Nightly backup.** `scripts/templates/supabase-backup.yml` is a workflow for the owner's **private** data repo (it does nothing in a public
 one). It commits a `backup/` folder when something changed, so git keeps every night's version. To turn it on:
@@ -260,7 +274,8 @@ one). It commits a `backup/` folder when something changed, so git keeps every n
 2. Replace `REPLACE_WITH_COMMIT_SHA` with the full commit id of `daftar-malek`'s `main` whose `scripts/sb_backup.py` you have read. That
    script receives the password, so a later change in this public repo does not reach the job until you change the id.
 3. In the private repo, Settings → Secrets and variables → Actions, add `DAFTAR_SB_URL`, `DAFTAR_SB_KEY`, `DAFTAR_SB_EMAIL`, `DAFTAR_SB_PASSWORD`.
-4. Actions → «supabase backup» → Run workflow. Check that the run is green and that `backup/manifest.json` counts the rows you expect.
+4. Actions → «supabase backup» → Run workflow. Check that the run is green and that `backup/manifest.json` counts the rows you expect. The next
+   day, check that the scheduled run is there too.
 5. GitHub sends an email when a scheduled run fails (Settings of your GitHub account → Notifications → Actions). After a password change,
    update the secret.
 

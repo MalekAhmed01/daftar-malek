@@ -134,7 +134,7 @@ class FakeSupabase:
                     self.docs[(uid, r["col"], r["id"])] = r["data"]; self.stamp[(uid, r["col"], r["id"])] = self._stamp()
                 return out(201)
             if t == "docs" and m == "DELETE":
-                col = q["col"][0][3:]; ids = re.findall(r'"([^"]*)"', q["id"][0])
+                col = q["col"][0][3:]; ids = [re.sub(r"\\(.)", r"\1", x) for x in re.findall(r'"((?:\\.|[^"\\])*)"', q["id"][0])]   # PostgREST escapes " and \ with a backslash
                 for i in ids: self.drop(uid, col, i)
                 return out(204)
             if t == "feedback" and m == "POST":

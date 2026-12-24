@@ -15,6 +15,7 @@ def ok(c, m): print(("PASS " if c else "FAIL ") + str(m)); c or fails.append(m)
 sb = FakeSupabase(KEY)
 # what the server does wrong in one test: cap = most rows per answer, fail = f(method, url) -> "500" | "cut", after = f(method, url)
 net = {"cap": None, "fail": None, "after": None}
+seen = []   # (method, path, authorization) of every request that reached the server
 
 class Req:
     def __init__(self, method, url, headers, data): self.method, self.url, self.headers, self.post_data, self.failure = method, url, headers, data, None
@@ -32,7 +33,12 @@ class Server(BaseHTTPRequestHandler):
         u = urlsplit(path); q = parse_qs(u.query)
         if net["cap"] and "limit" in q:
             q["limit"] = [str(min(int(q["limit"][0]), net["cap"]))]; path = u.path + "?" + urlencode(q, doseq=True)
+        seen.append((self.command, self.path, self.headers.get("authorization")))
         how = net["fail"] and net["fail"](self.command, self.path)
+        if how == "302":
+            self.send_response(302); self.send_header("location", "/elsewhere"); self.send_header("content-length", "0"); self.end_headers(); return
+        if how == "lost":   # says the write was done and does nothing
+            self.send_response(201); self.send_header("content-length", "0"); self.end_headers(); return
         if how == "500":
             self.send_response(500); self.send_header("content-length", "46"); self.end_headers()
             self.wfile.write(b'{"message":"SECRET-ROW-CONTENT failing row!!"}'); return
@@ -53,7 +59,7 @@ httpd = HTTPServer(("127.0.0.1", 0), Server)
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = "http://127.0.0.1:%d" % httpd.server_address[1]
 
-def run(*args, email="malek@example.com", pw="pass-a-123", url=URL):
+def run(*args, email="owner@example.com", pw="pass-a-123", url=URL):
     env = {**os.environ, "DAFTAR_SB_URL": url, "DAFTAR_SB_KEY": KEY, "DAFTAR_SB_EMAIL": email, "DAFTAR_SB_PASSWORD": pw, "NO_PROXY": "127.0.0.1"}
     r = subprocess.run([sys.executable, SCRIPT, *args], env=env, capture_output=True, text=True, timeout=60)
     return r.returncode, r.stdout + r.stderr
@@ -66,7 +72,7 @@ def tree(d):
     return out
 def load(d, col): return json.load(open(os.path.join(d, "data", col + ".json"), encoding="utf8"))
 
-A = sb.add_user("malek@example.com", "pass-a-123")
+A = sb.add_user("owner@example.com", "pass-a-123")
 B = sb.add_user("sara@example.com", "pass-b-123")
 SECRET = "نص-سري-لا-يظهر"
 def seed():
@@ -244,18 +250,119 @@ try:
     shutil.rmtree(out); run("backup", out); seed()
     sb.fail_post = True; code, log = run("restore", out, "--apply"); sb.fail_post = False
     ok(code != 0 and "Traceback" not in log and "PASS" not in log, "a refused write: error, not success")
-    code, log = run("restore", out, "--apply")
+    n0 = len(sb.log); code, log = run("restore", out, "--apply")
+    posts = sum(1 for m, p in sb.log[n0:] if m == "POST" and p == "/rest/v1/docs")
+    ok(posts == 3, "450 rows are written in 3 requests: %d" % posts)
     ok(code == 0 and len(sb.rows_of(A, "notes")) == 473, "450 rows go back in batches, and running it again finishes the job")
     for i in range(450): sb.drop(A, "notes", "big%03d" % i)
     shutil.rmtree(out); run("backup", out)
     for i in range(130): sb.put(A, "notes", "x%03d" % i, {"i": i})
-    code, log = run("restore", out, "--apply", "--delete-extra")
+    n0 = len(sb.log); code, log = run("restore", out, "--apply", "--delete-extra")
+    ok(sum(1 for m, p in sb.log[n0:] if m == "DELETE") == 3, "130 ids go in 3 deletes")
     ok(code == 0 and len(sb.rows_of(A, "notes")) == 23, "130 extra rows are deleted in parts")
+
+    # ---------- review, 24 Dec: folders that are not ours
+    def folder(name, files):
+        d = os.path.join(tmp, name)
+        for rel, body in files.items():
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True); open(os.path.join(d, rel), "w").write(body)
+        return d
+    seed()
+    for name, files in (("onlydata", {"data/journal.json": "{}"}), ("webapp", {"manifest.json": '{"name":"app"}', "data/x.json": "{}"}),
+                        ("conflict", {"manifest.json": "<<<<<<< HEAD\n", "data/x.json": "{}"})):
+        d = folder(name, files); before = tree(d); code, log = run("backup", d)
+        ok(code != 0 and tree(d) == before, "%s: a folder without this tool's manifest is never replaced" % name)
+    shutil.rmtree(out, ignore_errors=True); run("backup", out)
+    for rel in (".DS_Store", "data/.DS_Store", "data/._tasks.json"): open(os.path.join(out, rel), "wb").write(b"\x00\x05")
+    ok(run("compare", out)[0] == 0 and run("restore", out)[0] == 0 and run("backup", out)[0] == 0, "files macOS leaves behind do not break the backup")
+    gh2 = folder("gh2", {"tasks.json": "{}", "._tasks.json": "\x00junk"})
+    code, log = run("compare", out, "--github", gh2)
+    ok(code == 1 and "._tasks" not in log, "and are not read as collections")
+    open(os.path.join(out, "data", "extra.json"), "w").write("{}")
+    ok(run("compare", out)[0] == 2, "an extra file in data/ is an error")
+    os.remove(os.path.join(out, "data", "extra.json"))
+    m = json.load(open(os.path.join(out, "manifest.json"))); m["rows"] += 1; json.dump(m, open(os.path.join(out, "manifest.json"), "w"))
+    ok(run("compare", out)[0] == 2, "a manifest whose total is wrong is an error")
+    shutil.rmtree(out); run("backup", out)
+    ok(os.stat(out).st_mode & 0o077 == 0, "the backup folder is readable by its owner only")
+
+    # the swap: a failure or Ctrl-C half way leaves the old backup where it was
+    sys.path.insert(0, os.path.dirname(SCRIPT)); import sb_backup
+    good = tree(out)
+    for err in (OSError, KeyboardInterrupt):
+        for fail_at in (1, 2):
+            real, n = os.rename, [0]
+            def rename(a, b, real=real, n=n, fail_at=fail_at, err=err):
+                n[0] += 1
+                if n[0] == fail_at: raise err()
+                return real(a, b)
+            os.rename = rename
+            try: sb_backup.write_backup(out, A, {("tasks", "z"): ({"a": 1}, "s")}, False); raised = False
+            except BaseException: raised = True
+            finally: os.rename = real
+            ok(raised and tree(out) == good and sorted(os.listdir(tmp)).count("backup") == 1, "%s at step %d of the swap: the old backup is still there" % (err.__name__, fail_at))
+    ok(not [n for n in os.listdir(tmp) if n.startswith(".backup.")], "and nothing is left beside it")
+
+    # pasted secrets with spaces or a new line, and errors that say what to do
+    code, log = run("compare", out, url=URL + " \n", email=" owner@example.com\n", pw="pass-a-123\n")
+    ok(code == 0, "spaces and new lines around the secrets are dropped (%s)" % log[-150:])
+    code, log = run("compare", out, pw="nope")
+    ok(code == 2 and "DAFTAR_SB_PASSWORD" in log, "a wrong password says which values to check")
+    net["fail"] = lambda m, p: "500" if "/rest/v1/docs" in p else None
+    code, log = run("compare", out); net["fail"] = None
+    ok("paused" in log, "a server that fails says to check the project")
+    del seen[:]; net["fail"] = lambda m, p: "302" if "/rest/v1/docs" in p else None
+    code, log = run("compare", out); net["fail"] = None
+    ok(code == 2 and not [1 for _, p, _ in seen if p.startswith("/elsewhere")], "a redirect is not followed, so the token goes nowhere else")
+
+    # restore: whose backup, a refused row, a half-done write
+    mess(); shutil.rmtree(out); seed(); run("backup", out)
+    T2 = sb.add_user("other@example.com", "pass-o-123"); sb.put(T2, "tasks", "keep", {"title": "خاص"})
+    who = dict(email="other@example.com", pw="pass-o-123")
+    code, log = run("restore", out, "--delete-extra", **who)
+    ok(code == 0 and "another account" in log, "the dry run says the backup is of another account")
+    code, log = run("restore", out, "--apply", "--delete-extra", **who)
+    ok(code == 2 and sb.rows_of(T2) == {"keep": {"title": "خاص"}}, "it is not written over another account's rows")
+    code, log = run("restore", out, "--apply", "--other-account", **who)
+    ok(code == 0 and len(sb.rows_of(T2, "notes")) == 23, "--other-account does it")
+    ok("another account" not in run("restore", out)[1], "its own account: no such warning")
+
+    sb.put(A, "notes", "huge", {"text": "x" * 3000}); shutil.rmtree(out); run("backup", out); seed()
+    sb.drop(A, "tasks", "t2"); sb.max_row = 2000
+    code, log = run("restore", out, "--apply"); sb.max_row = None
+    ok(code == 2 and "huge" in log and (A, "tasks", "t2") in sb.docs and len(sb.rows_of(A, "notes")) == 23, "one refused row is named and the others are restored (%s)" % log[-200:])
+    seed(); shutil.rmtree(out); run("backup", out); mess()
+    net["fail"] = lambda m, p: "500" if m == "DELETE" else None
+    code, log = run("restore", out, "--apply", "--delete-extra"); net["fail"] = None
+    ok(code == 2 and "may already be" in log, "a failure after writing started says that rows may have changed")
+    mess(); net["fail"] = lambda m, p: "lost" if m == "POST" and "/rest/v1/docs" in p else None
+    code, log = run("restore", out, "--apply"); net["fail"] = None
+    ok(code == 2 and "not as asked" in log, "a write the server did not keep is found by reading again")
+    mess(); came = []
+    def arrives(m, p):
+        if m == "GET" and "select=col,id,updated_at" in p and not came: came.append(1); net["late"] = True
+        elif net.pop("late", False): sb.put(A, "notes", "n01", {"text": "من الموبايل"})
+    net["after"] = arrives
+    code, log = run("restore", out, "--only-missing", "--apply"); net["after"] = None
+    ok(sb.docs[(A, "notes", "n01")] == {"text": "من الموبايل"}, "--only-missing does not write over a row that arrived after the read")
+    ok("1 rows differ and are left as they are" in log, "--only-missing says how many differ")
+
+    # ids with quotes and backslashes are deleted, and only them
+    seed(); shutil.rmtree(out); run("backup", out)
+    for i in ('a"b', "c\\d", "e,f)"): sb.put(A, "notes", i, {"i": 1})
+    code, log = run("restore", out, "--apply", "--delete-extra")
+    ok(code == 0 and {k[1:] for k in sb.docs if k[0] == A} == {(c, i) for c, d in ((c[:-5], load(out, c[:-5])) for c in os.listdir(os.path.join(out, "data"))) for i in d}, "odd ids are deleted (%s)" % log[-200:])
+
+    # the old and new totals are said, so a big loss is seen
+    for i in range(20): sb.drop(A, "notes", "n%02d" % i)
+    code, log = run("backup", out)
+    ok("was 28" in log, "backup says how many rows it had before")
 
     # ---------- the nightly workflow template
     y = open(TEMPLATE, encoding="utf8").read()
     ok(all("secrets.%s" % s in y for s in ("DAFTAR_SB_URL", "DAFTAR_SB_KEY", "DAFTAR_SB_EMAIL", "DAFTAR_SB_PASSWORD")), "template: the four values come from secrets")
     ok("schedule:" in y and "workflow_dispatch" in y and "sb_backup.py backup backup" in y, "template: nightly and by hand, runs the backup")
+    ok("\n    if:" not in y and 'test "$PRIVATE" = true' in y, "template: in a public repo the run fails, it is not skipped in silence")
     ok("REPLACE_WITH_COMMIT_SHA" in y, "template: the script is taken at one commit the owner chooses")
     ok("git add -- backup" in y and "git add -A" not in y and "git add ." not in y, "template: commits the backup folder only")
     ok(not os.path.exists(os.path.join(S, "..", ".github", "workflows", "supabase-backup.yml")), "template: does not run in this repo")

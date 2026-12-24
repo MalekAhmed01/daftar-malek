@@ -6,7 +6,8 @@
   sb_backup.py compare DIR --github DATA    the GitHub store's data/*.json against DIR (asks the server nothing)
   sb_backup.py restore DIR                  say what would change; writes nothing
   sb_backup.py restore DIR --apply          write the rows that are missing or different (--only-missing: missing only;
-                                            --delete-extra: also delete rows DIR does not have; --col NAME: one collection)
+                                            --delete-extra: also delete rows DIR does not have; --col NAME: one collection;
+                                            --other-account: DIR is of another account and this one has rows)
 
 Signs in as the account (row security keeps it to its own rows) with DAFTAR_SB_URL, DAFTAR_SB_KEY (the publishable
 key), DAFTAR_SB_EMAIL and DAFTAR_SB_PASSWORD from the environment.
@@ -17,7 +18,7 @@ DIR holds data/<collection>.json = {"<id>": data} (the GitHub store's shape), up
 """
 import argparse, hashlib, http.client, json, os, shutil, sys, tempfile
 import urllib.error, urllib.request
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, urlsplit
 
 PAGE = 1000          # rows asked for at once; the server may give fewer, so paging goes on until an empty answer
 BATCH = 200          # rows written in one request
@@ -28,6 +29,14 @@ LAYOUT = {"manifest.json", "updated_at.json", "data"}
 
 class Stop(Exception):
     """an error to show the user; its text never holds row contents"""
+    def __init__(self, msg, status=None, code=None):
+        super().__init__(msg); self.status, self.code = status, code
+
+def hint(status, what):
+    if what == "sign in" and status in (400, 401, 422): return ". Check DAFTAR_SB_EMAIL and DAFTAR_SB_PASSWORD (a new password has to be put there too)"
+    if status == 429: return ". Too many requests: wait some minutes and run it again"
+    if status is None or status >= 500: return ". Check the network, and that the Supabase project is not paused, then run it again"
+    return ""
 
 # ---------- the server
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -36,7 +45,9 @@ OPENER = urllib.request.build_opener(NoRedirect)
 
 class Account:
     def __init__(self):
+        # a pasted secret often ends with a space or a new line; inside a password a space counts
         env = {k: os.environ.get("DAFTAR_SB_" + k, "") for k in ("URL", "KEY", "EMAIL", "PASSWORD")}
+        env = {k: v.strip("\r\n") if k == "PASSWORD" else v.strip() for k, v in env.items()}
         missing = ["DAFTAR_SB_" + k for k, v in env.items() if not v]
         if missing: raise Stop("set these first: " + ", ".join(missing))
         self.url, self.key = env["URL"].rstrip("/"), env["KEY"]
@@ -57,9 +68,12 @@ class Account:
                 raw = r.read()
             return json.loads(raw) if raw else None
         except urllib.error.HTTPError as e:
-            raise Stop("%s: the server answered %d" % (what, e.code)) from None   # its body can quote a row
+            # the body can quote a row: only its short error code is read
+            try: code = str(json.loads(e.read()).get("code") or "")
+            except Exception: code = ""
+            raise Stop("%s: the server answered %d%s" % (what, e.code, hint(e.code, what)), e.code, code) from None
         except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
-            raise Stop("%s: no complete answer (%s)" % (what, type(e).__name__)) from None
+            raise Stop("%s: no complete answer (%s)%s" % (what, type(e).__name__, hint(None, what))) from None
         except ValueError:
             raise Stop("%s: the answer is not JSON" % what) from None
 
@@ -87,9 +101,18 @@ class Account:
         raise Stop("the rows kept changing while they were read. Close the app and run it again")
 
     def write(self, rows, how):
-        for i in range(0, len(rows), BATCH):
-            self.call("POST", "/rest/v1/docs?on_conflict=user_id,col,id", [{"user_id": self.uid, "col": c, "id": d, "data": v} for c, d, v in rows[i:i + BATCH]],
-                      prefer="resolution=%s,return=minimal" % how, what="writing rows %d-%d of %d" % (i + 1, min(i + BATCH, len(rows)), len(rows)))
+        """returns the (col, id) the server refuses as too big. One such row fails its whole request, so the batch is halved
+        until only the bad ones are left (as the app's sbUpsert does)."""
+        def send(part, what):
+            try:
+                self.call("POST", "/rest/v1/docs?on_conflict=user_id,col,id", [{"user_id": self.uid, "col": c, "id": d, "data": v} for c, d, v in part],
+                          prefer="resolution=%s,return=minimal" % how, what=what)
+                return []
+            except Stop as e:
+                if e.status != 413 and not (e.status == 400 and e.code == "23514"): raise
+                if len(part) == 1: return [part[0][:2]]
+                return send(part[:len(part) // 2], what) + send(part[len(part) // 2:], what)
+        return [k for i in range(0, len(rows), BATCH) for k in send(rows[i:i + BATCH], "writing rows %d-%d of %d" % (i + 1, min(i + BATCH, len(rows)), len(rows)))]
 
     def delete(self, col, ids):
         esc = lambda x: '"' + x.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -103,20 +126,25 @@ def file_name(col):
 
 def text(obj): return (json.dumps(obj, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode()
 
+def entries(d):
+    """what is in a folder, without the files macOS leaves behind (.DS_Store, ._name)"""
+    return {n for n in os.listdir(d) if n != ".DS_Store" and not n.startswith("._")}
+
 def old_manifest(out):
-    """the manifest of the backup already in `out`; None = nothing there; {} = a backup whose manifest cannot be read"""
-    if not os.path.lexists(out) or (os.path.isdir(out) and not os.listdir(out)): return None
-    if os.path.islink(out) or not os.path.isdir(out) or set(os.listdir(out)) - LAYOUT:
-        raise Stop("%s holds other things: give an empty folder, or one made by this backup" % out)
+    """the manifest of the backup already in `out`, None = nothing there. A folder is only replaced when this tool made it."""
+    if not os.path.lexists(out) or (os.path.isdir(out) and not entries(out)): return None
+    other = Stop("%s is not a backup this tool made (or its manifest.json is damaged). Give an empty folder, or move this one away" % out)
+    if os.path.islink(out) or not os.path.isdir(out) or entries(out) - LAYOUT: raise other
     try:
         with open(os.path.join(out, "manifest.json"), "rb") as f: m = json.load(f)
-        return m if isinstance(m, dict) else {}
-    except (OSError, ValueError): return {}
+    except (OSError, ValueError): raise other from None
+    if not isinstance(m, dict) or m.get("format") != 1 or not m.get("user_id"): raise other
+    return m
 
 def write_backup(out, uid, rows, allow_empty):
     old = old_manifest(out)
     if old is not None:
-        if old.get("user_id") not in (None, uid): raise Stop("the backup in %s is of another account. Nothing changed" % out)
+        if old["user_id"] != uid: raise Stop("the backup in %s is of another account. Nothing changed (to start one for this account, move that folder away)" % out)
         if not rows and old.get("rows") != 0 and not allow_empty:
             raise Stop("the account reads as empty but the backup has rows. Nothing changed (--allow-empty if it really is empty)")
     cols, stamps = {}, {}
@@ -128,21 +156,21 @@ def write_backup(out, uid, rows, allow_empty):
     # all of it is written beside the old backup, then put in its place: a stop half way leaves the old one whole
     out = os.path.abspath(out); parent = os.path.dirname(out); os.makedirs(parent, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="." + os.path.basename(out) + ".new-", dir=parent)
+    aside = None
     try:
         os.mkdir(os.path.join(tmp, "data"))
         for name, body in [(os.path.join("data", file_name(c)), b) for c, b in files.items()] + [("updated_at.json", text(stamps)), ("manifest.json", text(manifest))]:
             with open(os.path.join(tmp, name), "wb") as f: f.write(body)
-        os.chmod(tmp, 0o755)
-        aside = None
         if os.path.exists(out):
             aside = tempfile.mkdtemp(prefix="." + os.path.basename(out) + ".old-", dir=parent)
             os.rename(out, os.path.join(aside, "b"))
-        try: os.rename(tmp, out)
-        except OSError:
-            if aside: os.rename(os.path.join(aside, "b"), out)
-            raise
-        if aside: shutil.rmtree(aside, ignore_errors=True)
+        os.rename(tmp, out)
     finally:
+        # also on Ctrl-C: when the new one did not get there, the old one goes back
+        if aside:
+            kept = os.path.join(aside, "b")
+            if os.path.exists(kept) and not os.path.exists(out): os.rename(kept, out)
+            shutil.rmtree(aside, ignore_errors=True)
         shutil.rmtree(tmp, ignore_errors=True)
     return manifest
 
@@ -154,7 +182,7 @@ def read_json(path, name):
         raise Stop("%s cannot be read (%s)" % (name, type(e).__name__)) from None
 
 def read_backup(d):
-    """{(col, id): data} of a backup, checked against its manifest"""
+    """{(col, id): data} of a backup, checked against its manifest, and the account it is of"""
     if not os.path.isfile(os.path.join(d, "manifest.json")): raise Stop("there is no backup in " + d)
     m = read_json(os.path.join(d, "manifest.json"), "manifest.json")
     if not isinstance(m, dict) or m.get("format") != 1 or not isinstance(m.get("collections"), dict): raise Stop("manifest.json is not this backup's kind")
@@ -167,14 +195,14 @@ def read_backup(d):
         if hashlib.sha256(body).hexdigest() != want.get("sha256"):
             raise Stop("data/%s is not what the backup wrote (cut or edited). Take it again, or an earlier one from git" % name)
         for id, v in json.loads(body).items(): rows[(col, id)] = v
-    there = set(os.listdir(os.path.join(d, "data"))) if os.path.isdir(os.path.join(d, "data")) else set()
+    there = entries(os.path.join(d, "data")) if os.path.isdir(os.path.join(d, "data")) else set()
     if there - names or len(rows) != m.get("rows"): raise Stop("the backup's files do not match manifest.json")
-    return rows
+    return rows, m.get("user_id")
 
 def read_github(d):
     """{(col, id): data} of the GitHub store's data folder"""
     if not os.path.isdir(d): raise Stop("there is no folder " + d)
-    files = sorted(f for f in os.listdir(d) if f.endswith(".json"))
+    files = sorted(f for f in entries(d) if f.endswith(".json"))
     if not files: raise Stop("no .json files in " + d)
     rows = {}
     for f in files:
@@ -232,21 +260,22 @@ def signed_in(job):
     finally: acc.sign_out()
 
 def cmd_backup(a):
-    old_manifest(a.dir)                                     # a wrong folder is refused before signing in
+    old = old_manifest(a.dir)                               # a wrong folder is refused before signing in
     def job(acc):
         m = write_backup(a.dir, acc.uid, acc.read(), a.allow_empty)
         for c, x in sorted(m["collections"].items()): print("%-32s %6d" % (safe(c), x["rows"]))
-        print("backed up %d rows in %d collections to %s" % (m["rows"], len(m["collections"]), a.dir))
+        was = "" if old is None else " (it was %s)" % old.get("rows")
+        print("backed up %d rows in %d collections to %s%s" % (m["rows"], len(m["collections"]), a.dir, was))
         return 0
     return signed_in(job)
 
 def cmd_compare(a):
-    b = read_backup(a.dir)
+    b = read_backup(a.dir)[0]
     if a.github: return compare(read_github(a.github), b, "github", "backup")
     return signed_in(lambda acc: compare(b, {k: v[0] for k, v in acc.read().items()}, "backup", "account"))
 
 def cmd_restore(a):
-    want = read_backup(a.dir)
+    want, whose = read_backup(a.dir)
     def job(acc):
         have = {k: v[0] for k, v in acc.read().items()}
         w, h = want, have
@@ -254,20 +283,32 @@ def cmd_restore(a):
             if not any(c == a.col for c, _ in list(want) + list(have)): raise Stop("no collection named %s in the backup or the account" % a.col)
             w = {k: v for k, v in want.items() if k[0] == a.col}; h = {k: v for k, v in have.items() if k[0] == a.col}
         missing, extra, changed = diff(w, h)
-        if a.only_missing: changed = []
+        kept = 0
+        if a.only_missing: kept, changed = len(changed), []
         print("backup: %d rows. account: %d rows." % (len(w), len(h)))
+        foreign = whose != acc.uid
+        if foreign: print("NOTE: this backup is of another account than the one signed in (%s)." % safe(os.environ["DAFTAR_SB_EMAIL"].strip()))
         listed((missing, changed, extra), ("to add", "to overwrite with the backup's copy",
                "to delete" if a.delete_extra else "only in the account, left alone (--delete-extra deletes them)"))
+        if kept: print("%d rows differ and are left as they are (without --only-missing they are overwritten)." % kept)
         gone = extra if a.delete_extra else []
         if not (missing or changed or gone): print("nothing to restore"); return 0
         if not a.apply:
             print("dry run: nothing was written. %d to add, %d to overwrite, %d to delete. Add --apply to do it." % (len(missing), len(changed), len(gone)))
             return 0
-        # only-missing never writes over a row that appeared since the read
-        acc.write([(c, i, w[(c, i)]) for c, i in missing + changed], "ignore-duplicates" if a.only_missing else "merge-duplicates")
-        for col in sorted({c for c, _ in gone}): acc.delete(col, [i for c, i in gone if c == col])
-        now = {k: v[0] for k, v in acc.read().items()}
+        if foreign and have and not a.other_account: raise Stop("this account has rows and the backup is of another one. Nothing was written (--other-account if you mean it)")
+        try:
+            # only-missing never writes over a row that appeared since the read
+            refused = acc.write([(c, i, w[(c, i)]) for c, i in missing + changed], "ignore-duplicates" if a.only_missing else "merge-duplicates")
+            for col in sorted({c for c, _ in gone}): acc.delete(col, [i for c, i in gone if c == col])
+            now = {k: v[0] for k, v in acc.read().items()}
+        except Stop as e:
+            raise Stop("%s\nSome rows may already be written or deleted. Running the same command again is safe" % e) from None
         wrong = [k for k in missing if k not in now] + [k for k in changed if k not in now or norm(now[k]) != norm(w[k])] + [k for k in gone if k in now]
+        wrong = [k for k in wrong if k not in refused]
+        if refused:
+            listed((refused,), ("refused by the server as too big",))
+            if not wrong: raise Stop("%d rows were refused; the rest is as asked" % len(refused))
         if wrong:
             listed((wrong,), ("still not as asked",))
             raise Stop("the account was read again and %d rows are not as asked. Close the app and run it again" % len(wrong))
@@ -282,12 +323,13 @@ def main():
     c = sub.add_parser("compare"); c.add_argument("dir"); c.add_argument("--github", metavar="DATA"); c.set_defaults(run=cmd_compare)
     r = sub.add_parser("restore"); r.add_argument("dir"); r.add_argument("--apply", action="store_true")
     g = r.add_mutually_exclusive_group(); g.add_argument("--only-missing", action="store_true"); g.add_argument("--delete-extra", action="store_true")
-    r.add_argument("--col"); r.set_defaults(run=cmd_restore)
+    r.add_argument("--col"); r.add_argument("--other-account", action="store_true"); r.set_defaults(run=cmd_restore)
     a = p.parse_args()
     for s in (sys.stdout, sys.stderr): s.reconfigure(errors="backslashreplace")   # an Arabic id on a terminal that cannot show it
     try: return a.run(a)
     except Stop as e: print("ERROR: %s" % e, file=sys.stderr)
     except KeyboardInterrupt: print("ERROR: stopped", file=sys.stderr)
+    except OSError as e: print("ERROR: %s: %s" % (type(e).__name__, e.strerror), file=sys.stderr)
     except Exception as e:                                   # a traceback could show a row
         tb = e.__traceback__
         while tb.tb_next: tb = tb.tb_next
