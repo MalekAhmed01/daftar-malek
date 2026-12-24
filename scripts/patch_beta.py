@@ -69,7 +69,7 @@ rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أ
 # ---------- accounts, storage, feedback ----------
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
-   then go out in one request per collection (debounced); unsent changes stay in this browser and go out on the next open.
+   then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
    The key below is the publishable one; what a user can read or change is decided by Row Level Security on the server. */
 const SB_URL=__URL__, SB_KEY=__KEY__, SB_SESS="daftar-beta-session";
 const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
@@ -180,6 +180,7 @@ class SupabaseDB{
     this.pk="sbdb:"+uid+":pending";this.xk="sbdb:"+uid+":patches";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
     this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();this.oldKeys={};
     this.pending=this.stored()||{};this.cache=sbLS.get(this.ck)||{};
+    this.sync();   // a page closed in the middle of a save left edits here that are already on the server: they must not be shown over newer ones
     /* another tab of this account changed the shared queue or the offline copy */
     addEventListener("storage",e=>{if(e.key===this.pk||e.key===this.xk)this.sync();
       else if(e.key===this.ck){const c=sbLS.get(this.ck)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}});
@@ -362,10 +363,11 @@ class SupabaseDB{
     /* the same rows missed again and again with nothing written: wait longer each time instead of asking without end */
     if(done.size||ids.every(id=>no[id]))f.miss=0;else if((f.miss=(f.miss||0)+1)>5)throw new Error("conflict")}
   /* a section with edits still waiting is left out: its own save reads the rows it needs, and the others must not stop with it */
-  async poll(){if(this.polling)return;this.polling=true;try{await this.pollAll()}finally{this.polling=false}}
+  async poll(){if(this.polling){this.pollAgain=true;return}this.polling=true;
+    try{do{this.pollAgain=false;await this.pollAll()}while(this.pollAgain)}finally{this.polling=false}}
   async pollAll(){
-    if(this.authBad||this.left()>0)return;
-    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded||f.inflight||f.timer||this.open(name).length)continue;try{await this.fetchNew(name)}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&(e.wait||!/^http /.test(e.message)))return}}   // no answer at all: the other sections would not get one either
+    if(this.authBad||this.left()>0)return;let silent=0;   // sections in a row that got no answer at all: two, and the rest are not asked
+    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded||f.inflight||f.timer||this.open(name).length)continue;try{await this.fetchNew(name);silent=0}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return;if(e&&/^http /.test(e.message))silent=0;else if(++silent>1)return}}
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
@@ -484,8 +486,8 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const rows=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
-    for(const [id,v] of Object.entries(docs)){if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
-      if(rows.length<BT_MAXROWS&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))rows.push({user_id:db.uid,col,id,data:sbClean(v)});else skipped++}}
+    for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
+      if(rows.length<BT_MAXROWS&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))rows.push({user_id:db.uid,col,id,data:v});else skipped++}}
   const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
   if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return}

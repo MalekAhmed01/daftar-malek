@@ -78,9 +78,10 @@ def closed_midway(ctx):
     for h in held:
         try: h.abort()
         except Exception: pass
-    for i in done: sb.put(A, "tasks", i, T(i, pri="yellow"))
-    pg = open_page(ctx); ok(until(pg, lambda: all(row(i)["pri"] != "blue" for i in ids), 20000), "opened again: the rest is saved")
-    ok(all(row(i)["pri"] == "yellow" for i in done), "and another device's newer edits stay: %s" % {row(i)["pri"] for i in done})
+    for i in done: sb.put(A, "tasks", i, T(i, pri="black"))
+    pg = open_page(ctx); ok(until(pg, lambda: all(row(i)["pri"] != "blue" for i in ids), 20000), "opened again: the rest is saved"); saved(pg)
+    seen = pg.evaluate("ids=>ids.map(i=>tasks.find(t=>t.id===i).pri)", done); ok(set(seen) == {"black"}, "and the screen shows what is on the server: %s" % set(seen))
+    ok(all(row(i)["pri"] == "black" for i in done), "and another device's newer edits stay: %s" % {row(i)["pri"] for i in done})
 
 def half_added(ctx):
     """new rows, one refused: the request is split, and a later part fails. The rows already added are not sent again"""
@@ -106,12 +107,23 @@ def feedback_text(ctx):
 
 def offline_poll(ctx):
     pg = start(ctx); n = [0]; pg.on("requestfailed", lambda q: n.__setitem__(0, n[0] + (q.method == "GET" and "/docs" in q.url)))
-    sb.offline = True; pg.evaluate("()=>{db.poll();db.poll()}"); pg.wait_for_timeout(1500); ok(n[0] == 1, f"no network: the minute check stops at the first failure, and two do not run together ({n[0]})")
+    sb.offline = True; pg.evaluate("()=>{db.poll();db.poll()}"); pg.wait_for_timeout(1500); ok(1 <= n[0] <= 4, f"no network: the minute check gives up after two failures in a row, and two do not run together ({n[0]})")
+
+def one_section_down(ctx):
+    """the read of one section gets no answer: the sections after it are still read"""
+    pg = start(ctx); pg.evaluate("()=>{const o=db.fetchNew.bind(db);db.fetchNew=n=>n===Object.keys(db.files)[0]?Promise.reject(new Error('السيرفر مابيردش')):o(n)}")
+    sb.put(A, "notes", "far", {"title": "من جهاز تاني", "text": "", "createdAt": 1}); pg.evaluate("db.poll()"); ok(until(pg, lambda: pg.evaluate("notes.some(n=>n.id==='far')"), 4000), "one section without an answer does not stop the ones after it")
+
+def shown_again(ctx):
+    """asked to look while a look is running (the phone was hidden and shown again): it looks once more after it"""
+    sb.put(A, "tasks", "w1", T("قبل")); pg = start(ctx); pg.evaluate("()=>{const o=db.fetchNew.bind(db);let n=0;db.fetchNew=async x=>{if(!n++){await new Promise(k=>{window.go=k});throw new Error('net')}return o(x)};db.poll();db.poll()}")
+    sb.put(A, "tasks", "w1", T("بعد")); pg.evaluate("go()"); ok(until(pg, lambda: pg.evaluate("tasks.find(t=>t.id==='w1').title") == "بعد", 4000), "a look asked for during another one is not dropped")
 
 def import_bad_text(ctx):
     pg = start(ctx); f = "beta_imp_conflicts.json"
-    open(f, "w", encoding="utf8").write('{"data":{"notes":{"i1":{"title":"م","text":"\\ud83d نص","createdAt":1},"i2":{"title":"ن","text":"سليم","createdAt":1}}}}')
+    open(f, "w", encoding="utf8").write('{"data":{"notes":{"i1":{"title":"م","text":"\\ud83d نص","createdAt":1},"i2":{"title":"ن","text":"سليم","createdAt":1}},"tasks":{"x1":{"title":"م","pri\\u0000":"<b>"},"x2":{"title":"م","pri":"red"}}}}')
     pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.set_input_files("#bt-imp", f); until(pg, lambda: len(sb.rows_of(A, "notes")) == 2, 4000); os.remove(f)
     ok({k: v["text"] for k, v in sb.rows_of(A, "notes").items()} == {"i1": " نص", "i2": "سليم"}, "import: a row with half an emoji comes in without it, and the rest too: " + pg.inner_text("#bt-ae"))
+    ok(until(pg, lambda: set(sb.rows_of(A, "tasks")) == {"x2"}, 3000), "a field name with a NUL in it does not get past the checks: %s" % sb.rows_of(A, "tasks"))
 
-run_parts((same_row, same_new_row, deleted_meanwhile, one_fails, never_matches, bad_text, refused_row, poll_goes_on, closed_midway, half_added, typed_after_bad, feedback_text, offline_poll, import_bad_text))
+run_parts((same_row, same_new_row, deleted_meanwhile, one_fails, never_matches, bad_text, refused_row, poll_goes_on, closed_midway, half_added, typed_after_bad, feedback_text, offline_poll, one_section_down, shown_again, import_bad_text))
