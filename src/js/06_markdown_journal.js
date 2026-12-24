@@ -33,6 +33,11 @@ let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={}, jLoade
 /* journal mirrors the store. The box can be ahead of it (typing not saved yet, a newer Obsidian file): jBase is the stored text
    the box was made from, so what another device wrote since then is merged into the box, not written over. */
 let jBase="", jFile={}, jComposing=false;
+/* 25 Dec: the day's Obsidian file is written only after it was read here (jFileSeen: 1 = being read, 2 = read); before that, a line that is only in
+   the file would be lost. jFrom: the days saved before that, each with what was stored until then (null: the journal had not loaded either).
+   jOwn: the store is answering a save made before the journal loaded, which is not a load. */
+let jFrom={}, jOwn=false;
+const jPath=d=>jFolder()+"/"+d+".md";
 const jFolder=()=>{try{return (localStorage.getItem("jFolder")||"يوميات").replace(/^\/+|\/+$/g,"")}catch(_){return "يوميات"}};
 const J_MARK="<!-- دفتر: أرقام اليوم -->";
 const jStrip=t=>{t=String(t||"");const i=t.indexOf(J_MARK);return i<0?t:t.slice(0,i).replace(/\s+$/,"")};
@@ -91,19 +96,33 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
     <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
-function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk&&jLoaded))return;   // before the journal has loaded, an old file would look like something new
-  const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
-  vaultRead(jFolder()+"/"+d+".md").then(r=>{if(!r)return;const ft=jStrip(r.text);const doc=journal[d];if(!doc||(r.mod>(doc.at||0)&&ft!==jStrip(doc.text))){
-    jFile[d]={text:ft,was:jStored(d)};const ta=$("#j-text");
-    if(ta&&ta.dataset.day===d){if(document.activeElement!==ta){ta.value=ft;jBase=jStored(d);jGrow()}}else if(!ta)render()}}).catch(()=>{})}
+function jAfter(){requestAnimationFrame(jGrow);jFilesIn()}
+const jFilesIn=()=>new Set([jDay||today(),...Object.keys(jFrom)]).forEach(d=>{jFileIn(d).catch(()=>{})});
+async function jFileIn(d){if(!(vault&&vaultOk&&jLoaded)||jFileSeen[d])return;   // before the journal has loaded, an old file would look like something new
+  const seen=jFileSeen;seen[d]=1;const r=await vaultRead(jPath(d));if(seen!==jFileSeen)return;seen[d]=2;   // another folder was chosen meanwhile
+  const ft=r?jStrip(r.text):"",now=jStored(d),ta=$("#j-text"),box=ta&&ta.dataset.day===d?ta:null;
+  if(d in jFrom){const from=jFrom[d];delete jFrom[d];
+    /* not known what the file was made from: the lines both have, so each one's own lines are all kept */
+    if(ft.trim()&&(!from||(r.mod>from.at&&ft!==from.text))){const text=textMerge(from?from.text:jCommon(ft,now),ft,now);if(text!==now)await jPut(d,text,now)}
+    await jFileOut(d);jSync();jPaint();return}
+  const doc=journal[d];if(!r||(doc&&!(r.mod>(doc.at||0)&&ft!==jStrip(doc.text))))return;
+  if(box&&document.activeElement===box){await jPut(d,ft,now);jSync();jPaint();return}   // being typed in: merged into the box, the caret stays
+  jFile[d]={text:ft,was:now};if(box){box.value=ft;jBase=now;jGrow()}else if(!ta)render()}
+/* the lines two texts have in common, in order */
+function jCommon(a,b){const A=a.split("\n"),h=lineHunks(A,b.split("\n"));return A.filter((_,i)=>!h.some(([s,e])=>i>=s&&i<e)).join("\n")}
+async function jPut(d,text,was){const at=Date.now();
+  /* journal[d] now, so it holds until the store answers (it may not have loaded the file yet) */
+  journal[d]={...journal[d],d,text,at};let p;
+  jOwn=!jLoaded;try{p=jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at})}finally{jOwn=false}
+  await p}
+async function jFileOut(d){const all=jStored(d);if(vault&&vaultOk&&jFileSeen[d]===2&&all.trim())await vaultWrite(jPath(d),all.replace(/\s+$/,"")+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n")}
 function jPaint(){const w=$("#j-words"),ta=$("#j-text");if(w&&ta){const n=jWords(ta.value);w.textContent=n?n+" كلمة":"صفحة فاضية"}const s=$("#j-state");if(s)s.textContent=jState}
 function jSaveSoon(){clearTimeout(jSaveT);jState="بيحفظ…";jPaint();jSaveT=setTimeout(jSave,700)}
 async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=ta.dataset.day;jSync();
-  const text=ta.value,was=jBase,at=Date.now();
-  /* the box is now made from «text»; journal[d] too, so it holds until the store answers (it may not have loaded the file yet) */
-  journal[d]={...journal[d],d,text,at};jBase=text;delete jFile[d];
-  try{await jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at});
-    const all=jStored(d);if(vault&&vaultOk&&all.trim())await vaultWrite(jFolder()+"/"+d+".md",all.replace(/\s+$/,"")+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
+  const text=ta.value,was=jBase;
+  if(jFileSeen[d]!==2&&!(d in jFrom))jFrom[d]=jLoaded?{text:jStored(d),at:(journal[d]||{}).at||0}:null;
+  jBase=text;delete jFile[d];   // the box is now made from «text»
+  try{await jPut(d,text,was);await jFileOut(d);jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
   jPaint()}
 document.addEventListener("compositionstart",e=>{if(e.target.id==="j-text")jComposing=true});
 document.addEventListener("compositionend",e=>{if(e.target.id==="j-text"){jComposing=false;jSync();jPaint()}});

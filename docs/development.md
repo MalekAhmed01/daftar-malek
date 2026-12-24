@@ -149,6 +149,13 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Journal and the Obsidian folder
+
+`src/js/06_markdown_journal.js`. A day is saved with `patch` (`{was}`), so typing on a page that did not load, or in an old offline copy, is merged
+with what is stored, in every store. The day's Obsidian file is written only after it was read in this visit (`jFileSeen`): the browser
+may ask for the folder again in each visit, and the user can type before that. A day saved earlier waits in `jFrom` with the text it was made
+from; when the file is read, its own newer lines are taken in, then it is written. `tests/t_journal_file.py`, `tests/t_beta_journal.py`.
+
 ## Navigation (#22)
 
 Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and
