@@ -29,14 +29,15 @@ function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
 let notesMode="notes";try{notesMode=localStorage.getItem("notesMode")||"notes"}catch(_){}
 
 // ---------- journal: a page that looks like paper, the day's numbers beside it, the days you wrote on
-let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={}, jLoaded=false;
+let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={};
 /* journal mirrors the store. The box can be ahead of it (typing not saved yet, a newer Obsidian file): jBase is the stored text
    the box was made from, so what another device wrote since then is merged into the box, not written over. */
 let jBase="", jFile={}, jComposing=false;
-/* 25 Dec: the day's Obsidian file is written only after it was read here (jFileSeen: 1 = being read, 2 = read); before that, a line that is only in
-   the file would be lost. jFrom: the days saved before that, each with what was stored until then (null: the journal had not loaded either).
-   jOwn: the store is answering a save made before the journal loaded, which is not a load. */
-let jFrom={}, jOwn=false;
+/* 25 Dec: the day's Obsidian file is read right before it is written, and what is new in it is merged in: writing without looking lost lines that
+   were only in the file. What is new is told by J_FILES (kept in this browser): the text each file had when it was last read or written here.
+   jFileSeen: days whose file was looked at in this visit (a text: what the file had, when the box was filled from it). jWait: days saved here whose file could not be written yet. */
+let jWait=new Set(), jFileQ=Promise.resolve();
+const J_FILES="jfiles:"+location.pathname;
 const jPath=d=>jFolder()+"/"+d+".md";
 const jFolder=()=>{try{return (localStorage.getItem("jFolder")||"يوميات").replace(/^\/+|\/+$/g,"")}catch(_){return "يوميات"}};
 const J_MARK="<!-- دفتر: أرقام اليوم -->";
@@ -96,33 +97,42 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
     <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
-function jAfter(){requestAnimationFrame(jGrow);jFilesIn()}
-const jFilesIn=()=>new Set([jDay||today(),...Object.keys(jFrom)]).forEach(d=>{jFileIn(d).catch(()=>{})});
-async function jFileIn(d){if(!(vault&&vaultOk&&jLoaded)||jFileSeen[d])return;   // before the journal has loaded, an old file would look like something new
-  const seen=jFileSeen;seen[d]=1;const r=await vaultRead(jPath(d));if(seen!==jFileSeen)return;seen[d]=2;   // another folder was chosen meanwhile
-  const ft=r?jStrip(r.text):"",now=jStored(d),ta=$("#j-text"),box=ta&&ta.dataset.day===d?ta:null;
-  if(d in jFrom){const from=jFrom[d];delete jFrom[d];
-    /* not known what the file was made from: the lines both have, so each one's own lines are all kept */
-    if(ft.trim()&&(!from||(r.mod>from.at&&ft!==from.text))){const text=textMerge(from?from.text:jCommon(ft,now),ft,now);if(text!==now)await jPut(d,text,now)}
-    await jFileOut(d);jSync();jPaint();return}
-  const doc=journal[d];if(!r||(doc&&!(r.mod>(doc.at||0)&&ft!==jStrip(doc.text))))return;
-  if(box&&document.activeElement===box){await jPut(d,ft,now);jSync();jPaint();return}   // being typed in: merged into the box, the caret stays
-  jFile[d]={text:ft,was:now};if(box){box.value=ft;jBase=now;jGrow()}else if(!ta)render()}
+function jAfter(){requestAnimationFrame(jGrow);const d=jDay;if(!jFileSeen[d])jFileSync(d).catch(()=>{});jFilesOut()}
+const jFilesOut=()=>jWait.forEach(d=>{jFileSync(d).catch(()=>{})});
+const jFileSync=d=>jFileQ=jFileQ.catch(()=>{}).then(()=>jFileTurn(d));   // one at a time
+async function jFileTurn(d){if(!(vault&&vaultOk))return;
+  const seen=jFileSeen,path=jPath(d),r=await vaultRead(path,true),rec=(await idbGet(J_FILES))||{},f=db.files&&db.files.journal;
+  const had=typeof seen[d]==="string"?seen[d]:rec[path],ft=r?jStrip(r.text).trimEnd():"",now=jStored(d),write=jWait.has(d);
+  if(seen!==jFileSeen)return;   // another folder was chosen meanwhile
+  /* never read here: which side is newer is not known, so the journal must be the server's answer, not an old offline copy */
+  if(had===undefined&&f&&!f.fresh)return;
+  seen[d]=1;
+  const note=async t=>{const l=Object.entries({...rec,[path]:t}).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,90);await idbSet(J_FILES,Object.fromEntries(l))};
+  let text=now,took=!!ft;
+  if(ft&&ft!==now.trimEnd()){
+    if(had!==undefined){if(ft!==had)text=textMerge(had,ft,now)}
+    else if(write||!journal[d]||r.mod>(journal[d].at||0))text=textMerge(jCommon(ft,now),ft,now);   // each one's own lines are all kept
+    else took=false}   // older than what is stored: not shown, and looked at again before it is written
+  if(text!==now){
+    const ta=$("#j-text"),box=ta&&ta.dataset.day===d?ta:null;
+    if(!write&&!(box&&(document.activeElement===box||box.value!==jBase))){   // only shown, saved with the next edit
+      jFile[d]={text,was:now,file:ft};if(box){box.value=text;jBase=now;jGrow()}else if(!ta)render();return}
+    await jPut(d,text,now);jSync();jPaint()}   // the box takes it in, the caret stays
+  if(took)await note(ft);
+  const all=jStored(d).trimEnd();if(!write||!all)return;
+  await vaultWrite(path,all+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");jWait.delete(d);await note(all)}
 /* the lines two texts have in common, in order */
 function jCommon(a,b){const A=a.split("\n"),h=lineHunks(A,b.split("\n"));return A.filter((_,i)=>!h.some(([s,e])=>i>=s&&i<e)).join("\n")}
-async function jPut(d,text,was){const at=Date.now();
-  /* journal[d] now, so it holds until the store answers (it may not have loaded the file yet) */
-  journal[d]={...journal[d],d,text,at};let p;
-  jOwn=!jLoaded;try{p=jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at})}finally{jOwn=false}
-  await p}
-async function jFileOut(d){const all=jStored(d);if(vault&&vaultOk&&jFileSeen[d]===2&&all.trim())await vaultWrite(jPath(d),all.replace(/\s+$/,"")+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n")}
+/* journal[d] too, so it holds until the store answers (it may not have loaded the file yet) */
+async function jPut(d,text,was){const at=Date.now();journal[d]={...journal[d],d,text,at};
+  await jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at})}
 function jPaint(){const w=$("#j-words"),ta=$("#j-text");if(w&&ta){const n=jWords(ta.value);w.textContent=n?n+" كلمة":"صفحة فاضية"}const s=$("#j-state");if(s)s.textContent=jState}
 function jSaveSoon(){clearTimeout(jSaveT);jState="بيحفظ…";jPaint();jSaveT=setTimeout(jSave,700)}
 async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=ta.dataset.day;jSync();
   const text=ta.value,was=jBase;
-  if(jFileSeen[d]!==2&&!(d in jFrom))jFrom[d]=jLoaded?{text:jStored(d),at:(journal[d]||{}).at||0}:null;
+  if(jFile[d])jFileSeen[d]=jFile[d].file;   // the box has what the file had
   jBase=text;delete jFile[d];   // the box is now made from «text»
-  try{await jPut(d,text,was);await jFileOut(d);jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
+  try{await jPut(d,text,was);jWait.add(d);await jFileSync(d);jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
   jPaint()}
 document.addEventListener("compositionstart",e=>{if(e.target.id==="j-text")jComposing=true});
 document.addEventListener("compositionend",e=>{if(e.target.id==="j-text"){jComposing=false;jSync();jPaint()}});
@@ -144,10 +154,10 @@ async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t
 async function vaultBoot(){if(vaultBooted||!FS_OK)return;vaultBooted=true;const h=await idbGet(VKEY);if(!h)return;vault=h;
   try{vaultOk=(await h.queryPermission({mode:"readwrite"}))==="granted"}catch(_){vaultOk=false}
   if(vaultOk)vaultScan();else if(view==="notes")render()}
-async function vaultPick(){try{const h=await window.showDirectoryPicker({id:"obsidian",mode:"readwrite"});vault=h;vaultOk=true;await idbSet(VKEY,h);jFileSeen={};vOpen=null;vaultScan()}catch(e){if(e&&e.name!=="AbortError")toast("مقدرتش أفتح الفولدر")}}
+async function vaultPick(){try{const h=await window.showDirectoryPicker({id:"obsidian",mode:"readwrite"});vault=h;vaultOk=true;await idbSet(VKEY,h);await idbSet(J_FILES,null);jFileSeen={};vOpen=null;vaultScan()}catch(e){if(e&&e.name!=="AbortError")toast("مقدرتش أفتح الفولدر")}}
 async function vaultAllow(){try{vaultOk=(await vault.requestPermission({mode:"readwrite"}))==="granted";if(vaultOk){jFileSeen={};vaultScan()}else toast("لازم توافق عشان الدفتر يقرا الفولدر")}catch(_){toast("مقدرتش أفتح الفولدر")}}
 const MDX=/\.(md|markdown|txt)$/i;
-async function vaultScan(){if(!vault)return;vScanning=true;if(view==="notes")render();const out=[];
+async function vaultScan(){if(!vault)return;jFilesOut();vScanning=true;if(view==="notes")render();const out=[];
   async function walk(dir,base,depth){if(depth>8||out.length>=3000)return;
     for await(const [name,h] of dir.entries()){if(name.startsWith(".")||name==="node_modules")continue;
       if(h.kind==="directory")await walk(h,base+name+"/",depth+1);else if(MDX.test(name)){out.push({path:base+name,name:name.replace(MDX,""),folder:base.replace(/\/$/,""),h,mod:0});if(out.length>=3000)return}}}
@@ -155,7 +165,8 @@ async function vaultScan(){if(!vault)return;vScanning=true;if(view==="notes")ren
   vFiles=out.sort((a,b)=>b.mod-a.mod);vScanning=false;if(view==="notes")render()}
 async function vaultHandle(path,create){let dir=vault;const parts=path.split("/").filter(Boolean);const name=parts.pop();
   for(const p of parts)dir=await dir.getDirectoryHandle(p,{create});return dir.getFileHandle(name,{create})}
-async function vaultRead(path){if(!vault||!vaultOk)return null;try{const h=await vaultHandle(path,false);const f=await h.getFile();return {text:await f.text(),mod:f.lastModified}}catch(_){return null}}
+/* null: no such file. strict: any other failure is thrown, it does not mean the file is not there */
+async function vaultRead(path,strict){if(!vault||!vaultOk)return null;try{const h=await vaultHandle(path,false);const f=await h.getFile();return {text:await f.text(),mod:f.lastModified}}catch(e){if(strict&&!/NotFound/.test(e.name+e.message))throw e;return null}}
 async function vaultWrite(path,text){const h=await vaultHandle(path,true);const w=await h.createWritable();await w.write(text);await w.close();
   const f=vFiles.find(x=>x.path===path);const mod=Date.now();if(f)f.mod=mod;else vFiles.unshift({path,name:path.split("/").pop().replace(MDX,""),folder:path.split("/").slice(0,-1).join("/"),h,mod})}
 

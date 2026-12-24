@@ -1,5 +1,5 @@
-- **Journal and the Obsidian folder.** The day's file is written only after it was read in this visit. Before, typing before the folder was
-  allowed, before the journal had loaded, or while the file was being read wrote over lines that were only in the file.
+- **Journal and the Obsidian folder.** The day's file is read right before it is written, and its new lines are merged in. Before, a save wrote
+  over lines that were only in the file: added in Obsidian while the notebook was open, or there before the folder was allowed.
 
 ## news
-- في «اليوميات» مع Obsidian: ما كتبته في ملف اليوم يبقى، حتى إذا بدأت الكتابة هنا قبل السماح بالمجلد.
+- في «اليوميات» مع Obsidian: ما تكتبه في ملف اليوم داخل Obsidian يبقى، حتى إذا كان الدفتر مفتوحاً أو لم تسمح بالمجلد بعد.
