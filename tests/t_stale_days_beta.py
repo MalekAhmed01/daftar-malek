@@ -47,6 +47,16 @@ with sync_playwright() as p:
     lines = [l for l in row("journal", TODAY).get("text", "").split("\n") if l]
     ok(sorted(lines) == sorted(["سطر أول", "من الموبايل", "من اللابتوب وكمان"]), "journal: typing on %s" % lines)
 
+    # ---------- days neither device has, and what an older open tab would make of the waiting edits
+    Y = pg.evaluate("daysAgo(1)")
+    sb.offline = True
+    pg.evaluate("y=>jGo(y)", Y); pg.wait_for_timeout(300); pg.click("#j-text"); pg.keyboard.type("أمبارح")
+    pg.evaluate("y=>rtToggle(y,'walk')", Y); pg.wait_for_timeout(1200)
+    q = lambda k: pg.evaluate("k=>Object.values(JSON.parse(localStorage.getItem(k)||'{}')).flat().map(o=>o.t)", "sbdb:%s:%s" % (A, k))
+    ok(q("pending") == [] and len(q("patches")) >= 2, "the edits wait where older code, which would delete a row on an unknown type, does not look: %s %s" % (q("pending"), q("patches")))
+    sb.offline = False; pg.evaluate("db.flushAll()")
+    ok(until(pg, lambda: row("journal", Y).get("text") == "أمبارح" and row("routine", Y).get("done", {}).get("walk") is True, 40000), "both new days are created: %s %s" % (row("journal", Y), row("routine", Y)))
+
     ok(pg.errs == [], "no script errors " + str(pg.errs))
     b.close()
 done()

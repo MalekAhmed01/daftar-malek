@@ -22,7 +22,7 @@ document.addEventListener("submit",async e=>{
 /* one tick in a day's routine or prayers: only that item is written, so another device's ticks that day stay (unticked = false) */
 async function rtToggle(d,id){
   const cur=(routineDays[d]||{}).done||{},on=!cur[id];routineDays[d]={d,done:{...cur,[id]:on}};
-  const r=routCol.doc(d);await Promise.all([r.create({d,done:{}}),r.update({d,done:{[id]:on}},undefined,{done:"map"})])}
+  await routCol.doc(d).patch({done:{[id]:on}},{done:"map"},{d,done:{}})}
 async function toggleRoutine(id){
   if(!routCol){toast("الحفظ مش متاح هنا");return}
   try{await rtToggle(today(),id)}catch(e){toast("ماتحفظش، جرّب تاني")}

@@ -1,10 +1,10 @@
 # 24 Dec: an edit made from a page that still holds an old copy must not drop what another device added:
 # a routine or prayer tick, one cell of a money month, typing in a journal day. Each used to write the whole day or month.
 # "another device" = a commit straight into the fake GitHub that this page has not read yet.
-import json,sys
+import base64,json,sys
 from harness import *
 B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
-IDLE="!db.busy()"
+IDLE="!db.busy()&&!jSaveT"   # nothing waits to be saved or sent
 
 def other(pg,col,fn):
     d=pg.gh.load_json(col); fn(d); pg.gh.put_text(f"data/{col}.json",json.dumps(d,ensure_ascii=False,indent=1),"other device")
@@ -70,7 +70,9 @@ with page(1280,900,build=B) as pg:
     ok(ids("jobs")==["j1","j2","j3"],"money: the other device's new job is kept %s"%ids("jobs"))
     ok(by("jobs","j2").get("paid")==80,"money: the other device's cell in another row is kept %s"%by("jobs","j2"))
     ok(ids("exp")==["e1","e2"] and month()["avail"]==2500,"money: its new expense and «المتاح» are kept %s avail=%s"%(ids("exp"),month()["avail"]))
-    ok(until(pg,"!!document.querySelector('[data-mf=\"exp|e2|name\"]')||(document.activeElement.blur(),render(),!!document.querySelector('[data-mf=\"exp|e2|name\"]'))"),"money: the other device's rows show on this screen")
+    ok(until(pg,"mnyDoc(today().slice(0,7)).exp.some(x=>x.id==='e2')"),"money: the other device's rows reach this page")
+    pg.click('.mny-tabs [data-mnym="%s"]'%M)
+    ok(pg.locator('[data-mf="exp|e2|name"]').count()==1 and pg.locator('[data-mf="job|j3|name"]').count()==1,"money: and show on the screen")
     # add a row / tick / delete from a stale copy
     other(pg,"moneymonths",lambda d:(d[M]["jobs"].append(job("j4","تاني من اللابتوب",400)),d[M].__setitem__("upd",d[M]["upd"]+1)))
     pg.click('[data-mnyadd="exp"]'); saved(pg)
@@ -83,6 +85,16 @@ with page(1280,900,build=B) as pg:
     ok("j1" not in ids("jobs") and "j5" in ids("jobs") and "j3" in ids("jobs"),"money: a delete removes only its row %s"%ids("jobs"))
     pg.evaluate("document.querySelector('#toast button').click()"); saved(pg)
     ok(ids("jobs")[0]=="j1" and "j5" in ids("jobs"),"money: «رجوع» puts the row back in its place %s"%ids("jobs"))
+
+    # ---------- money: clicks and keys straight after typing, as a person does it (the page must not redraw under them)
+    focused=lambda:pg.evaluate("document.activeElement.dataset.mf||''")
+    typed=lambda k,v:(pg.click('[data-mf="%s"]'%k),pg.keyboard.press("ControlOrMeta+a"),pg.keyboard.type(v))
+    n=len(ids("exp")); typed("job|j5|price","510"); pg.click('[data-mnyadd="exp"]'); saved(pg)
+    ok(len(ids("exp"))==n+1 and by("jobs","j5").get("price")==510,"money: the click right after typing still adds the row %s"%ids("exp"))
+    typed("job|j5|paid","70"); pg.keyboard.press("Tab"); pg.wait_for_timeout(300)
+    ok(focused()=="job|j5|gave","money: Tab moves on to the next cell %r"%focused())
+    typed("job|j3|note","تم"); pg.click('[data-mf="job|j3|gave"]'); saved(pg)
+    ok(by("jobs","j3").get("gave") is True and by("jobs","j3").get("note")=="تم" and by("jobs","j5").get("paid")==70,"money: then a checkbox %s"%by("jobs","j3"))
 
     # ---------- journal: typing in a day ----------
     other(pg,"journal",lambda d:d.__setitem__(T,{"d":T,"text":"سطر من امبارح بالليل","at":1}))
@@ -124,6 +136,60 @@ with page(1280,900,build=B) as pg:
     type_end("أول سطر من الموبايل"); saved(pg)
     t=jtext(Y)
     ok(sorted(lines(t))==sorted(["أول سطر من اللابتوب","أول سطر من الموبايل"]),"journal: a new day written on both devices %r"%t)
+    # ---------- journal: GitHub saved it, the answer never came (a phone that sleeps), several edits in one save
+    L=pg.evaluate("daysAgo(2)"); net={"mode":""}
+    def flaky(route):
+        r=route.request
+        if r.method!="PUT" or not net["mode"]: return route.fallback()
+        if net["mode"]=="lost":
+            b=json.loads(r.post_data); pg.gh.put_text("data/journal.json",base64.b64decode(b["content"]).decode(),b["message"])
+        return route.abort()
+    pg.route("**/contents/data/journal.json*",flaky)
+    pg.evaluate("d=>jGo(d)",L); idle(pg); net["mode"]="down"
+    pg.click("#j-text")
+    for part in ["I"," went"," home"]: pg.keyboard.type(part); pg.wait_for_timeout(1100)
+    q=lambda k:pg.evaluate("k=>(JSON.parse(localStorage.getItem('test:'+k)||'{}').journal||[]).length",k)
+    ok(q("gh-pending")==0 and q("gh-patches")>=3,"the edits wait where a tab on an older version does not look: old queue %d, patches %d"%(q("gh-pending"),q("gh-patches")))
+    net["mode"]="lost"; pg.evaluate("db.resume()"); pg.wait_for_timeout(1200)
+    net["mode"]=""; pg.evaluate("db.resume()"); saved(pg)
+    ok(jtext(L)=="I went home","journal: a save whose answer was lost is not applied twice %r"%jtext(L))
+    ok(pg.evaluate("localStorage.getItem('test:gh-patches')") is None,"the sent edits are cleared from the queue")
+    pg.unroute("**/contents/data/journal.json*")
+
+    # ---------- journal: lines arrive above and below the cursor; the page reads them with nothing to save
+    C=pg.evaluate("daysAgo(5)")
+    other(pg,"journal",lambda d:d.__setitem__(C,{"d":C,"text":"one\ntwo\nthree","at":1}))
+    poll=lambda:(pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"),pg.wait_for_timeout(900))
+    poll(); pg.evaluate("document.activeElement.blur()"); pg.evaluate("d=>jGo(d)",C); idle(pg)
+    pg.click("#j-text"); pg.evaluate("document.getElementById('j-text').setSelectionRange(6,6)")   # after «tw»
+    other(pg,"journal",lambda d:d[C].update(text="one from the laptop\ntwo\nthree\nfour from the laptop",at=2)); poll()
+    ok(pg.input_value("#j-text")=="one from the laptop\ntwo\nthree\nfour from the laptop","journal: the box shows them without a save %r"%pg.input_value("#j-text"))
+    pg.keyboard.type("X"); saved(pg)
+    ok(jtext(C)=="one from the laptop\ntwXo\nthree\nfour from the laptop","journal: the cursor stays on its line %r"%jtext(C))
+    # while a word is being composed the box is left alone, then caught up
+    ev=lambda n:pg.evaluate("n=>document.getElementById('j-text').dispatchEvent(new CompositionEvent(n,{bubbles:true}))",n)
+    ev("compositionstart"); before=pg.input_value("#j-text")
+    other(pg,"journal",lambda d:d[C].update(text=d[C]["text"]+"\nfive",at=3)); poll()
+    ok(pg.input_value("#j-text")==before,"journal: not rewritten in the middle of a composed word %r"%pg.input_value("#j-text"))
+    ev("compositionend")
+    ok(pg.input_value("#j-text").endswith("\nfive"),"journal: caught up when the word is finished %r"%pg.input_value("#j-text"))
+
+    # ---------- journal with an Obsidian folder whose file is newer than the stored day
+    V=pg.evaluate("daysAgo(3)"); W=pg.evaluate("daysAgo(4)")
+    other(pg,"journal",lambda d:d.__setitem__(V,{"d":V,"text":"stored line","at":1}))
+    poll(); pg.evaluate("document.activeElement.blur()")
+    pg.evaluate(r"""([v,w])=>{vault={name:'v'};vaultOk=true;jFileSeen={};vaultWrite=async()=>{};
+      vaultRead=async p=>p.includes(v)?{text:'stored line\nfrom obsidian',mod:Date.now()}:p.includes(w)?{text:'only in obsidian',mod:Date.now()}:null}""",[V,W])
+    day=lambda x:(pg.evaluate("document.activeElement.blur()"),pg.evaluate("d=>jGo(d)",x),pg.wait_for_timeout(300))
+    day(V); ok(pg.input_value("#j-text")=="stored line\nfrom obsidian","journal: the newer file shows %r"%pg.input_value("#j-text"))
+    other(pg,"journal",lambda d:d[V].update(text="from the phone\nstored line",at=4)); poll()
+    day(W); day(V)
+    ok(pg.input_value("#j-text")=="from the phone\nstored line\nfrom obsidian","journal: back on the day, the file and the phone's line are both there %r"%pg.input_value("#j-text"))
+    type_end(" x"); saved(pg)
+    ok(jtext(V)=="from the phone\nstored line\nfrom obsidian x","journal: and both are saved %r"%jtext(V))
+    day(W); day(Y)
+    ok(pg.locator('.jday[data-jday="%s"]'%W).count()==1,"journal: a day that is only in Obsidian is listed")
+
     # ---------- the merge itself
     tm=lambda was,ours,theirs:pg.evaluate("a=>textMerge(...a)",[was,ours,theirs])
     for name,was,ours,theirs,want in [
@@ -135,8 +201,15 @@ with page(1280,900,build=B) as pg:
         ("typing on the last line while one is added after it","a\nmy li","a\nmy line","a\nmy li\nother","a\nmy line\nother"),
         ("both wrote on an empty page","","here","there","there\nhere")]:
         got=tm(was,ours,theirs); ok(got==want,"merge, %s: %r"%(name,got))
-        ok(tm(was,ours,got)==got,"merge, %s: sent twice changes nothing"%name)   # a lost answer: the same edit is replayed
+    twice=pg.evaluate("""()=>{const a=docPatchOp({text:'hel'},{text:{was:''}},{text:''}),b=docPatchOp({text:'hello world'},{text:{was:'hel'}},{text:''});
+      const once=docPatch(docPatch(undefined,a),b);return [once.text,docPatch(docPatch(once,a),b).text]}""")
+    ok(twice==["hello world","hello world"],"patches already in the document are skipped %s"%twice)
     rows=pg.evaluate("""()=>{const a=[{id:'1',v:1}],add=[{id:'2',v:2,_add:1}];
       return [rowsMerge(a,[{id:'gone',v:9}]),rowsMerge(rowsMerge(a,add),add),rowsMerge(a,[{id:'gone',_del:true}])]}""")
     ok(rows==[[{"id":"1","v":1}],[{"id":"1","v":1},{"id":"2","v":2}],[{"id":"1","v":1}]],"merge rows: an edit of a removed row is dropped, an add twice is one row %s"%rows)
+# ---------- the demo keeps its data in the browser: its store patches too
+with page(build="demo_full.html") as pg:
+    got=pg.evaluate("""(async()=>{const r=db.collection('routine').doc('2000-01-01'),e={d:'2000-01-01',done:{}};
+      await r.patch({done:{a:true}},{done:'map'},e);await r.patch({done:{b:true}},{done:'map'},e);return db.load('routine')['2000-01-01'].done})()""")
+    ok(got=={"a":True,"b":True},"demo store: two ticks, both kept %s"%got)
 done()

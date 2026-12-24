@@ -1,14 +1,26 @@
-/* ===== merging an edit into a stored document =====
+/* ===== patching a document that holds many entries =====
    24 Dec: a routine day, a money month and a journal day are one document each, and were written whole, so a device with an old copy
-   dropped what another device had added. An update now says only what it changed, and every store (GitHub, Supabase, demo) merges it here.
-   update(d, unless, merge): merge is a list of keys of d that are maps, or {key: how} where how is
+   dropped what another device had added. doc(id).patch(d, how, empty) says only what changed, and every store (GitHub, Supabase,
+   demo) applies it here; a document that is missing starts as «empty». how, per key of d (a key not named is set as it is):
      "map"    d[key] holds only the changed entries
      "rows"   d[key] is a list of row changes: {id, fields…} edits a row (dropped if the row is gone), _add:i puts it at i if absent, _del:true removes it
-     {was}    d[key] is the new text and was is the text it was made from: merged line by line, nothing written elsewhere is lost */
-function docMerge(o,d,merge){
+     {was}    d[key] is the new text and was is the text it was made from: merged line by line, nothing written elsewhere is lost
+   Patches wait under a queue key of their own: a tab still running an older version sends the shared queue, and would drop an edit
+   it does not know (the beta one would delete the document). A patch carries its page and number, kept in the document: one that is already there is skipped, so a save whose answer was lost and is
+   sent again is not applied twice. */
+const DOC_WRITER=Math.random().toString(36).slice(2,8);let docPatches=0;
+const docPatchOp=(d,how,empty)=>({d:JSON.parse(JSON.stringify(d)),how,empty,n:[DOC_WRITER,++docPatches]});
+function docPatch(o,p){
+  const [w,n]=p.n;if(o&&(o.edits||{})[w]>=n)return o;
+  const out=docMerge(o||p.empty,p.d,p.how);out.edits={...((o||{}).edits),[w]:n};return out}
+/* the queue as it is stored, in two parts: the patches, and everything an older version also understands.
+   Functions, not consts: the store is made while 35_github_store.js is still running, before this file */
+function queueJoin(a,b){if(!b)return a;const q={...a};for(const n in b)q[n]=(q[n]||[]).concat(b[n]);return q}
+function queueRest(q){return Object.fromEntries(Object.entries(q).map(([n,l])=>[n,(l||[]).filter(o=>!o.patch)]))}
+function queuePatches(q){const x=Object.entries(q).map(([n,l])=>[n,(l||[]).filter(o=>o.patch)]).filter(y=>y[1].length);return x.length?Object.fromEntries(x):null}
+function docMerge(o,d,how){
   const n=JSON.parse(JSON.stringify(d)),out={...(o||{}),...n};
-  const how=Array.isArray(merge)?Object.fromEntries(merge.map(k=>[k,"map"])):merge||{};
-  for(const k in how){const h=how[k],old=(o||{})[k];if(!n[k]&&n[k]!=="")continue;
+  for(const k in how){const h=how[k],old=(o||{})[k];if(n[k]===undefined)continue;
     if(h==="map")out[k]={...(old||{}),...n[k]};
     else if(h==="rows")out[k]=rowsMerge(old,n[k]);
     else{out[k]=textMerge(h.was,n[k],old||"");

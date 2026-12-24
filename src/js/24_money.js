@@ -46,12 +46,12 @@ function moneyView(){
     <div class="mny-row"><button type="button" class="btn" data-mnyadd="exp">+ مصروف</button>${prev.exp.length?`<button type="button" class="btn" data-mnycopy="1">انسخ مصاريف ${esc(mnyMName(mnyShift(m,-1),"long"))} (${prev.exp.length})</button>`:""}</div></section>
    <section class="mny-sec"><h2>ملخص السنة · ${esc(y0)}</h2>${mnyYearTable(y0)}<p class="note">كل الأرقام بالجنيه. الصدقة = المدفوع × النسبة، وبعد الصدقة = إجمالي الشغل − الصدقة.</p></section></div>`}
 const mnyShift=(m,n)=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
-let mnyQ=Promise.resolve();
-/* only what was changed is written (rows by id, see docMerge), so what another device added to the month stays */
+/* only what was changed is written (rows by id, see docPatch), so what another device added to the month stays. It is written at
+   once: a save that waited would redraw the page under the click or Tab that left the cell. */
 const MNY_HOW={jobs:"rows",exp:"rows"};
-function mnySave(m,change){
-  const patch=JSON.parse(JSON.stringify({m,upd:Math.max(Date.now(),mnyDoc(m).upd+1),...change}));mnyM[m]=docMerge(mnyDoc(m),patch,MNY_HOW);
-  mnyQ=mnyQ.then(()=>{const r=db.collection("moneymonths").doc(m);return Promise.all([r.create({m,upd:0,avail:0,exp:[],jobs:[]}),r.update(patch,undefined,MNY_HOW)])}).catch(()=>toast("ماتحفظش، جرّب تاني"));return mnyQ}
+async function mnySave(m,change){
+  const d={m,upd:Date.now(),...change};mnyM[m]=docMerge(mnyDoc(m),d,MNY_HOW);
+  try{await db.collection("moneymonths").doc(m).patch(d,MNY_HOW,{m,avail:0,exp:[],jobs:[]})}catch(_){toast("ماتحفظش، جرّب تاني")}}
 const MNY_LIST={job:"jobs",exp:"exp"};
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);

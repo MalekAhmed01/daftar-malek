@@ -36,7 +36,9 @@ let jBase="", jFile={}, jComposing=false;
 const jFolder=()=>{try{return (localStorage.getItem("jFolder")||"يوميات").replace(/^\/+|\/+$/g,"")}catch(_){return "يوميات"}};
 const J_MARK="<!-- دفتر: أرقام اليوم -->";
 const jStrip=t=>{t=String(t||"");const i=t.indexOf(J_MARK);return i<0?t:t.slice(0,i).replace(/\s+$/,"")};
-function jText(d){return jStrip((journal[d]&&journal[d].text)||"")}
+const jStored=d=>jStrip((journal[d]&&journal[d].text)||"");
+/* the day as it is shown: the stored text, plus a newer Obsidian file that is not saved yet (merged with what was stored since it was read) */
+function jText(d){const f=jFile[d];return f?textMerge(f.was,f.text,jStored(d)):jStored(d)}
 const jWords=s=>(String(s).trim().match(/\S+/g)||[]).length;
 const CHEV_R='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 const CHEV_L='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -59,16 +61,20 @@ function dayCard(d){const x=dayData(d);const empty=!x.focus&&!x.done.length&&!x.
     ${x.focus?`<div class="jc-row"><span>تركيز</span><b>${fmtMin(x.focus)}</b></div>${x.by.length>1?`<div class="jc-by">${x.by.map(([a,m])=>`${esc(a)} ${fmtMin(m)}`).join("، ")}</div>`:""}`:""}
     ${x.done.length?`<div class="jc-row"><span>خلص</span><b>${x.done.length}</b></div><ul class="jc-done">${x.done.slice(0,6).map(t=>`<li dir="auto">${esc(clip(t.title,46))}</li>`).join("")}${x.done.length>6?`<li class="more">و${x.done.length-6} كمان</li>`:""}</ul>`:""}
     ${x.meets.length?`<div class="jc-row"><span>ميتنجات</span><b>${x.meets.length}</b></div><ul class="jc-done">${x.meets.map(m=>`<li>${esc(m.title)} <small>${esc(fmtTime(m.time))}</small></li>`).join("")}</ul>`:""}</section>`}
-/* stored text changed under the box: merge it in, keeping the cursor on what was being written */
-function jSync(){const ta=$("#j-text");if(!ta||jComposing)return;const now=jText(ta.dataset.day);if(now===jBase)return;
+/* stored text changed under the box: merge it in, keeping the cursor on the line being written */
+function jSync(){const ta=$("#j-text");if(!ta||jComposing)return;const now=jStored(ta.dataset.day);if(now===jBase)return;
   const old=ta.value,v=textMerge(jBase,old,now);jBase=now;if(v===old)return;
-  let p=0;while(p<old.length&&old[p]===v[p])p++;
-  const at=n=>n<=p?n:Math.max(p,n+v.length-old.length),a=at(ta.selectionStart),b=at(ta.selectionEnd);
-  ta.value=v;ta.setSelectionRange(a,b);jGrow()}
+  const a=jCaret(old,v,ta.selectionStart),b=jCaret(old,v,ta.selectionEnd);ta.value=v;ta.setSelectionRange(a,b);jGrow()}
+/* where position n of the text «old» is in the text «v»: the same line, moved by what was added or removed above it */
+function jCaret(old,v,n){
+  const before=old.slice(0,n).split("\n"),L=v.split("\n");let line=before.length-1;const col=before[line].length;
+  for(const [s,e,add] of lineHunks(old.split("\n"),L))if(e<=before.length-1)line+=add.length-(e-s);
+  line=Math.max(0,Math.min(line,L.length-1));
+  return L.slice(0,line).reduce((a,l)=>a+l.length+1,0)+Math.min(col,L[line].length)}
 function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
-  const live=$("#j-text"),txt=live&&live.dataset.day===d?live.value:(jComposing=false,jBase=jText(d),d in jFile?jFile[d]:jBase);
+  const live=$("#j-text"),txt=live&&live.dataset.day===d?live.value:(jBase=jStored(d),jText(d));jComposing=false;/* a new box: nothing is being composed in it */
   const prevD=ymd(new Date(new Date(d+"T12:00").getTime()-864e5)),nextD=ymd(new Date(new Date(d+"T12:00").getTime()+864e5));
-  const written=Object.keys(journal).filter(k=>jText(k).trim()).sort().reverse();
+  const written=[...new Set([...Object.keys(journal),...Object.keys(jFile)])].filter(k=>jText(k).trim()).sort().reverse();
   const rel=d===t?"النهارده":d===daysAgo(1)?"امبارح":"";
   return `<div class="jwrap"><article class="jpage">
     <div class="jp-head">
@@ -87,17 +93,19 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
 function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk))return;const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
   vaultRead(jFolder()+"/"+d+".md").then(r=>{if(!r)return;const ft=jStrip(r.text);const doc=journal[d];if(!doc||(r.mod>(doc.at||0)&&ft!==jStrip(doc.text))){
-    const ta=$("#j-text");if(ta&&ta.dataset.day===d){if(document.activeElement!==ta){ta.value=jFile[d]=ft;jGrow()}}else{jFile[d]=ft;if(!ta)render()}}}).catch(()=>{})}
+    jFile[d]={text:ft,was:jStored(d)};const ta=$("#j-text");
+    if(ta&&ta.dataset.day===d){if(document.activeElement!==ta){ta.value=ft;jBase=jStored(d);jGrow()}}else if(!ta)render()}}).catch(()=>{})}
 function jPaint(){const w=$("#j-words"),ta=$("#j-text");if(w&&ta){const n=jWords(ta.value);w.textContent=n?n+" كلمة":"صفحة فاضية"}const s=$("#j-state");if(s)s.textContent=jState}
 function jSaveSoon(){clearTimeout(jSaveT);jState="بيحفظ…";jPaint();jSaveT=setTimeout(jSave,700)}
 async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=ta.dataset.day;jSync();
   const text=ta.value,was=jBase,at=Date.now();
-  try{const r=jCol.doc(d),made=r.create({d,text:"",at});journal[d]={d,text,at};jBase=text;delete jFile[d];
-    await Promise.all([made,r.update({d,text,at},undefined,{text:{was}})]);
-    const all=jText(d);if(vault&&vaultOk&&all.trim())await vaultWrite(jFolder()+"/"+d+".md",all.replace(/\s+$/,"")+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
+  /* the box is now made from «text»; journal[d] too, so it holds until the store answers (it may not have loaded the file yet) */
+  journal[d]={...journal[d],d,text,at};jBase=text;delete jFile[d];
+  try{await jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at});
+    const all=jStored(d);if(vault&&vaultOk&&all.trim())await vaultWrite(jFolder()+"/"+d+".md",all.replace(/\s+$/,"")+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
   jPaint()}
 document.addEventListener("compositionstart",e=>{if(e.target.id==="j-text")jComposing=true});
-document.addEventListener("compositionend",e=>{if(e.target.id==="j-text")jComposing=false});
+document.addEventListener("compositionend",e=>{if(e.target.id==="j-text"){jComposing=false;jSync();jPaint()}});
 async function jGo(d){if(jSaveT){clearTimeout(jSaveT);await jSave()}jDay=d>today()?today():d;jState="";render();scrollTo(0,0)}
 document.addEventListener("input",e=>{if(e.target.id==="j-text"){jGrow();jSaveSoon()}});
 document.addEventListener("click",async e=>{

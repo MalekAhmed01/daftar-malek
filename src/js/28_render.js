@@ -8,7 +8,7 @@ function render(){
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
-  if(keepId){const el=document.getElementById(keepId);if(el){const same=el.dataset.day===keepDay;if(same)el.value=keepVal;/* the journal box of another day keeps its own text */if(inPk)pkSync();else el.focus();if(same&&kSel&&!inPk)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
+  if(keepId){const el=document.getElementById(keepId);if(el){const same=el.dataset.day===keepDay;if(same)el.value=keepVal;/* the journal box of another day keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
 }
 function renderInner(){
   $("#today-label").textContent=fmtDay(today());
