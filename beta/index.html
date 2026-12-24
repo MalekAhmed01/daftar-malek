@@ -3079,11 +3079,16 @@ function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
 let notesMode="notes";try{notesMode=LS.getItem("notesMode")||"notes"}catch(_){}
 
 // ---------- journal: a page that looks like paper, the day's numbers beside it, the days you wrote on
-let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={};
+let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={}, jLoaded=false;
+/* journal mirrors the store. The box can be ahead of it (typing not saved yet, a newer Obsidian file): jBase is the stored text
+   the box was made from, so what another device wrote since then is merged into the box, not written over. */
+let jBase="", jFile={}, jComposing=false;
 const jFolder=()=>{try{return (LS.getItem("jFolder")||"يوميات").replace(/^\/+|\/+$/g,"")}catch(_){return "يوميات"}};
 const J_MARK="<!-- دفتر: أرقام اليوم -->";
 const jStrip=t=>{t=String(t||"");const i=t.indexOf(J_MARK);return i<0?t:t.slice(0,i).replace(/\s+$/,"")};
-function jText(d){return jStrip((journal[d]&&journal[d].text)||"")}
+const jStored=d=>jStrip((journal[d]&&journal[d].text)||"");
+/* the day as it is shown: the stored text, plus a newer Obsidian file that is not saved yet (merged with what was stored since it was read) */
+function jText(d){const f=jFile[d];return f?textMerge(f.was,f.text,jStored(d)):jStored(d)}
 const jWords=s=>(String(s).trim().match(/\S+/g)||[]).length;
 const CHEV_R='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 const CHEV_L='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -3106,9 +3111,20 @@ function dayCard(d){const x=dayData(d);const empty=!x.focus&&!x.done.length&&!x.
     ${x.focus?`<div class="jc-row"><span>تركيز</span><b>${fmtMin(x.focus)}</b></div>${x.by.length>1?`<div class="jc-by">${x.by.map(([a,m])=>`${esc(a)} ${fmtMin(m)}`).join("، ")}</div>`:""}`:""}
     ${x.done.length?`<div class="jc-row"><span>خلص</span><b>${x.done.length}</b></div><ul class="jc-done">${x.done.slice(0,6).map(t=>`<li dir="auto">${esc(clip(t.title,46))}</li>`).join("")}${x.done.length>6?`<li class="more">و${x.done.length-6} كمان</li>`:""}</ul>`:""}
     ${x.meets.length?`<div class="jc-row"><span>ميتنجات</span><b>${x.meets.length}</b></div><ul class="jc-done">${x.meets.map(m=>`<li>${esc(m.title)} <small>${esc(fmtTime(m.time))}</small></li>`).join("")}</ul>`:""}</section>`}
-function journalView(){if(!jDay)jDay=today();const d=jDay,t=today(),txt=jText(d);
+/* stored text changed under the box: merge it in, keeping the cursor on the line being written */
+function jSync(){const ta=$("#j-text");if(!ta||jComposing)return;const now=jStored(ta.dataset.day);if(now===jBase)return;
+  const old=ta.value,v=textMerge(jBase,old,now);jBase=now;if(v===old)return;
+  const a=jCaret(old,v,ta.selectionStart),b=jCaret(old,v,ta.selectionEnd);ta.value=v;ta.setSelectionRange(a,b);jGrow()}
+/* where position n of the text «old» is in the text «v»: the same line, moved by what was added or removed above it */
+function jCaret(old,v,n){
+  const before=old.slice(0,n).split("\n"),L=v.split("\n");let line=before.length-1;const col=before[line].length;
+  for(const [s,e,add] of lineHunks(old.split("\n"),L))if(e<=before.length-1)line+=add.length-(e-s);
+  line=Math.max(0,Math.min(line,L.length-1));
+  return L.slice(0,line).reduce((a,l)=>a+l.length+1,0)+Math.min(col,L[line].length)}
+function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
+  const live=$("#j-text"),txt=live&&live.dataset.day===d?live.value:(jBase=jStored(d),jText(d));jComposing=false;/* a new box: nothing is being composed in it */
   const prevD=ymd(new Date(new Date(d+"T12:00").getTime()-864e5)),nextD=ymd(new Date(new Date(d+"T12:00").getTime()+864e5));
-  const written=Object.keys(journal).filter(k=>jText(k).trim()).sort().reverse();
+  const written=[...new Set([...Object.keys(journal),...Object.keys(jFile)])].filter(k=>jText(k).trim()).sort().reverse();
   const rel=d===t?"النهارده":d===daysAgo(1)?"امبارح":"";
   return `<div class="jwrap"><article class="jpage">
     <div class="jp-head">
@@ -3117,7 +3133,7 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today(),txt=jText(d)
       <button type="button" class="jp-nav" data-jday="${nextD}" aria-label="اليوم اللي بعده" title="اليوم اللي بعده" ${d>=t?"disabled":""}>${CHEV_L}</button>
     </div>
     ${d!==t?`<div class="jp-back"><button type="button" class="h-link" data-jday="${t}">ارجع للنهارده</button></div>`:""}
-    <textarea id="j-text" class="ruled" dir="auto" placeholder="اكتب براحتك…" aria-label="يوميات ${esc(fmtDay(d))}">${esc(txt)}</textarea>
+    <textarea id="j-text" data-day="${esc(d)}" class="ruled" dir="auto" placeholder="اكتب براحتك…" aria-label="يوميات ${esc(fmtDay(d))}">${esc(txt)}</textarea>
     ${txt.trim()?"":`<div class="jp-prompts" aria-label="لو مش عارف تبدأ">${J_PROMPTS.map(p=>`<button type="button" class="chip" data-jprompt="${esc(p)}">${esc(p)}</button>`).join("")}</div>`}
     <div class="jp-foot">${vault&&vaultOk?`بيتحفظ لوحده هنا، وكمان في Obsidian: <span dir="auto">${esc(jFolder())}/${d}.md</span>`:"بيتحفظ لوحده وانت بتكتب."}</div>
   </article>
@@ -3125,14 +3141,22 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today(),txt=jText(d)
     <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
-function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk))return;const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
-  vaultRead(jFolder()+"/"+d+".md").then(r=>{if(!r)return;const ft=jStrip(r.text);const doc=journal[d];if(!doc||(r.mod>(doc.at||0)&&ft!==jStrip(doc.text))){journal[d]={d,text:ft,at:r.mod};
-    const ta=$("#j-text");if(ta&&document.activeElement!==ta){ta.value=ft;jGrow()}else if(!ta)render()}}).catch(()=>{})}
+function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk&&jLoaded))return;   // before the journal has loaded, an old file would look like something new
+  const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
+  vaultRead(jFolder()+"/"+d+".md").then(r=>{if(!r)return;const ft=jStrip(r.text);const doc=journal[d];if(!doc||(r.mod>(doc.at||0)&&ft!==jStrip(doc.text))){
+    jFile[d]={text:ft,was:jStored(d)};const ta=$("#j-text");
+    if(ta&&ta.dataset.day===d){if(document.activeElement!==ta){ta.value=ft;jBase=jStored(d);jGrow()}}else if(!ta)render()}}).catch(()=>{})}
 function jPaint(){const w=$("#j-words"),ta=$("#j-text");if(w&&ta){const n=jWords(ta.value);w.textContent=n?n+" كلمة":"صفحة فاضية"}const s=$("#j-state");if(s)s.textContent=jState}
 function jSaveSoon(){clearTimeout(jSaveT);jState="بيحفظ…";jPaint();jSaveT=setTimeout(jSave,700)}
-async function jSave(){jSaveT=null;const d=jDay,ta=$("#j-text");if(!ta)return;const text=ta.value;journal[d]={d,text,at:Date.now()};
-  try{await jCol.doc(d).set({d,text,at:journal[d].at});if(vault&&vaultOk&&text.trim())await vaultWrite(jFolder()+"/"+d+".md",text.replace(/\s+$/,"")+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
+async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=ta.dataset.day;jSync();
+  const text=ta.value,was=jBase,at=Date.now();
+  /* the box is now made from «text»; journal[d] too, so it holds until the store answers (it may not have loaded the file yet) */
+  journal[d]={...journal[d],d,text,at};jBase=text;delete jFile[d];
+  try{await jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at});
+    const all=jStored(d);if(vault&&vaultOk&&all.trim())await vaultWrite(jFolder()+"/"+d+".md",all.replace(/\s+$/,"")+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
   jPaint()}
+document.addEventListener("compositionstart",e=>{if(e.target.id==="j-text")jComposing=true});
+document.addEventListener("compositionend",e=>{if(e.target.id==="j-text"){jComposing=false;jSync();jPaint()}});
 async function jGo(d){if(jSaveT){clearTimeout(jSaveT);await jSave()}jDay=d>today()?today():d;jState="";render();scrollTo(0,0)}
 document.addEventListener("input",e=>{if(e.target.id==="j-text"){jGrow();jSaveSoon()}});
 document.addEventListener("click",async e=>{
@@ -3320,7 +3344,8 @@ const NI={ // nav icons, 18px strokes
   add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
-function goView(k){if(k==="more"){openSide();return}if(k==="work")k=workKeys()[0]||"today";closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
+function goView(k){if(k==="more"){openSide();return}if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
+  if(k==="work")k=workKeys()[0]||"today";closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
   if(k.startsWith("project:")){projId=k.slice(8);k="project"}
   if(k.startsWith("area:")){view="all";areaFilter=k.slice(5)}else if(k==="all"){view="all";areaFilter=""}
   else if(k==="notes"||k==="journal"||k==="files"){view="notes";notesMode=k==="notes"?"notes":k;try{LS.setItem("notesMode",notesMode)}catch(_){}if(k!=="notes")vaultBoot()}
@@ -6591,8 +6616,7 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
   if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
-  if((b=g("[data-dsr]"))){const id=b.dataset.dsr,cur={...((routineDays[dr.d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;
-    routineDays[dr.d]={d:dr.d,done:cur};dsPaint();if(routCol)try{await routCol.doc(dr.d).set({d:dr.d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}return}
+  if((b=g("[data-dsr]"))){if(!routCol)return;const saving=rtToggle(dr.d,b.dataset.dsr);dsPaint();try{await saving}catch(_){toast("ماتحفظش، جرّب تاني")}return}
   if((b=g("[data-dsday]"))){const k=b.dataset.dsday,r=DS_DAYR.find(x=>x.k===k);dr.dayReason=dr.dayReason&&dr.dayReason.k===k?null:{k,type:r.type,text:(dr.dayReason||{}).text||""};dsSave(dr);dsPaint();return}
   if((b=g("[data-dswhy]"))){dsWhyOpen=!dsWhyOpen;dsPaint();return}
   if((b=g("[data-dssum]"))){const k=b.dataset.dssum;dr.sum.k=dr.sum.k===k?"":k;dsSave(dr);dsPaint();return}
@@ -6648,8 +6672,8 @@ function hbDraw(v){const old=v.querySelector(".hb-wrap[data-m]"),at=old&&old.dat
   w.scrollLeft-=(w.getBoundingClientRect().left+n.left)/2-(b.left+b.right)/2}   // the middle of what the sticky names column leaves free
 async function hbToggle(id,d){
   if(!routCol){toast("الحفظ مش متاح هنا");return}
-  const cur={...((routineDays[d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;routineDays[d]={d,done:cur};render();
-  try{await routCol.doc(d).set({d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}}
+  const saving=rtToggle(d,id);render();
+  try{await saving}catch(_){toast("ماتحفظش، جرّب تاني")}}
 document.addEventListener("click",e=>{
   if(view!=="habits")return;let b;
   if((b=e.target.closest("[data-hb]"))){const [id,d]=b.dataset.hb.split("|");const k=b.dataset.hb;hbToggle(id,d);setTimeout(()=>{const n=document.querySelector('[data-hb="'+CSS.escape(k)+'"]');if(n)n.focus()},50);return}
@@ -6704,8 +6728,13 @@ function moneyView(){
     <div class="mny-row"><button type="button" class="btn" data-mnyadd="exp">+ مصروف</button>${prev.exp.length?`<button type="button" class="btn" data-mnycopy="1">انسخ مصاريف ${esc(mnyMName(mnyShift(m,-1),"long"))} (${prev.exp.length})</button>`:""}</div></section>
    <section class="mny-sec"><h2>ملخص السنة · ${esc(y0)}</h2>${mnyYearTable(y0)}<p class="note">كل الأرقام بالجنيه. الصدقة = المدفوع × النسبة، وبعد الصدقة = إجمالي الشغل − الصدقة.</p></section></div>`}
 const mnyShift=(m,n)=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
-let mnyQ=Promise.resolve();
-function mnySave(d){d.upd=Math.max(Date.now(),((mnyM[d.m]||{}).upd||0)+1);mnyM[d.m]=d;const data=JSON.parse(JSON.stringify(d));mnyQ=mnyQ.then(()=>db.collection("moneymonths").doc(d.m).set(data)).catch(()=>toast("ماتحفظش، جرّب تاني"));return mnyQ}
+/* only what was changed is written (rows by id, see docPatch), so what another device added to the month stays. It is written at
+   once: a save that waited would redraw the page under the click or Tab that left the cell. */
+const MNY_HOW={jobs:"rows",exp:"rows"};
+async function mnySave(m,change){
+  const d={m,upd:Date.now(),...change};mnyM[m]=docMerge(mnyDoc(m),d,MNY_HOW);
+  try{await db.collection("moneymonths").doc(m).patch(d,MNY_HOW,{m,avail:0,exp:[],jobs:[]})}catch(_){toast("ماتحفظش، جرّب تاني")}}
+const MNY_LIST={job:"jobs",exp:"exp"};
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
   const a=document.getElementById("mny-sum-job"),b=document.getElementById("mny-sum-exp");if(a)a.innerHTML=mnyIncomeSum(m);if(b)b.innerHTML=mnyExpSum(m);
@@ -6717,23 +6746,23 @@ document.addEventListener("change",async e=>{
   if(t.id==="mny-ch"){const v=Math.max(0,Math.min(100,+t.value||0));mnyCfg={charity:v};try{await db.collection("config").doc("money").set({on:mnyOn,charity:v})}catch(_){toast("ماتحفظش، جرّب تاني")}mnyRefresh();return}
   const f=t.dataset&&t.dataset.mf;if(!f||view!=="money")return;const [kind,id,field]=f.split("|"),m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
   const num=["price","paid","amount","avail","day"].includes(field),val=t.type==="checkbox"?t.checked:num?Math.max(0,+t.value||0):t.value.slice(0,120);
-  if(kind==="doc")d[field]=val;
-  else{const row=(kind==="job"?d.jobs:d.exp).find(r=>r.id===id);if(!row)return;row[field]=val}
-  await mnySave(d);mnyRefresh()});
+  if(kind!=="doc"&&!d[MNY_LIST[kind]].some(r=>r.id===id))return;
+  await mnySave(m,kind==="doc"?{[field]:val}:{[MNY_LIST[kind]]:[{id,[field]:val}]});mnyRefresh()});
 document.addEventListener("click",async e=>{
   if(view!=="money")return;let b;const m=mnyMonth||today().slice(0,7);
   if((b=e.target.closest("[data-mnym]"))){mnyMonth=b.dataset.mnym;render();return}
   if((b=e.target.closest("[data-mnyy]"))){const y=+m.slice(0,4)+ +b.dataset.mnyy;mnyMonth=y+"-"+m.slice(5);render();return}
   const d=mnyDoc(m);
   if((b=e.target.closest("[data-mnyadd]"))){const k=b.dataset.mnyadd,id="r"+sid();
-    if(k==="job")d.jobs.push({id,name:"",client:"",price:0,paid:0,gave:false,note:""});else d.exp.push({id,name:"",amount:0,day:"",done:false,note:""});
-    await mnySave(d);render();const el=document.querySelector('[data-mf="'+CSS.escape(k+"|"+id+"|name")+'"]');if(el)el.focus();return}
+    const row=k==="job"?{id,name:"",client:"",price:0,paid:0,gave:false,note:""}:{id,name:"",amount:0,day:"",done:false,note:""};
+    await mnySave(m,{[MNY_LIST[k]]:[{...row,_add:d[MNY_LIST[k]].length}]});render();const el=document.querySelector('[data-mf="'+CSS.escape(k+"|"+id+"|name")+'"]');if(el)el.focus();return}
   if((b=e.target.closest("[data-mnytask]"))){const t=tasks.find(x=>x.id===b.dataset.mnytask);if(!t)return;
-    d.jobs.push({id:"r"+sid(),name:t.title.slice(0,80),client:t.client||"",price:0,paid:0,gave:false,note:"",taskId:t.id});await mnySave(d);render();return}
+    await mnySave(m,{jobs:[{id:"r"+sid(),name:t.title.slice(0,80),client:t.client||"",price:0,paid:0,gave:false,note:"",taskId:t.id,_add:d.jobs.length}]});render();return}
   if((b=e.target.closest("[data-mnycopy]"))){const p=mnyDoc(mnyShift(m,-1));
-    p.exp.forEach(x=>d.exp.push({id:"r"+sid(),name:x.name,amount:x.amount,day:x.day,done:false,note:""}));if(!d.avail)d.avail=p.avail;await mnySave(d);render();toast("اتنسخت، علّم اللي اتدفع");return}
-  if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),list=k==="job"?d.jobs:d.exp,i=list.findIndex(r=>r.id===id);if(i<0)return;
-    const gone=list.splice(i,1)[0];await mnySave(d);render();toast("اتشال",async()=>{const d2=mnyDoc(m);(k==="job"?d2.jobs:d2.exp).splice(i,0,gone);await mnySave(d2);render()})}});
+    const exp=p.exp.map((x,i)=>({id:"r"+sid(),name:x.name,amount:x.amount,day:x.day,done:false,note:"",_add:d.exp.length+i}));
+    await mnySave(m,{exp,...(d.avail?{}:{avail:p.avail})});render();toast("اتنسخت، علّم اللي اتدفع");return}
+  if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),key=MNY_LIST[k],i=d[key].findIndex(r=>r.id===id);if(i<0)return;
+    const gone=d[key][i];await mnySave(m,{[key]:[{id,_del:true}]});render();toast("اتشال",async()=>{await mnySave(m,{[key]:[{...gone,_add:i}]});render()})}});
 /* ===== «جديد في دفترك» (22 Dec, was the beta's «اللي جد» card of 30 Nov) =====
    After an update, every account sees ONE small card with what changed since it last looked. It does not block the page; closing it is
    remembered in the account (config/app.seenRelease and seenNews), so it goes away on the person's other devices too. Settings keeps the
@@ -6779,6 +6808,7 @@ const NEWS=[
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
 ,{id:"2026-12-24-graphite-dark",items:["في الإعدادات بقى تقدر تختار لون الوضع الغامق: «أسود» أو «جرافيت»."]}
 ,{id:"2026-12-24-offline-open",items:["الدفتر بقى يفتح من غير نت، بعد ما تكون فتحته مرة والنت شغال. اللي تعدله وانت من غير نت بيتبعت لما النت يرجع والدفتر مفتوح."]}
+,{id:"2026-12-24-stale-copy-entries",items:["لو كتبت على جهازين، تعديلك من جهاز لا يمسح ما أضفته من الجهاز الآخر: الروتين والصلوات، وصفحة الفلوس، واليوميات."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -6818,7 +6848,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="147461180929";
+const NV_ID="830111703467";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6844,11 +6874,12 @@ function section(title,list,opts,emptyMsg){
 }
 
 function render(){
-  const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"";const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
+  if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
+  const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
   renderInner();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
-  if(keepId){const el=document.getElementById(keepId);if(el){el.value=keepVal;if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}catch(_){}}}
+  if(keepId){const el=document.getElementById(keepId);if(el){const same=el.dataset.day===keepDay;if(same)el.value=keepVal;/* the journal box of another day keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
 }
 function renderInner(){
   $("#today-label").textContent=fmtDay(today());
@@ -7553,11 +7584,13 @@ document.addEventListener("submit",async e=>{
     render();return}
 });
 
+/* one tick in a day's routine or prayers: only that item is written, so another device's ticks that day stay (unticked = false) */
+async function rtToggle(d,id){
+  const cur=(routineDays[d]||{}).done||{},on=!cur[id];routineDays[d]={d,done:{...cur,[id]:on}};
+  await routCol.doc(d).patch({done:{[id]:on}},{done:"map"},{d,done:{}})}
 async function toggleRoutine(id){
   if(!routCol){toast("الحفظ مش متاح هنا");return}
-  const cur={...((routineDays[today()]||{}).done||{})};
-  if(cur[id])delete cur[id];else cur[id]=true;
-  try{await routCol.doc(today()).set({d:today(),done:cur})}catch(e){toast("ماتحفظش، جرّب تاني")}
+  try{await rtToggle(today(),id)}catch(e){toast("ماتحفظش، جرّب تاني")}
 }
 /* true = saved. Say «اتحفظت» only then (#92) */
 async function writeNote(id,data,isNew){
@@ -7893,7 +7926,7 @@ class LocalDB{
   sub(c,s){(this.subs[c]=this.subs[c]||[]).push(s);setTimeout(()=>this.deliver(c,s),0);return()=>{this.subs[c]=this.subs[c].filter(x=>x!==s)}}
   op(c,id,fn){const docs=this.load(c);fn(docs);this.save(c,docs);this.emit(c);return Promise.resolve()}
   collection(c){const self=this;return{
-    doc:id=>({set:d=>self.op(c,id,x=>{x[id]=JSON.parse(JSON.stringify(d))}),update:d=>self.op(c,id,x=>{x[id]=Object.assign(x[id]||{},JSON.parse(JSON.stringify(d)))}),delete:()=>self.op(c,id,x=>{delete x[id]})}),
+    doc:id=>({set:d=>self.op(c,id,x=>{x[id]=JSON.parse(JSON.stringify(d))}),update:d=>self.op(c,id,x=>{x[id]=Object.assign(x[id]||{},JSON.parse(JSON.stringify(d)))}),patch:(d,how,empty)=>self.op(c,id,x=>{x[id]=docPatch(x[id],docPatchOp(d,how,empty))}),delete:()=>self.op(c,id,x=>{delete x[id]})}),
     onSnapshot:(fn,err)=>self.sub(c,{fn,err}),where:(k,op,v)=>({onSnapshot:(fn,err)=>self.sub(c,{fn,err,where:[k,op,v]})})}}
   doc(path){const [c,id]=path.split("/");return{onSnapshot:(fn,err)=>this.sub(c,{fn,err,docId:id})}}
 }
@@ -8051,11 +8084,11 @@ async function sbTurn(key,fn){if(!navigator.locks)return fn();
 const sbKey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
-    this.pk="sbdb:"+uid+":pending";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
+    this.pk="sbdb:"+uid+":pending";this.xk="sbdb:"+uid+":patches";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
     this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();this.oldKeys={};
     this.pending=this.stored()||{};this.cache=sbLS.get(this.ck)||{};
     /* another tab of this account changed the shared queue or the offline copy */
-    addEventListener("storage",e=>{if(e.key===this.pk)this.sync();
+    addEventListener("storage",e=>{if(e.key===this.pk||e.key===this.xk)this.sync();
       else if(e.key===this.ck){const c=sbLS.get(this.ck)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}});
     setTimeout(()=>this.openWaiting(),5000);
     setInterval(()=>{if(!document.hidden)this.poll()},60000);   // 12 Dec (review 4.1): not in a hidden tab; the line below polls when it is shown again
@@ -8076,10 +8109,12 @@ class SupabaseDB{
   held(){return sbOther||(this.lsBad&&this.busy())||this.left()>0}
   /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here, and is marked
      (old) because a page of that version keeps no list of what it sent */
-  stored(){const st=sbLS.get(this.pk);let put=false;if(!st)return null;
+  stored(){const st=queueJoin(sbLS.get(this.pk),sbLS.get(this.xk));let put=false;if(!st)return null;
     const seen={};   // in a full storage the keys cannot be stored: remembered here, or each look would give the same edit another key
     for(const n in st)for(const o of st[n]||[])if(!o.k){const j=n+JSON.stringify(o),i=j+(seen[j]=(seen[j]||0)+1);o.k=this.oldKeys[i]=this.oldKeys[i]||sbKey();o.old=1;put=true}
-    if(put&&this.store(this.pk,st))this.oldKeys={};return st}
+    if(put&&this.keep(st))this.oldKeys={};return st}
+  /* the queue is kept in two keys (queuePatches in 38_doc_merge.js) */
+  keep(q){const a=this.store(this.xk,queuePatches(q));return this.store(this.pk,queueRest(q))&&a}
   /* a section with waiting edits that this page has not opened (another tab's, or left from the last visit: the daily sheet, a video script) is opened, so they go out */
   openWaiting(){if(!this.authBad)for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
   /* keys of a section's edits that were sent, by any tab: {key: when}, kept for a week in case a frozen tab wakes with one of them. Written only
@@ -8150,7 +8185,7 @@ class SupabaseDB{
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* 23 Dec (#45 step 3, as in the GitHub store): update never creates. An edit that arrives after the row was deleted (here or on another device) is
      dropped, not turned into a row with only the edited fields. Settings rows (config) are never deleted and are first written with update, so there it still creates. */
-  applyOne(d,op,name){return op.t==="set"?clone(op.d):op.t==="update"&&(d||name==="config")?{...(d||{}),...clone(op.d)}:undefined}
+  applyOne(d,op,name){return op.patch?docPatch(d,op.patch):op.t==="set"?clone(op.d):op.t==="update"&&(d||name==="config")?{...(d||{}),...clone(op.d)}:undefined}
   async rowsByIds(name,ids){const out={};
     for(const part of sbIdParts(ids)){
       const r=await sbRest("docs?select=id,data&col=eq."+encodeURIComponent(name)+"&id=in.("+part+")");
@@ -8161,7 +8196,7 @@ class SupabaseDB{
   store(k,v){if(sbLS.set(k,v))return true;sbLS.set(this.ck,null);this.noCache=true;return sbLS.set(k,v)}
   remember(name){const f=this.files[name];this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
     sbLS.set(this.ck,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}
-  savePending(){this.lsBad=!this.store(this.pk,this.pending)}
+  savePending(){this.lsBad=!this.keep(this.pending)}
   fail(name,e){const f=this.files[name];
     if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}
     f.down=true;this.waitFor(e);this.lastErr=String(e&&e.message);setSync("err",this.why());f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
@@ -8227,7 +8262,7 @@ class SupabaseDB{
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),update:d=>self.write(name,{t:"update",id,d}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
@@ -8354,7 +8389,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
-function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
@@ -8409,6 +8444,11 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="bt-delw"){cons
 const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache";
 const ghLoad=k=>{try{return JSON.parse(LS.getItem(k)||"null")}catch(_){return null}};
 const ghSave=(k,v)=>{try{v==null?LS.removeItem(k):LS.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
+/* the unsent queue: patches under their own key (38_doc_merge.js). null clears both */
+const GH_PATCH_KEY="gh-patches:";   // + the repo: a tab on an older version that changes the repo does not know them, and they must never go to another one
+const ghPatchKey=repo=>GH_PATCH_KEY+String(repo||(ghLoad(GH_CFG_KEY)||{}).repo||"").toLowerCase();
+const ghQueue=()=>queueJoin(ghLoad(GH_PENDING_KEY),ghLoad(ghPatchKey()));
+const ghKeepQueue=(q,repo)=>{const a=ghSave(ghPatchKey(repo),q&&queuePatches(q));return ghSave(GH_PENDING_KEY,q&&queueRest(q))&&a};
 /* every GitHub call gives up after 20 s without an answer (then 60 s for the body), so a request that never settles cannot leave a file stuck on «بيحفظ…».
    the 20 s include sending the request, so a big file gets 1 s more per 50 KB over the first 100 KB (a slow upload is not cut off on every try) */
 const ghFetch=async(url,opt)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000+Math.max(0,((opt&&opt.body)||"").length-100000)/50);
@@ -8448,7 +8488,7 @@ function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setS
   if(!state)setSync._err="";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 class GitHubDB{
-  constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghLoad(GH_PENDING_KEY)||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.until=0;this.own=new Set();this.seen=new Set();
+  constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghQueue()||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.until=0;this.own=new Set();this.seen=new Set();
     this.api=`https://api.github.com/repos/${cfg.repo}`;
     setInterval(()=>{if(!document.hidden)this.poll()},60000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
@@ -8460,7 +8500,7 @@ class GitHubDB{
       /* another tab changed the repo or disconnected, or the browser data was cleared (key null): this tab must not put the old repo's edits back (gone() also stops every write until the reload) */
       if(this.gone()){ghReload(true);return}
       if(!e.key)return;
-      if(e.key.endsWith(GH_PENDING_KEY))this.sync(true);
+      if(e.key.endsWith(GH_PENDING_KEY)||e.key.includes(GH_PATCH_KEY))this.sync(true);
       else if(e.key.endsWith(GH_CACHE_KEY)){const c=ghLoad(GH_CACHE_KEY)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}
       else if(e.key===GH_CFG_KEY){const c=ghLoad(GH_CFG_KEY)||{};if(c.token&&c.token!==this.cfg.token)this.takeKey(c.token)}});
     addEventListener("beforeunload",e=>{if(!ghLeaving&&this.busy()){e.preventDefault();e.returnValue=""}});}
@@ -8506,8 +8546,8 @@ class GitHubDB{
       this.brP.catch(()=>{this.brP=null})}
     return this.brP}
   async fetch(name){
-    const f=this.files[name];const r=await this.req(`/contents/data/${name}.json?ref=${encodeURIComponent(this.cfg.branch||"main")}`);
-    if(r.status===404){await this.branch();f.docs={};f.sha=null}
+    const f=this.files[name];let docs={},sha=null;const r=await this.req(`/contents/data/${name}.json?ref=${encodeURIComponent(this.cfg.branch||"main")}`);
+    if(r.status===404){await this.branch()}
     else if(!r.ok)throw ghErr(r,name);
     else{const j=await r.json();let txt;
       if(j.content&&j.encoding==="base64")txt=b64dec(j.content);
@@ -8515,8 +8555,9 @@ class GitHubDB{
       /* a file that is not a JSON object is named and left alone: no retry, and it is never written over */
       let d;try{d=txt.trim()?JSON.parse(txt):{}}catch(_){}
       if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
-      f.docs=d;f.sha=j.sha}
-    this.sync();this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);this.emit(name);
+      docs=d;sha=j.sha}
+    /* take in the other tabs' edits first, then put all that waits on the new copy in order: a later patch put on it first would make replay skip the earlier ones */
+    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);this.emit(name);
     if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -8528,23 +8569,25 @@ class GitHubDB{
      not turned into a document with only the edited fields. settings docs (config) are never deleted and are first written with update, so there it still creates.
      create writes only when the document is absent (default settings must not replace real ones on replay).
      unless: an update left out when the document's status is one of these (a day closed elsewhere is not closed again).
-     merge: fields that are groups of answers, added into the stored group instead of replacing it. */
+     merge: fields that are groups of answers, added into the stored group instead of replacing it.
+     patch: a change to some entries of a document (38_doc_merge.js); it makes the document if there is none. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
+    else if(op.patch)docs[op.id]=docPatch(docs[op.id],op.patch);
     else if(op.t==="update"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
       if(o||name==="config"){const d=clone(op.d);for(const k of op.merge||[])if(d[k])d[k]={...((o||{})[k]||{}),...d[k]};docs[op.id]={...(o||{}),...d}}}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
     if(!ghSave(GH_CACHE_KEY,this.cache)){ghSave(GH_CACHE_KEY,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}}
-  savePending(){if(this.gone())return;if(ghSave(GH_PENDING_KEY,this.pending)){this.lsBad=false;return}
-    ghSave(GH_CACHE_KEY,null);this.noCache=true;this.lsBad=!ghSave(GH_PENDING_KEY,this.pending)}
+  savePending(){if(this.gone())return;if(ghKeepQueue(this.pending)){this.lsBad=false;return}
+    ghSave(GH_CACHE_KEY,null);this.noCache=true;this.lsBad=!ghKeepQueue(this.pending)}
   /* the queue in localStorage is shared by every open tab, so before using it: take in what other tabs added (and show it),
      drop what they already sent, and keep this tab's own unsent edits even if another tab wrote the key without them
      (only edits never seen in the stored queue: one that was there and is gone was sent by another tab, sending it again could undo a newer edit).
      an edit is put back at most once: it then counts as seen, so a tab that cannot send (dead key) and a tab that sends it do not pass it back and forth forever.
      later = called from the storage event: send the other tab's edits from here too, but only after 5 s, in case that tab was closed before it could. */
-  sync(later){if(this.lsBad||this.gone())return;const st=ghLoad(GH_PENDING_KEY)||{};let put=false;
+  sync(later){if(this.lsBad||this.gone())return;const st=ghQueue()||{};let put=false;
     for(const name of new Set([...Object.keys(st),...Object.keys(this.pending)])){
       const mine=this.pending[name]||[],has=new Set(mine.map(o=>o.k)),in_st=new Set((st[name]||[]).map(o=>o.k)),f=this.files[name];let got=false;
       for(const op of st[name]||[])if(!has.has(op.k)){got=true;if(f)this.apply(f.docs,op,name)}
@@ -8628,7 +8671,7 @@ class GitHubDB{
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:"update",id,d,unless,merge}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:"update",id,d,unless,merge}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
@@ -8650,7 +8693,7 @@ async function ghCheck(cfg){
   }catch(_){return"مفيش نت، أو GitHub مش بيرد. جرّب تاني."}
 }
 /* edits that are still only in this browser (review 7.6: changing the repo or disconnecting deletes them, so say how many first) */
-const ghWaiting=()=>Object.values((typeof db!=="undefined"&&db&&db.pending)||ghLoad(GH_PENDING_KEY)||{}).reduce((a,l)=>a+(Array.isArray(l)?l.length:0),0);
+const ghWaiting=()=>Object.values((typeof db!=="undefined"&&db&&db.pending)||ghQueue()||{}).reduce((a,l)=>a+(Array.isArray(l)?l.length:0),0);
 function ghConnectView(msg){
   const cfg=ghLoad(GH_CFG_KEY)||{};ghScreen=true;$("#tabs").hidden=!cfg.token;$("#foot").hidden=true;
   $("#chips").hidden=true;$("#segs").hidden=true;const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=true;
@@ -8685,7 +8728,7 @@ document.addEventListener("submit",async e=>{
     if(n&&e.target.dataset.sure!==cfg.repo){ghConnectView(`فيه ${n} تعديل ماتبعتش للريبو القديم لسه، ولو غيّرت الريبو هيتمسحوا. لو متأكد دوس «اتصل» تاني.`);
       $("#gh-repo").value=cfg.repo;$("#gh-token").value=typed;$("#gh-form").dataset.sure=cfg.repo;return}
     /* the settings first: another open tab that sees the queue go must already see that the repo changed (gone()) */
-    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);ghReload(true);return}
+    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,old.repo);ghReload(true);return}
   ghSave(GH_CFG_KEY,cfg);
   /* full browser storage: the waiting edits are only in this page's memory, a reload would lose them */
   if(old.repo&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.lsBad){db.takeKey(cfg.token);ghScreen=false;$("#tabs").hidden=$("#foot").hidden=false;setTabs();render();return}
@@ -8701,7 +8744,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
-    ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_PENDING_KEY,null);ghReload(true)}
+    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);ghReload(true)}
 });
 
 (async()=>{
@@ -8723,15 +8766,14 @@ document.addEventListener("click",e=>{
     if(view==="settings")render()},()=>{});
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
-  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});
-    Object.keys(journal).forEach(k=>{if(journal[k]&&n[k]&&(journal[k].at||0)>(n[k].at||0))n[k]=journal[k]});journal=n;
-    if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text")return;if(view==="notes"&&notesMode==="journal")render()},()=>{});
+  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;const first=!jLoaded;jLoaded=true;jSync();if(first&&view==="notes"&&notesMode==="journal")jAfter();
+    if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));if(fOpen&&fOpen.src==="lib"){const m=lib.find(x=>x.id===fOpen.id);if(m&&m.sha!==fOpen.sha&&!fEdit){fOpen.sha=m.sha}}
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});
-  db.collection("moneymonths").onSnapshot(s=>{let ch=false;s.docs.forEach(x=>{const dd=x.data(),c=mnyM[x.id];if(!c||(+dd.upd||0)>(+c.upd||0)){mnyM[x.id]=dd;ch=true}});if(ch&&view==="money"&&!mnyBusy())render()},()=>{});
+  db.collection("moneymonths").onSnapshot(s=>{let ch=false;s.docs.forEach(x=>{const dd=x.data(),sig=y=>y&&JSON.stringify([y.avail,y.jobs,y.exp]);if(sig(dd)!==sig(mnyM[x.id]))ch=true;mnyM[x.id]=dd});if(ch&&view==="money"&&!mnyBusy())render()},()=>{});
   db.doc("config/countdowns").onSnapshot(d=>{cdnBoot(d)},()=>{});
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
@@ -8868,6 +8910,74 @@ addEventListener("hashchange",capClose);
 /* the worker is src/pwa/sw.js, published next to each copy's index.html. A preview gets none: it would stay on the device after the preview is closed. A browser that refuses it (private mode, a saved file) keeps working as before */
 if("serviceWorker" in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol)&&!location.pathname.includes("/pr-preview/"))
   addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+/* ===== patching a document that holds many entries =====
+   24 Dec: a routine day, a money month and a journal day are one document each, and were written whole, so a device with an old copy
+   dropped what another device had added. doc(id).patch(d, how, empty) says only what changed, and every store (GitHub, Supabase,
+   demo) applies it here; a document that is missing starts as «empty». how, per key of d (a key not named is set as it is):
+     "map"    d[key] holds only the changed entries
+     "rows"   d[key] is a list of row changes: {id, fields…} edits a row (dropped if the row is gone), _add:i puts it at i if absent, _del:true removes it
+     {was}    d[key] is the new text and was is the text it was made from: merged line by line, nothing written elsewhere is lost
+   Patches wait under a queue key of their own: a tab still running an older version sends the shared queue, and would drop an edit
+   it does not know (the beta one would delete the document). A patch carries its page and number, kept in the document: one that is already there is skipped, so a save whose answer was lost and is
+   sent again is not applied twice. */
+const DOC_WRITER=Math.random().toString(36).slice(2,8);let docPatches=0;
+const docPatchOp=(d,how,empty)=>({d:JSON.parse(JSON.stringify(d)),how,empty,n:[DOC_WRITER,++docPatches]});
+function docPatch(o,p){
+  const [w,n]=p.n;if(o&&(o.edits||{})[w]>=n)return o;
+  const out=docMerge(o||p.empty,p.d,p.how);out.edits={...((o||{}).edits),[w]:n};return out}
+/* the queue as it is stored, in two parts: the patches, and everything an older version also understands.
+   Functions, not consts: the store is made while 35_github_store.js is still running, before this file */
+function queueJoin(a,b){if(!b)return a;const q={...a};for(const n in b)q[n]=(q[n]||[]).concat(b[n]);return q}
+function queueRest(q){return Object.fromEntries(Object.entries(q).map(([n,l])=>[n,(l||[]).filter(o=>!o.patch)]))}
+function queuePatches(q){const x=Object.entries(q).map(([n,l])=>[n,(l||[]).filter(o=>o.patch)]).filter(y=>y[1].length);return x.length?Object.fromEntries(x):null}
+function docMerge(o,d,how){
+  const n=JSON.parse(JSON.stringify(d)),out={...(o||{}),...n};
+  for(const k in how){const h=how[k],old=(o||{})[k];if(n[k]===undefined)continue;
+    if(h==="map")out[k]={...(old||{}),...n[k]};
+    else if(h==="rows")out[k]=rowsMerge(old,n[k]);
+    else{out[k]=textMerge(h.was,n[k],old||"");
+      if(out[k]!==n[k]&&n.at)out.at=Date.now()}}/* newer than an Obsidian file written just before, which would otherwise replace the merged text */
+  return out}
+function rowsMerge(list,changes){
+  const out=Array.isArray(list)?list.slice():[];
+  for(const c of changes){const {_add,_del,...f}=c,i=out.findIndex(r=>r.id===f.id);
+    if(_del){if(i>=0)out.splice(i,1)}
+    else if(_add!==undefined){if(i<0)out.splice(_add,0,f)}
+    else if(i>=0)out[i]={...out[i],...f}}
+  return out}
+/* the changes that turn the lines a into the lines b: [start, end, new lines], from their longest common subsequence */
+function lineHunks(a,b){
+  let p=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;
+  let z=0;while(z<a.length-p&&z<b.length-p&&a[a.length-1-z]===b[b.length-1-z])z++;
+  const x=a.slice(p,a.length-z),y=b.slice(p,b.length-z),len=Array.from({length:x.length+1},()=>new Int32Array(y.length+1));
+  for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)len[i][j]=x[i]===y[j]?len[i+1][j+1]+1:Math.max(len[i+1][j],len[i][j+1]);
+  const out=[];let i=0,j=0,h=null;
+  while(i<x.length||j<y.length){
+    if(i<x.length&&j<y.length&&x[i]===y[j]){h=null;i++;j++;continue}
+    if(!h)out.push(h=[p+i,p+i,[]]);
+    if(j>=y.length||(i<x.length&&len[i+1][j]>=len[i][j+1])){i++;h[1]++}else h[2].push(y[j++])}
+  return out}
+/* three-way merge of a text: «was» is what both sides started from, «ours» is this device's text, «theirs» what is stored now.
+   changes to different lines are all applied; where both changed the same lines, both versions are kept (theirs first) */
+function textMerge(was,ours,theirs){
+  if(ours===theirs||theirs===was)return ours;
+  if(ours===was)return theirs;
+  const base=was.split("\n"),all=[...lineHunks(base,theirs.split("\n")).map(h=>[...h,0]),...lineHunks(base,ours.split("\n")).map(h=>[...h,1])]
+    .sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]);
+  const clash=(s,e,h)=>(h[0]<e&&s<h[1])||(s===e&&h[0]===h[1]&&h[0]===s);
+  const has=(a,b)=>!b.length||a.some((_,i)=>b.every((l,j)=>a[i+j]===l));
+  const out=[];let at=0;
+  for(let i=0;i<all.length;){
+    const s=all[i][0];let e=all[i][1],j=i+1;
+    while(j<all.length&&clash(s,e,all[j])){e=Math.max(e,all[j][1]);j++}
+    const side=n=>{const r=[];let k=s;for(const h of all.slice(i,j))if(h[3]===n){r.push(...base.slice(k,h[0]),...h[2]);k=h[1]}r.push(...base.slice(k,e));return r};
+    const mine=all.slice(i,j).some(h=>h[3]===1),other=all.slice(i,j).some(h=>h[3]===0);
+    let lines;
+    if(!other)lines=side(1);else if(!mine)lines=side(0);
+    else{const t=side(0),o=side(1);lines=has(t,o)?t:has(o,t)?o:[...t,...o]}
+    out.push(...base.slice(at,s),...lines);at=e;i=j}
+  out.push(...base.slice(at));
+  return out.join("\n")}
 </script>
 </body>
 </html>
