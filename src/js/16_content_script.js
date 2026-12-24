@@ -60,7 +60,7 @@ const ctChanged=now=>{ctHPush();if(ctOpenId===CT_TPL_ID)ctSaveTpl(!!now);else ct
 const ctOpenObj=()=>ctOpenId===CT_TPL_ID?{id:CT_TPL_ID,tpl:true}:(ctOpenId?videos.find(v=>v.id===ctOpenId):null);
 
 function ctBlockHtml(b){
-  const grip=`<span class="ct-grip" data-ctgrip="${esc(b.id)}" contenteditable="false" role="button" aria-label="قايمة البلوك: دوس أو اسحب للترتيب" title="دوس للقايمة، اسحب للترتيب">${ctIc("grip")}</span>`;
+  const grip=`<span class="ct-grip" data-ctgrip="${esc(b.id)}" contenteditable="false" role="button" tabindex="0" aria-label="قايمة البلوك: دوس أو اسحب للترتيب" title="دوس للقايمة، اسحب للترتيب">${ctIc("grip")}</span>`;
   if(b.t==="hr")return `<div class="ct-brow ct-brow-hr" data-ctrow="${esc(b.id)}" contenteditable="false">${grip}<div class="ct-bk ct-hr" role="separator"><i></i></div></div>`;
   const cls="ct-bk ct-bk-"+b.t+(b.c?" ct-c-"+b.c:"")+(b.x?"":" ct-bk-e");
   const ed=`<div class="${cls}" data-ctbk="${esc(b.id)}" data-ph="${CT_PH[b.t]}">${b.x?esc(b.x):"<br>"}</div>`;
@@ -69,6 +69,13 @@ function ctBlockHtml(b){
   if(b.t==="td")lead=`<button type="button" class="ct-cb${b.d?" done":""}" data-ctcb="${esc(b.id)}" contenteditable="false" role="checkbox" aria-checked="${!!b.d}" aria-label="تمت">${b.d?ctIc("check"):""}</button>`;
   return `<div class="ct-brow ct-brow-${b.t}${b.d?" fin":""}" data-ctrow="${esc(b.id)}">${grip}${lead}${ed}</div>`;
 }
+// a third click selects that line only (the browser's own selection runs into the next one, and typing merged the two)
+document.addEventListener("mousedown",e=>{
+  const bk=e.detail>=3&&e.target.closest&&e.target.closest("#ct-blocks [data-ctbk]");
+  if(!bk)return;
+  e.preventDefault();
+  const r=document.createRange();r.selectNodeContents(bk);const s=getSelection();s.removeAllRanges();s.addRange(r);
+});
 // the whole script is ONE editable area (like Notion): select all, drag across lines and copy work natively.
 // The grip, bullet and checkbox inside it are contenteditable="false"; the data stays blocks[], rebuilt from what the user types.
 function ctBlocksEditorHtml(blocks){

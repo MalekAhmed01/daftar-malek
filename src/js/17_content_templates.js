@@ -43,7 +43,7 @@ async function ctTplCommit(fn){
 function ctTplHtml(cfg,isModal){
   if(!ctTplDraft)ctSyncTplDraft(cfg.defaultTemplate);
   const d=ctTplDraft,only=cfg.templates.length<2;
-  const savedHtml=ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
+  const savedHtml=ctSavedHtml();
   return `<div class="ct-detail" data-ctopen="${CT_TPL_ID}">
     <div class="ct-dtop">
       <button type="button" class="ct-btn ct-icbtn" data-ctclose="1" aria-label="إغلاق" title="إغلاق">${ctIc("x")}</button>
@@ -66,7 +66,8 @@ function ctSmartRepaint(stageOnly){
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");
-    if(stage){const cfg=ctCfg();stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg)}
+    if(stage){const cfg=ctCfg(),b=document.getElementById("ct-board"),left=b?b.scrollLeft:0;stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg);
+      const b2=left&&document.getElementById("ct-board");if(b2)b2.scrollLeft=left}
     return;
   }
   render();
@@ -166,12 +167,12 @@ function ctUndoer(before){
   };
 }
 
+const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":typeof db!=="undefined"&&db&&db.held&&db.held()?"اتسجّل هنا، لسه ماتبعتش":`${ctIc("check")}اتحفظ`;
+function ctPaintSaved(){const el=document.getElementById("ct-saved");if(el){el.innerHTML=ctSavedHtml();el.classList.toggle("err",ctSaved==="err")}}
+{const _s=setSync;setSync=function(){const r=_s.apply(this,arguments);ctPaintSaved();return r}}
 function ctSetSaved(st){
   ctSaved=st;
-  const el=document.getElementById("ct-saved");
-  if(!el)return;
-  el.innerHTML=st==="saving"?"بيحفظ…":st==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
-  el.classList.toggle("err",st==="err");
+  ctPaintSaved();
 }
 
 async function ctWriteVideo(id,patch,isNew){
@@ -364,13 +365,14 @@ function ctTableHtml(cfg){
     if(f.type==="url"){const s=String(raw);return /^https?:\/\//i.test(s)?`<a class="ct-tlink" href="${esc(s)}" target="_blank" rel="noopener" data-ctext="1">${esc(clip(s.replace(/^https?:\/\//i,""),28))}</a>`:esc(clip(s,28))}
     return esc(clip(String(raw),44));
   };
-  const colsCount=2+cfg.fields.length;
+  const colsCount=3+cfg.fields.length;
   const rows=list.length?list.map(v=>`<tr class="${v.id===ctOpenId?"sel":""}" data-vid="${esc(v.id)}" tabindex="0">
     <td class="ct-td-t">${esc(v.title||"بدون عنوان")}</td>
     <td>${ctStBadge(v.status,cfg)}</td>
     ${cfg.fields.map(f=>`<td>${cell(v,f)}</td>`).join("")}
+    <td><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات ${esc(v.title||"بدون عنوان")}" title="خيارات">${ctIc("dots")}</button></td>
   </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.length?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
-  return `<div class="ct-tbl-wrap"><table class="ct-tbl"><thead><tr>${th("title","العنوان")}${th("status","الحالة")}${cfg.fields.map(f=>th(f.id,f.label)).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="ct-tbl-wrap"><table class="ct-tbl"><thead><tr>${th("title","العنوان")}${th("status","الحالة")}${cfg.fields.map(f=>th(f.id,f.label)).join("")}<th><span class="ct-sr">خيارات</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function ctFindOpenTask(v,cfg){
@@ -379,6 +381,8 @@ function ctFindOpenTask(v,cfg){
   return tasks.find(t=>t.status!=="done"&&t.videoId===v.id&&(t.videoStatus?t.videoStatus===v.status:((t.kind||"")===kind&&verb&&String(t.title||"").startsWith(verb+":"))));
 }
 
+const ctStatusMenu=(v,cfg)=>cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(v.id)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
+
 function ctDetailHtml(v,cfg,isModal){
   if(v.tpl)return ctTplHtml(cfg,isModal);
   const d=ctVDraft&&ctVDraft.id===v.id?ctVDraft:{id:v.id,title:v.title||"",f:v.f||{}};
@@ -386,7 +390,7 @@ function ctDetailHtml(v,cfg,isModal){
   const verb=(cfg.taskVerbs||{})[v.status]||"";
   const openTask=verb?ctFindOpenTask(v,cfg):null;
   const inDay=!!(openTask&&inToday(openTask));
-  const savedHtml=ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
+  const savedHtml=ctSavedHtml();
   const stObj=ctStObj(v.status,cfg);
   const lastSt=cfg.statuses[cfg.statuses.length-1];
   const selFs=cfg.fields.filter(f=>f.type==="select"), dateFs=cfg.fields.filter(f=>f.type==="date");
@@ -455,6 +459,7 @@ function ctGrowAll(){
 function contentView(){
   document.body.classList.add("v-content");
   if(!videosLoaded)return `<div class="empty">بيحمّل المحتوى…</div>`;
+  if(videosErr&&!videos.length)return `<div class="empty" role="alert">تعذّر تحميل المحتوى. <button type="button" class="ct-btn" data-ctretry="1">إعادة المحاولة</button></div>`;
   const cfg=ctCfg();
   if(ctFStatus&&!cfg.statuses.some(s=>s.id===ctFStatus))ctFStatus="";
   const selectFields=cfg.fields.filter(f=>f.type==="select");
@@ -488,15 +493,36 @@ function contentView(){
   </div>`;
 }
 
+// the side panel is as tall as what is left of the screen under it, so its last line can be reached
+function ctFitPanel(){
+  const p=document.getElementById("ct-panel");
+  if(p)p.style.maxHeight=Math.max(240,(innerHeight-Math.max(16,p.getBoundingClientRect().top)-16)/ctZoom())+"px";
+}
+addEventListener("scroll",()=>{if(view==="content"&&ctOpenId)ctFitPanel()},{passive:true});
+// while the full card is up the page behind does not scroll
+const ctLock=on=>document.documentElement.classList.toggle("ct-lock",on);
+// a phone keyboard covers the bottom of the page without resizing it: the full card follows what is visible
+function ctFitKeyboard(){
+  const ov=document.getElementById("ct-ov"),vv=window.visualViewport;
+  if(!ov||!vv)return;
+  const full=!ov.hidden&&ctIsMobile()&&vv.height<innerHeight-80;
+  ov.style.height=full?vv.height+"px":"";ov.style.top=full?vv.offsetTop+"px":"";ov.style.bottom=full?"auto":"";
+}
+if(window.visualViewport){visualViewport.addEventListener("resize",ctFitKeyboard);visualViewport.addEventListener("scroll",ctFitKeyboard)}
 function ctPaintOverlay(){
   const ov=document.getElementById("ct-ov");
   if(!ov)return;
   const openV=view==="content"&&ctOpenId?ctOpenObj():null;
-  if(!openV||ctUsePanel()){ov.hidden=true;ov.innerHTML="";return}
+  if(!openV||ctUsePanel()){ov.hidden=true;ov.innerHTML="";ctLock(false);return}
   const cfg=ctCfg();
   ov.hidden=false;
+  const old=ov.querySelector(".ct-modal"),det=old&&old.querySelector(".ct-detail"),top=det&&det.dataset.ctopen===openV.id?old.scrollTop:0;
+  const f=document.activeElement,held=f&&ov.contains(f)?(f.hasAttribute("data-ctclose")?"[data-ctclose]":f.id&&f.id!=="ct-blocks"?"#"+CSS.escape(f.id):""):"";
   ov.innerHTML=`<div class="ct-modal${ctIsMobile()?" ct-full":""}" role="dialog" aria-modal="true" aria-label="${esc(openV.title||"تفاصيل الفيديو")}">${ctDetailHtml(openV,cfg,true)}</div>`;
   ctGrowAll();
+  const again=held&&ov.querySelector(held);if(again&&document.activeElement===document.body)again.focus({preventScroll:true});
+  ov.querySelector(".ct-modal").scrollTop=top;
+  ctLock(true);ctFitKeyboard();
 }
 
 function ctPaintDetail(){
@@ -506,7 +532,7 @@ function ctPaintDetail(){
   const cfg=ctCfg();
   if(ctUsePanel()){
     const p=document.getElementById("ct-panel");
-    if(p){p.innerHTML=ctDetailHtml(v,cfg,false);ctGrowAll()}
+    if(p){p.innerHTML=ctDetailHtml(v,cfg,false);ctGrowAll();ctFitPanel()}
     else render();
     ctPaintOverlay();
   }else{
@@ -517,6 +543,7 @@ function ctPaintDetail(){
 function ctAfter(){
   ctPaintOverlay();
   ctGrowAll();
+  ctFitPanel();
 }
 
 function ctOpen(id){
@@ -531,14 +558,34 @@ function ctOpen(id){
   ctSyncVideoDraft(id);
   ctSyncScriptDraft(id);
   render();
+  const card=document.querySelector(`.ct-board [data-vid="${CSS.escape(id)}"]`),board=document.getElementById("ct-board");
+  if(card&&board&&ctUsePanel()){
+    const c=card.getBoundingClientRect(),b=board.getBoundingClientRect(),z=ctZoom();
+    if(c.left<b.left)board.scrollLeft-=(b.left-c.left)/z+8;
+    else if(c.right>b.right)board.scrollLeft+=(c.right-b.right)/z+8;
+  }
+  const x=document.querySelector(".ct-modal [data-ctclose]");
+  if(x)x.focus({preventScroll:true});
 }
 
 function ctClose(flush=true){
   if(flush)ctFlush();
+  const back=ctOpenId,inModal=!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".ct-modal"));
+  ctLock(false);
   ctOpenId="";ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctTplDraft=null;ctDirtyT=false;ctSlashClose();
   const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}
   if(view==="content")render();
+  if(inModal&&back){const c=document.querySelector(`#view [data-vid="${CSS.escape(back)}"]`);if(c)c.focus({preventScroll:true})}
 }
+// Tab stays inside the full card
+document.addEventListener("keydown",e=>{
+  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&document.querySelector("#ct-ov:not([hidden]) .ct-modal");
+  if(!m||(e.target&&e.target.id==="ct-blocks"&&m.contains(e.target)))return;
+  const list=[...m.querySelectorAll("button,input,textarea,select,a[href],[contenteditable='true'],[tabindex='0']")].filter(el=>!el.disabled&&el.offsetParent);
+  if(!list.length)return;
+  const first=list[0],last=list[list.length-1],a=document.activeElement;
+  if(!m.contains(a)||(e.shiftKey?a===first:a===last)){e.preventDefault();(e.shiftKey?last:first).focus()}
+},true);
 
 // expanded window is temporary: outside click or Esc goes back to the side panel; the panel itself is closed by its own X
 function ctCollapseOrClose(){
@@ -565,12 +612,12 @@ function ctPopOpen(anchor,html,label){
   ctPopEl=el;ctPopAnchor=anchor;
   if(anchor)anchor.setAttribute("aria-expanded","true");
   const r=anchor?anchor.getBoundingClientRect():{left:innerWidth/2,right:innerWidth/2,top:100,bottom:100};
-  const w=el.offsetWidth,h=el.offsetHeight;
+  const z=ctZoom(),w=el.offsetWidth*z,h=el.offsetHeight*z;
   let left=r.right-w;
   left=Math.max(8,Math.min(left,innerWidth-8-w));
   let top=r.bottom+6;
   if(top+h>innerHeight-8)top=Math.max(8,r.top-6-h);
-  el.style.left=left+"px";el.style.top=top+"px";
+  el.style.left=left/z+"px";el.style.top=top/z+"px";
   const f=el.querySelector("button,input");if(f)f.focus();
 }
 
@@ -667,7 +714,7 @@ function ctAsk(msg,buttons){
 function ctOnTaskDone(t){
   if(!t||!t.videoId)return;
   const v=videos.find(x=>x.id===t.videoId);
-  if(!v)return;
+  if(!v||(t.videoStatus&&t.videoStatus!==v.status))return;   // the video already moved on from that stage
   const cfg=ctCfg();
   const idx=ctStIdx(v.status,cfg);
   if(idx<0||idx>=cfg.statuses.length-1)return;
@@ -730,7 +777,9 @@ function ctSnapFocus(){
   if(ctMute&&view==="content"&&ctOpenId===CT_TPL_ID)return;
   const f=view==="content"&&ctOpenId?ctSnapFocus():null;
   const pn=document.getElementById("ct-panel"),top=pn?pn.scrollTop:0;
+  const br=view==="content"&&document.getElementById("ct-board"),left=br?br.scrollLeft:0;
   const r=_rn.apply(this,arguments);
+  const br2=left&&document.getElementById("ct-board");if(br2)br2.scrollLeft=left;
   if(f){
     if(f.bk)ctFocusAt(f.bk,f.pos);
     else{const el=document.getElementById(f.id);if(el){el.focus({preventScroll:true});if(f.s!=null){try{el.setSelectionRange(f.s,f.e)}catch(_){}}}}
@@ -741,14 +790,15 @@ function ctSnapFocus(){
 
 // Wrap goView to flush/close content card on leave
 {const _g=goView;goView=function(k){
-  if(view==="content"&&k!=="content"){ctPopClose(false);ctFlush();ctOpenId="";const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}}
+  if(view==="content"&&k!=="content"){ctPopClose(false);ctFlush();ctLock(false);ctOpenId="";const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}}
   return _g.apply(this,arguments);
 }}
 
 // ---------- Drag & drop on board (mouse + touch long-press + Esc cancel) ----------
 function ctDragPlace(x,y){
   if(!ctd||!ctd.card)return;
-  ctd.card.style.transform=`translate(${x-ctd.gx}px,${y-ctd.gy}px) rotate(-2.5deg)`;
+  const z=ctZoom();
+  ctd.card.style.transform=`translate(${(x-ctd.gx)/z}px,${(y-ctd.gy)/z}px) rotate(-2.5deg)`;
 }
 function ctDragStart(){
   if(!ctd||ctd.on)return;
@@ -761,16 +811,51 @@ function ctDragStart(){
   ctd.card.parentNode.insertBefore(slot,ctd.card);
   ctd.card.style.position="fixed";
   ctd.card.style.left="0";ctd.card.style.top="0";
-  ctd.card.style.width=r.width+"px";
+  ctd.card.style.width=r.width/ctZoom()+"px";
   ctd.card.classList.add("ct-lift");
   document.body.classList.add("ctdrag-on");
   try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
   ctDragPlace(ctd.x,ctd.y);
+  ctd.edge=setInterval(ctDragEdge,16);
+}
+// held near an edge, the board (or the page) scrolls, so far columns can be reached
+function ctDragEdge(){
+  const br=document.getElementById("ct-board");
+  if(!ctd||!ctd.on||!br)return;
+  const r=br.getBoundingClientRect(),near=48,step=14;
+  const dx=ctd.x<Math.max(r.left,0)+near?-step:ctd.x>Math.min(r.right,innerWidth)-near?step:0;
+  const dy=ctd.y<near?-step:ctd.y>innerHeight-near?step:0;
+  if(!dx&&!dy)return;
+  if(dx)br.scrollLeft+=dx;
+  if(dy)scrollBy(0,dy);
+  ctDragSlot(ctd.x,ctd.y);
+}
+// the drop place follows the pointer
+function ctDragSlot(x,y){
+  const hit=document.elementFromPoint(x,y);
+  const colEl=hit&&hit.closest(".ct-col");
+  const listEl=colEl&&colEl.querySelector(".ct-col-list");
+  if(!listEl||!ctd.slot)return;
+  const emptyEl=listEl.querySelector(".ct-empty");
+  if(emptyEl)emptyEl.style.display="none";
+  const before=[...listEl.querySelectorAll(".ct-card:not(.ct-lift)")].find(cd=>{const r=cd.getBoundingClientRect();return y<r.top+r.height/2});
+  if(before)listEl.insertBefore(ctd.slot,before);
+  else listEl.appendChild(ctd.slot);
+}
+// the order between two neighbours; a column shows only its first cards, so the other neighbour comes from all of them
+function ctDropOrder(status,id,prevId,nextId){
+  const col=videos.filter(v=>v.status===status&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
+  const n=nextId?col.findIndex(v=>v.id===nextId):-1,p=prevId?col.findIndex(v=>v.id===prevId):-1;
+  const prev=n>=0?col[n-1]:col[p],next=n>=0?col[n]:col[p+1];
+  if(!prev&&!next)return 0;
+  if(!prev)return ctOrd(next)-1000;
+  if(!next)return ctOrd(prev)+1000;
+  return (ctOrd(prev)+ctOrd(next))/2;
 }
 function ctDragEnd(save){
   const k=ctd;ctd=null;
   if(!k)return;
-  clearTimeout(k.timer);
+  clearTimeout(k.timer);clearInterval(k.edge);
   if(!k.on)return;
   document.body.classList.remove("ctdrag-on");
   ctNoClick=Date.now();
@@ -791,12 +876,7 @@ function ctDragEnd(save){
     const idx=siblings.indexOf(slot);
     const prevEl=idx>0?siblings[idx-1]:null;
     const nextEl=idx>=0&&idx<siblings.length-1?siblings[idx+1]:null;
-    const prevV=prevEl&&prevEl.dataset&&prevEl.dataset.vid?videos.find(x=>x.id===prevEl.dataset.vid):null;
-    const nextV=nextEl&&nextEl.dataset&&nextEl.dataset.vid?videos.find(x=>x.id===nextEl.dataset.vid):null;
-    if(!prevV&&!nextV)newOrder=0;
-    else if(!prevV)newOrder=ctOrd(nextV)-1000;
-    else if(!nextV)newOrder=ctOrd(prevV)+1000;
-    else newOrder=(ctOrd(prevV)+ctOrd(nextV))/2;
+    newOrder=ctDropOrder(newStatus,k.id,prevEl&&prevEl.dataset.vid,nextEl&&nextEl.dataset.vid);
   }
   if(slot)slot.remove();
   const v=videos.find(x=>x.id===k.id);
@@ -825,25 +905,13 @@ document.addEventListener("pointermove",e=>{
   }
   e.preventDefault();
   ctDragPlace(e.clientX,e.clientY);
-  const hit=document.elementFromPoint(e.clientX,e.clientY);
-  const colEl=hit&&hit.closest(".ct-col");
-  if(colEl&&ctd.slot){
-    const listEl=colEl.querySelector(".ct-col-list");
-    if(listEl){
-      const emptyEl=listEl.querySelector(".ct-empty");
-      if(emptyEl)emptyEl.style.display="none";
-      const cards=[...listEl.querySelectorAll(".ct-card:not(.ct-lift)")];
-      let before=null;
-      for(const cd of cards){
-        const r=cd.getBoundingClientRect();
-        if(e.clientY<r.top+r.height/2){before=cd;break}
-      }
-      if(before)listEl.insertBefore(ctd.slot,before);
-      else listEl.appendChild(ctd.slot);
-    }
-  }
+  ctDragSlot(e.clientX,e.clientY);
 },{passive:false});
-document.addEventListener("pointerup",()=>ctDragEnd(true));
+// released outside every column: nothing moves
+document.addEventListener("pointerup",e=>{
+  const h=ctd&&ctd.on&&document.elementFromPoint(e.clientX,e.clientY);
+  ctDragEnd(!!(h&&h.closest(".ct-col")));
+});
 document.addEventListener("pointercancel",()=>ctDragEnd(false));
 document.addEventListener("touchmove",e=>{if(ctd&&ctd.on)e.preventDefault()},{passive:false});
 document.addEventListener("click",e=>{
@@ -872,8 +940,7 @@ document.addEventListener("click",async e=>{
   if(selSt&&ctOpenId){
     const v=videos.find(x=>x.id===ctOpenId),cfg=ctCfg();
     if(!v)return;
-    const html=cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(v.id)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
-    ctPopOpen(selSt,html,"الحالة");return;
+    ctPopOpen(selSt,ctStatusMenu(v,cfg),"الحالة");return;
   }
   const selF=t.closest("[data-ctselfield]");
   if(selF&&ctOpenId){
@@ -960,8 +1027,7 @@ document.addEventListener("click",async e=>{
     e.stopPropagation();
     const vid=mv.dataset.ctmove,v=videos.find(x=>x.id===vid),cfg=ctCfg();
     if(!v)return;
-    const html=cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(vid)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
-    ctPopOpen(mv,html,"انقل إلى");return;
+    ctPopOpen(mv,ctStatusMenu(v,cfg),"انقل إلى");return;
   }
 
   // Show more in column
@@ -1041,7 +1107,7 @@ document.addEventListener("click",async e=>{
     return;
   }
   if(t.closest("[data-cttpledit]")){ctPopClose(false);ctOpenTpl();return}
-  if(t.closest("[data-ctretry]")){vscriptsErr=false;ctPaintDetail();if(db.resume)db.resume();return}
+  if(t.closest("[data-ctretry]")){vscriptsErr=false;render();ctPaintDetail();if(db.resume)db.resume();return}
   const tp=t.closest("[data-cttpl]");
   if(tp){ctFlushTpl();ctSyncTplDraft(tp.dataset.cttpl);ctPaintDetail();return}
   if(t.closest("[data-cttpladd]")){
@@ -1105,10 +1171,6 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",async e=>{
   if(view!=="content")return;
   const el=e.target;
-  if(el.id==="ct-status-sel"&&ctOpenId){
-    await ctMoveVideo(ctOpenId,el.value);
-    return;
-  }
   if(el.dataset&&el.dataset.ctfield&&ctVDraft){
     const fid=el.dataset.ctfield,cfg=ctCfg(),f=cfg.fields.find(x=>x.id===fid);
     if(f&&f.type==="number")ctVDraft.f[fid]=el.value===""?"":Number(el.value);
@@ -1209,8 +1271,11 @@ document.addEventListener("click",e=>{
 
 addEventListener("resize",()=>{
   if(ctPopEl)ctPopClose(false);
-  if(view==="content"&&ctOpenId&&!ctd)render();
+  /* only the height changed (a keyboard, a browser bar): the card is not rebuilt, so it keeps its place */
+  const wider=innerWidth!==ctLastW;ctLastW=innerWidth;
+  if(view==="content"&&ctOpenId&&!ctd){if(wider)render();else ctFitPanel()}
 });
+let ctLastW=innerWidth;
 
 function openCrumb(c){const id=c.dataset.crumb;if(!id||!tasks.some(x=>x.id===id))return;
   try{edFlush()}catch(_){}

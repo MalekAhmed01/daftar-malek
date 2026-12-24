@@ -1,6 +1,6 @@
 const sNorm=s=>String(s||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
 let sLast=null;
-function openSearch(){sLast=document.activeElement;closeSide();$("#search-ov").hidden=false;const q=$("#s-q");q.value="";paintSearch();q.focus()}
+function openSearch(){try{ctEnsureScripts()}catch(_){}sLast=document.activeElement;closeSide();$("#search-ov").hidden=false;const q=$("#s-q");q.value="";paintSearch();q.focus()}
 function closeSearch(){$("#search-ov").hidden=true;if(sLast&&sLast.focus)sLast.focus()}
 function sSnip(text,q){const t=String(text||"").replace(/\s+/g," ");const i=sNorm(t).indexOf(q);if(i<0)return esc(clip(t,90));
   const a=Math.max(0,i-30),b=Math.min(t.length,i+q.length+50);
@@ -9,6 +9,9 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
   const ts=tasks.filter(t=>has(t.title)||has(t.notes)||has(t.client)).sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.createdAt||0)-(a.createdAt||0));
   if(ts.length)g.push(["التسكات",ts.length,ts.slice(0,8).map(t=>{const p=parentOf(t);const sub=[t.status==="done"?"خلص"+(t.doneDate?" "+fmtDay(t.doneDate):""):"",p?"↳ "+p.title:"",t.client||AREA[t.area]||""].filter(Boolean).join(" · ");
     return {k:"task:"+t.id,title:has(t.title)?sSnip(t.title,q):esc(t.title),sub:has(t.notes)&&!has(t.title)?sSnip(t.notes,q):esc(sub),done:t.status==="done"}})]);
+  const scr=v=>vscripts[v.id]?ctBlocksOf(vscripts[v.id],ctCfg()).map(b=>b.x).filter(Boolean).join(" "):"";
+  const vs=videos.map(v=>({v,t:has(v.title),x:scr(v)})).filter(o=>o.t||has(o.x));
+  if(vs.length)g.push(["المحتوى",vs.length,vs.slice(0,8).map(({v,t,x})=>({k:"video:"+v.id,title:t?sSnip(v.title,q):esc(v.title||"بدون عنوان"),sub:t?esc(ctStObj(v.status,ctCfg()).name):sSnip(x,q)}))]);
   const ns=notes.filter(n=>has(kPlain(n))||nLabelsOf(n).some(has));
   if(ns.length)g.push(["النوتس",ns.length,ns.slice(0,6).map(n=>({k:"note:"+n.id,title:sSnip(kPlain(n),q),sub:n.resolved?"في الأرشيف":"",done:!!n.resolved}))]);
   const js=Object.values(journal).filter(j=>j&&j.d&&has(j.text)).sort((a,b)=>a.d<b.d?1:-1);
@@ -25,6 +28,7 @@ function paintSearch(){const box=$("#s-res");const g=searchHits($("#s-q").value)
     ${items.map(it=>`<button type="button" class="s-it ${it.done?"done":""}" data-sr="${esc(it.k)}"><span class="s-t">${it.title}</span>${it.sub?`<span class="s-s">${it.sub}</span>`:""}</button>`).join("")}</div>`).join("")}
 function goSearch(k){closeSearch();const i=k.indexOf(":"),ty=i<0?k:k.slice(0,i),v=k.slice(i+1);
   if(ty==="task"){const t=tasks.find(x=>x.id===v);if(t)openEditor(t);return}
+  if(ty==="video"){goView("content");ctOpen(v);return}
   if(ty==="note"){goView("notes");kOpen(v);return}
   if(ty==="journal"){goView("journal");jDay=v;jState="";render();return}
   if(ty==="client"){goView("clients");return}

@@ -270,6 +270,14 @@ html body .ct-scrim:has(.ct-full){padding:0}
 html body .ct-modebtn{display:none}
 @media (min-width:1280px){html body .ct-modebtn{display:inline-flex}}
 
+/* 24 Dec: the open card scrolls by itself, the page behind stays, and its top bar stays in reach */
+html body .ct-panel,html body .ct-modal{overscroll-behavior:contain}
+html.ct-lock,html.ct-lock body{overflow:hidden}
+html body .ct-detail .ct-dtop{position:sticky;top:calc(var(--ct-sp-5) * -1);z-index:3;background:var(--sheet);margin-block:calc(var(--ct-sp-2) * -1);padding-block:var(--ct-sp-2)}
+html body .ct-modal .ct-detail .ct-dtop{top:calc(var(--ct-sp-6) * -1)}
+html body .ct-modal.ct-full .ct-detail .ct-dtop{top:calc(var(--ct-sp-4) * -1)}
+.ct-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
 /* Card detail internals */
 html body .ct-detail{display:flex;flex-direction:column;gap:var(--ct-sp-4);min-height:0}
 html body .ct-dtop{display:flex;align-items:center;gap:var(--ct-sp-1);flex-wrap:nowrap}
@@ -388,6 +396,7 @@ html body .ct-ask-btn.pri:hover{filter:brightness(1.08)}
 /* Touch targets (44px) & reduced motion */
 @media (pointer:coarse){
   html body .ct-btn,html body .ct-chip,html body .ct-vw,html body .ct-add,html body .ct-card-mv,html body .ct-act,html body .ct-mi-btn,html body .ct-opt,html body .ct-ask-btn,html body .ct-more{min-height:var(--ct-ctl-touch);min-width:var(--ct-ctl-touch)}
+  html body .ct-sel,html body .ct-in,html body .ct-url-go{min-height:var(--ct-ctl-touch)}
 }
 @media (max-width:959px){
   html body .ct-tools{margin-inline-start:0;width:100%}
