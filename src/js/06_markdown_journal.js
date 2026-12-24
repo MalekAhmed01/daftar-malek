@@ -29,7 +29,7 @@ function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
 let notesMode="notes";try{notesMode=localStorage.getItem("notesMode")||"notes"}catch(_){}
 
 // ---------- journal: a page that looks like paper, the day's numbers beside it, the days you wrote on
-let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={};
+let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={}, jLoaded=false;
 /* journal mirrors the store. The box can be ahead of it (typing not saved yet, a newer Obsidian file): jBase is the stored text
    the box was made from, so what another device wrote since then is merged into the box, not written over. */
 let jBase="", jFile={}, jComposing=false;
@@ -91,7 +91,8 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
     <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
 function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
-function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk))return;const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
+function jAfter(){requestAnimationFrame(jGrow);if(!(vault&&vaultOk&&jLoaded))return;   // before the journal has loaded, an old file would look like something new
+  const d=jDay;if(jFileSeen[d])return;jFileSeen[d]=1;
   vaultRead(jFolder()+"/"+d+".md").then(r=>{if(!r)return;const ft=jStrip(r.text);const doc=journal[d];if(!doc||(r.mod>(doc.at||0)&&ft!==jStrip(doc.text))){
     jFile[d]={text:ft,was:jStored(d)};const ta=$("#j-text");
     if(ta&&ta.dataset.day===d){if(document.activeElement!==ta){ta.value=ft;jBase=jStored(d);jGrow()}}else if(!ta)render()}}).catch(()=>{})}

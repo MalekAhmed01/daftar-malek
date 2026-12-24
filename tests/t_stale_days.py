@@ -4,6 +4,7 @@
 import base64,json,sys
 from harness import *
 B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
+PATCHES="gh-patches:malekahmed01/daftar-malek-data"   # the patches wait under their repo
 IDLE="!db.busy()&&!jSaveT"   # nothing waits to be saved or sent
 
 def other(pg,col,fn):
@@ -149,11 +150,11 @@ with page(1280,900,build=B) as pg:
     pg.click("#j-text")
     for part in ["I"," went"," home"]: pg.keyboard.type(part); pg.wait_for_timeout(1100)
     q=lambda k:pg.evaluate("k=>(JSON.parse(localStorage.getItem('test:'+k)||'{}').journal||[]).length",k)
-    ok(q("gh-pending")==0 and q("gh-patches")>=3,"the edits wait where a tab on an older version does not look: old queue %d, patches %d"%(q("gh-pending"),q("gh-patches")))
+    ok(q("gh-pending")==0 and q(PATCHES)>=3,"the edits wait where a tab on an older version does not look: old queue %d, patches %d"%(q("gh-pending"),q(PATCHES)))
     net["mode"]="lost"; pg.evaluate("db.resume()"); pg.wait_for_timeout(1200)
     net["mode"]=""; pg.evaluate("db.resume()"); saved(pg)
     ok(jtext(L)=="I went home","journal: a save whose answer was lost is not applied twice %r"%jtext(L))
-    ok(pg.evaluate("localStorage.getItem('test:gh-patches')") is None,"the sent edits are cleared from the queue")
+    ok(pg.evaluate("localStorage.getItem('test:gh-patches:malekahmed01/daftar-malek-data')") is None,"the sent edits are cleared from the queue")
     pg.unroute("**/contents/data/journal.json*")
 
     # ---------- journal: lines arrive above and below the cursor; the page reads them with nothing to save

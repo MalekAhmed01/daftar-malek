@@ -184,7 +184,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   `src/js/37_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
   `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_del:true` removes, an edit of a removed row is
   dropped); `{was}` merges a text line by line from the text the edit started from, keeping both versions of a line changed on both.
-- Patches wait under their own queue key (`gh-patches`, `sbdb:<uid>:patches`), so a tab still running an older version never sends
+- Patches wait under their own queue key (`gh-patches:<repo>`, so they never go to another repo; `sbdb:<uid>:patches`), so a tab still running an older version never sends
   them. The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once.
 - A new screen that edits such a document writes the same way, and keeps no copy of its own that outranks the store's.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.

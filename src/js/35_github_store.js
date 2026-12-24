@@ -9,9 +9,10 @@ const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache";
 const ghLoad=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}};
 const ghSave=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
 /* the unsent queue: patches under their own key (37_doc_merge.js). null clears both */
-const GH_PATCH_KEY="gh-patches";
-const ghQueue=()=>queueJoin(ghLoad(GH_PENDING_KEY),ghLoad(GH_PATCH_KEY));
-const ghKeepQueue=q=>{const a=ghSave(GH_PATCH_KEY,q&&queuePatches(q));return ghSave(GH_PENDING_KEY,q&&queueRest(q))&&a};
+const GH_PATCH_KEY="gh-patches:";   // + the repo: a tab on an older version that changes the repo does not know them, and they must never go to another one
+const ghPatchKey=repo=>GH_PATCH_KEY+String(repo||(ghLoad(GH_CFG_KEY)||{}).repo||"").toLowerCase();
+const ghQueue=()=>queueJoin(ghLoad(GH_PENDING_KEY),ghLoad(ghPatchKey()));
+const ghKeepQueue=(q,repo)=>{const a=ghSave(ghPatchKey(repo),q&&queuePatches(q));return ghSave(GH_PENDING_KEY,q&&queueRest(q))&&a};
 /* every GitHub call gives up after 20 s without an answer (then 60 s for the body), so a request that never settles cannot leave a file stuck on «بيحفظ…».
    the 20 s include sending the request, so a big file gets 1 s more per 50 KB over the first 100 KB (a slow upload is not cut off on every try) */
 const ghFetch=async(url,opt)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000+Math.max(0,((opt&&opt.body)||"").length-100000)/50);
@@ -61,7 +62,7 @@ class GitHubDB{
       /* another tab changed the repo or disconnected, or the browser data was cleared (key null): this tab must not put the old repo's edits back (gone() also stops every write until the reload) */
       if(this.gone()){ghReload(true);return}
       if(!e.key)return;
-      if(e.key.endsWith(GH_PENDING_KEY)||e.key.endsWith(GH_PATCH_KEY))this.sync(true);
+      if(e.key.endsWith(GH_PENDING_KEY)||e.key.includes(GH_PATCH_KEY))this.sync(true);
       else if(e.key.endsWith(GH_CACHE_KEY)){const c=ghLoad(GH_CACHE_KEY)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}
       else if(e.key===GH_CFG_KEY){const c=ghLoad(GH_CFG_KEY)||{};if(c.token&&c.token!==this.cfg.token)this.takeKey(c.token)}});
     addEventListener("beforeunload",e=>{if(!ghLeaving&&this.busy()){e.preventDefault();e.returnValue=""}});}
@@ -106,8 +107,8 @@ class GitHubDB{
       this.brP.catch(()=>{this.brP=null})}
     return this.brP}
   async fetch(name){
-    const f=this.files[name];const r=await this.req(`/contents/data/${name}.json?ref=${encodeURIComponent(this.cfg.branch||"main")}`);
-    if(r.status===404){await this.branch();f.docs={};f.sha=null}
+    const f=this.files[name];let docs={},sha=null;const r=await this.req(`/contents/data/${name}.json?ref=${encodeURIComponent(this.cfg.branch||"main")}`);
+    if(r.status===404){await this.branch()}
     else if(!r.ok)throw ghErr(r,name);
     else{const j=await r.json();let txt;
       if(j.content&&j.encoding==="base64")txt=b64dec(j.content);
@@ -115,8 +116,9 @@ class GitHubDB{
       /* a file that is not a JSON object is named and left alone: no retry, and it is never written over */
       let d;try{d=txt.trim()?JSON.parse(txt):{}}catch(_){}
       if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
-      f.docs=d;f.sha=j.sha}
-    this.sync();this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);this.emit(name);
+      docs=d;sha=j.sha}
+    /* take in the other tabs' edits first, then put all that waits on the new copy in order: a later patch put on it first would make replay skip the earlier ones */
+    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);this.emit(name);
     if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -286,7 +288,7 @@ document.addEventListener("submit",async e=>{
     if(n&&e.target.dataset.sure!==cfg.repo){ghConnectView(`فيه ${n} تعديل ماتبعتش للريبو القديم لسه، ولو غيّرت الريبو هيتمسحوا. لو متأكد دوس «اتصل» تاني.`);
       $("#gh-repo").value=cfg.repo;$("#gh-token").value=typed;$("#gh-form").dataset.sure=cfg.repo;return}
     /* the settings first: another open tab that sees the queue go must already see that the repo changed (gone()) */
-    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null);ghReload(true);return}
+    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,old.repo);ghReload(true);return}
   ghSave(GH_CFG_KEY,cfg);
   /* full browser storage: the waiting edits are only in this page's memory, a reload would lose them */
   if(old.repo&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.lsBad){db.takeKey(cfg.token);ghScreen=false;$("#tabs").hidden=$("#foot").hidden=false;setTabs();render();return}
@@ -302,7 +304,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
-    ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null);ghReload(true)}
+    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);ghReload(true)}
 });
 
 (async()=>{
@@ -326,7 +328,7 @@ document.addEventListener("click",e=>{
     if(view==="settings")render()},()=>{});
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
-  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();
+  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;const first=!jLoaded;jLoaded=true;jSync();if(first&&view==="notes"&&notesMode==="journal")jAfter();
     if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));if(fOpen&&fOpen.src==="lib"){const m=lib.find(x=>x.id===fOpen.id);if(m&&m.sha!==fOpen.sha&&!fEdit){fOpen.sha=m.sha}}
