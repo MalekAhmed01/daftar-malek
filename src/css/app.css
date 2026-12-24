@@ -280,6 +280,7 @@ html body .ct-modal.ct-full .ct-detail .ct-dtop{top:calc(var(--ct-sp-4) * -1)}
 html body .ct-tbl tr.ct-picked td{background:var(--accent-soft)}
 html body .ct-pickbar{position:sticky;bottom:calc(var(--ct-sp-4) + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:var(--ct-sp-2);background:var(--sheet);border:var(--ct-bw) solid var(--accent);border-radius:var(--ct-r-md);padding:var(--ct-sp-2) var(--ct-sp-3)}
 @media (max-width:959px){html body .ct-pickbar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}/* above the bottom bar, like the toast */
+@media (min-width:960px){html body .ct-pickbar{padding-inline-end:72px}}/* its end is under the assistant's round button */
 html body .ct-pickbar .ct-sp,html body .ct-head>.ct-sp{flex:1}
 html body .ct-btn:disabled{opacity:.5;cursor:default}
 html body #ct-arch{z-index:55}

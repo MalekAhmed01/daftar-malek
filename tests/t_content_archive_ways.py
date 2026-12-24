@@ -45,6 +45,13 @@ with page(390, 844) as pg:
     pg.evaluate("document.querySelector('[data-ctpickarch]').click()")
     ok(pg.evaluate("!!ctArchAsk&&ctArchAsk.ids.length===2"), "after «المزيد» the two are still selected")
 
+with page(1366, 800) as pg:
+    setup(pg)
+    pg.click("[data-ctpick]")
+    pg.click(".ct-board [data-vid=v0] .ct-t")
+    pg.click(".ct-pickbar [data-ctpick]", timeout=5000)
+    ok(pg.evaluate("ctPick===null"), "laptop: «إلغاء» is not under the assistant's button")
+
 # 3. phone: Back on the sheet closes the sheet only
 with page(390, 844) as pg:
     setup(pg)
