@@ -31,8 +31,8 @@ function dsAnswers(dr){
   return {feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
     why:!!sk.why||ext||!st.low||!!dr.dayReason,sum:!!sk.sum||!!dr.sum.k}}
 /* 24 Dec: a sheet is never written whole. It is made if this device has none for that day (dropped if GitHub has one), then only
-   what was touched here is changed, so answers from another device stay. upd and sleep are not typed in the sheet. */
-function dsMark(dr){for(const k in dr)if(!["openedFrom","upd","sleep"].includes(k)&&JSON.stringify(dr[k])!==JSON.stringify(dsBase[k]))dsTouched.add(k)}
+   what differs from the sheet as it was opened is changed, so answers from another device stay. */
+function dsMark(dr){for(const k in dr)if(!["openedFrom","upd"].includes(k)&&JSON.stringify(dr[k])!==JSON.stringify(dsBase[k]))dsTouched.add(k)}
 function dsPut(dr){
   const {openedFrom,...rest}=dr,x=JSON.parse(JSON.stringify(rest)),had=dsDocs[x.d],r=db.collection("daysheet").doc(x.d),patch={};
   dsTouched.forEach(k=>{patch[k]=x[k]});delete patch.status;
