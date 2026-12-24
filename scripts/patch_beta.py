@@ -306,7 +306,7 @@ class SupabaseDB{
     if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
     this.saved();return true}
   /* a row that is not on the server any more and has an edit waiting here: the copy we had is kept for «رجوع» (see send), also when the page was closed meanwhile */
-  keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if(o.t==="update"&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
+  keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if((o.t==="update"||o.patch)&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* 23 Dec (#45 step 3, as in the GitHub store): update never creates. An edit that arrives after the row was deleted (here or on another device) is
      dropped, not turned into a row with only the edited fields. Settings rows (config) are never deleted and are first written with update, so there it still creates.
@@ -330,7 +330,10 @@ class SupabaseDB{
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   store(k,v){if(sbLS.set(k,v))return true;sbLS.set(this.ck,null);this.noCache=true;return sbLS.set(k,v)}
   /* the event history is written by this device alone and never shown: kept, it would only fill the browser, month after month */
-  remember(name){if(sbLog(name))return;const f=this.files[name];this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
+  remember(name){if(sbLog(name))return;const f=this.files[name];
+    /* 24 Dec: the offline copy is only ever a copy of something loaded (as in the GitHub store) */
+    if((name==="videoscripts"||name==="config")&&!f.loaded&&!this.cache[name])return;
+    this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
     sbLS.set(this.ck,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}
   savePending(){this.lsBad=!this.keep(this.pending)}
   fail(name,e){const f=this.files[name];
@@ -386,8 +389,9 @@ class SupabaseDB{
       const parts=sbIdParts(del);for(let i=0;i<parts.length;i++){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+parts[i]+")",{method:"DELETE"});if(!r.ok)await sbHttp(r);
         wrote(del.slice(i*50,i*50+50))}}
     catch(e){err=e}
-    /* an edit of a row deleted elsewhere is dropped (see applyOne): say so, and «رجوع» brings the row back as it was here, with the edit */
-    const lost=[...done].filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);done.forEach(id=>{delete f.gone[id]});
+    /* an edit of a row deleted elsewhere is dropped (see applyOne): say so, and «رجوع» brings the row back as it was here, with the edit.
+       Not for a script: it goes with its video, and bringing it back alone would show nothing */
+    const lost=name==="videoscripts"?[]:[...done].filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);done.forEach(id=>{delete f.gone[id]});
     if(lost.length){const t=lost.length>1?lost.length+" حاجات اتمسحوا":"«"+String(lost[0][1].title||lost[0][1].name||lost[0][1].text||{deals:"اتفاق عميل",dealpays:"دفعة من عميل",dealedits:"تعديل اتفاق",daysheet:"الشيت اليومي"}[name]||"").slice(0,30)+"» اتمسح";
       toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>this.write(name,{t:"set",id,d})))}
     /* a refused row keeps its edits in the queue of this browser, and is named in the pill */

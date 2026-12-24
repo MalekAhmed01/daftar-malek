@@ -137,12 +137,16 @@ class GitHubDB{
      patch: a change to some entries of a document (38_doc_merge.js); it makes the document if there is none. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
-    else if(op.patch)docs[op.id]=docPatch(docs[op.id],op.patch);
+    else if(op.patch){const d=docPatch(docs[op.id],op.patch);if(d)docs[op.id]=d}
     else if(op.t==="update"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
       if(o||name==="config"){const d=clone(op.d);for(const k of op.merge||[])if(d[k])d[k]={...((o||{})[k]||{}),...d[k]};docs[op.id]={...(o||{}),...d}}}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
-  remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
+  remember(name){if(this.gone())return;const f=this.files[name];
+    /* 24 Dec: the offline copy is only ever a copy of something loaded. A script (or a setting) written before the others arrived would
+       otherwise stand for all of them: the old scripts would look empty, and the default templates would look like the user's own */
+    if((name==="videoscripts"||name==="config")&&!f.loaded&&!this.cache[name])return;
+    this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
     if(!ghSave(GH_CACHE_KEY,this.cache)){ghSave(GH_CACHE_KEY,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}}
   savePending(){if(this.gone())return;if(ghKeepQueue(this.pending)){this.lsBad=false;return}
     ghSave(GH_CACHE_KEY,null);this.noCache=true;this.lsBad=!ghKeepQueue(this.pending)}

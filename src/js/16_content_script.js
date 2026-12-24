@@ -403,11 +403,8 @@ function ctBlockDelete(id){
   ed.blocks.splice(i,1);
   if(!ed.blocks.length)ed.blocks.push({id:ctBid(),t:"p",x:""});
   ctChanged(false);ctRenderBlocks(null);
-  toast(`اتمسح «${clip(label,24)}»`,()=>{
-    const e2=ctEd();if(!e2)return;
-    if(ctOpenId===CT_TPL_ID)ctTplDraft.blocks=snap;else ctSDraft.blocks=snap;
-    ctChanged(false);ctRenderBlocks(null);
-  });
+  ctFlushScript();ctFlushTpl();
+  toast(`اتمسح «${clip(label,24)}»`,ctUndoer(snap));
 }
 
 // drag a block by its handle
