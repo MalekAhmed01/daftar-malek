@@ -75,7 +75,7 @@ def run_parts(fns):
     """each part has a fresh browser and an empty account (only its settings stay); a crash fails that part only"""
     with sync_playwright() as p:
         for fn in fns:
-            sb.refresh.clear(); sb.access.clear(); sb.offline = False; sb.max_row = sb.hold = sb.limit = None; sb.held = []; sb.fail_patch = set()
+            sb.refresh.clear(); sb.access.clear(); sb.offline = False; sb.max_row = sb.hold = sb.limit = None; sb.held = []; sb.fail_patch = set(); sb.refuse = set()
             for k in [k for k in sb.docs if k[1] != "config"]: sb.drop(*k)
             b, ctx = context(p)
             try: fn(ctx)

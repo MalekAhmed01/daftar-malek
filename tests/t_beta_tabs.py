@@ -55,7 +55,7 @@ def closed_tab(ctx):
 def same_moment(ctx):
     """one tab is in the middle of a save when the other tab edits the same task: both edits stay"""
     put_row = T("تاسك مشترك"); sb.put(A, "tasks", "zzF", put_row); one, two = tabs(ctx)
-    sb.hold = lambda m, path, q: m == "POST" and path.endswith("/docs") and not sb.held
+    sb.hold = lambda m, path, q: m in ("POST", "PATCH") and path.endswith("/docs") and not sb.held
     upd(one, "zzF", {"pri": "red"}); until(one, lambda: sb.held)
     ok(len(sb.held) == 1, "setup: the first tab's save is on its way")
     upd(two, "zzF", {"title": "عنوان جديد"}); two.wait_for_timeout(2000); sb.release()

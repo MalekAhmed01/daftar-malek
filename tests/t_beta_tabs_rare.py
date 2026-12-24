@@ -6,7 +6,7 @@ PK, SK = "sbdb:%s:pending" % A, "sbdb:%s:sent" % A
 def row(id, col="tasks"): return sb.rows_of(A, col).get(id, {})
 def stored(pg, k=PK): return json.loads(pg.evaluate("k=>localStorage.getItem(k)", k) or "null")
 tabs = lambda ctx: two_tabs(ctx, "sara@example.com", "pass-a-123")
-is_post = lambda m, path, q: m == "POST" and path.endswith("/docs")
+is_post = lambda m, path, q: m in ("POST", "PATCH") and path.endswith("/docs")
 # storage events wait while window.__frozen is set, and all come at __thaw()
 FREEZE = """(()=>{const o=window.addEventListener.bind(window),l=[];window.addEventListener=(t,f,x)=>o(t,t==='storage'?e=>{window.__frozen?l.push([f,e]):f(e)}:f,x);
   window.__thaw=()=>{window.__frozen=false;l.splice(0).forEach(([f,e])=>f(e))}})()"""

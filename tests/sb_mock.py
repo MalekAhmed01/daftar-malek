@@ -30,6 +30,7 @@ class FakeSupabase:
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
         self.fail_patch = set()    # ids of rows whose PATCH answers 500
+        self.refuse = set()        # ids of rows refused for their text whatever it is (22P05), like unstorable()
         self.fail_logout = False   # /auth/v1/logout answers 500
         self.bad_400 = False       # POST docs answers a 400 that is not about one row
         self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
@@ -135,7 +136,8 @@ class FakeSupabase:
                 if self.bad_400: return out(400, {"code": "PGRST204", "message": "Could not find a column in the schema cache"})
                 if self.max_row and any(len(json.dumps(r["data"], ensure_ascii=False).encode()) > self.max_row for r in body):
                     return out(400, {"code": "23514", "message": 'new row for relation "docs" violates check constraint "docs_data_size"'})
-                if any(unstorable(r["data"]) for r in body): return out(400, next(filter(None, (unstorable(r["data"]) for r in body))))
+                bad = next(filter(None, (unstorable("\0" if r["id"] in self.refuse else r["data"]) for r in body)), None)
+                if bad: return out(400, bad)
                 pref = req.headers.get("prefer") or ""; keep = "ignore-duplicates" in pref; put = []
                 for r in body:
                     if keep and (uid, r["col"], r["id"]) in self.docs: continue
@@ -147,7 +149,8 @@ class FakeSupabase:
                 k = (uid, q["col"][0][3:], q["id"][0][3:]); at = q["updated_at"][0][3:]
                 if self.fail_post or k[2] in self.fail_patch: return out(500, {"message": "patch boom"})
                 if self.bad_400: return out(400, {"code": "PGRST204", "message": "Could not find a column in the schema cache"})
-                if unstorable(body["data"]): return out(400, unstorable(body["data"]))
+                bad = unstorable("\0" if k[2] in self.refuse else body["data"])
+                if bad: return out(400, bad)
                 if self.max_row and len(json.dumps(body["data"], ensure_ascii=False).encode()) > self.max_row:
                     return out(400, {"code": "23514", "message": 'new row for relation "docs" violates check constraint "docs_data_size"'})
                 if k not in self.docs or self.stamp.get(k, "1970-01-01T00:00:00+00:00") != at: return out(200, [])

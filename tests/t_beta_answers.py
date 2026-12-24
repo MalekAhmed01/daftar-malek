@@ -31,7 +31,7 @@ def ghost(ctx):
 
 def no_answer(ctx):
     pg = start(ctx)
-    for name, h in (("the read before a save", lambda m, path, q: m == "GET" and "id=in" in q), ("the save", lambda m, path, q: m == "POST" and path.endswith("/docs"))):
+    for name, h in (("the read before a save", lambda m, path, q: m == "GET" and "id=in" in q), ("the save", lambda m, path, q: m in ("POST", "PATCH") and path.endswith("/docs"))):
         id = "n%d" % len(name); sb.held = []; sb.hold = h; put(pg, id, T("تاسك معلّق")); until(pg, lambda: sb.held)
         ok(len(sb.held) == 1, "setup: %s gets no answer" % name)
         sb.hold = None; ctx.clock.fast_forward(21000); pg.wait_for_timeout(300)
