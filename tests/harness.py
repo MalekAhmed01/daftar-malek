@@ -1,6 +1,6 @@
 import fontmock
 import re
-import json, glob, os, contextlib
+import json, glob, os, contextlib, collections.abc
 from playwright.sync_api import sync_playwright
 from gh_mock import FakeGitHub
 import testclock
@@ -8,8 +8,55 @@ S=os.path.dirname(os.path.abspath(__file__))
 SITE="https://malekahmed01.github.io/daftar-malek/test/"
 fails=[]
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
+SB_BUILD="beta_full.html"   # page(build=SB_BUILD) opens the same notebook in an account (Supabase) instead of the GitHub store
+class SbNotebook:
+    """pg.gh for an account: the calls the daily sheet tests make to the fake GitHub, on the rows of one account in the fake Supabase"""
+    def __init__(self,sb,uid): self.sb,self.uid=sb,uid; self.files=SbFiles(self); self.shas=collections.defaultdict(str)
+    offline=property(lambda s:s.sb.offline,lambda s,v:setattr(s.sb,"offline",v))
+    def load_json(self,name): return self.sb.rows_of(self.uid,name)
+    def put_text(self,path,text,message=""):
+        col=path[5:-5]; new=json.loads(text); old=self.load_json(col)
+        if col=="config": new={**{k:v for k,v in old.items() if k=="app"},**new}
+        for i in old:
+            if i not in new: self.sb.drop(self.uid,col,i)
+        for i,d in new.items():
+            if old.get(i)!=d: self.sb.put(self.uid,col,i,d)
+    def fail(self,status,method="PUT",path="",times=1): self.sb.forced.append([status,path,times])
+class SbFiles(collections.abc.MutableMapping):
+    def __init__(self,nb): self.nb=nb
+    def __iter__(self): return iter(sorted({"data/%s.json"%k[1] for k in self.nb.sb.docs if k[0]==self.nb.uid}))
+    def __len__(self): return len(list(iter(self)))
+    def __getitem__(self,p): return json.dumps(self.nb.load_json(p[5:-5]),ensure_ascii=False)
+    def __setitem__(self,p,t): self.nb.put_text(p,t)
+    def __delitem__(self,p): self.nb.put_text(p,"{}")
 @contextlib.contextmanager
-def page(w=400,h=900,scheme="light",init=None,motion="reduce",build="stage_full.html",site=None,news="seen"):
+def sb_page(w,h,scheme,init,motion):
+    from sb_mock import FakeSupabase
+    testclock.fresh()
+    HTML=open("../build/"+SB_BUILD,encoding="utf8").read(); sb=FakeSupabase("sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")
+    uid=sb.add_user("sara@example.com","pass-a-123"); site="https://malekahmed01.github.io/daftar-malek/beta/"
+    for c in ["tasks","notes","routine","clients","focus"]:
+        for f in glob.glob(f"{S}/db_live/{c}/*.json"): sb.put(uid,c,os.path.basename(f)[:-5],json.load(open(f)))
+    last=re.findall(r'\{id:"(\d{4}-\d\d-\d\d[0-9a-z-]*)",items:',HTML)[-1]
+    sb.put(uid,"config","app",{"name":"دفتر تجربة","welcomed":True,"introDone":True,"seenRelease":last})
+    sb.put(uid,"config","routine",{"items":[{"id":"ward","t":"الورد"},{"id":"sabah","t":"أذكار الصباح"}]})
+    sb.put(uid,"config","eventlog",{"since":testclock.today().isoformat(),"reasons":[],"hardDays":{}})   # as a moved notebook: the switch is on
+    with sync_playwright() as p:
+        b=p.chromium.launch(); ctx=b.new_context(viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion=motion,timezone_id=testclock.TZ); testclock.install(ctx)
+        ctx.route("https://*.supabase.co/**",sb.handle); ctx.route(site+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML)); fontmock.install(ctx)
+        # always signed in, also after a test empties the browser storage
+        ctx.add_init_script("if(!localStorage.getItem('daftar-beta-session'))localStorage.setItem('daftar-beta-session',%s)"%json.dumps(json.dumps(sb._session(uid,"sara@example.com"))))
+        if init: ctx.add_init_script(init)
+        pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e))); pg.on("dialog",lambda d:d.accept())
+        pg.goto(site); pg.wait_for_timeout(900)
+        pg.tab=lambda v:(pg.evaluate(f"goView('{v}')"),pg.wait_for_timeout(150)); pg.gh=SbNotebook(sb,uid)
+        yield pg
+        ok(pg.errs==[],"no script errors "+str(pg.errs)); b.close()
+@contextlib.contextmanager
+def page(w=400,h=900,scheme="light",init=None,motion="reduce",build=os.environ.get("DAFTAR_BUILD","stage_full.html"),site=None,news="seen"):
+    if build==SB_BUILD and not site:
+        with sb_page(w,h,scheme,init,motion) as pg: yield pg
+        return
     SITE_=site or SITE
     testclock.fresh()
     HTML=open("../build/"+build,encoding="utf8").read()
