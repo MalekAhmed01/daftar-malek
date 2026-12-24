@@ -32,8 +32,8 @@ function hbDraw(v){const old=v.querySelector(".hb-wrap[data-m]"),at=old&&old.dat
   w.scrollLeft-=(w.getBoundingClientRect().left+n.left)/2-(b.left+b.right)/2}   // the middle of what the sticky names column leaves free
 async function hbToggle(id,d){
   if(!routCol){toast("الحفظ مش متاح هنا");return}
-  const cur={...((routineDays[d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;routineDays[d]={d,done:cur};render();
-  try{await routCol.doc(d).set({d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}}
+  const saving=rtToggle(d,id);render();
+  try{await saving}catch(_){toast("ماتحفظش، جرّب تاني")}}
 document.addEventListener("click",e=>{
   if(view!=="habits")return;let b;
   if((b=e.target.closest("[data-hb]"))){const [id,d]=b.dataset.hb.split("|");const k=b.dataset.hb;hbToggle(id,d);setTimeout(()=>{const n=document.querySelector('[data-hb="'+CSS.escape(k)+'"]');if(n)n.focus()},50);return}

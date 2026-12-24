@@ -1,0 +1,56 @@
+/* ===== merging an edit into a stored document =====
+   24 Dec: a routine day, a money month and a journal day are one document each, and were written whole, so a device with an old copy
+   dropped what another device had added. An update now says only what it changed, and every store (GitHub, Supabase, demo) merges it here.
+   update(d, unless, merge): merge is a list of keys of d that are maps, or {key: how} where how is
+     "map"    d[key] holds only the changed entries
+     "rows"   d[key] is a list of row changes: {id, fields…} edits a row (dropped if the row is gone), _add:i puts it at i if absent, _del:true removes it
+     {was}    d[key] is the new text and was is the text it was made from: merged line by line, nothing written elsewhere is lost */
+function docMerge(o,d,merge){
+  const n=JSON.parse(JSON.stringify(d)),out={...(o||{}),...n};
+  const how=Array.isArray(merge)?Object.fromEntries(merge.map(k=>[k,"map"])):merge||{};
+  for(const k in how){const h=how[k],old=(o||{})[k];if(!n[k]&&n[k]!=="")continue;
+    if(h==="map")out[k]={...(old||{}),...n[k]};
+    else if(h==="rows")out[k]=rowsMerge(old,n[k]);
+    else{out[k]=textMerge(h.was,n[k],old||"");
+      if(out[k]!==n[k]&&n.at)out.at=Date.now()}}/* newer than an Obsidian file written just before, which would otherwise replace the merged text */
+  return out}
+function rowsMerge(list,changes){
+  const out=Array.isArray(list)?list.slice():[];
+  for(const c of changes){const {_add,_del,...f}=c,i=out.findIndex(r=>r.id===f.id);
+    if(_del){if(i>=0)out.splice(i,1)}
+    else if(_add!==undefined){if(i<0)out.splice(_add,0,f)}
+    else if(i>=0)out[i]={...out[i],...f}}
+  return out}
+/* the changes that turn the lines a into the lines b: [start, end, new lines], from their longest common subsequence */
+function lineHunks(a,b){
+  let p=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;
+  let z=0;while(z<a.length-p&&z<b.length-p&&a[a.length-1-z]===b[b.length-1-z])z++;
+  const x=a.slice(p,a.length-z),y=b.slice(p,b.length-z),len=Array.from({length:x.length+1},()=>new Int32Array(y.length+1));
+  for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)len[i][j]=x[i]===y[j]?len[i+1][j+1]+1:Math.max(len[i+1][j],len[i][j+1]);
+  const out=[];let i=0,j=0,h=null;
+  while(i<x.length||j<y.length){
+    if(i<x.length&&j<y.length&&x[i]===y[j]){h=null;i++;j++;continue}
+    if(!h)out.push(h=[p+i,p+i,[]]);
+    if(j>=y.length||(i<x.length&&len[i+1][j]>=len[i][j+1])){i++;h[1]++}else h[2].push(y[j++])}
+  return out}
+/* three-way merge of a text: «was» is what both sides started from, «ours» is this device's text, «theirs» what is stored now.
+   changes to different lines are all applied; where both changed the same lines, both versions are kept (theirs first) */
+function textMerge(was,ours,theirs){
+  if(ours===theirs||theirs===was)return ours;
+  if(ours===was)return theirs;
+  const base=was.split("\n"),all=[...lineHunks(base,theirs.split("\n")).map(h=>[...h,0]),...lineHunks(base,ours.split("\n")).map(h=>[...h,1])]
+    .sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]);
+  const clash=(s,e,h)=>(h[0]<e&&s<h[1])||(s===e&&h[0]===h[1]&&h[0]===s);
+  const has=(a,b)=>!b.length||a.some((_,i)=>b.every((l,j)=>a[i+j]===l));
+  const out=[];let at=0;
+  for(let i=0;i<all.length;){
+    const s=all[i][0];let e=all[i][1],j=i+1;
+    while(j<all.length&&clash(s,e,all[j])){e=Math.max(e,all[j][1]);j++}
+    const side=n=>{const r=[];let k=s;for(const h of all.slice(i,j))if(h[3]===n){r.push(...base.slice(k,h[0]),...h[2]);k=h[1]}r.push(...base.slice(k,e));return r};
+    const mine=all.slice(i,j).some(h=>h[3]===1),other=all.slice(i,j).some(h=>h[3]===0);
+    let lines;
+    if(!other)lines=side(1);else if(!mine)lines=side(0);
+    else{const t=side(0),o=side(1);lines=has(t,o)?t:has(o,t)?o:[...t,...o]}
+    out.push(...base.slice(at,s),...lines);at=e;i=j}
+  out.push(...base.slice(at));
+  return out.join("\n")}

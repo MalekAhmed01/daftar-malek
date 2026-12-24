@@ -124,11 +124,12 @@ class GitHubDB{
      not turned into a document with only the edited fields. settings docs (config) are never deleted and are first written with update, so there it still creates.
      create writes only when the document is absent (default settings must not replace real ones on replay).
      unless: an update left out when the document's status is one of these (a day closed elsewhere is not closed again).
-     merge: fields that are groups of answers, added into the stored group instead of replacing it. */
+     merge: what d only changes a part of (37_doc_merge.js). An edit merged by rows or text has its own type, "patch": a tab still
+     running an older version drops it, where it would have put the changes in place of the whole list. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
-    else if(op.t==="update"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
-      if(o||name==="config"){const d=clone(op.d);for(const k of op.merge||[])if(d[k])d[k]={...((o||{})[k]||{}),...d[k]};docs[op.id]={...(o||{}),...d}}}
+    else if(op.t==="update"||op.t==="patch"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
+      if(o||name==="config")docs[op.id]=docMerge(o,op.d,op.merge)}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
@@ -223,7 +224,7 @@ class GitHubDB{
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:"update",id,d,unless,merge}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:merge&&!Array.isArray(merge)?"patch":"update",id,d,unless,merge}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
@@ -320,15 +321,14 @@ document.addEventListener("click",e=>{
     if(view==="settings")render()},()=>{});
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
-  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});
-    Object.keys(journal).forEach(k=>{if(journal[k]&&n[k]&&(journal[k].at||0)>(n[k].at||0))n[k]=journal[k]});journal=n;
-    if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text")return;if(view==="notes"&&notesMode==="journal")render()},()=>{});
+  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();
+    if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));if(fOpen&&fOpen.src==="lib"){const m=lib.find(x=>x.id===fOpen.id);if(m&&m.sha!==fOpen.sha&&!fEdit){fOpen.sha=m.sha}}
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});
-  db.collection("moneymonths").onSnapshot(s=>{let ch=false;s.docs.forEach(x=>{const dd=x.data(),c=mnyM[x.id];if(!c||(+dd.upd||0)>(+c.upd||0)){mnyM[x.id]=dd;ch=true}});if(ch&&view==="money"&&!mnyBusy())render()},()=>{});
+  db.collection("moneymonths").onSnapshot(s=>{let ch=false;s.docs.forEach(x=>{const dd=x.data(),sig=y=>y&&JSON.stringify([y.avail,y.jobs,y.exp]);if(sig(dd)!==sig(mnyM[x.id]))ch=true;mnyM[x.id]=dd});if(ch&&view==="money"&&!mnyBusy())render()},()=>{});
   db.doc("config/countdowns").onSnapshot(d=>{cdnBoot(d)},()=>{});
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
 @@owner@@  db.doc("config/app").onSnapshot(newsBoot,()=>{});

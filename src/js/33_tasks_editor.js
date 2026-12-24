@@ -19,11 +19,13 @@ document.addEventListener("submit",async e=>{
     render();return}
 });
 
+/* one tick in a day's routine or prayers: only that item is written, so another device's ticks that day stay (unticked = false) */
+async function rtToggle(d,id){
+  const cur=(routineDays[d]||{}).done||{},on=!cur[id];routineDays[d]={d,done:{...cur,[id]:on}};
+  const r=routCol.doc(d);await Promise.all([r.create({d,done:{}}),r.update({d,done:{[id]:on}},undefined,{done:"map"})])}
 async function toggleRoutine(id){
   if(!routCol){toast("الحفظ مش متاح هنا");return}
-  const cur={...((routineDays[today()]||{}).done||{})};
-  if(cur[id])delete cur[id];else cur[id]=true;
-  try{await routCol.doc(today()).set({d:today(),done:cur})}catch(e){toast("ماتحفظش، جرّب تاني")}
+  try{await rtToggle(today(),id)}catch(e){toast("ماتحفظش، جرّب تاني")}
 }
 /* true = saved. Say «اتحفظت» only then (#92) */
 async function writeNote(id,data,isNew){

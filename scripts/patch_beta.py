@@ -259,11 +259,15 @@ class SupabaseDB{
     if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
     this.saved()}
   /* a row that is not on the server any more and has an edit waiting here: the copy we had is kept for «رجوع» (see send), also when the page was closed meanwhile */
-  keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if(o.t==="update"&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
+  keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if((o.t==="update"||o.t==="patch")&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* 23 Dec (#45 step 3, as in the GitHub store): update never creates. An edit that arrives after the row was deleted (here or on another device) is
      dropped, not turned into a row with only the edited fields. Settings rows (config) are never deleted and are first written with update, so there it still creates. */
-  applyOne(d,op,name){return op.t==="set"?clone(op.d):op.t==="update"&&(d||name==="config")?{...(d||{}),...clone(op.d)}:undefined}
+  applyOne(d,op,name){if(op.t==="set")return clone(op.d);
+    if(op.t==="create")return d||clone(op.d);
+    if(op.t!=="update"&&op.t!=="patch")return undefined;
+    if(op.unless&&d&&op.unless.includes(d.status))return d;
+    return d||name==="config"?docMerge(d,op.d,op.merge):undefined}
   async rowsByIds(name,ids){const out={};
     for(const part of sbIdParts(ids)){
       const r=await sbRest("docs?select=id,data&col=eq."+encodeURIComponent(name)+"&id=in.("+part+")");
@@ -340,7 +344,7 @@ class SupabaseDB{
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:merge&&!Array.isArray(merge)?"patch":"update",id,d,unless,merge}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;

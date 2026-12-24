@@ -47,7 +47,12 @@ function moneyView(){
    <section class="mny-sec"><h2>ملخص السنة · ${esc(y0)}</h2>${mnyYearTable(y0)}<p class="note">كل الأرقام بالجنيه. الصدقة = المدفوع × النسبة، وبعد الصدقة = إجمالي الشغل − الصدقة.</p></section></div>`}
 const mnyShift=(m,n)=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 let mnyQ=Promise.resolve();
-function mnySave(d){d.upd=Math.max(Date.now(),((mnyM[d.m]||{}).upd||0)+1);mnyM[d.m]=d;const data=JSON.parse(JSON.stringify(d));mnyQ=mnyQ.then(()=>db.collection("moneymonths").doc(d.m).set(data)).catch(()=>toast("ماتحفظش، جرّب تاني"));return mnyQ}
+/* only what was changed is written (rows by id, see docMerge), so what another device added to the month stays */
+const MNY_HOW={jobs:"rows",exp:"rows"};
+function mnySave(m,change){
+  const patch=JSON.parse(JSON.stringify({m,upd:Math.max(Date.now(),mnyDoc(m).upd+1),...change}));mnyM[m]=docMerge(mnyDoc(m),patch,MNY_HOW);
+  mnyQ=mnyQ.then(()=>{const r=db.collection("moneymonths").doc(m);return Promise.all([r.create({m,upd:0,avail:0,exp:[],jobs:[]}),r.update(patch,undefined,MNY_HOW)])}).catch(()=>toast("ماتحفظش، جرّب تاني"));return mnyQ}
+const MNY_LIST={job:"jobs",exp:"exp"};
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
   const a=document.getElementById("mny-sum-job"),b=document.getElementById("mny-sum-exp");if(a)a.innerHTML=mnyIncomeSum(m);if(b)b.innerHTML=mnyExpSum(m);
@@ -59,20 +64,20 @@ document.addEventListener("change",async e=>{
   if(t.id==="mny-ch"){const v=Math.max(0,Math.min(100,+t.value||0));mnyCfg={charity:v};try{await db.collection("config").doc("money").set({on:mnyOn,charity:v})}catch(_){toast("ماتحفظش، جرّب تاني")}mnyRefresh();return}
   const f=t.dataset&&t.dataset.mf;if(!f||view!=="money")return;const [kind,id,field]=f.split("|"),m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
   const num=["price","paid","amount","avail","day"].includes(field),val=t.type==="checkbox"?t.checked:num?Math.max(0,+t.value||0):t.value.slice(0,120);
-  if(kind==="doc")d[field]=val;
-  else{const row=(kind==="job"?d.jobs:d.exp).find(r=>r.id===id);if(!row)return;row[field]=val}
-  await mnySave(d);mnyRefresh()});
+  if(kind!=="doc"&&!d[MNY_LIST[kind]].some(r=>r.id===id))return;
+  await mnySave(m,kind==="doc"?{[field]:val}:{[MNY_LIST[kind]]:[{id,[field]:val}]});mnyRefresh()});
 document.addEventListener("click",async e=>{
   if(view!=="money")return;let b;const m=mnyMonth||today().slice(0,7);
   if((b=e.target.closest("[data-mnym]"))){mnyMonth=b.dataset.mnym;render();return}
   if((b=e.target.closest("[data-mnyy]"))){const y=+m.slice(0,4)+ +b.dataset.mnyy;mnyMonth=y+"-"+m.slice(5);render();return}
   const d=mnyDoc(m);
   if((b=e.target.closest("[data-mnyadd]"))){const k=b.dataset.mnyadd,id="r"+sid();
-    if(k==="job")d.jobs.push({id,name:"",client:"",price:0,paid:0,gave:false,note:""});else d.exp.push({id,name:"",amount:0,day:"",done:false,note:""});
-    await mnySave(d);render();const el=document.querySelector('[data-mf="'+CSS.escape(k+"|"+id+"|name")+'"]');if(el)el.focus();return}
+    const row=k==="job"?{id,name:"",client:"",price:0,paid:0,gave:false,note:""}:{id,name:"",amount:0,day:"",done:false,note:""};
+    await mnySave(m,{[MNY_LIST[k]]:[{...row,_add:d[MNY_LIST[k]].length}]});render();const el=document.querySelector('[data-mf="'+CSS.escape(k+"|"+id+"|name")+'"]');if(el)el.focus();return}
   if((b=e.target.closest("[data-mnytask]"))){const t=tasks.find(x=>x.id===b.dataset.mnytask);if(!t)return;
-    d.jobs.push({id:"r"+sid(),name:t.title.slice(0,80),client:t.client||"",price:0,paid:0,gave:false,note:"",taskId:t.id});await mnySave(d);render();return}
+    await mnySave(m,{jobs:[{id:"r"+sid(),name:t.title.slice(0,80),client:t.client||"",price:0,paid:0,gave:false,note:"",taskId:t.id,_add:d.jobs.length}]});render();return}
   if((b=e.target.closest("[data-mnycopy]"))){const p=mnyDoc(mnyShift(m,-1));
-    p.exp.forEach(x=>d.exp.push({id:"r"+sid(),name:x.name,amount:x.amount,day:x.day,done:false,note:""}));if(!d.avail)d.avail=p.avail;await mnySave(d);render();toast("اتنسخت، علّم اللي اتدفع");return}
-  if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),list=k==="job"?d.jobs:d.exp,i=list.findIndex(r=>r.id===id);if(i<0)return;
-    const gone=list.splice(i,1)[0];await mnySave(d);render();toast("اتشال",async()=>{const d2=mnyDoc(m);(k==="job"?d2.jobs:d2.exp).splice(i,0,gone);await mnySave(d2);render()})}});
+    const exp=p.exp.map((x,i)=>({id:"r"+sid(),name:x.name,amount:x.amount,day:x.day,done:false,note:"",_add:d.exp.length+i}));
+    await mnySave(m,{exp,...(d.avail?{}:{avail:p.avail})});render();toast("اتنسخت، علّم اللي اتدفع");return}
+  if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),key=MNY_LIST[k],i=d[key].findIndex(r=>r.id===id);if(i<0)return;
+    const gone=d[key][i];await mnySave(m,{[key]:[{id,_del:true}]});render();toast("اتشال",async()=>{await mnySave(m,{[key]:[{...gone,_add:i}]});render()})}});
