@@ -57,6 +57,8 @@ class GitHubDB{
     setInterval(()=>{if(!document.hidden)this.poll()},60000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
     addEventListener("online",()=>this.resume());
+    /* edits left from last time in a section no screen opens by itself (a video script, last month's event log) must be sent too (#42) */
+    setTimeout(()=>this.openWaiting(),5000);
     /* another tab of the notebook changed the shared queue or the offline copy */
     addEventListener("storage",e=>{
       /* another tab changed the repo or disconnected, or the browser data was cleared (key null): this tab must not put the old repo's edits back (gone() also stops every write until the reload) */
@@ -68,10 +70,11 @@ class GitHubDB{
     addEventListener("beforeunload",e=>{if(!ghLeaving&&this.busy()){e.preventDefault();e.returnValue=""}});}
   /* a new key for the same repo, without a reload: load what the dead key could not, send what waits */
   takeKey(token){this.cfg.token=token;this.authBad=false;this.until=0;
-    for(const n in this.files){const f=this.files[n];clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;if(f.fresh)this.flushSoon(n,300);else this.load(n)}
+    this.openWaiting();for(const n in this.files){const f=this.files[n];clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;if(f.fresh)this.flushSoon(n,300);else this.load(n)}
     this.note()}
   /* the stored settings no longer point at this tab's repo */
   gone(){const c=ghLoad(GH_CFG_KEY);return !c||!c.repo||c.repo.toLowerCase()!==this.cfg.repo.toLowerCase()}
+  openWaiting(){if(this.authBad||this.gone())return;for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
   async req(path,opt={}){const key=this.cfg.token;
     const r=await ghFetch(this.api+path,{cache:"no-store",...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+key,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});
@@ -154,6 +157,7 @@ class GitHubDB{
       for(const op of st[name]||[])if(!has.has(op.k)){got=true;if(f)this.apply(f.docs,op,name)}
       const lost=mine.filter(o=>this.own.has(o.k)&&!in_st.has(o.k)&&!this.seen.has(o.k));if(lost.length)put=true;lost.forEach(o=>this.seen.add(o.k));in_st.forEach(k=>this.seen.add(k));
       this.pending[name]=(st[name]||[]).concat(lost);
+      if(got&&!f)setTimeout(()=>this.openWaiting(),5000);   // from a tab that may be closed before it can send
       if(got&&f){this.emit(name);if(later&&!f.timer&&!f.inflight)this.flushSoon(name,5000)}}
     if(put)this.savePending()}
   /* one place for every failed read or write: say why, retry with back-off (2 s doubling, about 8.5 min in all) and stop after 8 tries.
@@ -169,7 +173,7 @@ class GitHubDB{
     this.note()}
   go(name){const f=this.files[name];if(f.fresh)this.flush(name);else this.load(name)}
   /* try again now (tab shown again, network back, red pill), unless GitHub asked to wait */
-  resume(){if(this.until>Date.now())return;for(const name in this.files){const f=this.files[name];
+  resume(){if(this.until>Date.now())return;this.openWaiting();for(const name in this.files){const f=this.files[name];
     if(f.stuck||f.retryT){clearTimeout(f.retryT);f.retryT=null;f.stuck=false;f.retry=0;this.go(name)}}}
   emit(name){const f=this.files[name];if(!f.loaded&&!this.cache[name])return;
     for(const s of f.subs)this.deliver(f,s)}

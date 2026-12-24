@@ -65,6 +65,21 @@ In more detail:
 - Pictures behind countdowns (`src/js/30_countdown_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
   (`daftar-cdn`), where the big page on the same device reads them (`img-src blob:`). A shared link carries `mini`, a copy 16 dots wide, not the picture.
 
+## Opening with no network (#42)
+
+`src/pwa/sw.js` is a service worker published next to the `index.html` of every copy (`build_site.sh` copies it; `src/js/37_offline.js`
+registers it). It keeps the page, the icons, the manifest and the fonts on the device.
+- The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
+  answers with an error (also 404, a bad publish), or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
+  gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
+- It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
+  calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
+- A copy works offline after it was opened once with network; the fonts after the second time.
+- A pull request's preview registers no worker, so try this on `/test/`.
+- **To switch it off**, make `build_site.sh` publish `src/pwa/sw-off.js` under the name `sw.js` (one line in `assets()`), and skip `t_offline`. Deleting the file leaves it running on people's devices.
+- Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
+  requests would pass their fake servers. A new test that opens the app on the faked github.io pages must call `testclock.install`.
+
 ## Build
 
 ```sh
@@ -193,6 +208,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   - on a new edit, when the network comes back, or when the tab is shown again;
   - when the red pill is tapped (for passing failures).
 - A dead key, no permission, a missing repo or branch, a refused save (422) or a broken file opens the connect screen instead.
+- Edits left from last time in a collection nothing has opened are loaded and sent 5 seconds after the start, or after another tab made them.
 - Two open tabs share the waiting edits. A tab reloads, without putting its edits back, when another tab
   changes the repo or disconnects; a new key saved there is taken in place.
 - Changing the repo or disconnecting with edits still waiting asks first.
