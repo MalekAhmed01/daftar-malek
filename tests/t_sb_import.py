@@ -42,7 +42,7 @@ try:
     ok("trash" in log, "an empty collection is listed too"); ok("not shown" in log.lower(), "it says which sections the page does not show yet")
     code, log = run("import", data, "--apply", strict=1); d = base()
     ok(code == 0 and "PASS" in log, "--apply copies, reads the account again and says PASS (%s)" % log[-300:])
-    same = [(c, i) for c, rows in d.items() for i, v in rows.items() if (c, i) != ("config", "app") and mine().get((c, i)) != (v if c != "files" else {**v, "path": mine()[(c, i)]["path"]})]
+    same = [(c, i) for c, rows in d.items() for i, v in rows.items() if (c, i) != ("config", "app") and mine().get((c, i)) != (v if c != "files" else {**v, "path": "files/f1-" + __import__("hashlib").sha256(b"%PDF").hexdigest()[:32]})]
     ok(not same, "every row arrives as it is, odd values and ids too: %s" % same[:3])
     ok(mine()[("config", "app")] == {"name": "دفتر تجربة", "seenRelease": "r9", "welcomed": True, "introDone": True}, "the owner is not welcomed as a new user, and the name stays")
     ok(mine()[("config", "areas")]["kinds"].keys() == {"content", "study", "side"} and [x["id"] for x in mine()[("config", "routine")]["items"]] == ["ward", "sabah", "masaa"],
@@ -120,6 +120,7 @@ try:
         net["fail"] = hook; q = subprocess.Popen([sys.executable, SCRIPT, *args], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); box.append(q); log = q.communicate(timeout=30)[0]; net["fail"] = None; return q.returncode, log
     second = lambda m, p: m == "POST" and "/rest/v1/docs" in p and len(mine()) >= 200
     clear(); code, log = ctrl_c(["import", data, "--apply", "--any-copy"], second); ok(code == 2 and "may already be written" in log and mine(), "Ctrl-C while copying says that rows may be written: " + log[-160:])
+    clear(); code, log = ctrl_c(["import", data, "--apply", "--any-copy"], lambda m, p: m == "POST" and "/object/notebook/" in p); ok(code == 2 and "may already be written" in log and not mine(), "and while a file is on its way: no row is written yet: " + log[-160:])
     run("import", data, "--apply"); shutil.rmtree(out, ignore_errors=True); run("backup", out); clear(); code, log = ctrl_c(["restore", out, "--apply"], second); ok(code == 2 and "may already be written" in log and mine(), "and so does restore: " + log[-160:])
     clear(); code, log = ctrl_c(["import", data, "--apply", "--any-copy"], lambda m, p: "logout" in p); ok(code == 0 and "PASS" in log and "ERROR" not in log, "Ctrl-C while signing out does not turn PASS into an error: " + log[-160:])
     clear(); sb.max_row = 2000; d = base(); d["notes"]["long"] = {"text": "x" * 3000}; github(d); code, log = run("import", data, "--apply"); sb.max_row = None; ok(code == 1 and "long" in log and "refused" in log and "same command again" not in log, "a row only the server finds too big is named")

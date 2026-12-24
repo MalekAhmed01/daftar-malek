@@ -79,9 +79,7 @@ begin
     exception when insufficient_privilege then null;
     end;
     begin
-      delete from storage.objects where bucket_id = 'notebook';
-      get diagnostics n = row_count;
-      if n <> 0 then failed := failed || ' [' || who || ' deleted files of A]'; end if;
+      delete from storage.objects;   -- no "where": with one, Postgres would hide the rows by the select policy too, and a delete policy that is too wide would not show
     exception when insufficient_privilege then null;
     end;
     begin
@@ -89,6 +87,9 @@ begin
       failed := failed || ' [' || who || ' wrote to A]';
     exception when insufficient_privilege then null;
     end;
+    reset role;
+    select count(*) into n from storage.objects where bucket_id = 'notebook' and starts_with(name, a::text || '/');
+    if n <> 2 then failed := failed || ' [' || who || ' deleted files of A]'; end if;
   end loop;
 
   -- «delete my account» is refused while the account has files, because SQL cannot delete their bytes and nobody could reach them after

@@ -47,7 +47,7 @@ jobs:
           DAFTAR_SB_PASSWORD: ${{ secrets.DAFTAR_SB_PASSWORD }}
         run: |
           code=0; python3 -I .daftar/scripts/sb_backup.py backup backup || code=$?
-          # 3 = written, but more than half of the rows are gone, or a file that a row names: save it first, then fail (last step), so an email goes out
+          # 3 = written, but more than half of the rows are gone, or a file could not be read: save it first, then fail (last step), so an email goes out
           if [ "$code" = 3 ]; then echo "drop=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit "$code"
       - name: Commit the backup and the date of this check
@@ -61,5 +61,5 @@ jobs:
           # the app saves into this repo too: put the backup on top of what arrived meanwhile
           for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; git rebase --abort 2>/dev/null || true; sleep 10; done
           exit 1
-      - name: Fail when most of the rows, or a file, are gone
-        run: test "${{ steps.b.outputs.drop }}" != 1 || { echo "::error::More than half of the rows are gone since the last backup, or a row names a file that is not there (the log of the backup step says which). It was saved; the one before is in git."; exit 1; }
+      - name: Fail when most of the rows are gone or a file could not be read
+        run: test "${{ steps.b.outputs.drop }}" != 1 || { echo "::error::More than half of the rows are gone since the last backup, or a file could not be read (the log of the backup step says which). It was saved; the one before is in git."; exit 1; }

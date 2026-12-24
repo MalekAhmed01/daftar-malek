@@ -27,6 +27,7 @@ broken("an update policy", "create policy oops on storage.objects for update to 
 broken("a policy without the folder", "drop policy notebook_select on storage.objects; create policy notebook_select on storage.objects for select to authenticated using (bucket_id = 'notebook')", "B sees")
 broken("a policy for visitors", "create policy oops on storage.objects for select to anon using (true)", "anon sees"); db.admin("drop policy oops on storage.objects")
 broken("an upload policy without the folder", "drop policy notebook_insert on storage.objects; create policy notebook_insert on storage.objects for insert to authenticated with check (bucket_id = 'notebook')", "A wrote to")
+broken("a delete policy without the folder", "drop policy notebook_delete on storage.objects; create policy notebook_delete on storage.objects for delete to authenticated using (bucket_id = 'notebook')", "B deleted files of A")
 db.admin("alter table storage.objects disable row level security"); st, body = db.ask(op="admin", sql=read("storage.sql")); ok(st != 200 and "row level security is off" in body["message"], "storage.sql stops when row security is off")
 db.admin("alter table storage.objects enable row level security")
 

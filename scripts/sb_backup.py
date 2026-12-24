@@ -16,11 +16,11 @@
 Signs in as the account (row security keeps it to its own rows) with DAFTAR_SB_URL, DAFTAR_SB_KEY (the publishable
 key), DAFTAR_SB_EMAIL and DAFTAR_SB_PASSWORD from the environment.
 restore --apply and import --replace first save what the account has now in a folder .before-<time>, so a wrong one can be undone.
-Exit code: 0 done / no difference, 1 compare found a difference, 2 error, 3 backed up, but more than half of the rows or a file that a row names are gone.
+Exit code: 0 done / no difference, 1 compare found a difference, 2 error, 3 backed up, but look at it: more than half of the rows are gone, or a file could not be read.
 Only names, ids and counts are printed: never a row's contents, a server's error text or a password.
 
 DIR holds data/<collection>.json = {"<id>": data} (the GitHub store's shape), files/<sha256> (a file's contents), updated_at.json and manifest.json, which
-has a hash for each collection and file. A backup made before files were kept has no "files" in its manifest, and is still read.
+has a hash for each collection and file. No "files" in the manifest: the backup has the rows only (as all did before files were kept).
 """
 import argparse, glob, hashlib, http.client, io, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata
 import urllib.error, urllib.request
@@ -42,8 +42,14 @@ class Stop(Exception):
     def __init__(self, msg, status=None, code=None):
         super().__init__(msg); self.status, self.code = status, code
 
+class NoList(Stop):
+    """Storage did not give the list of files"""
+
+def reason(e): return (e.strerror if isinstance(e, OSError) else str(e)) or "stopped"        # an OSError's own text can hold a file's name
+
 def hint(status, what):
     if what == "sign in" and status in (400, 401, 422): return ". Check DAFTAR_SB_EMAIL and DAFTAR_SB_PASSWORD (a new password has to be put there too)"
+    if status in (401, 403) and what != "sign in": return ". The sign-in may have run out: run the same command again"
     if status == 402: return ". The project is over a limit of its Supabase plan (see Usage in its dashboard)"
     if status == 429: return ". Too many requests: wait some minutes and run it again"
     if status is None or status >= 500: return ". Check the network, and that the Supabase project is not paused, then run it again"
@@ -65,11 +71,18 @@ class Account:
         u = urlsplit(self.url)
         if u.scheme != "https" and u.hostname not in ("127.0.0.1", "localhost"): raise Stop("DAFTAR_SB_URL must start with https://")
         self.token = None
-        j = self.call("POST", "/auth/v1/token?grant_type=password", {"email": env["EMAIL"], "password": env["PASSWORD"]}, what="sign in")
-        self.token, self.uid = j["access_token"], j["user"]["id"]
+        self.uid = self.enter("password", {"email": env["EMAIL"], "password": env["PASSWORD"]})["user"]["id"]
+
+    def enter(self, how, body):
+        """a session lasts about an hour, and hundreds of files on a slow line can take longer: at three quarters of it send() asks for the next part"""
+        self.token = None
+        j = self.call("POST", "/auth/v1/token?grant_type=" + how, body, what="sign in")
+        self.token, self.again, self.until = j["access_token"], j.get("refresh_token"), time.time() + (j.get("expires_in") or 3600) * 0.75
+        return j
 
     def send(self, method, path, data, head, what):
         """the bytes of the answer"""
+        if self.token and self.again and time.time() >= self.until: self.enter("refresh_token", {"refresh_token": self.again})
         head = {"apikey": self.key, **head}
         if self.token: head["Authorization"] = "Bearer " + self.token
         try:
@@ -155,12 +168,14 @@ class Account:
 
     def files(self):
         """every file of the account. Like read(): the list comes in pages, so it must be the same twice"""
-        got = self.folder()
-        for _ in range(TRIES):
-            again = self.folder()
-            if again == got: return got
-            got = again
-        raise Stop("the files kept changing while they were listed. Close the app and run it again")
+        try:
+            got = self.folder()
+            for _ in range(TRIES):
+                again = self.folder()
+                if again == got: return got
+                got = again
+        except Stop as e: raise NoList(str(e), e.status, e.code) from None
+        raise NoList("the files kept changing while they were listed. Close the app and run it again")
 
     def snapshot(self):
         """rows and files that fit together. An edited file gets a new name and the old one is deleted, so one saved between the two reads looks
@@ -168,7 +183,7 @@ class Account:
         lost = None
         for _ in range(TRIES):
             rows, files = self.read(), self.files()
-            was, lost = lost, named({k: v[0] for k, v in rows.items()}).keys() - files.keys()
+            was, lost = lost, named(data_of(rows)).keys() - files.keys()
             if not lost or lost == was: break
         return rows, files
 
@@ -177,16 +192,17 @@ class Account:
     def get_file(self, path):
         """its bytes, None = there is no such file. One failed answer of hundreds does not throw the others away."""
         for n in range(TRIES):
-            try: return self.send("GET", "/storage/v1/object/authenticated/" + self.url_of(path), None, {}, "reading a file")
+            try: return self.send("GET", "/storage/v1/object/authenticated/" + self.url_of(path), None, {}, "reading " + safe(path))
             except Stop as e:
                 if e.status == 404: return None
                 if n == TRIES - 1 or (e.status and e.status < 500): raise
                 time.sleep(n + 1)
 
-    def hashes(self, paths):
-        """{path: sha256} of what the server really gives; one that it cannot give is not in it"""
-        out = {}
-        for p in counted(sorted(paths), "checked"):
+    def hashes(self, files, paths):
+        """{path: sha256} of what the server really gives for `paths`; one that it cannot give is not in it"""
+        todo, out = sorted(files.keys() & set(paths)), {}
+        if todo: print("downloading %d files to check them, %s..." % (len(todo), size_of(sum(files[p][0] or 0 for p in todo))), flush=True)
+        for p in counted(todo, "checked"):
             body = self.get_file(p)
             if body is not None: out[p] = sha256(body)
         return out
@@ -194,10 +210,10 @@ class Account:
     def put_file(self, path, body):
         """A name is written once (there is no update policy). One that is there already is left: reading the file again tells if it is the same."""
         try:      # sent in small parts, so the 60 seconds are for each part and not for a whole file on a slow line
-            self.send("POST", "/storage/v1/object/" + self.url_of(path), io.BytesIO(body), {"Content-Type": "application/octet-stream", "Content-Length": str(len(body))}, "writing a file")
+            self.send("POST", "/storage/v1/object/" + self.url_of(path), io.BytesIO(body), {"Content-Type": "application/octet-stream", "Content-Length": str(len(body))}, "writing " + safe(path))
         except Stop as e:
             if e.status == 409: return
-            if e.status in (403, 404): raise Stop("this project has no place for files yet: run supabase/beta/storage.sql in Supabase > SQL Editor") from None
+            if e.status == 404 or e.code == "AccessDenied": raise Stop("this project has no place for files yet: run supabase/beta/storage.sql in Supabase > SQL Editor") from None
             if e.status == 413: raise Stop("%s is refused by the server as too big (%d bytes): in Supabase > Storage > Settings the limit must be 20 MB or more" % (safe(path), len(body))) from None
             raise
 
@@ -220,11 +236,18 @@ def named(rows):
     for _, img in pictures(rows): out.setdefault(PICTURE % img, []).append(("config", "countdowns"))
     return out
 
+def data_of(rows): return {k: v[0] for k, v in rows.items()}       # read() gives (data, updated_at)
+
+def without_file(rows, there):
+    """the rows that name a file which is not `there`"""
+    return sorted({k for p, ks in named(rows).items() if p not in there for k in ks})
+
 def counted(todo, word):
-    """the same things, and a line now and then: hundreds of files take minutes"""
+    """the same things, and a line every 10 seconds"""
+    t = time.time()
     for n, x in enumerate(todo, 1):
         yield x
-        if n % 50 == 0: print("  %d of %d files %s" % (n, len(todo), word), flush=True)
+        if time.time() - t > 10: t = time.time(); print("  %d of %d files %s" % (n, len(todo), word), flush=True)
 
 def sha256(body): return hashlib.sha256(body).hexdigest()
 def size_of(n): return "%.1f MB" % (n / 1048576) if n >= 104858 else "%.1f KB" % (n / 1024)
@@ -253,7 +276,8 @@ def old_manifest(out):
 
 def whole(body, sha):
     """what the backup wrote, None = it was cut or edited. Git for Windows writes other line ends (inside a value a line end is written \\n)"""
-    for b in (body, body.replace(b"\r\n", b"\n")):
+    unix = body.replace(b"\r\n", b"\n")
+    for b in (body, unix, unix.replace(b"\n", b"\r\n")):
         if sha256(b) == sha: return b
 
 def kept_file(d, sha):
@@ -262,9 +286,18 @@ def kept_file(d, sha):
         with open(os.path.join(d, "files", sha), "rb") as f: return whole(f.read(), sha)
     except OSError: return None
 
-def write_backup(out, uid, rows, allow_empty, files=None, get=None, near=None):
-    """files: {path: (size, written at)}, and get(path) gives the bytes. What `near`, an earlier backup, already has is not downloaded again: a month of
-    nights would use up the free plan's traffic. One that get() does not find is left out of the manifest."""
+def files_of(m):
+    """the files in a manifest, None = it has the rows only"""
+    f = m.get("files")
+    if f is None: return None
+    if not isinstance(f, dict) or not all(isinstance(x, dict) and re.fullmatch("[0-9a-f]{64}", str(x.get("sha256"))) and isinstance(x.get("size"), int) for x in f.values()):
+        raise Stop("manifest.json is damaged: its list of files is not what the backup wrote")
+    return f
+
+def write_backup(out, uid, rows, allow_empty, files=None, get=None, near=None, strict=False):
+    """files: {path: (size, written at)}, None = not known; get(path) gives the bytes, None = there are none, or Stop. What `near`, an earlier backup, already has is not
+    downloaded again: a month of nights would use up the free plan's traffic. A file that a row names and the account cannot give now stays as `near` has it, because that
+    may be the last copy, and is in the manifest's «missing». strict: a failed answer stops it (what is saved here is about to be deleted)."""
     old = old_manifest(out)
     if old is not None:
         if old["user_id"] != uid: raise Stop("the backup in %s is of another account. Nothing changed (to start one for this account, move that folder away)" % out)
@@ -274,25 +307,40 @@ def write_backup(out, uid, rows, allow_empty, files=None, get=None, near=None):
     for (col, id), (data, stamp) in rows.items():
         cols.setdefault(col, {})[id] = data; stamps.setdefault(col, {})[id] = stamp
     texts = {col: text(docs) for col, docs in cols.items()}
-    manifest = {"format": 1, "user_id": uid, "rows": len(rows), "files": {},
+    manifest = {"format": 1, "user_id": uid, "rows": len(rows),
                 "collections": {col: {"rows": len(cols[col]), "sha256": sha256(texts[col])} for col in cols}}
     try: had = near and old_manifest(near) or {}
     except Stop: had = {}
-    had = had.get("files") or {} if had.get("user_id") == uid else {}
+    gone = had.get("missing") or []
+    try: had = files_of(had) if had.get("user_id") == uid else None
+    except Stop: had = None
+    need, failed = named(data_of(rows)), 0
+    if files is not None or had is not None: manifest.update(files={}, missing=[])
+    if files is None: todo, need = had or {}, had or {}                   # not known: everything stays as it was
+    else: todo = files.keys() | need.keys()
     # all of it is written beside the old backup, then put in its place: a stop half way leaves the old one whole
     out = os.path.abspath(out); parent = os.path.dirname(out); os.makedirs(parent, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="." + os.path.basename(out) + ".new-", dir=parent)
     aside = None
     try:
         os.mkdir(os.path.join(tmp, "data"))
-        if files: os.mkdir(os.path.join(tmp, "files"))
-        for p in counted(sorted(files or {}), "saved"):
-            size, at = files[p]; h = had.get(p); body = None
-            if at and h and (h["size"], h["at"]) == (size, at): body = kept_file(near, h["sha256"])
-            if body is None: body = get(p)
-            if body is None: continue
+        os.mkdir(os.path.join(tmp, "files"))
+        for p in counted(sorted(todo), "saved"):
+            size, at = (files or {}).get(p, (None, None)); h = (had or {}).get(p); body = None
+            if at and h and (h["size"], h.get("at")) == (size, at): body = kept_file(near, h["sha256"])
+            if body is None and p in (files or {}) and failed < TRIES:      # after three that fail Storage is not asked again: each one takes minutes
+                try: body = get(p)
+                except Stop as e:
+                    if strict: raise
+                    failed += 1; print("WARNING: %s" % e, file=sys.stderr)
+            if body is None:
+                manifest["missing"].append(p)
+                body, at = h and p in need and kept_file(near, h["sha256"]), h and h.get("at")
+                if not isinstance(body, bytes): continue
             manifest["files"][p] = {"size": len(body), "sha256": sha256(body), "at": at}
             with open(os.path.join(tmp, "files", sha256(body)), "wb") as f: f.write(body)
+        if files is None and had is not None: manifest["missing"] = gone
+        if not manifest.get("files"): os.rmdir(os.path.join(tmp, "files"))
         for name, body in [(os.path.join("data", file_name(c)), b) for c, b in texts.items()] + [("updated_at.json", text(stamps)), ("manifest.json", text(manifest))]:
             with open(os.path.join(tmp, name), "wb") as f: f.write(body)
         if os.path.exists(out):
@@ -331,13 +379,13 @@ def read_backup(d):
             raise Stop("data/%s is not what the backup wrote (cut or edited). Take it again, or an earlier one from git" % name)
         for id, v in json.loads(body).items(): rows[(col, id)] = v
     there = entries(os.path.join(d, "data")) if os.path.isdir(os.path.join(d, "data")) else set()
-    files = m.get("files"); shas = {str(x.get("sha256")) for x in (files or {}).values()}
+    files = files_of(m); shas = {x["sha256"] for x in (files or {}).values()}
     kept = entries(os.path.join(d, "files")) if os.path.isdir(os.path.join(d, "files")) else set()
     if there - names or kept - shas or len(rows) != m.get("rows"): raise Stop("the backup's files do not match manifest.json")
     for p, x in (files or {}).items():
-        if not re.fullmatch("[0-9a-f]{64}", str(x.get("sha256"))) or kept_file(d, x["sha256"]) is None:
-            raise Stop("%s is missing in the backup, or not what it wrote (files/%s). Take it again, or an earlier one from git" % (safe(p), safe(str(x.get("sha256")))))
-    if files is None: print("NOTE: this backup was made before files were kept: it has the rows only.")
+        if kept_file(d, x["sha256"]) is None:
+            raise Stop("%s is missing in the backup, or not what it wrote (files/%s). Take it again, or an earlier one from git" % (safe(p), x["sha256"]))
+    if files is None: print("NOTE: this backup has the rows only, no files.")
     return rows, m.get("user_id"), files
 
 def say_age(d):
@@ -407,7 +455,10 @@ class Found:
     """a file of the data repo that a row names"""
     def __init__(self, disk, body): self.disk, self.sha256, self.size = disk, sha256(body), len(body)
 
-def root_of(d): return git(d, "rev-parse", "--show-toplevel") or os.path.dirname(os.path.abspath(d))      # what a row's path starts from
+def root_of(d):
+    """what a row's path starts from: the folder that has data/ and files/, else the repo's own"""
+    here = os.path.dirname(os.path.abspath(d))
+    return here if os.path.isdir(os.path.join(here, "files")) else git(d, "rev-parse", "--show-toplevel") or here
 
 def github_files(rows, base):
     """The files the rows name, in files/ of the data repo's own folder: ({its path in the account: Found}, {row: why it has no file}, the files no row names,
@@ -513,25 +564,25 @@ def counts(rows):
     for c, _ in rows: n[c] = n.get(c, 0) + 1
     return n
 
-def compare(a, b, a_name, b_name, fa=None, fb=None):
-    """rows a and b; fa and fb are {path: sha256} of the files that are really there (fa None: not known). A file no row names is said, and is no difference:
-    nobody can open it."""
+def compare(a, b, a_name, b_name, fa=None, fb=None, listed_b=()):
+    """rows a and b; fa and fb are {path: sha256} of the files that are really there, None = not known. listed_b: every path b has. A file no row names is said, and is no
+    difference: nobody can open it."""
     na, nb = counts(a), counts(b)
     print("%-32s %10s %10s" % ("collection", a_name, b_name))
     for c in sorted(set(na) | set(nb)): print("%-32s %10d %10d" % (safe(c), na.get(c, 0), nb.get(c, 0)))
     print("%-32s %10d %10d" % ("all", len(a), len(b)))
     d = diff(a, b)
     listed(d, ("only in " + a_name, "only in " + b_name, "different"))
-    n = sum(map(len, d)); fb = fb or {}; need = named(b)
-    lost = sorted({k for p in need.keys() - fb.keys() for k in need[p]})
-    wa, wb = {p: h for p, h in (fa or {}).items() if p in named(a)}, {p: h for p, h in fb.items() if p in need}
-    f = diff(wa, wb) if fa is not None else ([], [], [])
-    if fa or fb: print("%-32s %10s %10d" % ("files (contents)", "?" if fa is None else len(wa), len(wb)))
+    n = sum(map(len, d)); f, lost, na, nb = ([], [], []), [], named(a), named(b)
+    if fa or fb: print("%-32s %10s %10s" % ("files (contents)", *("?" if x is None else len(x.keys() & y.keys()) for x, y in ((fa, na), (fb, nb)))))
+    if fb is not None: lost = without_file(b, fb)
+    if fa is not None and fb is not None: f = diff({p: h for p, h in fa.items() if p in na}, {p: h for p, h in fb.items() if p in nb})
     listed([[("files", p) for p in x] for x in f], ("contents only in " + a_name, "contents only in " + b_name, "contents different"))
     listed((lost,), ("rows whose file is missing in " + b_name,))
-    listed(([("files", p) for p in sorted(fb.keys() - need.keys())],), ("in %s, but no row names them" % b_name,))
+    listed(([("files", p) for p in sorted(set(listed_b) - nb.keys())],), ("in %s, but no row names them" % b_name,))
     bad = ["%d %s" % (x, w) for x, w in ((n, "rows differ"), (sum(map(len, f)), "files differ"), (len(lost), "rows have no file")) if x]
-    print("FAIL: " + ", ".join(bad) if bad else "PASS: no difference")
+    blind = "" if fa is not None and fb is not None or not (na or nb) else ". The files were NOT compared"
+    print("FAIL: " + ", ".join(bad) if bad else "PASS: no difference" + (" in the rows" + blind if blind else ""))
     return 1 if bad else 0
 
 # ---------- commands
@@ -543,20 +594,26 @@ def signed_in(job):
 def cmd_backup(a):
     old = old_manifest(a.dir)                               # a wrong folder is refused before signing in
     def job(acc):
-        rows, files = acc.snapshot()
+        down = None
+        try: rows, files = acc.snapshot()
+        except NoList as e: rows, files, down = acc.read(), None, e       # the rows are saved whatever happens to the files
         m = write_backup(a.dir, acc.uid, rows, a.allow_empty, files, acc.get_file, a.dir)
         for c, x in sorted(m["collections"].items()): print("%-32s %6d" % (safe(c), x["rows"]))
         was = "" if old is None else " (it was %s)" % old.get("rows")
-        if m["files"]: print("files: %d, %s" % (len(m["files"]), size_of(sum(x["size"] for x in m["files"].values()))))
+        kept = m.get("files") or {}
+        if kept: print("files: %d, %s" % (len(kept), size_of(sum(x["size"] for x in kept.values()))))
         print("backed up %d rows in %d collections to %s%s" % (m["rows"], len(m["collections"]), a.dir, was))
-        need = named({k: v[0] for k, v in rows.items()}); lost = sorted({k for p in need.keys() - m["files"].keys() for k in need[p]})
-        if lost:
-            print("WARNING: %d rows name a file that is not in the account. This backup is written without it; one from an earlier night may have it" % len(lost), file=sys.stderr)
-            listed((lost,), ("the file is missing",))
+        gone, code = m.get("missing") or [], 0
+        if down: print("WARNING: only the rows are new in this backup, the files are as they were in the last one. %s" % down, file=sys.stderr); code = 3
+        elif gone:
+            print("WARNING: %d files could not be read from the account. Of these, %d are still in this backup from an earlier one: restore %s --only-missing --apply puts them back"
+                  % (len(gone), len([p for p in gone if p in kept]), a.dir), file=sys.stderr)
+            listed(([("files", p) for p in gone],), ("missing in the account",))
+            if set(gone) - set((old or {}).get("missing") or []): code = 3      # once: a job that fails every night for the same file would hide the next loss
         if old and not a.allow_empty and isinstance(old.get("rows"), int) and old["rows"] >= 20 and m["rows"] * 2 < old["rows"]:
             print("WARNING: more than half of the rows are gone since the last backup. This one is written; the one before is in git", file=sys.stderr)
-            return 3
-        return 3 if lost else 0
+            code = 3
+        return code
     return signed_in(job)
 
 def cmd_compare(a):
@@ -565,18 +622,22 @@ def cmd_compare(a):
     if a.github:
         want = read_github(a.github)
         # a row `import` completed or cleaned is right as it left it, and as it is in GitHub
-        made, notes, _ = for_account(want); found = github_files(made, root_of(a.github))[0]
+        made, notes, _ = for_account(want); found, nofile, _, _ = github_files(made, root_of(a.github))
+        if nofile: print("rows in github without a file:")
+        for (c, i), why in sorted(nofile.items()): print("  %s/%s: %s" % (safe(c), safe(i), why))
         want.update({k: made[k] for k in made if (k in notes or k[0] == "files") and k in b and norm(b[k]) == norm(made[k])})
-        return compare(want, b, "github", "backup", {p: f.sha256 for p, f in found.items()}, kept)
+        return compare(want, b, "github", "backup", {p: f.sha256 for p, f in found.items()}, kept, kept or ())
     def job(acc):
-        rows, files = acc.snapshot()
-        return compare(b, {k: v[0] for k, v in rows.items()}, "backup", "account", kept, acc.hashes(files))
+        rows, files = acc.snapshot(); rows = data_of(rows)
+        there = dict.fromkeys(files) if kept is None else acc.hashes(files, named(rows))      # nothing to compare the contents with: the list is enough
+        return compare(b, rows, "backup", "account", kept, there, files)
     return signed_in(job)
 
 def cmd_restore(a):
     want, whose, saved = read_backup(a.dir); say_age(a.dir)
     def job(acc):
-        now_there, files = acc.snapshot(); have = {k: v[0] for k, v in now_there.items()}
+        with_files = a.col in (None, "files", "config")                   # tasks can be restored while Storage is down
+        now_there, files = acc.snapshot() if with_files else (acc.read(), None); have = data_of(now_there)
         w, h = want, have
         if a.col:
             if not any(c == a.col for c, _ in list(want) + list(have)): raise Stop("no collection named %s in the backup or the account" % a.col)
@@ -591,36 +652,49 @@ def cmd_restore(a):
                "to delete" if a.delete_extra else "only in the account, left alone (--delete-extra deletes them)"))
         if kept: print("%d rows differ and are left as they are (without --only-missing they are overwritten)." % kept)
         gone = extra if a.delete_extra else []
-        # the files: what the rows will name when this is done, and all of them when the whole account goes back. A file that a row still names is never deleted
-        after = {**{k: v for k, v in have.items() if k not in gone}, **{k: w[k] for k in missing + changed}}
+        # the files: what the rows will name when this is done, and all of them when the whole account goes back
+        cut = set(gone); after = {**{k: v for k, v in have.items() if k not in cut}, **{k: w[k] for k in missing + changed}}
         need, whole_account, left = named(after), not (a.col or a.only_missing), named({k: have[k] for k in gone})
-        asked = named({k: v for k, v in after.items() if not a.col or k[0] == a.col})
-        put = sorted(p for p in saved or {} if (whole_account or p in asked) and p not in files)
-        spare = sorted(p for p in files if a.delete_extra and saved is not None and p not in saved and p not in need and (whole_account or p in left))
-        listed([[("files", p) for p in x] for x in (put, spare)], ("contents to add", "contents to delete"))
-        lost = sorted({k for p in need.keys() - files.keys() - set(saved or {}) for k in need[p]})
-        if lost:
-            print("WARNING: %d rows have no file, neither in this backup nor in the account. One from another night may have it" % len(lost), file=sys.stderr)
-            listed((lost,), ("no file",))
-        if not (missing or changed or gone or put or spare): print("nothing to restore"); return 0
+        scope = {k: v for k, v in after.items() if not a.col or k[0] == a.col}; asked = named(scope)
+        put, spare, hurt, lost, there = [], [], [], [], files or {}
+        if with_files:
+            asked = [p for p in saved or {} if whole_account or p in asked]
+            got = acc.hashes(files, asked)
+            # a name is written once, so other contents under it are damage. --only-missing puts back only what cannot be read at all
+            hurt = sorted(p for p in asked if p in files and got.get(p) != saved[p]["sha256"] and not (a.only_missing and p in got))
+            put = sorted([p for p in asked if p not in files] + hurt)
+            spare = sorted(p for p in files if a.delete_extra and saved is not None and p not in saved and p not in need and (whole_account or p in left))
+            lost = without_file(scope, files.keys() | set(saved or {}))
+        listed([[("files", p) for p in x] for x in (put, hurt, spare)], ("contents to add", "of these, damaged in the account", "contents to delete"))
+        listed((lost,), ("no file, neither in this backup nor in the account",))
+        def end():
+            if lost and a.apply: raise Stop("%d rows have no file (they are named above): a backup from another night may have it. Everything else is as asked" % len(lost))
+            return 0
+        if not (missing or changed or gone or put or spare): print("nothing to restore"); return end()
         if not a.apply:
             print("dry run: nothing was written. %d to add, %d to overwrite, %d to delete; files: %d to add, %d to delete. Add --apply to do it."
                   % (len(missing), len(changed), len(gone), len(put), len(spare)))
             return 0
-        if foreign and have and not a.other_account: raise Stop("this account has rows and the backup is of another one. Nothing was written (--other-account if you mean it)")
+        if foreign and (have or files) and not a.other_account: raise Stop("this account has rows and the backup is of another one. Nothing was written (--other-account if you mean it)")
         if have or files:
             save_first(os.path.abspath(a.dir), acc, now_there, files, "restore", a.dir)
         try:
             # files first: a row never names one that is not there yet
-            for p in counted(put, "copied"): acc.put_file(p, kept_file(a.dir, saved[p]["sha256"]))
+            for p in counted(put, "copied"):
+                body = kept_file(a.dir, saved[p]["sha256"])
+                if body is None: raise Stop("the backup in %s changed while it was read" % a.dir)
+                if p in hurt: acc.drop_files([p])
+                acc.put_file(p, body)
             # only-missing never writes over a row that appeared since the read
             refused = acc.write([(c, i, w[(c, i)]) for c, i in missing + changed], "ignore-duplicates" if a.only_missing else "merge-duplicates")
             for col in sorted({c for c, _ in gone}): acc.delete(col, [i for c, i in gone if c == col])
-            acc.drop_files(spare)
-            now = {k: v[0] for k, v in acc.read().items()}
-            there, got = acc.files(), acc.hashes(put)
-        except (Stop, KeyboardInterrupt) as e:
-            raise Stop("%s\nSome rows or files may already be written or deleted. Running the same command again is safe" % (str(e) or "stopped")) from None
+            now = data_of(acc.read())
+            if with_files:
+                spare = sorted(set(spare) - named(now).keys())              # a row the app saved meanwhile may name one
+                acc.drop_files(spare)
+                there = acc.files(); got = acc.hashes(there, put)
+        except (Stop, KeyboardInterrupt, OSError) as e:
+            raise Stop("%s\nSome rows or files may already be written or deleted. Running the same command again is safe" % reason(e)) from None
         wrong = [k for k in missing if k not in now] + [k for k in changed if k not in now or norm(now[k]) != norm(w[k])] + [k for k in gone if k in now]
         wrong = [k for k in wrong if k not in refused] + [("files", p) for p in put if got.get(p) != saved[p]["sha256"]] + [("files", p) for p in spare if p in there]
         if refused:
@@ -631,7 +705,7 @@ def cmd_restore(a):
             raise Stop("the account was read again and %d rows or files are not as asked. Close the app and run it again" % len(wrong))
         if put or spare: print("files: %d added, %d deleted" % (len(put), len(spare)))
         print("restored: %d added, %d overwritten, %d deleted. Checked by reading the account again." % (len(missing), len(changed), len(gone)))
-        return 0
+        return end()
     return signed_in(job)
 
 SCRIPT_LINKS = [("settings", "calendar"), ("settings", "sleepcal")]     # address and key of the owner's own Google scripts
@@ -666,20 +740,30 @@ def cmd_import(a):
     say_files(want, found)
     listed(([("files", p) for p in loose],), ("in files/, but no row names them, so they are not copied",))
     other = changed_files(top, blobs) if top and not doubt else []
-    if other: refuse("%d files are not the ones in git's last commit (changed here, never sent, or with other line ends): %s" % (len(other), ", ".join(safe(c + "/" + i) for c, i in rows_of(other, raw))))
+    if other: refuse("%d files are not the ones in git's last commit (changed here, never sent, or with other line ends; for the last: git config core.autocrlf false, delete the folder files, git checkout -- files): %s" % (len(other), ", ".join(safe(c + "/" + i) for c, i in rows_of(other, raw))))
     mail = safe(os.environ.get("DAFTAR_SB_EMAIL", "").strip()); base = os.path.abspath(top or a.data)
     def job(acc):
         print("into the account: %s" % mail)
-        now_there, files = acc.snapshot(); have = {k: v[0] for k, v in now_there.items()}
-        missing, extra, changed = diff(want, have); put = sorted(found.keys() - files.keys())
-        def check(now): return compare(want, now, "github", "account", {p: f.sha256 for p, f in found.items()}, acc.hashes(acc.files()))
-        if not (missing or extra or changed or put): return check(have)
+        now_there, files = acc.snapshot(); have = data_of(now_there)
+        missing, extra, changed = diff(want, have); put = sorted(found.keys() - files.keys()); spare = sorted(files.keys() - found.keys())
+        def finish(now):
+            """compare everything, and say what to do about a difference"""
+            there = acc.files(); code = compare(want, now, "github", "account", {p: f.sha256 for p, f in found.items()}, acc.hashes(there, named(now)), there)
+            if code and refused: print("The copy is not complete: the rows the server refused have to be made smaller in the notebook first. Then git pull, and run it again.")
+            elif code:
+                print("The copy is not complete. Rows or contents «only in github»: run the same command again. If the same contents are named again, or they are «different», that file is damaged in "
+                      "the account: delete it in Supabase > Storage > notebook, then run the same command again. Rows «different» or «only in account»: the app was open with this account. "
+                      "Close it on every device and run it again; if it asks for --replace, that is right only when nobody has used this account yet.")
+            return code
+        refused = []
+        if not (missing or extra or changed or put): return finish(have)
         if not a.apply:
             n = counts(want)
             for c in sorted({f[:-5] for f in entries(a.data) if f.endswith(".json")} | set(n)): print("%-32s %6d" % (safe(c), n.get(c, 0)))
         listed((changed, extra, [("files", p) for p in put] if have else []), ("different in the account", "only in the account", "contents missing in the account"))
-        other = ("the account %s is not empty: --replace would overwrite %d rows and DELETE %d. Is it the right account? If you already use it, do NOT use --replace: "
-                 "your work in it since the copy would go. It is only for filling an account again from the start (a copy is saved first)" % (mail, len(changed), len(extra)))
+        if changed or extra: listed(([("files", p) for p in spare],), ("contents that --replace deletes",))
+        other = ("the account %s is not empty: --replace would overwrite %d rows and DELETE %d, and DELETE %d files. Is it the right account? If you already use it, do NOT use --replace: "
+                 "your work in it since the copy would go. It is only for filling an account again from the start (a copy is saved first)" % (mail, len(changed), len(extra), len(spare)))
         if not a.apply:
             print("dry run: nothing was written. %d rows, %d of them to add; %d files, %d of them to add. Add --apply to do it." % (len(want), len(missing), len(found), len(put)))
             if changed or extra: print("NOTE: " + other)
@@ -688,8 +772,6 @@ def cmd_import(a):
         if (changed or extra) and not a.replace: raise Stop("%s. Nothing was written" % other)
         if changed or extra:
             keep = save_first(base, acc, now_there, files, "import")
-            older = [k for k in sorted(glob.glob(glob.escape(base) + ".before-*")) if k != keep and saved_of(k) == acc.uid]
-            if older: print("NOTE: this account was saved before, by an earlier run. If that run stopped half way and the account was not used since, undo with the first copy after it began: " + ", ".join(older))
             if {k: v[1] for k, v in acc.read().items()} != {k: v[1] for k, v in now_there.items()} or acc.files() != files:
                 raise Stop("the account changed while it was being saved. Nothing was written. Close the app on every device and run it again")
         print("copying %d files and %d rows..." % (len(put), len(missing + changed)), flush=True)
@@ -702,20 +784,13 @@ def cmd_import(a):
             # only rows that are in the saved copy are ever overwritten
             refused = acc.write([(c, i, want[(c, i)]) for c, i in missing], "ignore-duplicates") + acc.write([(c, i, want[(c, i)]) for c, i in changed], "merge-duplicates")
             for col in sorted({c for c, _ in extra}): acc.delete(col, [i for c, i in extra if c == col])
-            if keep: acc.drop_files(sorted(files.keys() - found.keys()))
-            print("reading the account again...", flush=True)
-            now = {k: v[0] for k, v in acc.read().items()}
-            code = check(now)
-        except (Stop, KeyboardInterrupt) as e:
-            raise Stop("%s\nSome rows or files may already be written. Running the same command again is safe%s" % (str(e) or "stopped",
+            now = data_of(acc.read())
+            if keep: acc.drop_files(sorted(set(spare) - named(now).keys()))   # a row the app saved meanwhile may name one
+            if refused: listed((refused,), ("refused by the server as too big",))
+            return finish(now)
+        except (Stop, KeyboardInterrupt, OSError) as e:
+            raise Stop("%s\nSome rows or files may already be written. Running the same command again is safe%s" % (reason(e),
                        ". Keep %s: it is the account as it was before this run" % keep if keep else "")) from None
-        if refused: listed((refused,), ("refused by the server as too big",))
-        if code and refused: print("The copy is not complete: the rows the server refused have to be made smaller in the notebook first. Then git pull, and run it again.")
-        elif code:
-            print("The copy is not complete. Rows or contents «only in github»: run the same command again. Contents «different»: that file is damaged in the account, so delete it in "
-                  "Supabase > Storage > notebook, then run the same command again. Rows «different» or «only in account»: the app was open with this account. "
-                  "Close it on every device and run it again; if it asks for --replace, that is right only when nobody has used this account yet.")
-        return code
     return signed_in(job)
 
 def rows_of(paths, rows): return sorted({k for p, ks in named(rows).items() if p in paths for k in ks})
@@ -728,7 +803,13 @@ def saved_of(d):
 def save_first(d, acc, rows, files, what, near=None):
     keep = d + ".before-" + time.strftime("%Y%m%d-%H%M%S")
     while os.path.lexists(keep): keep += "x"
-    write_backup(keep, acc.uid, rows, False, files, acc.get_file, near)
+    def get(p):
+        body = acc.get_file(p)
+        if body is None: print("NOTE: %s cannot be saved: it is in the list, but its contents are gone" % safe(p))
+        return body
+    write_backup(keep, acc.uid, rows, False, files, get, near, strict=True)
+    older = [k for k in sorted(glob.glob(glob.escape(d) + ".before-*")) if k != keep and saved_of(k) == acc.uid]
+    if older: print("NOTE: this account was saved before, by an earlier run. If that run stopped half way and the account was not used since, undo with the first copy after it began: " + ", ".join(older))
     print("what the account has now is saved in %s. To undo this %s: restore that folder with --apply --delete-extra" % (keep, what))
     return keep
 

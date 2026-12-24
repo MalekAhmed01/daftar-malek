@@ -26,6 +26,7 @@ class FakeSupabase:
         self.n = 0
         self.t0 = time.time()   # real seconds since the mock started are added to the fixed clock
         self.refresh_calls = 0
+        self.lasts = 3600      # expires_in of a session, in seconds
         self.offline = False
         self.fail_rebase = False   # GET docs?id=in.(...) answers 500
         self.fail_post = False     # POST docs answers 500
@@ -51,7 +52,7 @@ class FakeSupabase:
         at, rt = f"at-{uid}-{self.n}", f"rt-{uid}-{self.n}"
         self.access[at] = uid; self.refresh[rt] = uid
         self.sid[at] = self.sid[rt] = sid or self.n
-        return {"access_token": at, "refresh_token": rt, "token_type": "bearer", "expires_in": 3600, "expires_at": int(testclock.noon().timestamp()) + 3600 + int(time.time() - self.t0), "user": {"id": uid, "email": email}}
+        return {"access_token": at, "refresh_token": rt, "token_type": "bearer", "expires_in": self.lasts, "expires_at": int(testclock.noon().timestamp()) + 3600 + int(time.time() - self.t0), "user": {"id": uid, "email": email}}
 
     def rows_of(self, uid, col=None):
         return {k[2]: v for k, v in self.docs.items() if k[0] == uid and (col is None or k[1] == col)}
@@ -64,6 +65,7 @@ class FakeSupabase:
     def drop(self, uid, col, id):
         self.docs.pop((uid, col, id), None); self.stamp.pop((uid, col, id), None)
     def put_file(self, uid, path, body, type="application/octet-stream"):
+        self.no_bytes.discard(uid + "/" + path)
         self.files[uid + "/" + path] = {"body": body, "type": type, "at": self._stamp(), "id": str(uuid.uuid4())}
     def files_of(self, uid):
         return {k[len(uid) + 1:]: v["body"] for k, v in self.files.items() if k.startswith(uid + "/")}
