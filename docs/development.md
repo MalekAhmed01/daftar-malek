@@ -210,6 +210,18 @@ the row security.
   because they are printed as they are.
 - Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`.
 
+## Client agreements (#167)
+
+The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
+
+- **Data:** `deals` (`clientId`, `count`, `start`, `end`, `price` or null, `cur`, `bdone` / `bpaid` = delivered and paid before it was written
+  here) and `dealpays` (`dealId`, `amount`, `day`), one row each, so two devices do not write over each other. A task has `deliveredOn`.
+- **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
+- **The first day splits:** a delivery belongs to the last agreement that had started by that day (`dealFor`), as in `project_deals` below.
+- A client with an agreement no longer shows the old package (`target` / `since`); the package's fields are kept.
+- Not connected to «المالية»: a payment written here is not added there.
+- A client that becomes shared later (#115) needs an import in SQL that keeps the old delivery days, and a table for payments.
+
 ## Shared space (`supabase/space/`, #115)
 
 The database for shared projects. **Nothing here runs by itself:** the SQL is applied to the live Supabase project by hand, by Malek.
