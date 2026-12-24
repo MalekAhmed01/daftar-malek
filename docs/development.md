@@ -177,7 +177,8 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - Before the daily sheet closes old days or opens by itself, and before silent postponements are logged, `db.current([...files])` asks
   GitHub that the copy in memory is still the newest (a phone page can be days old). Offline they wait.
 - A daily sheet is never written whole: `create()` if this device has no document for the day, then `update()` with only the fields
-  touched there. `update(fields, unless)` is left out when the stored status is in `unless` (a finished day is not closed again).
+  touched there. `update(fields, unless, merge)` is left out when the stored status is in `unless` (a finished day is not closed again); the
+  keys in `merge` (`sum`, `skip`, `reasons`) are added into the stored group, so each answer is written on its own.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
 - They start again:

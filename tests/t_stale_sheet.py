@@ -107,6 +107,20 @@ with page(400,900,build=B) as pg:
         ok(s.get("note")=="من اللابتوب" and s.get("energy")==7 and s.get("mood")==(3 if how=="chip" else 7),"%s: only what was touched is written: %s"%(how,s))
     ok(stored(pg,1).get("status")=="done","and a finished day stays finished, not reopened")
 
+    print("- the grouped answers (summary, task reasons, skips) keep what the other device wrote in them")
+    late={"t%d"%i:task("تاسك %d"%i,planDate=day(1)) for i in range(2)}
+    phone(pg,{day(2):sheet(2,status="closed")},tasks=late); pg.evaluate("dsClose()")
+    write(pg,"daysheet",{day(1):LAPTOP(1,sum={"k":"heavy","why":"زحمة"},reasons={"t0":"سبب اللابتوب"},skip={"why":True}),day(2):sheet(2,status="closed")})
+    open_offline(pg); pg.evaluate("dsOpen('%s')"%day(1))
+    pg.click("#dsheet [data-dssum=ok]"); pg.click("#dsheet [data-dsskip=feel]"); pg.click("#dsheet [data-dswhy]")
+    pg.fill("#dsheet [data-dsrt=t1]","سبب الموبايل"); pg.click("#dsheet [data-dsx]")
+    back_online(pg); s=stored(pg,1)
+    ok(s.get("sum")=={"k":"ok","why":"زحمة"},"summary: the tap changes the rating, the line stays: %s"%s.get("sum"))
+    ok(s.get("reasons")=={"t0":"سبب اللابتوب","t1":"سبب الموبايل"},"task reasons are added to, not replaced: %s"%s.get("reasons"))
+    ok(s.get("skip")=={"why":True,"feel":True},"skips too: %s"%s.get("skip"))
+    pg.evaluate("dsOpen('%s')"%day(1)); pg.click("#dsheet [data-dsskip=why]"); pg.click("#dsheet [data-dswhy]"); pg.fill("#dsheet [data-dsrt=t1]",""); pg.click("#dsheet [data-dsx]"); until(pg,IDLE,10000)
+    s=stored(pg,1); ok(s["reasons"].get("t1","")=="" and s["reasons"].get("t0")=="سبب اللابتوب","a reason rubbed out here is rubbed out there: %s"%s["reasons"])
+
     print("- the reason chip on a morning card")
     low={"t%d"%i:task("تاسك %d"%i,planDate=day(1)) for i in range(4)}
     phone(pg,{day(1):sheet(1,status="closed")},tasks=low)

@@ -123,10 +123,12 @@ class GitHubDB{
   /* update never creates: an edit that arrives after the document was deleted (here or on another device) is dropped,
      not turned into a document with only the edited fields. settings docs (config) are never deleted and are first written with update, so there it still creates.
      create writes only when the document is absent (default settings must not replace real ones on replay).
-     unless: an update left out when the document's status is one of these (a day closed elsewhere is not closed again). */
+     unless: an update left out when the document's status is one of these (a day closed elsewhere is not closed again).
+     merge: fields that are groups of answers, added into the stored group instead of replacing it. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
-    else if(op.t==="update"){if(op.unless&&docs[op.id]&&op.unless.includes(docs[op.id].status))return;if(docs[op.id]||name==="config")docs[op.id]={...(docs[op.id]||{}),...clone(op.d)}}
+    else if(op.t==="update"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
+      if(o||name==="config"){const d=clone(op.d);for(const k of op.merge||[])if(d[k])d[k]={...((o||{})[k]||{}),...d[k]};docs[op.id]={...(o||{}),...d}}}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
@@ -221,7 +223,7 @@ class GitHubDB{
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless)=>self.write(name,{t:"update",id,d,unless}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:"update",id,d,unless,merge}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;

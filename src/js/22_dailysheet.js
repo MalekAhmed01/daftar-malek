@@ -32,14 +32,22 @@ function dsAnswers(dr){
     why:!!sk.why||ext||!st.low||!!dr.dayReason,sum:!!sk.sum||!!dr.sum.k}}
 /* 24 Dec: a sheet is never written whole. It is made if this device has none for that day (dropped if GitHub has one), then only
    what differs from the sheet as it was opened is changed, so answers from another device stay. */
-function dsMark(dr){for(const k in dr)if(!["openedFrom","upd"].includes(k)&&JSON.stringify(dr[k])!==JSON.stringify(dsBase[k]))dsTouched.add(k)}
+const DS_MAPS=["sum","skip","reasons"];/* groups of answers: each answer in them is tracked and written on its own */
+function dsMark(dr){for(const k in dr){
+  if(k==="openedFrom"||k==="upd")continue;
+  const now=dr[k],was=dsBase[k];
+  if(DS_MAPS.includes(k)){for(const i in {...was,...now})if((now||{})[i]!==(was||{})[i])dsTouched.add(k+"."+i)}
+  else if(JSON.stringify(now)!==JSON.stringify(was))dsTouched.add(k)}}
+/* puts what was touched in dr onto «to»; an answer rubbed out is written as "" */
+function dsCopy(dr,to){dsTouched.forEach(p=>{const i=p.indexOf("."),k=p.slice(0,i);
+  if(i<0)to[p]=dr[p];else to[k]={...to[k],[p.slice(i+1)]:(dr[k]||{})[p.slice(i+1)]??""}});return to}
 function dsPut(dr){
-  const {openedFrom,...rest}=dr,x=JSON.parse(JSON.stringify(rest)),had=dsDocs[x.d],r=db.collection("daysheet").doc(x.d),patch={};
-  dsTouched.forEach(k=>{patch[k]=x[k]});delete patch.status;
+  const {openedFrom,...rest}=dr,x=JSON.parse(JSON.stringify(rest)),had=dsDocs[x.d],r=db.collection("daysheet").doc(x.d),patch=dsCopy(x,{});
+  delete patch.status;
   if(!had)(r.create||r.set)(x);
   /* status apart: «done» always counts, «closed» never goes over «done», anything else only fills a day that has no status (sleep alone) */
   if(!had||had.status!==x.status)r.update({status:x.status},x.status==="done"?undefined:x.status==="closed"?["done"]:["open","done","closed","partial"]);
-  return r.update({...patch,d:x.d,upd:x.upd})}
+  return r.update({...patch,d:x.d,upd:x.upd},undefined,DS_MAPS)}
 function dsSave(dr,now){dsMark(dr);dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return dsPut(dr)}catch(_){}};
   if(now)return go();dsSave.t=setTimeout(go,500)}
 function dsEmit(dr){
@@ -110,8 +118,8 @@ function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true)}
 /* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
 function dsRefresh(){
   if(!dsDraft||(document.activeElement&&document.activeElement.matches("#dsheet input")))return;
-  const n=dsDoc(dsDraft.d);let changed=false;
-  for(const k in n)if(!dsTouched.has(k)&&k!=="upd"&&JSON.stringify(n[k])!==JSON.stringify(dsDraft[k])){dsDraft[k]=n[k];dsBase[k]=clone(n[k]);changed=true}
+  const stored=dsDoc(dsDraft.d),n=dsCopy(dsDraft,clone(stored));let changed=false;
+  for(const k in n)if(k!=="upd"){dsBase[k]=clone(stored[k]??null);if(JSON.stringify(n[k])!==JSON.stringify(dsDraft[k])){dsDraft[k]=n[k];changed=true}}
   if(changed)dsPaint()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${esc(k)}|${i+1}" data-k="s-${esc(k)}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
