@@ -2034,10 +2034,39 @@ button.pomo-what{border:0;background:none;padding:0;font-family:inherit;color:in
   html body.dz.lists-on.has-pomo .pomo-what{flex:1 1 100%;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
   html body.dz.lists-on.has-pomo #side{padding-bottom:calc(var(--pomo-h,64px) + 8px)!important}
 }
+
+/* quick add (#121): top and height follow visualViewport, so the sheet sits on the keyboard */
+.cap-back{position:fixed;left:0;right:0;top:0;height:100%;z-index:75;display:flex;flex-direction:column;justify-content:flex-end;background:color-mix(in srgb,var(--ink) 35%,transparent)}
+.cap-back[hidden],.cap [hidden]{display:none!important}
+body.cap-on{overflow:hidden}
+.cap{box-sizing:border-box;width:100%;max-height:100%;overflow-y:auto;background:var(--sheet);color:var(--ink);border-radius:18px 18px 0 0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+.cap-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.cap-done{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15px}
+.cap-x{margin-inline-start:auto;width:44px;height:44px;flex:none;border:0;background:none;color:var(--muted);font:inherit;font-size:17px;cursor:pointer}
+.cap-err{font-size:15px;font-weight:600;color:var(--ink);border:2px solid var(--accent);border-radius:10px;padding:8px 10px}
+.cap-row{display:flex;gap:8px}
+.cap-row input{flex:1;min-width:0;min-height:52px;font:inherit;font-size:17px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
+.cap-row .btn{flex:none;min-height:52px}
+.cap-tools,.cap-opts,.cap-meet{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cap .qa-t{min-height:44px;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:0 14px}
+#cap label{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px}
+#cap label input{width:auto}
+.cap-kinds{display:inline-flex;gap:4px}
+.cap-kinds button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.cap-kinds button[aria-pressed="true"],.cap-opts [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.cap-meet input,.cap-other input{font:inherit;font-size:17px;min-height:44px;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.cap-hint{font-size:13px;color:var(--muted)}
+.side-add{display:none}
+@media (min-width:960px){
+  .cap-back{justify-content:flex-start;align-items:center;padding-top:10vh;box-sizing:border-box}
+  .cap{max-width:600px;border-radius:18px}
+  #side .side-add{display:block;width:100%;min-height:44px;margin:4px 0 10px;border:0;border-radius:12px;background:var(--accent);color:var(--sheet);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
   <nav id="side" aria-label="القايمة"><div class="side-top"><button type="button" class="app-home" data-nav="today" title="اليوم"><span class="logo" aria-hidden="true"></span><b id="app-name">دفتر مالك</b></button></div>
+    <button type="button" class="side-add" data-quickadd="1" aria-keyshortcuts="N" title="إضافة (N)">+ إضافة</button>
     <div id="side-list"></div></nav>
   <div class="side-ov" id="side-ov" hidden></div>
   <div class="maincol">
@@ -2599,9 +2628,6 @@ document.addEventListener("click",async e=>{
   if(b.dataset.aisetopen){openAi();aiShowSet=!!(aiCfg&&aiCfg.key);paintAi();return}
   if(b.dataset.ghset){const g=$("#gh-settings");if(g)g.click();return}
 });
-document.addEventListener("keydown",e=>{if(e.key!=="n"&&e.key!=="N"&&e.key!=="ى")return;if(e.ctrlKey||e.metaKey||e.altKey)return;const a=document.activeElement;
-  if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"||a.isContentEditable))return;if(!$("#overlay").hidden||aiOpen)return;
-  e.preventDefault();if(view!=="today"){view="today";setTabs();render()}const q=$("#qa-title");if(q){q.focus();q.scrollIntoView({block:"center"})}});
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-paper]")){$("#paper-btn").click();return}
   if(e.target.closest("[data-qamore]")){const t=$("#qa-title").value.trim(),a=$("#qa-area").value;openEditor(null);$("#f-title").value=t;$("#f-area").value=a;fillKinds(qaKindEff());if(a==="work")$("#f-client").value=findClient(t);clientInfo();$("#f-today").checked=true;$("#qa-title").value="";qaState={t:"",d:"",tm:""};$("#qa-meet").hidden=true;return}
@@ -3312,10 +3338,8 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
 function sideState(open){document.body.classList.toggle("side-open",open);const o=$("#side-ov");if(o)o.hidden=!open;const m=$('#tabs [data-view="more"]');if(m)m.setAttribute("aria-expanded",open)}
 function openSide(){sideState(true);const f=document.querySelector("#side .nv");if(f)f.focus()}
 function closeSide(){sideState(false)}
-/* «+» until #121: today's quick box. The focus happens inside the tap itself, so iOS opens the keyboard. */
-function quickAddOpen(){if(ghScreen)return;goView("today");const i=$("#qa-title");if(i)i.focus();else toast("جارٍ التحميل…")}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();e.stopPropagation();goView(n.dataset.nav);return}
-  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();quickAddOpen();return}
+  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();capOpen();return}
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);
@@ -3344,9 +3368,11 @@ function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
   return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
 function qaDefaults(){const k=navKey();if(qaCtx===k)return;qaCtx=k;
-  qaDaySel=view==="today"?today():view==="upcoming"?plusDays(1):"";
-  let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
-  qaAreaSel=view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
+  qaDaySel=qaDayDefault();qaAreaSel=qaAreaDefault()}
+/* where I am decides the day and the section: today's box and the «+» sheet (#121) share this */
+const qaDayDefault=()=>view==="today"?today():view==="upcoming"?plusDays(1):"";
+function qaAreaDefault(){let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
+  return view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
 function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day=pd||qaDaySel;const bang=qaBang(qaState.t||"");const pri=bang?"red":qaPick;
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>
@@ -3904,7 +3930,7 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   const t=document.getElementById("view-title");if(t&&t.textContent)document.title=t.textContent+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك")}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab"];let ovDepth=0,ovIgnore=0;
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#cap-back"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden});
 new MutationObserver(()=>{const o=ovOpen();
   if(o&&!ovDepth){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
@@ -6734,6 +6760,7 @@ const NEWS=[
 ,{id:"2026-12-23-morning-cards-side",items:["«نوتس من امبارح» وسؤال سبب امبارح بقوا في «ملخص النهارده» اللي في الجنب على الشاشة الكبيرة."]}
 ,{id:"2026-12-23-new-navigation",items:["التنقل الجديد: أسفل الشاشة «اليوم، العمل، +، المزيد». وعلى الكمبيوتر قائمة واحدة.","«القادم» و«الكل» أعلى صفحة «اليوم»، والأقسام فلاتر داخل «الكل».","العملاء والمشاريع والفريق في «العمل»، واليوميات داخل «الملاحظات»."]}
 ,{id:"2026-12-23-phone-messages",items:["الميتنجات الجاية كلها بقت في «الجاي» في يومها، حتى اللي بعد شهر.","«العادات» بتفتح على عمود النهارده، والعادات والفلوس بأرقام زي باقي الدفتر.","على الموبايل الرسايل بقت فوق البار وشريط التايمر. ولو الحفظ وقف، السبب بيفضل ظاهر شوية، وتقدر تدوس على العلامة الحمرا اللي فوق عشان يحاول تاني."]}
+,{id:"2026-12-23-quick-add",items:["زر «+» يفتح خانة إضافة من أي شاشة: مهمة أو فكرة، مع «تراجع» بعد الحفظ.","وعلى الكمبيوتر زر «+ إضافة» ومفتاح N."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -6774,7 +6801,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="470441539508";
+const NV_ID="562588488224";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -6893,24 +6920,39 @@ function trendChart(toggle){
     </div></section>`;
 }
 document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{localStorage.setItem("qaArea",e.target.value)}catch(_){}});
+/* One save path for today's box and the «+» sheet (#121). qaRead takes what was typed: «!», a day word, a meeting.
+   For a meeting with no time: date is the day the user picked in its date field, shown is what that field shows. With no time
+   it is a task, and only a picked date moves it: the pre-filled one must not replace the chosen day. */
+function qaRead(title,{day,pri,date,shown,time}){
+  if(qaBang(title)&&!meetFull(title.replace(/[!！]/g,""))){pri="red";title=title.replace(/^\s*[!！]+\s*|\s*[!！]+\s*$/g,"").trim();if(!title)return null}
+  {const [pd,rest]=qaParseDay(title);if(pd&&rest&&!meetFull(title)){day=pd;title=rest}}
+  let meet=parseMeet(title);
+  if(meet&&meet.partial){
+    if(!time){meet=null;if(date)day=date}
+    else{const d=date||shown||meet.date;meet={title:meet.title,date:d,time:pmFix(d,time)}}}
+  return {title,day,pri,meet}}
+/* null = not saved. Nothing may be awaited before window.open: the calendar page opens only inside the tap. */
+async function qaStore(r,{area,kind,client,extra}){
+  const mt=r.meet;
+  if(mt){if(!calCfg)window.open(calUrl(mt),"_blank","noopener");askNotify();
+    const id="m"+sid();try{await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()})}catch(_){return null}
+    if(calCfg){calSave(id);return {meet:mt,undo:null}}
+    return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
+  const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
+  return {id:nid,undo:async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();
+    try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}await col.doc(nid).delete();tasks=tasks.filter(x=>x.id!==nid&&x.parentId!==nid);render()}}}
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="quick-add")return;e.preventDefault();
-  const inp=$("#qa-title");let title=inp.value.trim();if(!title)return;inp.value="";
-  let qaPri=qaPick;if(qaBang(title)&&!meetFull(title.replace(/[!！]/g,""))){qaPri="red";title=title.replace(/^\s*[!！]+\s*|\s*[!！]+\s*$/g,"").trim();if(!title)return}
+  const inp=$("#qa-title"),typed=inp.value.trim();if(!typed)return;
+  const read=qaRead(typed,{day:qaDaySel,pri:qaPick,date:qaState.d,shown:$("#qm-date")&&$("#qm-date").value,time:qaState.tm||($("#qm-time")&&$("#qm-time").value)});
+  inp.value="";if(!read)return;
   qaPick="blue";justAdded=Date.now();
-  let qaDay=qaDaySel;{const [pd,rest]=qaParseDay(title);if(pd&&rest&&!meetFull(title)){qaDay=pd;title=rest}}
-  let mt=parseMeet(title);
-  if(mt&&mt.partial){const tv=qaState.tm||($("#qm-time")&&$("#qm-time").value),dv=qaState.d||($("#qm-date")&&$("#qm-date").value);
-    if(!tv){mt=null;if(qaState.d)qaDay=qaState.d}
-    else mt={title:mt.title,date:dv||mt.date,time:pmFix(dv||mt.date,tv)}}
   qaState={t:"",d:"",tm:""};$("#qa-meet").hidden=true;$("#qa-meet").innerHTML="";
-  if(mt){if(!calCfg)window.open(calUrl(mt),"_blank","noopener");askNotify();
-    const id="m"+sid();await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()});
-    if(calCfg)calSave(id);else toast(`الميتنج اتسجل: ${dayName(mt.date)} ${fmtTime(mt.time)}`,async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")});return}
-  const nid="t"+sid();await write(nid,{title,area:$("#qa-area").value,kind:qaKindEff(),pri:qaPri,client:$("#qa-area").value==="work"?findClient(title):"",stage:"",due:"",notes:"",status:"open",planDate:qaDay||"",createdAt:Date.now(),doneAt:null,doneDate:null},true);
-  render();paintQa();if(tasks.some(x=>x.id===nid))toast(qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[$("#qa-area").value]||"")+"»",
-    async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();
-      try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}await col.doc(nid).delete();tasks=tasks.filter(x=>x.id!==nid&&x.parentId!==nid);render()},nid);
+  const area=$("#qa-area").value,saved=await qaStore(read,{area,kind:qaKindEff(),client:area==="work"?findClient(read.title):""});
+  if(!saved){if(!inp.value)inp.value=qaState.t=typed;if(read.meet)toast("تعذّر الحفظ. أعد المحاولة.");return}
+  if(saved.meet){if(saved.undo)toast(`الميتنج اتسجل: ${dayName(saved.meet.date)} ${fmtTime(saved.meet.time)}`,saved.undo);return}
+  render();paintQa();const nid=saved.id,qaDay=read.day;
+  if(tasks.some(x=>x.id===nid))toast(qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[area]||"")+"»",saved.undo,nid);
 });
 /* ===== countdown (#110): cards that count the days to or since a date =====
    Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,look,bg,pin}]}. */
@@ -8207,6 +8249,114 @@ document.addEventListener("click",e=>{
   clientsCol.onSnapshot(snap=>{clients=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   ctBoot();
 })();
+/* #121: the quick add sheet. «+» (phone), «+ إضافة» above the side list and the N key (computer) open it on any screen.
+   The options are rows inside the sheet, not pop-up menus: a menu takes the focus, and the phone's keyboard closes with it. */
+let cap={kind:"task",day:"",area:"work",client:"",project:"",opts:"",undo:null,date:"",time:"",opener:null};
+function capDay(d){if(!d)return "بدون يوم";if(d===today())return "اليوم";if(d===plusDays(1))return "غداً";if(d===plusDays(2))return "بعد غد";return dayLabel(d)}
+const capProject=()=>{const p=cap.project&&tasks.find(x=>x.id===cap.project);return p&&!p.parentId&&!p.course&&!p.book&&!p.repeat&&!p.repeatOf?p:null};
+function capBuild(){
+  const el=document.createElement("div");el.id="cap-back";el.className="cap-back";el.dir="rtl";el.hidden=true;
+  el.innerHTML=`<form class="cap" id="cap" role="dialog" aria-modal="true" aria-label="إضافة" autocomplete="off">
+    <div class="cap-head" aria-live="polite"><div class="cap-done" id="cap-done" hidden><span id="cap-done-t"></span><button type="button" class="h-link" id="cap-undo">تراجع</button></div>
+      <button type="button" class="cap-x" id="cap-x" aria-label="إغلاق">✕</button></div>
+    <div class="cap-err" id="cap-err" role="alert" hidden>تعذّر الحفظ. تحقق من الاتصال ثم أعد المحاولة.</div>
+    <div class="cap-row"><input id="cap-title" enterkeyhint="done" dir="auto"><button type="submit" class="btn primary">حفظ</button></div>
+    <div class="cap-meet" id="cap-meet" aria-live="polite" hidden></div>
+    <div class="cap-tools"><span class="cap-kinds" role="group" aria-label="النوع"><button type="button" data-capkind="task">مهمة</button><button type="button" data-capkind="idea">فكرة</button></span>
+      <button type="button" class="qa-t" id="cap-day" aria-expanded="false"><span id="cap-daylbl"></span></button>
+      <button type="button" class="qa-t" id="cap-area" aria-expanded="false"><span class="qa-hash">#</span><span id="cap-arealbl"></span></button>
+      <button type="button" class="qa-t on" id="cap-ctx"></button></div>
+    <div class="cap-opts" id="cap-opts" hidden></div>
+    <div class="cap-hint" id="cap-hint"></div></form>`;
+  document.body.appendChild(el);
+  // a press on a button must not take the focus from the field, or the keyboard closes
+  el.addEventListener("mousedown",e=>{if(e.target.closest("button")||e.target===el)e.preventDefault()});
+  el.addEventListener("click",capClick);
+  el.addEventListener("submit",e=>{e.preventDefault();e.stopPropagation();capSubmit()});
+  el.addEventListener("input",e=>{if(e.target.id==="cap-title")capPaint();if(e.target.id==="cap-day-in")capTyped(e.target.value);if(e.target.id==="cap-date")cap.date=e.target.value;if(e.target.id==="cap-time")cap.time=e.target.value});
+  return el}
+/* a typed date passes through years like 0002: only a day that has not passed counts, and nothing is rebuilt under the field */
+function capTyped(v){if(v<today())return;cap.day=v;cap.date="";$("#cap-daylbl").textContent=capDay(v);$("#cap-day").classList.add("on");$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(v));
+  document.querySelectorAll("#cap [data-capday]").forEach(b=>b.setAttribute("aria-pressed","false"))}
+function capFit(){const el=$("#cap-back"),v=window.visualViewport;if(!el||el.hidden||!v)return;el.style.top=v.offsetTop+"px";el.style.height=v.height+"px"}
+if(window.visualViewport){visualViewport.addEventListener("resize",capFit);visualViewport.addEventListener("scroll",capFit)}
+const capIsOpen=()=>{const el=$("#cap-back");return !!el&&!el.hidden};
+/* called inside the tap itself: iOS opens the keyboard only then, so no timer and no animation before the focus */
+function capOpen(){if(ghScreen)return;if(!loaded){toast("جارٍ التحميل…");return}
+  const el=$("#cap-back")||capBuild();if(!el.hidden){$("#cap-title").focus();return}
+  const draft=!!$("#cap-title").value;   // words kept from last time keep their kind, day, meeting fields and error line
+  cap={...cap,...(draft?{}:{kind:"task",day:qaDayDefault(),date:"",time:""}),area:qaAreaDefault(),client:view==="clients"&&clOpen?clOpen:"",project:view==="project"?projId:"",opts:"",undo:null,opener:document.activeElement};
+  if(cap.client)cap.area="work";
+  closeSide();$("#cap-done").hidden=true;if(!draft)$("#cap-err").hidden=true;el.hidden=false;document.body.classList.add("cap-on");
+  capFit();capPaint();$("#cap-title").focus()}
+function capClose(){if(!capIsOpen())return;$("#cap-back").hidden=true;document.body.classList.remove("cap-on");
+  const o=cap.opener;if(o&&o!==document.body&&document.contains(o)&&o.focus)o.focus()}
+function capPaint(){const inp=$("#cap-title"),text=inp.value,idea=cap.kind==="idea",p=capProject();
+  inp.placeholder=idea?"اكتب الفكرة":"اكتب المهمة";inp.setAttribute("aria-label",inp.placeholder);inp.maxLength=idea?1000:160;
+  document.querySelectorAll("#cap [data-capkind]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.capkind===cap.kind));
+  document.querySelector('#cap [data-capkind="idea"]').hidden=mnHidden("notes");
+  const [pd]=idea?[null]:qaParseDay(text),day=pd||cap.day;
+  $("#cap-day").hidden=idea;$("#cap-daylbl").textContent=capDay(day);$("#cap-day").classList.toggle("on",!!day);$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(day));$("#cap-day").setAttribute("aria-expanded",cap.opts==="day");
+  $("#cap-area").hidden=idea||!!p;$("#cap-arealbl").textContent=AREA[cap.area]||"";$("#cap-area").setAttribute("aria-label","القسم: "+(AREA[cap.area]||""));$("#cap-area").setAttribute("aria-expanded",cap.opts==="area");
+  const ctx=p?"المشروع: "+clip(p.title,28):cap.client&&cap.area==="work"?"العميل: "+clip(cap.client,28):"",cb=$("#cap-ctx");
+  cb.hidden=idea||!ctx;cb.textContent=ctx?ctx+" ✕":"";cb.setAttribute("aria-label",ctx?"إزالة "+ctx:"");
+  $("#cap-hint").textContent=idea?"تُحفظ في الملاحظات كما كتبتها.":"اكتب «غداً» لتحديد اليوم، و«!» للمهم.";
+  const box=$("#cap-meet"),m=idea?null:parseMeet(text);
+  if(!m){cap.date="";cap.time="";box.hidden=true;box.innerHTML=""}
+  else if(!m.partial){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> ${meetLine(m)}`}
+  else{const d=cap.date||pd||cap.day||m.date;   // the field shows the day this would be saved on
+    if(!$("#cap-time")){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> <label>اليوم <input type="date" id="cap-date" min="${today()}" value="${esc(d)}"></label> <label>الساعة (اختياري) <input type="time" id="cap-time" value="${esc(cap.time)}"></label>`}
+    else if(!cap.date)$("#cap-date").value=d}
+  const opts=$("#cap-opts");opts.hidden=!cap.opts||idea;
+  if(cap.opts==="area")opts.innerHTML=AREAS.map(([k,n])=>`<button type="button" class="qa-t" data-caparea="${esc(k)}" aria-pressed="${cap.area===k}">${esc(n)}</button>`).join("");
+  else if(cap.opts==="day")opts.innerHTML=[today(),plusDays(1),plusDays(2),""].map(d=>`<button type="button" class="qa-t" data-capday="${d}" aria-pressed="${cap.day===d}">${esc(capDay(d))}</button>`).join("")+
+    `<label class="cap-other">يوم آخر <input type="date" id="cap-day-in" min="${today()}"></label>`;
+  else opts.innerHTML=""}
+function capClick(e){
+  if(e.target.id==="cap-back"||e.target.closest("#cap-x")){capClose();return}
+  if(e.target.closest("#cap-undo")){const u=cap.undo;cap.undo=null;$("#cap-done").hidden=true;$("#cap-title").focus();if(u)Promise.resolve(u()).catch(()=>toast("تعذّر الحذف"));return}
+  const b=e.target.closest("button");if(!b||b.type==="submit")return;e.stopPropagation();
+  if(b.dataset.capkind){cap.kind=b.dataset.capkind;cap.opts=""}
+  else if(b.id==="cap-day")cap.opts=cap.opts==="day"?"":"day";
+  else if(b.id==="cap-area")cap.opts=cap.opts==="area"?"":"area";
+  else if(b.id==="cap-ctx"){cap.client="";cap.project=""}
+  else if(b.dataset.caparea){cap.area=b.dataset.caparea;cap.opts="";try{localStorage.setItem("qaArea",cap.area)}catch(_){}}
+  else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.date="";cap.opts=""}
+  capPaint();$("#cap-title").focus()}
+/* #92: never a plain «saved» while the words are only on this device. Both stores (GitHub and the beta's) have held(). */
+function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على الجهاز: لا تغلق الصفحة)";
+  if(!db.held||!db.held())return "";
+  return db.authBad||(db.fatal&&db.fatal())?" (على هذا الجهاز فقط، راجع التنبيه أعلى الصفحة)":" (على هذا الجهاز، ويُرسل لاحقاً)"}
+async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!text)return;
+  const idea=cap.kind==="idea";let r=null,p=null,read=null;
+  if(!idea){read=qaRead(idea?text:text.slice(0,160),{day:cap.day,pri:"blue",date:cap.date,shown:$("#cap-date")&&$("#cap-date").value,time:cap.time});if(!read)return;p=capProject()}
+  inp.value="";$("#cap-err").hidden=true;$("#cap-done").hidden=true;cap.opts="";
+  const def=qaDayDefault();
+  if(idea){const id="n"+sid();
+    if(await writeNote(id,{text:text.slice(0,1000),area:"",review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()},true))
+      r={label:"في الملاحظات",undo:async()=>{try{await notesCol.doc(id).delete()}catch(_){toast("تعذّر الحذف")}}}}
+  else{const area=p?p.area:cap.area,k=wtKindFor(area);
+    r=await qaStore(read,p?{area,kind:p.kind||"",client:p.client||"",extra:{parentId:p.id}}
+      :{area,kind:k&&(KINDS[area]||[]).some(x=>x[0]===k)?k:"",client:area==="work"?cap.client||findClient(read.title):""});
+    if(r)r.label=r.meet?`اجتماع ${dayName(r.meet.date)} ${fmtTime(r.meet.time)}`:capDay(read.day)}
+  if(!r){inp.value=inp.value?text+" "+inp.value:text;$("#cap-err").hidden=false;capPaint();return}
+  cap.day=def;cap.date="";cap.time="";cap.undo=r.undo;
+  $("#cap-done-t").textContent="✓ تم الحفظ: "+r.label+capHeld();
+  $("#cap-undo").hidden=!r.undo;$("#cap-done").hidden=false;
+  render();capPaint()}
+document.addEventListener("keydown",e=>{
+  if(capIsOpen()){e.stopPropagation();   // no shortcut of the page behind (N, S, space) from inside the sheet
+    if(e.key==="Escape"){e.preventDefault();capClose()}
+    else if(e.key==="Tab"){const f=[...document.querySelectorAll("#cap input,#cap button")].filter(x=>x.getClientRects().length);
+      const i=f.indexOf(document.activeElement),n=e.shiftKey?(i<=0?f.length-1:i-1):(i+1)%f.length;e.preventDefault();f[n].focus()}
+    return}
+  // e.code, not e.key: the Arabic keyboard sends «ى» for the same key
+  if(e.code!=="KeyN"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||e.defaultPrevented)return;
+  const t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+  const docked=el=>document.body.classList.contains("dock-on")&&el.closest("#overlay");
+  if([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el)))return;
+  e.preventDefault();capOpen()},true);
+addEventListener("hashchange",capClose);
 </script>
 </body>
 </html>
