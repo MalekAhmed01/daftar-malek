@@ -143,9 +143,9 @@ class GitHubDB{
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   remember(name){if(this.gone())return;const f=this.files[name];
-    /* 24 Dec: the offline copy is only ever a copy of something loaded. A script written before the scripts arrived would otherwise
-       stand for all of them, and the old ones would look empty */
-    if(name==="videoscripts"&&!f.loaded&&!this.cache[name])return;
+    /* 24 Dec: the offline copy is only ever a copy of something loaded. A script (or a setting) written before the others arrived would
+       otherwise stand for all of them: the old scripts would look empty, and the default templates would look like the user's own */
+    if((name==="videoscripts"||name==="config")&&!f.loaded&&!this.cache[name])return;
     this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
     if(!ghSave(GH_CACHE_KEY,this.cache)){ghSave(GH_CACHE_KEY,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}}
   savePending(){if(this.gone())return;if(ghKeepQueue(this.pending)){this.lsBad=false;return}

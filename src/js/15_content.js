@@ -70,7 +70,9 @@ let vscripts={}, vscriptsCol=null, vscriptsLoaded=false, vscriptsSub=false;
 /* 24 Dec: a script is editable only when it really loaded (or was made on this page); a failed load is not an empty script */
 let vscriptsErr=false, ctCfgReady=false;
 const ctNewIds=new Set();
-const ctScriptReady=id=>vscriptsLoaded||ctNewIds.has(id);
+/* the store has read all the scripts, not only this device's offline copy: a script missing from an old copy is not an empty one */
+const ctScriptsRead=()=>{const f=db&&db.files&&db.files.videoscripts;return !f||!!(f.fresh||f.st)};
+const ctScriptReady=id=>ctNewIds.has(id)||(vscriptsLoaded&&(!!vscripts[id]||ctScriptsRead()));
 let ctRawCfg=null, ctView="board", ctCardMode="panel", ctOpenId="";
 let ctFStatus="", ctFFields={}, ctSort={key:"",dir:1}, ctColMore=new Set();
 let ctPopEl=null, ctPopAnchor=null, ctExtra=new Set();
@@ -151,8 +153,8 @@ function ctEnsureScripts(){
     vscriptsLoaded=true;vscriptsErr=false;
     if(ctSelfS&&wasLoaded)return;
     if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
-    if(!wasLoaded){ctSyncScriptDraft(ctOpenId);ctPaintDetail()}
-    else ctResyncScript();
+    if(document.getElementById("ct-blocks"))ctResyncScript();
+    else{ctSyncScriptDraft(ctOpenId);if(view==="content")render()}   // render keeps the caret in the title
   },()=>{vscriptsErr=true;if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 
