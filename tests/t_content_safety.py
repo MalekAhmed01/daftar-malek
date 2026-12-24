@@ -210,4 +210,17 @@ with page(1440, 900) as pg:
         pg.wait_for_timeout(250)
     ok(pg.evaluate("vscripts.a.blocks[0].x.includes('س')"), "saved within a couple of seconds even without a pause")
 
+# 12. a video deleted on another device is not made again by a field edit from a page that still has it open
+with page(1440, 900) as pg:
+    setup(pg)
+    open_(pg, "a")
+    pg.click("[data-ctaddf=note]")
+    pg.wait_for_selector("#ct-f-note")
+    sent(pg)
+    put(pg, "videos", {"b": V["b"]})
+    pg.click("#ct-f-note")
+    pg.keyboard.type("x")
+    sent(pg)
+    pg.wait_for_timeout(1500)
+    ok("a" not in pg.gh.load_json("videos"), f"a deleted video stays deleted ({list(pg.gh.load_json('videos'))})")
 done()
