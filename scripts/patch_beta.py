@@ -177,15 +177,17 @@ async function sbTurn(key,fn){if(!navigator.locks)return fn();
   finally{clearTimeout(t)}}
 /* an edit's key: when it was made, a number that goes up within the same millisecond, and a random end */
 let sbAt=0,sbSeq=0;const sbKey=()=>{const t=Math.max(Date.now(),sbAt);sbSeq=t===sbAt?sbSeq+1:0;sbAt=t;return t.toString(36)+"_"+sbSeq.toString(36).padStart(3,"0")+Math.random().toString(36).slice(2,8)};
-/* the order edits were made in. A key from before 24 Dec has no number, and an older edit has no key at all: it goes first */
+/* the order edits were made in. A key from before 25 Dec has no number, and an older edit has no key at all: it goes first */
 const sbWhen=o=>(o.k||"").slice(0,(o.k||"")[8]==="_"?12:8), sbOrder=(a,b)=>{a=sbWhen(a);b=sbWhen(b);return a<b?-1:a>b?1:0};
-/* edits a tab from before 24 Dec does not know: create, and an update with conditions. It would take them for a delete, so they wait
-   under a key of their own that it does not read. The whole kind goes there (r), also when a condition is empty: one sheet's edits stay together. */
+/* edits a tab from before 25 Dec does not know: create, and an update with conditions. It would take them for a delete, so they wait
+   under a key of their own that it does not read. Every edit of a sheet and of the switch goes there (r), with or without a condition: they stay together and in order. */
 const sbRule=o=>o.t==="create"||!!o.r;
 class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
     this.pk="sbdb:"+uid+":pending";this.xk="sbdb:"+uid+":patches";this.nk="sbdb:"+uid+":rules";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
     this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();this.oldKeys={};
+    /* lists of sent edits of sections nobody writes any more (the event history has one a month) */
+    try{Object.keys(localStorage).filter(k=>k.startsWith(this.sk+":")).forEach(k=>{if(!Object.values(sbLS.get(k)||{}).some(t=>Date.now()-t<6048e5))localStorage.removeItem(k)})}catch(_){}
     this.pending=this.stored()||{};this.cache=sbLS.get(this.ck)||{};
     this.sync();   // a page closed in the middle of a save left edits here that are already on the server: they must not be shown over newer ones
     /* another tab of this account changed the shared queue or the offline copy */
@@ -212,6 +214,8 @@ class SupabaseDB{
   /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here, and is marked
      (old) because a page of that version keeps no list of what it sent */
   stored(){const x=sbLS.get(this.xk),r=sbLS.get(this.nk),st=queueJoin(queueJoin(sbLS.get(this.pk),x),r);let put=false;if(!st)return null;
+    /* a new edit comes after all that wait, also when the clock was put back since */
+    for(const n in st)for(const o of st[n]||[])if(o.k)sbAt=Math.max(sbAt,(parseInt(o.k.slice(0,8),36)||0)+1);
     if(x||r)for(const n in st)st[n]=[...(st[n]||[])].sort(sbOrder);   // joined from three lists: back in the order they were made
     const seen={};   // in a full storage the keys cannot be stored: remembered here, or each look would give the same edit another key
     for(const n in st)for(const o of st[n]||[])if(!o.k){const j=n+JSON.stringify(o),i=j+(seen[j]=(seen[j]||0)+1);o.k=this.oldKeys[i]=this.oldKeys[i]||sbKey();o.old=1;put=true}
@@ -252,7 +256,9 @@ class SupabaseDB{
   file(name){if(!this.files[name]){const c=this.cache[name];
       this.files[name]={name,docs:c?c.docs:{},subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0,w:0,bad:{},gone:{},down:false};
       if(c)setTimeout(()=>this.emit(name),0);
-      this.load(name);}
+      /* the event history is only added to: what is there is not read, a month of it for one line */
+      if(sbLog(name)){Object.assign(this.files[name],{loaded:true,fresh:true,st:{}});setTimeout(()=>this.flushSoon(name,10),0)}
+      else this.load(name);}
     return this.files[name]}
   /* the server said how long to wait, and the limit is on the account or the device, not on one section: nothing is asked for before then */
   load(name){const f=this.files[name],left=this.left();clearTimeout(f.retryT);f.retryT=null;
@@ -283,12 +289,12 @@ class SupabaseDB{
      equality only, so a device with a wrong clock cannot hide a change. */
   /* true when it is up to date now */
   async fetchNew(name){const f=this.files[name];if(!f.st)return this.fetch(name);
-    const w=f.w,st=await this.rows(name,true),old=f.st;
+    const w=f.w,old=f.st,st=await this.rows(name,true);
     const ch=Object.keys(st).filter(id=>st[id]!==old[id]),gone=Object.keys(old).filter(id=>!(id in st));
     if(ch.length>300)return this.fetch(name);   // after a big import elsewhere one full read is fewer requests than 50 rows at a time
     if(ch.length||gone.length){
       const got=ch.length?await this.rowsByIds(name,ch):{},ids=[...ch,...gone],was=sbStable(ids.map(id=>f.docs[id]));
-      if(f.w!==w)return;   // something was written here while we were reading: this answer is older than the screen, the next poll looks again
+      if(f.w!==w||f.st!==old)return;   // something was written here while we were reading, or another read finished first: this answer is older than the screen, the next poll looks again
       ch.forEach(id=>{if(id in got)f.docs[id]=got[id];else if(id in old)st[id]=old[id];else delete st[id]});const left={...f.docs};gone.forEach(id=>{delete left[id]});this.keepGone(name,left);f.docs=left;
       f.st=st;this.replay(name);
       if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);this.emit(name)}}
@@ -398,16 +404,16 @@ class SupabaseDB{
     if(err)throw err;
     /* the same rows missed again and again with nothing written: wait longer each time instead of asking without end */
     if(done.size||ids.every(id=>no[id]))f.miss=0;else if((f.miss=(f.miss||0)+1)>5)throw new Error("conflict")}
-  /* a section with edits still waiting is left out: its own save reads the rows it needs, and the others must not stop with it */
+  /* a section that was not read yet is left to its own first read. A section with edits still waiting is left out: its own save reads the rows it needs, and the others must not stop with it */
   async poll(){if(this.polling){this.pollAgain=true;return}this.polling=true;
     try{do{this.pollAgain=false;await this.pollAll()}while(this.pollAgain)}finally{this.polling=false}}
   async pollAll(){
     if(this.authBad||this.left()>0)return;let silent=0;   // sections in a row that got no answer at all: two, and the rest are not asked
-    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.loaded||f.inflight||f.timer||this.open(name).length||sbLog(name))continue;try{await this.fetchNew(name);silent=0}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return;if(e&&/^http /.test(e.message))silent=0;else if(++silent>1)return}}
+    for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.fresh||f.inflight||f.timer||this.open(name).length||sbLog(name))continue;try{await this.fetchNew(name);silent=0}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return;if(e&&/^http /.test(e.message))silent=0;else if(++silent>1)return}}
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(...a)=>self.write(name,{t:"update",id,d:a[0],...(a.length>1?{r:1,unless:a[1],merge:a[2]}:{})}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(...a)=>self.write(name,{t:"update",id,d:a[0],...(a.length>1||name==="daysheet"||id==="eventlog"?{r:1,unless:a[1],merge:a[2]}:{})}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
@@ -485,7 +491,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`)}
 /* "saved" must not be said while the edit can only stay in this browser (as in the GitHub store) */
 {const _toast=toast;toast=function(m,...rest){const d=sbDb();
-  if(d&&typeof m==="string"&&/^(النوت )?اتحفظ/.test(m)&&(d.authBad||d.held()||navigator.onLine===false||Object.values(d.files).some(f=>(f.retry||f.down)&&(d.pending[f.name]||[]).length)))
+  if(d&&typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&(d.authBad||d.held()||navigator.onLine===false||Object.values(d.files).some(f=>(f.retry||f.down)&&(d.pending[f.name]||[]).length)))
     m=d.lsBad?"مساحة المتصفح مليانة: التعديل في الصفحة دي بس، ماتقفلهاش":"اتسجّل هنا، هيتبعت لما "+(d.authBad||sbOther?"تدخل بحسابك تاني":d.left()>0?"السيرفر يرد":"الاتصال يرجع");
   return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
@@ -497,7 +503,7 @@ async function btUnsaved(){db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++
    sheets and money months were dropped without a word). «files» stays out: the library is not in the beta. A new db.collection("…") in the
    app needs its name here; anything else in the file is left out and the message names it. */
 const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits"]);
-const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=5*1024*1024, BT_MAXROWS=5000;
+const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=5*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
 const btStr=x=>x==null||typeof x==="string", btIs=(x,re)=>x==null||x===""||(typeof x==="string"&&re.test(x));
@@ -510,7 +516,7 @@ const BT_ROW={
   focus:v=>btIs(v.date,BT_DAY)&&btNum(v.min)&&btStr(v.title),
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
   moneymonths:v=>btObjs(v.jobs)&&btObjs(v.exp),
-  tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
+  tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
   notes:v=>btStr(v.title)&&btStr(v.text)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,BT_DAY)&&btIs(v.time,/^\d\d:\d\d$/),
   deals:v=>btStr(v.clientId)&&btNum(v.count)&&btIs(v.start,BT_DAY)&&btIs(v.end,BT_DAY)&&btNum(v.price)&&btIs(v.cur,/^[A-Z]{3}$/)&&btNum(v.bdone)&&btNum(v.bpaid),
@@ -521,12 +527,13 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من 5 ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
-  const rows=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)&&!/^events-\d{4}-\d\d-[a-z0-9]{1,8}$/.test(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
+  /* the event history goes in last and has its own limit: it must not take the place of tasks and notes */
+  const rows=[],logs=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)&&!/^events-\d{4}-\d\d-[a-z0-9]{1,8}$/.test(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
     for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
-      if(rows.length<BT_MAXROWS&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))rows.push({user_id:db.uid,col,id,data:v});else skipped++}}
-  const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":"")+".":"";
+      const to=sbLog(col)?logs:rows;if(to.length<(to===logs?BT_MAXLOGS:BT_MAXROWS)&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))to.push({user_id:db.uid,col,id,data:v});else skipped++}}
+  const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length-logs.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
-  if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return}
+  rows.push(...logs);if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return}
   {const w=await btSending();if(w){btMsg(w,true);return}}
   btMsg("بيتضاف "+rows.length+"…");
   /* no page reload: every open collection is read again, so the message about what was left out stays on screen */
@@ -538,7 +545,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
 function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
-  Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
+  Object.keys(localStorage).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>localStorage.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
   syncSeen();const d=sbDb(),le=d&&d.lastErr;toast(d&&d.held()?d.why(true):d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);

@@ -179,6 +179,7 @@ The daily sheet, the postponement counter and the event history (`events-YYYY-MM
 - In the owner's notebook on GitHub they are always on.
 - In an account (Supabase) they are a switch, Settings → «الشيت اليومي», kept as `on` in `config/eventlog`. Off until someone turns it on, and nothing is
   recorded before that. A notebook moved from GitHub has the row without `on` and stays on. Turning it off keeps what was recorded and the first day (`since`).
+  The days it was off are kept as `offs: [[from, on again], …]`: no postponement is counted or written for them, and no sheet is asked for.
 - Sleep from the calendar is not in accounts yet.
 
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
@@ -237,9 +238,11 @@ the row security.
 - An edit of a row that was deleted on another device is dropped, and a message says so, with «رجوع» to bring the row back with the edit.
   Only `config` rows are created by an update.
 - `create()`, `update(fields, unless, merge)`, `patch()` and `current([...sections])` mean the same as in the GitHub store (above). Edits made with
-  `create` or with conditions wait under a key of their own (`sbdb:<account>:rules`): a tab from before 24 Dec 2026 would take them for a delete.
+  `create` or with conditions wait under a key of their own (`sbdb:<account>:rules`): a tab from before 25 Dec 2026 would take them for a delete.
+  So do all edits of a daily sheet and of `config/eventlog`. Logging out from such an old tab leaves them in the browser; the same account sends them at its next login.
   An edit's key holds the order it was made in, so the three waiting lists join in the right order.
-- The event history is written by one device only, so the minute check skips it, and it is not kept in the offline copy.
+- The event history (`events-*`) is only added to, by one device: it is never read as a whole, the minute check skips it, and it is not kept in the
+  offline copy. The device's id (`ev-dev`) stays after a logout, so the same late days are not written again under another one.
 - An edit that leaves the row as it is on the server is not written.
 - When the network comes back or the page is shown again, waiting saves and reads go at once.
 - When the browser storage is full, the offline copy makes room for the waiting edits; if that is not enough, the pill says not to close the page.

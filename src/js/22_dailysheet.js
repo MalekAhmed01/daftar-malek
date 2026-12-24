@@ -61,14 +61,14 @@ function dsListen(){
   db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsRefresh();dsTick()},()=>{});
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
-  if(y>=evCfg.since&&!dsClosed(dsDoc(y)))o.push(y);
+  if(y>=evCfg.since&&!evOff(y)&&!dsClosed(dsDoc(y)))o.push(y);
   if(dsDue()&&!dsClosed(dsDoc(T)))o.push(T);return o}
 const dsTarget=()=>dsPending()[0]||"";
 /* 24 Dec: writes made by the page itself never rest on the copy this device kept: GitHub is asked first, a missing day is
    made with create() (dropped if another device made it meanwhile), and only the status is changed, unless it is closed by then. */
 function dsUnclosed(){
   if(!Object.values(dsDocs).some(x=>x.status&&x.d>=evAdd(today(),-14)))return [];/* only for someone who uses the sheet: a day can hold sleep alone */
-  return [2,3].map(i=>evAdd(evWd(),-i)).filter(d=>d>=evCfg.since&&!(dsDocs[d]&&dsClosed(dsDocs[d]))&&!(dsDraft&&dsDraft.d===d))}
+  return [2,3].map(i=>evAdd(evWd(),-i)).filter(d=>d>=evCfg.since&&!evOff(d)&&!(dsDocs[d]&&dsClosed(dsDocs[d]))&&!(dsDraft&&dsDraft.d===d))}
 function dsAutoClose(){
   dsUnclosed().forEach(d=>{const had=dsDocs[d],x=had?dsDoc(d):dsBlank(d);x.status="partial";x.finAt=x.upd=Date.now();dsEmit(x);dsHard(d);
     const r=db.collection("daysheet").doc(d);
@@ -87,7 +87,7 @@ function dsDueOpen(){
 /* closing old days and opening by itself wait for GitHub; offline the bar is the reminder */
 async function dsByItself(){
   if(dsBusy||!(dsUnclosed().length||dsDueOpen()))return;dsBusy=true;
-  try{if(!await db.current(["daysheet","tasks","config"]))return;
+  try{if(!await db.current(["daysheet","tasks","config"])||!dsOn())return;   // that answer may be the one that says it was turned off
     dsAutoClose();
     const d=dsDueOpen();if(d){try{localStorage.setItem("ds-opened",d+":"+dsSnz(d).n)}catch(_){}dsOpen(d)}
   }finally{dsBusy=false}}
@@ -104,7 +104,7 @@ function dsCards(){
     h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
-  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة، وعدد مرات تأجيل كل مهمة. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"',evOn()):"";
+  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة، وعدد مرات تأجيل كل مهمة. المهمة التي تتأجل 3 مرات يسألك الدفتر ماذا تفعل بها. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
   if(!dsOn())return sw;const h=dsHd();
   return sw+`<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
   +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
@@ -200,4 +200,4 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();dsLeave();dsClose();return}
   if(e.key==="Tab"){const f=[...el.querySelectorAll("button,input,select")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}},true);
-{const _eb=evBoot;evBoot=function(d){_eb(d);if(d&&d.exists){const x=d.data()||{};evCfg.sheetTime=x.sheetTime||"21:00";evCfg.hd=x.hd||{min:3,pct:25}}if(evReady){dsListen();setTimeout(dsTick,400)}}}
+{const _eb=evBoot;evBoot=function(d){_eb(d);if(evReady){dsListen();setTimeout(dsTick,400)}}}
