@@ -1,15 +1,16 @@
-/* the look («ميرمية» or «رمل») and light/dark are kept on the device, not in the account */
+/* the look («ميرمية» or «رمل»), light/dark and which dark («أسود» or «جرافيت») are kept on the device, not in the account */
 function themeApply(){const m=themeGet(),r=document.documentElement;
   if(m==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
   if(lookGet()==="sand")r.setAttribute("data-look","sand");else r.removeAttribute("data-look");
+  if(darkGet()==="graphite")r.setAttribute("data-dark","graphite");else r.removeAttribute("data-dark");
   /* the browser's own bar takes the paper colour of what is on screen */
   const c=getComputedStyle(r).getPropertyValue("--paper").trim();
   document.querySelectorAll('meta[name="theme-color"]').forEach(x=>{x.removeAttribute("media");x.content=c});
 }
 themeApply();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeApply);
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set]");if(!b)return;
-  try{if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set],[data-dark-set]");if(!b)return;
+  try{if(b.dataset.darkSet)localStorage.setItem(DARK_KEY,b.dataset.darkSet);else if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
 const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "تركيز"], ["notes", "النوتس"], ["week", "الأسبوع"], ["journal", "يوميات"], ["files", "ملفات"]];
 function mnTabs(){document.querySelectorAll('[role="tab"][data-view]').forEach(b=>{const v=b.dataset.view;b.hidden=!!(MN_OPT.some(o=>o[0]===v)&&mnHidden(v))})}

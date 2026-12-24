@@ -146,5 +146,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("ev-sheet")){e.preventDefault();e.stopPropagation()}},true);
 const THEME_KEY="daftar-theme";
 function themeGet(){try{const v=localStorage.getItem(THEME_KEY);return v==="light"||v==="dark"?v:"auto"}catch(_){return"auto"}}
+const DARK_KEY="daftar-dark";
+function darkGet(){try{return localStorage.getItem(DARK_KEY)==="graphite"?"graphite":"black"}catch(_){return"black"}}
 const LOOK_KEY="daftar-look";
 function lookGet(){try{return localStorage.getItem(LOOK_KEY)==="sand"?"sand":"sage"}catch(_){return"sage"}}

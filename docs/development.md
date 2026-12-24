@@ -30,7 +30,7 @@ In more detail:
   - `css/base.css`, `css/app.css` — the two stylesheets (`app.css` holds the feature styles; later rules win, as in any stylesheet).
     **Colours live only at the top of `base.css`:** «ميرمية» (default) and «رمل» (`data-look="sand"` on `<html>`), each in light and dark. Use the
     variables (`--accent`, `--accent-soft`, `--red`…), never a colour code, and never let a colour be the only sign of something. The look is
-    kept in `localStorage` (`daftar-look`), like light/dark (`daftar-theme`). Text sizes are 12, 13, 15, 17, 20 and 26px; larger is for big
+    kept in `localStorage` (`daftar-look`), like light/dark (`daftar-theme`). Dark is black, or «جرافيت» (`data-dark="graphite"`, `daftar-dark`): surfaces and text only, checked by `tests/t_dark_graphite.py`. Text sizes are 12, 13, 15, 17, 20 and 26px; larger is for big
     numbers only. The countdown posters keep their own pens. `tests/t_colors.py` checks the colours, their contrast and the sizes.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
     `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
