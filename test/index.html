@@ -516,6 +516,23 @@ html.ct-lock{overflow:hidden}/* not body too: it would become the scroll box of 
 html body .ct-detail .ct-dtop{position:sticky;top:calc(var(--ct-sp-5) * -1);z-index:3;background:var(--sheet);margin-block:calc(var(--ct-sp-2) * -1);padding-block:var(--ct-sp-2)}
 html body .ct-modal .ct-detail .ct-dtop{top:calc(var(--ct-sp-6) * -1)}
 html body .ct-modal.ct-full .ct-detail .ct-dtop{top:calc(var(--ct-sp-4) * -1)}
+.ct-picked{outline:2px solid var(--accent);outline-offset:-2px}
+html body .ct-tbl tr.ct-picked td{background:var(--accent-soft)}
+html body .ct-pickbar{position:sticky;bottom:calc(var(--ct-sp-4) + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:var(--ct-sp-2);background:var(--sheet);border:var(--ct-bw) solid var(--accent);border-radius:var(--ct-r-md);padding:var(--ct-sp-2) var(--ct-sp-3)}
+@media (max-width:959px){html body .ct-pickbar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}/* above the bottom bar, like the toast */
+@media (min-width:960px){html body .ct-pickbar{padding-inline-end:72px}}/* its end is under the assistant's round button */
+html body .ct-pickbar .ct-sp,html body .ct-head>.ct-sp{flex:1}
+html body .ct-btn:disabled{opacity:.5;cursor:default}
+html body #ct-arch{z-index:55}
+html body .ct-arch-box{width:min(420px,100%);display:flex;flex-direction:column;gap:var(--ct-sp-3)}
+html body .ct-arch-row{display:flex;gap:var(--ct-sp-2);flex-wrap:wrap}
+html body .ct-arch-box .ct-in,html body .ct-arch-q{box-sizing:border-box;width:100%;font-size:var(--ct-fs-lg);border:var(--ct-bw) solid var(--line)}
+html body input.ct-in.ct-arch-q{margin-bottom:var(--ct-sp-3);border:var(--ct-bw) solid var(--line);background:var(--sheet);border-radius:var(--ct-r-md);padding:var(--ct-sp-2) var(--ct-sp-3);min-height:var(--ct-ctl-touch)}
+html body #ct-arch-list{display:flex;flex-direction:column;gap:var(--ct-sp-2)}
+html body .ct-arow{display:flex;align-items:center;gap:var(--ct-sp-3);background:var(--sheet);border:var(--ct-bw) solid var(--line);border-radius:var(--ct-r-card);padding:var(--ct-sp-3)}
+html body .ct-arow-main{all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--ct-sp-0);overflow-wrap:anywhere}
+html body .ct-arow-main:focus-visible{outline:2px solid var(--accent);border-radius:var(--ct-r-xs)}
+html body .ct-arow-main small{color:var(--muted);font-size:var(--ct-fs-sm)}
 .ct-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* Card detail internals */
@@ -2218,6 +2235,7 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 </div>
 <div class="pomo" id="pomo" hidden role="status" aria-live="polite"><div class="pomo-in" id="pomo-in"></div></div>
 <div class="ct-scrim" id="ct-ov" hidden></div>
+<div class="ct-scrim" id="ct-arch" hidden></div>
 <div class="ct-ask" id="ct-ask" hidden role="status" aria-live="polite"></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -3625,8 +3643,8 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
   if(ts.length)g.push(["التسكات",ts.length,ts.slice(0,8).map(t=>{const p=parentOf(t);const sub=[t.status==="done"?"خلص"+(t.doneDate?" "+fmtDay(t.doneDate):""):"",p?"↳ "+p.title:"",t.client||AREA[t.area]||""].filter(Boolean).join(" · ");
     return {k:"task:"+t.id,title:has(t.title)?sSnip(t.title,q):esc(t.title),sub:has(t.notes)&&!has(t.title)?sSnip(t.notes,q):esc(sub),done:t.status==="done"}})]);
   const cfg=ctCfg(),scr=v=>vscripts[v.id]?ctBlocksOf(vscripts[v.id],cfg).map(b=>b.x).filter(Boolean).join(" "):"";
-  const vs=videos.map(v=>{const t=has(v.title);return {v,t,x:t?"":scr(v)}}).filter(o=>o.t||has(o.x)).sort((a,b)=>b.t-a.t);   // titles first
-  if(vs.length)g.push(["المحتوى",vs.length,vs.slice(0,8).map(({v,t,x})=>({k:"video:"+v.id,title:t?sSnip(v.title,q):esc(v.title||"بدون عنوان"),sub:t?esc(ctStObj(v.status,cfg).name):sSnip(x,q)}))]);
+  const vs=videos.map(v=>{const t=has(v.title);return {v,t,x:t?"":scr(v)}}).filter(o=>o.t||has(o.x)).sort((a,b)=>!!a.v.arch-!!b.v.arch||b.t-a.t);   // the archive last, titles first
+  if(vs.length)g.push(["المحتوى",vs.length,vs.slice(0,8).map(({v,t,x})=>({k:"video:"+v.id,title:t?sSnip(v.title,q):esc(v.title||"بدون عنوان"),sub:(v.arch?"في الأرشيف · ":"")+(t?esc(ctStObj(v.status,cfg).name):sSnip(x,q)),done:!!v.arch}))]);
   const ns=notes.filter(n=>has(kPlain(n))||nLabelsOf(n).some(has));
   if(ns.length)g.push(["النوتس",ns.length,ns.slice(0,6).map(n=>({k:"note:"+n.id,title:sSnip(kPlain(n),q),sub:n.resolved?"في الأرشيف":"",done:!!n.resolved}))]);
   const js=Object.values(journal).filter(j=>j&&j.d&&has(j.text)).sort((a,b)=>a.d<b.d?1:-1);
@@ -4009,7 +4027,7 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   const t=document.getElementById("view-title");if(t&&t.textContent)document.title=t.textContent+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك")}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#cap-back","#ct-ov"];let ovDepth=0,ovIgnore=0;
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#cap-back","#ct-ov","#ct-arch"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden});
 new MutationObserver(()=>{const o=ovOpen();
   if(o&&!ovDepth){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
@@ -4501,7 +4519,7 @@ function ctBoot(){
     if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId)){ctClose(false);if(!ctSelfV)toast("تم حذف الفيديو من جهاز آخر")}
     const fresh=!ctSelfV&&ctOpenId&&ctOpenId!==CT_TPL_ID&&ctRefreshVideoDraft();
     if(view==="content")ctSmartRepaint(ctSelfV);
-    const moved=!ctSelfV&&was&&videos.some(v=>v.id===was.id&&v.status!==was.status);
+    const moved=!ctSelfV&&was&&videos.some(v=>v.id===was.id&&(v.status!==was.status||!v.arch!==!was.arch));
     if((fresh||moved)&&view==="content")ctFillDraft();
   },()=>{videosLoaded=true;videosErr=true;if(view==="content")render()});
   db.doc("config/content").onSnapshot(d=>{
@@ -4523,11 +4541,13 @@ function ctEnsureScripts(){
     vscripts=next;
     vscriptsLoaded=true;vscriptsErr=false;
     if(!$("#search-ov").hidden)paintSearch();
+    if(ctArchView){const l=document.getElementById("ct-arch-list");if(l)l.innerHTML=ctArchList()}
     if(ctSelfS&&wasLoaded)return;
     if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
     if(document.getElementById("ct-blocks"))ctResyncScript();
     else{ctSyncScriptDraft(ctOpenId);if(view==="content")render()}   // render keeps the caret in the title
-  },()=>{vscriptsErr=true;if(!$("#search-ov").hidden)paintSearch();if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
+  },()=>{vscriptsErr=true;if(!$("#search-ov").hidden)paintSearch();
+    const al=ctArchView&&document.getElementById("ct-arch-list");if(al)al.innerHTML=ctArchList();if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 
 /* ===== Script = page of blocks (Notion-style): text, heading, small heading, bullets, tasks, divider ===== */
@@ -5063,7 +5083,9 @@ function ctSmartRepaint(stageOnly){
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");
-    if(stage){const cfg=ctCfg(),back=ctSideways();stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg);back()}
+    /* the stage comes from contentView, so the archive list and «تحديد» stay as they are */
+    if(stage){const back=ctSideways(),t=document.createElement("div");t.innerHTML=contentView();
+      const s=t.querySelector(".ct-stage");if(s){stage.innerHTML=s.innerHTML;back()}}
     return;
   }
   render();
@@ -5101,10 +5123,10 @@ function ctFillDraft(){
   const det=document.querySelector(".ct-detail[data-ctopen]"),v=det&&videos.find(x=>x.id===det.dataset.ctopen);
   if(v&&!ctPopEl){
     const t=document.createElement("div");t.innerHTML=ctDetailHtml(v,ctCfg(),false);
-    for(const s of [".ct-today-row",".ct-fields"]){
+    for(const s of [".ct-notice",".ct-today-row",".ct-fields"]){
       const cur=det.querySelector(s),next=t.querySelector(s);
       if(cur&&cur.contains(document.activeElement))continue;
-      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle").after(next);
+      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle")[s===".ct-notice"?"before":"after"](next);
     }
   }
   ctGrowAll();
@@ -5300,6 +5322,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)ctFlush()})
 
 function ctFilteredVideos(cfg){
   return videos.filter(v=>{
+    if(v.arch)return false;
     if(ctFStatus&&v.status!==ctFStatus)return false;
     const vf=v.f||{};
     for(const fid of Object.keys(ctFFields)){
@@ -5328,7 +5351,7 @@ function ctCardHtml(v,cfg){
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
   return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1" tabindex="0" role="button" aria-label="${esc(v.title||"بدون عنوان")}">
-    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="انقل إلى" title="انقل إلى">${ctIc("dots")}</button></div>
+    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }
@@ -5386,7 +5409,7 @@ function ctTableHtml(cfg){
     <td>${ctStBadge(v.status,cfg)}</td>
     ${cfg.fields.map(f=>`<td>${cell(v,f)}</td>`).join("")}
     <td><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات ${esc(v.title||"بدون عنوان")}" title="خيارات">${ctIc("dots")}</button></td>
-  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.length?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
+  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.some(v=>!v.arch)?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
   return `<div class="ct-tbl-wrap"><table class="ct-tbl"><thead><tr>${th("title","العنوان")}${th("status","الحالة")}${cfg.fields.map(f=>th(f.id,f.label)).join("")}<th><span class="ct-sr">خيارات</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -5454,10 +5477,11 @@ function ctDetailHtml(v,cfg,isModal){
       <span class="ct-saved${ctSaved==="err"?" err":""}" id="ct-saved">${savedHtml}</span>
       <span class="ct-sp"></span>
       <button type="button" class="ct-btn ct-icbtn ct-modebtn" data-ctmode="1" aria-label="${isModal?"رجّعها للوحة الجنب":"كبّرها"}" title="${isModal?"رجّعها للوحة الجنب":"كبّرها"}">${ctIc(isModal?"shrink":"expand")}</button>
+      ${v.arch?"":`<button type="button" class="ct-btn ct-icbtn" data-ctarch="${esc(v.id)}" aria-label="أرشفة" title="أرشفة">${ctIc("archive")}</button>`}
       <button type="button" class="ct-btn ct-icbtn ct-delbtn" data-ctdel="${esc(v.id)}" aria-label="امسح الفيديو" title="امسح الفيديو">${ctIc("trash")}</button>
     </div>
     <textarea id="ct-title" class="ct-dtitle" rows="1" maxlength="200" placeholder="عنوان الفيديو" aria-label="عنوان الفيديو">${esc(d.title||"")}</textarea>
-    ${verb?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
+    ${verb&&!v.arch?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
     <div class="ct-fields">${fieldsHtml}</div>
     ${addRow}
     <div class="ct-script">${scriptBody}</div>
@@ -5596,7 +5620,7 @@ function ctClose(flush=true){
 }
 // Tab stays inside the full card
 document.addEventListener("keydown",e=>{
-  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&document.querySelector("#ct-ov:not([hidden]) .ct-modal");
+  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&(document.querySelector("#ct-arch:not([hidden]) .ct-modal")||document.querySelector("#ct-ov:not([hidden]) .ct-modal"));
   if(!m||(e.target&&e.target.id==="ct-blocks"&&m.contains(e.target)))return;
   const list=[...m.querySelectorAll("button,input,textarea,select,a[href],[contenteditable='true'],[tabindex='0']")].filter(el=>!el.disabled&&el.offsetParent);
   if(!list.length)return;
@@ -5678,7 +5702,7 @@ async function ctMoveVideo(id,toStatus,customOrder){
 
 async function ctAddToToday(id){
   const v=videos.find(x=>x.id===id);
-  if(!v)return;
+  if(!v||v.arch)return;
   ctFlushVideo();
   const cfg=ctCfg();
   const verb=(cfg.taskVerbs||{})[v.status];
@@ -5732,7 +5756,7 @@ function ctAsk(msg,buttons){
 function ctOnTaskDone(t){
   if(!t||!t.videoId)return;
   const v=videos.find(x=>x.id===t.videoId);
-  if(!v)return;
+  if(!v||v.arch)return;
   const cfg=ctCfg(),job=s=>(cfg.taskVerbs||{})[s];
   const idx=ctStIdx(v.status,cfg),from=t.videoStatus||v.status;
   /* the video already moved on from that stage. Two stages in a row can be one job («اكتب سكريبت»): then the task still counts */
@@ -5872,7 +5896,7 @@ function ctDragSlot(x,y){
 }
 // the order between two neighbours; a column shows only its first cards, so the other neighbour comes from all of them
 function ctDropOrder(status,id,prevId,nextId){
-  const col=videos.filter(v=>v.status===status&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
+  const col=videos.filter(v=>v.status===status&&!v.arch&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
   const n=nextId?col.findIndex(v=>v.id===nextId):-1,p=prevId?col.findIndex(v=>v.id===prevId):-1;
   const prev=n>=0?col[n-1]:col[p],next=n>=0?col[n]:col[p+1];
   if(!prev&&!next)return 0;
@@ -5916,7 +5940,7 @@ function ctDragEnd(save){
 
 document.addEventListener("pointerdown",e=>{
   if(view!=="content"||e.button!==0||(ctd&&ctd.on))return;   // a second finger does not take over a drag
-  const c=e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
+  const c=!ctPick&&e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
   if(!c||e.target.closest("button,input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
   ctd={id:c.dataset.vid,card:c,fromStatus:colEl.dataset.ctcol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",slot:null};
@@ -6057,7 +6081,7 @@ document.addEventListener("click",async e=>{
     e.stopPropagation();
     const vid=mv.dataset.ctmove,v=videos.find(x=>x.id===vid),cfg=ctCfg();
     if(!v)return;
-    ctPopOpen(mv,ctStatusMenu(v,cfg),"انقل إلى");return;
+    ctPopOpen(mv,ctStatusMenu(v,cfg)+ctArchMenuItem(v),"خيارات");return;
   }
 
   // Show more in column
@@ -6230,6 +6254,7 @@ document.addEventListener("keydown",e=>{
     if(ctGd&&ctGd.on){e.preventDefault();e.stopImmediatePropagation();ctGripEnd(false);return}
     if(ctSlash){e.preventDefault();e.stopImmediatePropagation();ctSlashClose();return}
     if(ctPopEl){e.preventDefault();e.stopImmediatePropagation();ctPopClose(true);return}
+    if(ctArchAsk)return;   // the archive sheet is on top: its own handler closes it
     if(view==="content"&&ctOpenId&&$("#overlay").hidden){e.preventDefault();e.stopImmediatePropagation();ctCollapseOrClose();return}
   }
   if(view!=="content")return;
@@ -6238,7 +6263,9 @@ document.addEventListener("keydown",e=>{
   if(e.target&&e.target.id==="ct-blocks"){ctBlockKey(e);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.ctgrip){e.preventDefault();ctBlockMenu(e.target,e.target.dataset.ctgrip);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&(e.target.matches(".ct-card[data-vid]")||e.target.matches(".ct-tbl tr[data-vid]"))){
-    e.preventDefault();ctOpen(e.target.dataset.vid);return;
+    e.preventDefault();
+    if(ctPick)ctPickToggle(e.target.dataset.vid);else ctOpen(e.target.dataset.vid);
+    return;
   }
 },true);
 
@@ -7186,6 +7213,7 @@ const NEWS=[
 ,{id:"2026-12-23-quick-add",items:["زر «+» يفتح خانة إضافة من أي شاشة: مهمة أو فكرة، مع «تراجع» بعد الحفظ.","وعلى الكمبيوتر زر «+ إضافة» ومفتاح N."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
 ,{id:"2026-12-24-client-deals",items:["في «العمل» ثم «العملاء» يمكنك كتابة اتفاق كل عميل: عدد الفيديوهات والمدة والسعر، ويظهر المتبقي وغير المدفوع.","زر «تم التسليم» بجانب مهام العميل يحسب الفيديو من الاتفاق، وإكمال المهمة وحده لا يحسبه. ويمكن تصحيح يوم التسليم من «التفاصيل».","إذا تغيّر الاتفاق، مثل السعر أو العدد، يبقى ما كان قبله في «سجل التعديلات» مع التاريخ والسبب."]}
+,{id:"2026-12-24-content-archive",items:["في المحتوى: يمكنك «أرشفة» أي فكرة ملغاة من زر خيارات البطاقة، وتجدها بعد ذلك في «الأرشيف».","«تحديد» لأرشفة عدة أفكار مرة واحدة."]}
 ,{id:"2026-12-24-content-data-loss",items:["في المحتوى: إذا كان الدفتر مفتوحاً على جهازين، لا يمسح التعديل من جهاز تعديل الجهاز الآخر في نفس الفيديو (إلا في نفس السطر).","إذا تعذّر تحميل السكريبت، ستجد «إعادة المحاولة» بدل صفحة فارغة."]}
 ,{id:"2026-12-24-content-use",items:["في المحتوى: سحب البطاقة أصبح دقيقاً على الشاشات العريضة، وإذا تركتها خارج الأعمدة لا تنتقل.","السكريبت الطويل له تمرير خاص، وزر الإغلاق ثابت في الأعلى، وزر الرجوع في الموبايل يغلق البطاقة.","البحث يجد الفيديوهات ونص السكريبت، وفي الجدول زر خيارات لكل فيديو."]}
 ,{id:"2026-12-24-deal-egp",items:["عند تسجيل دفعة بعملة أجنبية يمكنك كتابة المبلغ الذي استلمته بالجنيه، فيبقى كما كتبته مع مجموعه في الاتفاق."]}
@@ -7233,7 +7261,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="119041281970";
+const NV_ID="258829766941";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9147,6 +9175,162 @@ function textMerge(was,ours,theirs){
     out.push(...base.slice(at,s),...lines);at=e;i=j}
   out.push(...base.slice(at));
   return out.join("\n")}
+/* ===== Content archive (24 Dec): an idea that was dropped is put away, not deleted. arch = {at, reason} on the same video; the status,
+   fields and script stay as they are. Hidden from the board, table and counts; only «استرجاع» brings it back; nothing removes it by itself. */
+let ctArchView=false, ctArchQ="", ctPick=null, ctArchAsk=null;
+CT_IC.archive='<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>';
+// the video's open tasks and their open sub-tasks: dropping one without the other would leave them behind
+const ctOpenTasks=ids=>{
+  const own=tasks.filter(t=>t.status!=="done"&&ids.includes(t.videoId));
+  return [...own,...own.flatMap(t=>subsOf(t.id).filter(s=>s.status!=="done"&&!own.includes(s)))];
+};
+// «تحديد»: a press or Enter/Space on a card or row picks it; the focus stays on it
+function ctPickToggle(id){
+  if(ctPick.has(id))ctPick.delete(id);else ctPick.add(id);
+  render();
+  const el=[...document.querySelectorAll(".ct-board [data-vid],.ct-tbl tr[data-vid]")].find(x=>x.dataset.vid===id);
+  if(el)el.focus({preventScroll:true});
+}
+const ctArchMenuItem=v=>`<div class="ct-sep"></div>`+(v.arch
+  ?`<button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctunarch="${esc(v.id)}">${ctIc("archive")}<span>استعادة</span></button>`
+  :`<button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctarch="${esc(v.id)}">${ctIc("archive")}<span>أرشفة</span></button>`);
+
+function ctArchSheet(){
+  const el=document.getElementById("ct-arch"),a=ctArchAsk;
+  if(!el)return;
+  if(!a){el.hidden=true;el.innerHTML="";return}
+  const vs=videos.filter(v=>a.ids.includes(v.id)),open=ctOpenTasks(a.ids);
+  const name=vs.length===1?`«${esc(clip(vs[0].title||"بدون عنوان",40))}»`:`${vs.length} فيديوهات`;
+  const opt=(k,label)=>`<button type="button" class="ct-chip${a.task===k?" on":""}" data-ctarchtask="${esc(k)}" aria-pressed="${a.task===k}">${label}</button>`;
+  el.innerHTML=`<div class="ct-modal ct-arch-box" role="dialog" aria-modal="true" aria-label="أرشفة">
+    <b>أرشفة ${name}</b>
+    <label for="ct-arch-why">سبب الإلغاء (اختياري)</label>
+    <input id="ct-arch-why" class="ct-in" type="text" maxlength="200" value="${esc(a.why)}">
+    ${open.length?`<div>يوجد ${open.length===1?`مهمة مفتوحة: «${esc(clip(open[0].title,40))}»`:`${open.length} مهام مفتوحة`}</div>
+    <div class="ct-arch-row" role="group" aria-label="المهام المفتوحة">${opt("drop","إغلاقها كملغاة")}${opt("keep","تبقى مفتوحة")}</div>`:""}
+    <div class="ct-arch-row"><button type="button" class="ct-btn pri" data-ctarchok="1">${ctIc("archive")}أرشفة</button><button type="button" class="ct-btn" data-ctarchno="1">إلغاء</button></div>
+  </div>`;
+  el.hidden=false;
+}
+function ctArchAskFor(ids){
+  ids=ids.filter(id=>videos.some(v=>v.id===id&&!v.arch));
+  if(!ids.length)return;
+  if(ids.includes(ctOpenId))ctFlush();
+  ctArchAsk={ids,why:"",task:"drop"};
+  ctArchSheet();
+  const i=document.getElementById("ct-arch-why");if(i&&!matchMedia("(pointer:coarse)").matches)i.focus();
+}
+const ctArchClose=()=>{ctArchAsk=null;ctArchSheet()};
+
+async function ctSetArch(id,arch){
+  const v=videos.find(x=>x.id===id);
+  if(!v)return;
+  v.arch=arch;v.updatedAt=Date.now();
+  await ctWriteVideo(id,{arch,updatedAt:v.updatedAt},false);
+}
+async function ctArchive(){
+  const a=ctArchAsk;
+  if(!a)return;
+  const at=Date.now(),reason=(a.why||"").trim();
+  const dropped=a.task==="drop"?ctOpenTasks(a.ids).map(({id,closeNote="",dropReason=""})=>({id,was:{closeNote,dropReason}})):[];
+  ctArchClose();
+  ctPick=null;
+  if(a.ids.includes(ctOpenId))ctClose(true);
+  for(const id of a.ids)await ctSetArch(id,{at,reason});
+  /* dropped, not done: no done date, so no done list or counter has it */
+  for(const {id} of dropped)await write(id,{status:"done",dropped:true,droppedDate:today(),dropReason:reason,closeNote:"ملغاة: الفيديو في الأرشيف"+(reason?"، "+reason:""),doneDate:null,doneAt:null});
+  render();
+  toast(a.ids.length>1?`تمت أرشفة ${a.ids.length}`:"تمت الأرشفة",async()=>{
+    for(const id of a.ids)await ctSetArch(id,null);
+    for(const {id,was} of dropped)await write(id,{status:"open",dropped:false,droppedDate:null,...was});
+    render();
+  });
+}
+async function ctUnarchive(id){
+  await ctSetArch(id,null);
+  render();ctPaintDetail();
+  toast("تمت الاستعادة من الأرشيف");
+}
+
+// ---------- the archive list ----------
+function ctArchList(){
+  const cfg=ctCfg(),q=sNorm(ctArchQ.trim()),selF=cfg.fields.find(f=>f.type==="select");
+  const text=v=>vscripts[v.id]?ctBlocksOf(vscripts[v.id],cfg).map(b=>b.x).join(" "):"";
+  const list=videos.filter(v=>v.arch&&(!q||sNorm(v.title).includes(q)||sNorm(text(v)).includes(q))).sort((a,b)=>b.arch.at-a.arch.at);
+  const miss=q&&!vscriptsLoaded?`<div class="ct-empty" role="status">${vscriptsErr?"تعذّر تحميل نصوص الفيديوهات، والبحث لا يشملها.":"جارٍ تحميل نصوص الفيديوهات…"}</div>`:"";
+  if(!list.length)return miss||`<div class="ct-empty">${q?"لا نتائج.":"الأرشيف فارغ."}</div>`;
+  return miss+list.map(v=>{
+    const meta=[selF&&(v.f||{})[selF.id],ctStObj(v.status,cfg).name,"الأرشفة: "+fmtShort(ymd(new Date(v.arch.at)))].filter(Boolean).map(esc).join(" · ");
+    return `<div class="ct-arow" data-ctarow="${esc(v.id)}">
+      <button type="button" class="ct-arow-main" data-ctaopen="${esc(v.id)}"><b>${esc(v.title||"بدون عنوان")}</b><small>${meta}</small>${v.arch.reason?`<small>السبب: ${esc(v.arch.reason)}</small>`:""}</button>
+      <button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استعادة</button></div>`;
+  }).join("");
+}
+{const _cv=contentView;contentView=function(){
+  let html=_cv.apply(this,arguments);
+  if(!videosLoaded||videosErr)return html;
+  const n=videos.filter(v=>v.arch).length;
+  const box=document.createElement("div");box.innerHTML=html;
+  const main=box.querySelector(".ct-main"),head=box.querySelector(".ct-head"),tools=box.querySelector(".ct-tools"),stage=box.querySelector(".ct-stage");
+  if(!main||!tools)return html;
+  if(ctArchView){
+    head.innerHTML=`<b class="ct-arch-title">الأرشيف (${n})</b><span class="ct-sp"></span><button type="button" class="ct-btn" data-ctarchview="0">رجوع</button>`;
+    stage.innerHTML=`<input id="ct-arch-q" class="ct-in ct-arch-q" type="search" placeholder="بحث في العنوان والسكريبت" aria-label="بحث في الأرشيف" value="${esc(ctArchQ)}"><div id="ct-arch-list">${ctArchList()}</div>`;
+  }else{
+    const add=tools.querySelector("[data-ctnew]");
+    add.insertAdjacentHTML("beforebegin",`<button type="button" class="ct-chip${ctPick?" on":""}" data-ctpick="1" aria-pressed="${!!ctPick}">${ctIc("check")}تحديد</button><button type="button" class="ct-chip" data-ctarchview="1">${ctIc("archive")}الأرشيف (${n})</button>`);
+    if(ctPick){
+      /* a video that a filter hides, or that is gone, is not archived with the ones on screen */
+      const seen=new Set(ctFilteredVideos(ctCfg()).map(v=>v.id));ctPick.forEach(id=>{if(!seen.has(id))ctPick.delete(id)});
+      box.querySelectorAll("[data-vid]").forEach(el=>{const on=ctPick.has(el.dataset.vid);el.classList.toggle("ct-picked",on);el.setAttribute("aria-pressed",on)});
+      main.insertAdjacentHTML("beforeend",`<div class="ct-pickbar" role="group" aria-label="المحدد"><span>المحدد: ${ctPick.size}</span><span class="ct-sp"></span><button type="button" class="ct-btn pri" data-ctpickarch="1"${ctPick.size?"":" disabled"}>${ctIc("archive")}أرشفة</button><button type="button" class="ct-btn" data-ctpick="1">إلغاء</button></div>`);
+    }
+  }
+  return box.innerHTML;
+}}
+// an archived card that is open says so. A function, not a text: in a replacement text «$&» in the reason would copy the page's own HTML into it
+{const _dh=ctDetailHtml;ctDetailHtml=function(v){
+  const html=_dh.apply(this,arguments);
+  if(v.tpl||!v.arch)return html;
+  return html.replace('<textarea id="ct-title"',()=>`<div class="ct-notice">${ctIc("archive")}<span>هذا الفيديو في الأرشيف.${v.arch.reason?" السبب: "+esc(v.arch.reason):""}</span><button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استعادة</button></div><textarea id="ct-title"`);
+}}
+{const _g=goView;goView=function(k){if(k!=="more"){ctArchView=false;ctPick=null;ctArchQ="";ctArchClose()}return _g.apply(this,arguments)}}   // «المزيد» is a sheet over the section
+
+/* capture: in «تحديد» a press on a card picks it, before the card's own «open» */
+document.addEventListener("click",e=>{
+  if(view!=="content")return;
+  const t=e.target;
+  if(t.closest("[data-ctarchno]")||t.id==="ct-arch"){ctArchClose();return}
+  if(t.closest("[data-ctarchok]")){ctArchive();return}
+  const tk=t.closest("[data-ctarchtask]");
+  if(tk){ctArchAsk.task=tk.dataset.ctarchtask;ctArchSheet();return}
+  const ar=t.closest("[data-ctarch]");
+  if(ar){ctPopClose(false);ctArchAskFor([ar.dataset.ctarch]);return}
+  const un=t.closest("[data-ctunarch]");
+  if(un){ctPopClose(false);ctUnarchive(un.dataset.ctunarch);return}
+  const av=t.closest("[data-ctarchview]");
+  if(av){ctArchView=av.dataset.ctarchview==="1";ctPick=null;ctArchQ="";if(ctArchView)ctEnsureScripts();ctClose(true);return}
+  const ao=t.closest("[data-ctaopen]");
+  if(ao){ctOpen(ao.dataset.ctaopen);return}
+  if(t.closest("[data-ctpick]")){ctPick=ctPick?null:new Set();ctClose(true);return}
+  if(t.closest("[data-ctpickarch]")){ctArchAskFor([...ctPick]);return}
+  const c=ctPick&&t.closest(".ct-board [data-vid],.ct-tbl tr[data-vid]");
+  if(c){
+    e.stopPropagation();e.preventDefault();
+    ctPickToggle(c.dataset.vid);
+  }
+},true);
+document.addEventListener("input",e=>{
+  if(e.target.id==="ct-arch-why"&&ctArchAsk){ctArchAsk.why=e.target.value;return}
+  if(e.target.id==="ct-arch-q"){ctArchQ=e.target.value;const l=document.getElementById("ct-arch-list");if(l)l.innerHTML=ctArchList()}
+});
+document.addEventListener("keydown",e=>{
+  if(view!=="content")return;
+  if(e.target.id==="ct-arch-why"&&e.key==="Enter"){e.preventDefault();ctArchive();return}
+  if(e.key!=="Escape")return;
+  if(ctArchAsk){e.preventDefault();e.stopImmediatePropagation();ctArchClose()}
+  else if(ctPick&&!ctOpenId){e.preventDefault();e.stopImmediatePropagation();ctPick=null;render()}
+},true);
 </script>
 </body>
 </html>
