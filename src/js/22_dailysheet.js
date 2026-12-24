@@ -178,8 +178,7 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
   if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
-  if((b=g("[data-dsr]"))){const id=b.dataset.dsr,cur={...((routineDays[dr.d]||{}).done||{})};cur[id]?delete cur[id]:cur[id]=true;
-    routineDays[dr.d]={d:dr.d,done:cur};dsPaint();if(routCol)try{await routCol.doc(dr.d).set({d:dr.d,done:cur})}catch(_){toast("ماتحفظش، جرّب تاني")}return}
+  if((b=g("[data-dsr]"))){if(!routCol)return;const saving=rtToggle(dr.d,b.dataset.dsr);dsPaint();try{await saving}catch(_){toast("ماتحفظش، جرّب تاني")}return}
   if((b=g("[data-dsday]"))){const k=b.dataset.dsday,r=DS_DAYR.find(x=>x.k===k);dr.dayReason=dr.dayReason&&dr.dayReason.k===k?null:{k,type:r.type,text:(dr.dayReason||{}).text||""};dsSave(dr);dsPaint();return}
   if((b=g("[data-dswhy]"))){dsWhyOpen=!dsWhyOpen;dsPaint();return}
   if((b=g("[data-dssum]"))){const k=b.dataset.dssum;dr.sum.k=dr.sum.k===k?"":k;dsSave(dr);dsPaint();return}

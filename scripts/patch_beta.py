@@ -164,11 +164,11 @@ async function sbTurn(key,fn){if(!navigator.locks)return fn();
 const sbKey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 class SupabaseDB{
   constructor(uid){this.uid=uid;this.files={};this.authBad=false;
-    this.pk="sbdb:"+uid+":pending";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
+    this.pk="sbdb:"+uid+":pending";this.xk="sbdb:"+uid+":patches";this.ck="sbdb:"+uid+":cache";this.sk="sbdb:"+uid+":sent";
     this.until=0;this.lsBad=this.noCache=false;this.mySent=new Set();this.oldKeys={};
     this.pending=this.stored()||{};this.cache=sbLS.get(this.ck)||{};
     /* another tab of this account changed the shared queue or the offline copy */
-    addEventListener("storage",e=>{if(e.key===this.pk)this.sync();
+    addEventListener("storage",e=>{if(e.key===this.pk||e.key===this.xk)this.sync();
       else if(e.key===this.ck){const c=sbLS.get(this.ck)||{};for(const n in c)if(!this.files[n])this.cache[n]=c[n]}});
     setTimeout(()=>this.openWaiting(),5000);
     setInterval(()=>{if(!document.hidden)this.poll()},60000);   // 12 Dec (review 4.1): not in a hidden tab; the line below polls when it is shown again
@@ -189,10 +189,12 @@ class SupabaseDB{
   held(){return sbOther||(this.lsBad&&this.busy())||this.left()>0}
   /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here, and is marked
      (old) because a page of that version keeps no list of what it sent */
-  stored(){const st=sbLS.get(this.pk);let put=false;if(!st)return null;
+  stored(){const st=queueJoin(sbLS.get(this.pk),sbLS.get(this.xk));let put=false;if(!st)return null;
     const seen={};   // in a full storage the keys cannot be stored: remembered here, or each look would give the same edit another key
     for(const n in st)for(const o of st[n]||[])if(!o.k){const j=n+JSON.stringify(o),i=j+(seen[j]=(seen[j]||0)+1);o.k=this.oldKeys[i]=this.oldKeys[i]||sbKey();o.old=1;put=true}
-    if(put&&this.store(this.pk,st))this.oldKeys={};return st}
+    if(put&&this.keep(st))this.oldKeys={};return st}
+  /* the queue is kept in two keys (queuePatches in 38_doc_merge.js) */
+  keep(q){const a=this.store(this.xk,queuePatches(q));return this.store(this.pk,queueRest(q))&&a}
   /* a section with waiting edits that this page has not opened (another tab's, or left from the last visit: the daily sheet, a video script) is opened, so they go out */
   openWaiting(){if(!this.authBad)for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
   /* keys of a section's edits that were sent, by any tab: {key: when}, kept for a week in case a frozen tab wakes with one of them. Written only
@@ -263,7 +265,7 @@ class SupabaseDB{
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* 23 Dec (#45 step 3, as in the GitHub store): update never creates. An edit that arrives after the row was deleted (here or on another device) is
      dropped, not turned into a row with only the edited fields. Settings rows (config) are never deleted and are first written with update, so there it still creates. */
-  applyOne(d,op,name){return op.t==="set"?clone(op.d):op.t==="update"&&(d||name==="config")?{...(d||{}),...clone(op.d)}:undefined}
+  applyOne(d,op,name){return op.patch?docPatch(d,op.patch):op.t==="set"?clone(op.d):op.t==="update"&&(d||name==="config")?{...(d||{}),...clone(op.d)}:undefined}
   async rowsByIds(name,ids){const out={};
     for(const part of sbIdParts(ids)){
       const r=await sbRest("docs?select=id,data&col=eq."+encodeURIComponent(name)+"&id=in.("+part+")");
@@ -274,7 +276,7 @@ class SupabaseDB{
   store(k,v){if(sbLS.set(k,v))return true;sbLS.set(this.ck,null);this.noCache=true;return sbLS.set(k,v)}
   remember(name){const f=this.files[name];this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
     sbLS.set(this.ck,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}
-  savePending(){this.lsBad=!this.store(this.pk,this.pending)}
+  savePending(){this.lsBad=!this.keep(this.pending)}
   fail(name,e){const f=this.files[name];
     if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}
     f.down=true;this.waitFor(e);this.lastErr=String(e&&e.message);setSync("err",this.why());f.subs.forEach(s=>!f.loaded&&s.err&&s.err(e));
@@ -340,7 +342,7 @@ class SupabaseDB{
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),update:d=>self.write(name,{t:"update",id,d}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
@@ -467,7 +469,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
-function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")).forEach(k=>localStorage.removeItem(k))}
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();

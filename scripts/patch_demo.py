@@ -42,7 +42,7 @@ class LocalDB{
   sub(c,s){(this.subs[c]=this.subs[c]||[]).push(s);setTimeout(()=>this.deliver(c,s),0);return()=>{this.subs[c]=this.subs[c].filter(x=>x!==s)}}
   op(c,id,fn){const docs=this.load(c);fn(docs);this.save(c,docs);this.emit(c);return Promise.resolve()}
   collection(c){const self=this;return{
-    doc:id=>({set:d=>self.op(c,id,x=>{x[id]=JSON.parse(JSON.stringify(d))}),update:d=>self.op(c,id,x=>{x[id]=Object.assign(x[id]||{},JSON.parse(JSON.stringify(d)))}),delete:()=>self.op(c,id,x=>{delete x[id]})}),
+    doc:id=>({set:d=>self.op(c,id,x=>{x[id]=JSON.parse(JSON.stringify(d))}),update:d=>self.op(c,id,x=>{x[id]=Object.assign(x[id]||{},JSON.parse(JSON.stringify(d)))}),patch:(d,how,empty)=>self.op(c,id,x=>{x[id]=docPatch(x[id],docPatchOp(d,how,empty))}),delete:()=>self.op(c,id,x=>{delete x[id]})}),
     onSnapshot:(fn,err)=>self.sub(c,{fn,err}),where:(k,op,v)=>({onSnapshot:(fn,err)=>self.sub(c,{fn,err,where:[k,op,v]})})}}
   doc(path){const [c,id]=path.split("/");return{onSnapshot:(fn,err)=>this.sub(c,{fn,err,docId:id})}}
 }
