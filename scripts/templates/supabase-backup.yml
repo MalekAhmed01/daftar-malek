@@ -1,0 +1,65 @@
+# Nightly backup of one Daftar account (Supabase) into the owner's PRIVATE data repo (#45).
+# This file is a template: copy it to .github/workflows/supabase-backup.yml of the private repo. It must never run in a
+# public repo, because what it commits is the whole notebook. How to turn it on and how to restore: docs/development.md.
+name: supabase backup
+
+on:
+  schedule:
+    - cron: "17 1 * * *"   # every night, 01:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: supabase-backup
+
+env:
+  # the commit of daftar-malek whose script gets the password. Change it only after reading what changed in scripts/sb_backup.py.
+  SCRIPT_REF: REPLACE_WITH_COMMIT_SHA
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Only in a private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRIVATE=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)   # the event of a scheduled run may not say it
+          test "$PRIVATE" = true || { echo "::error::Not a private repository, or GitHub did not say. No backup is taken."; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref_name }}   # the newest commit, also for a run that waited behind another
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: MalekAhmed01/daftar-malek
+          ref: ${{ env.SCRIPT_REF }}
+          path: .daftar
+          persist-credentials: false
+      - name: Back up the account
+        id: b
+        env:
+          DAFTAR_SB_URL: ${{ secrets.DAFTAR_SB_URL }}
+          DAFTAR_SB_KEY: ${{ secrets.DAFTAR_SB_KEY }}
+          DAFTAR_SB_EMAIL: ${{ secrets.DAFTAR_SB_EMAIL }}
+          DAFTAR_SB_PASSWORD: ${{ secrets.DAFTAR_SB_PASSWORD }}
+        run: |
+          code=0; python3 -I .daftar/scripts/sb_backup.py backup backup || code=$?
+          # 3 = written, but more than half of the rows are gone: save it first, then fail (last step), so an email goes out
+          if [ "$code" = 3 ]; then echo "drop=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$code"
+      - name: Commit the backup and the date of this check
+        run: |
+          git config user.name "supabase backup"
+          git config user.email "backup@users.noreply.github.com"
+          # written every night, also when no row changed: an old date here means the job has stopped
+          date -u +"%Y-%m-%d %H:%M UTC" > backup-last-check.txt
+          git add -- backup backup-last-check.txt
+          git diff --cached --quiet || git commit -q -m "backup: supabase"
+          # the app saves into this repo too: put the backup on top of what arrived meanwhile
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; git rebase --abort 2>/dev/null || true; sleep 10; done
+          exit 1
+      - name: Fail when most of the rows are gone
+        run: test "${{ steps.b.outputs.drop }}" != 1 || { echo "::error::More than half of the rows are gone since the last backup. It was saved; the one before is in git."; exit 1; }
