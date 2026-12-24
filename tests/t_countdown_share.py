@@ -19,7 +19,7 @@ with page(1280,800) as pg:
     ok(got=={"v":1,"t":"رحلة & <b>","d":day(5),"time":"18:30","tz":testclock.TZ,"rep":"year","bg":"blue","look":"clock"},"only the card's own details are in it %s"%got)
     pg.context.grant_permissions(["clipboard-read","clipboard-write"]); pg.click("[data-cdn-copy]")
     ok(until(pg,"document.querySelector('#toast').textContent.includes('اتنسخ')") and pg.evaluate("navigator.clipboard.readText()")==link,"copied")
-    pg.add_script_tag(content=AX); r=pg.evaluate("axe.run({include:[['#view']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: share box %s"%r)
+    pg.evaluate(AX); r=pg.evaluate("axe.run({include:[['#view']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: share box %s"%r)
     pg.keyboard.press("Escape"); ok(pg.locator("#cdn-share").count()==0 and pg.evaluate("document.activeElement.matches('[data-cdn-share]')"),"Escape closes it and focus goes back")
     shared=link.split("#")[1]
 with sync_playwright() as p:
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     pg=view(mk()); ok(not pg.locator("#back").is_visible(),"a single link has no way to others"); shut(pg,"single")
     pg=view(enc({"v":2,"l":[]})); ok(pg.locator("#bad").is_visible(),"an empty list shows the message"); shut(pg,"empty list")
     pg=view(mk(look="nope")); ok(pg.locator(".big").count()==1,"an unknown look falls back to the big number"); shut(pg,"unknown look")
-    ctx=b.new_context(viewport={"width":400,"height":850},bypass_csp=True); testclock.install(ctx); ctx.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE)); pg=ctx.new_page(); pg.goto(URL+"#"+mk()); pg.add_script_tag(content=AX)
+    ctx=b.new_context(viewport={"width":400,"height":850},bypass_csp=True); testclock.install(ctx); ctx.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE)); pg=ctx.new_page(); pg.goto(URL+"#"+mk()); pg.evaluate(AX)
     r=pg.evaluate("axe.run().then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: shared page %s"%r)
     b.close()
 done()

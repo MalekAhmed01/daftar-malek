@@ -6,6 +6,7 @@ starting point is fixed. Fixtures are dated relative to the day they were genera
 them when the day has changed or make_fixtures.py was edited. Tests must take "today" from today() here,
 never from datetime.date.today(), which is the machine's date.
 """
+import testcsp  # noqa: F401  (pages are served under their policy, see testcsp.py)
 import datetime, os, subprocess, sys, zoneinfo
 S = os.path.dirname(os.path.abspath(__file__))
 TZ = "Africa/Cairo"

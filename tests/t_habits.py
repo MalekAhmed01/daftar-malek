@@ -30,7 +30,7 @@ with page(1280,800,build=B) as pg:
     ok(pg.locator('[data-hbm="1"]').is_enabled(),"can go forward again")
     pg.click('[data-hbm="0"]'); ok(pg.evaluate("hbMonth")==T[:7],"back to this month")
     pg.screenshot(path=S+"/habits_laptop.png")
-    pg.add_script_tag(content=AX)
+    pg.evaluate(AX)
     r=pg.evaluate("axe.run({include:[['#view']]},{runOnly:['wcag2a','wcag2aa','wcag21aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))")
     ok(r==[],"axe: no violations %s"%r)
     pg.uncheck("#hb-on") if pg.locator("#hb-on").count() else None

@@ -6,7 +6,7 @@ import os
 os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"   # the worker's own requests (fonts) go to the fakes too
 import glob, http.server, json, re, shutil, tempfile, threading, time
 from playwright.sync_api import sync_playwright
-import fontmock, testclock
+import fontmock, testclock, testcsp
 from gh_mock import FakeGitHub
 S = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(S)
 fails = []
@@ -14,7 +14,7 @@ def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
 
 testclock.fresh()
 site = tempfile.mkdtemp(); base_dir = os.path.join(site, "daftar-malek"); os.makedirs(os.path.join(base_dir, "test"))
-page_html = open(os.path.join(ROOT, "build", "stage_full.html"), encoding="utf8").read()
+page_html = testcsp.serve(open(os.path.join(ROOT, "build", "stage_full.html"), encoding="utf8").read())
 open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html)
 open(os.path.join(base_dir, "test", "index.html"), "w").write("<!doctype html><title>other copy</title><p id=other>other copy</p>")
 for f in glob.glob(os.path.join(ROOT, "src", "pwa", "test", "*")): shutil.copy(f, base_dir)
@@ -80,13 +80,13 @@ with sync_playwright() as p:
 
     # a new version on the server: the bar still shows (the check is never answered from the device), and the new page is the one kept
     net("up")
-    newer = page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="222222222222"')
+    newer = testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="222222222222"'))
     ok(newer != page_html, "test setup: the build id was replaced")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(newer)
     ok(open_(), "back online: reload works")
     ok(nv() == "222222222222", "online: the newest page is shown, not the kept one")
     pg.wait_for_timeout(600)
-    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"'))
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"')))
     pg.evaluate("window.nvCheck&&nvCheck(true)")
     ok(until("!!document.querySelector('#newver')"), "a newer page on the server: the «نسخة جديدة» bar shows")
     kept = lambda: pg.evaluate("caches.match(location.origin+'/daftar-malek/').then(r=>r?r.text():'').then(t=>(t.match(/const NV_ID=\"(\\d+)\"/)||[])[1]||'')")
@@ -127,13 +127,13 @@ with sync_playwright() as p:
 
     net("gone"); ok(open_() and nv() == "333333333333", "a bad publish answers 404: the kept notebook opens, not GitHub's error page")
     # a slow answer that arrives in the end is the page kept for next time
-    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="444444444444"'))
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="444444444444"')))
     net("slow"); open_(); ok(nv() == "333333333333", "slow server: the kept page opens")
     for _ in range(60):
         if kept() == "444444444444": break
         pg.wait_for_timeout(250)
     ok(kept() == "444444444444", "and the new page that came late is kept"); net("down"); open_(); ok(nv() == "444444444444", "and shown next time")
-    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"')); net("up"); open_()
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"'))); net("up"); open_()
 
     # two tabs with no network: one edits a section the other never opened, and is closed; the network comes back
     net("down"); two = ctx.new_page(); two.goto(BASE); two.wait_for_function("typeof db!=='undefined'&&db&&db.files.tasks"); pg.wait_for_timeout(5500)

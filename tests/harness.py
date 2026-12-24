@@ -28,6 +28,8 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build="stage_full.
         ctx.route(SITE_+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
         fontmock.install(ctx)
         pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e)))
+        pg.csp_expected=False
+        pg.on("console",lambda m:None if pg.csp_expected or "Content Security Policy" not in m.text else pg.errs.append(m.text))
         pg.goto(SITE_); pg.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token'}))")
         pg.reload(); pg.wait_for_timeout(900)
         pg.tab=lambda v:(pg.evaluate(f"goView('{v}')"),pg.wait_for_timeout(150))
