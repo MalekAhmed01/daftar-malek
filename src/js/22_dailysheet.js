@@ -110,7 +110,7 @@ function dsSettingsRow(){
   +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
-  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
+  d=d||dsTarget()||evWd();dsSpentBad=null;dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 /* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
@@ -122,13 +122,17 @@ function dsRefresh(){
   for(const k in n)if(k!=="upd"){dsBase[k]=clone(stored[k]??null);if(JSON.stringify(n[k])!==JSON.stringify(dsDraft[k])){dsDraft[k]=n[k];changed=true}}
   if(changed)dsPaint()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${esc(k)}|${i+1}" data-k="s-${esc(k)}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
-/* the day's spending as typed: Arabic digits count, «1,000» is a thousand; anything else is «not recorded» (null), never 0 */
-const dsNum=s=>{const v=String(s).trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/٫/g,".").replace(/[٬,](?=\d{3}(\D|$))/g,"").replace(",",".");
-  return /^(\d{1,9}\.?\d*|\.\d+)$/.test(v)?Math.round(+v*1000)/1000:null};
+/* the day's spending as typed: Arabic digits count; a comma before exactly three digits separates thousands («1,000»), unless the number
+   starts with 0; any other single comma is the decimal mark. null: nothing readable, never 0. */
+let dsSpentBad=null;/* text in the box that is not a number: kept on screen with a message, and the stored number is left as it is */
+const dsNum=s=>{const v=String(s).trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/٫/g,".").replace(/[٬،]/g,",")
+    .replace(/^[1-9]\d{0,2}(,\d{3})+(?=\.|$)/,m=>m.replace(/,/g,"")).replace(/^(\d*),(\d*)$/,"$1.$2");
+  if(!/^(\d{1,9}(\.\d*)?|\.\d+)$/.test(v))return null;
+  const n=Math.round(+v*1000)/1000;return n||!/[1-9]/.test(v)?n:null};
 /* shown only with «الفلوس» on. The Money page does not add it up, so nothing is counted twice */
 function dsSpend(){
   if(!mnyOn)return "";const v=dsDraft.spent,n=typeof v==="number";
-  return `<section class="ds-sec"><h3><label for="ds-spent">كم صرفت؟</label></h3><div class="ds-spend"><input class="ds-in" id="ds-spent" data-k="spent" inputmode="decimal" autocomplete="off" maxlength="12" aria-describedby="ds-spent-h" value="${n?esc(v):""}"><button type="button" class="ds-c" data-dsnospend="1" data-k="nospend" aria-pressed="${v===0}">لم أصرف شيئاً</button></div><p class="ds-dim" id="ds-spent-h">الصرف اليومي فقط، بدون الإيجار والأقساط.</p></section>`}
+  return `<section class="ds-sec"><h3><label for="ds-spent">كم صرفت؟</label></h3><div class="ds-spend"><input class="ds-in" id="ds-spent" data-k="spent" inputmode="decimal" autocomplete="off" maxlength="12" aria-describedby="ds-spent-h ds-spent-err" aria-invalid="${dsSpentBad!==null}" value="${esc(dsSpentBad??(n?v:""))}"><button type="button" class="ds-c" data-dsnospend="1" data-k="nospend" aria-pressed="${v===0}">لم أصرف شيئاً</button></div><p class="ds-err" id="ds-spent-err" role="alert"${dsSpentBad===null?" hidden":""}>اكتب المبلغ بالأرقام فقط.</p><p class="ds-dim" id="ds-spent-h">الصرف اليومي فقط، بدون الإيجار والأقساط.</p></section>`}
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
   return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${esc(k)}" data-k="sk-${esc(k)}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
 function dsHtml(){
@@ -186,7 +190,7 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;if(k==="mood"&&dr[k])dr.av=1;dsSave(dr);dsPaint();return}
   /* av: this sheet had the nerves button, so a mood without «angry» means «not angry»; older days are «not recorded» */
   if((b=g("[data-dsangry]"))){dr.angry=dr.angry!==true;dr.av=1;dsSave(dr);dsPaint();return}
-  if((b=g("[data-dsnospend]"))){dr.spent=dr.spent===0?null:0;dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsnospend]"))){dr.spent=dr.spent===0?null:0;dsSpentBad=null;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
   if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
   if((b=g("[data-dsr]"))){if(!routCol)return;const saving=rtToggle(dr.d,b.dataset.dsr);dsPaint();try{await saving}catch(_){toast("ماتحفظش، جرّب تاني")}return}
@@ -197,7 +201,9 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
 document.addEventListener("input",e=>{
   const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
-  if(t.dataset&&t.dataset.dsrt){const v=t.value.trim();if(v)dr.reasons[t.dataset.dsrt]=v;else delete dr.reasons[t.dataset.dsrt]}else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-spent"){dr.spent=dsNum(t.value);const z=document.querySelector("#dsheet [data-dsnospend]");if(z)z.setAttribute("aria-pressed",dr.spent===0)}else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
+  if(t.dataset&&t.dataset.dsrt){const v=t.value.trim();if(v)dr.reasons[t.dataset.dsrt]=v;else delete dr.reasons[t.dataset.dsrt]}else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-spent"){const n=dsNum(t.value),bad=n===null&&!!t.value.trim();dsSpentBad=bad?t.value:null;
+    t.setAttribute("aria-invalid",bad);document.getElementById("ds-spent-err").hidden=!bad;if(bad)return;
+    dr.spent=n;const z=document.querySelector("#dsheet [data-dsnospend]");if(z)z.setAttribute("aria-pressed",n===0)}else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
   dsSave(dr)});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;

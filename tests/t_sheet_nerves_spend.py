@@ -9,6 +9,12 @@ with page(400,900,build=B) as pg:
     def stored():
         until(pg,IDLE,10000); return pg.gh.load_json("daysheet").get(T,{})
     def saved(): pg.wait_for_timeout(900); return stored()
+    def becomes(key,val):
+        for _ in range(50):
+            d=stored()
+            if key in d and d[key]==val: return True
+            pg.wait_for_timeout(200)
+        return False
     pg.wait_for_timeout(600)
     pg.evaluate("db.collection('config').doc('eventlog').set({since:evWd(),reasons:EV_DEF,hardDays:{},sheetTime:'23:59'})")
     ok(until(pg,"dsOn()&&dsLoaded&&"+IDLE,10000),"sheet is on")
@@ -21,6 +27,12 @@ with page(400,900,build=B) as pg:
     pg.click(ANGRY); d=saved()
     ok(d.get("angry") is True and pg.get_attribute(ANGRY,"aria-pressed")=="true","one tap stores it")
     pg.click(ANGRY); ok(saved().get("angry") is False,"a second tap takes it back")
+
+    pg.click("[data-dsx]")
+    pg.evaluate("t=>{dsDocs={};db.collection('daysheet').doc(t).delete()}",T); until(pg,IDLE,10000)
+    pg.evaluate("dsOpen(evWd())"); pg.click(ANGRY); d=saved()
+    ok(d.get("av")==1 and d.get("angry") is True and not d.get("mood"),"a tap alone marks the sheet too: %s"%d)
+    pg.click(ANGRY); pg.click("[data-dsset='mood|6']")
 
     print("- spending is there only with money on")
     ok(pg.locator(SPENT).count()==0,"no spending line while money is off")
@@ -36,7 +48,15 @@ with page(400,900,build=B) as pg:
     ok(d.get("spent") is None and pg.input_value(SPENT)=="","pressed again: not recorded, which is not zero: %s"%d.get("spent"))
     pg.fill(SPENT,"12.125"); ok(saved().get("spent")==12.125,"three decimals (dinar) are kept")
     pg.fill(SPENT,""); ok(saved().get("spent") is None,"rubbed out: not recorded")
-    pg.fill(SPENT,"abc"); ok(saved().get("spent") is None,"letters are not a number")
+    for typed,want in [("1,000",1000),("١٬٠٠٠",1000),("1،000",1000),("12,5",12.5),("١،٥",1.5),("0,500",0.5),("۱۲",12)]:
+        pg.fill(SPENT,typed); ok(becomes("spent",want),"«%s» is %s: %s"%(typed,want,stored().get("spent")))
+    for bad in ["75 ج","abc","-5","1 500",".0004","1234567890"]:
+        pg.fill(SPENT,"40"); becomes("spent",40); pg.fill(SPENT,bad); d=saved()
+        ok(d.get("spent")==40,"«%s» does not wipe the stored number: %s"%(bad,d.get("spent")))
+        ok(pg.get_attribute(SPENT,"aria-invalid")=="true" and pg.is_visible("#ds-spent-err"),"«%s» is said to be unreadable"%bad)
+    pg.click("[data-dsset='energy|3']")
+    ok(pg.input_value(SPENT)=="1234567890" and pg.is_visible("#ds-spent-err"),"another tap keeps what was typed and the message")
+    pg.fill(SPENT,"40"); ok(not pg.is_visible("#ds-spent-err") and pg.get_attribute(SPENT,"aria-invalid")=="false","a number clears the message")
     pg.fill(SPENT,"40"); saved(); pg.click("[data-dsx]"); pg.evaluate("dsOpen(evWd())")
     ok(pg.input_value(SPENT)=="40","the number is back when the sheet is opened again")
     pg.screenshot(path=S+"/dsheet_nerves_spend.png")
