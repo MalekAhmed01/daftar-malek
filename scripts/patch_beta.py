@@ -290,9 +290,8 @@ class SupabaseDB{
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   store(k,v){if(sbLS.set(k,v))return true;sbLS.set(this.ck,null);this.noCache=true;return sbLS.set(k,v)}
   remember(name){const f=this.files[name];
-    /* 24 Dec: the offline copy is only ever a copy of something loaded. A script written before the scripts arrived would otherwise
-       stand for all of them, and the old ones would look empty */
-    if(name==="videoscripts"&&!f.loaded&&!this.cache[name])return;
+    /* 24 Dec: the offline copy is only ever a copy of something loaded (as in the GitHub store) */
+    if((name==="videoscripts"||name==="config")&&!f.loaded&&!this.cache[name])return;
     this.cache[name]={docs:f.docs};if(this.noCache||sbLS.set(this.ck,this.cache))return;
     sbLS.set(this.ck,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}
   savePending(){this.lsBad=!this.keep(this.pending)}
@@ -348,8 +347,9 @@ class SupabaseDB{
       const parts=sbIdParts(del);for(let i=0;i<parts.length;i++){const r=await sbRest("docs?col=eq."+encodeURIComponent(name)+"&id=in.("+parts[i]+")",{method:"DELETE"});if(!r.ok)await sbHttp(r);
         wrote(del.slice(i*50,i*50+50))}}
     catch(e){err=e}
-    /* an edit of a row deleted elsewhere is dropped (see applyOne): say so, and «رجوع» brings the row back as it was here, with the edit */
-    const lost=[...done].filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);done.forEach(id=>{delete f.gone[id]});
+    /* an edit of a row deleted elsewhere is dropped (see applyOne): say so, and «رجوع» brings the row back as it was here, with the edit.
+       Not for a script: it goes with its video, and bringing it back alone would show nothing */
+    const lost=name==="videoscripts"?[]:[...done].filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);done.forEach(id=>{delete f.gone[id]});
     if(lost.length){const t=lost.length>1?lost.length+" حاجات اتمسحوا":"«"+String(lost[0][1].title||lost[0][1].name||lost[0][1].text||{deals:"اتفاق عميل",dealpays:"دفعة من عميل",dealedits:"تعديل اتفاق"}[name]||"").slice(0,30)+"» اتمسح";
       toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>this.write(name,{t:"set",id,d})))}
     /* a refused row keeps its edits in the queue of this browser, and is named in the pill */
@@ -482,7 +482,7 @@ const BT_ROW={
   notes:v=>btStr(v.title)&&btStr(v.text)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,BT_DAY)&&btIs(v.time,/^\d\d:\d\d$/),
   deals:v=>btStr(v.clientId)&&btNum(v.count)&&btIs(v.start,BT_DAY)&&btIs(v.end,BT_DAY)&&btNum(v.price)&&btIs(v.cur,/^[A-Z]{3}$/)&&btNum(v.bdone)&&btNum(v.bpaid),
-  dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btIs(v.day,BT_DAY),
+  dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btNum(v.egp)&&btIs(v.day,BT_DAY),
   dealedits:v=>btStr(v.dealId)&&btNum(v.at)&&btStr(v.note),
   clients:v=>btStr(v.name)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
