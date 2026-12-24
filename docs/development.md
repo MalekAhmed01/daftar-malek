@@ -153,10 +153,22 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 
 A card can be open on a page older than what is stored, so it never writes a whole document. The draft keeps what it was made from
 (`base`) and sends only the difference: title and fields one by one, script lines by id with `doc(id).patch(…, {blocks:"rows"})`.
-A script is editable only after it really loaded, only templates are written to `config/content` and only after it loaded, and «رجوع»
-goes back to the page it was made on. `tests/t_content_safety.py` holds these rules.
-A dragged card goes to the column under the pointer anywhere below its head (`ctColAt`), and search says so when the scripts have not loaded
-(`tests/t_content_drop.py`).
+A new or moved line is placed beside the line it was typed after, and words typed in a line that another device removed bring that line back.
+A script is editable only after it really loaded (one that is missing from an old offline copy did not), only templates are written to
+`config/content` and only after it loaded, and «رجوع» goes back to the page it was made on. `tests/t_content_safety.py`,
+`t_content_devices.py` and `t_beta_content.py` hold these rules. Still last-writer-wins: the same line edited on two devices, and the
+list of templates.
+
+## Using «المحتوى»
+
+- From 1280px a card opens in the side panel; below that (or enlarged) it is a window over the page (`#ct-ov`), one step of Back like the others
+  in `OVS` (`src/js/14_layout_routes.js`). Back closes an open menu first, then the window.
+- From 2400px the page is zoomed: rects and pointers are screen pixels, styles are page pixels. Divide by `ctZoom()`.
+- A drag drops where «سيبه هنا» shows: the column at the pointer, also below its last card or in the gap beside it (`ctColAt`). Outside the
+  board nothing shows and nothing moves.
+- `#ct-saved` says «اتحفظ» only when nothing of this section waits in the browser (`ctWaits`), in both stores.
+- Search covers video titles (first) and the text of the scripts, and says so when the scripts are not loaded.
+- `tests/t_content_ux.py`, `t_content_drop.py` and `t_content_ways.py` hold these rules.
 
 ## Content archive
 
@@ -213,10 +225,12 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - A document that holds many entries (a routine day, a money month, a journal day) is never written whole either:
   `patch(change, how, empty)` sends only the change, and makes the document from `empty` when there is none. The merge is in
   `src/js/38_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
-  `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_del:true` removes, an edit of a removed row is
-  dropped); `{was}` merges a text line by line from the text the edit started from, keeping both versions of a line changed on both.
+  `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_move:i` moves, `_del:true` removes, an edit of a
+  removed row is dropped); `{was}` merges a text line by line from the text the edit started from, keeping both versions of a line changed on both.
+  In a list whose order matters (a script), also send `_after:<id of the row before>`, so the row lands beside it even when another device
+  added rows above; `_back:{fields}` on an edit puts a removed row back instead of dropping the edit. `empty: null` never makes a document.
 - Patches wait under their own queue key (`gh-patches:<repo>`, so they never go to another repo; `sbdb:<uid>:patches`), so a tab still running an older version never sends
-  them. The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once.
+  them. The two queues are joined in the order the edits were made (`queueJoin`). The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once.
 - A new screen that edits such a document writes the same way, and keeps no copy of its own that outranks the store's.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
@@ -265,8 +279,16 @@ the row security.
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
 
 - **Data:** `deals` (`clientId`, `count`, `start`, `end`, `price` or null, `cur`, `bdone` / `bpaid` = delivered and paid before it was written
-  here) and `dealpays` (`dealId`, `amount`, `day`), one row each, so two devices do not write over each other. A task has `deliveredOn`,
+  here) and `dealpays` (`dealId`, `amount`, `day`, optional `egp`), one row each, so two devices do not write over each other. A task has `deliveredOn`,
   and `closedAt` = when it was marked finished (`doneAt` can be an earlier day chosen in the editor).
+- **Decimals** (#45): `price`, `bpaid` and `amount` keep 3 decimals in KWD (1000 fils) and 2 in every other currency (`dlDec`). A payment row
+  has no currency of its own, so it is read with up to 3 and rounded by the agreement's currency when it is typed and summed. The shared space's
+  `project_prices.price` is still `numeric(12,2)`, and `project_deal_save` casts to it: widen both before the app writes a KWD price there,
+  or a change in the third decimal is dropped as «no change».
+- **Pounds received** (`egp` on a payment): on an agreement in another currency, what the owner types as actually received. Stored as typed
+  (piastres), never worked out from a rate, and the field is absent when left empty. Shown on the payment's line and summed under «المدفوع»
+  and under «الدفعات» (`dealEgp`), with a note when some paid money has none (a payment without it, or `bpaid`). A payment is not edited:
+  to correct it, delete it and add it again.
 - **History:** every edit writes one row in `dealedits` (`dealId`, `at`, `from` and `to` = the whole agreement before and after, `note` = the
   optional reason). It is shown under «التفاصيل», the latest first and the first agreement last. A payment is not an edit.
 - **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
