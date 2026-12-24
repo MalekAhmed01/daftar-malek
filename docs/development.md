@@ -153,10 +153,11 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 
 `src/js/06_markdown_journal.js`. A day is saved with `patch` (`{was}`), so typing on a page that did not load, or in an old offline copy, is merged
 with what is stored, in every store. The day's Obsidian file is read right before it is written (`jFileTurn`), and what is new in it is merged
-in. What is new is told by the text each file had when this browser last read or wrote it (`J_FILES`, in IndexedDB, the newest 90 files,
-cleared when the notebook is disconnected). A file that was never read here keeps each line of both sides, and waits for the server's answer
-first. A day saved while the folder is not allowed yet waits in `jWait`: the browser may ask for the folder again in each visit. An empty,
-missing or unreadable file never empties a day. `tests/t_journal_file.py`, `tests/t_beta_journal.py`.
+in. What is new is told by the text each file had when this browser last read or wrote it (`J_FILES`, in IndexedDB, the last 90 used,
+cleared when the notebook is disconnected). With no such text each line of both sides is kept. Nothing is written before the store has answered
+in this visit, so an offline edit reaches the file when the network is back. A day whose file could not be written waits in `jWait`, also for
+the next visit: the browser may ask for the folder again each time. An empty,
+missing or unreadable file never empties a day. `tests/t_journal_file.py`, `t_journal_file2.py`, `t_beta_journal.py`.
 
 ## Saving in «المحتوى»
 

@@ -35,9 +35,10 @@ let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={};
 let jBase="", jFile={}, jComposing=false;
 /* 25 Dec: the day's Obsidian file is read right before it is written, and what is new in it is merged in: writing without looking lost lines that
    were only in the file. What is new is told by J_FILES (kept in this browser): the text each file had when it was last read or written here.
-   jFileSeen: days whose file was looked at in this visit (a text: what the file had, when the box was filled from it). jWait: days saved here whose file could not be written yet. */
-let jWait=new Set(), jFileQ=Promise.resolve();
-const J_FILES="jfiles:"+location.pathname;
+   jFileSeen: days whose file was looked at in this visit (a text: what the file had, when the box was filled from it). jWait: days saved here whose file could not be written yet (only the dates, also kept for the next visit). */
+const J_FILES="jfiles:"+location.pathname, J_WAIT="jwait:"+location.pathname;
+let jWait=new Set(), jFileQ=Promise.resolve();try{jWait=new Set(JSON.parse(localStorage.getItem(J_WAIT)||"[]"))}catch(_){}
+function jWaits(d,on){if(on)jWait.add(d);else jWait.delete(d);if(vault)try{localStorage.setItem(J_WAIT,JSON.stringify([...jWait].slice(-60)))}catch(_){}}
 const jPath=d=>jFolder()+"/"+d+".md";
 const jFolder=()=>{try{return (localStorage.getItem("jFolder")||"يوميات").replace(/^\/+|\/+$/g,"")}catch(_){return "يوميات"}};
 const J_MARK="<!-- دفتر: أرقام اليوم -->";
@@ -102,12 +103,11 @@ const jFilesOut=()=>jWait.forEach(d=>{jFileSync(d).catch(()=>{})});
 const jFileSync=d=>jFileQ=jFileQ.catch(()=>{}).then(()=>jFileTurn(d));   // one at a time
 async function jFileTurn(d){if(!(vault&&vaultOk))return;
   const seen=jFileSeen,path=jPath(d),r=await vaultRead(path,true),rec=(await idbGet(J_FILES))||{},f=db.files&&db.files.journal;
-  const had=typeof seen[d]==="string"?seen[d]:rec[path],ft=r?jStrip(r.text).trimEnd():"",now=jStored(d),write=jWait.has(d);
+  const had=typeof seen[d]==="string"?seen[d]:rec[path],ft=r?jStrip(r.text.replace(/\r\n?/g,"\n")).trimEnd():"",now=jStored(d),write=jWait.has(d);
   if(seen!==jFileSeen)return;   // another folder was chosen meanwhile
-  /* never read here: which side is newer is not known, so the journal must be the server's answer, not an old offline copy */
-  if(had===undefined&&f&&!f.fresh)return;
+  if(f&&!f.fresh)return;   // the journal has not answered in this visit: what is here may be an old copy, or only the new words
   seen[d]=1;
-  const note=async t=>{const l=Object.entries({...rec,[path]:t}).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,90);await idbSet(J_FILES,Object.fromEntries(l))};
+  const note=t=>{delete rec[path];rec[path]=t;return idbSet(J_FILES,Object.fromEntries(Object.entries(rec).slice(-90)))};   // the last used ones
   let text=now,took=!!ft;
   if(ft&&ft!==now.trimEnd()){
     if(had!==undefined){if(ft!==had)text=textMerge(had,ft,now)}
@@ -120,7 +120,8 @@ async function jFileTurn(d){if(!(vault&&vaultOk))return;
     await jPut(d,text,now);jSync();jPaint()}   // the box takes it in, the caret stays
   if(took)await note(ft);
   const all=jStored(d).trimEnd();if(!write||!all)return;
-  await vaultWrite(path,all+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");jWait.delete(d);await note(all)}
+  await vaultWrite(path,all+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");await note(all);
+  if(jStored(d).trimEnd()===all)jWaits(d,false)}   // else it was saved again during the write, and its turn is next
 /* the lines two texts have in common, in order */
 function jCommon(a,b){const A=a.split("\n"),h=lineHunks(A,b.split("\n"));return A.filter((_,i)=>!h.some(([s,e])=>i>=s&&i<e)).join("\n")}
 /* journal[d] too, so it holds until the store answers (it may not have loaded the file yet) */
@@ -132,7 +133,7 @@ async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=t
   const text=ta.value,was=jBase;
   if(jFile[d])jFileSeen[d]=jFile[d].file;   // the box has what the file had
   jBase=text;delete jFile[d];   // the box is now made from «text»
-  try{await jPut(d,text,was);jWait.add(d);await jFileSync(d);jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
+  try{await jPut(d,text,was);jWaits(d,true);await jFileSync(d);jState="اتحفظ"}catch(_){jState="ماتحفظش، هيجرّب تاني"}
   jPaint()}
 document.addEventListener("compositionstart",e=>{if(e.target.id==="j-text")jComposing=true});
 document.addEventListener("compositionend",e=>{if(e.target.id==="j-text"){jComposing=false;jSync();jPaint()}});
@@ -154,7 +155,7 @@ async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t
 async function vaultBoot(){if(vaultBooted||!FS_OK)return;vaultBooted=true;const h=await idbGet(VKEY);if(!h)return;vault=h;
   try{vaultOk=(await h.queryPermission({mode:"readwrite"}))==="granted"}catch(_){vaultOk=false}
   if(vaultOk)vaultScan();else if(view==="notes")render()}
-async function vaultPick(){try{const h=await window.showDirectoryPicker({id:"obsidian",mode:"readwrite"});vault=h;vaultOk=true;await idbSet(VKEY,h);await idbSet(J_FILES,null);jFileSeen={};vOpen=null;vaultScan()}catch(e){if(e&&e.name!=="AbortError")toast("مقدرتش أفتح الفولدر")}}
+async function vaultPick(){try{const h=await window.showDirectoryPicker({id:"obsidian",mode:"readwrite"});vault=h;vaultOk=true;await idbSet(VKEY,h);await idbSet(J_FILES,null);jFileSeen={};jFile={};vOpen=null;vaultScan()}catch(e){if(e&&e.name!=="AbortError")toast("مقدرتش أفتح الفولدر")}}
 async function vaultAllow(){try{vaultOk=(await vault.requestPermission({mode:"readwrite"}))==="granted";if(vaultOk){jFileSeen={};vaultScan()}else toast("لازم توافق عشان الدفتر يقرا الفولدر")}catch(_){toast("مقدرتش أفتح الفولدر")}}
 const MDX=/\.(md|markdown|txt)$/i;
 async function vaultScan(){if(!vault)return;jFilesOut();vScanning=true;if(view==="notes")render();const out=[];
@@ -282,7 +283,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
     </div><div class="rd-body">${body}</div></article>`}
 document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="f-up"||t.id==="f-up2"){fAdd(t.files);t.value=""}
-  if(t.id==="j-folder"){try{localStorage.setItem("jFolder",t.value.trim()||"يوميات")}catch(_){}jFileSeen={};toast("اتحفظ")}});
+  if(t.id==="j-folder"){try{localStorage.setItem("jFolder",t.value.trim()||"يوميات")}catch(_){}jFileSeen={};jFile={};toast("اتحفظ")}});
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="f-q"){fQuery=t.value;clearTimeout(window._fqT);window._fqT=setTimeout(render,120)}
   if(t.id==="fv-text"){fDirty=true;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px"}});
