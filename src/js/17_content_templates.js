@@ -105,6 +105,16 @@ function ctFillDraft(){
   const put=(id,val)=>{const el=document.getElementById(id);if(el&&el!==document.activeElement&&"value" in el&&el.value!==String(val))el.value=val};
   put("ct-title",ctVDraft.title);
   document.querySelectorAll(".ct-detail [data-ctfield]").forEach(el=>put(el.id,ctVDraft.f[el.dataset.ctfield]??""));
+  /* the status and what hangs on it are buttons: made again, unless the focus or an open menu is on them */
+  const det=document.querySelector(".ct-detail[data-ctopen]"),v=det&&videos.find(x=>x.id===det.dataset.ctopen);
+  if(v&&!ctPopEl){
+    const t=document.createElement("div");t.innerHTML=ctDetailHtml(v,ctCfg(),false);
+    for(const s of [".ct-today-row",".ct-fields"]){
+      const cur=det.querySelector(s),next=t.querySelector(s);
+      if(cur&&cur.contains(document.activeElement))continue;
+      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle").after(next);
+    }
+  }
   ctGrowAll();
 }
 // lines can be merged by id: every line has its own, and it is text (an imported number id is written whole once)
@@ -178,7 +188,7 @@ function ctWaits(){
   const d=typeof db!=="undefined"&&db,l=d&&d.pending?["videos","videoscripts","config"].filter(n=>(d.pending[n]||[]).length):[];
   return !!l.length&&(navigator.onLine===false||!!(d.held&&d.held())||l.some(n=>{const f=d.files[n];return !!f&&!!(f.why||f.down||f.retry)}));
 }
-const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":!ctWaits()?`${ctIc("check")}اتحفظ`:db.lsBad?"لم يُحفظ على الجهاز: لا تغلق الصفحة":"على هذا الجهاز، ويُرسل لاحقاً";
+const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":!ctWaits()?`${ctIc("check")}اتحفظ`:db.lsBad?"لم يُحفظ على الجهاز: لا تغلق الصفحة":"محفوظ هنا، ولم يتم الإرسال بعد";
 function ctPaintSaved(){const el=document.getElementById("ct-saved");if(el){el.innerHTML=ctSavedHtml();el.classList.toggle("err",ctSaved==="err")}}
 {const _s=setSync;setSync=function(){const r=_s.apply(this,arguments);ctPaintSaved();return r}}
 function ctSetSaved(st){
@@ -848,17 +858,19 @@ function ctDragEdge(){
   if(dy)scrollBy(0,dy);
   ctDragSlot(ctd.x,ctd.y);
 }
-// the column the pointer is at, null outside the board. Columns are only as tall as their cards: below one, or in the gap, the nearest counts
-function ctDragCol(x,y){
-  const br=document.getElementById("ct-board"),r=br&&br.getBoundingClientRect();
-  if(!r||x<r.left-16||x>r.right+16||y<r.top)return null;
+// a column takes a card anywhere under its head, also below its last card, and the gap belongs to the nearest one; above the board, beside it or on another bar: none
+function ctColAt(x,y){
+  const br=document.getElementById("ct-board"),hit=document.elementFromPoint(x,y);
+  if(!br||!hit||!(br.contains(hit)||hit.contains(br)))return null;
+  const b=br.getBoundingClientRect();
+  if(x<b.left-16||x>b.right+16||y<b.top)return null;
   const far=c=>{const q=c.getBoundingClientRect();return Math.max(q.left-x,x-q.right,0)};
   return [...br.querySelectorAll(".ct-col")].sort((a,b)=>far(a)-far(b))[0]||null;
 }
 // the drop place follows the pointer, and is not shown where a release would move nothing
 function ctDragSlot(x,y){
   if(!ctd.slot)return;
-  const colEl=ctDragCol(x,y),listEl=colEl&&colEl.querySelector(".ct-col-list");
+  const colEl=ctColAt(x,y),listEl=colEl&&colEl.querySelector(".ct-col-list");
   if(!listEl){ctd.slot.remove();return}
   const emptyEl=listEl.querySelector(".ct-empty");
   if(emptyEl)emptyEl.style.display="none";
@@ -932,8 +944,12 @@ document.addEventListener("pointermove",e=>{
   ctDragPlace(e.clientX,e.clientY);
   ctDragSlot(e.clientX,e.clientY);
 },{passive:false});
-// released outside the board: nothing moves
-document.addEventListener("pointerup",e=>ctDragEnd(!!(ctd&&ctd.on&&ctDragCol(e.clientX,e.clientY))));
+// released outside every column: nothing moves
+document.addEventListener("pointerup",e=>{
+  const col=ctd&&ctd.on&&ctColAt(e.clientX,e.clientY);
+  if(col)ctDragSlot(e.clientX,e.clientY);
+  ctDragEnd(!!col);
+});
 document.addEventListener("pointercancel",()=>ctDragEnd(false));
 document.addEventListener("touchmove",e=>{if(ctd&&ctd.on)e.preventDefault()},{passive:false});
 document.addEventListener("click",e=>{

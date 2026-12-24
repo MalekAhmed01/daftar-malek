@@ -164,10 +164,11 @@ list of templates.
 - From 1280px a card opens in the side panel; below that (or enlarged) it is a window over the page (`#ct-ov`), one step of Back like the others
   in `OVS` (`src/js/14_layout_routes.js`). Back closes an open menu first, then the window.
 - From 2400px the page is zoomed: rects and pointers are screen pixels, styles are page pixels. Divide by `ctZoom()`.
-- A drag drops where «سيبه هنا» shows: the nearest column inside the board. Outside the board nothing shows and nothing moves.
+- A drag drops where «سيبه هنا» shows: the column at the pointer, also below its last card or in the gap beside it (`ctColAt`). Outside the
+  board nothing shows and nothing moves.
 - `#ct-saved` says «اتحفظ» only when nothing of this section waits in the browser (`ctWaits`), in both stores.
 - Search covers video titles (first) and the text of the scripts, and says so when the scripts are not loaded.
-- `tests/t_content_ux.py` and `t_content_ways.py` hold these rules.
+- `tests/t_content_ux.py`, `t_content_drop.py` and `t_content_ways.py` hold these rules.
 
 ## Navigation (#22)
 

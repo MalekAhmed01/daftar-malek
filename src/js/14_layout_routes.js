@@ -32,8 +32,8 @@ new MutationObserver(()=>{const o=ovOpen();
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
     setTimeout(()=>{OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&typeof kClose==="function")kClose();
-      /* Escape closed only a menu inside the window: the window keeps its own step of «back» */
-      if(ovOpen()&&!ovDepth){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
+      /* only a menu inside the window closed: it still takes one «back» */
+      if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
   routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}

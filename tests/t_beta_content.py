@@ -79,7 +79,7 @@ with sync_playwright() as p:
     pg.evaluate("ctFocusAt('c1',null)")
     pg.keyboard.type("!")
     try:
-        pg.wait_for_function("/على هذا الجهاز/.test(document.querySelector('#ct-saved').textContent)", timeout=9000)
+        pg.wait_for_function("/محفوظ هنا/.test(document.querySelector('#ct-saved').textContent)", timeout=9000)
         ok(True, "offline is not «saved»")
     except Exception:
         ok(False, f"offline is not «saved»: {pg.inner_text('#ct-saved')}")

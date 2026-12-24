@@ -133,7 +133,7 @@ with page(1440, 900) as pg:
     ok("اتحفظ" in pg.inner_text("#ct-saved"), f"nothing waits: {pg.inner_text('#ct-saved')}")
     pg.evaluate("ctFocusAt('b0',null)")
     pg.keyboard.type("!")
-    ok(until(pg, "/على هذا الجهاز/.test(document.querySelector('#ct-saved').textContent)"), f"an edit waits here: {pg.inner_text('#ct-saved')}")
+    ok(until(pg, "/محفوظ هنا/.test(document.querySelector('#ct-saved').textContent)"), f"an edit waits here: {pg.inner_text('#ct-saved')}")
 
 # 6. a task made at «Idea» and finished at «Scripting» is the same job: the next stage is still offered; a task of an earlier job is not
 with page(1440, 900) as pg:
@@ -151,7 +151,7 @@ with page(1440, 900) as pg:
     pg.gh.fail(500, "GET", r"data/videoscripts", times=None)
     pg.evaluate("openSearch()")
     pg.fill("#s-q", "عن برتقال")
-    ok(until(pg, "/السكريبتات/.test(document.querySelector('#s-res').textContent)"), f"it does not say «nothing» yet: {pg.inner_text('#s-res')}")
+    ok(until(pg, "/نصوص الفيديوهات/.test(document.querySelector('#s-res').textContent)"), f"it does not say «nothing» yet: {pg.inner_text('#s-res')}")
     pg.gh.rules.clear()
     pg.evaluate("db.resume()")
     ok(until(pg, "document.querySelectorAll('[data-sr^=\"video:\"]').length===8", 9000), "the scripts arrive and are searched")
