@@ -4414,6 +4414,12 @@ const ctIc=n=>`<svg class="ct-ico" viewBox="0 0 24 24" aria-hidden="true">${CT_I
 
 let videos=[], videosCol=null, videosLoaded=false;
 let vscripts={}, vscriptsCol=null, vscriptsLoaded=false, vscriptsSub=false;
+/* 24 Dec: a script is editable only when it really loaded (or was made on this page); a failed load is not an empty script */
+let vscriptsErr=false, ctCfgReady=false;
+const ctNewIds=new Set();
+/* the store has read all the scripts, not only this device's offline copy: a script missing from an old copy is not an empty one */
+const ctScriptsRead=()=>{const f=db&&db.files&&db.files.videoscripts;return !f||!!(f.fresh||f.st)};
+const ctScriptReady=id=>ctNewIds.has(id)||(vscriptsLoaded&&(!!vscripts[id]||ctScriptsRead()));
 let ctRawCfg=null, ctView="board", ctCardMode="panel", ctOpenId="";
 let ctFStatus="", ctFFields={}, ctSort={key:"",dir:1}, ctColMore=new Set();
 let ctPopEl=null, ctPopAnchor=null, ctExtra=new Set();
@@ -4470,10 +4476,13 @@ function ctBoot(){
     videos=snap.docs.map(d=>({id:d.id,...d.data()}));
     videosLoaded=true;
     if(ctOpenId&&ctOpenId!==CT_TPL_ID&&!videos.some(v=>v.id===ctOpenId))ctClose(false);
+    const fresh=!ctSelfV&&ctOpenId&&ctOpenId!==CT_TPL_ID&&ctRefreshVideoDraft();
     if(view==="content")ctSmartRepaint(ctSelfV);
+    if(fresh&&view==="content")ctFillDraft();
   },()=>{videosLoaded=true;if(view==="content")render()});
   db.doc("config/content").onSnapshot(d=>{
     ctRawCfg=d.exists?d.data():null;
+    ctCfgReady=true;
     // while a template is being edited the page is driven by its draft (and its own saves echo back here): only the board repaints
     if(view==="content")ctSmartRepaint(ctOpenId===CT_TPL_ID);
   },()=>{});
@@ -4487,17 +4496,13 @@ function ctEnsureScripts(){
     const wasLoaded=vscriptsLoaded;
     const next={};
     snap.docs.forEach(d=>{next[d.id]=d.data()});
-    if(ctOpenId&&ctDirtyS&&ctSDraft&&ctSDraft.id===ctOpenId){
-      next[ctOpenId]={blocks:ctClone(ctSDraft.blocks),at:Date.now()};
-    }
     vscripts=next;
-    vscriptsLoaded=true;
+    vscriptsLoaded=true;vscriptsErr=false;
     if(ctSelfS&&wasLoaded)return;
-    if(ctOpenId&&!ctDirtyS){
-      ctSyncScriptDraft(ctOpenId);
-      ctPaintDetail();
-    }
-  },()=>{vscriptsLoaded=true;if(ctOpenId)ctPaintDetail()});
+    if(!ctOpenId||ctOpenId===CT_TPL_ID||ctDirtyS)return;
+    if(document.getElementById("ct-blocks"))ctResyncScript();
+    else{ctSyncScriptDraft(ctOpenId);if(view==="content")render()}   // render keeps the caret in the title
+  },()=>{vscriptsErr=true;if(ctOpenId&&!ctScriptReady(ctOpenId))ctPaintDetail()});
 }
 
 /* ===== Script = page of blocks (Notion-style): text, heading, small heading, bullets, tasks, divider ===== */
@@ -4905,11 +4910,8 @@ function ctBlockDelete(id){
   ed.blocks.splice(i,1);
   if(!ed.blocks.length)ed.blocks.push({id:ctBid(),t:"p",x:""});
   ctChanged(false);ctRenderBlocks(null);
-  toast(`اتمسح «${clip(label,24)}»`,()=>{
-    const e2=ctEd();if(!e2)return;
-    if(ctOpenId===CT_TPL_ID)ctTplDraft.blocks=snap;else ctSDraft.blocks=snap;
-    ctChanged(false);ctRenderBlocks(null);
-  });
+  ctFlushScript();ctFlushTpl();
+  toast(`اتمسح «${clip(label,24)}»`,ctUndoer(snap));
 }
 
 // drag a block by its handle
@@ -4962,6 +4964,7 @@ function ctSyncTplDraft(id){
   ctDirtyT=false;
 }
 function ctOpenTpl(id){
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return}
   if(ctOpenId&&ctOpenId!==CT_TPL_ID)ctFlush();
   ctOpenId=CT_TPL_ID;ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;
   ctSyncTplDraft(id||ctCfg().defaultTemplate);
@@ -4972,14 +4975,14 @@ function ctSaveTpl(now){
   if(!ctTplDraft)return;
   ctDirtyT=true;ctSetSaved("saving");
   const go=()=>{
-    ctTplT=null;
+    ctTplT=null;ctSince.t=0;
     if(!ctTplDraft||!ctDirtyT)return;
     ctDirtyT=false;
     const cfg=ctCfg(),d=ctTplDraft;
     const templates=cfg.templates.map(t=>t.id===d.id?{id:d.id,name:(d.name||"").trim()||"قالب",blocks:ctNormBlocks(ctClone(d.blocks))}:t);
     ctSaveConfig({...cfg,templates}).then(ok=>ctSetSaved(ok?"saved":"err"));
   };
-  if(now)go();else ctTplT=setTimeout(go,500);
+  if(now)go();else ctTplT=setTimeout(go,ctWait("t"));
 }
 function ctFlushTpl(){if(ctTplT||ctDirtyT)ctSaveTpl(true)}
 // change the list of templates (add / copy / delete / default / switch), after saving the open one
@@ -5026,18 +5029,100 @@ function ctSmartRepaint(stageOnly){
   render();
 }
 
+/* 24 Dec: an open card may be older than what is stored (another device). A draft remembers what it was made from (base), writes only
+   what changed against it, and takes in the rest; the script's lines are merged by id (docPatch «rows»). */
 function ctSyncVideoDraft(id){
   const v=videos.find(x=>x.id===id);
   if(!v){ctVDraft=null;return}
-  ctVDraft={id:v.id,title:v.title||"",f:ctClone(v.f||{})};
+  ctVDraft={id:v.id,title:v.title||"",f:ctClone(v.f||{}),base:{title:v.title||"",f:ctClone(v.f||{})}};
   ctDirtyV=false;
 }
+// what another device changed, taken into the open card; what was typed here and not yet written stays
+function ctRefreshVideoDraft(){
+  const d=ctVDraft,v=d&&videos.find(x=>x.id===d.id);
+  if(!v||!d.base)return false;
+  let changed=false;
+  const title=v.title||"";
+  if(title!==d.base.title){if(d.title===d.base.title){d.title=title;changed=true}d.base.title=title}
+  const vf=v.f||{};
+  for(const k of new Set([...Object.keys(vf),...Object.keys(d.base.f)])){
+    if(JSON.stringify(vf[k])===JSON.stringify(d.base.f[k]))continue;
+    if(JSON.stringify(d.f[k])===JSON.stringify(d.base.f[k])){if(vf[k]===undefined)delete d.f[k];else d.f[k]=vf[k];changed=true}
+    if(vf[k]===undefined)delete d.base.f[k];else d.base.f[k]=ctClone(vf[k]);
+  }
+  return changed;
+}
+// a card with the focus inside is not rebuilt: the other fields get their new values in place
+function ctFillDraft(){
+  const put=(id,val)=>{const el=document.getElementById(id);if(el&&el!==document.activeElement&&"value" in el&&el.value!==String(val))el.value=val};
+  put("ct-title",ctVDraft.title);
+  document.querySelectorAll(".ct-detail [data-ctfield]").forEach(el=>put(el.id,ctVDraft.f[el.dataset.ctfield]??""));
+  ctGrowAll();
+}
+// lines can be merged by id: every line has its own, and it is text (an imported number id is written whole once)
+const ctStored=s=>!!s&&Array.isArray(s.blocks)&&s.blocks.every(b=>b&&b.id&&typeof b.id==="string")&&new Set(s.blocks.map(b=>b.id)).size===s.blocks.length;
 function ctSyncScriptDraft(id){
   const cfg=ctCfg();
   const s=vscripts[id];
-  ctSDraft={id,blocks:ctBlocksOf(s,cfg)};
+  ctSDraft={id,blocks:ctBlocksOf(s,cfg),base:ctStored(s)?ctNormBlocks(s.blocks):s?null:[]};   // null: an older shape, written whole once
   if(!ctSDraft.blocks.length)ctSDraft.blocks.push({id:ctBid(),t:"p",x:""});
   ctDirtyS=false;
+}
+// the stored script changed under an open, saved card: show it, with the caret where it was
+function ctResyncScript(){
+  const d=ctSDraft;
+  if(!d||d.id!==ctOpenId||ctDirtyS||!vscriptsLoaded)return;
+  const s=vscripts[d.id];
+  if(!ctStored(s))return;
+  const stored=ctNormBlocks(s.blocks),same=JSON.stringify(stored)===JSON.stringify(ctNormBlocks(d.blocks));
+  d.base=stored;
+  if(same||!stored.length)return;
+  const inBox=document.activeElement&&document.activeElement.id==="ct-blocks",p=inBox?ctSelPts():null,b=p&&d.blocks[p.s.i];
+  d.blocks=ctClone(stored);
+  ctH=null;ctHInit(d.blocks);   // Ctrl+Z from here: an older step would take the other device's lines out again
+  if(!document.getElementById("ct-blocks"))return;
+  ctRenderBlocks(null);
+  if(b&&stored.some(x=>x.id===b.id))ctFocusAt(b.id,p.s.o);
+}
+// the changes that turn the lines «base» into «now», for docPatch «rows»: removed, then added or moved (at its place), then edited
+function ctRowChanges(base,now){
+  const a=ctNormBlocks(base),b=ctNormBlocks(now),old=new Map(a.map((x,i)=>[x.id,{x,i}]));
+  /* lines that did not move: the longest run that kept its order */
+  const seq=b.filter(x=>old.has(x.id)),len=[],prev=[];let end=-1;
+  seq.forEach((x,i)=>{len[i]=1;prev[i]=-1;
+    for(let j=0;j<i;j++)if(old.get(seq[j].id).i<old.get(x.id).i&&len[j]+1>len[i]){len[i]=len[j]+1;prev[i]=j}
+    if(end<0||len[i]>len[end])end=i});
+  const stay=new Set();for(let i=end;i>=0;i=prev[i])stay.add(seq[i].id);
+  const now_=new Set(b.map(x=>x.id)),dels=a.filter(x=>!now_.has(x.id)).map(x=>({id:x.id,_del:true})),rest=[];
+  /* only the fields this page changed. New words in a line that another device removed meanwhile are not dropped: the line comes back (_back) */
+  const edit=(x,was,_after)=>{const o={id:x.id};for(const k of ["t","x","c","d"])if((x[k]||"")!==(was[k]||""))o[k]=k==="d"?!!x[k]:x[k]||"";
+    if(o.x){const {id,x:_,...f}=x;o._back=f;o._after=_after}return o};
+  b.forEach((x,i)=>{
+    const was=old.get(x.id),_after=i?b[i-1].id:"";   // beside the same line, wherever that line is in the stored script
+    if(!was)rest.push({...x,_add:i,_after});
+    else if(!stay.has(x.id))rest.push({...edit(x,was.x,_after),_move:i,_after});
+    else if(JSON.stringify(x)!==JSON.stringify(was.x))rest.push(edit(x,was.x,_after));
+  });
+  return [...dels,...rest];
+}
+
+/* 24 Dec: «رجوع» can be pressed after another video was opened: it remembers its own page, and takes back only its own change */
+function ctUndoer(before){
+  const id=ctOpenId,tpl=ctTplSel,changes=ctRowChanges(ctEd().blocks,before);
+  return async()=>{
+    const ed=ctEd();
+    if(ed&&ctOpenId===id&&(id!==CT_TPL_ID||ctTplSel===tpl)){
+      ed.blocks.splice(0,ed.blocks.length,...ctNormBlocks(rowsMerge(ed.blocks,changes)));
+      ctChanged(true);ctPaintDetail();return;
+    }
+    if(id===CT_TPL_ID){
+      const cfg=ctCfg();
+      await ctSaveConfig({...cfg,templates:cfg.templates.map(t=>t.id===tpl?{...t,blocks:ctNormBlocks(rowsMerge(t.blocks,changes))}:t)});
+      return;
+    }
+    const s=vscripts[id];
+    if(ctStored(s)&&videos.some(v=>v.id===id))await ctWriteScript(id,{blocks:ctNormBlocks(rowsMerge(s.blocks,changes)),at:Date.now()},changes);
+  };
 }
 
 function ctSetSaved(st){
@@ -5053,6 +5138,7 @@ async function ctWriteVideo(id,patch,isNew){
   ctSelfV=true;
   try{
     if(isNew)await videosCol.doc(id).set(patch);
+    else if(patch.f)await videosCol.doc(id).patch(patch,{f:"map"},null);   // null: a video deleted elsewhere is not made again
     else await videosCol.doc(id).update(patch);
     ctSetSaved("saved");
     return true;
@@ -5062,13 +5148,20 @@ async function ctWriteVideo(id,patch,isNew){
     return false;
   }finally{ctSelfV=false}
 }
-async function ctWriteScript(id,doc){
+// «changes» (when given) writes only those lines into the stored script; «doc» is the whole script as this page has it
+async function ctWriteScript(id,doc,changes){
   if(!db){toast("الحفظ مش متاح هنا");return false}
   const colS=vscriptsCol||db.collection("videoscripts");
   ctSelfS=true;
   try{
-    vscripts[id]=ctClone(doc);
-    await colS.doc(id).set(doc);
+    if(changes){
+      const had=vscripts[id];
+      /* this page's own copy is current at once: before the scripts load no snapshot comes back, and in the demo it comes later */
+      if(had)vscripts[id]={...had,blocks:rowsMerge(had.blocks,changes),at:doc.at};
+      /* a script that was there and is gone went with its video: it is not made again from the changed lines alone */
+      await colS.doc(id).patch({blocks:changes,at:doc.at},{blocks:"rows"},had?null:{blocks:[],at:0});
+    }
+    else{vscripts[id]=ctClone(doc);await colS.doc(id).set(doc)}
     ctSetSaved("saved");
     return true;
   }catch(_){
@@ -5079,12 +5172,16 @@ async function ctWriteScript(id,doc){
 }
 async function ctSaveConfig(nextCfg){
   if(!db){toast("الحفظ مش متاح هنا");return false}
+  /* before the settings loaded, what is on screen is the defaults: writing them would replace the real ones */
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return false}
+  /* only the templates are edited here: statuses and fields are never written from this page */
+  const part={templates:ctClone(nextCfg.templates),defaultTemplate:nextCfg.defaultTemplate};
   try{
-    ctRawCfg=ctClone(nextCfg);
+    ctRawCfg={...(ctRawCfg||{}),...part};
     // the write echoes to every config listener at once; while the template editor is open that must not rebuild the page under the cursor
     ctMute=true;
     let pr;
-    try{pr=db.collection("config").doc("content").set(ctRawCfg)}finally{ctMute=false}
+    try{pr=db.collection("config").doc("content").update(part)}finally{ctMute=false}
     await pr;
     return true;
   }catch(_){
@@ -5093,38 +5190,58 @@ async function ctSaveConfig(nextCfg){
   }
 }
 
+// half a second after the last key, and at least every 2 seconds while the typing goes on
+const ctSince={v:0,s:0,t:0};
+const ctWait=k=>{ctSince[k]=ctSince[k]||Date.now();return Math.max(0,Math.min(500,ctSince[k]+2000-Date.now()))};
 function ctSaveVideo(now){
   clearTimeout(ctSaveVT);ctSaveVT=null;
   if(!ctVDraft||!ctOpenId||ctVDraft.id!==ctOpenId)return;
   ctDirtyV=true;ctSetSaved("saving");
   const go=()=>{
-    ctSaveVT=null;
+    ctSaveVT=null;ctSince.v=0;
     if(!ctVDraft||!ctDirtyV)return;
-    const d=ctVDraft;
+    const d=ctVDraft,base=d.base||{title:"",f:{}};
     ctDirtyV=false;
-    const title=(d.title||"").trim()||"بدون عنوان";
     const v=videos.find(x=>x.id===d.id);
-    if(v){v.title=title;v.f=ctClone(d.f);v.updatedAt=Date.now()}
-    ctWriteVideo(d.id,{title,f:ctClone(d.f),updatedAt:Date.now()},false);
+    if(!v)return;
+    const patch={updatedAt:Date.now()},f={};
+    if(d.title!==base.title)patch.title=(d.title||"").trim()||"بدون عنوان";
+    for(const k in d.f)if(JSON.stringify(d.f[k])!==JSON.stringify(base.f[k]))f[k]=d.f[k];
+    if(Object.keys(f).length)patch.f=f;
+    if(patch.title===undefined&&!patch.f){ctSetSaved("saved");return}
+    d.base={title:d.title,f:ctClone(d.f)};
+    if(patch.title!==undefined)v.title=patch.title;
+    v.f={...(v.f||{}),...ctClone(f)};v.updatedAt=patch.updatedAt;
+    ctWriteVideo(d.id,patch,false);
   };
-  if(now)go();else ctSaveVT=setTimeout(go,500);
+  if(now)go();else ctSaveVT=setTimeout(go,ctWait("v"));
 }
 function ctSaveScript(now){
   clearTimeout(ctSaveST);ctSaveST=null;
-  if(!ctSDraft||!ctOpenId||ctSDraft.id!==ctOpenId)return;
+  if(!ctSDraft||!ctOpenId||ctSDraft.id!==ctOpenId||!ctScriptReady(ctOpenId))return;
   ctDirtyS=true;ctSetSaved("saving");
   const go=()=>{
-    ctSaveST=null;
+    ctSaveST=null;ctSince.s=0;
     if(!ctSDraft||!ctDirtyS)return;
     const d=ctSDraft;
     ctDirtyS=false;
-    ctWriteScript(d.id,{blocks:ctNormBlocks(ctClone(d.blocks)),at:Date.now()});
+    const blocks=ctNormBlocks(ctClone(d.blocks));
+    /* a script in the old shape (sections / free text) is written whole once; after that only what changed */
+    const s=vscripts[d.id],changes=!d.base||(s&&!ctStored(s))?null:ctRowChanges(s?d.base:[],blocks);
+    d.base=blocks;
+    if(changes&&!changes.length){ctSetSaved("saved");return}
+    ctWriteScript(d.id,{blocks,at:Date.now()},changes).then(()=>{if(!ctSaveST)ctResyncScript()});
   };
-  if(now)go();else ctSaveST=setTimeout(go,500);
+  if(now)go();else ctSaveST=setTimeout(go,ctWait("s"));
 }
 function ctFlushVideo(){if(ctSaveVT||ctDirtyV)ctSaveVideo(true)}
 function ctFlushScript(){if(ctSaveST||ctDirtyS)ctSaveScript(true)}
 function ctFlush(){ctFlushVideo();ctFlushScript();ctFlushTpl()}
+/* closing, reloading or leaving the page right after typing: what waits for the pause goes into the store's queue now.
+   These listen before the store does (it is made later), so its «leave the page?» check sees the edit. */
+addEventListener("beforeunload",ctFlush);
+addEventListener("pagehide",ctFlush);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)ctFlush()});
 
 function ctFilteredVideos(cfg){
   return videos.filter(v=>{
@@ -5265,12 +5382,14 @@ function ctDetailHtml(v,cfg,isModal){
   const addChips=hiddenFs.map(f=>`<button type="button" class="ct-chip" data-ctaddf="${esc(f.id)}">${ctIc("plus")}${esc(f.label)}</button>`).join("")+(viewFs.length&&!showViews?`<button type="button" class="ct-chip" data-ctaddf="@views">${ctIc("plus")}المشاهدات</button>`:"");
   // a page that already has headings has its structure: no template button. One template: one press applies it. Several: a menu.
   const hasHeads=s.blocks.some(b=>b.t==="h"||b.t==="h2");
-  const tplChip=hasHeads?"":(cfg.templates.length>1
+  const tplChip=hasHeads||!ctScriptReady(v.id)?"":(cfg.templates.length>1
     ?`<button type="button" class="ct-chip" data-cttplmenu="1" aria-haspopup="menu" aria-expanded="false">${ctIc("plus")}قالب</button>`
     :`<button type="button" class="ct-chip" data-ctapply="${esc(cfg.templates[0].id)}">${ctIc("plus")}${esc(cfg.templates[0].name)}</button>`)
     +`<button type="button" class="ct-btn ct-icbtn" data-cttpledit="1" aria-label="تعديل القوالب" title="تعديل القوالب">${ctIc("pen")}</button>`;
   const addRow=`<div class="ct-addf" role="group" aria-label="حقول تانية">${addChips}${tplChip}</div>`;
-  const scriptBody=vscriptsLoaded?ctBlocksEditorHtml(s.blocks):`<div class="ct-loading">بيحمّل السكريبت…</div>`;
+  const scriptBody=ctScriptReady(v.id)?ctBlocksEditorHtml(s.blocks)
+    :vscriptsErr||vscriptsLoaded?`<div class="ct-loading" role="alert">${vscriptsErr?"تعذّر تحميل السكريبت.":"هذا السكريبت لم يصل إلى هذا الجهاز بعد."} <button type="button" class="ct-btn" data-ctretry="1">إعادة المحاولة</button></div>`
+    :`<div class="ct-loading">بيحمّل السكريبت…</div>`;
     return `<div class="ct-detail" data-ctopen="${esc(v.id)}">
     <div class="ct-dtop">
       <button type="button" class="ct-btn ct-icbtn" data-ctclose="1" aria-label="إغلاق" title="إغلاق">${ctIc("x")}</button>
@@ -5434,7 +5553,7 @@ async function ctCreateVideo(statusId,tplId){
   ctEnsureScripts();
   videos.push({id,...vdoc});
   vscripts[id]=ctClone(sdoc);
-  vscriptsLoaded=true;
+  ctNewIds.add(id);
   await ctWriteVideo(id,vdoc,true);
   await ctWriteScript(id,sdoc);
   ctOpen(id);
@@ -5524,7 +5643,7 @@ function ctFetchScriptOnce(id){return new Promise(res=>{
   let done=false,un=null,t=null;
   const fin=v=>{if(done)return;done=true;clearTimeout(t);try{if(un)un()}catch(_){}res(v)};
   t=setTimeout(()=>fin(undefined),4000);
-  try{un=db.doc("videoscripts/"+id).onSnapshot(d=>fin(d&&d.exists?d.data():null),()=>fin(undefined));if(done&&un){try{un()}catch(_){}}}
+  try{un=db.doc("videoscripts/"+id).onSnapshot(d=>{if(!(d&&d.exists)&&!ctScriptsRead())return;fin(d&&d.exists?d.data():null)},()=>fin(undefined));if(done&&un){try{un()}catch(_){}}}
   catch(_){fin(undefined)}
 })}
 async function ctDeleteVideo(id){
@@ -5878,14 +5997,13 @@ document.addEventListener("click",async e=>{
       ctPaintDetail();
       const f=add.find(b=>(b.t==="p"||b.t==="li"||b.t==="td")&&!b.x)||add[0];
       ctFocusAt(f.id,0);
-      toast("اتطبّق القالب",()=>{
-        const e2=ctEd();if(!e2||ctOpenId===CT_TPL_ID)return;
-        ctSDraft.blocks=snap;ctChanged(true);ctPaintDetail();
-      });
+      toast("اتطبّق القالب",ctUndoer(snap));
     }
     return;
   }
   if(t.closest("[data-cttpledit]")){ctPopClose(false);ctOpenTpl();return}
+  if(t.closest("[data-ctretry]")){vscriptsErr=false;ctPaintDetail();
+    if(db.load)db.load("videoscripts").then(()=>{if(ctOpenId&&!document.getElementById("ct-blocks"))ctPaintDetail()});return}
   const tp=t.closest("[data-cttpl]");
   if(tp){ctFlushTpl();ctSyncTplDraft(tp.dataset.cttpl);ctPaintDetail();return}
   if(t.closest("[data-cttpladd]")){
@@ -5900,13 +6018,22 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-cttpldel]")){
     const before=ctCfg();
     if(before.templates.length<2)return;
+    let gone=null,at=0,wasDef=false;
     await ctTplCommit((list,def)=>{
       const i=list.findIndex(x=>x.id===ctTplSel);if(i<0)return null;
-      const gone=list.splice(i,1)[0];
-      const nd=def===gone.id?list[0].id:def;
+      gone=list.splice(i,1)[0];at=i;wasDef=def===gone.id;
+      const nd=wasDef?list[0].id:def;
       return {templates:list,def:nd,sel:nd};
     });
-    toast("اتمسح القالب. الفيديوهات اللي ضفته فيها زي ما هي",async()=>{await ctSaveConfig(before);ctSyncTplDraft(ctTplSel);ctPaintDetail()});
+    /* only the deleted template comes back: what was edited since stays */
+    toast("اتمسح القالب. الفيديوهات اللي ضفته فيها زي ما هي",async()=>{
+      if(!gone)return;
+      ctFlushTpl();
+      const cfg=ctCfg(),templates=cfg.templates.slice();
+      if(!templates.some(t=>t.id===gone.id))templates.splice(at,0,gone);
+      await ctSaveConfig({...cfg,templates,defaultTemplate:wasDef?gone.id:cfg.defaultTemplate});
+      ctSyncTplDraft(gone.id);ctPaintDetail();
+    });
     return;
   }
 
@@ -6922,6 +7049,7 @@ const NEWS=[
 ,{id:"2026-12-23-quick-add",items:["زر «+» يفتح خانة إضافة من أي شاشة: مهمة أو فكرة، مع «تراجع» بعد الحفظ.","وعلى الكمبيوتر زر «+ إضافة» ومفتاح N."]}
 ,{id:"2026-12-23-timer-bar-room",items:["والتايمر شغال، تقدر تنزل لآخر أي صفحة: شريط التايمر ما بقاش يغطي آخر حاجة، وعلى الموبايل بقى سطر واحد في العادي."]}
 ,{id:"2026-12-24-client-deals",items:["في «العمل» ثم «العملاء» يمكنك كتابة اتفاق كل عميل: عدد الفيديوهات والمدة والسعر، ويظهر المتبقي وغير المدفوع.","زر «تم التسليم» بجانب مهام العميل يحسب الفيديو من الاتفاق، وإكمال المهمة وحده لا يحسبه. ويمكن تصحيح يوم التسليم من «التفاصيل».","إذا تغيّر الاتفاق، مثل السعر أو العدد، يبقى ما كان قبله في «سجل التعديلات» مع التاريخ والسبب."]}
+,{id:"2026-12-24-content-data-loss",items:["في المحتوى: إذا كان الدفتر مفتوحاً على جهازين، لا يمسح التعديل من جهاز تعديل الجهاز الآخر في نفس الفيديو (إلا في نفس السطر).","إذا تعذّر تحميل السكريبت، ستجد «إعادة المحاولة» بدل صفحة فارغة."]}
 ,{id:"2026-12-24-deal-egp",items:["عند تسجيل دفعة بعملة أجنبية يمكنك كتابة المبلغ الذي استلمته بالجنيه، فيبقى كما كتبته مع مجموعه في الاتفاق."]}
 ,{id:"2026-12-24-graphite-dark",items:["في الإعدادات بقى تقدر تختار لون الوضع الغامق: «أسود» أو «جرافيت»."]}
 ,{id:"2026-12-24-kwd-fils",items:["اتفاق العميل بالدينار الكويتي صار يحفظ السعر والدفعات بثلاث خانات عشرية كما تكتبها."]}
@@ -6967,7 +7095,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="378409544077";
+const NV_ID="932992151762";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8455,12 +8583,16 @@ class GitHubDB{
      patch: a change to some entries of a document (38_doc_merge.js); it makes the document if there is none. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
-    else if(op.patch)docs[op.id]=docPatch(docs[op.id],op.patch);
+    else if(op.patch){const d=docPatch(docs[op.id],op.patch);if(d)docs[op.id]=d}
     else if(op.t==="update"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
       if(o||name==="config"){const d=clone(op.d);for(const k of op.merge||[])if(d[k])d[k]={...((o||{})[k]||{}),...d[k]};docs[op.id]={...(o||{}),...d}}}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
-  remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
+  remember(name){if(this.gone())return;const f=this.files[name];
+    /* 24 Dec: the offline copy is only ever a copy of something loaded. A script (or a setting) written before the others arrived would
+       otherwise stand for all of them: the old scripts would look empty, and the default templates would look like the user's own */
+    if((name==="videoscripts"||name==="config")&&!f.loaded&&!this.cache[name])return;
+    this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
     if(!ghSave(GH_CACHE_KEY,this.cache)){ghSave(GH_CACHE_KEY,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}}
   savePending(){if(this.gone())return;if(ghKeepQueue(this.pending)){this.lsBad=false;return}
     ghSave(GH_CACHE_KEY,null);this.noCache=true;this.lsBad=!ghKeepQueue(this.pending)}
@@ -8803,7 +8935,8 @@ if("serviceWorker" in navigator&&window.isSecureContext&&/^https?:$/.test(locati
    dropped what another device had added. doc(id).patch(d, how, empty) says only what changed, and every store (GitHub, Supabase,
    demo) applies it here; a document that is missing starts as «empty». how, per key of d (a key not named is set as it is):
      "map"    d[key] holds only the changed entries
-     "rows"   d[key] is a list of row changes: {id, fields…} edits a row (dropped if the row is gone), _add:i puts it at i if absent, _del:true removes it
+     "rows"   d[key] is a list of row changes: {id, fields…} edits a row (dropped if the row is gone), _add:i puts it at i if absent, _move:i moves it (and edits it) if it is there, _del:true removes it.
+              _after:id (with _add, _move, _back) puts it right after that row, "" at the top; i counts only when that row is gone. _back:{fields} on an edit: when the row is gone, it is put back with these fields
      {was}    d[key] is the new text and was is the text it was made from: merged line by line, nothing written elsewhere is lost
    Patches wait under a queue key of their own: a tab still running an older version sends the shared queue, and would drop an edit
    it does not know (the beta one would delete the document). A patch carries its page and number, kept in the document: one that is already there is skipped, so a save whose answer was lost and is
@@ -8812,10 +8945,15 @@ const DOC_WRITER=Math.random().toString(36).slice(2,8);let docPatches=0;
 const docPatchOp=(d,how,empty)=>({d:JSON.parse(JSON.stringify(d)),how,empty,n:[DOC_WRITER,++docPatches]});
 function docPatch(o,p){
   const [w,n]=p.n;if(o&&(o.edits||{})[w]>=n)return o;
+  if(!o&&p.empty===null)return o;   // «empty» null: only a document that exists is changed
   const out=docMerge(o||p.empty,p.d,p.how);out.edits={...((o||{}).edits),[w]:n};return out}
 /* the queue as it is stored, in two parts: the patches, and everything an older version also understands.
    Functions, not consts: the store is made while 35_github_store.js is still running, before this file */
-function queueJoin(a,b){if(!b)return a;const q={...a};for(const n in b)q[n]=(q[n]||[]).concat(b[n]);return q}
+function queueJoin(a,b){if(!b)return a;const q={...a};
+  /* back in the order the edits were made (a key starts with its time): a patch put after a newer edit of the same field would bring the old value back */
+  const at=o=>(o.k||"").slice(0,8);
+  for(const n in b){const x=q[n]||[],y=b[n],l=[];let i=0;for(const o of y){while(i<x.length&&at(x[i])<=at(o))l.push(x[i++]);l.push(o)}q[n]=l.concat(x.slice(i))}
+  return q}
 function queueRest(q){return Object.fromEntries(Object.entries(q).map(([n,l])=>[n,(l||[]).filter(o=>!o.patch)]))}
 function queuePatches(q){const x=Object.entries(q).map(([n,l])=>[n,(l||[]).filter(o=>o.patch)]).filter(y=>y[1].length);return x.length?Object.fromEntries(x):null}
 function docMerge(o,d,how){
@@ -8827,11 +8965,16 @@ function docMerge(o,d,how){
       if(out[k]!==n[k]&&n.at)out.at=Date.now()}}/* newer than an Obsidian file written just before, which would otherwise replace the merged text */
   return out}
 function rowsMerge(list,changes){
-  const out=Array.isArray(list)?list.slice():[];
-  for(const c of changes){const {_add,_del,...f}=c,i=out.findIndex(r=>r.id===f.id);
-    if(_del){if(i>=0)out.splice(i,1)}
-    else if(_add!==undefined){if(i<0)out.splice(_add,0,f)}
-    else if(i>=0)out[i]={...out[i],...f}}
+  const out=Array.isArray(list)?list.slice():[],moved={};
+  /* rows that move are taken out first, so each goes back in at its final place */
+  for(const c of changes)if(c._move!==undefined){const i=out.findIndex(r=>r.id===c.id);if(i>=0)moved[c.id]=out.splice(i,1)[0]}
+  for(const c of changes){const {_add,_del,_move,_after,_back,...f}=c,i=out.findIndex(r=>r.id===f.id);
+    const put=(row,n)=>{const j=_after?out.findIndex(r=>r.id===_after):-1;out.splice(j>=0?j+1:_after===""?0:n,0,row)};
+    if(_move!==undefined&&moved[f.id])put({...moved[f.id],...f},_move);
+    else if(_del){if(i>=0)out.splice(i,1)}
+    else if(_add!==undefined){if(i<0)put(f,_add)}
+    else if(i>=0)out[i]={...out[i],...f};
+    else if(_back)put({..._back,...f},out.length)}
   return out}
 /* the changes that turn the lines a into the lines b: [start, end, new lines], from their longest common subsequence */
 function lineHunks(a,b){
