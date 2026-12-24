@@ -31,6 +31,7 @@ class FakeSupabase:
         self.fail_post = False     # POST docs answers 500
         self.fail_patch = set()    # ids of rows whose PATCH answers 500
         self.refuse = set()        # ids of rows refused for their text whatever it is (22P05), like unstorable()
+        self.forced = []           # [status, collection, times]: the next saves of that collection get this status
         self.fail_logout = False   # /auth/v1/logout answers 500
         self.bad_400 = False       # POST docs answers a 400 that is not about one row
         self.max_row = None        # docs_data_size in schema.sql: a request holding a longer row is refused as a whole (400, 23514)
@@ -120,6 +121,10 @@ class FakeSupabase:
         if u.path.startswith("/rest/v1/"):
             if not uid: return out(401, {"message": "JWT expired"})
             t = u.path[len("/rest/v1/"):]
+            if t == "docs" and m in ("POST", "PATCH"):
+                cols = {r["col"] for r in body} if m == "POST" else {q["col"][0][3:]}
+                for f in self.forced:
+                    if f[1] in cols and f[2] > 0: f[2] -= 1; return out(f[0], {"message": "forced by the test"})
             if t == "docs" and m == "GET" and self.fail_rebase and "id" in q: return out(500, {"message": "rebase boom"})
             if t == "docs" and m == "POST" and self.fail_post: return out(500, {"message": "post boom"})
             if t == "docs" and m == "GET":

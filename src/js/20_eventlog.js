@@ -1,13 +1,21 @@
-/* ===== event log (M1-a), test branch only ===== */
+/* ===== event log: what happened to each task, and how many times it was postponed ===== */
 const EV_DEF=[{k:"tired",t:"تعبان"},{k:"eyes",t:"عيني"},{k:"sleep",t:"نوم"},{k:"money",t:"ضغط فلوس"},{k:"urgent",t:"شغل أهم طلع"},{k:"start",t:"ماكنتش عارف أبدأ"},{k:"forgot",t:"نسيت"},{k:"bored",t:"زهق"},{k:"other",t:"تاني"}];
 let evCfg={since:"",reasons:EV_DEF,hardDays:{}}, evReady=false, evInit=false;
-const evOn=()=>typeof sbRest==="undefined"&&!!(db&&db.cfg&&(db.cfg.branch==="test"||((db.cfg.branch||"main")==="main"&&!/\/(beta|demo|test)(\/|$)/.test(location.pathname))));
+/* on in the owner's notebook (GitHub). In an account (Supabase) it is a switch in Settings, «on» in config/eventlog: off until it is turned on;
+   a notebook moved from GitHub has the row without «on», and stays on. The daily sheet goes with it. */
+const evGh=()=>!!(db&&db.cfg&&(db.cfg.branch==="test"||((db.cfg.branch||"main")==="main"&&!/\/(beta|demo|test)(\/|$)/.test(location.pathname))));
+const evAcc=()=>!!(db&&db.current&&!db.cfg);
+let evRow=null,evWas=false;
+const evOn=()=>evGh()||(evAcc()&&!!evRow&&!!evRow.since&&evRow.on!==false);
 const evActive=()=>evOn()&&evReady&&!!evCfg.since&&today()>=evCfg.since;
 const evDev=()=>{let d=localStorage.getItem("ev-dev");if(!d){d=Math.random().toString(36).slice(2,5);localStorage.setItem("ev-dev",d)}return d};
 const evWd=ts=>ymd(new Date((ts||Date.now())-6*36e5));
 const evAdd=(d,n)=>ymd(new Date(new Date(d+"T12:00").getTime()+n*864e5));
 function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.length<60){o.push(d);d=evAdd(d,1)}return o}
 function evBoot(d){
+  evRow=d.exists?d.data()||{}:null;
+  const turned=evAcc()&&evWas!==evOn();evWas=evOn();
+  if(turned){if(!evWas){evReady=false;const e=document.getElementById("ev-sheet");if(e)e.remove();if(document.getElementById("dsheet"))dsClose()}setTimeout(render,0)}
   if(!evOn())return;
   if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
     if(view==="today")render();setTimeout(()=>{evAutoSoon(0);if(view==="today")evCheckSheet()},2500)}
@@ -15,6 +23,12 @@ function evBoot(d){
      (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
   else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
 }
+/* the switch. First time: from today on. The row is made only if there is none (another device may have turned it on long ago) */
+document.addEventListener("change",e=>{if(!e.target||e.target.id!=="ds-on")return;
+  const on=e.target.checked,had=evRow,r=db.collection("config").doc("eventlog");
+  if(on&&!had)r.create({on,since:today(),reasons:EV_DEF,hardDays:{}});
+  r.update(on&&had&&!had.since?{on,since:today()}:{on});
+  render();const n=document.getElementById("ds-on");if(n)n.focus()});
 const evShard=ts=>{const d=new Date(ts||Date.now());return "events-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+evDev()};
 function evSave(e){if(!evActive())return;if(e.type==="rescheduled"&&e.reason===undefined)e.reason=null;try{db.collection(evShard(e.ts)).doc(e.id).set(e)}catch(_){}}
 function evBase(type,t,extra){const ts=Date.now();
