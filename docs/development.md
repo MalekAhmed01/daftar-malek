@@ -163,7 +163,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
   Routine ticks have no time, so they stay on the calendar date.
 - A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
-- `energy` or `mood` 0 means "not recorded" (a sheet that closed by itself), never a low score.
+- `energy` or `mood` 0, or missing, means "not recorded" (a sheet that closed by itself), never a low score. Treat every other field as optional too.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
   `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
@@ -174,6 +174,11 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 `src/js/35_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
 - An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
 - A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
+- Before the daily sheet closes old days or opens by itself, and before silent postponements are logged, `db.current([...files])` asks
+  GitHub that the copy in memory is still the newest (a phone page can be days old). Offline they wait.
+- A daily sheet is never written whole: `create()` if this device has no document for the day, then `update()` with only the fields
+  touched there. `update(fields, unless, merge)` is left out when the stored status is in `unless` (a finished day is not closed again); the
+  keys in `merge` (`sum`, `skip`, `reasons`) are added into the stored group, so each answer is written on its own.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
 - They start again:
