@@ -2,9 +2,20 @@
    fields and script stay as they are. Hidden from the board, table and counts; only «استرجاع» brings it back; nothing removes it by itself. */
 let ctArchView=false, ctArchQ="", ctPick=null, ctArchAsk=null;
 CT_IC.archive='<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>';
-const ctOpenTasks=ids=>tasks.filter(t=>t.status!=="done"&&ids.includes(t.videoId));
+// the video's open tasks and their open sub-tasks: dropping one without the other would leave them behind
+const ctOpenTasks=ids=>{
+  const own=tasks.filter(t=>t.status!=="done"&&ids.includes(t.videoId));
+  return [...own,...own.flatMap(t=>subsOf(t.id).filter(s=>s.status!=="done"&&!own.includes(s)))];
+};
+// «تحديد»: a press or Enter/Space on a card or row picks it; the focus stays on it
+function ctPickToggle(id){
+  if(ctPick.has(id))ctPick.delete(id);else ctPick.add(id);
+  render();
+  const el=[...document.querySelectorAll(".ct-board [data-vid],.ct-tbl tr[data-vid]")].find(x=>x.dataset.vid===id);
+  if(el)el.focus({preventScroll:true});
+}
 const ctArchMenuItem=v=>`<div class="ct-sep"></div>`+(v.arch
-  ?`<button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctunarch="${esc(v.id)}">${ctIc("archive")}<span>استرجاع</span></button>`
+  ?`<button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctunarch="${esc(v.id)}">${ctIc("archive")}<span>استعادة</span></button>`
   :`<button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctarch="${esc(v.id)}">${ctIc("archive")}<span>أرشفة</span></button>`);
 
 function ctArchSheet(){
@@ -18,8 +29,8 @@ function ctArchSheet(){
     <b>أرشفة ${name}</b>
     <label for="ct-arch-why">سبب الإلغاء (اختياري)</label>
     <input id="ct-arch-why" class="ct-in" type="text" maxlength="200" value="${esc(a.why)}">
-    ${open.length?`<div>فيه ${open.length===1?`تاسك مفتوحة: «${esc(clip(open[0].title,40))}»`:`${open.length} تاسكات مفتوحة`}</div>
-    <div class="ct-arch-row" role="group" aria-label="التاسك المفتوحة">${opt("drop","تتقفل كـ«اتشالت»")}${opt("keep","تفضل مفتوحة")}</div>`:""}
+    ${open.length?`<div>يوجد ${open.length===1?`مهمة مفتوحة: «${esc(clip(open[0].title,40))}»`:`${open.length} مهام مفتوحة`}</div>
+    <div class="ct-arch-row" role="group" aria-label="المهام المفتوحة">${opt("drop","إغلاقها كملغاة")}${opt("keep","تبقى مفتوحة")}</div>`:""}
     <div class="ct-arch-row"><button type="button" class="ct-btn pri" data-ctarchok="1">${ctIc("archive")}أرشفة</button><button type="button" class="ct-btn" data-ctarchno="1">إلغاء</button></div>
   </div>`;
   el.hidden=false;
@@ -50,9 +61,9 @@ async function ctArchive(){
   if(a.ids.includes(ctOpenId))ctClose(true);
   for(const id of a.ids)await ctSetArch(id,{at,reason});
   /* dropped, not done: no done date, so no done list or counter has it */
-  for(const id of dropped)await write(id,{status:"done",dropped:true,droppedDate:today(),dropReason:reason,closeNote:"اتشالت: الفيديو في الأرشيف"+(reason?"، "+reason:""),doneDate:null,doneAt:null});
+  for(const id of dropped)await write(id,{status:"done",dropped:true,droppedDate:today(),dropReason:reason,closeNote:"ملغاة: الفيديو في الأرشيف"+(reason?"، "+reason:""),doneDate:null,doneAt:null});
   render();
-  toast(a.ids.length>1?`اتأرشف ${a.ids.length}`:"اتأرشف",async()=>{
+  toast(a.ids.length>1?`تمت أرشفة ${a.ids.length}`:"تمت الأرشفة",async()=>{
     for(const id of a.ids)await ctSetArch(id,null);
     for(const id of dropped)await write(id,{status:"open",dropped:false,droppedDate:null,dropReason:"",closeNote:""});
     render();
@@ -61,7 +72,7 @@ async function ctArchive(){
 async function ctUnarchive(id){
   await ctSetArch(id,null);
   render();ctPaintDetail();
-  toast("رجع من الأرشيف");
+  toast("تمت الاستعادة من الأرشيف");
 }
 
 // ---------- the archive list ----------
@@ -69,12 +80,13 @@ function ctArchList(){
   const cfg=ctCfg(),q=sNorm(ctArchQ.trim()),selF=cfg.fields.find(f=>f.type==="select");
   const text=v=>vscripts[v.id]?ctBlocksOf(vscripts[v.id],cfg).map(b=>b.x).join(" "):"";
   const list=videos.filter(v=>v.arch&&(!q||sNorm(v.title).includes(q)||sNorm(text(v)).includes(q))).sort((a,b)=>b.arch.at-a.arch.at);
-  if(!list.length)return `<div class="ct-empty">${q?"مفيش نتيجة.":"الأرشيف فاضي."}</div>`;
-  return list.map(v=>{
-    const meta=[selF&&(v.f||{})[selF.id],ctStObj(v.status,cfg).name,"اتأرشف "+fmtShort(ymd(new Date(v.arch.at)))].filter(Boolean).map(esc).join(" · ");
+  const miss=q&&!vscriptsLoaded?`<div class="ct-empty" role="status">${vscriptsErr?"تعذّر تحميل نصوص الفيديوهات، والبحث لا يشملها.":"جارٍ تحميل نصوص الفيديوهات…"}</div>`:"";
+  if(!list.length)return miss||`<div class="ct-empty">${q?"لا نتائج.":"الأرشيف فارغ."}</div>`;
+  return miss+list.map(v=>{
+    const meta=[selF&&(v.f||{})[selF.id],ctStObj(v.status,cfg).name,"الأرشفة: "+fmtShort(ymd(new Date(v.arch.at)))].filter(Boolean).map(esc).join(" · ");
     return `<div class="ct-arow" data-ctarow="${esc(v.id)}">
       <button type="button" class="ct-arow-main" data-ctaopen="${esc(v.id)}"><b>${esc(v.title||"بدون عنوان")}</b><small>${meta}</small>${v.arch.reason?`<small>السبب: ${esc(v.arch.reason)}</small>`:""}</button>
-      <button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استرجاع</button></div>`;
+      <button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استعادة</button></div>`;
   }).join("");
 }
 {const _cv=contentView;contentView=function(){
@@ -101,7 +113,7 @@ function ctArchList(){
 {const _dh=ctDetailHtml;ctDetailHtml=function(v){
   const html=_dh.apply(this,arguments);
   if(v.tpl||!v.arch)return html;
-  return html.replace('<textarea id="ct-title"',`<div class="ct-notice">${ctIc("archive")}<span>الفيديو ده في الأرشيف.${v.arch.reason?" السبب: "+esc(v.arch.reason):""}</span><button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استرجاع</button></div><textarea id="ct-title"`);
+  return html.replace('<textarea id="ct-title"',`<div class="ct-notice">${ctIc("archive")}<span>هذا الفيديو في الأرشيف.${v.arch.reason?" السبب: "+esc(v.arch.reason):""}</span><button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استعادة</button></div><textarea id="ct-title"`);
 }}
 {const _g=goView;goView=function(k){if(k!=="content"){ctArchView=false;ctPick=null;ctArchQ="";ctArchClose()}return _g.apply(this,arguments)}}
 
@@ -126,9 +138,7 @@ document.addEventListener("click",e=>{
   const c=ctPick&&t.closest(".ct-board [data-vid],.ct-tbl tr[data-vid]");
   if(c){
     e.stopPropagation();e.preventDefault();
-    const id=c.dataset.vid;
-    if(ctPick.has(id))ctPick.delete(id);else ctPick.add(id);
-    render();
+    ctPickToggle(c.dataset.vid);
   }
 },true);
 document.addEventListener("input",e=>{

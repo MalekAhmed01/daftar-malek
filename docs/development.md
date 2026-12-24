@@ -161,8 +161,8 @@ A dragged card goes to the column under the pointer anywhere below its head (`ct
 ## Content archive
 
 `arch = {at, reason}` on a video document; nothing else about it changes and no file moves. The board, table and counts skip it, search
-says «في الأرشيف», and only «استرجاع» (or «رجوع» on the toast) removes the field. The weekly trash cleaning never sees it. Code:
-`src/js/39_content_archive.js`.
+says «في الأرشيف», and only «استعادة» (or «رجوع» on the toast) removes the field. The weekly trash cleaning never sees it. Code:
+`src/js/39_content_archive.js`. «إغلاقها كملغاة» drops the video's open tasks and their open sub-tasks (`tests/t_content_archive_fix.py`).
 
 ## Navigation (#22)
 

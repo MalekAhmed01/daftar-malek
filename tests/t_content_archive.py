@@ -70,7 +70,7 @@ for w, h in [(1440, 900), (390, 844)]:
         pg.click("[data-ctarow=v1] [data-ctunarch]")
         sent(pg)
         b = vid(pg, "v1")
-        ok(not b.get("arch") and b["status"] == "idea" and b["f"] == V["v1"]["f"], f"{w}: «استرجاع» restores it as it was")
+        ok(not b.get("arch") and b["status"] == "idea" and b["f"] == V["v1"]["f"], f"{w}: «استعادة» restores it as it was")
 
 # old archived videos stay: the weekly trash cleaning does not touch them; table and search
 with page(1440, 900) as pg:

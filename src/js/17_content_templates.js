@@ -66,7 +66,8 @@ function ctSmartRepaint(stageOnly){
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");
-    if(stage){const cfg=ctCfg(),b=document.getElementById("ct-board"),left=b?b.scrollLeft:0;stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg);
+    /* the stage comes from contentView, so the archive list and «تحديد» stay as they are */
+    if(stage){const b=document.getElementById("ct-board"),left=b?b.scrollLeft:0,t=document.createElement("div");t.innerHTML=contentView();stage.innerHTML=t.querySelector(".ct-stage").innerHTML;
       const b2=left&&document.getElementById("ct-board");if(b2)b2.scrollLeft=left}
     return;
   }
@@ -105,10 +106,10 @@ function ctFillDraft(){
   const det=document.querySelector(".ct-detail[data-ctopen]"),v=det&&videos.find(x=>x.id===det.dataset.ctopen);
   if(v&&!ctPopEl){
     const t=document.createElement("div");t.innerHTML=ctDetailHtml(v,ctCfg(),false);
-    for(const s of [".ct-today-row",".ct-fields"]){
+    for(const s of [".ct-notice",".ct-today-row",".ct-fields"]){
       const cur=det.querySelector(s),next=t.querySelector(s);
       if(cur&&cur.contains(document.activeElement))continue;
-      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle").after(next);
+      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle")[s===".ct-notice"?"before":"after"](next);
     }
   }
   ctGrowAll();
@@ -591,7 +592,7 @@ function ctClose(flush=true){
 }
 // Tab stays inside the full card
 document.addEventListener("keydown",e=>{
-  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&document.querySelector("#ct-ov:not([hidden]) .ct-modal");
+  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&(document.querySelector("#ct-arch:not([hidden]) .ct-modal")||document.querySelector("#ct-ov:not([hidden]) .ct-modal"));
   if(!m||(e.target&&e.target.id==="ct-blocks"&&m.contains(e.target)))return;
   const list=[...m.querySelectorAll("button,input,textarea,select,a[href],[contenteditable='true'],[tabindex='0']")].filter(el=>!el.disabled&&el.offsetParent);
   if(!list.length)return;
@@ -1216,6 +1217,7 @@ document.addEventListener("keydown",e=>{
     if(ctGd&&ctGd.on){e.preventDefault();e.stopImmediatePropagation();ctGripEnd(false);return}
     if(ctSlash){e.preventDefault();e.stopImmediatePropagation();ctSlashClose();return}
     if(ctPopEl){e.preventDefault();e.stopImmediatePropagation();ctPopClose(true);return}
+    if(ctArchAsk)return;   // the archive sheet is on top: its own handler closes it
     if(view==="content"&&ctOpenId&&$("#overlay").hidden){e.preventDefault();e.stopImmediatePropagation();ctCollapseOrClose();return}
   }
   if(view!=="content")return;
@@ -1224,7 +1226,9 @@ document.addEventListener("keydown",e=>{
   if(e.target&&e.target.id==="ct-blocks"){ctBlockKey(e);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.ctgrip){e.preventDefault();ctBlockMenu(e.target,e.target.dataset.ctgrip);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&(e.target.matches(".ct-card[data-vid]")||e.target.matches(".ct-tbl tr[data-vid]"))){
-    e.preventDefault();ctOpen(e.target.dataset.vid);return;
+    e.preventDefault();
+    if(ctPick)ctPickToggle(e.target.dataset.vid);else ctOpen(e.target.dataset.vid);
+    return;
   }
 },true);
 
