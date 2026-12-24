@@ -174,6 +174,14 @@ The app stores user data in a **separate private GitHub repo** through a token t
 never in this repo and you will not have it. Use your own sandbox: either the synthetic fixtures above, or create your
 own private data repo and token for your own test copy.
 
+The daily sheet, the postponement counter and the event history (`events-YYYY-MM-<device>`, `20_eventlog.js`) go on and off together (`evOn()`):
+
+- In the owner's notebook on GitHub they are always on.
+- In an account (Supabase) they are a switch, Settings → «الشيت اليومي», kept as `on` in `config/eventlog`. Off until someone turns it on, and nothing is
+  recorded before that. A notebook moved from GitHub has the row without `on` and stays on. Turning it off keeps what was recorded and the first day (`since`).
+  The days it was off are kept as `offs: [[from, on again], …]`: no postponement is counted or written for them, and no sheet is asked for.
+- Sleep from the calendar is not in accounts yet.
+
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
@@ -229,6 +237,14 @@ the row security.
   saved before then; tapping the pill says how long. Supabase hides `Retry-After` from browsers, so a 429 is taken as a minute.
 - An edit of a row that was deleted on another device is dropped, and a message says so, with «رجوع» to bring the row back with the edit.
   Only `config` rows are created by an update.
+- `create()`, `update(fields, unless, merge)`, `patch()` and `current([...sections])` mean the same as in the GitHub store (above). Edits made with
+  `create` or with conditions wait under a key of their own (`sbdb:<account>:rules`): a tab from before 25 Dec 2026 would take them for a delete.
+  So do all edits of a daily sheet and of `config/eventlog`. Logging out from such an old tab leaves them in the browser; the same account sends them at its next login.
+  An edit's key holds the order it was made in, so the three waiting lists join in the right order.
+- The event history (`events-*`) is only added to, by one device: the page never reads it back, the minute check skips it, and it is not kept in the
+  offline copy. The device's id (`ev-dev`) stays after a logout, so the same late days are not written again under another one.
+- An edit that leaves the row as it is on the server is not written.
+- When the network comes back or the page is shown again, waiting saves and reads go at once.
 - When the browser storage is full, the offline copy makes room for the waiting edits; if that is not enough, the pill says not to close the page.
 - «اتحفظ» is not said while an edit can only stay in this browser.
 - A row is replaced only while its `updated_at` is the one that was read, and a new row is added only if it is not there yet. When another device
@@ -243,7 +259,9 @@ the row security.
   another account's session: it starts again.
 - Days, minutes and timer numbers are cleaned where rows enter the page (`safeDays`, `safeSession`, `safeNums` in `01_core.js`),
   because they are printed as they are.
-- Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`.
+- Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`. A test written for the GitHub store can run on an
+  account too: `page(build=SB_BUILD)` in `tests/harness.py`, with `pg.gh` standing for the account's rows (`t_dailysheet_supabase.py`, `t_eventlog_supabase.py`,
+  `t_stale_sheet_supabase.py`).
 
 ## Client agreements (#167)
 
@@ -392,8 +410,8 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
   contents, which is written in the row's `path`; nothing else in the row changes. At the end every file is downloaded again and its SHA-256 compared: no `PASS` while one is missing
   or different. A row or a countdown card whose file is not in the data repo, or is over 20 MB, stops everything before anything is written, and is named. Files that no row
   names are listed and left out.
-- **Copied but not shown yet:** the library, the countdown pictures, the daily sheet and the event history. The Supabase page does not have them, and records no new events, so they have
-  to come before the real move.
+- **Copied but not shown yet:** the library and the countdown pictures. The Supabase page does not have them, so they have to come before the real move.
+- **Not running yet:** sleep from the calendar. The days already saved are copied, but the Supabase page does not ask the calendar for new ones.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».

@@ -76,7 +76,8 @@ def run_parts(fns):
     with sync_playwright() as p:
         for fn in fns:
             sb.refresh.clear(); sb.access.clear(); sb.offline = False; sb.max_row = sb.hold = sb.limit = None; sb.held = []; sb.fail_patch = set(); sb.refuse = set()
-            for k in [k for k in sb.docs if k[1] != "config"]: sb.drop(*k)
+            sb.forced = []
+            for k in [k for k in sb.docs if k[1] != "config" or k[2] == "eventlog"]: sb.drop(*k)
             b, ctx = context(p)
             try: fn(ctx)
             except Exception as e: ok(False, "%s: crashed: %s" % (fn.__name__, str(e).splitlines()[0][:200]))

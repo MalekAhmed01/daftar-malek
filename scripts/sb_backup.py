@@ -530,8 +530,7 @@ def say_files(rows, found):
     lib = sum(1 for c, _ in rows if c == "files")
     say = ["%d %s%s" % (n, w, "" if n == 1 else "s") for n, w in ((lib, "library file"), (len(found) - lib, "countdown picture")) if n]
     if say: print("files: %s, %s in all. The Supabase page does not show them yet." % (" and ".join(say), size_of(sum(f.size for f in found.values()))))
-    if any(c == "daysheet" or c.startswith("events-") for c, _ in rows):
-        print("COPIED BUT NOT SHOWN YET: the daily sheet and the event history. The Supabase page does not have them yet, and records no new events.")
+    if ("settings", "sleepcal") in rows: print("NOT RUNNING YET: sleep from the calendar. The days already saved are copied, but the Supabase page does not ask the calendar for new ones.")
 
 # ---------- compare
 def norm(v):
