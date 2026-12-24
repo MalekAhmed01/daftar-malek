@@ -1,8 +1,9 @@
 from harness import *
 # messages on a phone: why a save failed (#143), the toast above the bottom bar and the timer (#144), the countdown form's errors next to
 # their field (#145), and «اتحفظت في النوتس» only when it was (#92)
+# (#22) on a computer the bar is at the foot of the side list, beside the toast: only what overlaps it in both directions covers it
 FREE="""()=>{const t=document.getElementById('toast').getBoundingClientRect(),o=[...document.querySelectorAll('#tabs,#pomo')].filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
-  return {ok:t.height>0&&t.top>=0&&o.every(r=>t.bottom<=r.top||t.top>=r.bottom),toast:[Math.round(t.top),Math.round(t.bottom)],bars:o.map(r=>[Math.round(r.top),Math.round(r.bottom)])}}"""
+  return {ok:t.height>0&&t.top>=0&&o.every(r=>t.bottom<=r.top||t.top>=r.bottom||t.right<=r.left||t.left>=r.right),toast:[Math.round(t.top),Math.round(t.bottom)],bars:o.map(r=>[Math.round(r.top),Math.round(r.bottom)])}}"""
 for w,h in ((360,740),(390,844),(800,900),(1280,720)):
     with page(w,h) as pg:
         for what in ("no timer","timer","timer finished"):

@@ -3,7 +3,7 @@ const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",typ
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
 const DS_HIST=400;/* days of sheets kept in the page, for the analytics (the file is read whole anyway) */
-let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false,dsRoutOpen=false;
+let dsDocs={},dsLoaded=false,dsListening=false,dsDraft=null,dsSig="",dsWhyOpen=false,dsRoutOpen=false,dsBase={},dsTouched=new Set(),dsBusy=false;
 const dsOn=()=>evActive()&&!!db;
 const dsMin=ts=>{const d=new Date(ts||Date.now());return d.getHours()*60+d.getMinutes()};
 const dsSheetMin=()=>{const m=String(evCfg.sheetTime||"21:00").match(/^(\d\d):(\d\d)$/);return m?+m[1]*60+ +m[2]:1260};
@@ -30,7 +30,25 @@ function dsAnswers(dr){
   const rd=(routineDays[dr.d]||{}).done||{};
   return {feel:!!sk.feel||!!(dr.energy&&dr.mood),sleep:true,
     why:!!sk.why||ext||!st.low||!!dr.dayReason,sum:!!sk.sum||!!dr.sum.k}}
-function dsSave(dr,now){dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return db.collection("daysheet").doc(dr.d).set(JSON.parse(JSON.stringify(dr)))}catch(_){}};
+/* 24 Dec: a sheet is never written whole. It is made if this device has none for that day (dropped if GitHub has one), then only
+   what differs from the sheet as it was opened is changed, so answers from another device stay. */
+const DS_MAPS=["sum","skip","reasons"];/* groups of answers: each answer in them is tracked and written on its own */
+function dsMark(dr){for(const k in dr){
+  if(k==="openedFrom"||k==="upd")continue;
+  const now=dr[k],was=dsBase[k];
+  if(DS_MAPS.includes(k)){for(const i in {...was,...now})if((now||{})[i]!==(was||{})[i])dsTouched.add(k+"."+i)}
+  else if(JSON.stringify(now)!==JSON.stringify(was))dsTouched.add(k)}}
+/* puts what was touched in dr onto «to»; an answer rubbed out is written as "" */
+function dsCopy(dr,to){dsTouched.forEach(p=>{const i=p.indexOf("."),k=p.slice(0,i);
+  if(i<0)to[p]=dr[p];else to[k]={...to[k],[p.slice(i+1)]:(dr[k]||{})[p.slice(i+1)]??""}});return to}
+function dsPut(dr){
+  const {openedFrom,...rest}=dr,x=JSON.parse(JSON.stringify(rest)),had=dsDocs[x.d],r=db.collection("daysheet").doc(x.d),patch=dsCopy(x,{});
+  delete patch.status;
+  if(!had)(r.create||r.set)(x);
+  /* status apart: «done» always counts, «closed» never goes over «done», anything else only fills a day that has no status (sleep alone) */
+  if(!had||had.status!==x.status)r.update({status:x.status},x.status==="done"?undefined:x.status==="closed"?["done"]:["open","done","closed","partial"]);
+  return r.update({...patch,d:x.d,upd:x.upd},undefined,DS_MAPS)}
+function dsSave(dr,now){dsMark(dr);dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return dsPut(dr)}catch(_){}};
   if(now)return go();dsSave.t=setTimeout(go,500)}
 function dsEmit(dr){
   if(dr.emitted)return;dr.emitted=true;
@@ -39,25 +57,42 @@ function dsEmit(dr){
 function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hardDays={...evCfg.hardDays,[d]:true};try{db.collection("config").doc("eventlog").update({hardDays:evCfg.hardDays})}catch(_){}}}
 function dsListen(){
   if(dsListening||!dsOn())return;dsListening=true;
-  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsTick()},()=>{});
+  db.collection("tasks").onSnapshot(()=>dsTick());/* the tasks may be the last file GitHub answers for */
+  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsRefresh();dsTick()},()=>{});
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
   if(y>=evCfg.since&&!dsClosed(dsDoc(y)))o.push(y);
   if(dsDue()&&!dsClosed(dsDoc(T)))o.push(T);return o}
 const dsTarget=()=>dsPending()[0]||"";
+/* 24 Dec: writes made by the page itself never rest on the copy this device kept: GitHub is asked first, a missing day is
+   made with create() (dropped if another device made it meanwhile), and only the status is changed, unless it is closed by then. */
+function dsUnclosed(){
+  if(!Object.values(dsDocs).some(x=>x.status&&x.d>=evAdd(today(),-14)))return [];/* only for someone who uses the sheet: a day can hold sleep alone */
+  return [2,3].map(i=>evAdd(evWd(),-i)).filter(d=>d>=evCfg.since&&!(dsDocs[d]&&dsClosed(dsDocs[d]))&&!(dsDraft&&dsDraft.d===d))}
 function dsAutoClose(){
-  if(!Object.values(dsDocs).some(x=>x.status&&x.d>=evAdd(today(),-14)))return;/* only for someone who uses the sheet: a day can hold sleep alone */
-  for(let i=2;i<=3;i++){const d=evAdd(evWd(),-i);if(d<evCfg.since)continue;const dr=dsDocs[d];
-    if(dr&&dsClosed(dr))continue;const x=dr?dsDoc(d):dsBlank(d);x.status="partial";x.finAt=Date.now();if(!(dsDraft&&dsDraft.d===d)){dsEmit(x);dsHard(d);dsSave(x,true);dsDocs[d]=x}}}
+  dsUnclosed().forEach(d=>{const had=dsDocs[d],x=had?dsDoc(d):dsBlank(d);x.status="partial";x.finAt=x.upd=Date.now();dsEmit(x);dsHard(d);
+    const r=db.collection("daysheet").doc(d);
+    if(!had)(r.create||r.set)(x);
+    r.update({status:x.status,finAt:x.finAt,upd:x.upd,emitted:true},["done","closed","partial"])})}
 function dsShowBar(){
   if(!dsOn()||!dsLoaded)return false;const d=dsTarget();if(!d)return false;
   const s=dsSnz(d);return s.n>=2||Date.now()>=s.until}
-function dsTick(){
-  if(!dsOn()||!dsLoaded)return;dsAutoClose();
+/* the day to open by itself now, or "" */
+function dsDueOpen(){
   const d=dsTarget(),s=dsSnz(d);
-  if(d&&s.n<2&&Date.now()>=s.until&&!document.getElementById("dsheet")&&!document.getElementById("ev-sheet")&&!document.querySelector(".welcome")){
-    let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
-    if(seen!==d+":"+s.n){try{localStorage.setItem("ds-opened",d+":"+s.n)}catch(_){}dsOpen()}}
+  if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.getElementById("ev-sheet")||document.querySelector(".welcome"))return "";
+  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return "";/* not on top of something being typed */
+  let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
+  return seen===d+":"+s.n?"":d}
+/* closing old days and opening by itself wait for GitHub; offline the bar is the reminder */
+async function dsByItself(){
+  if(dsBusy||!(dsUnclosed().length||dsDueOpen()))return;dsBusy=true;
+  try{if(!await db.current(["daysheet","tasks","config"]))return;
+    dsAutoClose();
+    const d=dsDueOpen();if(d){try{localStorage.setItem("ds-opened",d+":"+dsSnz(d).n)}catch(_){}dsOpen(d)}
+  }finally{dsBusy=false}}
+function dsTick(){
+  if(!dsOn()||!dsLoaded)return;dsByItself();
   const sig=[dsShowBar(),Object.values(dsDocs).filter(x=>x.status).length,(dsDocs[evAdd(evWd(),-1)]||{}).upd,evWd()].join("|");
   if(sig!==dsSig){dsSig=sig;if(view==="today")render();else paintDock()}}
 const dsBar=()=>dsShowBar()&&!document.getElementById("dsheet")?`<div class="ds-bar" role="region" aria-label="الشيت اليومي"><span>${dsTarget()===evWd()?"الشيت اليومي لسه ما اتملاش":"شيت امبارح لسه ما اتملاش"}</span><button type="button" class="btn" data-dsopen="1">املاه</button></div>`:"";
@@ -75,9 +110,17 @@ function dsSettingsRow(){
   +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
-  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsDraft.openedFrom=document.activeElement;
+  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+/* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
+function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true)}
+/* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
+function dsRefresh(){
+  if(!dsDraft||(document.activeElement&&document.activeElement.matches("#dsheet input")))return;
+  const stored=dsDoc(dsDraft.d),n=dsCopy(dsDraft,clone(stored));let changed=false;
+  for(const k in n)if(k!=="upd"){dsBase[k]=clone(stored[k]??null);if(JSON.stringify(n[k])!==JSON.stringify(dsDraft[k])){dsDraft[k]=n[k];changed=true}}
+  if(changed)dsPaint()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${esc(k)}|${i+1}" data-k="s-${esc(k)}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
   return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${esc(k)}" data-k="sk-${esc(k)}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
@@ -90,7 +133,7 @@ function dsHtml(){
   const nset=miss.filter(t=>dr.reasons[t.id]).length;
   const why=reasons+(rows?`<button type="button" class="ds-skip ds-whyb" data-dswhy="1" data-k="whyb" aria-expanded="${dsWhyOpen}">${dsWhyOpen?"اقفل أسباب التأجيل":nset?"أسباب تأجيل التسكات ("+nset+" من "+miss.length+")":"ضيف أسباب تأجيل التسكات (اختياري)"}</button>${dsWhyOpen?rows:""}`:(!st.low?`<p class="ds-dim">مفيش تسكات اتأجلت النهارده.</p>`:""));
   return `<div class="ds-sheet ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ds-h">
-    <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
+    <div class="ds-top"><h2 id="ds-h">شيت اليوم: ${esc(fmtDay(dr.d))}</h2><button type="button" class="ds-x" data-dsx="1" data-k="x" aria-label="اقفل الشيت، هكمله بعدين">×</button></div>
     ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${esc(i.id)}" data-k="r-${esc(i.id)}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
@@ -100,8 +143,8 @@ function dsHtml(){
     ${dsSec("why","السبب",why)}
     ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${esc(k)}" data-k="m-${esc(k)}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
     <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
-    <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1">${full?"خلّصت":"خلصت، مش هملى أكتر"}</button>
-      <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div></div></div>`}
+    <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1" data-k="fin">${full?"خلّصت":"خلصت، مش هملى أكتر"}</button>
+      <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div></div></div>`}
 function dsPaint(first){
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
   const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,ak=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:"";
@@ -111,25 +154,27 @@ function dsPaint(first){
 async function dsFinish(){
   const dr=dsDraft;if(!dr)return;const a=dsAnswers(dr);dr.status=Object.values(a).every(Boolean)?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
-  const {openedFrom,...clean}=dr;dsDocs[dr.d]=clean;dsEmit(dr);dsHard(dr.d);await dsSave({...clean,emitted:true},true);dsDocs[dr.d].emitted=true;
+  dsEmit(dr);dsHard(dr.d);await dsSave(dr,true);
   dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
 function dsSnooze(kind){
   const d=dsDraft.d,s=dsSnz(d);let until;
   if(kind==="night"){const t=new Date();if(d!==evWd()){const m=dsSheetMin();t.setHours(Math.floor(m/60),m%60,0,0)}else{t.setHours(5,0,0,0);if(t<=new Date())t.setDate(t.getDate()+1)}until=t.getTime()}else until=Date.now()+(+kind)*60000;
   try{localStorage.setItem("ds-snooze",JSON.stringify({d,until,n:s.n+1}))}catch(_){}
-  const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[d]=clean;dsClose();toast(s.n+1>=2?"هيفضل شريط فوق «النهارده» لحد ما تملاه":"تمام، هفكّرك بعدين")}
+  dsLeave();dsClose();toast(s.n+1>=2?"هيفضل شريط فوق «اليوم» لحد ما تملاه":"تمام، هفكّرك بعدين")}
 document.addEventListener("click",async e=>{
   const g=s=>e.target.closest(s);
   let b;
   if((b=g("[data-dsopen]"))){dsOpen();return}
-  if((b=g("[data-dsnote]"))){const d=b.dataset.dsnote,x=dsDoc(d);x.noteSeen=true;dsDocs[d]=x;dsSave(x,true);render();return}
+  /* the morning cards write only their own mark, so the rest of the sheet stays as GitHub has it */
+  if((b=g("[data-dsnote]"))){const d=b.dataset.dsnote;db.collection("daysheet").doc(d).update({noteSeen:true});render();return}
   if((b=g("[data-dsmorn]"))){const [d,k]=b.dataset.dsmorn.split("|"),x=dsDoc(d);x.dayAsked=true;
-    if(k!=="skip"){const r=DS_DAYR.find(y=>y.k===k);x.dayReason={k,type:r.type,text:""};dsEmit(x)}
-    dsDocs[d]=x;await dsSave(x,true);render();return}
+    const mark={dayAsked:true};
+    if(k!=="skip"){const r=DS_DAYR.find(y=>y.k===k);x.dayReason={k,type:r.type,text:""};dsEmit(x);Object.assign(mark,{dayReason:x.dayReason,emitted:true})}
+    await db.collection("daysheet").doc(d).update(mark);render();return}
   const sh=g("#dsheet");if(!sh||!dsDraft)return;
   if(e.target===sh){return}
   const dr=dsDraft;
-  if((b=g("[data-dsx]"))){const {openedFrom,...clean}=dr;dsSave(clean,true);dsDocs[dr.d]=clean;dsClose();return}
+  if((b=g("[data-dsx]"))){dsLeave();dsClose();return}
   if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
   if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
@@ -152,7 +197,7 @@ document.addEventListener("change",e=>{
   try{db.collection("config").doc("eventlog").update({sheetTime:evCfg.sheetTime||"21:00",hd:evCfg.hd||{min:3,pct:25}})}catch(_){}toast("اتحفظ ✓");dsTick()});
 document.addEventListener("keydown",e=>{
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
-  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();const {openedFrom,...clean}=dsDraft;dsSave(clean,true);dsDocs[dsDraft.d]=clean;dsClose();return}
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();dsLeave();dsClose();return}
   if(e.key==="Tab"){const f=[...el.querySelectorAll("button,input,select")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}},true);
 {const _eb=evBoot;evBoot=function(d){_eb(d);if(d&&d.exists){const x=d.data()||{};evCfg.sheetTime=x.sheetTime||"21:00";evCfg.hd=x.hd||{min:3,pct:25}}if(evReady){dsListen();setTimeout(dsTick,400)}}}

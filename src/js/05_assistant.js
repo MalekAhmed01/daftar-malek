@@ -358,15 +358,16 @@ function appSetHtml(){
   return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`
   +setRow("الألوان","بتتحفظ على الجهاز ده.",`<div class="set-seg">${[["sage","ميرمية"],["sand","رمل"]].map(([k,t])=>`<button type="button" data-look-set="${esc(k)}" aria-pressed="${lookGet()===k}">${t}</button>`).join("")}</div>`)
   +setRow("المظهر","",`<div class="set-seg">${[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]].map(([k,t])=>`<button type="button" data-theme-set="${esc(k)}" aria-pressed="${themeGet()===k}">${t}</button>`).join("")}</div>`)
+  +setRow("لون الغامق","بيبان لما الدفتر يبقى غامق.",`<div class="set-seg">${[["black","أسود"],["graphite","جرافيت"]].map(([k,t])=>`<button type="button" data-dark-set="${esc(k)}" aria-pressed="${darkGet()===k}">${t}</button>`).join("")}</div>`)
   +`<div class="set-row"><label class="set-t" for="snd-on"><span>صوت لما أعلّم على تاسك</span></label><button type="button" class="mini" data-sndtest="1">اسمعه</button><input type="checkbox" role="switch" class="swt" id="snd-on" ${tickOn?"checked":""}></div>`
   +setRow("تفاصيل التاسك على الشاشات الكبيرة","",`<select id="dock-sel" aria-label="تفاصيل التاسك"><option value="side" ${detailMode!=="popup"?"selected":""}>لوحة في الجنب</option><option value="popup" ${detailMode==="popup"?"selected":""}>نافذة منبثقة</option></select>`,"dk-set")
   +setRow("الجولة التعريفية","لو مش فاكر القوايم بتعمل إيه.",`<button type="button" class="mini" data-tour="1">ابدأ الجولة</button>`)}
 function menuSetHtml(){
   return MN_OPT.map(([k,t])=>setSwitch(t,"",`id="mn-${esc(k)}" data-mn="${esc(k)}"`,!mnHidden(k))).join("")
   +setSwitch("المحتوى","فيديوهاتك وسكريبتاتها.",'id="mn-content"',!mnHidden("content"))
-  +setSwitch("العادات","جدول شهري للروتين والصلوات، في «المزيد».",'id="hb-on"',hbOn)
-  +setSwitch("الفلوس","الدخل والمصاريف لكل شهر وملخص السنة، في «المزيد».",'id="mny-on"',mnyOn)
-  +setSwitch("العد التنازلي","باقي كام يوم على حاجة مستنيها، في «المزيد».",'id="cdn-on"',cdnOn)}
+  +setSwitch("العادات","جدول شهري للروتين والصلوات.",'id="hb-on"',hbOn)
+  +setSwitch("الفلوس","الدخل والمصاريف لكل شهر وملخص السنة.",'id="mny-on"',mnyOn)
+  +setSwitch("العد التنازلي","باقي كام يوم على حاجة مستنيها.",'id="cdn-on"',cdnOn)}
 document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")return;const v=e.target.value.trim()||APP_DEFAULT;appName=v;applyAppName();
   try{await db.collection("config").doc("app").update({name:v});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
 

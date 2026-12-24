@@ -141,8 +141,14 @@ with page(400,900,build=B) as pg:                # the page is closed in the mid
 with page(1280,900,build=B) as pg:               # sleep-only days must not make the sheet start closing days for someone who does not use it
     pg.context.route("https://script.google.com/**",script)
     seed(pg); until(pg,"dsLoaded&&!!slCfg.key&&slNext>0&&!slFilling&&!db.busy()",15000)
-    r=pg.evaluate("""([a,b])=>{const n=()=>{dsAutoClose();return Object.values(dsDocs).filter(x=>x.status==='partial').length},s={from:'01:00',to:'09:00',cuts:0};
-      dsDocs={[a]:{d:a,sleep:s}};const alone=n();dsDocs={[a]:{d:a,sleep:s},[b]:{...dsBlank(b),status:'done'}};return [alone,n()]}""",[day(7),day(5)])
+    n="Object.values(dsDocs).filter(x=>x.status==='partial').length"
+    # 24 Dec: the days are made in the store, not only in dsDocs: auto-close now leaves a sheet the store holds and the page does not
+    pg.gh.put_text("data/daysheet.json",json.dumps({day(7):{"d":day(7),"sleep":{"from":"01:00","to":"09:00","cuts":0}}}))
+    pg.reload(); until(pg,"dsLoaded&&!slFilling&&!db.busy()",15000)
+    pg.evaluate("dsAutoClose()"); alone=pg.evaluate(n)
+    pg.evaluate("db.collection('daysheet').doc('%s').set({...dsBlank('%s'),status:'done'})"%(day(5),day(5))); pg.evaluate("dsAutoClose()")
+    until(pg,n+"===2")
+    r=[alone,pg.evaluate(n)]
     ok(r==[0,2],"sleep alone closes nothing; with a real sheet the two old days close %s"%r)
 
 with page(1280,900,build=B) as pg:               # another device fills the whole sheet of a day while this one is fetching its sleep

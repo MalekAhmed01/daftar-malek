@@ -64,10 +64,12 @@ Steps in order (details in `CONTRIBUTING.md`):
 - **A new feature or fix in the page:** edit the files in `src/` directly: markup in `index.html`, styles in `css/`, script in
   the `js/NN_<feature>.js` file it belongs to (all script files share one global scope and are joined in name order). Code only
   for Malek's own copies goes in a `*.owner.js` file or on a line starting with `@@owner@@` (`docs/development.md` explains the markers).
-- **User-facing text** is Egyptian Arabic, in the app's existing tone. Check RTL, long titles, a 400px phone, dark mode, empty and
+- **User-facing text** is simple Arabic that both an Egyptian and a Gulf user understand (decision on #101): no colloquial words, no heavy
+  classical Arabic, buttons as verbal nouns (حفظ، حذف). The glossary is in issue #101. Much of the app is still in Egyptian Arabic until the
+  one PR that moves it all, so do not rewrite other text in passing. Check RTL, long titles, a 400px phone, dark mode, empty and
   error states, and keyboard use.
 - **Every change to the app has its own file in `changes/`** (`changes/README.md`): one line for developers, and what is new for users in
-  Egyptian Arabic under `## news`, or `no news: why`. The build adds the news lines to «جديد في دفترك». Do not add lines to `CHANGELOG.md`
+  simple Arabic under `## news`, or `no news: why`. The build adds the news lines to «جديد في دفترك». Do not add lines to `CHANGELOG.md`
   or `26_news.js`: every pull request used to conflict there.
 - **Anything that goes into HTML** passes through `esc()`, including values you think are safe (ids, colours, dates).
   Links from data must be checked (see `okScriptUrl`).

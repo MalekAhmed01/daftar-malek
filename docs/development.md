@@ -30,7 +30,7 @@ In more detail:
   - `css/base.css`, `css/app.css` — the two stylesheets (`app.css` holds the feature styles; later rules win, as in any stylesheet).
     **Colours live only at the top of `base.css`:** «ميرمية» (default) and «رمل» (`data-look="sand"` on `<html>`), each in light and dark. Use the
     variables (`--accent`, `--accent-soft`, `--red`…), never a colour code, and never let a colour be the only sign of something. The look is
-    kept in `localStorage` (`daftar-look`), like light/dark (`daftar-theme`). Text sizes are 12, 13, 15, 17, 20 and 26px; larger is for big
+    kept in `localStorage` (`daftar-look`), like light/dark (`daftar-theme`). Dark is black, or «جرافيت» (`data-dark="graphite"`, `daftar-dark`): surfaces and text only, checked by `tests/t_dark_graphite.py`. Text sizes are 12, 13, 15, 17, 20 and 26px; larger is for big
     numbers only. The countdown posters keep their own pens. `tests/t_colors.py` checks the colours, their contrast and the sizes.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
     `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
@@ -147,6 +147,25 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Navigation (#22)
+
+Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and
+«المزيد» (the rest). The group decides which button or side-list row is marked, and the places of a group are switched at the top of the page
+(`#segs`, painted by `paintShell` in `src/js/07_shell_nav.js`). Under 960px there is a bottom bar with «+», and «المزيد» is a sheet; from
+960px there is one side list (`#side`), and the timer bar sits at its foot. The addresses (`#/today`, `#/area/work`, `#/projects`, …) are
+what bookmarks use: do not rename them with the visible names.
+
+## Quick add, «+» (#121)
+
+`src/js/36_capture.js` is the sheet opened by «+» in the phone bar, «+ إضافة» above the side list and the N key.
+
+- It focuses the field inside the tap (iOS opens the keyboard only then): no timer or animation before `focus()`.
+- Its options are rows inside the sheet, and `mousedown` on its buttons is cancelled, so the keyboard stays open.
+- It saves through `qaRead` / `qaStore` (`28_render.js`), the same path as the box on «اليوم»; an idea goes to the notes as typed.
+- The sheet follows `visualViewport`, so it sits on the keyboard. It is in `OVS` (`14_layout_routes.js`), so phone «back» closes it.
+- The saved line says when the words are only on this device (`capHeld`), for both stores.
+- The box on «اليوم» stays until the sheet has been tried on a real iPhone and a real Android phone.
+
 ## Data
 
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is
@@ -158,7 +177,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
   Routine ticks have no time, so they stay on the calendar date.
 - A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
-- `energy` or `mood` 0 means "not recorded" (a sheet that closed by itself), never a low score.
+- `energy` or `mood` 0, or missing, means "not recorded" (a sheet that closed by itself), never a low score. Treat every other field as optional too.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
   `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
@@ -169,6 +188,11 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 `src/js/35_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
 - An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
 - A conflict (another device committed first) re-reads the file and puts the waiting edits on top, at most 3 times in a row.
+- Before the daily sheet closes old days or opens by itself, and before silent postponements are logged, `db.current([...files])` asks
+  GitHub that the copy in memory is still the newest (a phone page can be days old). Offline they wait.
+- A daily sheet is never written whole: `create()` if this device has no document for the day, then `update()` with only the fields
+  touched there. `update(fields, unless, merge)` is left out when the stored status is in `unless` (a finished day is not closed again); the
+  keys in `merge` (`sum`, `skip`, `reasons`) are added into the stored group, so each answer is written on its own.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.
 - They start again:
