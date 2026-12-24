@@ -296,10 +296,11 @@ def source(d):
     if not branch: return top, "this is an older commit, not a branch"
     if branch == "test": return top, "this is the trial copy's data (branch test), not the notebook's"
     if branch != "main": return top, "this is the branch %s, and the notebook is on main" % safe(branch)
-    if os.path.realpath(d) != os.path.realpath(os.path.join(top, "data")): return top, "this is another folder of the repo: the notebook is in its data folder"
+    nb = os.path.join(top, "data")
+    if not os.path.isdir(nb) or not os.path.samefile(d, nb): return top, "this is another folder of the repo: the notebook is in its data folder"
     # git status says nothing about a file it was told to ignore or skip, so the names are compared too
     known = git(d, "ls-tree", "-z", "--name-only", "HEAD", "./")
-    if git(d, "status", "--porcelain", "--", ".") != "" or {n for n in (known or "").split("\0") if n.endswith(".json")} != {n for n in entries(d) if n.endswith(".json")}:
+    if git(d, "status", "--porcelain", "--untracked-files=no", "--", ".") != "" or {n for n in (known or "").split("\0") if n.endswith(".json") and not n.startswith("._")} != {n for n in entries(d) if n.endswith(".json")}:
         return top, "files in it are changed or missing (git status shows most of them)"
     there = git(d, "ls-remote", "origin", "refs/heads/main")
     if there is None: return top, "GitHub could not be asked if this is the newest copy"

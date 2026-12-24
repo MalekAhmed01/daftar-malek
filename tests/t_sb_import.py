@@ -156,6 +156,8 @@ try:
     os.remove(os.path.join(data, "tasks.json")); refused("a file is missing", "changed or missing"); git(clone, "checkout", "-q", "."); shutil.rmtree(os.path.join(tmp, "origin")); refused("GitHub cannot be reached", "could not")
     github(base()); repo("old-copy"); refused("another branch than main", "main")
     github(base()); repo(); inner = os.path.join(clone, "backup", "data"); shutil.copytree(data, inner); git(clone, "add", "-A"); git(clone, "commit", "-qm", "b"); git(clone, "push", "-q"); real, data = data, inner; refused("another folder of the repo", "data"); data = real
+    github(base()); open(os.path.join(data, "._notes.json"), "w").write("x"); repo(); open(os.path.join(data, ".DS_Store"), "w").write("x"); clear(); code, log = run("import", data, "--apply", strict=1)
+    ok(code == 0 and "PASS" in log, "files a Mac leaves in the folder do not stop it: " + log[-200:])
     github(base()); repo(); open(os.path.join(clone, ".git", "info", "exclude"), "w").write("data/extra.json\n"); open(os.path.join(data, "extra.json"), "w").write('{"a":{"b":1}}'); refused("an ignored file git says nothing about", "changed or missing")
     github(base()); repo(); git(clone, "update-index", "--skip-worktree", "data/notes.json"); os.remove(os.path.join(data, "notes.json")); refused("a missing file git was told to skip", "changed or missing")
     github(base()); repo(); git(clone, "commit", "-q", "--allow-empty", "-m", "local"); refused("a commit that was never sent", "never sent")
