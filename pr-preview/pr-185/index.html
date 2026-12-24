@@ -6353,23 +6353,47 @@ document.addEventListener("click",async e=>{
     if(pomo.doneAt&&pomo.sesId&&sesCol){try{await sesCol.doc(pomo.sesId).update({taskId:t.id,title:t.title,area:t.area||"",client:t.client||""})}catch(_){toast("ماتغيّرتش، جرّب تاني");return}}
     pomo.id=t.id;pomo.title=t.title;if(view==="focus")fsTask=t.id,fsPicked=true;savePomo();paintPomo();render();toast(pomo.doneAt?"الجلسة اتنقلت على «"+t.title+"»":"التاسك اتغيّر");}
 },true);
-/* ===== event log (M1-a), test branch only ===== */
+/* ===== event log: what happened to each task, and how many times it was postponed ===== */
 const EV_DEF=[{k:"tired",t:"تعبان"},{k:"eyes",t:"عيني"},{k:"sleep",t:"نوم"},{k:"money",t:"ضغط فلوس"},{k:"urgent",t:"شغل أهم طلع"},{k:"start",t:"ماكنتش عارف أبدأ"},{k:"forgot",t:"نسيت"},{k:"bored",t:"زهق"},{k:"other",t:"تاني"}];
 let evCfg={since:"",reasons:EV_DEF,hardDays:{}}, evReady=false, evInit=false;
-const evOn=()=>typeof sbRest==="undefined"&&!!(db&&db.cfg&&(db.cfg.branch==="test"||((db.cfg.branch||"main")==="main"&&!/\/(beta|demo|test)(\/|$)/.test(location.pathname))));
+/* on in the owner's notebook (GitHub). In an account (Supabase) it is a switch in Settings, «on» in config/eventlog: off until it is turned on;
+   a notebook moved from GitHub has the row without «on», and stays on. The daily sheet goes with it. */
+const evGh=()=>!!(db&&db.cfg&&(db.cfg.branch==="test"||((db.cfg.branch||"main")==="main"&&!/\/(beta|demo|test)(\/|$)/.test(location.pathname))));
+const evAcc=()=>!!(db&&db.current&&!db.cfg);
+let evRow=null,evWas=false,evSeen=false;
+const evOn=()=>evGh()||(evAcc()&&!!evRow&&!!evRow.since&&evRow.on!==false);
 const evActive=()=>evOn()&&evReady&&!!evCfg.since&&today()>=evCfg.since;
-const evDev=()=>{let d=LS.getItem("ev-dev");if(!d){d=Math.random().toString(36).slice(2,5);LS.setItem("ev-dev",d)}return d};
+let evId="";const evDev=()=>{let d=evId||LS.getItem("ev-dev");if(!d){d=evId=Math.random().toString(36).slice(2,5);try{LS.setItem("ev-dev",d)}catch(_){}}return d};
 const evWd=ts=>ymd(new Date((ts||Date.now())-6*36e5));
 const evAdd=(d,n)=>ymd(new Date(new Date(d+"T12:00").getTime()+n*864e5));
+/* days the switch was off: [from, the day it was turned on again]. Nothing is counted, written or asked for them */
+const evOff=d=>(evCfg.offs||[]).some(p=>Array.isArray(p)&&d>=p[0]&&d<p[1]);
 function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.length<60){o.push(d);d=evAdd(d,1)}return o}
 function evBoot(d){
+  evRow=d.exists?d.data()||{}:null;
+  const turned=evAcc()&&(evWas!==evOn()||!evSeen);evWas=evOn();evSeen=true;
+  if(turned){if(!evWas){evReady=false;const e=document.getElementById("ev-sheet");if(e)e.remove();if(document.getElementById("dsheet"))dsClose()}setTimeout(render,0)}
   if(!evOn())return;
-  if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{}};evReady=true;
+  if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{},
+      sheetTime:x.sheetTime||"21:00",hd:x.hd||{min:3,pct:25},offs:Array.isArray(x.offs)?x.offs:[]};evReady=true;
     if(view==="today")render();setTimeout(()=>{evAutoSoon(0);if(view==="today")evCheckSheet()},2500)}
   /* 12 Dec 2026 (review 3.2): the defaults are written only when GitHub itself says the doc is missing, never from the saved copy
      (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
   else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
 }
+/* the switch. First time: from today on. The row is made only if there is none (another device may have turned it on long ago).
+   The server is asked first, 3 seconds at most: another device may have used the switch since this page read it, and its days off must stay */
+document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="ds-on")return;
+  const on=e.target.checked;e.target.disabled=true;setSync("busy","بيحفظ…");
+  await Promise.race([db.current(["config"]).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
+  const free=document.activeElement===document.body;   // the keyboard goes back to the switch, unless something else is being typed in by now
+  if(on!==evOn())evTurn(on);else db.saved();
+  render();const n=document.getElementById("ds-on");if(n&&free)n.focus({preventScroll:true})});
+function evTurn(on){const had=evRow,r=db.collection("config").doc("eventlog");
+  if(on&&!had)r.create({on,since:today(),reasons:EV_DEF,hardDays:{}});
+  /* the days it was off are remembered when it is turned on again; off and on on the same day is nothing */
+  r.update(!on?{on,offAt:today()}:!had?{on}:{on,offAt:"",...(had.since?{}:{since:today()}),
+    ...(had.offAt&&had.offAt<today()?{offs:[...(Array.isArray(had.offs)?had.offs:[]),[had.offAt,today()]].slice(-50)}:{})})}
 const evShard=ts=>{const d=new Date(ts||Date.now());return "events-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+evDev()};
 function evSave(e){if(!evActive())return;if(e.type==="rescheduled"&&e.reason===undefined)e.reason=null;try{db.collection(evShard(e.ts)).doc(e.id).set(e)}catch(_){}}
 function evBase(type,t,extra){const ts=Date.now();
@@ -6382,7 +6406,7 @@ function evCountFrom(t){
   if(!t||t.status==="done"||t.repeat)return 0;const s=new Set(t.pp||[]);
   const s0=t.planDate||t.due;/* 10 Dec: a task with only a due date counts from that day (its due day passed without it being done) */
   if(s0&&s0<today()&&!isLong(t))evDays(s0,evAdd(today(),-1)).forEach(d=>s.add(d));
-  const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d])n++});return n}
+  const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d))n++});return n}
 const evCount=t=>evOn()&&evCfg.since?evCountFrom(t):0;
 function evChip(t){
   if(!evOn()||!evReady||!evCfg.since||!t||t.status==="done")return "";
@@ -6417,6 +6441,8 @@ async function write(id,data,isNew){
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
   // when it was marked finished, for a client with an agreement: doneAt can be an earlier day
   if(data.status==="done"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
+  /* a parked task that gets a day is not parked any more (with the log on, evPrep does it) */
+  if(!isNew&&data.planDate&&!("park" in data)&&!evActive()){const o=tasks.find(x=>x.id===id);if(o&&o.park)data={...data,park:null}}
   let d=data,evs=[],push=false;
   if(evActive()){try{const old=isNew?null:tasks.find(x=>x.id===id);const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs;push=r.push}catch(_){d=data;evs=[]}}
   const okk=await writeRaw(id,d,isNew);
@@ -6444,9 +6470,9 @@ function evAutoPlan(){
   const y=evAdd(today(),-1),miss=[];
   tasks.forEach(t=>{
     if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
-    const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]).length;
+    const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d)).length;
     evDays(s0,y).forEach(d=>{
-      if(d<evCfg.since||d<fl||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
+      if(d<evCfg.since||d<fl||evOff(d)||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
       const hard=!!evCfg.hardDays[d];if(!hard)c++;
       const id="ea_"+t.id+"_"+d;if(seen[id]||miss.length>=40)return;seen[id]=1;miss.push({t,d,c,hard,id})})});
   return {drop,miss,seen}}
@@ -6455,6 +6481,7 @@ async function evAutoLog(){
   if(!["tasks","config"].every(n=>(db.files[n]||{}).fresh))return false;
   let p=evAutoPlan();if(!p.drop.length&&!p.miss.length)return;
   if(!await db.current(["tasks","config"]))return false;
+  if(!evActive())return;   // that answer may be the one that says it was turned off
   p=evAutoPlan();
   p.drop.forEach(t=>{const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})});
   p.miss.forEach(({t,d,c,hard,id})=>{
@@ -6510,7 +6537,7 @@ async function evDecide(t,kind){
   return ok}
 document.addEventListener("click",async e=>{
   const sh=e.target.closest("#ev-sheet");if(!sh)return;
-  const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t)return;
+  const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t){sh.remove();render();return}   // deleted on another device while the window was open
   const b=e.target.closest("[data-evd]");
   if(b){const k=b.dataset.evd;
     evSheet(t,k);return}
@@ -6565,7 +6592,7 @@ document.addEventListener("change",async e=>{
     else if(e.shiftKey&&a===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&a===last){e.preventDefault();first.focus()}},true);
 })();
-/* ===== daily sheet (M2), test branch only ===== */
+/* ===== daily sheet: a few questions at the end of the day (on and off with the event log, 20_eventlog.js) ===== */
 const DS_DAYR=[{k:"ext",t:"ظرف خارج إرادتي (كهرباء/نت)",type:"external"},{k:"tired",t:"تعب أو عين",type:"internal"},{k:"sleep",t:"نوم",type:"internal"},{k:"otherwork",t:"شغل تاني أخد اليوم",type:"internal"},{k:"unsure",t:"مش عارف",type:"unknown"}];
 const DS_PRAY=[{id:"p_fajr",t:"الفجر"},{id:"p_dhuhr",t:"الظهر"},{id:"p_asr",t:"العصر"},{id:"p_maghrib",t:"المغرب"},{id:"p_isha",t:"العشاء"}];
 const DS_SUM=[["good","كويس"],["ok","عادي"],["heavy","تقيل"]];
@@ -6628,14 +6655,14 @@ function dsListen(){
   db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsRefresh();dsTick()},()=>{});
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
-  if(y>=evCfg.since&&!dsClosed(dsDoc(y)))o.push(y);
-  if(dsDue()&&!dsClosed(dsDoc(T)))o.push(T);return o}
+  if(y>=evCfg.since&&!evOff(y)&&!dsClosed(dsDoc(y)))o.push(y);
+  if(dsDue()&&!evOff(T)&&!dsClosed(dsDoc(T)))o.push(T);return o}
 const dsTarget=()=>dsPending()[0]||"";
 /* 24 Dec: writes made by the page itself never rest on the copy this device kept: GitHub is asked first, a missing day is
    made with create() (dropped if another device made it meanwhile), and only the status is changed, unless it is closed by then. */
 function dsUnclosed(){
   if(!Object.values(dsDocs).some(x=>x.status&&x.d>=evAdd(today(),-14)))return [];/* only for someone who uses the sheet: a day can hold sleep alone */
-  return [2,3].map(i=>evAdd(evWd(),-i)).filter(d=>d>=evCfg.since&&!(dsDocs[d]&&dsClosed(dsDocs[d]))&&!(dsDraft&&dsDraft.d===d))}
+  return [2,3].map(i=>evAdd(evWd(),-i)).filter(d=>d>=evCfg.since&&!evOff(d)&&!(dsDocs[d]&&dsClosed(dsDocs[d]))&&!(dsDraft&&dsDraft.d===d))}
 function dsAutoClose(){
   dsUnclosed().forEach(d=>{const had=dsDocs[d],x=had?dsDoc(d):dsBlank(d);x.status="partial";x.finAt=x.upd=Date.now();dsEmit(x);dsHard(d);
     const r=db.collection("daysheet").doc(d);
@@ -6654,7 +6681,7 @@ function dsDueOpen(){
 /* closing old days and opening by itself wait for GitHub; offline the bar is the reminder */
 async function dsByItself(){
   if(dsBusy||!(dsUnclosed().length||dsDueOpen()))return;dsBusy=true;
-  try{if(!await db.current(["daysheet","tasks","config"]))return;
+  try{if(!await db.current(["daysheet","tasks","config"])||!dsOn())return;   // that answer may be the one that says it was turned off
     dsAutoClose();
     const d=dsDueOpen();if(d){try{LS.setItem("ds-opened",d+":"+dsSnz(d).n)}catch(_){}dsOpen(d)}
   }finally{dsBusy=false}}
@@ -6671,8 +6698,9 @@ function dsCards(){
     h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
-  if(!dsOn())return "";const h=dsHd();
-  return `<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
+  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة، وعدد مرات تأجيل كل مهمة. المهمة التي تتأجل 3 مرات يسألك الدفتر ماذا تفعل بها. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
+  if(!dsOn())return sw;const h=dsHd();
+  return sw+`<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
   +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
   +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
@@ -6766,7 +6794,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();dsLeave();dsClose();return}
   if(e.key==="Tab"){const f=[...el.querySelectorAll("button,input,select")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}},true);
-{const _eb=evBoot;evBoot=function(d){_eb(d);if(d&&d.exists){const x=d.data()||{};evCfg.sheetTime=x.sheetTime||"21:00";evCfg.hd=x.hd||{min:3,pct:25}}if(evReady){dsListen();setTimeout(dsTick,400)}}}
+{const _eb=evBoot;evBoot=function(d){_eb(d);if(evReady){dsListen();setTimeout(dsTick,400)}}}
 /* ===== habits grid ===== */
 let hbOn=false,hbMonth="";
 const hbDim=m=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo,0).getDate()};
@@ -7070,7 +7098,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="747174561042";
+const NV_ID="129624735464";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8668,7 +8696,7 @@ class GitHubDB{
 }
 /* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
 {const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
-  if(typeof m==="string"&&/^(النوت )?اتحفظ/.test(m)&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
+  if(typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
     m=db.authBad?"اتسجّل هنا، هيتبعت لما تحط مفتاح جديد":db.fatal()?"اتسجّل هنا، ومش هيتبعت قبل ما تحل اللي في الخانة الحمرا"
       :navigator.onLine===false||Object.values(db.files).some(f=>/^مش متصل/.test(f.why||""))?"اتسجّل هنا، هيتبعت لما الاتصال يرجع":"اتسجّل هنا، هيتبعت لما GitHub يرد";
   return _toast(m,...rest)}}
