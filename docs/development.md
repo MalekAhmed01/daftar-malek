@@ -173,8 +173,9 @@ list of templates.
 ## Content archive
 
 `arch = {at, reason}` on a video document; nothing else about it changes and no file moves. The board, table and counts skip it, search
-says «في الأرشيف», and only «استعادة» (or «رجوع» on the toast) removes the field. The weekly trash cleaning never sees it. Code:
-`src/js/39_content_archive.js`. «إغلاقها كملغاة» drops the video's open tasks and their open sub-tasks (`tests/t_content_archive_fix.py`).
+lists it last and says «في الأرشيف», and only «استعادة» (or «رجوع» on the toast) brings it back (`arch: null`). The weekly trash cleaning never sees it. Code:
+`src/js/39_content_archive.js`. «إغلاقها كملغاة» drops the video's open tasks and their open sub-tasks (`tests/t_content_archive_fix.py`),
+and «رجوع» puts them back as they were. A video that a filter hides is not archived with a selection (`tests/t_content_archive_ways.py`).
 
 ## Navigation (#22)
 

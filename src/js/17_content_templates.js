@@ -339,7 +339,7 @@ function ctCardHtml(v,cfg){
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
   return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1" tabindex="0" role="button" aria-label="${esc(v.title||"بدون عنوان")}">
-    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="انقل إلى" title="انقل إلى">${ctIc("dots")}</button></div>
+    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }
@@ -397,7 +397,7 @@ function ctTableHtml(cfg){
     <td>${ctStBadge(v.status,cfg)}</td>
     ${cfg.fields.map(f=>`<td>${cell(v,f)}</td>`).join("")}
     <td><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات ${esc(v.title||"بدون عنوان")}" title="خيارات">${ctIc("dots")}</button></td>
-  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.length?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
+  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.some(v=>!v.arch)?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
   return `<div class="ct-tbl-wrap"><table class="ct-tbl"><thead><tr>${th("title","العنوان")}${th("status","الحالة")}${cfg.fields.map(f=>th(f.id,f.label)).join("")}<th><span class="ct-sr">خيارات</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -690,7 +690,7 @@ async function ctMoveVideo(id,toStatus,customOrder){
 
 async function ctAddToToday(id){
   const v=videos.find(x=>x.id===id);
-  if(!v)return;
+  if(!v||v.arch)return;
   ctFlushVideo();
   const cfg=ctCfg();
   const verb=(cfg.taskVerbs||{})[v.status];

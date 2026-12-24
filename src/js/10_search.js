@@ -10,7 +10,7 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
   if(ts.length)g.push(["التسكات",ts.length,ts.slice(0,8).map(t=>{const p=parentOf(t);const sub=[t.status==="done"?"خلص"+(t.doneDate?" "+fmtDay(t.doneDate):""):"",p?"↳ "+p.title:"",t.client||AREA[t.area]||""].filter(Boolean).join(" · ");
     return {k:"task:"+t.id,title:has(t.title)?sSnip(t.title,q):esc(t.title),sub:has(t.notes)&&!has(t.title)?sSnip(t.notes,q):esc(sub),done:t.status==="done"}})]);
   const cfg=ctCfg(),scr=v=>vscripts[v.id]?ctBlocksOf(vscripts[v.id],cfg).map(b=>b.x).filter(Boolean).join(" "):"";
-  const vs=videos.map(v=>{const t=has(v.title);return {v,t,x:t?"":scr(v)}}).filter(o=>o.t||has(o.x)).sort((a,b)=>b.t-a.t);   // titles first
+  const vs=videos.map(v=>{const t=has(v.title);return {v,t,x:t?"":scr(v)}}).filter(o=>o.t||has(o.x)).sort((a,b)=>!!a.v.arch-!!b.v.arch||b.t-a.t);   // the archive last, titles first
   if(vs.length)g.push(["المحتوى",vs.length,vs.slice(0,8).map(({v,t,x})=>({k:"video:"+v.id,title:t?sSnip(v.title,q):esc(v.title||"بدون عنوان"),sub:(v.arch?"في الأرشيف · ":"")+(t?esc(ctStObj(v.status,cfg).name):sSnip(x,q)),done:!!v.arch}))]);
   const ns=notes.filter(n=>has(kPlain(n))||nLabelsOf(n).some(has));
   if(ns.length)g.push(["النوتس",ns.length,ns.slice(0,6).map(n=>({k:"note:"+n.id,title:sSnip(kPlain(n),q),sub:n.resolved?"في الأرشيف":"",done:!!n.resolved}))]);

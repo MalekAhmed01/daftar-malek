@@ -55,17 +55,17 @@ async function ctArchive(){
   const a=ctArchAsk;
   if(!a)return;
   const at=Date.now(),reason=(a.why||"").trim();
-  const dropped=a.task==="drop"?ctOpenTasks(a.ids).map(t=>t.id):[];
+  const dropped=a.task==="drop"?ctOpenTasks(a.ids).map(({id,closeNote="",dropReason=""})=>({id,was:{closeNote,dropReason}})):[];
   ctArchClose();
   ctPick=null;
   if(a.ids.includes(ctOpenId))ctClose(true);
   for(const id of a.ids)await ctSetArch(id,{at,reason});
   /* dropped, not done: no done date, so no done list or counter has it */
-  for(const id of dropped)await write(id,{status:"done",dropped:true,droppedDate:today(),dropReason:reason,closeNote:"ملغاة: الفيديو في الأرشيف"+(reason?"، "+reason:""),doneDate:null,doneAt:null});
+  for(const {id} of dropped)await write(id,{status:"done",dropped:true,droppedDate:today(),dropReason:reason,closeNote:"ملغاة: الفيديو في الأرشيف"+(reason?"، "+reason:""),doneDate:null,doneAt:null});
   render();
   toast(a.ids.length>1?`تمت أرشفة ${a.ids.length}`:"تمت الأرشفة",async()=>{
     for(const id of a.ids)await ctSetArch(id,null);
-    for(const id of dropped)await write(id,{status:"open",dropped:false,droppedDate:null,dropReason:"",closeNote:""});
+    for(const {id,was} of dropped)await write(id,{status:"open",dropped:false,droppedDate:null,...was});
     render();
   });
 }
@@ -103,19 +103,21 @@ function ctArchList(){
     const add=tools.querySelector("[data-ctnew]");
     add.insertAdjacentHTML("beforebegin",`<button type="button" class="ct-chip${ctPick?" on":""}" data-ctpick="1" aria-pressed="${!!ctPick}">${ctIc("check")}تحديد</button><button type="button" class="ct-chip" data-ctarchview="1">${ctIc("archive")}الأرشيف (${n})</button>`);
     if(ctPick){
+      /* a video that a filter hides, or that is gone, is not archived with the ones on screen */
+      const seen=new Set(ctFilteredVideos(ctCfg()).map(v=>v.id));ctPick.forEach(id=>{if(!seen.has(id))ctPick.delete(id)});
       box.querySelectorAll("[data-vid]").forEach(el=>{const on=ctPick.has(el.dataset.vid);el.classList.toggle("ct-picked",on);el.setAttribute("aria-pressed",on)});
       main.insertAdjacentHTML("beforeend",`<div class="ct-pickbar" role="group" aria-label="المحدد"><span>المحدد: ${ctPick.size}</span><span class="ct-sp"></span><button type="button" class="ct-btn pri" data-ctpickarch="1"${ctPick.size?"":" disabled"}>${ctIc("archive")}أرشفة</button><button type="button" class="ct-btn" data-ctpick="1">إلغاء</button></div>`);
     }
   }
   return box.innerHTML;
 }}
-// an archived card that is open says so
+// an archived card that is open says so. A function, not a text: in a replacement text «$&» in the reason would copy the page's own HTML into it
 {const _dh=ctDetailHtml;ctDetailHtml=function(v){
   const html=_dh.apply(this,arguments);
   if(v.tpl||!v.arch)return html;
-  return html.replace('<textarea id="ct-title"',`<div class="ct-notice">${ctIc("archive")}<span>هذا الفيديو في الأرشيف.${v.arch.reason?" السبب: "+esc(v.arch.reason):""}</span><button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استعادة</button></div><textarea id="ct-title"`);
+  return html.replace('<textarea id="ct-title"',()=>`<div class="ct-notice">${ctIc("archive")}<span>هذا الفيديو في الأرشيف.${v.arch.reason?" السبب: "+esc(v.arch.reason):""}</span><button type="button" class="ct-btn" data-ctunarch="${esc(v.id)}">استعادة</button></div><textarea id="ct-title"`);
 }}
-{const _g=goView;goView=function(k){if(k!=="content"){ctArchView=false;ctPick=null;ctArchQ="";ctArchClose()}return _g.apply(this,arguments)}}
+{const _g=goView;goView=function(k){if(k!=="more"){ctArchView=false;ctPick=null;ctArchQ="";ctArchClose()}return _g.apply(this,arguments)}}   // «المزيد» is a sheet over the section
 
 /* capture: in «تحديد» a press on a card picks it, before the card's own «open» */
 document.addEventListener("click",e=>{
