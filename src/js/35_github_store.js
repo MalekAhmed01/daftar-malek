@@ -52,6 +52,8 @@ class GitHubDB{
     setInterval(()=>{if(!document.hidden)this.poll()},60000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
     addEventListener("online",()=>this.resume());
+    /* edits left from last time in a section no screen opens by itself (a video script, last month's event log) must be sent too (#42) */
+    setTimeout(()=>this.openWaiting(),5000);
     /* another tab of the notebook changed the shared queue or the offline copy */
     addEventListener("storage",e=>{
       /* another tab changed the repo or disconnected, or the browser data was cleared (key null): this tab must not put the old repo's edits back (gone() also stops every write until the reload) */
@@ -67,6 +69,7 @@ class GitHubDB{
     this.note()}
   /* the stored settings no longer point at this tab's repo */
   gone(){const c=ghLoad(GH_CFG_KEY);return !c||!c.repo||c.repo.toLowerCase()!==this.cfg.repo.toLowerCase()}
+  openWaiting(){if(this.authBad||this.gone())return;for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
   async req(path,opt={}){const key=this.cfg.token;
     const r=await ghFetch(this.api+path,{cache:"no-store",...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+key,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});

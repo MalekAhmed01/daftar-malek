@@ -1,6 +1,7 @@
 # 24 Dec (#42): the notebook opens with no network, after it was opened once. The worker is src/pwa/sw.js, next to index.html.
 # A real local server stands for GitHub Pages (a worker does not run on the faked github.io pages of the other tests):
-# "down" hangs up without an answer, "error" answers 503, "slow" answers after 9 s.
+# "down" hangs up without an answer, "error" answers 503, "busy" 429, "slow" answers after 9 s,
+# "cut" hangs up in the middle of the page and "stall" stops there for 9 s.
 import os
 os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"   # the worker's own requests (fonts) go to the fakes too
 import glob, http.server, json, re, shutil, tempfile, threading, time
@@ -18,6 +19,8 @@ open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html
 open(os.path.join(base_dir, "test", "index.html"), "w").write("<!doctype html><title>other copy</title><p id=other>other copy</p>")
 for f in glob.glob(os.path.join(ROOT, "src", "pwa", "test", "*")): shutil.copy(f, base_dir)
 if os.path.exists(os.path.join(ROOT, "src", "pwa", "sw.js")): shutil.copy(os.path.join(ROOT, "src", "pwa", "sw.js"), base_dir)
+if os.path.exists(os.path.join(base_dir, "sw.js")):
+    open(os.path.join(base_dir, "sw.js"), "a").write("self.addEventListener('message',()=>{caches.open=()=>Promise.reject(new Error('broken'))});\n")
 
 mode = {"v": "up"}
 class H(http.server.SimpleHTTPRequestHandler):
@@ -25,6 +28,13 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if mode["v"] == "down": self.close_connection = True; return
         if mode["v"] == "error": self.send_error(503); return
+        if mode["v"] == "busy": self.send_error(429); return
+        if mode["v"] in ("cut", "stall") and self.path.split("?")[0] == "/daftar-malek/":
+            body = open(os.path.join(base_dir, "index.html"), "rb").read()
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(body))); self.end_headers()
+            self.wfile.write(body[:len(body) // 2]); self.wfile.flush()
+            if mode["v"] == "stall": time.sleep(9)
+            self.close_connection = True; return
         if mode["v"] == "slow": time.sleep(9)
         try: super().do_GET()
         except (BrokenPipeError, ConnectionResetError): pass
@@ -78,15 +88,41 @@ with sync_playwright() as p:
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"'))
     pg.evaluate("window.nvCheck&&nvCheck(true)")
     ok(until("!!document.querySelector('#newver')"), "a newer page on the server: the «نسخة جديدة» bar shows")
+    kept = lambda: pg.evaluate("caches.match(location.origin+'/daftar-malek/').then(r=>r?r.text():'').then(t=>(t.match(/const NV_ID=\"(\\d+)\"/)||[])[1]||'')")
+    for _ in range(30):
+        if kept() == "333333333333": break
+        pg.wait_for_timeout(200)
+    ok(kept() == "333333333333", "the page the version check saw is the one kept, before «حدّث»")
     ok(open_(), "reload after the bar"); ok(nv() == "333333333333", "reload gets the new version")
     net("down"); ok(open_(), "no network again: opens"); ok(nv() == "333333333333", "and it is the last version seen, not an older one")
 
     fonts = pg.evaluate("fetch('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap',{mode:'no-cors'}).then(()=>true,()=>false)")
     ok(fonts, "no network: the font style sheet comes from the device")
+    font = pg.evaluate("fetch('https://fonts.gstatic.com/arabic-500.woff2').then(r=>r.status,()=>0)")
+    ok(font == 200, f"no network: a font file comes from the device ({font})")
+
+    # written with no network, the app closed, opened again with network: sent, also in a section no screen opens by itself
+    pg.evaluate("""db.collection('tasks').doc('off1').set({title:'من غير نت',area:'work',kind:'',pri:'blue',status:'open',createdAt:Date.now()});
+                   db.collection('videoscripts').doc('off2').set({text:'من غير نت'})""")
+    pg.wait_for_timeout(1500)
+    ok(open_() and until("tasks.some(t=>t.id==='off1')"), "no network: an edit made offline is still there after the app is closed")
+    net("up"); ok(open_(), "network back: opens")
+    def sent(c, i): return i in gh.load_json(c)
+    for _ in range(60):
+        if sent("tasks", "off1") and sent("videoscripts", "off2"): break
+        pg.wait_for_timeout(250)
+    ok(sent("tasks", "off1"), "the task written offline is sent")
+    ok(sent("videoscripts", "off2"), "an edit in a section that is not open is sent too")
+    ok(until("!db.busy()"), "and nothing is left waiting")
+    net("down"); open_()
 
     net("error"); ok(open_(), "server error: the page loads"); ok(nv() == "333333333333", "server answers 503: the kept notebook opens, not the error page")
     net("slow"); t = time.time(); r = open_(); took = time.time() - t
     ok(r and nv() == "333333333333" and took < 8, f"a server that does not answer: the kept notebook opens after a few seconds ({took:.1f}s)")
+
+    for v, what in (("busy", "server answers 429"), ("cut", "the connection drops in the middle of the page"), ("stall", "the page stops arriving half way")):
+        net(v); t = time.time(); r = open_(); took = time.time() - t
+        ok(r and nv() == "333333333333" and shows_tasks() and took < 8, f"{what}: the kept notebook opens ({took:.1f}s)")
 
     # the other copies under the same folder (/test/, /beta/, previews) are left alone
     net("up"); ok(open_(BASE + "test/") and pg.locator("#other").count() == 1, "another copy in a sub-folder loads from the server")
@@ -95,6 +131,11 @@ with sync_playwright() as p:
     ok(not any("api.github.com" in k for k in keys), "no data answers are kept by the worker")
     net("down"); ok(not open_(BASE + "test/"), "no network: the root worker does not show its notebook in the other copy's place")
 
+    net("up"); open_(BASE)
+    pg.evaluate("navigator.serviceWorker.controller.postMessage('break-cache')"); pg.wait_for_timeout(500)
+    ok(open_() and nv() == "333333333333", "the browser's cache storage fails: the page still comes from the server")
+
+    ok('serviceWorker.register("sw.js")' in open(os.path.join(ROOT, "build", "beta_full.html"), encoding="utf8").read(), "the beta copy registers the worker too")
     ok(errs == [], "no script errors " + str(errs))
     b.close()
 srv.shutdown(); shutil.rmtree(site, ignore_errors=True)

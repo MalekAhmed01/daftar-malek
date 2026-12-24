@@ -70,13 +70,14 @@ In more detail:
 `src/pwa/sw.js` is a service worker published next to the `index.html` of every copy (`build_site.sh` copies it; `src/js/37_offline.js`
 registers it). It keeps the page, the icons, the manifest and the fonts on the device.
 - The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
-  answers 5xx, or says nothing for 4 seconds. The «نسخة جديدة» check always goes to the network. A deploy needs no version number in `sw.js`.
+  answers 5xx or 429, or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
+  gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
 - It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
 - **To switch it off**, publish a `sw.js` that calls `self.registration.unregister()`. Deleting the file leaves it running on people's devices.
 - Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
-  requests would pass their fake servers. A new test that opens the app must call `testclock.install`.
+  requests would pass their fake servers. A new test that opens the app on the faked github.io pages must call `testclock.install`.
 
 ## Build
 
@@ -174,6 +175,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   - on a new edit, when the network comes back, or when the tab is shown again;
   - when the red pill is tapped (for passing failures).
 - A dead key, no permission, a missing repo or branch, a refused save (422) or a broken file opens the connect screen instead.
+- Edits left from last time in a collection nothing has opened are loaded and sent 5 seconds after the start.
 - Two open tabs share the waiting edits. A tab reloads, without putting its edits back, when another tab
   changes the repo or disconnects; a new key saved there is taken in place.
 - Changing the repo or disconnecting with edits still waiting asks first.
