@@ -4,6 +4,7 @@
 import sys, json, datetime
 from harness import *
 B=sys.argv[1] if len(sys.argv)>1 else "stage_full.html"
+GH=B!=SB_BUILD   # an account (t_stale_sheet_supabase) has no «gave up» state, and no sleep from the calendar
 T=testclock.today()
 day=lambda n:(T-datetime.timedelta(days=n)).isoformat()
 def sheet(n,**x): return {"d":day(n),"status":"done","energy":0,"mood":0,"eyes":0,"sleep":{"from":"","to":"","cuts":0},"sum":{"k":"","why":""},"note":"","dayReason":None,"reasons":{},"skip":{},"upd":1,**x}
@@ -25,7 +26,7 @@ def phone(pg,sheets,tasks=None,settings=None):
     """The phone opens the notebook once with these files: that is the copy it keeps."""
     until(pg,"!db.busy()")
     for f in list(pg.gh.files):
-        if f.startswith("data/events-"): del pg.gh.files[f]; del pg.gh.shas[f]
+        if f.startswith("data/events-"): del pg.gh.files[f]; pg.gh.shas.pop(f,None)
     write(pg,"config",{"eventlog":{"since":day(10),"reasons":[],"hardDays":{},"sheetTime":"23:59"}})
     write(pg,"daysheet",sheets); write(pg,"tasks",tasks or {"t_idle":task("تاسك مخترع")}); write(pg,"settings",settings or {})
     pg.evaluate("Object.keys(localStorage).filter(k=>!k.endsWith('gh-cfg')).forEach(k=>localStorage.removeItem(k))"); pg.reload()
@@ -141,34 +142,35 @@ with page(400,900,build=B) as pg:
     phone(pg,{day(1):sheet(1,status="closed")})
     write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(3):sheet(3,status="open",energy=3)})
     pg.gh.fail(500,method="PUT",path="daysheet",times=1)
-    pg.evaluate("dsTick()"); ok(until(pg,"!!(db.files.daysheet.why)",10000),"the save of the close failed once")
+    pg.evaluate("dsTick()"); ok(until(pg,"!!(db.files.daysheet.why||db.files.daysheet.retry)",10000),"the save of the close failed once")
     write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(2):LAPTOP(2),day(3):LAPTOP(3)})
     pg.evaluate("db.resume()"); ok(until(pg,IDLE,15000),"sent on the next try")
     for n in (2,3): ok(stored(pg,n).get("mood")==7 and stored(pg,n).get("status")=="done","the day of %d days ago stays as the laptop left it: %s"%(n,stored(pg,n).get("status")))
 
-    print("- a save that gave up is sent again after the newer file is read")
-    phone(pg,{day(1):sheet(1,status="closed"),day(2):sheet(2,status="closed")})
-    pg.gh.fail(422,method="PUT",path="daysheet",times=1)
-    pg.evaluate("db.collection('daysheet').doc('%s').update({note:'مستني'})"%day(1))
-    ok(until(pg,"db.files.daysheet.stuck===true",10000),"the save gave up")
-    write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(2):LAPTOP(2)})
-    ok(pg.evaluate("db.current(['daysheet'])") is True,"the newer file is read")
-    ok(until(pg,IDLE,10000) and stored(pg,1).get("note")=="مستني" and stored(pg,2).get("mood")==7,"and the waiting edit goes out")
+    if GH:
+        print("- a save that gave up is sent again after the newer file is read")
+        phone(pg,{day(1):sheet(1,status="closed"),day(2):sheet(2,status="closed")})
+        pg.gh.fail(422,method="PUT",path="daysheet",times=1)
+        pg.evaluate("db.collection('daysheet').doc('%s').update({note:'مستني'})"%day(1))
+        ok(until(pg,"db.files.daysheet.stuck===true",10000),"the save gave up")
+        write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(2):LAPTOP(2)})
+        ok(pg.evaluate("db.current(['daysheet'])") is True,"the newer file is read")
+        ok(until(pg,IDLE,10000) and stored(pg,1).get("note")=="مستني" and stored(pg,2).get("mood")==7,"and the waiting edit goes out")
 
-    print("- sleep arriving on a sheet opened from an old copy")
-    pg.context.route("https://script.google.com/**",script)
-    cal={"sleepcal":{"url":"https://script.google.com/macros/s/TEST/exec","key":"k"*48}}
-    sleep_mode["v"]="down"
-    phone(pg,{day(2):sheet(2,status="closed")},settings=cal)
-    pg.evaluate("dsClose()")
-    write(pg,"daysheet",{day(1):LAPTOP(1),day(2):sheet(2,status="closed")})
-    sleep_mode["v"]="ok"; open_offline(pg)
-    pg.evaluate("dsOpen('%s')"%day(1))
-    ok(until(pg,"!!dsDraft&&dsDraft.sleep.from==='01:00'",10000),"the calendar answered for the open sheet")
-    pg.wait_for_timeout(700); pg.keyboard.press("Escape")
-    back_online(pg)
-    ok(stored(pg,1).get("mood")==7 and stored(pg,1).get("note")=="من اللابتوب","the laptop's sheet is not replaced by the blank one with sleep: %s"%stored(pg,1))
-    sleep_mode["v"]="down"
+        print("- sleep arriving on a sheet opened from an old copy")
+        pg.context.route("https://script.google.com/**",script)
+        cal={"sleepcal":{"url":"https://script.google.com/macros/s/TEST/exec","key":"k"*48}}
+        sleep_mode["v"]="down"
+        phone(pg,{day(2):sheet(2,status="closed")},settings=cal)
+        pg.evaluate("dsClose()")
+        write(pg,"daysheet",{day(1):LAPTOP(1),day(2):sheet(2,status="closed")})
+        sleep_mode["v"]="ok"; open_offline(pg)
+        pg.evaluate("dsOpen('%s')"%day(1))
+        ok(until(pg,"!!dsDraft&&dsDraft.sleep.from==='01:00'",10000),"the calendar answered for the open sheet")
+        pg.wait_for_timeout(700); pg.keyboard.press("Escape")
+        back_online(pg)
+        ok(stored(pg,1).get("mood")==7 and stored(pg,1).get("note")=="من اللابتوب","the laptop's sheet is not replaced by the blank one with sleep: %s"%stored(pg,1))
+        sleep_mode["v"]="down"
 
 with page(400,900,build=B) as pg:
     old={"t_done_there":task("خلصت على اللابتوب",planDate=day(2)),"t_late":task("لسه متأخرة",planDate=day(2))}

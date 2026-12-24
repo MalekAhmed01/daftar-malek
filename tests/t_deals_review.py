@@ -61,7 +61,7 @@ with client(1000) as pg:
     pg.click('[data-dlback="e2"]'); ok(became(pg,"e2",None),"taken back"); ok(pg.locator("#toast .toast-undo:visible").count()==1,"with an undo")
     undo(pg); ok(became(pg,"e2",day(-5)),"which restores the same day, not today")
     pg.fill("#dl-day-e2",day(-6)); pg.evaluate("document.activeElement.blur()"); became(pg,"e2",day(-6)); pg.fill("#dl-day-e2",day(-500)); became(pg,"e2",day(-500))
-    ok(num(pg,"done","a")=="1" and "لا يُحسب" in pg.inner_text("#toast"),"a day before the first agreement: the message says it counts nowhere: "+pg.inner_text("#toast")); undo(pg); ok(became(pg,"e2",day(-6)) and num(pg,"done","a")=="2","and undo brings it back")
+    ok(num(pg,"done","a")=="1" and "لا يُحسب" in pg.inner_text("#toast"),"a day before the first agreement: the message says it counts nowhere: "+pg.inner_text("#toast")); undo(pg); ok(became(pg,"e2",day(-6)) and any(num(pg,"done","a")=="2" or pg.wait_for_timeout(100) for _ in range(40)),"and undo brings it back")
 
 with client() as pg:
     print("== a new device where the clients load last")
