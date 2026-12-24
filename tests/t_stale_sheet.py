@@ -96,6 +96,51 @@ with page(400,900,build=B) as pg:
     pg.locator("[data-dsnote]:visible").click(); until(pg,IDLE,10000)
     s=stored(pg,1); ok(s.get("mood")==7 and s.get("note")=="من اللابتوب" and s.get("noteSeen") is True,"«تمام» keeps the newer sheet: %s"%s.get("note"))
 
+    print("- typing and «خلصت» on a sheet opened from an old copy")
+    for how in ("chip","finish"):
+        phone(pg,{day(2):sheet(2,status="closed")}); pg.evaluate("dsClose()")
+        write(pg,"daysheet",{day(1):LAPTOP(1),day(2):sheet(2,status="closed")})
+        open_offline(pg); pg.evaluate("dsOpen('%s')"%day(1))
+        if how=="chip": pg.click("#dsheet [data-dsset='mood|3']"); pg.click("#dsheet [data-dsx]")
+        else: pg.click("#dsheet [data-dsfin]")
+        back_online(pg); s=stored(pg,1)
+        ok(s.get("note")=="من اللابتوب" and s.get("energy")==7 and s.get("mood")==(3 if how=="chip" else 7),"%s: only what was touched is written: %s"%(how,s))
+    ok(stored(pg,1).get("status")=="done","and a finished day stays finished, not reopened")
+
+    print("- the reason chip on a morning card")
+    low={"t%d"%i:task("تاسك %d"%i,planDate=day(1)) for i in range(4)}
+    phone(pg,{day(1):sheet(1,status="closed")},tasks=low)
+    write(pg,"daysheet",{day(1):LAPTOP(1)})
+    pg.locator("[data-dsmorn$='|tired']:visible").click(); until(pg,IDLE,10000)
+    s=stored(pg,1); ok(s.get("mood")==7 and (s.get("dayReason") or {}).get("k")=="tired","it adds the reason to the newer sheet: %s"%s.get("mood"))
+
+    print("- a box being typed in is left alone")
+    phone(pg,{day(2):sheet(2,status="closed")})
+    pg.fill("#ds-note","بكتب"); pg.evaluate("document.querySelector('#ds-note').blur();document.querySelector('#ds-why').focus()")
+    write(pg,"daysheet",{day(1):LAPTOP(1,status="open"),day(2):sheet(2,status="closed")})
+    pg.evaluate("db.poll()"); pg.wait_for_timeout(600)
+    ok(pg.evaluate("document.activeElement.id")=="ds-why","focus stays in the box when newer answers arrive")
+    pg.keyboard.press("Escape"); until(pg,IDLE,10000)
+    s=stored(pg,1); ok(s.get("note")=="بكتب" and s.get("mood")==7,"the typed line is saved and the rest is kept: %s"%s.get("note"))
+
+    print("- the close is queued, then the laptop finishes the day before it is sent")
+    phone(pg,{day(1):sheet(1,status="closed")})
+    write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(3):sheet(3,status="open",energy=3)})
+    pg.gh.fail(500,method="PUT",path="daysheet",times=1)
+    pg.evaluate("dsTick()"); ok(until(pg,"!!(db.files.daysheet.why)",10000),"the save of the close failed once")
+    write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(2):LAPTOP(2),day(3):LAPTOP(3)})
+    pg.evaluate("db.resume()"); ok(until(pg,IDLE,15000),"sent on the next try")
+    for n in (2,3): ok(stored(pg,n).get("mood")==7 and stored(pg,n).get("status")=="done","the day of %d days ago stays as the laptop left it: %s"%(n,stored(pg,n).get("status")))
+
+    print("- a save that gave up is sent again after the newer file is read")
+    phone(pg,{day(1):sheet(1,status="closed"),day(2):sheet(2,status="closed")})
+    pg.gh.fail(422,method="PUT",path="daysheet",times=1)
+    pg.evaluate("db.collection('daysheet').doc('%s').update({note:'مستني'})"%day(1))
+    ok(until(pg,"db.files.daysheet.stuck===true",10000),"the save gave up")
+    write(pg,"daysheet",{day(1):sheet(1,status="closed"),day(2):LAPTOP(2)})
+    ok(pg.evaluate("db.current(['daysheet'])") is True,"the newer file is read")
+    ok(until(pg,IDLE,10000) and stored(pg,1).get("note")=="مستني" and stored(pg,2).get("mood")==7,"and the waiting edit goes out")
+
     print("- sleep arriving on a sheet opened from an old copy")
     pg.context.route("https://script.google.com/**",script)
     cal={"sleepcal":{"url":"https://script.google.com/macros/s/TEST/exec","key":"k"*48}}

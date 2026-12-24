@@ -78,22 +78,31 @@ function evSheetCap(){try{const x=JSON.parse(localStorage.getItem("ev-sheets")||
    false = not now (no answer yet): tried again in a minute. */
 let evAutoT=0;
 function evAutoSoon(ms){clearTimeout(evAutoT);evAutoT=setTimeout(()=>evAutoLog().then(done=>{if(done===false)evAutoSoon(60000)},()=>{}),ms)}
-async function evAutoLog(){
-  if(!evActive())return;
-  if(!await db.current(["tasks","config"]))return false;
-  tasks.forEach(t=>{if(t.status==="done"&&!t.dropped&&t.doneDate&&/^اتشال بعد \d+ تأجيلات/.test(t.closeNote||"")){const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})}});let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
-  const y=evAdd(today(),-1);let w=0;
+/* what would be written, from the tasks in memory: closed «dropped» tasks still counted as done, and missed days not logged here yet */
+function evAutoPlan(){
+  const drop=tasks.filter(t=>t.status==="done"&&!t.dropped&&t.doneDate&&/^اتشال بعد \d+ تأجيلات/.test(t.closeNote||""));
+  let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
+  const y=evAdd(today(),-1),miss=[];
   tasks.forEach(t=>{
     if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
     const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]).length;
     evDays(s0,y).forEach(d=>{
       if(d<evCfg.since||d<fl||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
       const hard=!!evCfg.hardDays[d];if(!hard)c++;
-      const id="ea_"+t.id+"_"+d;if(seen[id]||w>=40)return;w++;seen[id]=1;
-      const e=evBase("rescheduled",t,{from:d,to:evAdd(d,1),n:c,auto:true,reasonText:""});
-      e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)})});
-  const k=Object.keys(seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete seen[x]);
-  try{localStorage.setItem("ev-auto",JSON.stringify(seen))}catch(_){}}
+      const id="ea_"+t.id+"_"+d;if(seen[id]||miss.length>=40)return;seen[id]=1;miss.push({t,d,c,hard,id})})});
+  return {drop,miss,seen}}
+async function evAutoLog(){
+  if(!evActive())return;
+  if(!["tasks","config"].every(n=>(db.files[n]||{}).fresh))return false;
+  let p=evAutoPlan();if(!p.drop.length&&!p.miss.length)return;
+  if(!await db.current(["tasks","config"]))return false;
+  p=evAutoPlan();
+  p.drop.forEach(t=>{const dd=t.doneDate;window.evSrc="decision";write(t.id,{dropped:true,droppedDate:dd,doneDate:null,doneAt:null}).finally(()=>{window.evSrc=null})});
+  p.miss.forEach(({t,d,c,hard,id})=>{
+    const e=evBase("rescheduled",t,{from:d,to:evAdd(d,1),n:c,auto:true,reasonText:""});
+    e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)});
+  const k=Object.keys(p.seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete p.seen[x]);
+  try{localStorage.setItem("ev-auto",JSON.stringify(p.seen))}catch(_){}}
 function evCheckSheet(){const tu=window.toastUndo,te=document.getElementById("toast");
   if(tu&&te&&!te.hidden){setTimeout(evCheckSheet,800);return}
   if(!evActive()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;

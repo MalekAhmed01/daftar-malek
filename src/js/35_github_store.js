@@ -122,10 +122,11 @@ class GitHubDB{
   replay(name){const f=this.files[name];for(const op of this.pending[name]||[])this.apply(f.docs,op,name)}
   /* update never creates: an edit that arrives after the document was deleted (here or on another device) is dropped,
      not turned into a document with only the edited fields. settings docs (config) are never deleted and are first written with update, so there it still creates.
-     create writes only when the document is absent (default settings must not replace real ones on replay). */
+     create writes only when the document is absent (default settings must not replace real ones on replay).
+     unless: an update left out when the document's status is one of these (a day closed elsewhere is not closed again). */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
-    else if(op.t==="update"){if(docs[op.id]||name==="config")docs[op.id]={...(docs[op.id]||{}),...clone(op.d)}}
+    else if(op.t==="update"){if(op.unless&&docs[op.id]&&op.unless.includes(docs[op.id].status))return;if(docs[op.id]||name==="config")docs[op.id]={...(docs[op.id]||{}),...clone(op.d)}}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
   remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
@@ -198,28 +199,29 @@ class GitHubDB{
       if(!this.busy())this.note();
     }catch(e){f.inflight=false;f.clash=0;this.fail(name,e)}
   }
+  async shas(){const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
+    return Object.fromEntries((await r.json()).map(it=>[it.name.replace(/\.json$/,""),it.sha]))}
   /* 24 Dec: asked before the page writes something by itself. true = GitHub answered just now that these files are the ones in memory
      (a newer one is read first). fresh alone is not enough: a page a phone kept in memory for days is still "fresh". */
   async current(names){
     if(this.authBad||this.until>Date.now()||!names.every(n=>this.files[n]&&this.files[n].fresh))return false;
-    try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
-      const sha={};(await r.json()).forEach(it=>{sha[it.name.replace(/\.json$/,"")]=it.sha});
-      for(const n of names){const f=this.files[n];if((sha[n]||null)===f.sha)continue;
-        if(f.inflight)return false;await this.fetch(n)}
-      return true
-    }catch(e){this.waitFor(e);return false}
-  }
+    let sha;try{sha=await this.shas()}catch(e){this.waitFor(e);return false}
+    for(const n of names){const f=this.files[n];if((sha[n]||null)===f.sha)continue;
+      if(f.inflight)return false;
+      /* the read clears a "gave up" mark, so what waits is sent again from here */
+      try{await this.fetch(n);this.flushSoon(n,10)}catch(e){this.fail(n,e);return false}}
+    return true}
   async poll(){
     if(this.authBad||this.until>Date.now()||!Object.keys(this.files).length)return;
-    try{const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
-      const list=await r.json();for(const it of list){const name=it.name.replace(/\.json$/,"");const f=this.files[name];
-        if(f&&f.loaded&&f.sha!==it.sha&&!f.inflight&&!f.timer&&!(this.pending[name]||[]).length){await this.fetch(name)}}
+    try{const sha=await this.shas();
+      for(const name in sha){const f=this.files[name];
+        if(f&&f.loaded&&f.sha!==sha[name]&&!f.inflight&&!f.timer&&!(this.pending[name]||[]).length){await this.fetch(name)}}
       if(!this.busy())this.note();
     }catch(e){this.waitFor(e)}
   }
   collection(name){const self=this;
     const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
-    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:d=>self.write(name,{t:"update",id,d}),delete:()=>self.write(name,{t:"delete",id})}),
+    return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless)=>self.write(name,{t:"update",id,d,unless}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
