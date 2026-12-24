@@ -14,7 +14,8 @@
 <style>@@css/app.css@@</style>
 
 <div class="wrap" dir="rtl" lang="ar">
-  <nav id="rail" aria-label="الأجزاء"></nav><nav id="side" aria-label="القايمة"><div class="side-top"><button type="button" class="app-home" data-nav="today" title="النهارده"><span class="logo" aria-hidden="true"></span><b id="app-name">دفتر مالك</b></button><button type="button" class="side-tg" id="side-tg" aria-expanded="false" aria-label="كبّر القايمة" title="كبّر القايمة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M15 4.5v15"/></svg></button></div>
+  <nav id="side" aria-label="القايمة"><div class="side-top"><button type="button" class="app-home" data-nav="today" title="اليوم"><span class="logo" aria-hidden="true"></span><b id="app-name">دفتر مالك</b></button></div>
+    <button type="button" class="side-add" data-quickadd="1" aria-keyshortcuts="N" title="إضافة (N)">+ إضافة</button>
     <div id="side-list"></div></nav>
   <div class="side-ov" id="side-ov" hidden></div>
   <div class="maincol">
@@ -30,13 +31,12 @@
   </header>
 @@test@@  <div class="test-flag" title="فيها نسخة من تسكاتك الحقيقية. أي تعديل هنا مش بيوصل للدفتر الأصلي.">نسخة التجربة: التعديلات هنا مش بتوصل للأصلي</div>
 
-  <div class="tabs" role="tablist" id="tabs" aria-label="التنقل">
-    <button role="tab" data-view="today" aria-selected="true"><span class="ti" data-ic="today"></span><span>النهارده</span></button>
-    <button role="tab" data-view="upcoming" aria-selected="false"><span class="ti" data-ic="upcoming"></span><span>الجاي</span></button>
-    <button role="tab" data-view="all" aria-selected="false"><span class="ti" data-ic="all"></span><span>التسكات</span></button>
-    <button role="tab" data-view="focus" aria-selected="false"><span class="ti" data-ic="focus"></span><span>تركيز</span></button>
-    <button role="tab" data-view="more" aria-selected="false"><span class="ti" data-ic="more"></span><span>المزيد</span></button>
-  </div>
+  <nav class="tabs" id="tabs" aria-label="التنقل">
+    <button type="button" data-view="today" aria-current="page"><span class="ti" data-ic="today"></span><span>اليوم</span></button>
+    <button type="button" data-view="work"><span class="ti" data-ic="clients"></span><span>العمل</span></button>
+    <button type="button" class="tab-add" data-quickadd="1" aria-label="إضافة" title="إضافة"><span class="ti" data-ic="add"></span></button>
+    <button type="button" data-view="more" aria-expanded="false"><span class="ti" data-ic="more"></span><span>المزيد</span></button>
+  </nav>
 
   <div class="bar">
     <button class="btn primary" id="add-btn" type="button">+ تاسك جديد</button>
@@ -48,7 +48,8 @@
     </div>
   </div>
 
-  <div class="chips" id="chips" hidden></div>
+  <div class="segs" id="segs" role="group" aria-label="العرض" hidden></div>
+  <div class="chips" id="chips" role="group" aria-label="القسم" hidden></div>
   <div class="meet-alert" id="meet-alert" hidden role="alert"></div>
   <div class="ai-ov" id="ai-ov" hidden><aside class="ai-panel" role="dialog" aria-label="المساعد"><div class="ai-head"><b>✦ المساعد</b><span class="note">بيقترح، وانت اللي بتوافق</span><button type="button" class="x" data-aiclose="1" aria-label="اقفل">×</button></div><div class="ai-panel-in" id="ai-panel-in"></div></aside></div>
   <main id="view" class="sheet"><div class="empty">بيحمّل التسكات…</div></main>

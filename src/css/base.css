@@ -6,7 +6,7 @@
    --blue/--red/--yellow/--black are the pens: priorities. In light «رمل» red and the accent look alike to some colour-blind people,
    so red always comes with a sign or a word (the «!» in a red task's box, the words on delete buttons). t_colors.py checks all of it. */
 :root{
-  --paper:#F8F7F2;--side:#F3F2EB;--rail:#F3F2EB;--sheet:#FCFBF8;--grid:#EDECE5;--ink:#3B3D38;--muted:#676A61;--line:#E6E5DC;--hair:#E6E5DC;
+  --paper:#F8F7F2;--side:#F3F2EB;--sheet:#FCFBF8;--grid:#EDECE5;--ink:#3B3D38;--muted:#676A61;--line:#E6E5DC;--hair:#E6E5DC;
   --accent:#4F6B5A;--accent-soft:#E6EBE3;--brand:var(--accent-soft);--brand-ink:var(--accent);
   --blue:#6C8BAF;--red:#A6554B;--yellow:#A5824A;--black:#7C7B75;--dot:rgba(60,55,45,.07);--logo:var(--accent);--done:var(--accent);
   --ct-on-accent:#FCFBF8;--ct-red:var(--red);--ct-s-0:#676A61;--ct-s-1:#4C6A8D;--ct-s-2:#7F6130;--ct-s-3:#74638F;--ct-s-4:#456F66;--ct-s-5:#55704F;
@@ -14,17 +14,17 @@
   --f-display:"IBM Plex Sans Arabic",system-ui,sans-serif;
   --f-body:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;
 }
-:root[data-look="sand"]{--paper:#F9F6F0;--side:#F4F0E8;--rail:#F4F0E8;--sheet:#FDFBF7;--grid:#EFEAE1;--ink:#403B35;--muted:#6D655A;--line:#E9E3D8;--hair:#E9E3D8;
+:root[data-look="sand"]{--paper:#F9F6F0;--side:#F4F0E8;--sheet:#FDFBF7;--grid:#EFEAE1;--ink:#403B35;--muted:#6D655A;--line:#E9E3D8;--hair:#E9E3D8;
   --accent:#75604A;--accent-soft:#EEE6DA;--ct-s-0:#6D655A}
 @media (prefers-color-scheme:dark){:root:root:not([data-theme="light"]){
-  --paper:#0E0E0E;--side:#070707;--rail:#070707;--sheet:#181818;--grid:#242424;--ink:#EDEDEB;--muted:#ABABA8;--line:#333333;--hair:#2A2A2A;
+  --paper:#0E0E0E;--side:#070707;--sheet:#181818;--grid:#242424;--ink:#EDEDEB;--muted:#ABABA8;--line:#333333;--hair:#2A2A2A;
   --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#ABABA8;--dot:rgba(0,0,0,0);
   --ct-on-accent:#0E0E0E;--ct-s-0:#ABABA8;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
   --ct-shadow:0 10px 24px rgba(0,0,0,.5);--ct-scrim:rgba(0,0,0,.55);color-scheme:dark;
   --accent:#B4CBBB;--accent-soft:#303030}
 :root:root[data-look="sand"]:not([data-theme="light"]){--accent:#E3C79F}}
 :root:root[data-theme="dark"]{
-  --paper:#0E0E0E;--side:#070707;--rail:#070707;--sheet:#181818;--grid:#242424;--ink:#EDEDEB;--muted:#ABABA8;--line:#333333;--hair:#2A2A2A;
+  --paper:#0E0E0E;--side:#070707;--sheet:#181818;--grid:#242424;--ink:#EDEDEB;--muted:#ABABA8;--line:#333333;--hair:#2A2A2A;
   --blue:#7FAEE6;--red:#E88A7C;--yellow:#E0BC78;--black:#ABABA8;--dot:rgba(0,0,0,0);
   --ct-on-accent:#0E0E0E;--ct-s-0:#ABABA8;--ct-s-1:#7FAEE6;--ct-s-2:#E0BC78;--ct-s-3:#BBA9DC;--ct-s-4:#86C5B8;--ct-s-5:#9CCB9A;
   --ct-shadow:0 10px 24px rgba(0,0,0,.5);--ct-scrim:rgba(0,0,0,.55);color-scheme:dark;
@@ -57,7 +57,7 @@ h1{font-family:var(--f-display);font-weight:700;font-size:26px;margin:0;line-hei
 
 .tabs{display:flex;gap:4px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:4px;overflow-x:auto}
 .tabs button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;padding:8px 12px;border-radius:7px;cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.tabs button[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .btn{border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:15px;font-weight:500;padding:8px 14px;border-radius:8px;cursor:pointer}

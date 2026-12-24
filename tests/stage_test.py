@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto(SITE); pg.evaluate("""localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token',branch:'main'}));localStorage.setItem('view','week');localStorage.setItem('pomo','{"live":1}')""")
     pg.reload(); pg.wait_for_timeout(900)
-    ok("نسخة التجربة" in pg.inner_text("body") and pg.inner_text("#view-title")=="النهارده","trial page opens with the shared key, on today (not the live 'week' view)")
+    ok("نسخة التجربة" in pg.inner_text("body") and pg.inner_text("#view-title")=="اليوم","trial page opens with the shared key, on today (not the live 'week' view)")
     pg.click('[data-toggle="d1018-3"]'); pg.wait_for_timeout(1400)
     ok(puts and all(x in ("test","GET:test") for x in puts),"every read and write goes to the test branch "+str(set(puts)))
     keys=pg.evaluate("Object.keys(localStorage)")

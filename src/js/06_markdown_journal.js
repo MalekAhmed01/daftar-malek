@@ -27,7 +27,6 @@ function mdToHtml(text){let src=String(text||"").replace(/\r/g,"");
 
 // ---------- notes / journal / files are three places in the side list now
 let notesMode="notes";try{notesMode=localStorage.getItem("notesMode")||"notes"}catch(_){}
-function notesTabs(){return ""}
 
 // ---------- journal: a page that looks like paper, the day's numbers beside it, the days you wrote on
 let journal={}, jCol=null, jDay="", jSaveT=null, jState="", jFileSeen={};

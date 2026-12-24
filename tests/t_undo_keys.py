@@ -7,8 +7,8 @@ with page(390,844) as pg:
     pg.fill("#qa-title","! تسليم مهم"); pg.press("#qa-title","Enter"); pg.wait_for_timeout(200)
     t=[x for x in pg.evaluate("tasks") if x["title"]=="تسليم مهم"]; ok(t and t[0]["pri"]=="red","«!» makes it red")
     pg.tab("week"); pg.keyboard.press("n"); pg.wait_for_timeout(150)
-    ok(pg.evaluate("view")=="today" and pg.evaluate("document.activeElement.id")=="qa-title","N jumps to the quick box")
-    pg.keyboard.press("Escape")
+    ok(pg.evaluate("view")=="week" and pg.evaluate("document.activeElement.id")=="cap-title","N opens the quick add sheet")   # #121: it used to jump to today's box
+    pg.keyboard.press("Escape"); pg.tab("today")
     pg.evaluate("()=>meetCol.doc('mz').set({title:'ميتنج الورقة',date:today(),time:'23:50',calId:'',createdAt:1})"); pg.wait_for_timeout(200)
     pg.evaluate("document.querySelector('[data-paper]').click()"); pg.wait_for_timeout(100); ok("ميتنج الورقة" in pg.input_value("#paper-text"),"paper copy lists today's meetings")
     pg.keyboard.press("Escape")

@@ -348,6 +348,7 @@ class SupabaseDB{
 }
 
 const _bgv=goView;goView=function(k){return _bgv.call(this,k==="files"?"notes":k)};
+NV_NOTES.splice(NV_NOTES.indexOf("files"),1);   // no library in the beta: not in the switch at the top of the notes either
 {const _ohm=openHdMenu;openHdMenu=function(){_ohm();const m=document.getElementById("hd-menu");if(m&&!m.querySelector("[data-bt]"))
   m.insertAdjacentHTML("beforeend",`<button type="button" role="menuitem" data-bt="feedback">${lsvg("note",19)}<span>ابعت رأيك</span></button><button type="button" role="menuitem" data-bt="account">${lsvg("gear",19)}<span>حسابي</span></button>`)}}
 /* ----- sign in ----- */

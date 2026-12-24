@@ -10,7 +10,7 @@ function todayView(todayList,doneToday){
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${esc(i.id)}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
     goalsBox("today")+
-    (todayList.length?"":doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">بص على الجاي</button></div>`
+    (todayList.length?"":doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">عرض القادم</button></div>`
       :`<div class="empty big-empty">يومك فاضي. اكتب أول تاسك فوق<span class="kbd-hint"> ودوس Enter</span>.</div>`)+
     grp("t:late","متأخر",sortTasks(late),{timer:true,lateRow:true},"",`<button type="button" class="late-all" data-lateall="1">كلهم للنهارده</button>`)+
     grp("t:plan","النهارده",plan,{timer:true})+
@@ -60,17 +60,6 @@ const lateShut=()=>lateSet?lateSet==="shut":lateFoldable;
 document.addEventListener("click",e=>{const b=e.target.closest('[data-fold="t:late"]');if(!b)return;e.stopImmediatePropagation();
   lateSet=lateShut()?"open":"shut";try{localStorage.setItem("lateFold",today()+":"+lateSet)}catch(_){}render();const nb=document.querySelector('[data-fold="t:late"]');if(nb)nb.focus()},true);
 
-let sideWide=false,sideOpenG={areas:false,more:false};
-try{sideWide=localStorage.getItem("sideWide")==="1";Object.assign(sideOpenG,JSON.parse(localStorage.getItem("sideGroups")||"{}"))}catch(_){}
 const isDesk=()=>matchMedia("(min-width:960px)").matches;
-function paintRail(){const rail=isDesk()&&!sideWide;document.body.classList.toggle("side-rail",rail);
-  const b=document.getElementById("side-tg");if(b){const l=rail?"كبّر القايمة":"صغّر القايمة";b.setAttribute("aria-expanded",String(!rail));b.setAttribute("aria-label",l);b.title=l}}
-function setWide(w){sideWide=w;try{localStorage.setItem("sideWide",w?"1":"0")}catch(_){}paintRail();paintShell()}
-document.addEventListener("click",e=>{
-  if(e.target.closest("#side-tg")){setWide(!sideWide);const b=document.getElementById("side-tg");if(b)b.focus();return}
-  const g=e.target.closest("[data-sidegroup]");if(g){const k=g.dataset.sidegroup;
-    if(document.body.classList.contains("side-rail")){sideOpenG[k]=true;setWide(true)}else{sideOpenG[k]=!sideOpenG[k];paintShell()}
-    try{localStorage.setItem("sideGroups",JSON.stringify(sideOpenG))}catch(_){}
-    const nb=document.querySelector(`[data-sidegroup="${CSS.escape(k)}"]`);if(nb)nb.focus()}});
-addEventListener("resize",()=>{paintRail();try{paintShell()}catch(_){}});
+addEventListener("resize",()=>{try{paintShell()}catch(_){}});
 

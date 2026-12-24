@@ -27,7 +27,7 @@ def run(p, w, h, scheme):
     pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     tag = f"{w}-{scheme}"
     keys = pg.evaluate("[...document.querySelectorAll('#side .nv[data-nav], #tabs [data-view]')].map(e=>e.dataset.nav||e.dataset.view)")
-    keys = list(dict.fromkeys(keys + ["today", "settings"]))
+    keys = list(dict.fromkeys(keys + ["today", "upcoming", "all", "area:work", "clients", "proj", "journal", "files", "settings"]))
     for k in keys:
         try:
             if k == "settings": pg.evaluate("document.getElementById('open-settings').click()")
@@ -40,6 +40,9 @@ def run(p, w, h, scheme):
         over = pg.evaluate("document.documentElement.scrollWidth>innerWidth+1")
         ok(not bad and not over and len(txt.strip()) > 0, f"{tag} {k}: shows something sensible" + (f" BAD={bad}" if bad else "") + (" OVERFLOW" if over else ""))
         if SHOT: pg.screenshot(path=f"bv_{tag}_{k.replace(':','_')}.png")
+    pg.evaluate("menuHide=new Set();goView('notes')"); pg.wait_for_timeout(200)
+    segs = pg.evaluate("[...document.querySelectorAll('#segs button')].map(b=>b.dataset.nav)")
+    ok(segs == ["notes", "journal"], f"{tag}: the beta has no library, so the notes switch has two: {segs}")
     ok(errs == [], f"{tag}: no script errors {errs}")
     b.close()
 

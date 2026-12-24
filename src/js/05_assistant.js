@@ -365,9 +365,9 @@ function appSetHtml(){
 function menuSetHtml(){
   return MN_OPT.map(([k,t])=>setSwitch(t,"",`id="mn-${esc(k)}" data-mn="${esc(k)}"`,!mnHidden(k))).join("")
   +setSwitch("المحتوى","فيديوهاتك وسكريبتاتها.",'id="mn-content"',!mnHidden("content"))
-  +setSwitch("العادات","جدول شهري للروتين والصلوات، في «المزيد».",'id="hb-on"',hbOn)
-  +setSwitch("الفلوس","الدخل والمصاريف لكل شهر وملخص السنة، في «المزيد».",'id="mny-on"',mnyOn)
-  +setSwitch("العد التنازلي","باقي كام يوم على حاجة مستنيها، في «المزيد».",'id="cdn-on"',cdnOn)}
+  +setSwitch("العادات","جدول شهري للروتين والصلوات.",'id="hb-on"',hbOn)
+  +setSwitch("الفلوس","الدخل والمصاريف لكل شهر وملخص السنة.",'id="mny-on"',mnyOn)
+  +setSwitch("العد التنازلي","باقي كام يوم على حاجة مستنيها.",'id="cdn-on"',cdnOn)}
 document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")return;const v=e.target.value.trim()||APP_DEFAULT;appName=v;applyAppName();
   try{await db.collection("config").doc("app").update({name:v});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
 
