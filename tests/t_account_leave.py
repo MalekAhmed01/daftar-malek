@@ -59,6 +59,12 @@ def reading_in_the_other_tab(b):
     two.evaluate("()=>{bkOpen='r1';bkStart=40;bkDoc={numPages:200};const d=document.createElement('div');d.innerHTML='<input id=\"br-page\" value=\"90\"><textarea id=\"br-note\"></textarea>';document.body.append(d)}"); leave(one); ok(gone(two), "signed out in the first tab")
     login(one, "sara@example.com", "pass-a-123"); ok(until(one, lambda: sb.rows_of(A, "tasks")["r1"]["book"]["page"] == 90), "the page reached is sent at the next sign-in: %s" % sb.rows_of(A, "tasks")["r1"]["book"]["page"]); ctx.close()
 
+def an_answer_on_its_way(b):
+    """the second tab has unsent words, so it is not stopped: an answer that comes before it closes does not store the notebook again"""
+    ctx = device(b, 1280, 900); pg = start(ctx); two = start(ctx)
+    two.evaluate("()=>{const r=db.remember.bind(db);db.sync=(s=>function(){const x=s.apply(this,arguments);if(!sbSess)setTimeout(()=>r('tasks'),0);return x})(db.sync)}"); two.evaluate("goView('notes')"); two.evaluate("kcOpen()"); two.fill("#n-text", "كلام"); leave(pg); ok(gone(pg) and gone(two), "signed out")
+    left = two.evaluate("Object.keys(localStorage).filter(k=>/^sbdb:.*:cache$/.test(k))"); ok(left == [], "no offline copy is left: %s" % left); ctx.close()
+
 def closing_the_box_meanwhile(b):
     ctx = device(b, 1280, 900); pg = start(ctx); sb.hold = lambda m, p, q: "/logout" in p; leave(pg); until(pg, lambda: sb.held); pg.evaluate("document.querySelector('[data-bt=close-acc]').click()")
     ok(pg.locator("#bt-acc").count() == 1, "while it signs out the box cannot be closed: nothing can be typed that would be lost"); sb.release(); ok(gone(pg), "signed out"); ctx.close()
@@ -102,7 +108,7 @@ def the_books_pdfs(b):
     pg.evaluate("btAccount()"); delete(pg); ok(until(pg, lambda: "اتمسحت داتاه" in pg.inner_text("body")), "the account is deleted")
     ok(until(pg, lambda: pg.evaluate(keys) == ["b9"]), "its PDFs are off the device, the other account's stays: %s" % pg.evaluate(keys)); ok(pg.evaluate("()=>bkStore('readonly',(s,c)=>c.getAllKeys())") == [], "the covers too"); ctx.close()
 
-PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, sign_out_with_a_new_note_open, two_tabs, reading_in_the_other_tab, closing_the_box_meanwhile, a_late_answer,
+PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, sign_out_with_a_new_note_open, two_tabs, reading_in_the_other_tab, an_answer_on_its_way, closing_the_box_meanwhile, a_late_answer,
          written_after_the_wipe, delete_during_an_upload, delete_while_a_picture_uploads, deleted_but_the_answer_was_lost, the_books_pdfs)
 with sync_playwright() as p:
     b = p.chromium.launch()

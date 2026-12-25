@@ -66,6 +66,12 @@ with page(1280, 900, build="beta_full.html") as pg:
     pg.gh.sb.held = []; pg.gh.sb.hold = None; until(pg, "!fSaving")
     ok(rows(pg)[fid]["path"] == now and files(pg)[now].decode() == "أول", "the upload failed: the last saved text is still there"); ok(val(pg) == "ثاني", "and what was typed is still in the box")
     ok(saved(pg) and wait(pg, lambda: files(pg)[rows(pg)[fid]["path"]].decode() == "ثاني" and now not in files(pg)), "saving again works, and the old file goes")
+    # «إلغاء» while a save made from the older file is on its way (the same as on GitHub, below)
+    edit(pg, "أُلغي"); cur = rows(pg)[fid]["path"]; pg.gh.sb.hold = lambda m, p, q: m == "GET" and "col=eq.files" in q and "in.(" in q.replace("%28", "("); pg.click("[data-fsave]"); wait(pg, lambda: pg.gh.sb.held); held = pg.gh.sb.held; pg.gh.sb.held = []; pg.gh.sb.hold = None
+    two = "files/%s-other2" % fid; pg.gh.sb.put_file(pg.gh.uid, two, "# الثاني".encode()); pg.gh.sb.put(pg.gh.uid, "files", fid, {**rows(pg)[fid], "path": two}); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').path==='%s'" % (fid, two)); pg.click("[data-fcancel]"); pg.wait_for_timeout(300)
+    for r in held: pg.gh.sb.handle(r)
+    until(pg, "!fSaving"); ok(rows(pg)[fid]["path"] == two and files(pg)[two].decode() == "# الثاني", "cancelled while it was being saved: the other device's file stays: %s" % rows(pg)[fid]["path"])
+    ok(until(pg, "document.querySelector('.rd-md').innerText.includes('الثاني')"), "and is what the page shows")
     # changed on another device while it is open here for reading: the new text is shown, and an edit starts from it
     other = "files/%s-other1" % fid; pg.gh.sb.put_file(pg.gh.uid, other, "# من الموبايل".encode()); pg.gh.sb.put(pg.gh.uid, "files", fid, {**rows(pg)[fid], "path": other}); pg.evaluate("db.load('files')")
     ok(until(pg, "document.querySelector('.rd-md').innerText.includes('من الموبايل')"), "open for reading: another device's edit is shown")
@@ -117,6 +123,19 @@ with page(1280, 900) as pg:
     pg.evaluate("fClose();render()"); pg.evaluate("()=>{blobCache.clear();const r=db.req.bind(db);window.go=null;db.req=async(u,o)=>{const x=await r(u,o);if(u.includes('/files/')){db.req=r;await new Promise(k=>window.go=k)}return x}}")
     pg.evaluate("id=>{fOpenLib(id)}", fid); until(pg, "!!window.go"); pg.evaluate("fClose();render()"); phone("p6"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p6'" % fid); opened(pg, fid); pg.evaluate("go()"); pg.wait_for_timeout(300)
     ok("p6" in pg.inner_text(".rd-md"), "GitHub: an old answer does not replace the new text: " + pg.inner_text(".rd-md")); pg.evaluate("fClose();render()"); opened(pg, fid); ok("p6" in pg.inner_text(".rd-md"), "GitHub: nor the next time it is opened"); pg.evaluate("fClose();render()")
+    def follow(n): phone(n); pg.evaluate("db.load('files')"); return until(pg, "lib.find(x=>x.id==='%s').sha==='sha-%s'" % (fid, n))
+    # «إلغاء» while a save made from the older text is on its way: it stays refused, the other device's text is not replaced by what was cancelled
+    follow("q1"); opened(pg, fid); edit(pg, "أُلغي"); follow("q2"); pg.evaluate("()=>{const r=db.req.bind(db);window.go=null;db.req=async(u,o)=>{if((o||{}).method==='PUT'&&u.includes('/files/')){db.req=r;await new Promise(k=>window.go=k)}return r(u,o)}}")
+    pg.click("[data-fsave]"); until(pg, "!!window.go"); pg.click("[data-fcancel]"); pg.wait_for_timeout(300); pg.evaluate("go()"); until(pg, "!fSaving"); ok(now() == "# نص q2", "GitHub: cancelled while it was being saved: the other device's text stays: " + now())
+    ok(until(pg, "document.querySelector('.rd-md').innerText.includes('q2')"), "GitHub: and is what the page shows")
+    # another device puts back the text this page was opened with: GitHub gives the same text the same sha
+    follow("z0"); pg.evaluate("fClose();render()"); opened(pg, fid); edit(pg, "واحد"); saved(pg); follow("z0"); ok(until(pg, "document.querySelector('.rd-md').innerText.includes('z0')"), "GitHub: an earlier text put back on another device is shown: " + pg.inner_text(".rd-md"))
+    # … or a text this page saved before: that is not a save of ours whose answer was lost
+    edit(pg, "من z0"); phone("q3"); pg.gh.blobs[path] = base64.b64encode("واحد".encode()).decode(); pg.click("[data-fsave]"); until(pg, "!fSaving"); ok(now() == "واحد", "GitHub: nor written over: " + now()); pg.click("[data-fcancel]")
+    # over 1 MB the text comes in a second request: when that one fails, the old text is not kept as the new version
+    until(pg, "!db.busy()"); pg.evaluate("fClose();render()"); follow("q4"); opened(pg, fid); pg.evaluate("""()=>{const r=db.req.bind(db);window.n=0;db.req=async(u,o)=>{if(u.includes('/git/blobs/')){if(!n++)throw new TypeError('lost');db.req=r;return new Response(JSON.stringify({content:window.big,encoding:'base64'}))}
+      const x=await r(u,o);if(!u.includes('/files/')||(o||{}).method==='PUT')return x;const j=await x.json();window.big=j.content;return new Response(JSON.stringify({content:'',encoding:'none',sha:j.sha}))}}""")
+    follow("q5"); until(pg, "n===1"); pg.evaluate("fFollow()"); ok(until(pg, "document.querySelector('.rd-md').innerText.includes('q5')"), "GitHub: a big file whose text did not arrive is asked for again: " + pg.inner_text(".rd-md")); pg.evaluate("fClose();render()")
     # a new list that finds a failed file on a page the user has left: the page they are on does not jump
     pg.evaluate("()=>{blobCache.clear();window.bg=blobGet;blobGet=async()=>{throw new Error('net')}}"); pg.evaluate("id=>fOpenLib(id)", fid); pg.evaluate("()=>{blobGet=bg}"); pg.tab("today"); pg.evaluate("()=>{window.jumps=0;const s=scrollTo;window.scrollTo=(...a)=>{jumps++;s(...a)}}"); phone("p7"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p7'" % fid); pg.wait_for_timeout(200)
     ok(pg.evaluate("jumps") == 0, "GitHub: a file that failed to open does not move another section"); pg.evaluate("fClose()")

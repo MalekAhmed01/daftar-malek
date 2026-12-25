@@ -236,11 +236,11 @@ async function blobPut(path,blob,sha){
     const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(sha&&(r.status===409||r.status===422)){blobCache.delete(path);db.load("files");throw new Error("moved")}   // another device saved it since
     if(!r.ok)throw new Error("http "+r.status);const n=(await r.json()).content.sha;blobCache.set(path,blob);blobShas.set(path,n);return n}
   await idbB("put",bKey(path),blob);blobCache.set(path,blob);return ""}
-async function blobGet(path,type,sha){if(blobCache.has(path)&&(!sha||blobShas.get(path)===sha))return blobCache.get(path);let b;
-  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();blobShas.set(path,j.sha);let c=j.content;
+async function blobGet(path,type,sha){if(blobCache.has(path)&&(!sha||blobShas.get(path)===sha))return blobCache.get(path);let b,at;
+  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();at=j.sha;let c=j.content;
     if(!c||j.encoding!=="base64"){const x=await db.req(`/git/blobs/${j.sha}`);if(!x.ok)throw new Error("blob "+x.status);c=(await x.json()).content}b=b64Blob(c,type)}
   else{b=await idbB("get",bKey(path));if(!b)throw new Error("missing")}
-  blobCache.set(path,b);return b}
+  blobCache.set(path,b);blobShas.set(path,at);return b}   // the two together: with a second request in between, the old copy would pass for the new version
 async function blobDel(path,sha){blobCache.delete(path);
   if(isGH()){const r=await db.req(`/contents/${encPath(path)}`,{method:"DELETE",body:JSON.stringify({message:`دفتر: مسح ملف ${path.split("/").pop()}`,sha,branch:db.cfg.branch||"main"})});if(!r.ok&&r.status!==404)throw new Error("http "+r.status)}
   else await idbB("del",bKey(path))}
@@ -252,7 +252,7 @@ let fWrite=async(f,b)=>{let sha;const mine=f.sent;f.sent=await b.text();
     /* not always another device: GitHub also refuses a save that met another one of this page's (the sha is still ours), and a save whose answer was lost is there already */
     const now=await(await blobGet(f.path,b.type)).text(),at=blobShas.get(f.path);
     if(at!==f.sha&&now!==mine&&now!==f.sent)throw e;sha=await blobPut(f.path,b,at)}
-  f.sha=sha;f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
+  f.sha=sha;f.sent=undefined;f.seen=fVer(f);f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
 let fRemove=async m=>{await blobDel(m.path,m.sha);await libCol.doc(m.id).delete()};
 async function fAdd(list){const files=[...list];if(!files.length)return;
   for(const f of files){if(f.size>F_MAX){toast(`«${clip(f.name,30)}» أكبر من 20 ميجا`);continue}
@@ -294,13 +294,13 @@ let fSaving=false;
 async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
   try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
     f.text=sent;toast("اتحفظ");
-    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false;fFollow()}}
 const fVer=m=>m.path+"|"+(m.sha||"");   // which version of a file this is: in GitHub its sha changes, in an account its path
 const fText=f=>f.draft===undefined?f.text||"":f.draft;
 /* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
    nothing is touched here: a save made from the older text is refused, and says why */
-async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||fEdit)return;
-  const m=lib.find(x=>x.id===f.id),v=m&&fVer(m);if(!m||v===fVer(f)||v===f.seen)return;   // seen: what the list said when this text was read. The file itself may be newer than that
+async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||fEdit||fSaving)return;   // a save on its way was made from this version: fSave comes back here when it ends
+  const m=lib.find(x=>x.id===f.id),v=m&&fVer(m);if(m&&v===fVer(f))f.seen=v;if(!m||v===f.seen)return;   // seen: what the list said when this text was read. The file itself may be newer than that
   if(f.err){if(view==="notes"&&notesMode==="files")fOpenLib(f.id);return}   // it did not open because it had moved
   if(f.type!=="md"&&f.type!=="txt")return;
   try{const t=await(await blobGet(m.path,F_MIME[m.type],m.sha)).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t,seen:v,sha:blobShas.get(m.path)||m.sha});if(view==="notes"&&notesMode==="files")render()}
