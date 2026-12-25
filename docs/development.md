@@ -33,6 +33,8 @@ In more detail:
     variables (`--accent`, `--accent-soft`, `--red`…), never a colour code, and never let a colour be the only sign of something. The look is
     kept in `localStorage` (`daftar-look`), like light/dark (`daftar-theme`). Dark is black, or «جرافيت» (`data-dark="graphite"`, `daftar-dark`): surfaces and text only, checked by `tests/t_dark_graphite.py`. Text sizes are 12, 13, 15, 17, 20 and 26px; larger is for big
     numbers only. The countdown posters keep their own pens. `tests/t_colors.py` checks the colours, their contrast and the sizes.
+    **One filled button in a page:** `.btn.primary` (`.ct-btn.pri` in content) is for the page's main action only; when a form or a bar opens with its
+    own, the other turns plain (`tests/t_main_action.py`). The side panel and windows over the page count on their own. Nothing floats over the page on a computer: the assistant is in the header.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
     `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
     numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
@@ -76,6 +78,8 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
 - It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
+- A page with `<meta name="daftar-moved" ...>` near its top is shown but never kept: an address that only sends to another one must not replace the notebook a
+  device keeps. This has to be on people's devices before such a page is published (#45).
 - A pull request's preview registers no worker, so try this on `/test/`.
 - **To switch it off**, make `build_site.sh` publish `src/pwa/sw-off.js` under the name `sw.js` (one line in `assets()`), and skip `t_offline`. Deleting the file leaves it running on people's devices.
 - Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
@@ -169,6 +173,10 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Weekly review: the 30-day look (#56)
+
+`src/js/41_insights.js`: plain sentences from tasks and routine days, computed in the page. A comparison is shown only with at least 3 days on each side. Tests: `t_insights.py`.
+
 ## Journal and the Obsidian folder
 
 `src/js/06_markdown_journal.js`. A day is saved with `patch` (`{was}`), so typing on a page that did not load, or in an old offline copy, is merged
@@ -208,12 +216,20 @@ list of templates.
 - Search covers video titles (first) and the text of the scripts, and says so when the scripts are not loaded.
 - `tests/t_content_ux.py`, `t_content_drop.py` and `t_content_ways.py` hold these rules.
 
+On a phone (600px and under) the board shows one wide column with the next one peeking in, and the tools slide in one row. `tests/t_phone_pages.py` checks
+content, countdown and focus on a real touch screen (`has_touch`, `is_mobile`): a narrow desktop window does not get the finger-size styles.
+
 ## Content archive
 
 `arch = {at, reason}` on a video document; nothing else about it changes and no file moves. The board, table and counts skip it, search
 lists it last and says «في الأرشيف», and only «استعادة» (or «رجوع» on the toast) brings it back (`arch: null`). The weekly trash cleaning never sees it. Code:
 `src/js/39_content_archive.js`. «إغلاقها كملغاة» drops the video's open tasks and their open sub-tasks (`tests/t_content_archive_fix.py`),
 and «رجوع» puts them back as they were. A video that a filter hides is not archived with a selection (`tests/t_content_archive_ways.py`).
+
+## Habits
+
+The page starts with a card for today or yesterday above the month grid (`src/js/23_habits.js`); the running streak counts across months. Tests: `t_habits_card.py`.
+A name in a list keeps its own direction (`dir="auto"`) and is aligned `right`, not `start`: with `start` an English name jumps to the far side of its row.
 
 ## Navigation (#22)
 
@@ -222,6 +238,10 @@ Every place belongs to one of three groups: «اليوم» (today, upcoming, all
 (`#segs`, painted by `paintShell` in `src/js/07_shell_nav.js`). Under 960px there is a bottom bar with «+», and «المزيد» is a sheet; from
 960px there is one side list (`#side`), and the timer bar sits at its foot. The addresses (`#/today`, `#/area/work`, `#/projects`, …) are
 what bookmarks use: do not rename them with the visible names.
+
+## Notes (25 Dec)
+
+A one-column list by default (the grid is one button, kept in `keepList`). The open note (`src/js/13_keep.js`) sits beside the list from 900px (`body.k-docked`, not a window for «back»), and takes the screen at 600px and under. Only what was typed since it opened is written (`kChanges`), after 5 seconds of pause, when the tab is hidden and on close. The colour of a note is a line at its edge in the list, the open note and the composer (`--kn`); only grid cards are filled. On a phone the search box is behind a button (`kFind`). Tests: `t_notes_reader.py`, `t_notes_layout.py`.
 
 ## Quick add, «+» (#121)
 
@@ -233,6 +253,21 @@ what bookmarks use: do not rename them with the visible names.
 - The sheet follows `visualViewport`, so it sits on the keyboard. It is in `OVS` (`14_layout_routes.js`), so phone «back» closes it.
 - The saved line says when the words are only on this device (`capHeld`), for both stores.
 - The box on «اليوم» stays until the sheet has been tried on a real iPhone and a real Android phone.
+
+## A book's PDF (#54)
+
+«مكتبتي» (`bookShelf`) sits on top of «المشاريع»: the cover is the PDF's first page, drawn once and kept beside the file on this device; a book without a file here gets a cloth cover from its title. The reader's look (paper, white, night) is kept in `daftar-reader:<path>`.
+
+`src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB); it is never uploaded. Page, reading log and page notes are in the task's `book` and sync.
+Deleting an account takes its books' files off this device (`bkWipe`: a file keeps who added it in `of`, because every account opened in the browser shares the store). Signing out leaves them: there is no other copy.
+
+Pages are drawn with **pdf.js** (`pdfjs-dist` 6.5.438 from npm, legacy build for older Safari, Apache-2.0; tarball
+`sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==`). Its files are copied unchanged into
+`src/vendor/pdfjs-6.5.438/`; `build_site.sh` puts `vendor/` next to each copy and `sw.js` keeps what was loaded, for offline reading.
+WebAssembly is off (`useWasm:false`), so the two `*_nowasm_fallback.js` decoders read scanned books and the CSP needs no `wasm-unsafe-eval`.
+`scripts/csp.py` allows scripts from `https://malekahmed01.github.io/daftar-malek/`: a fork or another host must change it.
+If pdf.js cannot load, the browser's own viewer is used. To update: `npm pack pdfjs-dist@<v> --ignore-scripts`, check the integrity,
+copy the same files into a new versioned folder and change `BK_PDFJS`, the smoke check and this paragraph. Tests: `t_book_reader.py`.
 
 ## Data
 
@@ -338,6 +373,10 @@ the row security.
   account too: `page(build=SB_BUILD)` in `tests/harness.py`, with `pg.gh` standing for the account's rows (`t_dailysheet_supabase.py`, `t_eventlog_supabase.py`,
   `t_stale_sheet_supabase.py`, `t_sheet_nerves_spend_supabase.py`).
 
+## Money page
+
+Above the month's tables: what is still owed (from every month) and the month's unpaid expenses; on a phone each table row is one short line that opens its form (`mnyOpen`, `mnyLine`), and the month is a single line (`#mny-ms`) (`src/js/24_money.js`). Tests: `t_money_overview.py`, `t_money_phone.py`.
+
 ## Client agreements (#167)
 
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
@@ -390,7 +429,14 @@ Where the page (in accounts) and `sb_backup.py` keep them: Supabase Storage.
 
 - **Files** (library and countdown pictures) are in the private bucket of `supabase/beta/storage.sql`, one folder per account; run that
   file (then `storage_test.sql`) before using them. A name is written once: an edit uploads `files/<id>-<version>`, moves the row to it
-  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first.
+  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first, and it is refused while
+  a file is still on its way.
+- What is typed in a library file is `fOpen.draft`; `fOpen.text` is the stored text and changes only after a save that worked, so a redraw or
+  another section loses nothing. A file open for reading follows a change made on another device (`fFollow`); one open for editing is left alone,
+  and its save is refused. `tests/t_library_edits.py`, for both stores.
+- **Signing out** first puts what was typed a moment ago into the queue (`btTyped`: a note waits 5 s) and is refused while a library file has unsaved
+  text. The other open tabs do the same (`btPut`) before they reload. `btWipeLocal()` sets `sbGone`: until the reload nothing is stored or sent, so a late save or poll cannot write the notebook back. The page
+  of a deleted account is shown after a reload for the same reason. `tests/t_account_leave.py`.
 
 ### Backup, restore and compare one account (`scripts/sb_backup.py`, #45)
 
