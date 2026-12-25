@@ -344,7 +344,7 @@ class SupabaseDB{
        Not for a script: it goes with its video, and bringing it back alone would show nothing */
     const lost=name==="videoscripts"?[]:[...done].filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);done.forEach(id=>{delete f.gone[id]});
     if(lost.length){const t=lost.length>1?lost.length+" حاجات اتمسحوا":"«"+String(lost[0][1].title||lost[0][1].name||lost[0][1].text||{deals:"اتفاق عميل",dealpays:"دفعة من عميل",dealedits:"تعديل اتفاق",daysheet:"الشيت اليومي"}[name]||"").slice(0,30)+"» اتمسح";
-      toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>this.write(name,{t:"set",id,d})))}
+      toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>{this.write(name,{t:"set",id,d});if(name==="meetings"&&calCfg)calSave(id)}))}   // its event went with it: it gets another
     /* a refused row keeps its edits in the queue of this browser, and is named in the pill */
     ids.forEach(id=>{if(no[id]){const d=fresh[id]||{};f.bad[id]={why:no[id],k:ops.filter(o=>o.id===id).map(o=>o.k),t:String(d.title||d.name||d.text||id).slice(0,30)}}else if(done.has(id))delete f.bad[id]});
     const sent=new Set(ops.filter(o=>done.has(o.id)).map(o=>o.k));this.sync();

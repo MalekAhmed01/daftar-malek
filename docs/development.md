@@ -297,13 +297,13 @@ Settings → «المساعد» keeps what the owner wrote about themselves in `
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
 
 The trash is emptied for good a week after deleting, by the site's clock (`siteNow()` in `35_github_store.js`: the `Date` header of the page itself).
-The same difference stamps what is deleted, so a device with a wrong date neither empties the trash early nor has its own deletions emptied early. Offline at
-delete time, the device's own clock is used. With no network, or a host that sends no `Date`, the emptying waits. The test harness sends the header from the
+The same difference stamps what is deleted. It is measured when the page opens, and again only when something in the trash looks old: until the site has answered
+once, or if the device's clock is changed after that, a deletion can be stamped wrong and be emptied early or late. With no network, or a host that sends no `Date`, the emptying waits. The test harness sends the header from the
 tests' clock. A calendar request is given up after `CAL_WAIT` (20 s); an answer lost that way can still leave a second event on the next edit.
 
 The saves of one meeting wait for each other (`calSave`, `src/js/03_meetings.js`), and only the last one shows a message. An event is deleted with its meeting only
 when the meeting was deleted here or the store confirms it is gone (`calDeleted`). Closing the page asks while one is waiting, and signing out waits for it
-(`calBusy`). `tests/t_calendar_queue.py`, for both stores.
+(`calBusy`, which counts deletions too). `tests/t_calendar_queue.py`, for both stores.
 
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 
