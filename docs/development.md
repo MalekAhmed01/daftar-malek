@@ -554,8 +554,12 @@ python3 scripts/daftar_tasks.py show <id>                      # with its notes
 python3 scripts/daftar_tasks.py add "Call the client" --area work --pri red --day today
 python3 scripts/daftar_tasks.py edit <id> --due 2026-12-31
 python3 scripts/daftar_tasks.py done <id>                      # or: reopen <id>
+python3 scripts/daftar_tasks.py export ~/some/folder           # tasks.json and focus.json, as in the data repo
 python3 scripts/daftar_tasks.py logout
 ```
+
+`export` replaces `tasks.json` and `focus.json` in the folder. They hold real data, so a folder inside this repo is refused, and only
+your user can read them. When reading fails, or the account has no tasks, the old files stay.
 
 Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the password. It changes only the fields asked for, on
 the row as it is now. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a

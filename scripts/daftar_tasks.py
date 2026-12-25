@@ -7,6 +7,7 @@
   daftar_tasks.py add TITLE [--area A] [--pri red|blue|black] [--day D] [--due D] [--client C] [--notes N] [--parent ID]
   daftar_tasks.py edit ID [--title T] [--area A] [--pri P] [--day D] [--due D] [--client C] [--append-notes N | --notes N --replace-notes]
   daftar_tasks.py done ID | reopen ID
+  daftar_tasks.py export DIR                tasks.json and focus.json, as the GitHub store has them (for reports)
   daftar_tasks.py logout
 
 D is YYYY-MM-DD or "today"; "" clears it. It writes as the app does: only the fields that changed, on the row as it is now,
@@ -44,7 +45,8 @@ def forget(): return subprocess.run(["security", "delete-generic-password", *SER
 
 def lock():
     """one run at a time: the token changes on every use, and two runs at once would spoil it for each other"""
-    f = open(os.path.join(tempfile.gettempdir(), "daftar-tasks-%d.lock" % os.getuid()), "w")
+    # in the home folder: TMPDIR differs between Terminal, a scheduled job and an assistant
+    f = open(os.path.expanduser("~/.daftar-tasks.lock"), "w")
     fcntl.flock(f, fcntl.LOCK_EX)
     return f
 
@@ -114,10 +116,14 @@ def read(acc, col, rid):
     got = acc.call("GET", "/rest/v1/docs?col=eq.%s&id=in.(%s)&select=data,updated_at" % (quote(col, safe=""), quote('"%s"' % rid.replace('"', ""), safe="")), what="reading")
     return (got[0]["data"], got[0]["updated_at"]) if got else None
 
-def tasks(acc):
+def tasks(acc): return rows(acc, "tasks")
+
+def rows(acc, col):
     out, at = {}, 0
     while True:
-        got = acc.call("GET", "/rest/v1/docs?col=eq.tasks&select=id,data&order=id.asc&limit=1000&offset=%d" % at, what="reading tasks")
+        got = acc.call("GET", "/rest/v1/docs?col=eq.%s&select=id,data&order=id.asc&limit=1000&offset=%d" % (col, at), what="reading " + col)
+        # an empty body is not an empty list: it must not pass for the last page
+        if not isinstance(got, list): raise Stop("reading %s: unexpected answer" % col)
         if not got: return out
         out.update({r["id"]: r["data"] for r in got}); at += len(got)
 
@@ -282,12 +288,37 @@ def show(acc, a):
     print(line(a.id, t))
     for x in str(t.get("notes") or "").splitlines(): print("  " + clean(x))
 
+def export(acc, a):
+    folder = os.path.realpath(a.dir)
+    repo = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    if os.path.commonpath([repo, folder]) == repo: raise Stop("that folder is inside this public code repo: choose one outside it")
+    # everything is read and written aside before anything is replaced, so a failure leaves the old copy as it was
+    try:
+        got = {col: rows(acc, col) for col in ("tasks", "focus")}
+        if not got["tasks"]: raise Stop("the account has no tasks")
+    except Stop as e: raise Stop("%s. The old copy was not changed" % e) from None
+    aside = {}
+    try:
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        for col, data in got.items():
+            path = os.path.join(folder, col + ".json")
+            if os.path.isdir(path): raise IsADirectoryError(21, "a folder is in the way of " + col + ".json")
+            fd, aside[path] = tempfile.mkstemp(dir=folder, suffix=".new")      # readable by this user only
+            with os.fdopen(fd, "w", encoding="utf8") as f: json.dump(data, f, ensure_ascii=False, indent=1)
+        for path, new in aside.items(): os.replace(new, path)
+    except OSError as e: raise Stop("could not write in that folder (%s). Run it again: the two files may not be from the same time" % e.strerror) from None
+    finally:
+        for new in aside.values():
+            if os.path.exists(new): os.remove(new)
+    print("saved %d tasks and %d focus sessions" % (len(got["tasks"]), len(got["focus"])))
+
 def main():
     p = argparse.ArgumentParser(prog="daftar_tasks.py")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("login"); sub.add_parser("logout")
     s = sub.add_parser("list"); s.add_argument("--all", action="store_true"); s.add_argument("--search")
     sub.add_parser("show").add_argument("id")
+    sub.add_parser("export").add_argument("dir")
     for name in ("add", "edit"):
         s = sub.add_parser(name)
         if name == "add": s.add_argument("title"); s.add_argument("--parent")
@@ -302,7 +333,7 @@ def main():
         if a.cmd == "login": login(a)
         elif a.cmd == "logout": logout(a)
         else:
-            run = {"list": listing, "show": show, "add": add, "edit": edit,
+            run = {"list": listing, "show": show, "export": export, "add": add, "edit": edit,
                    "done": lambda c, x: finish(c, x, True), "reopen": lambda c, x: finish(c, x, False)}[a.cmd]
             run(signed_in(), a)
     except Stop as e:

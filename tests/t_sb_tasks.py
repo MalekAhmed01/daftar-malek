@@ -25,7 +25,7 @@ os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
 
 def tool(*args, stdin=""):
     env = {**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"], "FAKE_CHAIN": chain, "DAFTAR_SB_URL": URL, "DAFTAR_SB_KEY": KEY,
-           "NO_PROXY": "127.0.0.1", "TZ": "Africa/Cairo", "DAFTAR_TODAY": T}
+           "HOME": tmp, "NO_PROXY": "127.0.0.1", "TZ": "Africa/Cairo", "DAFTAR_TODAY": T}
     r = subprocess.run([sys.executable, TOOL, *args], input=stdin, env=env, capture_output=True, text=True, timeout=60)
     return r.returncode, r.stdout + r.stderr
 def task(i): return sb.docs.get((A, "tasks", i))
@@ -187,6 +187,39 @@ try:
     os.remove(chain)
     env_url = URL; URL = "http://localhost:x@example.invalid"; code, log = tool("login", stdin="a@b.c\npw\n"); URL = env_url
     ok(code == 2 and "https://" in log, "plain http to another host is refused")
+    # ---------- export, for the dashboard
+    tool("login", stdin="owner@example.com\n" + PW + "\n")
+    sb.put(A, "focus", "f1", {"date": T, "min": 25})
+    out = os.path.join(tmp, "live")
+    net["cap"] = 2; code, log = tool("export", out); net["cap"] = None
+    got = lambda n: json.load(open(os.path.join(out, n + ".json"), encoding="utf8"))
+    ok(code == 0 and got("tasks") == mine() and got("focus") == {"f1": {"date": T, "min": 25}}, "export: tasks and focus, every page, as {id: data} (%s)" % log[-200:])
+    ok("حساب تاني" not in open(os.path.join(out, "tasks.json"), encoding="utf8").read(), "export: this account only")
+    old = tree(out)
+    seed("changed")
+    net["fail"] = lambda m, p: "500" if "col=eq.focus" in p else None
+    code, log = tool("export", out); net["fail"] = None
+    ok(code == 2 and tree(out) == old and "not changed" in log, "export fails half way: the old copy stays whole, and it says so")
+    net["fail"] = lambda m, p: "lost" if "col=eq.focus" in p else None
+    code, log = tool("export", out); net["fail"] = None
+    ok(code == 2 and tree(out) == old and "Traceback" not in log, "an empty answer is not the last page")
+    blocked = os.path.join(out, "focus.json"); os.replace(blocked, blocked + ".keep"); os.mkdir(blocked)
+    before = open(os.path.join(out, "tasks.json"), "rb").read()
+    code, log = tool("export", out)
+    ok(code == 2 and "Traceback" not in log and open(os.path.join(out, "tasks.json"), "rb").read() == before,
+       "the second file cannot be written: the first is not replaced")
+    os.rmdir(blocked); os.replace(blocked + ".keep", blocked)
+    ok(sorted(os.listdir(out)) == ["focus.json", "tasks.json"], "a failed write leaves no temporary file")
+    ok(all(stat.S_IMODE(os.stat(os.path.join(out, n)).st_mode) == 0o600 for n in os.listdir(out)), "export: only this user can read the files")
+    inside = os.path.join(S, "..", "zz-export-test")
+    code, log = tool("export", inside)
+    ok(code == 2 and not os.path.exists(inside), "export into this public repo is refused"); shutil.rmtree(inside, ignore_errors=True)
+    kept_docs = dict(sb.docs)
+    for k in [k for k in sb.docs if k[0] == A and k[1] == "tasks"]: del sb.docs[k]
+    code, log = tool("export", out)
+    ok(code == 2 and tree(out) == old, "export: an account with no tasks does not wipe the copy")
+    sb.docs.update(kept_docs)
+    ok(sorted(os.listdir(out)) == ["focus.json", "tasks.json"], "export: no temporary file left")
 finally:
     httpd.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
 
