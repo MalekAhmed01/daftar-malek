@@ -301,6 +301,10 @@ The same difference stamps what is deleted, so a device with a wrong date neithe
 delete time, the device's own clock is used. With no network, or a host that sends no `Date`, the emptying waits. The test harness sends the header from the
 tests' clock. A calendar request is given up after `CAL_WAIT` (20 s); an answer lost that way can still leave a second event on the next edit.
 
+The saves of one meeting wait for each other (`calSave`, `src/js/03_meetings.js`), and only the last one shows a message. An event is deleted with its meeting only
+when the meeting was deleted here or the store confirms it is gone (`calDeleted`). Closing the page asks while one is waiting, and signing out waits for it
+(`calBusy`). `tests/t_calendar_queue.py`, for both stores.
+
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.

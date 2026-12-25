@@ -54,7 +54,7 @@ function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setS
 // the site's clock (the Date header of the page itself), or null when it cannot be known now (no network). Asked again every time,
 // because a device's clock can change while the page stays open. siteOff: how far it was from this device's, for stamping
 let siteAsk,siteOff=0;
-function siteNow(){return siteAsk=siteAsk||fetch(location.pathname,{method:"HEAD",cache:"no-store",signal:AbortSignal.timeout(10000)})
+function siteNow(){return siteAsk=siteAsk||fetch(location.pathname,{method:"HEAD",cache:"no-store",signal:inTime(10000)})
   .then(r=>{const t=r.ok&&Date.parse(r.headers.get("date"));if(!t)return null;siteOff=t-Date.now();return t})
   .catch(()=>null).finally(()=>{siteAsk=null})}
 class GitHubDB{
