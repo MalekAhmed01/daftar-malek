@@ -7,10 +7,14 @@
 const HOME = new URL("./", self.location).href, WAIT = 4000;
 const CACHE = "daftar-offline:" + new URL(HOME).pathname;   // the storage is shared by the whole site: one cache per copy
 const ASSETS = ["manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"].map(f => HOME + f);
+// an address that became src/pwa/moved.html: what is kept stays the notebook, because the main address may not have been opened on this device yet
+const moved = async res => (await res.text()).slice(0, 1000).includes('name="daftar-moved"');
 const FONTS = ["https://fonts.googleapis.com/", "https://fonts.gstatic.com/"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(async c => {
-  await c.add(new Request(HOME, { cache: "reload" }));                          // without the page there is nothing to install
+  const res = await fetch(new Request(HOME, { cache: "reload" }));
+  if (!res.ok) throw new Error("no page");                                       // without the page there is nothing to install
+  if (!await moved(res.clone())) await c.put(HOME, res);
   await Promise.allSettled(ASSETS.map(u => c.add(new Request(u, { cache: "reload" }))));
   await self.skipWaiting();
 })));
@@ -24,6 +28,7 @@ self.addEventListener("fetch", e => {
   if (r.mode === "navigate") { if (mine) answer(page(e), r); }
   else if (mine) answer(check(e), r);                                           // the new-version check: keep what it saw, so «حدّث» gets it
   else if (ASSETS.includes(r.url)) answer(kept(e, r.url, r), r);
+  else if (url.startsWith(HOME + "vendor/")) answer(kept(e, r.url, r), r);   // pdf.js: a folder per version, kept for offline reading
   // cors, not the page's no-cors request: an opaque answer cannot be checked, and costs much more storage
   else if (FONTS.some(f => r.url.startsWith(f))) answer(kept(e, r.url, new Request(r.url, { mode: "cors", credentials: "omit" })), r);
 });
@@ -42,7 +47,7 @@ async function page(e) {
     if (!res.ok || res.redirected) return res;
     // with a kept copy, take the new page only when all of it has arrived: a connection that stops half way shows the kept one
     const full = old ? new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers }) : res;
-    if (c) keep(e, c, HOME, full.clone());
+    if (c) { const copy = full.clone(); e.waitUntil(moved(full.clone()).then(m => m || c.put(HOME, copy)).catch(() => {})); }   // full storage: the answer still reaches the page
     return full;
   });
   e.waitUntil(net.catch(() => {}));                                              // a slow answer still updates the kept page
@@ -52,7 +57,7 @@ async function page(e) {
 }
 async function check(e) {
   const res = await fetch(e.request);
-  if (res.ok) { const copy = res.clone(); e.waitUntil(look(HOME).then(({ c }) => c && c.put(HOME, copy)).catch(() => {})); }
+  if (res.ok) { const copy = res.clone(); e.waitUntil(moved(res.clone()).then(async m => { const { c } = m ? {} : await look(HOME); return c && c.put(HOME, copy); }).catch(() => {})); }
   return res;
 }
 // icons, manifest and fonts: the kept one at once, refreshed for next time
