@@ -12,7 +12,7 @@ function lwKeep(){if(!kc.open)return;const add=document.querySelector('#kc [data
   const now=JSON.stringify([d,nNewLabels]);if(lwId&&now===lwWas&&(!had||had.id!==lwId))return;   // another tab opened this draft and saved it
   lwId=lwId||"d"+sid();lwWas=now;try{localStorage.setItem(LW_KEY,JSON.stringify({id:lwId,of:vOwner(),at:Date.now(),kc:d,labels:nNewLabels}))}catch(_){}}
 function lwLeave(){if(lwGone()){lwDrop();return}
-  if(jSaveT){clearTimeout(jSaveT);jSave()}
+  if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
   try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too
   lwKeep()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")lwLeave()});
