@@ -22,6 +22,11 @@ gone = lambda pg, t: until(pg, "t=>!document.getElementById('view').innerText.in
 toast = lambda pg, t: until(pg, "t=>document.getElementById('toast').innerText.includes(t)", t)
 btn = lambda pg, name, within="#view": pg.locator(within).get_by_role("button", name=name, exact=True)
 new = lambda: str(uuid.uuid4())
+def wait_db(pg, f, ms=8000):
+    for _ in range(ms // 100):
+        if f(): return True
+        pg.wait_for_timeout(100)
+    return False
 mail = lambda who: who + "@example.invalid"
 
 class World:
