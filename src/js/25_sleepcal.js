@@ -1,4 +1,4 @@
-/* ===== sleep from calendar (daily sheet), test branch only ===== */
+/* ===== sleep from calendar (daily sheet). The script's address is in settings/sleepcal; Malek's own builds carry it too (SL_URL) ===== */
 const SL_URL="";
 let slCfg={url:SL_URL,key:""},slBusy=false,slSub=false;
 function slLoad(){if(!dsOn()||slSub)return;slSub=true;try{db.collection("settings").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="sleepcal");if(d){const x=d.data()||{},k=slCfg.key;slCfg={url:okScriptUrl(x.url)?x.url:SL_URL,key:x.key||""};slCfg.key!==k?slAgain(!!k):slFill()}},()=>{})}catch(_){slSub=false}}
@@ -71,7 +71,7 @@ function slState(){
     ` متسجل من آخر 14 يوم: المود والطاقة في ${feel}، والنوم في ${days.filter(slHas).length}.`}
 function slPaint(){const p=document.getElementById("sl-state");if(p){const t=slState();if(p.textContent!==t)p.textContent=t}}
 function slSettingsRow(){
-  if(!dsOn())return "";slLoad();
+  if(!dsOn())return "";slLoad();if(!slCfg.url)return "";   // no script to ask: nothing to set up yet
   return setRow("النوم من الكالندر","الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس."+`<span id="sl-state" role="status" style="display:block;margin-top:4px">${esc(slState())}</span>`,`<input type="text" id="sl-key" aria-label="مفتاح النوم" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(slCfg.key)}" placeholder="مفيش مفتاح لسه">
   <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button>`,"set-wide")}
 {const _t=dsTick;dsTick=function(){_t();slFill();slPaint()}}

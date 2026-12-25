@@ -131,7 +131,7 @@ try:
     ok(code == 0 and max(big) < 1300000, "big rows go in requests of about 1 MB, so a slow line can finish them: %d" % max(big))
 
     # ---------- a rehearsal must not reach the owner's real calendar
-    clear(); d = base(); d["settings"]["sleepcal"] = {"url": "https://example.com/y"}; github(d); code, log = run("import", data); ok("calendar" in log and "--rehearsal" in log, "the dry run warns that the copy can change the real calendar"); ok("NOT RUNNING YET" in log, "and says that sleep from the calendar is not in the Supabase page yet")
+    clear(); d = base(); d["settings"]["sleepcal"] = {"url": "https://example.com/y"}; github(d); code, log = run("import", data); ok("calendar" in log and "--rehearsal" in log, "the dry run warns that the copy can change the real calendar")
     code, log = run("import", data, "--apply", "--rehearsal"); ok(code == 0 and "PASS" in log and not [k for k in mine() if k[0] == "settings"] and "settings/calendar" in log, "--rehearsal leaves the script links out, and says so")
 
     # ---------- rows that cannot be stored: nothing is written at all

@@ -54,15 +54,13 @@ src = src[:a] + '''db.collection("config").doc("app").update(Object.assign({welc
 src = re.sub(r'<div class="wl-pick".*?</div>', '', src, count=1, flags=re.S)
 rep("setTimeout(demoWelcome,0);\n", "")
 
-# ---------- not in the beta (yet): the Google Calendar link (needs the owner's own script) ----------
-src, n = re.subn(r'    setRow\("الكالندر",.*\n', '', src)
-if n != 1: sys.exit("patch_beta.py: the calendar row in settings was not found")
+# ---------- meetings: the calendar row in settings stays (#45: every account can link its own calendar) ----------
 # 19 Nov: a friend opened «اربطه عشان يتضاف لوحده» from the meeting line and Google refused the Apps Script step.
-# The beta has no calendar link-up, so that link goes; instead every meeting gets a calendar button that opens
+# So that link goes from the quick line (the link-up is in Settings); and until it is done every meeting gets a calendar button that opens
 # Google Calendar with the meeting filled in (a real link, so phone pop-up blockers don't eat it). He presses Save there.
 rep('''هيفتح الكالندر متكتب · <a href="#" data-calsetup="1">اربطه عشان يتضاف لوحده</a>''', '''هيفتح جوجل كالندر متكتب، دوس Save هناك. وتقدر تفتحه تاني من زرار الكالندر جنب الميتنج''')
 rep('''      <button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}''',
-'''      ${calCfg?"":`<a class="x meet-cal" href="${esc(calUrl(m))}" target="_blank" rel="noopener" aria-label="ضيفه لجوجل كالندر" title="ضيفه لجوجل كالندر"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></a>`}<button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}''')
+'''      ${calCfg&&m.calId?"":`<a class="x meet-cal" href="${esc(calUrl(m))}" target="_blank" rel="noopener" aria-label="ضيفه لجوجل كالندر" title="ضيفه لجوجل كالندر"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></a>`}<button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}''')
 src = src.replace('</style>', '.meet .meet-cal{display:inline-grid;place-items:center;color:var(--muted);text-decoration:none}.meet .meet-cal:hover{color:var(--accent)}\n</style>', 1)
 
 # a new account has no personal routine: the three defaults (الورد، أذكار الصباح والمساء) are Malek's; each person adds their own in Settings
@@ -520,7 +518,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   /* the event history goes in last and has its own limit: it must not take the place of tasks and notes */
   const rows=[],logs=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)&&!/^events-\d{4}-\d\d-[a-z0-9]{1,8}$/.test(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
-    for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
+    for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&(id==="calendar"||id==="sleepcal"))continue;   // links to a script: the file may be someone else's
       const to=sbLog(col)?logs:rows;if(to.length<(to===logs?BT_MAXLOGS:BT_MAXROWS)&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))to.push({user_id:db.uid,col,id,data:v});else skipped++}}
   const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length-logs.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":logs.length>=BT_MAXLOGS?"، أو السجل أطول من المسموح":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
