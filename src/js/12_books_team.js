@@ -6,7 +6,7 @@ function bookBlock(t){const b=t.book||{},total=b.total||0,page=Math.min(b.page||
   const on=t.planDate===today();
   const byDay={};(b.log||[]).forEach(x=>{const r=byDay[x.d]||(byDay[x.d]={from:x.from,to:x.to});r.from=Math.min(r.from,x.from);r.to=Math.max(r.to,x.to)});
   const days=Object.keys(byDay).sort().reverse();const shut=!folded.has("bk-log:"+t.id);
-  return `<section class="section bk"><div class="bk-now">
+  return `${bookFileBlock(t)}<section class="section bk"><div class="bk-now">
       ${b.author?`<div class="bk-author">${esc(b.author)}</div>`:""}
       <form class="bk-log" data-bklog="${esc(t.id)}"><label for="bk-page-${esc(t.id)}">وصلت لصفحة</label><input id="bk-page-${esc(t.id)}" type="number" min="0" max="${total||5000}" value="${page||""}" placeholder="${page}" inputmode="numeric"><span class="bk-of">من ${total}</span><button class="btn primary" type="submit">سجّل</button>
         <button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
@@ -14,7 +14,7 @@ function bookBlock(t){const b=t.book||{},total=b.total||0,page=Math.min(b.page||
         ${pc.pages?`<span>آخر أسبوعين: ${pc.pages} صفحة في ${pc.days===1?"يوم واحد":pc.days===2?"يومين":pc.days+(pc.days<=10?" أيام":" يوم")}</span>`:""}
         ${eta?`<span>بالمعدل ده هتخلصه في حوالي ${eta} ${eta===1?"يوم":eta===2?"يومين":eta<=10?"أيام":"يوم"}</span>`:""}</div>
       ${!left&&total&&t.status!=="done"?`<div class="next"><button class="mini" type="button" data-toggle="${esc(t.id)}">علّم الكتاب خلص</button></div>`:""}
-      <div class="bk-set"><label>عدد الصفحات<input type="number" min="1" max="5000" value="${total}" data-bktotal="${esc(t.id)}"></label><label>الكاتب<input maxlength="60" value="${esc(b.author||"")}" data-bkauthor="${esc(t.id)}" placeholder="اختياري"></label></div></div></section>${bookFileBlock(t)}
+      <div class="bk-set"><label>عدد الصفحات<input type="number" min="1" max="5000" value="${total}" data-bktotal="${esc(t.id)}"></label><label>الكاتب<input maxlength="60" value="${esc(b.author||"")}" data-bkauthor="${esc(t.id)}" placeholder="اختياري"></label></div></div></section>
     ${days.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="bk-log:${esc(t.id)}" aria-expanded="${!shut}">${ARR}أيام القراية</button><small>${days.length}</small></h2>
       ${shut?"":`<div class="bk-days">${days.map(d=>`<div class="bk-day"><span>${esc(dayName(d))} ${esc(fmtShort(d))}</span><span>ص ${byDay[d].from} ← ${byDay[d].to} · <b>${byDay[d].to-byDay[d].from}</b> صفحة</span></div>`).join("")}</div>`}</section>`:""}`}
 async function setBook(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.book){toast("الكتاب لم يعد موجودًا");return false}const b=JSON.parse(JSON.stringify(t.book));fn(b);return write(id,{book:b})}

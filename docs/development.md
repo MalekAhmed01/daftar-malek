@@ -231,6 +231,8 @@ what bookmarks use: do not rename them with the visible names.
 
 ## A book's PDF (#54)
 
+«مكتبتي» (`bookShelf`) sits on top of «المشاريع»: the cover is the PDF's first page, drawn once and kept beside the file on this device; a book without a file here gets a cloth cover from its title. The reader's look (paper, white, night) is kept in `daftar-reader:<path>`.
+
 `src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB); it is never uploaded. Page, reading log and page notes are in the task's `book` and sync.
 
 Pages are drawn with **pdf.js** (`pdfjs-dist` 6.5.438 from npm, legacy build for older Safari, Apache-2.0; tarball
