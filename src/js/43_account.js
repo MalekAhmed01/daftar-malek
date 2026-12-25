@@ -65,9 +65,11 @@ async function sbToken(){
     catch(e){throw e.message==="auth"||e.wait?e:new Error("net")}
     finally{sbRefreshing=null}})();
   await sbRefreshing;return sbSess.access_token}
-/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
-   token back; a newer one from another tab is used as it is */
-function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
+/* the server refused token t before its time (a phone with a slow clock): this tab must not take the same dead token back from storage. It is not
+   written there: another tab may have stored a newer session that this one does not see yet, and writing the old one over it would sign both out */
+function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");
+  if(sbSess.access_token!==t)return;
+  sbSess.expires_at=0;const s=sbLS.get(SB_SESS);if(s&&s.access_token===t)sbStale=t}
 async function sbRest(path,opt,again){
   const t=await sbToken();
   const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
