@@ -1,8 +1,10 @@
 const okScriptUrl=u=>typeof u==="string"&&(u.startsWith("https://script.google.com/")||u.startsWith("https://script.googleusercontent.com/"));
 const fmtTime=s=>{const [h,m]=String(s).split(":").map(Number);return `${h%12||12}:${String(m).padStart(2,"0")} ${h<12?"ص":"م"}`};
+/* this device's time zone, "" when the browser does not say */
+const devTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(_){return ""}};
 function calUrl(t){const d=t.date.replace(/-/g,""),[h,m]=t.time.split(":").map(Number);const st=new Date(+t.date.slice(0,4),+t.date.slice(5,7)-1,+t.date.slice(8),h,m),en=new Date(st.getTime()+3600e3);
   const f=x=>`${x.getFullYear()}${String(x.getMonth()+1).padStart(2,"0")}${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}${String(x.getMinutes()).padStart(2,"0")}00`;
-  return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:t.title,dates:f(st)+"/"+f(en),ctz:"Africa/Cairo"})}
+  return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:t.title,dates:f(st)+"/"+f(en),...(devTz()?{ctz:devTz()}:{})})}
 /* ---- meetings: their own list (collection meetings), never tasks. Shown as a reminder strip on «النهارده»;
    15 minutes before, a banner (and a browser notification if allowed) says so. Past meetings drop off by themselves. */
 let meetings=[], meetCol=null, meetEdit=null;
@@ -40,9 +42,10 @@ async function calCall(body){
   const r=await fetch(calCfg.url,{method:"POST",body:JSON.stringify({...body,key:calCfg.key})});
   const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j}
 function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.split(":").map(Number);const st=new Date(y,mo-1,d,h,mi);return {start:st.toISOString(),end:new Date(st.getTime()+3600e3).toISOString()}}
-async function calSave(id){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;const isNew=!t.calId;
+/* made: the meeting was added just now, so «رجوع» takes it away. After an edit it must not, also when this is its first time in the calendar */
+async function calSave(id,made){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
-    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(isNew?"الميتنج اتسجل واتضاف على الكالندر ✓":"اتعدل على الكالندر ✓",isNew?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
+    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
   catch(e){toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
 async function calDelete(calId){if(!calId||!calCfg)return;try{await calCall({action:"delete",id:calId})}catch(_){}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
