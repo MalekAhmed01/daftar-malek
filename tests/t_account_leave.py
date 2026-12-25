@@ -53,6 +53,12 @@ def two_tabs(b):
         login(one, "sara@example.com", "pass-a-123"); ok(until(one, lambda: "من التاب الثاني" in json.dumps(sb.rows_of(A, "notes"), ensure_ascii=False)), f"{t}: and its words are sent at the next sign-in"); two.reload(); until(two, lambda: two.evaluate("typeof db!=='undefined'&&!!db&&!db.busy()")); sb.put(A, "notes", "n1", {"title": "نوت", "text": "قديم", "createdAt": 1}); [sb.drop(A, "notes", i) for i in list(sb.rows_of(A, "notes")) if i != "n1"]; two.reload(); one.reload(); two.wait_for_timeout(500)
     ctx.close()
 
+def reading_in_the_other_tab(b):
+    """a book open in the second tab: the page reached in it is kept"""
+    ctx = device(b, 1280, 900); sb.put(A, "tasks", "r1", {"title": "كتاب", "area": "study", "kind": "book", "status": "open", "book": {"total": 200, "page": 40}, "createdAt": 1}); one = start(ctx); two = start(ctx); until(two, lambda: two.evaluate("tasks.some(t=>t.id==='r1')"))
+    two.evaluate("()=>{bkOpen='r1';bkStart=40;bkDoc={numPages:200};const d=document.createElement('div');d.innerHTML='<input id=\"br-page\" value=\"90\"><textarea id=\"br-note\"></textarea>';document.body.append(d)}"); leave(one); ok(gone(two), "signed out in the first tab")
+    login(one, "sara@example.com", "pass-a-123"); ok(until(one, lambda: sb.rows_of(A, "tasks")["r1"]["book"]["page"] == 90), "the page reached is sent at the next sign-in: %s" % sb.rows_of(A, "tasks")["r1"]["book"]["page"]); ctx.close()
+
 def closing_the_box_meanwhile(b):
     ctx = device(b, 1280, 900); pg = start(ctx); sb.hold = lambda m, p, q: "/logout" in p; leave(pg); until(pg, lambda: sb.held); pg.evaluate("document.querySelector('[data-bt=close-acc]').click()")
     ok(pg.locator("#bt-acc").count() == 1, "while it signs out the box cannot be closed: nothing can be typed that would be lost"); sb.release(); ok(gone(pg), "signed out"); ctx.close()
@@ -96,7 +102,7 @@ def the_books_pdfs(b):
     pg.evaluate("btAccount()"); delete(pg); ok(until(pg, lambda: "اتمسحت داتاه" in pg.inner_text("body")), "the account is deleted")
     ok(until(pg, lambda: pg.evaluate(keys) == ["b9"]), "its PDFs are off the device, the other account's stays: %s" % pg.evaluate(keys)); ok(pg.evaluate("()=>bkStore('readonly',(s,c)=>c.getAllKeys())") == [], "the covers too"); ctx.close()
 
-PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, sign_out_with_a_new_note_open, two_tabs, closing_the_box_meanwhile, a_late_answer,
+PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, sign_out_with_a_new_note_open, two_tabs, reading_in_the_other_tab, closing_the_box_meanwhile, a_late_answer,
          written_after_the_wipe, delete_during_an_upload, delete_while_a_picture_uploads, deleted_but_the_answer_was_lost, the_books_pdfs)
 with sync_playwright() as p:
     b = p.chromium.launch()

@@ -230,13 +230,14 @@ function idb2(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-bl
 const bKey=p=>location.pathname+"|"+p;
 async function idbB(mode,k,v){const d=await idb2();return new Promise((res,rej)=>{const t=d.transaction("b",mode==="get"?"readonly":"readwrite");const s=t.objectStore("b");
   const q=mode==="get"?s.get(k):mode==="put"?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
-const blobCache=new Map();
-async function blobPut(path,blob,sha){   // the copy is kept only once the file is stored: text that was not saved must not be shown later as the file
+const blobCache=new Map(),blobShas=new Map();   // the sha says which version of the file the kept copy is
+async function blobPut(path,blob,sha){
   if(isGH()){const body={message:`دفتر: ملف ${path.split("/").pop()}`,content:await toB64(blob),branch:db.cfg.branch||"main"};if(sha)body.sha=sha;
-    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);const s=(await r.json()).content.sha;blobCache.set(path,blob);return s}
+    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(sha&&(r.status===409||r.status===422)){blobCache.delete(path);db.load("files");throw new Error("moved")}   // another device saved it since
+    if(!r.ok)throw new Error("http "+r.status);const n=(await r.json()).content.sha;blobCache.set(path,blob);blobShas.set(path,n);return n}
   await idbB("put",bKey(path),blob);blobCache.set(path,blob);return ""}
-async function blobGet(path,type){if(blobCache.has(path))return blobCache.get(path);let b;
-  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();let c=j.content;
+async function blobGet(path,type,sha){if(blobCache.has(path)&&(!sha||blobShas.get(path)===sha))return blobCache.get(path);let b;
+  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();blobShas.set(path,j.sha);let c=j.content;
     if(!c||j.encoding!=="base64"){const x=await db.req(`/git/blobs/${j.sha}`);if(!x.ok)throw new Error("blob "+x.status);c=(await x.json()).content}b=b64Blob(c,type)}
   else{b=await idbB("get",bKey(path));if(!b)throw new Error("missing")}
   blobCache.set(path,b);return b}
@@ -245,7 +246,13 @@ async function blobDel(path,sha){blobCache.delete(path);
   else await idbB("del",bKey(path))}
 /* a library file's place, how an edit is saved and how it is removed. An account (patch_beta.py) writes a name once, so it replaces these */
 let fPath=(id,safe)=>`files/${id}/${safe}`;
-let fWrite=async(f,b)=>{const sha=await blobPut(f.path,b,f.sha);f.sha=sha;f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
+let fWrite=async(f,b)=>{let sha;const mine=f.sent;f.sent=await b.text();
+  try{sha=await blobPut(f.path,b,f.sha)}
+  catch(e){if(e.message!=="moved")throw e;
+    /* not always another device: GitHub also refuses a save that met another one of this page's (the sha is still ours), and a save whose answer was lost is there already */
+    const now=await(await blobGet(f.path,b.type)).text(),at=blobShas.get(f.path);
+    if(at!==f.sha&&now!==mine&&now!==f.sent)throw e;sha=await blobPut(f.path,b,at)}
+  f.sha=sha;f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
 let fRemove=async m=>{await blobDel(m.path,m.sha);await libCol.doc(m.id).delete()};
 async function fAdd(list){const files=[...list];if(!files.length)return;
   for(const f of files){if(f.size>F_MAX){toast(`«${clip(f.name,30)}» أكبر من 20 ميجا`);continue}
@@ -256,12 +263,14 @@ async function fAdd(list){const files=[...list];if(!files.length)return;
       const r=libCol.doc(id);await (r.create||r.set)({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
     catch(_){toast(`«${clip(f.name,30)}» ماترفعش. جرّب تاني`)}
     fBusy--;render()}}
-async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();fOpen={src:"lib",...m,loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
-  try{const b=await blobGet(m.path,F_MIME[m.type]);if(!fOpen||fOpen.id!==id)return;
-    if(m.type==="md"||m.type==="txt")fOpen.text=await b.text();
-    else if(m.type==="docx")fOpen.html=await docxHtml(b);
-    else fOpen.url=fUrl=URL.createObjectURL(b);
-    fOpen.loading=false}catch(_){if(fOpen&&fOpen.id===id){fOpen.loading=false;fOpen.err=true}}
+/* f is this opening, not only this file: closed and opened again, the answer of the first time must not fill the second one */
+async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();const f=fOpen={src:"lib",...m,seen:fVer(m),loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
+  try{const b=await blobGet(m.path,F_MIME[m.type],m.sha);if(fOpen!==f)return;f.sha=blobShas.get(m.path)||m.sha;
+    if(m.type==="md"||m.type==="txt")f.text=await b.text();
+    else if(m.type==="docx")f.html=await docxHtml(b);
+    else f.url=fUrl=URL.createObjectURL(b);
+    f.loading=false}catch(_){f.loading=false;f.err=true}
+  if(fOpen!==f)return;
   render();fFollow()}   // the list may have changed while the file was on its way
 async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)return;fClose();
   try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
@@ -285,21 +294,21 @@ let fSaving=false;
 async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
   try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
     f.text=sent;toast("اتحفظ");
-    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&/^(moved|http 409)$/.test(e.message)?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
+const fVer=m=>m.path+"|"+(m.sha||"");   // which version of a file this is: in GitHub its sha changes, in an account its path
 const fText=f=>f.draft===undefined?f.text||"":f.draft;
 /* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
    nothing is touched here: a save made from the older text is refused, and says why */
 async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||fEdit)return;
-  const m=lib.find(x=>x.id===f.id);if(!m||(m.sha===f.sha&&m.path===f.path))return;
-  if(f.err){fOpenLib(f.id);return}   // it did not open because it had moved
+  const m=lib.find(x=>x.id===f.id),v=m&&fVer(m);if(!m||v===fVer(f)||v===f.seen)return;   // seen: what the list said when this text was read. The file itself may be newer than that
+  if(f.err){if(view==="notes"&&notesMode==="files")fOpenLib(f.id);return}   // it did not open because it had moved
   if(f.type!=="md"&&f.type!=="txt")return;
-  try{if(m.path===f.path)blobCache.delete(m.path);const t=await(await blobGet(m.path,F_MIME[m.type])).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t});if(view==="notes"&&notesMode==="files")render()}catch(_){return}
+  try{const t=await(await blobGet(m.path,F_MIME[m.type],m.sha)).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t,seen:v,sha:blobShas.get(m.path)||m.sha});if(view==="notes"&&notesMode==="files")render()}
+  catch(_){clearTimeout(fFollow.t);fFollow.t=setTimeout(fFollow,20000);return}   // no answer: the list will not say it again
   fFollow()}   // and once more, if it changed again meanwhile
-/* a new list from the store. In GitHub a file keeps its place when it is edited, so the copy kept in this page is dropped when another device changed it */
-function fList(list){for(const m of list){const o=lib.find(x=>x.id===m.id);if(o&&o.path===m.path&&o.sha!==m.sha&&!(fOpen&&fOpen.id===m.id&&fOpen.sha===m.sha))blobCache.delete(m.path)}lib=list;fFollow()}
 /* the box is as tall as its text (it has no scrollbar). The height is kept in f.h, so a redraw does not move the page. again: only when the text does not fit */
 function fGrow(again){const t=$("#fv-text");if(!t||again&&t.scrollHeight<=t.clientHeight)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px";if(fOpen)fOpen.h=t.style.height}
-async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type]);
+async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type],f.sha);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};

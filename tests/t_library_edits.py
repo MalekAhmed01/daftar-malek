@@ -44,7 +44,7 @@ def long_draft(pg, where):
 
 def download(pg, where):
     a, b = add(pg, "big.png", b"\x89PNG\r\n\x1a\n" + b"0" * 300, "image/png"), add(pg, "b.md"); pg.evaluate("fClose();render()")
-    pg.evaluate("()=>{window.bg=blobGet;blobGet=async(p,...r)=>{const x=await bg(p,...r);if(p.includes(%s))await new Promise(r=>window.go=r);return x}}" % json.dumps(pg.evaluate("id=>lib.find(x=>x.id===id).path", a)))
+    pg.evaluate("()=>{const g=blobGet;blobGet=async(p,...r)=>{const x=await g(p,...r);if(p.includes(%s)){blobGet=g;await new Promise(r=>window.go=r)}return x}}" % json.dumps(pg.evaluate("id=>lib.find(x=>x.id===id).path", a)))
     pg.click(f'[data-fmenu="{a}"]'); pg.click(f'[data-fdlid="{a}"]'); until(pg, "!!window.go"); pg.evaluate("render()")
     ok(pg.locator(".frow2").count() >= 2, f"{where}: a redraw during the download still shows the list")
     opened(pg, b); edit(pg, NEW)
@@ -105,8 +105,23 @@ with page(1280, 900) as pg:
     # changed while it was closed here: opened again it is the new text, not the copy kept from before
     pg.evaluate("fClose();render()"); phone("p3"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p3'" % fid); opened(pg, fid)
     ok("p3" in pg.inner_text(".rd-md"), "GitHub: closed, changed on another device, opened again: the new text: " + pg.inner_text(".rd-md"))
+    # refused, then «افتح الملف من جديد» before the next look at the list: it is the new text, and it can be edited
+    edit(pg, "قبل القائمة"); phone("p5"); pg.click("[data-fsave]"); until(pg, "!fSaving"); ok("جهاز آخر" in pg.inner_text("#toast") and now() == "# نص p5", "GitHub: refused, it was changed on another device"); pg.evaluate("fClose();render()"); opened(pg, fid)
+    ok("p5" in pg.inner_text(".rd-md"), "GitHub: opened again as it says: the new text: " + pg.inner_text(".rd-md")); edit(pg, "بعد p5"); saved(pg); ok(now() == "بعد p5", "GitHub: and it can be edited: " + now())
+    # a 409 that is not another device: GitHub refuses two saves at the same moment, and a save whose answer was lost is there already
+    pg.evaluate("()=>{const r=db.req.bind(db);db.req=async(u,o)=>{if((o||{}).method==='PUT'&&u.includes('/files/')){db.req=r;return new Response('{}',{status:409})}return r(u,o)}}")
+    edit(pg, "حفظان معا"); ok(saved(pg) and now() == "حفظان معا", "GitHub: refused because of another save of this page: sent again by itself: " + now())
+    pg.evaluate("()=>{const r=db.req.bind(db);db.req=async(u,o)=>{const x=await r(u,o);if((o||{}).method==='PUT'&&u.includes('/files/')){db.req=r;throw new TypeError('lost')}return x}}")
+    edit(pg, "ضاع الرد"); pg.click("[data-fsave]"); until(pg, "!fSaving"); ok(now() == "ضاع الرد" and val(pg) == "ضاع الرد", "setup: it arrived, the page does not know"); pg.fill("#fv-text", "ضاع الرد وكمل"); ok(saved(pg) and now() == "ضاع الرد وكمل", "GitHub: the next save goes on from it: " + now())
+    # an answer that left before the other device's save arrives after the file was opened again
+    pg.evaluate("fClose();render()"); pg.evaluate("()=>{blobCache.clear();const r=db.req.bind(db);window.go=null;db.req=async(u,o)=>{const x=await r(u,o);if(u.includes('/files/')&&!window.go)await new Promise(k=>window.go=k);return x}}")
+    pg.evaluate("id=>{fOpenLib(id)}", fid); until(pg, "!!window.go"); pg.evaluate("fClose();render()"); phone("p6"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p6'" % fid); opened(pg, fid); pg.evaluate("go()"); pg.wait_for_timeout(300)
+    ok("p6" in pg.inner_text(".rd-md"), "GitHub: an old answer does not replace the new text: " + pg.inner_text(".rd-md")); pg.evaluate("fClose();render()"); opened(pg, fid); ok("p6" in pg.inner_text(".rd-md"), "GitHub: nor the next time it is opened"); pg.evaluate("fClose();render()")
+    # a new list that finds a failed file on a page the user has left: the page they are on does not jump
+    pg.evaluate("()=>{blobCache.clear();window.bg=blobGet;blobGet=async()=>{throw new Error('net')}}"); pg.evaluate("id=>fOpenLib(id)", fid); pg.evaluate("()=>{blobGet=bg}"); pg.tab("today"); pg.evaluate("()=>{window.jumps=0;const s=scrollTo;window.scrollTo=(...a)=>{jumps++;s(...a)}}"); phone("p7"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p7'" % fid); pg.wait_for_timeout(200)
+    ok(pg.evaluate("jumps") == 0, "GitHub: a file that failed to open does not move another section"); pg.evaluate("fClose()")
     # the list with the change arrives while the file is still opening
-    pg.evaluate("fClose();render()"); phone("p4"); pg.evaluate("()=>{blobCache.clear();window.bg=window.bg||blobGet;window.go=null;blobGet=async(...a)=>{const x=await bg(...a);blobGet=bg;await new Promise(r=>window.go=r);return x}}")
+    pg.evaluate("fClose()"); pg.tab("files"); phone("p4"); pg.evaluate("()=>{blobCache.clear();const g=blobGet;window.go=null;blobGet=async(...a)=>{const x=await g(...a);blobGet=g;await new Promise(r=>window.go=r);return x}}")
     pg.evaluate("id=>{fOpenLib(id)}", fid); until(pg, "!!window.go"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p4'" % fid); pg.evaluate("go()"); until(pg, "!fOpen.loading&&fOpen.sha==='sha-p4'", 3000)
     edit(pg, "بعد p4"); pg.click("[data-fsave]"); until(pg, "!fSaving&&!fEdit", 3000); ok(now() == "بعد p4", "GitHub: the list arrived while the file was opening: an edit is saved, not refused for good: " + now()); pg.evaluate("fClose()")
 done()

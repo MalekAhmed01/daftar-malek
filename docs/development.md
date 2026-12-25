@@ -425,7 +425,7 @@ Where the page (in accounts) and `sb_backup.py` keep them: Supabase Storage.
   only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first, and it is refused while
   a file is still on its way.
 - What is typed in a library file is `fOpen.draft`; `fOpen.text` is the stored text and changes only after a save that worked, so a redraw or
-  another section loses nothing. A file open for reading follows a change made on another device (`fFollow`, `fList`); one open for editing is left alone,
+  another section loses nothing. A file open for reading follows a change made on another device (`fFollow`); one open for editing is left alone,
   and its save is refused. `tests/t_library_edits.py`, for both stores.
 - **Signing out** first puts what was typed a moment ago into the queue (`btTyped`: a note waits 5 s) and is refused while a library file has unsaved
   text. The other open tabs do the same (`btPut`) before they reload. `btWipeLocal()` sets `sbGone`: until the reload nothing is stored or sent, so a late save or poll cannot write the notebook back. The page
