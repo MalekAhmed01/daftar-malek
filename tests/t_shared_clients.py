@@ -224,7 +224,8 @@ def quiet(p):
     w.end("quiet")
 
 def beta_first_time(p):
-    w = World(p, joined=False); w.client("عميل أول"); pg = w.tab(w.browser(site=BETA, html=BETA_HTML), "#/invite/" + w.token())
+    w = World(p, joined=False); w.client("عميل أول"); ctx = w.browser(site=BETA, html=BETA_HTML); ctx.add_init_script("new MutationObserver((_,o)=>{const e=document.getElementById('bt-pw');if(e){o.disconnect();e.focus()}}).observe(document,{childList:true,subtree:true})")
+    pg = w.tab(ctx, "#/invite/" + w.token()); pg.wait_for_selector("#bt-pw"); pg.wait_for_timeout(300); ok(pg.evaluate("document.activeElement.id") == "bt-pw", "a password typed at once is not moved into the email field")
     ok(until(pg, "!!document.querySelector('#bt-email')") and pg.locator("#sh-email").count() == 0, "one sign-in form in the beta, not two")
     pg.fill("#bt-email", mail("tarek")); pg.fill("#bt-pw", PW); pg.click("#bt-go"); pg.wait_for_selector("#wl-form"); pg.click("#wl-form button[type=submit]"); pg.locator(".tour-skip").click()
     ok(sees(pg, "دعوة من نور"), "after the welcome and the tour of a new account the invite is there"); w.end("beta, first time")
