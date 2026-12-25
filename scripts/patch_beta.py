@@ -488,7 +488,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`);
   /* the shared clients (44_shared.js) are not in the file, and the database gives them to the partner (account_gone in supabase/space/schema.sql).
      Said to whoever has some, and when the server does not answer: then it is not known */
-  shRpc("project_list").catch(()=>null).then(l=>{if(l&&!l.length)return;
+  shRpc("project_list").catch(e=>{if(e.message==="auth")sbNeedLogin();return null}).then(l=>{if(l&&!l.length)return;
     w.querySelector("#bt-expnote").append(" ولا يحتوي أيضاً على العملاء المشتركين.");
     w.querySelector("#bt-delsh").textContent="العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم مع الحساب. المساحة التي فيها شريك تبقى عند شريكك، ويبقى اسمك على عملك القديم فيها. والمساحة التي ليس فيها غيرك يتم إغلاقها، ولا يمكن فتحها بعد ذلك."})}
 /* "saved" must not be said while the edit can only stay in this browser (as in the GitHub store) */

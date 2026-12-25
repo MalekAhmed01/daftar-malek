@@ -254,6 +254,15 @@ def refused_then_another(p):
     ok("كتبته نور" not in w.clients() and ("project_save", w.tarek) not in w.sb.calls, "what she wrote is not saved in his name"); ok(sees(pg, "دخل حساب آخر"), "and the page says why")
     w.end("refused, then another account")
 
+def refused_twice(p):
+    """refused, renewed, and refused again after somebody else signed in: it is not their session that ended"""
+    w = World(p); w.client("عميل أول"); real, kept, armed = w.sb.handle, [], []
+    w.sb.handle = lambda route: kept.append(route) if armed and "/project_save" in route.request.url and route.request.method == "POST" and len(kept) < 2 else real(route)
+    refuse = lambda r: r.fulfill(status=401, headers={"access-control-allow-origin": "*", "content-type": "application/json"}, body="{}")
+    pg = w.open("nour"); sees(pg, "عميل أول"); armed.append(1); pg.fill("[data-shadd] input", "كتبته نور"); pg.keyboard.press("Enter"); wait_db(pg, lambda: kept); refuse(kept[0]); wait_db(pg, lambda: len(kept) == 2)
+    two = w.tab(pg.context, "#/shared"); sees(two, "عميل أول"); btn(two, "تسجيل الخروج").click(); login(two, "tarek"); sees(two, "tarek@"); until(pg, "sbSess&&sbSess.user.email.startsWith('tarek')&&!!shS.uid"); refuse(kept[1]); until(pg, "!shS.busy")
+    pg.wait_for_timeout(500); ok(all(x.evaluate("sbSess&&sbSess.user.email") == mail("tarek") for x in (pg, two)) and "كتبته نور" not in w.clients(), "he stays signed in, in both tabs"); w.end("refused twice")
+
 def note_of_another(p):
     """a message made of one account's data does not stay on the screen for the next one"""
     w = World(p); w.client("عميل أول"); pg = w.open("tarek"); sees(pg, "عميل أول"); two = w.tab(pg.context, "#/shared"); sees(two, "عميل أول")
@@ -272,6 +281,7 @@ def account_window(p):
     ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in pg.inner_text("#bt-delbox") and "تبقى عند شريكك" in pg.inner_text("#bt-delbox"), "in the delete box: they are not deleted, and who keeps them")
     ok(pg.evaluate("document.getElementById('bt-delw').getAttribute('aria-describedby').split(' ').every(id=>document.getElementById(id))"), "and it is read with the box for the word")
     ok("المشتركون" not in text(window("sara", "sara")), "someone with no shared clients is not told about them")
+    pg = window("sara", "sara"); pg.click('[data-bt="close-acc"]'); w.sb.access.clear(); w.sb.refresh.clear(); pg.evaluate("btAccount()"); ok(until(pg, "!!document.querySelector('#bt-login')", ms=4000), "a session that ended is noticed there: the sign-in opens")
     w.sb.fail["project_list"] = 500; ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in text(window("sara", "sara")), "when the server does not say, it is said"); w.sb.fail.clear()
     w.end("account window")
 
@@ -303,4 +313,4 @@ def looks(p):
         h = pg.locator("h1:visible,h2:visible").all_inner_texts(); ok(len(h) == len(set(h)), name + ": no heading twice %s" % h)
     w.end("looks")
 
-run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, late_renewal, refused_then_another, note_of_another, account_window, own_space_after_removal, no_notebook, no_notebook_on_a_computer, my_link_again, work_left_behind, in_beta, beta_first_time, invites, accounts, quiet, looks)
+run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, late_renewal, refused_then_another, refused_twice, note_of_another, account_window, own_space_after_removal, no_notebook, no_notebook_on_a_computer, my_link_again, work_left_behind, in_beta, beta_first_time, invites, accounts, quiet, looks)

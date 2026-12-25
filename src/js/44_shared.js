@@ -7,7 +7,7 @@ var shS={uid:null,      // whose rows are on the screen
   list:null, st:{},      // project_list, and project_state of each space
   inv:null,              // {token, info}: the opened invite; info null = the link is dead
   used:"", left:"",      // the invite that was accepted, and the space I left myself
-  typed:{},              // what is typed in every box and not saved yet, by shBox: it outlives the box
+  typed:{},              // what is typed in every box and not saved yet, by the box's id: it outlives the box
   drafts:{},             // {id: edit}: the forms that were opened and neither saved nor cancelled (45_shared_client.js)
   kept:null,             // the session ended: {uid, typed, drafts, ids, edit} wait for the same person
   from:{},               // {id: the stage a video had before I finished it}
@@ -53,8 +53,8 @@ async function shPeek(token){let r;
 /* a message that is not about one line or row: at the top */
 const shSay=note=>{shS.note=note;shS.at=""};
 /* drawn at once: a form of the last account must not be there to send in the name of the next, nor a message made of its data.
-   mine: nobody signed out, only the session ended. What was typed is off the page too, and comes back if the same person signs in (shPullOnce) */
-const shForget=mine=>{if(mine)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit};
+   mine: the session ended, and nobody signed out here. What was typed is off the page too, and comes back if the same person signs in (shPullOnce) */
+const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit};
   Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},check:null,edit:null,tab:"",arch:null});shRepaint()};
 /* the session ended. In the beta the notebook's own sign-in opens over the page */
 function shOver(){if(sbDb()){sbNeedLogin();return}
@@ -85,8 +85,8 @@ async function shPullOnce(){
       shS.list=list;shS.st=st;shLanded();
       if(shClient&&!shSpaces().length){shClient="";routeSync(false)}   // no space left: the one they make next opens on its list, not on this client
       const c=shS.check;shS.check=null;if(c&&c.yes()&&shS.note===c.note)shS.note="";   // not the note of something that was pressed since
-      shEditGone();
-      if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.`);
+      const words=shEditGone();
+      if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.${words}`);
       if(bad)throw bad}
     else if(shS.uid)shForget(true);
     shS.off="";shWait=SH_POLL}
@@ -103,15 +103,15 @@ async function shPull(fresh){
   shRepaint()}
 /* a new client or space whose save arrived, also when its answer was lost: its line is emptied, unless other words were typed meanwhile */
 function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)||shItem(d.id)){
-  delete shS.ids[k];const i=[...document.querySelectorAll("#sh input")].find(e=>shBox(e)===d.box);
-  if(i&&i.value.trim()===d.name)i.value="";if((shS.typed[d.box]||"").trim()===d.name)delete shS.typed[d.box];
+  delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";
+  if((shS.typed[d.input]||"").trim()===d.name)delete shS.typed[d.input];
   if(d.note&&shS.note===d.note&&shS.at===k)shS.note="";toast(`تمت إضافة «${d.name}»`)}}   // the note may be about something pressed since
 /* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
 async function shSave(what,fn,args,ok,check,at){
   at=at||"";if(shS.busy)return;shS.busy=what;
   if(shS.note===shS.seen||shS.at===at){shS.note="";shS.at=at}   // an error about something else that was not seen yet stays
   shRepaint();
-  try{const r=await shRpc(fn,args);if(ok)ok(r);await shPull(true)}
+  try{const r=await shRpc(fn,args);if(ok){ok(r);shRepaint()}await shPull(true)}   // drawn before the pull: nothing more is typed in a form that is saved
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
@@ -119,9 +119,9 @@ async function shSave(what,fn,args,ok,check,at){
       if(e.message==="changed"){const old=shS.st[args.p_project||args.p_id];if(old)old.rev=null}   // our copy is old, whatever the list says: read it again
       await shPull(true);if(e.message==="other")shSay(SH_ERR.other)}}
   shS.busy="";shEditGone();shRepaint()}
-/* sent again with the same words it keeps its id, so a save whose answer was lost never makes two. key: its line, box: shBox of what it was typed in */
-function shNew(key,box,name,args,fn,make){name=name.trim();
-  const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,box};
+/* sent again with the same words it keeps its id, so a save whose answer was lost never makes two */
+function shNew(key,input,name,args,fn,make){name=name.trim();
+  const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,input};
   return shSave(key,fn||"project_save",make?make(id,name):{p_id:id,p_name:name,...args},null,()=>!shS.ids[key],key)}
 const shWaitSay=()=>{if(window.toastUndo&&!$("#toast").hidden)return;   // the undo of a delete is the only way back
   toast("انتظر حتى يكتمل الحفظ، ثم اضغط مرة أخرى")};
@@ -189,22 +189,22 @@ function shPanel(p,st,on){
         <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
       :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
       :`<p>لشخص واحد، وصالح لمدة 7 أيام. الدخول بحساب.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,"btn primary")}`}`:""}</div>`}
-/* the boxes a person types in, and the name of each in shS.typed: its id, and for a new video or task its client too (data-box) */
-const SH_BOXES="#sh input:not([readonly]),#sh form select", shBox=e=>e.dataset.box||e.id;
-document.addEventListener("input",e=>{if(e.target.matches(SH_BOXES)&&e.target.id!=="sh-pw")shS.typed[shBox(e.target)]=e.target.value});
+/* the boxes a person types in. An id says whose words it holds (which client, which item), so they never land in another one's box */
+const SH_BOXES="#sh input:not([readonly]),#sh form select";
+document.addEventListener("input",e=>{if(e.target.matches(SH_BOXES)&&e.target.id!=="sh-pw")shS.typed[e.target.id]=e.target.value});
 /* draws only what changed, and keeps what is being typed and where the keyboard is */
 function shPaint(v){
   if(!shS)return;   // the first render runs before this file
   if(shOn()&&!shT&&!shNow)shPull();
   const html=shView(),old=v.querySelector("#sh");
   if(!old||shS.html!==html){
-    const vals={...shS.typed};if(old)for(const e of v.querySelectorAll(SH_BOXES))vals[shBox(e)]=e.value;   // on the page: also what was not touched, and the password
+    const vals={...shS.typed};if(old)for(const e of v.querySelectorAll(SH_BOXES))vals[e.id]=e.value;   // on the page: also what was not touched, and the password
     const a=old&&old.contains(document.activeElement)?document.activeElement:null;
     const at=a?a.id?"#"+CSS.escape(a.id):a.dataset.sh?`[data-sh="${a.dataset.sh}"][data-id="${CSS.escape(a.dataset.id)}"]`:"":"";
     let sel=null;try{sel=a&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null}catch(_){}
     v.innerHTML=shS.html=html;
-    for(const e of v.querySelectorAll(SH_BOXES)){const k=shBox(e),x=vals[k];if(x===undefined)continue;
-      if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x)){delete shS.typed[k];toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.")}else e.value=x}
+    for(const e of v.querySelectorAll(SH_BOXES)){const x=vals[e.id];if(x===undefined)continue;
+      if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x)){delete shS.typed[e.id];toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.")}else e.value=x}
     const f=at&&(v.querySelector(at)||v.querySelector(SH_TAB));if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
   const typing=v.contains(document.activeElement)&&document.activeElement.matches("input,select")?document.activeElement:null;
   if(shS.note!==shS.seen){const n=shS.note&&v.querySelector(".sh-warn[role=alert]"),r=n&&n.getBoundingClientRect();
@@ -255,7 +255,7 @@ document.addEventListener("visibilitychange",()=>{if(shOn())shPull()});
 addEventListener("online",()=>{if(shOn())shPull()});
 /* signed in or out from another tab. The notebook on GitHub has nothing to do with the account, so it is not touched; the beta has its own (patch_beta.py) */
 addEventListener("storage",e=>{if(sbDb()||(e.key!==null&&!e.key.endsWith(SB_SESS)))return;
-  const s=sbStored();if(!s||s.user.id!==shS.uid){sbSess=s;shForget()}if(shOn())shPull(true)});
+  const s=sbStored();if(!s||s.user.id!==shS.uid){sbSess=s;shForget(!s)}if(shOn())shPull(true)});
 
 /* ---------- with no notebook in this browser ---------- */
 function shStandAlone(){shAlone=ghScreen=true;view="shared";document.body.classList.add("sh-alone");$("#tabs").hidden=$("#foot").hidden=true;$("#view").innerHTML="";render();routeSync(false)}

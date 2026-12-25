@@ -74,7 +74,7 @@ function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)thr
 async function sbRest(path,opt,again){
   const t=await sbToken(),who=sbSess.user.id;
   const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false){throw new Error("auth")}
+  if(r.status===401){if(again===false)throw new Error(sbSess&&sbSess.user.id!==who?"net":"auth");
     sbRefused(t);if(sbSess.user.id!==who)throw new Error("net");   // not again in the name of whoever signed in meanwhile
     return sbRest(path,opt,false)}
   return r}
