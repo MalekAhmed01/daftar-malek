@@ -801,8 +801,9 @@ body .pj-blk>.empty{padding:6px 16px 8px}
 body .kcard:not([data-c]),body .kcard[data-c=""]{background:var(--paper)}
 body .kwrap{display:block}
 body .knav{display:none}
-body .k-viewrow{display:flex;justify-content:flex-end;margin:-6px 0 -18px}
-body .kgrid.klist{max-width:600px;margin:0 auto;width:100%}
+body .k-viewrow{display:flex;justify-content:flex-end;align-items:center;gap:8px;width:100%;max-width:680px;margin:0 auto}
+body #k-q{flex:1;min-width:0;box-sizing:border-box;height:40px;font:inherit;font-size:15px;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:99px;padding:0 16px}
+body .kgrid.klist{max-width:680px;margin:0 auto;width:100%}
 body .k-trash-h{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;font-style:italic;color:var(--muted);font-size:15px;padding:10px 0 18px}
 body .k-trash-h .k-close{font-style:normal;color:var(--accent)}
 body .k-ic.sure{color:var(--red,#c5221f);background:color-mix(in srgb,var(--red,#c5221f) 12%,transparent)}
@@ -842,10 +843,10 @@ body .kb-chip:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 body .kb-chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:600}
 body .kb-chip:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 /* «اكتب نوت…» */
-body .kcomp{width:100%;max-width:600px;margin:6px auto 10px;box-sizing:border-box;background:var(--sheet);border-radius:8px;box-shadow:var(--k-shadow);display:flex;align-items:center;padding:4px 8px 4px 16px;border:1px solid transparent}
+body .kcomp{width:100%;max-width:680px;margin:0 auto;box-sizing:border-box;background:var(--sheet);border-radius:8px;box-shadow:var(--k-shadow);display:flex;align-items:center;padding:4px 8px 4px 16px;border:1px solid transparent}
 body .kc-open{all:unset;flex:1;cursor:text;padding:10px 0;font-size:15px;font-weight:500;color:var(--muted)}
 body .kcomp.on{flex-direction:column;align-items:stretch;padding:10px 16px 6px;gap:6px}
-body .kcomp[data-c]:not([data-c=""]),body .kcard[data-c]:not([data-c=""]),body .kmod[data-c]:not([data-c=""]){border-color:transparent}
+body .kcard[data-c]:not([data-c=""]){border-color:transparent}
 body .k-top{display:flex;align-items:center;gap:6px}
 body .k-title-in{all:unset;flex:1;min-width:0;font:inherit;font-size:17px;font-weight:600;color:var(--k-ink);padding:6px 0}
 body .k-title-in::placeholder,body .k-body-in::placeholder,body .kl-in::placeholder{color:var(--muted);font-weight:500}
@@ -880,17 +881,17 @@ body .kcard:hover .k-tools,body .kcard:focus-within .k-tools,body .kcard.menu-on
 body .k-labs{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
 body .k-by{font-size:12px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
 body :is(.kcard,.kmod,.kcomp)[data-c]:not([data-c=""]) .k-by{color:var(--k-ink)}
-body .kcomp[data-c="coral"],body .kcard[data-c="coral"],body .kmod[data-c="coral"],body .k-sw[data-c="coral"]{background:var(--kc-coral)}
-body .kcomp[data-c="peach"],body .kcard[data-c="peach"],body .kmod[data-c="peach"],body .k-sw[data-c="peach"]{background:var(--kc-peach)}
-body .kcomp[data-c="sand"],body .kcard[data-c="sand"],body .kmod[data-c="sand"],body .k-sw[data-c="sand"]{background:var(--kc-sand)}
-body .kcomp[data-c="mint"],body .kcard[data-c="mint"],body .kmod[data-c="mint"],body .k-sw[data-c="mint"]{background:var(--kc-mint)}
-body .kcomp[data-c="sage"],body .kcard[data-c="sage"],body .kmod[data-c="sage"],body .k-sw[data-c="sage"]{background:var(--kc-sage)}
-body .kcomp[data-c="fog"],body .kcard[data-c="fog"],body .kmod[data-c="fog"],body .k-sw[data-c="fog"]{background:var(--kc-fog)}
-body .kcomp[data-c="storm"],body .kcard[data-c="storm"],body .kmod[data-c="storm"],body .k-sw[data-c="storm"]{background:var(--kc-storm)}
-body .kcomp[data-c="dusk"],body .kcard[data-c="dusk"],body .kmod[data-c="dusk"],body .k-sw[data-c="dusk"]{background:var(--kc-dusk)}
-body .kcomp[data-c="blossom"],body .kcard[data-c="blossom"],body .kmod[data-c="blossom"],body .k-sw[data-c="blossom"]{background:var(--kc-blossom)}
-body .kcomp[data-c="clay"],body .kcard[data-c="clay"],body .kmod[data-c="clay"],body .k-sw[data-c="clay"]{background:var(--kc-clay)}
-body .kcomp[data-c="chalk"],body .kcard[data-c="chalk"],body .kmod[data-c="chalk"],body .k-sw[data-c="chalk"]{background:var(--kc-chalk)}
+body .kcard[data-c="coral"],body .k-sw[data-c="coral"]{background:var(--kc-coral)}
+body .kcard[data-c="peach"],body .k-sw[data-c="peach"]{background:var(--kc-peach)}
+body .kcard[data-c="sand"],body .k-sw[data-c="sand"]{background:var(--kc-sand)}
+body .kcard[data-c="mint"],body .k-sw[data-c="mint"]{background:var(--kc-mint)}
+body .kcard[data-c="sage"],body .k-sw[data-c="sage"]{background:var(--kc-sage)}
+body .kcard[data-c="fog"],body .k-sw[data-c="fog"]{background:var(--kc-fog)}
+body .kcard[data-c="storm"],body .k-sw[data-c="storm"]{background:var(--kc-storm)}
+body .kcard[data-c="dusk"],body .k-sw[data-c="dusk"]{background:var(--kc-dusk)}
+body .kcard[data-c="blossom"],body .k-sw[data-c="blossom"]{background:var(--kc-blossom)}
+body .kcard[data-c="clay"],body .k-sw[data-c="clay"]{background:var(--kc-clay)}
+body .kcard[data-c="chalk"],body .k-sw[data-c="chalk"]{background:var(--kc-chalk)}
 /* checklists */
 body .k-cl{display:flex;flex-direction:column;gap:2px}
 body .k-it{display:flex;align-items:flex-start;gap:8px;font-size:15px;line-height:1.5}
@@ -939,7 +940,57 @@ body .k-h{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)
 body .k-emptyp{display:flex;flex-direction:column;align-items:center;gap:14px;padding:70px 16px;color:var(--muted);font-size:17px}
 body .k-emptyp svg{width:96px;height:96px;fill:none;stroke:currentColor;stroke-width:1;opacity:.35}
 body .k-emptyp p{margin:0}
-@media (max-width:600px){body .kgrid,body .kcol{gap:10px}body .kcard{padding:10px 12px}body .kmod{padding-top:10px}body #kmodal{padding-top:6vh}body .kb-chip{height:32px;font-size:13px}}
+@media (max-width:600px){body .kgrid,body .kcol{gap:10px}body .kcard{padding:10px 12px}body .kb-chip{height:32px;font-size:13px}
+  body .kpage>.kbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body .kpage>.kbar>*{flex:none}
+  body #kmodal{display:block;padding:0}body #kmodal .kmod{width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}}
+/* the reading list: one row a note, its colour a line at its edge; the open note and a new one are the same paper and line */
+body :is(.kcard,.kmod,.kcomp)[data-c="coral"]{--kn:var(--kc-coral)}body :is(.kcard,.kmod,.kcomp)[data-c="peach"]{--kn:var(--kc-peach)}body :is(.kcard,.kmod,.kcomp)[data-c="sand"]{--kn:var(--kc-sand)}body :is(.kcard,.kmod,.kcomp)[data-c="mint"]{--kn:var(--kc-mint)}body :is(.kcard,.kmod,.kcomp)[data-c="sage"]{--kn:var(--kc-sage)}body :is(.kcard,.kmod,.kcomp)[data-c="fog"]{--kn:var(--kc-fog)}body :is(.kcard,.kmod,.kcomp)[data-c="storm"]{--kn:var(--kc-storm)}body :is(.kcard,.kmod,.kcomp)[data-c="dusk"]{--kn:var(--kc-dusk)}body :is(.kcard,.kmod,.kcomp)[data-c="blossom"]{--kn:var(--kc-blossom)}body :is(.kcard,.kmod,.kcomp)[data-c="clay"]{--kn:var(--kc-clay)}body :is(.kcard,.kmod,.kcomp)[data-c="chalk"]{--kn:var(--kc-chalk)}
+body .kgrid.klist,body .kgrid.klist .kcol{gap:8px}
+body .kgrid.klist .kcard[data-c]:not([data-c=""]){background:var(--sheet);border-color:var(--line)}
+body :is(.kgrid.klist .kcard,#kmodal .kmod,.kpage .kcomp)[data-c]:not([data-c=""]){border-inline-start:6px solid color-mix(in srgb,var(--kn) 75%,var(--k-ink))}
+body .kgrid.klist .k-text{-webkit-line-clamp:2}
+body .kgrid.klist .kcard{gap:4px;padding-bottom:10px}
+body .kgrid.klist .kcard .k-pin{z-index:1}
+/* a row keeps no empty room for its buttons: they appear over its end */
+@media (hover:hover){body .kgrid.klist .kcard:not(.ktr) .k-tools{position:absolute;bottom:4px;left:6px;margin:0;pointer-events:none;background:var(--sheet);border-radius:99px}
+  body .kgrid.klist .kcard:is(:hover,:focus-within,.menu-on) .k-tools{pointer-events:auto}}
+body .kcard[aria-current="true"]{outline:2px solid var(--accent);outline-offset:-1px}
+body .k-date{font-size:12px;color:var(--k-ink);align-self:center}
+/* search, composer, headings and cards end on the same two edges */
+body .kpage .kgrid{padding-inline:0}
+body .kpage .k-h{padding-inline:0;letter-spacing:0}
+body .kpage .k-h:has(+.klist){width:100%;max-width:680px;margin-inline:auto}
+/* a phone: the search is a button beside the labels until it is needed, so the first note is near the top */
+body .kpage .k-find{display:none}
+@media (max-width:600px){
+  body .kpage{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 4px}
+  body .kpage>*{grid-column:1/-1}
+  body .kpage>.kbar{grid-column:1}
+  body .kpage>.k-viewrow{display:contents}
+  body .kpage .k-viewrow .k-ic{width:40px;height:40px}
+  body .kpage .k-find{display:inline-grid}
+  body .kpage .k-find[aria-expanded="false"]~#k-q{display:none}
+  body .kpage #k-q{grid-column:1/-1;grid-row:2}
+  body .kpage .kcomp:not(.on){padding-block:2px}
+  body .kpage .k-h{padding-top:4px}body .kpage .kgrid{padding-block:6px 10px}
+}
+/* the open note */
+body .k-back{flex:none}
+body .km-read{flex:1;min-height:120px;max-height:55vh;overflow-y:auto;font-size:17px;line-height:1.8;word-break:break-word;cursor:text}
+@media (min-width:900px){
+  body.k-docked{--kpane:clamp(380px,40vw,620px)}
+  html body.k-docked .wrap,html body.dz.k-docked .wrap{padding-left:var(--kpane)!important}
+  body.k-docked #kmodal{display:block;right:auto;width:var(--kpane);padding:0;background:none}
+  body.k-docked #kmodal .kmod{width:100%;height:100%;max-height:none;border-width:0 1px 0 0;border-radius:0;box-shadow:none;padding:16px 24px 10px}
+  body.k-docked #kmodal{z-index:30!important}
+  html body.k-docked #ai-fab,html body.k-docked #news{left:calc(var(--kpane) + 16px)!important;right:auto!important}
+  body.k-docked .kwrap{display:block}body.k-docked .knav{display:none}body.k-docked .kpage>.kbar{display:flex}
+}
+@media (max-width:600px),(min-width:900px){
+  body .kmod .k-body-in{flex:1 1 0;height:0!important;max-height:none;overflow-y:auto;font-size:17px;line-height:1.8}
+  body .kmod .km-read,body .kmod .k-list{flex:1 1 0;max-height:none;overflow-y:auto}
+  body #kmodal .kmod .k-bar{margin-top:auto}
+}
 /* team */
 body .tm-card h2 small{font-weight:400}
 body .tm-form{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;align-items:flex-end}
@@ -975,7 +1026,9 @@ body .bk-day span:last-child{color:var(--muted)}
 body .kgrid{display:flex;gap:12px;padding:12px 16px 16px;align-items:flex-start}
 body .kcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px}
 body .k-h{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);padding:12px 16px 0}
-body .kcard[data-kdrag]{cursor:grab;-webkit-touch-callout:none}
+body .kcard[data-kdrag]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body .kcard.ksettle{position:relative;z-index:30}
+body.kdrag-on .kcard:not(.kdragging) .k-tools{opacity:0}
 body .kcard.kdragging{position:relative;z-index:30;cursor:grabbing;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 22%,transparent);border-color:var(--accent);pointer-events:none;transition:none}
 body.kdrag-on,body.kdrag-on *{user-select:none;-webkit-user-select:none;cursor:grabbing}
 body .kcard{display:flex;flex-direction:column;gap:8px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);transition:box-shadow .15s,border-color .15s}
@@ -1815,7 +1868,7 @@ html.pk-on input[type=time]::after{--pk-ic:url("data:image/svg+xml,%3Csvg xmlns=
 
 /* #22: the places of a group, switched at the top of the page */
 .segs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--accent-soft)}
-.segs[hidden]{display:none}
+.segs[hidden]{display:none}@media (max-width:600px){.segs{padding:2px}}
 .segs button{flex:1 1 0;min-width:0;min-height:40px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
 .segs button[aria-pressed="true"]{background:var(--sheet);color:var(--accent);font-weight:600}
 .segs button:focus-visible,.pomo-what:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

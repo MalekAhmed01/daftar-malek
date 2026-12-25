@@ -218,6 +218,10 @@ Every place belongs to one of three groups: «اليوم» (today, upcoming, all
 960px there is one side list (`#side`), and the timer bar sits at its foot. The addresses (`#/today`, `#/area/work`, `#/projects`, …) are
 what bookmarks use: do not rename them with the visible names.
 
+## Notes (25 Dec)
+
+A one-column list by default (the grid is one button, kept in `keepList`). The open note (`src/js/13_keep.js`) sits beside the list from 900px (`body.k-docked`, not a window for «back»), and takes the screen at 600px and under. Only what was typed since it opened is written (`kChanges`), after 5 seconds of pause, when the tab is hidden and on close. The colour of a note is a line at its edge in the list, the open note and the composer (`--kn`); only grid cards are filled. On a phone the search box is behind a button (`kFind`). Tests: `t_notes_reader.py`, `t_notes_layout.py`.
+
 ## Quick add, «+» (#121)
 
 `src/js/36_capture.js` is the sheet opened by «+» in the phone bar, «+ إضافة» above the side list and the N key.
