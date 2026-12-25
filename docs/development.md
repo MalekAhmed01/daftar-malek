@@ -578,7 +578,9 @@ python3 scripts/daftar_tasks.py logout
 your user can read them. When reading fails, or the account has no tasks, the old files stay.
 
 Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the password. It changes only the fields asked for, on
-the row as it is now. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
+the row as it is now; the notes too: `--append-notes` adds to what is stored at that moment, and `--notes` is refused when another device
+wrote some meanwhile. When no answer comes, it looks whether the save arrived before it says that it failed. When the second task of a command
+fails (a main task, sub-tasks), it says what to run. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
 postponement. Any program running as you can read the Keychain item, and the session in it can do everything the account can,
 not only what this tool does. A task tied to a project, note, video, book or lesson is finished in
 the app, which updates the other side too. The open page shows a change after its next check. Tests: `tests/t_sb_tasks.py`.
