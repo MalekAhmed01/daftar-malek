@@ -95,7 +95,7 @@ function shNew(key,input,name,args){name=name.trim();
 
 /* ---------- drawing ---------- */
 const shBtn=(act,label,id="",cls="btn")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}">${label}</button>`;
-const shGo=(what,label,busy)=>`<button class="btn primary" type="submit" id="sh-go-${esc(what)}" aria-disabled="${shS.busy===what}">${shS.busy===what?busy:label}</button>`;
+const shGo=(what,label,busy,cls="btn primary")=>`<button class="${cls}" type="submit" id="sh-go-${esc(what)}" aria-disabled="${shS.busy===what}">${shS.busy===what?busy:label}</button>`;
 /* «sure?» in place, before anything that takes something from somebody */
 const shAsk=(key,label,q,yes)=>shS.ask===key?`<span class="sh-ask"><span>${q}</span>${shBtn("yes",yes,key,"btn danger")}${shBtn("no","إلغاء",key)}</span>`:shBtn("ask",label,key,"mini");
 /* the switch at the top of the two clients pages */
@@ -114,7 +114,7 @@ const shCard=x=>`<section class="section sh-card">${x}</section>`;
 function shView(){
   const body=!SB_URL?shCard(`<p>العملاء المشتركون غير متاحين في هذه النسخة.</p>`):
     shInvite?shInviteView():
-    !sbSess?shCard(`<h2>العملاء المشتركون</h2><p>عملاء تعمل عليهم مع شريكك، ويراهم كلاكما. سجّل الدخول بحسابك.</p>${shNote()}${shLogin("دخول")}<p class="note">ليس لديك حساب؟ اطلبه ممن دعاك.</p>`):
+    !sbSess?shCard(`<h2>${shAlone?"تسجيل الدخول":"العملاء المشتركون"}</h2><p>عملاء تعمل عليهم مع شريكك، ويراهم كلاكما. الدخول بحسابك.</p>${shNote()}${shLogin("دخول")}<p class="note">ليس لديك حساب؟ اطلبه ممن دعاك.</p>`):
     !shS.list?shCard(shNote()||`<p>جارٍ التحميل…</p>`)+shAccount():
     !shSpaces().length?shCard(`<h2>مساحة مشتركة جديدة</h2><p>مكان واحد لعملاء تعمل عليهم مع شريكك. بعدها ترسل إليه رابط الدعوة.</p>${shNote()}
       <form class="sh-form" id="sh-create"><label>اسم المساحة<input id="sh-name" maxlength="120" placeholder="مثال: عملاء الفيديو" required></label>${shMe}
@@ -138,7 +138,7 @@ function shSpace(p){
       <button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div>
     ${open?shPanel(p,st,on):""}
     ${cl.length?`<ul class="sh-list">${cl.map(c=>`<li>${shBdi(c.name)}</li>`).join("")}</ul>`:""}
-    ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…")}</form>
+    ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…",shS.panel||shSpaces().length>1?"btn":"btn primary")}</form>
       <p class="note">يراه كل من في المساحة.${shAlone?"":" العميل الخاص بك أضفه في «عملائي»."}</p>`:`<p class="note">يضيف صاحب المساحة أول عميل، وبعدها يمكنك الإضافة.</p>`}</section>`}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";

@@ -239,12 +239,16 @@ def looks(p):
         tag = "%s-%s" % (width, scheme)
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#sh *')].every(e=>{const r=e.getBoundingClientRect();return !r.width||(r.left>=-1&&r.right<=innerWidth+1)})"), tag + ": nothing is wider than the screen")
         small = pg.evaluate("[...document.querySelectorAll('#sh button,#sh input')].filter(e=>e.getBoundingClientRect().height<(e.closest('.segs')?40:44)).map(e=>e.outerHTML.slice(0,80))"); ok(small == [], tag + ": everything is big enough to press %s" % small[:2])
+        ok(pg.locator("#sh .btn.primary").count() == 1, tag + ": one main button, the open panel's: %s" % pg.locator("#sh .btn.primary").all_inner_texts())
+        ok(pg.evaluate("Math.abs(document.querySelector('#sh h2').getBoundingClientRect().right-document.querySelector('.sh-switch').getBoundingClientRect().right)<=1"), tag + ": the page's text starts on the same line as the switch")
+        if width == 1280: ok(pg.evaluate("(([y,n])=>Math.abs(y-n)<2)([...document.querySelectorAll('.sh-ask .btn')].map(e=>e.getBoundingClientRect().top))"), tag + ": yes and no are side by side")
         pg.evaluate(axe); bad = pg.evaluate("axe.run('#view',{resultTypes:['violations']}).then(r=>r.violations.map(v=>v.id+': '+v.nodes[0].html.slice(0,120)))"); ok(bad == [], tag + ": accessibility %s" % bad[:3])
         if "--shots" in sys.argv: pg.screenshot(path="../build/shared-%s.png" % tag, full_page=True)
     for name, at in (("invite", "#/invite/" + w.token()), ("login", "#/shared")):
         pg = w.tab(w.browser(w=390), at); pg.wait_for_selector("#sh-email")
         if "--shots" in sys.argv: pg.screenshot(path="../build/shared-%s.png" % name, full_page=True)
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), name + ": fits a phone")
+        h = pg.locator("h1:visible,h2:visible").all_inner_texts(); ok(len(h) == len(set(h)), name + ": no heading twice %s" % h)
     w.end("looks")
 
 only = [a for a in sys.argv[1:] if not a.startswith("--")]
