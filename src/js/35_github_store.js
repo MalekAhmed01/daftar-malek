@@ -329,7 +329,7 @@ document.addEventListener("click",e=>{
   const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="notes"||view==="content")};
   routCol=db.collection("routine");
   routCol.onSnapshot(snap=>{
-    routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});render();
+    routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});routLoaded=true;render();
   },()=>{});
   trashCol=db.collection("trash");const purged=new Set();
   trashCol.onSnapshot(snap=>{trash=snap.docs.map(d=>{const x=d.data();return {...x,oid:x.id,id:d.id}});

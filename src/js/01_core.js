@@ -28,7 +28,7 @@ function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "ا
 const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let projects=[], projCol=null, pendingRender=false;
-let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null;
+let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null, routLoaded=false;
 let notes=[], notesCol=null;
 let clients=[], clientsCol=null, clEdit=null;
 const cname=s=>String(s||"").trim();
