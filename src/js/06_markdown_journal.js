@@ -160,9 +160,6 @@ async function jPut(d,text,was){const at=Date.now();journal[d]={...journal[d],d,
   await jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at})}
 function jPaint(){const w=$("#j-words"),ta=$("#j-text");if(w&&ta){const n=jWords(ta.value);w.textContent=n?n+" كلمة":"صفحة فاضية"}const s=$("#j-state");if(s)s.textContent=jState}
 function jSaveSoon(){clearTimeout(jSaveT);jState="بيحفظ…";jPaint();jSaveT=setTimeout(jSave,700)}
-// the page is closing or going to the background: a phone may never come back to it, so the last words do not wait for the timer
-function jFlush(){if(jSaveT){clearTimeout(jSaveT);jSave()}}
-addEventListener("pagehide",jFlush);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")jFlush()});
 async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=ta.dataset.day;jSync();
   const text=ta.value,was=jBase;
   if(jFile[d])jFileSeen[d]=jFile[d].file;   // the box has what the file had
