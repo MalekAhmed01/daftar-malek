@@ -61,7 +61,7 @@ with sync_playwright() as p:
         pg=view(f); ok(pg.locator("#bad").is_visible() and not pg.locator("#card").is_visible(),"broken link (%s) shows a message"%name); shut(pg,name)
     pg=view(mk(t="<img src=x onerror=window.pwn=1>",bg='x" onclick="',tz="Nope/Zone",time="10:00")); ok(pg.evaluate("window.pwn===undefined") and pg.locator("img").count()==0 and pg.locator("#card").is_visible(),"hostile values stay harmless"); shut(pg,"hostile")
     ok("unsafe-eval" not in PAGE and "script-src 'sha256-" in PAGE and "default-src 'none'" in PAGE,"locked down: this page shares an origin with the notebook and its key")
-    pg=view(mk()); r=pg.evaluate("""()=>new Promise(r=>{const s=document.createElement('script');s.textContent='window.inj=1';document.body.append(s);setTimeout(()=>r(window.inj),50)})"""); ok(r is None,"an injected script does not run"); pg.context.close()
+    pg=view(mk()); pg.csp_expected=True; r=pg.evaluate("""()=>new Promise(r=>{const s=document.createElement('script');s.textContent='window.inj=1';document.body.append(s);setTimeout(()=>r(window.inj),50)})"""); ok(r is None,"an injected script does not run"); pg.context.close()
     for scheme in ("light","dark"):
         for bg,W,H in (("",320,640),("red",1440,800),("orange",740,340),("black",1024,1366)):
             pg=view(mk(t="اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر",d=day(12345),bg=bg,time="20:00",tz=testclock.TZ),w=W,h=H,scheme=scheme)
