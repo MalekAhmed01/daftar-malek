@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pCcbiDdwR4rrm6n6VBomOOEqXEIKH70KGN21kTExnSA=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yE8FpvI+yC87WbPpXh3bVmDi6zU4Txrxp1cId/+sRlY=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2318,6 +2318,11 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 .sh-ed{max-width:480px;width:100%}.sh-two{display:flex;flex-wrap:wrap;gap:12px}.sh-two>label{flex:1 1 180px;min-width:0}
 .sh-acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}#sh .sh-acc{padding:12px 0}
 body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [data-search]){display:none!important}
+/* the old notebook after the move (46_moved.js) */
+.moved{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--accent-soft);color:var(--ink);border-radius:var(--ct-r-md);padding:12px 16px;font-size:15px;line-height:1.6}.moved[hidden]{display:none}
+.moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.moved ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li{overflow-wrap:anywhere}.moved small{font-size:13px;color:var(--muted)}
+.nb-moved .jp-prompts{display:none}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -2336,6 +2341,8 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
     <button type="button" class="ai-fab" id="ai-fab" aria-label="المساعد" title="المساعد"><span aria-hidden="true">✦</span><span class="lbl"> المساعد</span></button>
     <button type="button" class="gear s-open" data-search="1" aria-label="دوّر" title="دوّر"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="gear" id="open-settings" aria-label="الإعدادات" title="الإعدادات"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
+
+  <div class="moved" id="moved" role="status" hidden></div>
 
   <nav class="tabs" id="tabs" aria-label="التنقل">
     <button type="button" data-view="today" aria-current="page"><span class="ti" data-ic="today"></span><span>اليوم</span></button>
@@ -2714,6 +2721,7 @@ const calKey=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [.
 const meetLine=m=>`${esc(m.title)} · ${esc(dayName(m.date))}${m.date>nextDay(today())?"":""} · ${fmtTime(m.time)}`;
 let CAL_WAIT=20000;   // a calendar that does not answer must not hold the meeting's next save for ever
 async function calCall(body){
+  if(db&&db.moved)throw new Error("closed");   // the old notebook is to read only: the calendar belongs to the new one
   const r=await fetch(calCfg.url,{method:"POST",signal:inTime(CAL_WAIT),body:JSON.stringify({...body,key:calCfg.key})});
   const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j}
 function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.split(":").map(Number);const st=new Date(y,mo-1,d,h,mi);return {start:st.toISOString(),end:new Date(st.getTime()+3600e3).toISOString()}}
@@ -2820,7 +2828,7 @@ async function saveSets(){const d=setDraft;if(!d)return;
     if(!items.length){toast("الروتين لازم يبقى فيه عنصر واحد على الأقل");return}
     try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});await db.collection("config").doc("routine").set({items});
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
-      areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();routineItems=items;renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}}
+      areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();routineItems=items;renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
 let setsT=null;const queueSave=()=>{clearTimeout(setsT);setsT=setTimeout(saveSets,350)};
 document.addEventListener("change",e=>{const t=e.target;if(view==="settings"&&setDraft&&(t.dataset.sname!==undefined||t.dataset.skind||t.dataset.srt!==undefined))queueSave()});
 
@@ -3057,7 +3065,7 @@ function aiActText(a){const t=id=>{const x=tasks.find(y=>y.id===id);return x?"«
     case "add":return `تاسك جديد: «${clip(a.title,60)}»${AREA[a.area]?" في "+AREA[a.area]:""}${a.today?" للنهارده":""}`;
     case "sub":return `فرعي تحت ${t(a.parent)}: «${clip(a.title,60)}»`;case "note":return `نوت: «${clip(a.text,70)}»`}return ""}
 async function aiApply(mi){
-  const m=aiMsgs[mi];if(!m)return;let n=0;
+  const m=aiMsgs[mi];if(!m)return;if(movedOn()){movedSay();return}let n=0;
   for(const a of m.actions.filter(x=>x.on&&!x.applied)){
     try{
       if(a.type==="plan"){const t=tasks.find(x=>x.id===a.id);if(t)await write(t.id,t.repeat?{skip:"",planDate:today()}:{planDate:today()})}
@@ -3447,7 +3455,8 @@ async function jFileTurn(d){if(!(vault&&vaultOk))return;
   const seen=jFileSeen,path=jPath(d),r=await vaultRead(path,true),rec=(await idbGet(J_FILES))||{},f=db.files&&db.files.journal;
   const ft=r?jStrip(r.text.replace(/\r\n?/g,"\n")).trimEnd():"";
   const old=jMem[path]||rec[path],back=!!(r&&old&&old.m&&r.mod<old.m-2000&&ft!==old.t);   // an older copy of the file came back
-  const had=typeof seen[d]==="string"?seen[d]:back||!old?undefined:old.t===undefined?old:old.t,now=jStored(d),write=jWait.has(d);
+  const had=typeof seen[d]==="string"?seen[d]:back||!old?undefined:old.t===undefined?old:old.t,now=jStored(d),write=jWait.has(d)&&!movedOn();   // after the move the file belongs to the new notebook
+ 
   if(seen!==jFileSeen)return;   // another folder was chosen meanwhile
   if(f&&!f.fresh)return;   // the journal has not answered in this visit: what is here may be an old copy, or only the new words
   seen[d]=1;
@@ -3478,7 +3487,7 @@ async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=t
   if(jFile[d])jFileSeen[d]=jFile[d].file;   // the box has what the file had
   jBase=text;delete jFile[d];   // the box is now made from «text»
   const say=t=>{if(jDay===d){jState=t;jPaint()}};
-  try{await jPut(d,text,was)}catch(_){say("ماتحفظش، هيجرّب تاني");return}
+  try{await jPut(d,text,was)}catch(_){say(movedOn()?"لم يُحفظ":"ماتحفظش، هيجرّب تاني");return}
   jWaits(d,true);
   try{await jFileSync(d);say("اتحفظ")}
   catch(e){if(e&&e.name==="NotAllowedError"){vaultOk=false;say("اتحفظ هنا. اسمح بمجلد Obsidian من «الملفات»")}else say("اتحفظ هنا، وملف Obsidian لم يُكتب بعد")}}
@@ -3601,7 +3610,7 @@ function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mam
         if(!((t==="a"&&n==="href"&&/^https?:\/\//i.test(v))||(t==="img"&&(n==="alt"||(n==="src"&&/^data:image\//i.test(v))))||((t==="td"||t==="th")&&(n==="colspan"||n==="rowspan")&&/^\d+$/.test(v))))el.removeAttribute(n)});
       if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
-let fSaving=false;
+let fSaving=false,fGoing=0;   // fGoing: files being deleted
 /* fOpen.text is the file as it is stored, fOpen.draft what is typed over it: only a save that worked makes the draft the text, so a redraw or
    another section loses nothing, and «إلغاء» shows what is really stored */
 async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
@@ -3623,7 +3632,8 @@ async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||fEdit||f
 function fGrow(again){const t=$("#fv-text");if(!t||again&&t.scrollHeight<=t.clientHeight)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px";if(fOpen)fOpen.h=t.style.height}
 async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type],f.sha);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
-async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
+async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;fGoing++;
+  try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}finally{fGoing--}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -4254,12 +4264,12 @@ function notesView3in(){if(kmId&&!notes.find(n=>n.id===kmId))setTimeout(()=>kClo
 function kRender(){const keep=document.activeElement&&document.activeElement.id;render();if(keep){const el=document.getElementById(keep);if(el){el.focus();if(el.setSelectionRange&&el.value!=null)el.setSelectionRange(el.value.length,el.value.length)}}kGrow()}
 function kGrow(){document.querySelectorAll(".k-body-in").forEach(t=>{t.style.height="auto";t.style.height=Math.min(t.scrollHeight,window.innerHeight*.55)+"px"})}
 // composer
-function kcOpen(list){kc={open:true,title:"",text:"",list:!!list,items:[],color:"",pinned:false,area:""};nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];kMenu=null;render();
+function kcOpen(list){if(movedOn()){movedSay();return}kc={open:true,title:"",text:"",list:!!list,items:[],color:"",pinned:false,area:""};nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];kMenu=null;render();
   const f=list?document.querySelector('[data-klnew="kc"]'):$("#n-text");if(f)f.focus()}
 async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
   if(has){kQ="";const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
-    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){kc=d;nNewLabels=data.labels;render()}}   // not saved: open it again as it was
+    nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){if(!movedOn()){kc=d;nNewLabels=data.labels}render()}}   // not saved: open it again as it was
   else render()}
 // the note window: beside the list on a wide screen, the whole screen on a phone
 const kDraft=n=>({title:n.title||"",text:n.text||"",items:n.items?JSON.parse(JSON.stringify(n.items)):null});
@@ -4305,7 +4315,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD,o=kmO;kmId="";kmD=null;kMenu=null;$("#kmodal").hidden=true;$("#kmodal").innerHTML="";document.body.classList.remove("k-docked");kMark();
   const n=notes.find(x=>x.id===id);if(!save||!n){render();return}
   const ch=kChanges(d,o);
-  if(ch.editedAt){if(!await writeNote(id,ch)&&kmId!==id&&view==="notes"&&notesMode==="notes"){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
+  if(ch.editedAt){if(!await writeNote(id,ch)&&!movedOn()&&kmId!==id&&view==="notes"&&notesMode==="notes"){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
   const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"]`);if(c&&!kmId)c.focus()}
 addEventListener("resize",()=>{if(kmId)document.body.classList.toggle("k-docked",kDocked())});
 // list editing (composer or window)
@@ -4530,7 +4540,7 @@ async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id)
   render()}
 document.addEventListener("input",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-notes")edGrow();if(editing)edSave(false)});
 document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="INPUT"||e.target.type!=="text")});
-document.addEventListener("keydown",e=>{if(e.target.id==="ed-subin"&&e.key==="Enter"){e.preventDefault();const v=e.target.value.trim();if(!v)return;e.target.value="";edAddSub(v)}
+document.addEventListener("keydown",e=>{if(e.target.id==="ed-subin"&&e.key==="Enter"){e.preventDefault();const v=e.target.value.trim();if(!v)return;if(movedOn()){movedSay();return}e.target.value="";edAddSub(v)}
   else if(e.target.id==="f-title"&&e.key==="Enter"&&editing){e.preventDefault();edSave(true);e.target.blur()}});
 document.addEventListener("click",e=>{
   if(e.target.closest("#ed-close")){closeEditor();return}
@@ -5048,7 +5058,7 @@ document.addEventListener("mousedown",e=>{
 function ctBlocksEditorHtml(blocks){
   ctHInit(blocks);
   const solo=blocks.length===1&&blocks[0].t==="p"&&!blocks[0].x;
-  return `<div class="ct-page"><div class="ct-blocks${solo?" ct-solo":""}" id="ct-blocks" data-ctblocks="1" contenteditable="true" role="textbox" aria-multiline="true" aria-label="السكريبت" spellcheck="false">${blocks.map(ctBlockHtml).join("")}</div><div class="ct-tail" data-ctbkadd="1" aria-hidden="true"></div></div>`;
+  return `<div class="ct-page"><div class="ct-blocks${solo?" ct-solo":""}" id="ct-blocks" data-ctblocks="1" contenteditable="${!movedOn()}" role="textbox" aria-multiline="true" aria-label="السكريبت" spellcheck="false">${blocks.map(ctBlockHtml).join("")}</div><div class="ct-tail" data-ctbkadd="1" aria-hidden="true"></div></div>`;
 }
 function ctRenderBlocks(focusId,pos){
   const box=document.getElementById("ct-blocks"),a=ctEd();
@@ -7096,7 +7106,7 @@ async function evAutoLog(){
   try{localStorage.setItem("ev-auto",JSON.stringify(p.seen))}catch(_){}}
 function evCheckSheet(){const tu=window.toastUndo,te=document.getElementById("toast");
   if(tu&&te&&!te.hidden){setTimeout(evCheckSheet,800);return}
-  if(!evActive()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
+  if(!evActive()||movedOn()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
   if(evSheetCap()>=2)return;
   const c=tasks.filter(t=>t.status!=="done"&&!t.park&&!t.repeat&&evCount(t)>=3).sort((a,b)=>evCount(b)-evCount(a))[0];
   if(!c)return;
@@ -7274,7 +7284,7 @@ function dsAutoClose(){
     if(!had)(r.create||r.set)(x);
     r.update({status:x.status,finAt:x.finAt,upd:x.upd,emitted:true},["done","closed","partial"])})}
 function dsShowBar(){
-  if(!dsOn()||!dsLoaded)return false;const d=dsTarget();if(!d)return false;
+  if(!dsOn()||!dsLoaded||movedOn())return false;const d=dsTarget();if(!d)return false;
   const s=dsSnz(d);return s.n>=2||Date.now()>=s.until}
 /* the day to open by itself now, or "" */
 function dsDueOpen(){
@@ -7555,8 +7565,8 @@ const mnyShift=(m,n)=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,
    once: a save that waited would redraw the page under the click or Tab that left the cell. */
 const MNY_HOW={jobs:"rows",exp:"rows"};
 async function mnySave(m,change){
-  const d={m,upd:Date.now(),...change};mnyM[m]=docMerge(mnyDoc(m),d,MNY_HOW);
-  try{await db.collection("moneymonths").doc(m).patch(d,MNY_HOW,{m,avail:0,exp:[],jobs:[]})}catch(_){toast("ماتحفظش، جرّب تاني")}}
+  const d={m,upd:Date.now(),...change},was=mnyM[m];mnyM[m]=docMerge(mnyDoc(m),d,MNY_HOW);
+  try{await db.collection("moneymonths").doc(m).patch(d,MNY_HOW,{m,avail:0,exp:[],jobs:[]})}catch(_){if(was)mnyM[m]=was;else delete mnyM[m];render();toast("ماتحفظش، جرّب تاني")}}
 const MNY_LIST={job:"jobs",exp:"exp"};
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
@@ -7783,7 +7793,7 @@ function newsShow(seen,ids){
 /* Called with config/app every time it changes. The first copy comes from this device's cache and may be older than a «read» mark made on
    another device, so the card waits a moment for the fresh one; an open card goes away when the mark arrives. */
 let newsSeen="",newsIds=null,newsT=null;
-function newsBoot(d){const x=d.exists?d.data():{};newsSeen=x.seenRelease||"";newsIds=Array.isArray(x.seenNews)?x.seenNews.filter(i=>typeof i==="string").sort():null;clearTimeout(newsT);
+function newsBoot(d){if(movedOn()){newsClose();return}const x=d.exists?d.data():{};newsSeen=x.seenRelease||"";newsIds=Array.isArray(x.seenNews)?x.seenNews.filter(i=>typeof i==="string").sort():null;clearTimeout(newsT);
   if(document.getElementById("news")||newsSeen&&!newsFresh(newsSeen,newsIds).length)newsShow(newsSeen,newsIds);else newsT=setTimeout(()=>newsShow(newsSeen,newsIds),1500)}
 document.addEventListener("click",e=>{if(!e.target.closest)return;
   if(e.target.closest("#news-ok"))newsRead();
@@ -7799,7 +7809,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="725330628971";
+const NV_ID="176112463758";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8436,7 +8446,7 @@ function paintPomo(){
   const inn=$("#pomo-in");
   if(showBar){
     const [tag,to]=mnHidden("focus")?["div",""]:["button",' type="button" data-nav="focus"'];
-    if(pomo.doneAt)inn.innerHTML=`<${tag} class="pomo-what"${to}>${pomo.title?`خلصت جلسة على<span class="pomo-nm" dir="auto">${esc(pomo.title)}</span>`:`خلصت جلسة ${NOTASK}`}<small>${pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></${tag}>
+    if(pomo.doneAt)inn.innerHTML=`<${tag} class="pomo-what"${to}>${pomo.title?`خلصت جلسة على<span class="pomo-nm" dir="auto">${esc(pomo.title)}</span>`:`خلصت جلسة ${NOTASK}`}<small>${movedOn()&&!pomo.sesId?"لم تُسجل":pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></${tag}>
       <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
     else{const brk=pomo.kind==="break";
       inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><${tag} class="pomo-what"${to}>${brk?(pomo.long?"استراحة طويلة":"استراحة"):`<span class="pomo-nm" dir="auto">${esc(pomo.title||NOTASK)}</span>`}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></${tag}>
@@ -8480,7 +8490,7 @@ function focusView(){
       <div class="frow-btns"><button class="btn primary" type="button" data-fstart="1">${IC.play}ابدأ ${pset.focus} دقيقة</button></div>`}`;
   }else if(pomo.doneAt){
     const long=cycle%pset.every===0;
-    card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} ${esc(onWhat(pomo.title))} اتسجلت</div>
+    card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} ${esc(onWhat(pomo.title))} ${movedOn()&&!pomo.sesId?"لم تُسجل":"اتسجلت"}</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-break="1">${long?"استراحة طويلة":"استراحة"} ${long?pset.long:pset.brk} د</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button></div>
       <div class="flinks">${openLink()}<button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
   }else if(pomo.kind==="break"){
@@ -8844,6 +8854,7 @@ $("#editor").addEventListener("submit",async e=>{
       for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind)await write(s.id,{area:data.area,client:data.client,kind:data.kind});
       if(par&&_stCh)await syncParent(par.id);
       if(needResolve)openResolve(id);else if(!quiet)toast("اتحفظ");else render()}
+    else if(quiet&&movedOn()){const t=tasks.find(x=>x.id===id);if(t&&editing&&editing.id===id&&!$("#overlay").hidden)openEditor(t)}   // the window shows what is stored
   }else{
     Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
     const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -9201,7 +9212,7 @@ document.addEventListener("click",async e=>{
    unsent changes are kept in this browser and sent on the next open.
    12 Dec 2026 (review 7.1-7.8, 3.1-3.3): a failure never empties the notebook and is named in the pill; retries back off and stop;
    every call has a timeout; the unsent queue is shared safely between tabs. */
-const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache";
+const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache", GH_MOVED_KEY="gh-moved", GH_LATE_KEY="gh-late";   // the last two: 46_moved.js
 const ghLoad=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}};
 const ghSave=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
 /* the unsent queue: patches under their own key (38_doc_merge.js). null clears both */
@@ -9256,9 +9267,11 @@ function siteNow(){return siteAsk=siteAsk||fetch(location.pathname,{method:"HEAD
 class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghQueue()||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.until=0;this.own=new Set();this.seen=new Set();
     this.api=`https://api.github.com/repos/${cfg.repo}`;
+    /* the notebook moved to an account: to read only (46_moved.js). looked: when GitHub was asked last, recent: what was saved since then */
+    this.moved=ghLoad(GH_MOVED_KEY)===cfg.repo.toLowerCase();this.closing=null;this.looked=0;this.recent=[];this.refused=0;setTimeout(()=>this.look().catch(()=>{}),0);
     setInterval(()=>{if(!document.hidden)this.poll()},60000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
-    addEventListener("online",()=>this.resume());
+    addEventListener("online",()=>{this.looked=0;this.resume()});   // what was written with no network is sent after a look, so it is named if the notebook moved
     /* edits left from last time in a section no screen opens by itself (a video script, last month's event log) must be sent too (#42) */
     setTimeout(()=>this.openWaiting(),5000);
     /* another tab of the notebook changed the shared queue or the offline copy */
@@ -9279,6 +9292,7 @@ class GitHubDB{
   openWaiting(){if(this.authBad||this.gone())return;for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
   async req(path,opt={}){const key=this.cfg.token;
+    if(this.moved&&(opt.method==="PUT"||opt.method==="DELETE")&&!opt.queued){this.refuse();return new Response("{}",{status:403})}   // files; the queue still goes out
     const r=await ghFetch(this.api+path,{cache:"no-store",...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+key,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});
     if(r.status===401&&key===this.cfg.token){this.authBad=true;this.note()}
     return r;
@@ -9323,7 +9337,9 @@ class GitHubDB{
       if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
       docs=d;sha=j.sha}
     /* take in the other tabs' edits first, then put all that waits on the new copy in order: a later patch put on it first would make replay skip the earlier ones */
-    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
+    this.sync();f.docs=docs;f.sha=sha;
+    const old=(this.pending[name]||[]).filter(o=>o.t==="delete"&&o.n===undefined);if(old.length){old.forEach(o=>{o.n=movedTitle(name,o.id,docs[o.id])});this.savePending()}   // from an older version, see write
+    this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
     if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -9390,7 +9406,8 @@ class GitHubDB{
       s.fn({id:s.docId,exists:!!d,fromCache:!f.fresh,data:()=>d?clone(d):undefined});return}
     let ids=Object.keys(f.docs);if(s.where){const [k,op,v]=s.where;ids=ids.filter(id=>{const x=f.docs[id][k];return op===">="?x>=v:op==="=="?x===v:op==="<="?x<=v:true})}
     s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
-  write(name,op){const f=this.file(name);this.sync();op.k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);this.own.add(op.k);
+  /* n: the name of what is deleted, for the list of late edits (46_moved.js) */
+  write(name,op){if(this.moved)return this.refuse(name,op);const f=this.file(name);this.sync();if(op.t==="delete")op.n=movedTitle(name,op.id,f.docs[op.id]);op.k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);this.own.add(op.k);
     (this.pending[name]=this.pending[name]||[]).push(op);this.savePending();
     this.apply(f.docs,op,name);this.remember(name);this.emit(name);f.retry=0;this.flushSoon(name,700);return Promise.resolve()}
   flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;
@@ -9400,18 +9417,23 @@ class GitHubDB{
     const f=this.files[name];if(!f.loaded||this.authBad||this.gone())return;
     if(f.inflight){f.again=true;return}
     if(this.hold(name))return;
+    /* did the notebook move? What is sent after that is named (movedLate). A list that fails does not hold the save back: it is named when the list works again */
+    if((this.lookP||Date.now()-this.looked>60000)&&(this.pending[name]||[]).length){f.inflight=true;this.looked=Date.now();   // also when it fails: asked once a minute
+      const p=this.look();await Promise.race([p.catch(e=>this.waitFor(e)),new Promise(r=>setTimeout(r,Math.max(0,this.lookAt+5000-Date.now())))]);
+      f.inflight=false;if(this.authBad||this.gone()||this.hold(name))return}
     this.sync();
     const ops=(this.pending[name]||[]).slice();if(!ops.length){if(f.fresh){f.why="";f.stuck=f.fatal=false}if(!this.busy())this.note();return}
     f.inflight=true;clearTimeout(f.retryT);f.retryT=null;this.note();
     try{
       const body={message:`دفتر: ${name} (${ops.length} تعديل)`,content:b64enc(JSON.stringify(f.docs,null,1)+"\n"),branch:this.cfg.branch||"main"};
       if(f.sha)body.sha=f.sha;
-      const r=await this.req(`/contents/data/${name}.json`,{method:"PUT",body:JSON.stringify(body)});
+      const r=await this.req(`/contents/data/${name}.json`,{method:"PUT",queued:true,body:JSON.stringify(body)});
       /* someone else committed first: 409 (our sha is old), or 422 when we sent no sha for a file that exists by now.
          re-read and put our edits on top, at most 3 times in a row. any other 422 is a refusal, not a conflict. */
       if((r.status===409||(r.status===422&&!body.sha))&&(f.clash=(f.clash||0)+1)<=3){await this.fetch(name);f.inflight=false;return this.flush(name)}
       if(!r.ok)throw ghErr(r,name,true);
       const j=await r.json();f.sha=j.content.sha;f.clash=0;
+      {const l=movedNames(name,ops,f.docs);if(this.moved||this.closing)movedLate(l);else this.recent.push(...l)}
       const sent=new Set(ops.map(o=>o.k));this.sync();
       this.pending[name]=(this.pending[name]||[]).filter(o=>!sent.has(o.k));this.savePending();this.remember(name);
       f.retry=0;f.why="";f.stuck=f.fatal=false;f.inflight=false;
@@ -9420,12 +9442,26 @@ class GitHubDB{
     }catch(e){f.inflight=false;f.clash=0;this.fail(name,e)}
   }
   async shas(){const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
-    return Object.fromEntries((await r.json()).map(it=>[it.name.replace(/\.json$/,""),it.sha]))}
+    const l=Object.fromEntries((await r.json()).map(it=>[it.name.replace(/\.json$/,""),it.sha]));this.mark("moved" in l);return l}
+  /* the list of files, asked for the mark alone. A new repo has no data folder yet */
+  look(){if(!this.lookP)this.lookAt=Date.now();return this.lookP=this.lookP||this.shas().catch(e=>{if(!e||e.status!==404)throw e;this.looked=Date.now()}).finally(()=>{this.lookP=null})}
+  mark(on){this.looked=Date.now();
+    if(!on){this.recent=[];this.closing=null;if(this.moved){this.moved=false;ghSave(GH_MOVED_KEY,null);movedPaint()}return}
+    if(this.moved||this.closing)return;
+    /* what is being typed goes into the queue first; the queue is still sent */
+    const c=this.closing={};movedLate(this.recent);this.recent=[];
+    movedLastWords().finally(()=>{if(this.closing!==c)return;this.closing=null;this.moved=true;ghSave(GH_MOVED_KEY,this.cfg.repo.toLowerCase());movedPaint()})}
+  /* an edit that is not taken is an error for the one who asked, so a form keeps its words. The screen goes back to what is stored (for what the page tries
+     by itself at most every 10 s: a redraw must not start the next try at once), and it is said when somebody did it */
+  refuse(name,op){const now=this.refused=Date.now(),f=name&&this.files[name],own=name==="config"&&op.id==="app",did=movedPressed()&&!own;if(did)movedSay();
+    if(f&&!own&&(did||!(now-f.back<10000))){f.back=now;setTimeout(()=>{f.subs.forEach(s=>{if(s.docId===op.id)s.sig=null});this.emit(name)},50)}
+    const p=Promise.reject(Object.assign(new Error("closed"),{closed:true}));p.catch(()=>{});return p}
   /* 24 Dec: asked before the page writes something by itself. true = GitHub answered just now that these files are the ones in memory
      (a newer one is read first). fresh alone is not enough: a page a phone kept in memory for days is still "fresh". */
   async current(names){
     if(this.authBad||this.until>Date.now()||!names.every(n=>this.files[n]&&this.files[n].fresh))return false;
     let sha;try{sha=await this.shas()}catch(e){this.waitFor(e);return false}
+    if(this.moved||this.closing)return false;   // nothing is written by itself any more
     for(const n of names){const f=this.files[n];if((sha[n]||null)===f.sha)continue;
       if(f.inflight)return false;
       /* the read clears a "gave up" mark, so what waits is sent again from here */
@@ -9498,7 +9534,7 @@ document.addEventListener("submit",async e=>{
     if(n&&e.target.dataset.sure!==cfg.repo){ghConnectView(`فيه ${n} تعديل ماتبعتش للريبو القديم لسه، ولو غيّرت الريبو هيتمسحوا. لو متأكد دوس «اتصل» تاني.`);
       $("#gh-repo").value=cfg.repo;$("#gh-token").value=typed;$("#gh-form").dataset.sure=cfg.repo;return}
     /* the settings first: another open tab that sees the queue go must already see that the repo changed (gone()) */
-    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,old.repo);jForgetThen(()=>ghReload(true));return}
+    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghSave(GH_LATE_KEY,null);ghKeepQueue(null,old.repo);jForgetThen(()=>ghReload(true));return}
   ghSave(GH_CFG_KEY,cfg);
   /* full browser storage: the waiting edits are only in this page's memory, a reload would lose them */
   if(old.repo&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.lsBad){db.takeKey(cfg.token);ghScreen=false;$("#tabs").hidden=$("#foot").hidden=false;setTabs();render();return}
@@ -9514,7 +9550,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
-    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
+    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_MOVED_KEY,null);ghSave(GH_LATE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
     jForgetThen(()=>ghReload(true))}   // the Obsidian folder, and the journal text kept for its files
 });
 
@@ -10035,7 +10071,7 @@ let bkSaving=false;
 async function bkNote(){const box=$("#br-note"),text=box?box.value.trim():"";if(!text||bkSaving)return !text;const p=bkPageNow();bkSaving=true;
   const done=await setBook(bkOpen,b=>{(b.notes=b.notes||[]).push({id:"h"+sid(),p,text,d:today()})});
   bkSaving=false;if(done===false)return false;if(box.value.trim()===text)box.value="";bkSide();toast("الملاحظة اتحفظت");return true}
-async function bkClose(){if(!bkOpen)return;if(!await bkNote())return;   // not saved: stay, so it is not lost
+async function bkClose(){if(!bkOpen)return;if(!await bkNote()&&!movedOn())return;   // not saved: stay, so it is not lost
   await bkKeep();bkDrop();bkSess++;bkLoading=false;bkOpen="";const wait=[...bkWait];bkWait.clear();wait.forEach(bkCover);$("#bkread").hidden=true;$("#bkread").innerHTML="";URL.revokeObjectURL(bkUrl);bkUrl="";render()}
 function bkExport(id){const t=tasks.find(x=>x.id===id);if(!t||!t.book)return;
   const md=`# ${t.title}\n\n`+[...(t.book.notes||[])].sort((a,b)=>a.p-b.p).map(n=>`## ص ${n.p}\n\n${n.text}\n`).join("\n");
@@ -10116,6 +10152,8 @@ function lwKeep(){if(!kc.open)return;const add=document.querySelector('#kc [data
   if(!(d.title.trim()||d.text.trim()||d.items.length)){if(had&&had.id===lwId)lwDrop();return}
   const now=JSON.stringify([d,nNewLabels]);if(lwId&&now===lwWas&&(!had||had.id!==lwId))return;   // another tab opened this draft and saved it
   lwId=lwId||"d"+sid();lwWas=now;try{localStorage.setItem(LW_KEY,JSON.stringify({id:lwId,of:vOwner(),at:Date.now(),kc:d,labels:nNewLabels}))}catch(_){}}
+/* the list item in the «new» box is not in the list before Enter. s: "kc" the composer, "km" the note window */
+function lwItem(s){const a=document.querySelector(`[data-klnew="${s}"]`),t=a?a.value.trim():"",l=kItems(s);if(t&&l){l.push({id:"i"+sid(),t,done:false});a.value="";if(s==="km")kmPaint()}}
 function lwLeave(){if(lwGone()){lwDrop();return}
   if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
   try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too
@@ -10128,7 +10166,7 @@ function lwBack(){if(lwDone||kc.open||lwGone()||["__arch","__trash"].includes(nF
   kc={open:true,title:s(k.title),text:s(k.text),list:!!k.list,items,color:KC.some(c=>c[0]===k.color)?k.color:"",pinned:!!k.pinned,area:Object.hasOwn(AREA,s(k.area))?k.area:""};
   nNewLabels=(Array.isArray(d.labels)?d.labels:[]).filter(l=>s(l).trim());lwId=s(d.id)||"d"+sid()}
 {const _v=notesView3;notesView3=function(){lwBack();return _v.apply(this,arguments)}}
-{const _c=kcClose;kcClose=async function(){await _c.apply(this,arguments);if(!kc.open)lwDrop()}}   // still open: it was not saved, the draft stays
+{const _c=kcClose;kcClose=async function(){const ro=movedOn();if(ro)lwKeep();await _c.apply(this,arguments);if(!kc.open&&!ro)lwDrop()}}   // still open: it was not saved, the draft stays
 {const _f=jForget;jForget=function(){kc={...kc,open:false};lwDrop();return _f.apply(this,arguments)}}   // signed out, or another notebook: the reload that follows must not keep it again
 setTimeout(()=>{if(view==="notes"&&notesMode==="notes"&&!lwDone&&loaded){lwBack();if(kc.open)render()}},0);   // the notebook may have been drawn from its copy before this file ran
 /* ===== signed in with an account (Supabase) =====
@@ -10618,6 +10656,82 @@ document.addEventListener("submit",e=>{const f=e.target,st=shS.st[shClient];if(!
     return shSave("item","project_item_save",{p_project:x.p,p_id:x.i.id,p_kind:x.i.kind,p_title:title,p_assignees:who,p_due:due,p_rev:ed.rev},()=>{shEdited(ed,sent);toast("تم الحفظ")},
       ()=>{const n=shItem(ed.id),same=!!n&&n.i.title===title&&n.i.due_on===due&&key(n.i.assignees)===key(who);if(same)shEdited(ed,sent);return same},ed.id)
       .then(()=>{const n=shItem(ed.id);if(shS.edit===ed&&n&&n.i.rev!==ed.rev){ed.rev=n.i.rev;shRepaint()}})}});
+/* ===== the old notebook after the move to an account (#45) =====
+   data/moved.json in the data repo is the mark: when it is there, this notebook (data in GitHub) is to read only. It is seen in the list of files that is asked
+   for anyway, at the start, every minute and before a save (look and mark in 35_github_store.js), and remembered on the device, so it holds with no network.
+   What was typed before is still sent, and what reaches GitHub from then on is named here, because the account may have been filled before it.
+   Taking the file away opens the notebook again. An account has none of this. */
+const MOVED_TEXT="انتقل الدفتر إلى حسابك، فلا يُحفظ شيء هنا";
+var movedPress=0;   // var: the first draw can come before this file has run
+/* the end of an action counts too: a list of the phone, a drag and a file window end long after the press */
+for(const t of ["pointerdown","pointerup","keydown","input","change","drop"])addEventListener(t,()=>{movedPress=Date.now()},true);
+/* somebody did this, not the page by itself */
+function movedPressed(){return Date.now()-movedPress<2000}
+function movedOn(){return !!db&&isGH()&&!!db.moved}
+function movedSay(){toast(MOVED_TEXT)}
+/* right after a refused edit, no message may say that it was saved, or offer to take it back */
+{const _t=toast;toast=function(m,...a){return movedOn()&&Date.now()-db.refused<1500?_t(MOVED_TEXT):_t(m,...a)}}
+addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.closed)e.preventDefault()});   // refused, and said already
+
+/* what is still typed goes into the queue: first the box in use (some save only when they are left), then what waits for a pause in the typing, a file with
+   unsaved words, and a note kept on the device. The 400 ms: a change of many notes goes on by itself, and some boxes wait 350 ms */
+const movedSleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function movedWords(){
+  const a=document.activeElement;if(movedBox(a)||a&&(a.isContentEditable||a.matches&&a.matches("select")))a.blur();
+  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
+    ()=>bkOpen&&bkNote().then(bkKeep),()=>fDirty&&fSave()];
+  await Promise.race([Promise.allSettled(all.map(f=>{try{return f()}catch(_){}})),movedSleep(20000)]);await movedSleep(400)}
+/* a file or a calendar event on its way is waited for, up to 5 minutes: its row comes after it. Words typed meanwhile are taken too */
+async function movedLastWords(){
+  const busy=()=>fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
+  do{t=Date.now();await movedWords();while(busy()&&Date.now()<end)await movedSleep(500)}while(Date.now()-t>1000&&Date.now()<end)}
+
+/* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
+const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
+  deals:"اتفاق",dealpays:"دفعة",routine:"الروتين",focus:"جلسة تركيز"};
+const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
+  routine:"الروتين",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
+function movedTitle(c,id,d){
+  if(c==="config"||c==="settings")return MOVED_SET[id]||"";if(!d)return "";
+  const of=(n,i)=>((db.files[n]||db.cache[n]||{docs:{}}).docs||{})[i]||{},item=(Array.isArray(d.items)?d.items:[]).find(i=>i&&i.t);
+  return String(c==="deals"?of("clients",d.clientId).name||"":c==="videoscripts"?of("videos",id).title||""
+    :c==="dealpays"?[of("clients",of("deals",d.dealId).clientId).name,d.amount,d.day].filter(Boolean).join(" · ")
+    :d.title||d.name||d.text||item&&item.t||(/^\d{4}-\d\d(-\d\d)?$/.test(id)?id:"")).slice(0,60)}
+function movedNames(name,ops,docs){
+  if(/^events-/.test(name)||name==="dealedits"||name==="trash")return[];
+  return [...new Map(ops.map(o=>[o.id,o])).values()].filter(o=>!(name==="config"&&["app","eventlog"].includes(o.id)))
+    .map(o=>({c:name,id:o.id,t:o.t==="delete"&&o.n||movedTitle(name,o.id,docs[o.id]),del:o.t==="delete"}))}
+const movedKey=x=>x.c+"|"+x.id;
+function movedLate(l){if(!l.length)return;
+  ghSave(GH_LATE_KEY,[...new Map([...(ghLoad(GH_LATE_KEY)||[]),...l].map(x=>[movedKey(x),x])).values()].slice(-200));movedPaint()}
+
+var movedShown=[];   // the names on the bar
+function movedPaint(){const b=$("#moved");if(!b)return;const on=movedOn();b.hidden=!on;
+  document.body.classList.toggle("nb-moved",on);const ct=$("#ct-blocks");if(ct)ct.contentEditable=String(!on);   // the script of a video is no box
+  if(!on){document.querySelectorAll("[data-movedro]").forEach(e=>{e.readOnly=false;delete e.dataset.movedro});b.innerHTML="";return}
+  document.querySelectorAll("input,textarea").forEach(movedShut);
+  const q=$("#ev-sheet");if(q)q.remove();newsClose();   // a question that only an edit can answer
+  const l=movedShown=ghLoad(GH_LATE_KEY)||[],to=/\/old\/$/.test(location.pathname)?"../":"beta/";
+  b.innerHTML=`<div class="mv-top"><p><b>انتقل دفترك إلى حسابك.</b> هذه النسخة القديمة للقراءة فقط، ولا يُحفظ فيها أي تعديل.</p><a class="btn" href="${esc(to)}">فتح الدفتر الجديد</a></div>
+    ${l.length?`<p>وصلت من هذا الجهاز تعديلات بعد إغلاق الدفتر القديم. إن لم تجدها في الدفتر الجديد، فأضفها هناك:</p>
+      <ul>${l.map(x=>`<li><small>${x.del?"حذف ":""}${esc(MOVED_KIND[x.c]||"إعدادات")}</small> <bdi>${esc(x.t)}</bdi></li>`).join("")}</ul><button type="button" class="btn" data-movedok="1">أضفتها، إخفاء القائمة</button>`:""}`}
+document.addEventListener("click",e=>{if(!e.target.closest("[data-movedok]"))return;const seen=new Set(movedShown.map(movedKey)),l=(ghLoad(GH_LATE_KEY)||[]).filter(x=>!seen.has(movedKey(x)));
+  ghSave(GH_LATE_KEY,l.length?l:null);movedPaint()});
+addEventListener("storage",e=>{if(e.key&&e.key.endsWith(GH_LATE_KEY))movedPaint()});   // another tab sent late edits
+
+/* a box of the notebook takes no words, so none are lost. Searching, the connect screen, the assistant and the shared clients (their own account) go on.
+   readOnly, not a refused key press: a phone's keyboard does not let one be refused */
+const MOVED_FREE="#gh-form,#sh,#ai-ov,#bt-login";
+function movedBox(e){return !!(e&&e.matches&&e.matches("input,textarea")&&!/^(search|range)$/.test(e.type)&&!["br-page","dpick"].includes(e.id)&&!e.closest(MOVED_FREE))}   // the page of a book, a day to look at
+function movedShut(e){if(!movedBox(e))return false;if(!e.readOnly){e.readOnly=true;e.dataset.movedro="1"}return true}
+document.addEventListener("focusin",e=>{if(movedOn())movedShut(e.target)});
+/* said when somebody wants to write in it, not when the page itself puts the cursor there */
+for(const t of ["click","keydown"])addEventListener(t,e=>{if(!movedOn()||!movedShut(e.target)||/^(checkbox|radio|file|button|submit)$/.test(e.target.type))return;
+  if(t==="click"||!e.ctrlKey&&!e.metaKey&&(e.key.length===1||e.key==="Backspace"))movedSay()},true);
+document.addEventListener("click",e=>{if(movedOn()&&e.target.closest("#ct-blocks"))movedSay()});
+/* a form that was open when the mark was seen stays open with its words, to be copied. The task window also saves by itself (edQuiet): that goes on to refuse() */
+addEventListener("submit",e=>{if(!movedOn()||edQuiet||e.target.closest(MOVED_FREE))return;e.preventDefault();e.stopImmediatePropagation();movedSay()},true);
+movedPaint();
 </script>
 </body>
 </html>
