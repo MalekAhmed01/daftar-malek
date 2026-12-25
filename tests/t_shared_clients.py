@@ -156,6 +156,28 @@ def no_notebook(p):
     ok(sees(plain, "عميل خاص") and btn(plain, "المشتركون").count() == 0, "a build with no Supabase project has no shared clients")
     w.end("no notebook")
 
+def no_notebook_on_a_computer(p):
+    """the menu of a notebook that is not there would leave a dead page"""
+    w = World(p); w.client("عميل أول"); pg = w.tab(w.browser(w=1280)); pg.locator("#gh-form").get_by_role("button", name="العملاء المشتركون").click(); login(pg, "tarek"); ok(sees(pg, "عميل أول"), "a computer, someone with no notebook: his shared clients")
+    ok(not any(pg.locator(s).first.is_visible() for s in ("#side", "#segs", "#ai-fab", "#hd-more")) and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "and nothing of a notebook, no menu")
+    pg.evaluate("goView('today')"); pg.keyboard.press("Control+k"); pg.wait_for_timeout(300); ok(pg.evaluate("location.hash") == "#/shared" and pg.locator("#search-ov").is_hidden(), "nothing leads out of them"); w.client("عميل ثان"); ok(sees(pg, "عميل ثان"), "and the page goes on asking for news")
+    w.end("no notebook on a computer")
+
+def my_link_again(p):
+    """the link that was used once is what the member kept: it leads to the space, not to «ask for a new one»"""
+    w = World(p, joined=False); w.client("عميل أول"); t = w.token(); ctx = w.browser(); pg = w.tab(ctx, "#/invite/" + t); login(pg, "tarek"); pg.wait_for_selector("#sh-join"); pg.fill("#sh-me", "طارق"); btn(pg, "قبول الدعوة").click(); sees(pg, "عميل أول")
+    two = w.tab(ctx, "#/invite/" + t); ok(sees(two, "عميل أول") and "لم يعد صالح" not in two.inner_text("#view") and two.evaluate("location.hash") == "#/shared", "a member opens his link again: his clients")
+    late = w.tab(w.browser(), "#/invite/" + t); ok(sees(late, "لم يعد صالحاً") and "سجّل الدخول" in late.inner_text("#view"), "signed out: the link is used, and he can sign in"); sara = w.open("sara", "#/shared"); sees(sara, "مساحة مشتركة جديدة"); sara.evaluate("t=>{location.hash='#/invite/'+t}", t); ok(sees(sara, "لم يعد صالحاً"), "somebody else still gets nothing from it"); ok([m["name"] for m in w.db.rpc(w.nour, "project_state", p_project=w.sp)["members"]] == ["نور", "طارق"], "and nobody joined by asking")
+    w.end("my link again")
+
+def work_left_behind(p):
+    """said before someone is taken off, or leaves: what nobody will be doing any more"""
+    w = World(p); c = w.client("عميل أول"); ids = {m["name"]: m["id"] for m in w.db.rpc(w.nour, "project_state", p_project=c)["members"]}
+    for n, who in (("أ", ["طارق"]), ("ب", ["طارق"]), ("ج", ["طارق", "نور"]), ("د", ["نور"])): w.db.rpc(w.tarek if "طارق" in who else w.nour, "project_item_save", p_project=c, p_id=new(), p_kind="task", p_title=n, p_assignees=[ids[x] for x in who])
+    nour = w.open("nour", notebook=True); sees(nour, "عميل أول"); btn(nour, "الأعضاء والرابط").click(); btn(nour, "إزالة").click(); ok(sees(nour, "بلا مسؤول: عملان مفتوحان"), "removing him: two of his are on nobody then, the one they share is not: " + nour.inner_text(".sh-ask"))
+    tarek = w.open("tarek"); sees(tarek, "عميل أول"); btn(tarek, "الأعضاء والرابط").click(); btn(tarek, "مغادرة").click(); ok(sees(tarek, "بلا مسؤول: عملان مفتوحان"), "and he is told the same when he leaves")
+    w.end("work left behind")
+
 def in_beta(p):
     """there the notebook is the account's own, so the shared clients use the same sign-in"""
     w = World(p, joined=False); w.client("عميل أول"); w.sb.put(w.tarek, "config", "app", {"welcomed": True, "introDone": True, "seenRelease": LAST})
@@ -250,4 +272,4 @@ def looks(p):
         h = pg.locator("h1:visible,h2:visible").all_inner_texts(); ok(len(h) == len(set(h)), name + ": no heading twice %s" % h)
     w.end("looks")
 
-run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, no_notebook, in_beta, beta_first_time, invites, accounts, quiet, looks)
+run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, no_notebook, no_notebook_on_a_computer, my_link_again, work_left_behind, in_beta, beta_first_time, invites, accounts, quiet, looks)

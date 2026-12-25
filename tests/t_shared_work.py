@@ -111,6 +111,54 @@ def order(p):
     w.add("جديد عند الأول"); nour.wait_for_timeout(1200); ok(sum(c[0] == "project_state" for c in w.sb.calls) == 1, "one client changed: only that one is read")
     w.end("order")
 
+def nothing_changed(p):
+    """«حفظ» with nothing changed is not a save: the server would number it, and refuse the next real edit"""
+    w = Client(p); w.add("مقطع"); nour = w.at("nour"); saves = lambda: len([c for c in w.sb.calls if c[0] in ("project_item_save", "project_save")]); n = saves()
+    row(nour, "مقطع").locator(".sh-open").click(); btn(nour, "حفظ").click(); ok(until(nour, "!document.querySelector('#sh-item')") and saves() == n, "nothing changed: the form closes and nothing is sent")
+    btn(nour, "تعديل الاسم").click(); btn(nour, "حفظ").click(); ok(until(nour, "!document.querySelector('#sh-rename')") and saves() == n, "the client's name too")
+    row(nour, "مقطع").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "مقطع جديد"); btn(nour, "حفظ").click(); ok(sees(nour, "مقطع جديد") and "مقطع جديد" in w.items(), "the next edit is saved")
+    # a page from before this did send it: the number moved and nobody was told
+    w.db.admin("update public.project_items set rev = rev + 1"); row(nour, "مقطع جديد").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "مقطع أخير"); btn(nour, "حفظ").click(); ok(sees(nour, "تغيّر هذا قبل لحظات"), "refused once: the page had an old number"); btn(nour, "حفظ").click(); ok(until(nour, "!document.querySelector('#sh-item')") and "مقطع أخير" in w.items(), "it reads the client again, and the second press is saved")
+    w.end("nothing changed")
+
+def late_check(p):
+    """an answer that was lost is looked for at the next pull: that must not touch what the person is doing by then"""
+    w = Client(p); w.add("الأول"); w.add("الثاني"); nour = w.at("nour")
+    row(nour, "الأول").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "الأول معدّل"); w.sb.fail.update(project_item_save="lost", project_list=500); btn(nour, "حفظ").click(); ok(sees(nour, "لا يوجد رد"), "setup: the answer was lost, and the list does not come")
+    btn(nour, "إلغاء").click(); row(nour, "الثاني").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "ما أكتبه الآن"); w.sb.fail.clear(); ok(sees(nour, "الأول معدّل"), "the list comes back, with the first save"); nour.wait_for_timeout(700)
+    ok(nour.locator("#sh-item").count() == 1 and nour.input_value("#sh-item [name=t]") == "ما أكتبه الآن", "the form that is open by then stays, with what is typed"); nour.keyboard.press("Escape")
+    # the refusal of a later change is not hidden by it
+    i = w.items(); w.sb.fail.update(project_item_stage="lost", project_list=500); row(nour, "الأول معدّل").locator("select").select_option("draft"); sees(nour, "لا يوجد رد"); w.db.rpc(w.nour, "project_item_stage", p_project=w.c, p_id=i["الثاني"]["id"], p_from="todo", p_to="doing"); w.sb.fail.clear()
+    row(nour, "الثاني").get_by_role("button", name="تم التسليم", exact=True).click(); nour.wait_for_timeout(1500); ok("تغيّر هذا قبل لحظات" in nour.inner_text("#view") or w.items()["الثاني"]["stage"] == "delivered", "the second change was refused: the page says so: " + w.items()["الثاني"]["stage"])
+    w.end("late check")
+
+IN_SIGHT = """()=>{const e=document.querySelector('#sh .sh-warn[role=alert]');if(!e)return 'none';const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}"""
+def errors_in_sight(p):
+    w = Client(p); [w.add("فيديو %d" % i) for i in range(8)]; w.add("مهمة قديمة", kind="task"); nour = w.at("nour", w=390, h=844)
+    w.sb.fail["project_item_save"] = 500; nour.fill("#sh-new-task", "مهمة جديدة"); nour.keyboard.press("Enter"); sees(nour, "مشكلة في الخادم"); nour.wait_for_timeout(300)
+    ok(nour.evaluate(IN_SIGHT) is True and nour.evaluate("()=>{const a=document.querySelector('#sh .sh-warn[role=alert]').getBoundingClientRect(),b=document.querySelector('#sh-new-task').getBoundingClientRect();return Math.abs(a.top-b.bottom)<60}"), "a task that was not saved, under a long list: it says so under its line"); w.sb.fail.clear(); btn(nour, "إضافة").last.click(); sees(nour, "مهمة جديدة")
+    w.sb.fail["project_item_stage"] = 500; row(nour, "مهمة قديمة").get_by_role("button", name="تمت", exact=True).click(); sees(nour, "مشكلة في الخادم"); nour.wait_for_timeout(300); ok(nour.evaluate(IN_SIGHT) is True and "مشكلة في الخادم" in row(nour, "مهمة قديمة").inner_text(), "a row's own change: in the row"); w.sb.fail.clear()
+    # the partner finishes what I am editing: my words are in the note, so the note must be seen
+    w.add("على اثنين", ("نور", "طارق"), "task"); sees(nour, "على اثنين"); row(nour, "على اثنين").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "كلام كتبته"); w.db.rpc(w.tarek, "project_item_stage", p_project=w.c, p_id=w.items()["على اثنين"]["id"], p_from="todo", p_to="done")
+    ok(sees(nour, "ما كتبته: كلام كتبته") and until(nour, "(%s)()===true" % IN_SIGHT, ms=2000), "the form is gone: the note with my words is on the screen"); ok(nour.evaluate("document.querySelectorAll('#sh .sh-warn[role=alert]').length") == 1, "once")
+    w.end("errors in sight")
+
+def quick_presses(p):
+    w = Client(p); [w.add(t, kind="task") for t in ("مونتاج", "تصوير", "نشر")]; w.add("مقطع"); nour = w.at("nour"); nour.evaluate("()=>{const f=fetch;window.fetch=async(...a)=>{if(String(a[0]).includes('/rpc/'))await new Promise(r=>setTimeout(r,300));return f(...a)}}")
+    for t in ("مونتاج", "تصوير", "نشر"): row(nour, t).get_by_role("button", name="تمت", exact=True).click(); nour.wait_for_timeout(120)
+    ok(until(nour, "!shS.busy&&document.querySelector('#view').innerText.includes('المكتمل 3')", ms=15000), "three tasks finished one after the other: %s" % {k: v["stage"] for k, v in w.items().items()})
+    row(nour, "مقطع").locator("select").select_option("doing"); nour.wait_for_timeout(100); row(nour, "مقطع").locator("select").select_option("draft"); ok(until(nour, "!shS.busy") and wait_db(nour, lambda: w.items()["مقطع"]["stage"] == "draft"), "a second choice of the stage counts: " + w.items()["مقطع"]["stage"])
+    # a save that hangs does not hold the page: looking around goes on, another change says why not
+    w.sb.hold = lambda m, path, q: "project_item_stage" in path; row(nour, "مقطع").get_by_role("button", name="تم التسليم", exact=True).click(); wait_db(nour, lambda: w.sb.held)
+    btn(nour, "المكتمل 3").click(); ok(sees(nour, "مونتاج"), "the other tab opens while a save is on its way"); btn(nour, "المفتوح 1").click(); nour.fill("#sh-new-task", "أخرى"); nour.keyboard.press("Enter"); ok(toast(nour, "انتظر"), "another change says to wait: " + nour.inner_text("#toast")); ok(nour.input_value("#sh-new-task") == "أخرى", "and what was typed stays")
+    btn(nour, "‹ كل العملاء").click(); ok(sees(nour, "الأعضاء والرابط"), "and back to the list"); w.sb.release(); ok(until(nour, "!shS.busy") and w.items()["مقطع"]["stage"] == "delivered", "the save arrives after all")
+    w.end("quick presses")
+def wait_db(pg, f, ms=8000):
+    for _ in range(ms // 100):
+        if f(): return True
+        pg.wait_for_timeout(100)
+    return False
+
 def looks(p):
     w = Client(p, "شركة طويلة الاسم جداً للإنتاج الإعلامي والتسويق الرقمي وصناعة المحتوى المرئي والمسموع"); w.add("فيديو بعنوان طويل جداً يشرح خطوات التسجيل في الدورة من البداية إلى النهاية", due=DAY(-1)); w.add("Intro reel v2", due=DAY(4)); w.add("x" * 90, ["طارق"], by=w.tarek, due=DAY(2)); w.add("مراجعة الصفحة", ["نور", "طارق"], "task", DAY(1))
     done = w.add("إعلان الافتتاح"); w.db.rpc(w.nour, "project_item_stage", p_project=w.c, p_id=done, p_from="todo", p_to="delivered")
@@ -127,4 +175,4 @@ def looks(p):
             if "--shots" in sys.argv: pg.screenshot(path="../build/work-%s.png" % t, full_page=True)
     w.end("looks")
 
-run(whole_way, the_client, trouble, forms, three, order, looks)
+run(whole_way, the_client, trouble, forms, nothing_changed, late_check, errors_in_sight, quick_presses, three, order, looks)
