@@ -113,7 +113,7 @@ async function qaStore(r,{area,kind,client,extra}){
   const mt=r.meet;
   if(mt){if(!calCfg)window.open(calUrl(mt),"_blank","noopener");askNotify();
     const id="m"+sid();try{await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()})}catch(_){return null}
-    if(calCfg){calSave(id);return {meet:mt,undo:null}}
+    if(calCfg){calSave(id,true);return {meet:mt,undo:null}}
     return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
   const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
   return {id:nid,undo:async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();

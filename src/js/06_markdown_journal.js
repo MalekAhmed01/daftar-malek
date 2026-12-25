@@ -252,7 +252,8 @@ async function fAdd(list){const files=[...list];if(!files.length)return;
     const id="f"+sid(),safe=f.name.replace(/[\\/:*?"<>|#%]+/g,"-").slice(-120)||"file",path=fPath(id,safe),t=fType(f.name);
     fBusy++;render();
     try{const sha=await blobPut(path,f.slice(0,f.size,f.type||F_MIME[t]),"");
-      await libCol.doc(id).set({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
+      /* create: sent again after a lost answer, it must not put back a row that another device has changed since (the demo's store has only set) */
+      const r=libCol.doc(id);await (r.create||r.set)({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
     catch(_){toast(`«${clip(f.name,30)}» ماترفعش. جرّب تاني`)}
     fBusy--;render()}}
 async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();fOpen={src:"lib",...m,loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
@@ -279,13 +280,21 @@ function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mam
       if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
 let fSaving=false;
-async function fSave(){if(!fOpen||!fEdit||fSaving)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;const f=fOpen,sent=f.text;fSaving=true;
-  try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}
-    else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});await fWrite(fOpen,b)}
-    toast("اتحفظ");const now=$("#fv-text");
-    if(fOpen===f&&!(now&&now.value!==sent)){fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
-async function fDownload(){if(!fOpen)return;try{let b;if(fOpen.src==="vault")b=new Blob([fOpen.text],{type:"text/markdown"});else b=await blobGet(fOpen.path,F_MIME[fOpen.type]);
-  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=fOpen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
+/* fOpen.text is the file as it is stored, fOpen.draft what is typed over it: only a save that worked makes the draft the text, so a redraw or
+   another section loses nothing, and «إلغاء» shows what is really stored */
+async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
+  try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
+    f.text=sent;toast("اتحفظ");
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){if(f.src==="lib")blobCache.delete(f.path);   // the copy kept in this page may be the text that was not saved
+    toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
+const fText=f=>f.draft===undefined?f.text||"":f.draft;
+/* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
+   nothing is touched here: a save made from the older text is refused, and says why */
+async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||f.err||fEdit||(f.type!=="md"&&f.type!=="txt"))return;
+  const m=lib.find(x=>x.id===f.id);if(!m||(m.sha===f.sha&&m.path===f.path))return;
+  try{if(m.path===f.path)blobCache.delete(m.path);const t=await(await blobGet(m.path,F_MIME[m.type])).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t});if(view==="notes"&&notesMode==="files")render()}catch(_){}}
+async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type]);
+  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
@@ -315,7 +324,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
   let body;
   if(f.loading)body=`<div class="empty">بيفتح الملف…</div>`;
   else if(f.err)body=`<div class="empty">مقدرتش أفتح الملف. اتأكد إنك متصل وجرّب تاني.</div>`;
-  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" dir="auto" aria-label="محتوى الملف">${esc(f.text||"")}</textarea>`;
+  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" dir="auto" aria-label="محتوى الملف">${esc(fText(f))}</textarea>`;
   else if(f.type==="md")body=`<div class="md rd-md">${mdToHtml(f.text)}</div>`;
   else if(f.type==="txt")body=`<div class="rd-txt" dir="auto">${esc(f.text||"")}</div>`;
   /* no viewer in this browser: it would put a page of its own in the frame, which our policy refuses (scripts/csp.py) */
@@ -335,16 +344,16 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="j-folder"){try{localStorage.setItem("jFolder",t.value.trim()||"يوميات")}catch(_){}jFileSeen={};jFile={};toast("اتحفظ")}});
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="f-q"){fQuery=t.value;clearTimeout(window._fqT);window._fqT=setTimeout(render,120)}
-  if(t.id==="fv-text"){fDirty=true;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px"}});
+  if(t.id==="fv-text"){fDirty=true;if(fOpen)fOpen.draft=t.value;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px"}});
 document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="files")return;const b=e.target.closest("button,a");if(!b)return;
   if(b.dataset.fopen){fOpenLib(b.dataset.fopen);return}
   if(b.dataset.vopen){fOpenVault(b.dataset.vopen);return}
   if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
-  if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m){const keep=fOpen;fOpen={src:"lib",...m};await fDownload();fOpen=keep}return}
+  if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m)fDownload(m);return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
   if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}
   if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();t.style.height=Math.max(t.scrollHeight+2,320)+"px"}return}
-  if(b.dataset.fcancel){fEdit=false;fDirty=false;render();return}
+  if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen)delete fOpen.draft;render();fFollow();return}
   if(b.dataset.fsave){fSave();return}
   if(b.dataset.fdl){fDownload();return}
   if(b.dataset.fdel){if(fConfirm!==b.dataset.fdel){fConfirm=b.dataset.fdel;render();return}fDelete(b.dataset.fdel);return}

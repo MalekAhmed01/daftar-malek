@@ -113,9 +113,12 @@ async function bkUpload(id,file){
   if(file.size>BK_MAX){toast("الملف أكبر من 200 م.ب");return}
   let head="";try{head=await file.slice(0,5).text()}catch(_){}
   if(head!=="%PDF-"){toast("هذا ليس ملف PDF");return}
-  try{await bkStore("readwrite",(s,cs)=>{cs.delete(id);s.put({name:file.name,blob:file,at:Date.now()+"-"+sid()},id)})}catch(_){toast("لم يُحفظ الملف: المساحة على الجهاز لا تكفي أو المتصفح يمنع الحفظ");return}
+  try{await bkStore("readwrite",(s,cs)=>{cs.delete(id);s.put({name:file.name,blob:file,at:Date.now()+"-"+sid(),of:(db&&db.uid)||""},id)})}catch(_){toast("لم يُحفظ الملف: المساحة على الجهاز لا تكفي أو المتصفح يمنع الحفظ");return}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
   bkMeta[id]={name:file.name,size:file.size,cover:""};render();bkCover(id)}
+// the account is being deleted: its books' files go too. The store is shared by every account opened in this browser, so only the files this account added, or whose book it has
+const bkWipe=uid=>bkStore("readwrite",(s,cs)=>{const ids=new Set([...tasks.map(t=>t.id),...trash.map(x=>x.oid)]),q=s.openCursor();
+  q.onsuccess=()=>{const c=q.result;if(!c)return;if(c.value.of?c.value.of===uid:ids.has(c.key)){c.delete();cs.delete(c.key)}c.continue()}});
 // a second press confirms
 function bkSure(btn,ask){if(btn.dataset.sure==="1")return true;const was=btn.textContent;btn.dataset.sure="1";btn.textContent=ask;setTimeout(()=>{btn.dataset.sure="";btn.textContent=was},3000);return false}
 document.addEventListener("change",e=>{const el=e.target;if(!el.dataset)return;
