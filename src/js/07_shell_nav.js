@@ -11,7 +11,8 @@ const NI={ // nav icons, 18px strokes
   add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
-function goView(k){if(k==="more"){openSide();return}if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
+function goView(k){if(k==="more"){openSide();return}if(k==="habits")hbBack=0;   // the card opens on today
+  if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
   if(k==="work")k=workKeys()[0]||"today";closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
   if(k.startsWith("project:")){projId=k.slice(8);k="project"}
   if(k.startsWith("area:")){view="all";areaFilter=k.slice(5)}else if(k==="all"){view="all";areaFilter=""}

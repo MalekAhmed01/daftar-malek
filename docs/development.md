@@ -187,6 +187,10 @@ lists it last and says «في الأرشيف», and only «استعادة» (or 
 `src/js/39_content_archive.js`. «إغلاقها كملغاة» drops the video's open tasks and their open sub-tasks (`tests/t_content_archive_fix.py`),
 and «رجوع» puts them back as they were. A video that a filter hides is not archived with a selection (`tests/t_content_archive_ways.py`).
 
+## Habits
+
+The page starts with a card for today or yesterday above the month grid (`src/js/23_habits.js`); the running streak counts across months. Tests: `t_habits_card.py`.
+
 ## Navigation (#22)
 
 Every place belongs to one of three groups: «اليوم» (today, upcoming, all and the section filters), «العمل» (clients, projects, team) and
