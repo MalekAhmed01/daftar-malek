@@ -168,5 +168,5 @@ with page(1280,900,build=B) as pg:               # the store does not take the d
     ok(len(calls)==len(set(calls)),"a day the store did not take is not asked for every minute (%d calls, %d days)"%(len(calls),len(set(calls))))
 
 HTML=open("../build/beta_full.html",encoding="utf8").read() if os.path.exists("../build/beta_full.html") else ""
-ok(HTML and "slFill" not in HTML and "sl-state" not in HTML,"none of the calendar part is in the beta")
+ok("slFill" in HTML,"accounts have the calendar part too (25 Dec, #45): t_sleep_calendar_supabase runs it")
 done()
