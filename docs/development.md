@@ -260,6 +260,11 @@ A one-column list by default (the grid is one button, kept in `keepList`). The o
 - The saved line says when the words are only on this device (`capHeld`), for both stores.
 - The box on «اليوم» stays until the sheet has been tried on a real iPhone and a real Android phone.
 
+## Redraws while data arrives (#12)
+
+A store hands over data that arrives by itself (opening, an answer from the server) inside `onArrival`; `render()` then waits 16 ms, so what comes together is drawn once
+(the wait is at the top of `render()` in `28_render.js`). A handler must not read the page right after its own `render()`. Tests: `t_open_draws.py`.
+
 ## A book's PDF (#54)
 
 «مكتبتي» (`bookShelf`) sits on top of «المشاريع»: the cover is the PDF's first page, drawn once and kept beside the file on this device; a book without a file here gets a cloth cover from its title. The reader's look (paper, white, night) is kept in `daftar-reader:<path>`.
