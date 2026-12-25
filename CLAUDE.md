@@ -26,6 +26,9 @@ Full guide: `docs/development.md`.
    updates `docs/development.md` (and this file when a rule changes).
 6. **Ask before anything outward-facing or hard to undo:** merging, pushing to someone else's branch, changing repository
    settings, deleting branches or data.
+7. **Commits and pull requests are in English:** commit messages, PR titles and PR descriptions. Name a button or a message by what it
+   does ("the Save button"), not by its Arabic label. Arabic only when it is needed: the change is about that exact text, or the reader
+   has to type or search for it; then say in English what it means. The app's own text and the `## news` lines in `changes/` stay in Arabic.
 
 ## Where the work is tracked
 

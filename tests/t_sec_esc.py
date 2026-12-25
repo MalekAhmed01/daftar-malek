@@ -70,6 +70,7 @@ with page(1366, 860) as pg:
     pg.evaluate("goView('notes')"); pg.wait_for_timeout(300)
     c = pg.evaluate("""()=>{const e=document.querySelector('[data-nid="x-note"]');return e?e.getAttribute('data-c'):null}""")
     ok(c == "", f"note card with an unknown colour has no colour (data-c is empty): {c!r}")
+    pg.evaluate("document.querySelector('#news')?.remove()")   # the floating «what is new» card can sit over a row of the list
     pg.evaluate("window.__xss=0"); pg.click('[data-nid="x-note"]'); r = leaked(pg)
     c = pg.evaluate("()=>{const e=document.querySelector('#kmodal .kmod');return e?e.getAttribute('data-c'):null}")
     ok(clean(r) and c == "", f"open note: colour attribute is empty and nothing runs: {c!r} {'' if clean(r) else r}")
