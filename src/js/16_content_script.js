@@ -81,7 +81,7 @@ document.addEventListener("mousedown",e=>{
 function ctBlocksEditorHtml(blocks){
   ctHInit(blocks);
   const solo=blocks.length===1&&blocks[0].t==="p"&&!blocks[0].x;
-  return `<div class="ct-page"><div class="ct-blocks${solo?" ct-solo":""}" id="ct-blocks" data-ctblocks="1" contenteditable="true" role="textbox" aria-multiline="true" aria-label="السكريبت" spellcheck="false">${blocks.map(ctBlockHtml).join("")}</div><div class="ct-tail" data-ctbkadd="1" aria-hidden="true"></div></div>`;
+  return `<div class="ct-page"><div class="ct-blocks${solo?" ct-solo":""}" id="ct-blocks" data-ctblocks="1" contenteditable="${!movedOn()}" role="textbox" aria-multiline="true" aria-label="السكريبت" spellcheck="false">${blocks.map(ctBlockHtml).join("")}</div><div class="ct-tail" data-ctbkadd="1" aria-hidden="true"></div></div>`;
 }
 function ctRenderBlocks(focusId,pos){
   const box=document.getElementById("ct-blocks"),a=ctEd();

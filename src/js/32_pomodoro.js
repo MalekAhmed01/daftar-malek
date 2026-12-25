@@ -80,7 +80,7 @@ function paintPomo(){
   const inn=$("#pomo-in");
   if(showBar){
     const [tag,to]=mnHidden("focus")?["div",""]:["button",' type="button" data-nav="focus"'];
-    if(pomo.doneAt)inn.innerHTML=`<${tag} class="pomo-what"${to}>${pomo.title?`خلصت جلسة على<span class="pomo-nm" dir="auto">${esc(pomo.title)}</span>`:`خلصت جلسة ${NOTASK}`}<small>${pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></${tag}>
+    if(pomo.doneAt)inn.innerHTML=`<${tag} class="pomo-what"${to}>${pomo.title?`خلصت جلسة على<span class="pomo-nm" dir="auto">${esc(pomo.title)}</span>`:`خلصت جلسة ${NOTASK}`}<small>${movedOn()&&!pomo.sesId?"لم تُسجل":pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></${tag}>
       <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
     else{const brk=pomo.kind==="break";
       inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><${tag} class="pomo-what"${to}>${brk?(pomo.long?"استراحة طويلة":"استراحة"):`<span class="pomo-nm" dir="auto">${esc(pomo.title||NOTASK)}</span>`}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></${tag}>
@@ -124,7 +124,7 @@ function focusView(){
       <div class="frow-btns"><button class="btn primary" type="button" data-fstart="1">${IC.play}ابدأ ${pset.focus} دقيقة</button></div>`}`;
   }else if(pomo.doneAt){
     const long=cycle%pset.every===0;
-    card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} ${esc(onWhat(pomo.title))} اتسجلت</div>
+    card=`<div class="fbig" style="font-size:40px">خلصت ✓</div><div class="fsub">جلسة ${fmtMin(Math.round(pomo.len/60000))} ${esc(onWhat(pomo.title))} ${movedOn()&&!pomo.sesId?"لم تُسجل":"اتسجلت"}</div>
       <div class="frow-btns"><button class="btn primary" type="button" data-pomo-break="1">${long?"استراحة طويلة":"استراحة"} ${long?pset.long:pset.brk} د</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button></div>
       <div class="flinks">${openLink()}<button type="button" data-pomo-retask="1">غيّر التاسك</button><button type="button" data-pomo-close="1">قفل</button></div>`;
   }else if(pomo.kind==="break"){

@@ -103,7 +103,7 @@ let bkSaving=false;
 async function bkNote(){const box=$("#br-note"),text=box?box.value.trim():"";if(!text||bkSaving)return !text;const p=bkPageNow();bkSaving=true;
   const done=await setBook(bkOpen,b=>{(b.notes=b.notes||[]).push({id:"h"+sid(),p,text,d:today()})});
   bkSaving=false;if(done===false)return false;if(box.value.trim()===text)box.value="";bkSide();toast("الملاحظة اتحفظت");return true}
-async function bkClose(){if(!bkOpen)return;if(!await bkNote())return;   // not saved: stay, so it is not lost
+async function bkClose(){if(!bkOpen)return;if(!await bkNote()&&!movedOn())return;   // not saved: stay, so it is not lost
   await bkKeep();bkDrop();bkSess++;bkLoading=false;bkOpen="";const wait=[...bkWait];bkWait.clear();wait.forEach(bkCover);$("#bkread").hidden=true;$("#bkread").innerHTML="";URL.revokeObjectURL(bkUrl);bkUrl="";render()}
 function bkExport(id){const t=tasks.find(x=>x.id===id);if(!t||!t.book)return;
   const md=`# ${t.title}\n\n`+[...(t.book.notes||[])].sort((a,b)=>a.p-b.p).map(n=>`## ص ${n.p}\n\n${n.text}\n`).join("\n");

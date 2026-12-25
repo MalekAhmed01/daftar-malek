@@ -133,3 +133,5 @@
 30 t_dailysheet_supabase
 25 t_eventlog_supabase
 60 t_stale_sheet_supabase
+70 t_moved_notebook
+50 t_moved_words

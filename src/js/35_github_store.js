@@ -5,7 +5,7 @@
    unsent changes are kept in this browser and sent on the next open.
    12 Dec 2026 (review 7.1-7.8, 3.1-3.3): a failure never empties the notebook and is named in the pill; retries back off and stop;
    every call has a timeout; the unsent queue is shared safely between tabs. */
-const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache";
+const GH_CFG_KEY="gh-cfg", GH_PENDING_KEY="gh-pending", GH_CACHE_KEY="gh-cache", GH_MOVED_KEY="gh-moved", GH_LATE_KEY="gh-late";   // the last two: 46_moved.js
 const ghLoad=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}};
 const ghSave=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
 /* the unsent queue: patches under their own key (38_doc_merge.js). null clears both */
@@ -60,9 +60,11 @@ function siteNow(){return siteAsk=siteAsk||fetch(location.pathname,{method:"HEAD
 class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghQueue()||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.until=0;this.own=new Set();this.seen=new Set();
     this.api=`https://api.github.com/repos/${cfg.repo}`;
+    /* the notebook moved to an account: to read only (46_moved.js). looked: when GitHub was asked last, recent: what was saved since then */
+    this.moved=ghLoad(GH_MOVED_KEY)===cfg.repo.toLowerCase();this.closing=null;this.looked=0;this.recent=[];this.refused=0;setTimeout(()=>this.look().catch(()=>{}),0);
     setInterval(()=>{if(!document.hidden)this.poll()},60000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
-    addEventListener("online",()=>this.resume());
+    addEventListener("online",()=>{this.looked=0;this.resume()});   // what was written with no network is sent after a look, so it is named if the notebook moved
     /* edits left from last time in a section no screen opens by itself (a video script, last month's event log) must be sent too (#42) */
     setTimeout(()=>this.openWaiting(),5000);
     /* another tab of the notebook changed the shared queue or the offline copy */
@@ -83,6 +85,7 @@ class GitHubDB{
   openWaiting(){if(this.authBad||this.gone())return;for(const n in this.pending)if((this.pending[n]||[]).length&&!this.files[n])this.file(n)}
   busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
   async req(path,opt={}){const key=this.cfg.token;
+    if(this.moved&&(opt.method==="PUT"||opt.method==="DELETE")&&!opt.queued){this.refuse();return new Response("{}",{status:403})}   // files; the queue still goes out
     const r=await ghFetch(this.api+path,{cache:"no-store",...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+key,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});
     if(r.status===401&&key===this.cfg.token){this.authBad=true;this.note()}
     return r;
@@ -127,7 +130,9 @@ class GitHubDB{
       if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
       docs=d;sha=j.sha}
     /* take in the other tabs' edits first, then put all that waits on the new copy in order: a later patch put on it first would make replay skip the earlier ones */
-    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
+    this.sync();f.docs=docs;f.sha=sha;
+    const old=(this.pending[name]||[]).filter(o=>o.t==="delete"&&o.n===undefined);if(old.length){old.forEach(o=>{o.n=movedTitle(name,o.id,docs[o.id])});this.savePending()}   // from an older version, see write
+    this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
     if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -194,7 +199,8 @@ class GitHubDB{
       s.fn({id:s.docId,exists:!!d,fromCache:!f.fresh,data:()=>d?clone(d):undefined});return}
     let ids=Object.keys(f.docs);if(s.where){const [k,op,v]=s.where;ids=ids.filter(id=>{const x=f.docs[id][k];return op===">="?x>=v:op==="=="?x===v:op==="<="?x<=v:true})}
     s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
-  write(name,op){const f=this.file(name);this.sync();op.k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);this.own.add(op.k);
+  /* n: the name of what is deleted, for the list of late edits (46_moved.js) */
+  write(name,op){if(this.moved)return this.refuse(name,op);const f=this.file(name);this.sync();if(op.t==="delete")op.n=movedTitle(name,op.id,f.docs[op.id]);op.k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);this.own.add(op.k);
     (this.pending[name]=this.pending[name]||[]).push(op);this.savePending();
     this.apply(f.docs,op,name);this.remember(name);this.emit(name);f.retry=0;this.flushSoon(name,700);return Promise.resolve()}
   flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;
@@ -204,18 +210,23 @@ class GitHubDB{
     const f=this.files[name];if(!f.loaded||this.authBad||this.gone())return;
     if(f.inflight){f.again=true;return}
     if(this.hold(name))return;
+    /* did the notebook move? What is sent after that is named (movedLate). A list that fails does not hold the save back: it is named when the list works again */
+    if((this.lookP||Date.now()-this.looked>60000)&&(this.pending[name]||[]).length){f.inflight=true;this.looked=Date.now();   // also when it fails: asked once a minute
+      const p=this.look();await Promise.race([p.catch(e=>this.waitFor(e)),new Promise(r=>setTimeout(r,Math.max(0,this.lookAt+5000-Date.now())))]);
+      f.inflight=false;if(this.authBad||this.gone()||this.hold(name))return}
     this.sync();
     const ops=(this.pending[name]||[]).slice();if(!ops.length){if(f.fresh){f.why="";f.stuck=f.fatal=false}if(!this.busy())this.note();return}
     f.inflight=true;clearTimeout(f.retryT);f.retryT=null;this.note();
     try{
       const body={message:`دفتر: ${name} (${ops.length} تعديل)`,content:b64enc(JSON.stringify(f.docs,null,1)+"\n"),branch:this.cfg.branch||"main"};
       if(f.sha)body.sha=f.sha;
-      const r=await this.req(`/contents/data/${name}.json`,{method:"PUT",body:JSON.stringify(body)});
+      const r=await this.req(`/contents/data/${name}.json`,{method:"PUT",queued:true,body:JSON.stringify(body)});
       /* someone else committed first: 409 (our sha is old), or 422 when we sent no sha for a file that exists by now.
          re-read and put our edits on top, at most 3 times in a row. any other 422 is a refusal, not a conflict. */
       if((r.status===409||(r.status===422&&!body.sha))&&(f.clash=(f.clash||0)+1)<=3){await this.fetch(name);f.inflight=false;return this.flush(name)}
       if(!r.ok)throw ghErr(r,name,true);
       const j=await r.json();f.sha=j.content.sha;f.clash=0;
+      {const l=movedNames(name,ops,f.docs);if(this.moved||this.closing)movedLate(l);else this.recent.push(...l)}
       const sent=new Set(ops.map(o=>o.k));this.sync();
       this.pending[name]=(this.pending[name]||[]).filter(o=>!sent.has(o.k));this.savePending();this.remember(name);
       f.retry=0;f.why="";f.stuck=f.fatal=false;f.inflight=false;
@@ -224,12 +235,26 @@ class GitHubDB{
     }catch(e){f.inflight=false;f.clash=0;this.fail(name,e)}
   }
   async shas(){const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
-    return Object.fromEntries((await r.json()).map(it=>[it.name.replace(/\.json$/,""),it.sha]))}
+    const l=Object.fromEntries((await r.json()).map(it=>[it.name.replace(/\.json$/,""),it.sha]));this.mark("moved" in l);return l}
+  /* the list of files, asked for the mark alone. A new repo has no data folder yet */
+  look(){if(!this.lookP)this.lookAt=Date.now();return this.lookP=this.lookP||this.shas().catch(e=>{if(!e||e.status!==404)throw e;this.looked=Date.now()}).finally(()=>{this.lookP=null})}
+  mark(on){this.looked=Date.now();
+    if(!on){this.recent=[];this.closing=null;if(this.moved){this.moved=false;ghSave(GH_MOVED_KEY,null);movedPaint()}return}
+    if(this.moved||this.closing)return;
+    /* what is being typed goes into the queue first; the queue is still sent */
+    const c=this.closing={};movedLate(this.recent);this.recent=[];
+    movedLastWords().finally(()=>{if(this.closing!==c)return;this.closing=null;this.moved=true;ghSave(GH_MOVED_KEY,this.cfg.repo.toLowerCase());movedPaint()})}
+  /* an edit that is not taken is an error for the one who asked, so a form keeps its words. The screen goes back to what is stored (for what the page tries
+     by itself at most every 10 s: a redraw must not start the next try at once), and it is said when somebody did it */
+  refuse(name,op){const now=this.refused=Date.now(),f=name&&this.files[name],own=name==="config"&&op.id==="app",did=movedPressed()&&!own;if(did)movedSay();
+    if(f&&!own&&(did||!(now-f.back<10000))){f.back=now;setTimeout(()=>{f.subs.forEach(s=>{if(s.docId===op.id)s.sig=null});this.emit(name)},50)}
+    const p=Promise.reject(Object.assign(new Error("closed"),{closed:true}));p.catch(()=>{});return p}
   /* 24 Dec: asked before the page writes something by itself. true = GitHub answered just now that these files are the ones in memory
      (a newer one is read first). fresh alone is not enough: a page a phone kept in memory for days is still "fresh". */
   async current(names){
     if(this.authBad||this.until>Date.now()||!names.every(n=>this.files[n]&&this.files[n].fresh))return false;
     let sha;try{sha=await this.shas()}catch(e){this.waitFor(e);return false}
+    if(this.moved||this.closing)return false;   // nothing is written by itself any more
     for(const n of names){const f=this.files[n];if((sha[n]||null)===f.sha)continue;
       if(f.inflight)return false;
       /* the read clears a "gave up" mark, so what waits is sent again from here */
@@ -302,7 +327,7 @@ document.addEventListener("submit",async e=>{
     if(n&&e.target.dataset.sure!==cfg.repo){ghConnectView(`فيه ${n} تعديل ماتبعتش للريبو القديم لسه، ولو غيّرت الريبو هيتمسحوا. لو متأكد دوس «اتصل» تاني.`);
       $("#gh-repo").value=cfg.repo;$("#gh-token").value=typed;$("#gh-form").dataset.sure=cfg.repo;return}
     /* the settings first: another open tab that sees the queue go must already see that the repo changed (gone()) */
-    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,old.repo);jForgetThen(()=>ghReload(true));return}
+    ghSave(GH_CFG_KEY,cfg);ghSave(GH_CACHE_KEY,null);ghSave(GH_LATE_KEY,null);ghKeepQueue(null,old.repo);jForgetThen(()=>ghReload(true));return}
   ghSave(GH_CFG_KEY,cfg);
   /* full browser storage: the waiting edits are only in this page's memory, a reload would lose them */
   if(old.repo&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.lsBad){db.takeKey(cfg.token);ghScreen=false;$("#tabs").hidden=$("#foot").hidden=false;setTabs();render();return}
@@ -318,7 +343,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
-    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
+    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_MOVED_KEY,null);ghSave(GH_LATE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
     jForgetThen(()=>ghReload(true))}   // the Obsidian folder, and the journal text kept for its files
 });
 

@@ -43,6 +43,7 @@ const calKey=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [.
 const meetLine=m=>`${esc(m.title)} · ${esc(dayName(m.date))}${m.date>nextDay(today())?"":""} · ${fmtTime(m.time)}`;
 let CAL_WAIT=20000;   // a calendar that does not answer must not hold the meeting's next save for ever
 async function calCall(body){
+  if(db&&db.moved)throw new Error("closed");   // the old notebook is to read only: the calendar belongs to the new one
   const r=await fetch(calCfg.url,{method:"POST",signal:inTime(CAL_WAIT),body:JSON.stringify({...body,key:calCfg.key})});
   const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j}
 function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.split(":").map(Number);const st=new Date(y,mo-1,d,h,mi);return {start:st.toISOString(),end:new Date(st.getTime()+3600e3).toISOString()}}

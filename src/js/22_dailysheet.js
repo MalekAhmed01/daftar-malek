@@ -75,7 +75,7 @@ function dsAutoClose(){
     if(!had)(r.create||r.set)(x);
     r.update({status:x.status,finAt:x.finAt,upd:x.upd,emitted:true},["done","closed","partial"])})}
 function dsShowBar(){
-  if(!dsOn()||!dsLoaded)return false;const d=dsTarget();if(!d)return false;
+  if(!dsOn()||!dsLoaded||movedOn())return false;const d=dsTarget();if(!d)return false;
   const s=dsSnz(d);return s.n>=2||Date.now()>=s.until}
 /* the day to open by itself now, or "" */
 function dsDueOpen(){
