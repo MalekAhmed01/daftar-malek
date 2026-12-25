@@ -52,7 +52,7 @@ src = src[:a] + '''db.collection("config").doc("app").update(Object.assign({welc
 src = re.sub(r'<div class="wl-pick".*?</div>', '', src, count=1, flags=re.S)
 rep("setTimeout(demoWelcome,0);\n", "")
 
-# ---------- not in the beta (yet): the file library (its content lives in one browser only) and the Google Calendar link (needs the owner's own script) ----------
+# ---------- not in the beta (yet): the Google Calendar link (needs the owner's own script) ----------
 src, n = re.subn(r'    setRow\("الكالندر",.*\n', '', src)
 if n != 1: sys.exit("patch_beta.py: the calendar row in settings was not found")
 # 19 Nov: a friend opened «اربطه عشان يتضاف لوحده» from the meeting line and Google refused the Apps Script step.
@@ -78,8 +78,8 @@ const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).jo
 /* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body), so one that never
    settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
    Not a call to ghFetch: the shared space's page (#123) takes this part without the GitHub store. */
-const sbFetch=async(url,opt)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
-  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,60000)}};
+const sbFetch=async(url,opt,body)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
+  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,body||60000)}};
 /* ms the server asks to wait before the next request (Retry-After), 0 = it does not ask.
    Supabase does not let the browser read that header (checked 23 Dec 2026), so a 429 is a minute and a 503 gets the normal back-off, unless that changes */
 const sbWait=r=>{const ra=(+r.headers.get("retry-after")||0)*1000;return r.status===429||(ra&&r.status===503)?Math.min(ra>0?ra:60000,3600000):0};
@@ -425,8 +425,45 @@ class SupabaseDB{
     return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
 }
 
-const _bgv=goView;goView=function(k){return _bgv.call(this,k==="files"?"notes":k)};
-NV_NOTES.splice(NV_NOTES.indexOf("files"),1);   // no library in the beta: not in the switch at the top of the notes either
+/* ----- files (#45): the library and the pictures behind countdowns, in Supabase Storage (supabase/beta/storage.sql).
+   One private bucket, a folder per account. A name is written once, so nothing here replaces a file. ----- */
+async function sbStore(method,path,body,type,again){
+  const t=await sbToken(),r=await sbFetch(SB_URL+"/storage/v1/object/"+path,{method,cache:"no-store",body,headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...(type?{"Content-Type":type}:{})}},
+    method==="GET"?900000:0);   // 20 MB on a slow phone line
+  if(r.ok)return r;let j={};try{j=await r.json()}catch(_){}
+  if((r.status===401||j.code==="InvalidJWT"||j.statusCode==="401"||(j.statusCode==="403"&&/exp|jwt/i.test(j.message||"")))&&again!==false){sbRefused(t);return sbStore(method,path,body,type,false)}
+  throw new Error(j.code==="NoSuchKey"||j.statusCode==="404"?"missing":"storage "+(j.statusCode||r.status))}
+const sbName=path=>"notebook/"+db.uid+"/"+path.split("/").map(encodeURIComponent).join("/");
+const sbDrop=paths=>sbStore("DELETE","notebook",JSON.stringify({prefixes:paths.map(p=>db.uid+"/"+p)}),"application/json");
+blobPut=async(path,blob)=>{await sbStore("POST",sbName(path),blob,blob.type||"application/octet-stream");blobCache.set(path,blob);return ""};
+/* the type is the one the page expects from the file's name, never the server's */
+blobGet=async(path,type)=>{if(blobCache.has(path))return blobCache.get(path);
+  const r=await sbStore("GET","authenticated/"+sbName(path)).catch(e=>{if(e.message==="missing")db.load("files");throw e}),b=new Blob([await r.arrayBuffer()],{type});blobCache.set(path,b);return b};
+blobDel=async path=>{await sbDrop([path]);blobCache.delete(path)};
+fPath=id=>`files/${id}-${sid()}`;
+async function sbFileRow(id){const r=await sbRest("docs?select=data,updated_at&col=eq.files&id=in.("+sbIdParts([id])[0]+")");if(!r.ok)throw new Error("net");return (await r.json())[0]}
+const sbUnsent=id=>(db.pending.files||[]).some(o=>o.id===id);
+/* an edit: the new text under a new name, then the row moves to it (only while it is the row that was read), then the old file goes */
+fWrite=async(f,b)=>{
+  const row=await sbFileRow(f.id);
+  if(row&&f.tried&&row.data.path===f.tried){blobDel(f.path).catch(()=>{});f.path=f.tried}   // our last save arrived, its answer did not
+  if(!row||row.data.path!==f.path){if(!row&&sbUnsent(f.id))throw new Error("net");db.load("files");throw new Error("moved")}
+  const path=fPath(f.id),old=f.path;await blobPut(path,b);f.tried=path;
+  const res=await sbReplace("files",f.id,{...row.data,path,size:b.size,at:Date.now()},row.updated_at);   // no answer: the new file stays, the row may name it
+  if(res!=="ok"){await blobDel(path).catch(()=>{});db.load("files");throw new Error(res==="miss"?"moved":"net")}
+  f.path=path;f.size=b.size;{const m=lib.find(x=>x.id===f.id);if(m)Object.assign(m,{path,size:b.size})}db.load("files");blobDel(old).catch(()=>{})};
+/* the file the row names now, which another device may have changed since this list was read */
+fRemove=async m=>{const row=await sbFileRow(m.id);await blobDel(row?row.data.path:m.path);await libCol.doc(m.id).delete()};
+/* every file of this account, for deleting it: SQL cannot delete a file's contents, so delete_my_account() refuses while there are any */
+async function sbAllFiles(under){const out=[];
+  for(let at=0;;at+=1000){const r=await sbStore("POST","list/notebook",JSON.stringify({prefix:db.uid+(under?"/"+under:""),limit:1000,offset:at,sortBy:{column:"name",order:"asc"}}),"application/json"),part=await r.json();
+    for(const x of part){const p=(under?under+"/":"")+x.name;if(x.id)out.push(p);else out.push(...await sbAllFiles(p))}
+    if(part.length<1000)return out}}
+async function sbDeleteAccount(){
+  const rpc=()=>sbRest("rpc/delete_my_account",{method:"POST",body:"{}"});
+  let r=await rpc();
+  if(!r.ok&&/files_left/.test(await r.text())){const all=await sbAllFiles("");for(let i=0;i<all.length;i+=100)await sbDrop(all.slice(i,i+100));r=await rpc();if(!r.ok)throw new Error("files-gone")}
+  if(!r.ok)throw new Error("http")}
 {const _ohm=openHdMenu;openHdMenu=function(){_ohm();const m=document.getElementById("hd-menu");if(m&&!m.querySelector("[data-bt]"))
   m.insertAdjacentHTML("beforeend",`<button type="button" role="menuitem" data-bt="feedback">${lsvg("note",19)}<span>ابعت رأيك</span></button><button type="button" role="menuitem" data-bt="account">${lsvg("gear",19)}<span>حسابي</span></button>`)}}
 /* ----- sign in ----- */
@@ -487,6 +524,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <div class="bt-err" id="bt-ae" role="status"></div>
     <button class="btn" type="button" data-bt="tour">شوف الجولة التعريفية</button>
     <div class="bt-row"><button class="btn" type="button" data-bt="export">نزّل داتاي</button><button class="btn" type="button" data-bt="import">رجّع داتا من ملف</button><input type="file" id="bt-imp" accept=".json,application/json" hidden></div>
+    <p class="bt-note">ملف الداتا لا يحتوي على الملفات وصور العد التنازلي: نزّلها من الملاحظات، ثم الملفات.</p>
     <div class="bt-row"><button class="btn" type="button" data-bt="logout">اخرج</button></div>
     <div class="bt-danger-zone"><button class="btn bt-danger" type="button" data-bt="del">امسح حسابي وكل داتاي</button>
       <div class="bt-delbox" id="bt-delbox" hidden><p id="bt-delwarn">هيتمسح الحساب وكل الداتا اللي فيه (تاسكات، نوتس، عملاء، يوميات…)، ومش هترجع. لو عايز نسخة، دوس «نزّل داتاي» الأول.</p>
@@ -501,11 +539,11 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
   return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out, with the unsent edits of every open tab in it. "" = all sent, else what to tell the user. */
-async function btUnsaved(){db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
+async function btUnsaved(){if(fBusy||fSaving)return"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.";db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   return!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
-   sheets and money months were dropped without a word). «files» stays out: the library is not in the beta. A new db.collection("…") in the
+   sheets and money months were dropped without a word). «files» stays out: a file's contents are not in the JSON, and its row alone would point at nothing. A new db.collection("…") in the
    app needs its name here; anything else in the file is left out and the message names it. */
 const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits"]);
 const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=20*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
@@ -549,7 +587,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
-function btWipeLocal(){db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+function btWipeLocal(){try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>localStorage.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
@@ -589,9 +627,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="del-no"){if(btDeleting)return;document.getElementById("bt-delbox").hidden=true;const d=document.querySelector('[data-bt="del"]');d.hidden=false;d.focus();return}
   if(a==="del-go"){const w=document.getElementById("bt-delw"),no=document.querySelector('[data-bt="del-no"]'),lbl=b.textContent;
     if(btDeleting||!btDelOk(w.value))return;btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
-    try{const r=await sbRest("rpc/delete_my_account",{method:"POST",body:"{}"});if(!r.ok)throw new Error("http");btWipeLocal();jForget();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
+    try{await sbDeleteAccount();btWipeLocal();jForget();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
     catch(err){btDeleting=false;b.textContent=lbl;b.disabled=false;no.disabled=false;w.readOnly=false;
-      const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";b.focus()}return}
+      const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";if(m&&err&&err.message==="files-gone")m.textContent="اتمسحت الملفات، لكن الحساب لم يُمسح بعد. أعد المحاولة.";b.focus()}return}
 });
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="bt-delw"){const g=document.querySelector('[data-bt="del-go"]');if(g)g.disabled=btDeleting||!btDelOk(e.target.value)}});
 '''.replace("__URL__", json.dumps(SB_URL)).replace("__KEY__", json.dumps(SB_KEY))
@@ -614,7 +652,6 @@ css = """
 .bt-delbox{display:flex;flex-direction:column;gap:8px}.bt-delbox[hidden]{display:none}.bt-delbox p{margin:0;color:var(--red);font-size:15px}.bt-delbox p:empty{display:none}
 .btn.bt-danger{color:var(--red);border-color:var(--red)}
 #bt-login,#bt-acc,#bt-fb{overflow:auto}
-html body [data-nav="files"]{display:none!important}
 html body .wrap .foot{display:flex!important;padding:12px 0 6px}
 html body .wrap .foot button{min-height:40px;padding:0 10px}
 """

@@ -42,7 +42,7 @@ def run(p, w, h, scheme):
         if SHOT: pg.screenshot(path=f"bv_{tag}_{k.replace(':','_')}.png")
     pg.evaluate("menuHide=new Set();goView('notes')"); pg.wait_for_timeout(200)
     segs = pg.evaluate("[...document.querySelectorAll('#segs button')].map(b=>b.dataset.nav)")
-    ok(segs == ["notes", "journal"], f"{tag}: the beta has no library, so the notes switch has two: {segs}")
+    ok(segs == ["notes", "journal", "files"], f"{tag}: accounts have the library (#45), so the notes switch has three: {segs}")
     ok(errs == [], f"{tag}: no script errors {errs}")
     b.close()
 
