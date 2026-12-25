@@ -137,12 +137,16 @@ class GitHubDB{
      patch: a change to some entries of a document (38_doc_merge.js); it makes the document if there is none. */
   apply(docs,op,name){if(op.t==="set")docs[op.id]=clone(op.d);
     else if(op.t==="create"){if(!docs[op.id])docs[op.id]=clone(op.d)}
-    else if(op.patch)docs[op.id]=docPatch(docs[op.id],op.patch);
+    else if(op.patch){const d=docPatch(docs[op.id],op.patch);if(d)docs[op.id]=d}
     else if(op.t==="update"){const o=docs[op.id];if(op.unless&&o&&op.unless.includes(o.status))return;
       if(o||name==="config"){const d=clone(op.d);for(const k of op.merge||[])if(d[k])d[k]={...((o||{})[k]||{}),...d[k]};docs[op.id]={...(o||{}),...d}}}
     else if(op.t==="delete")delete docs[op.id]}
   /* the offline copy can be rebuilt, the queue cannot: when the browser storage is full the copy is dropped to make room */
-  remember(name){if(this.gone())return;const f=this.files[name];this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
+  remember(name){if(this.gone())return;const f=this.files[name];
+    /* 24 Dec: the offline copy is only ever a copy of something loaded. A script (or a setting) written before the others arrived would
+       otherwise stand for all of them: the old scripts would look empty, and the default templates would look like the user's own */
+    if((name==="videoscripts"||name==="config")&&!f.loaded&&!this.cache[name])return;
+    this.cache[name]={docs:f.docs,sha:f.sha};if(this.noCache)return;
     if(!ghSave(GH_CACHE_KEY,this.cache)){ghSave(GH_CACHE_KEY,null);this.noCache=true;toast("مساحة المتصفح مليانة: الدفتر مش هيفتح من غير نت")}}
   savePending(){if(this.gone())return;if(ghKeepQueue(this.pending)){this.lsBad=false;return}
     ghSave(GH_CACHE_KEY,null);this.noCache=true;this.lsBad=!ghKeepQueue(this.pending)}
@@ -243,7 +247,7 @@ class GitHubDB{
 }
 /* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
 {const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
-  if(typeof m==="string"&&/^(النوت )?اتحفظ/.test(m)&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
+  if(typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&typeof db!=="undefined"&&db instanceof GitHubDB&&db.held())
     m=db.authBad?"اتسجّل هنا، هيتبعت لما تحط مفتاح جديد":db.fatal()?"اتسجّل هنا، ومش هيتبعت قبل ما تحل اللي في الخانة الحمرا"
       :navigator.onLine===false||Object.values(db.files).some(f=>/^مش متصل/.test(f.why||""))?"اتسجّل هنا، هيتبعت لما الاتصال يرجع":"اتسجّل هنا، هيتبعت لما GitHub يرد";
   return _toast(m,...rest)}}
@@ -308,6 +312,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
+    idbSet(J_FILES,null);localStorage.removeItem(J_WAIT);   // the journal text kept for its Obsidian files
     const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);ghReload(true)}
 });
 
@@ -332,7 +337,7 @@ document.addEventListener("click",e=>{
     if(view==="settings")render()},()=>{});
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
-  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;const first=!jLoaded;jLoaded=true;jSync();if(first&&view==="notes"&&notesMode==="journal")jAfter();
+  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
     if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));if(fOpen&&fOpen.src==="lib"){const m=lib.find(x=>x.id===fOpen.id);if(m&&m.sha!==fOpen.sha&&!fEdit){fOpen.sha=m.sha}}

@@ -77,7 +77,8 @@ alter table public.feedback add constraint feedback_email_len check (email is nu
 alter table public.feedback drop constraint if exists feedback_page_len;
 alter table public.feedback add constraint feedback_page_len check (page is null or length(page) <= 200) not valid;
 
--- "Delete my account": removes the signed-in user; rows in docs and feedback go with it (on delete cascade).
+-- "Delete my account": removes the signed-in user; rows in docs and feedback go with it (on delete cascade). Files do not (storage.sql): SQL
+-- cannot delete their bytes, and without the account nobody could reach them. So the files are deleted first, through the Storage API.
 create or replace function public.delete_my_account()
 returns void
 language plpgsql
@@ -86,6 +87,7 @@ set search_path = ''
 as $$
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
+  if exists (select 1 from storage.objects where bucket_id = 'notebook' and starts_with(name, auth.uid()::text || '/')) then raise exception 'files_left'; end if;
   delete from auth.users where id = auth.uid();
 end;
 $$;

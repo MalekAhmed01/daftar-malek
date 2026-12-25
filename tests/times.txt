@@ -125,3 +125,9 @@
 1 parser
 3 t_suite
 25 t_ios
+55 t_beta_daysheet
+35 t_beta_daysheet_review
+35 t_beta_daysheet_store
+30 t_dailysheet_supabase
+25 t_eventlog_supabase
+60 t_stale_sheet_supabase

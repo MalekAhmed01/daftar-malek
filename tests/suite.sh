@@ -9,7 +9,7 @@
 #   NO_BUILD=1 sh tests/suite.sh       do not rebuild the pages first
 #   JOBS=4 sh tests/suite.sh           run 4 tests at once (default 1)
 #   SHARD=2/6 sh tests/suite.sh        run the 2nd of 6 parts of about the same length (CI runs each part on its own machine)
-# Needs: python3 with playwright, node (for "parser" and the t_space tests), and GNU timeout (macOS: brew install coreutils gives gtimeout).
+# Needs: python3 with playwright, node (for "parser", t_storage_db and the t_space tests), and GNU timeout (macOS: brew install coreutils gives gtimeout).
 # t_demo is back in the list (11 Dec 2026): its two races are fixed. It still tests the retired demo build; drop it when patch_demo.py goes.
 cd "$(dirname "$0")"
 PY="${PYTHON:-python3}"; T="${T:-120}"
