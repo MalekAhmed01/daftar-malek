@@ -35,7 +35,7 @@ function renderInner(){
         <div class="cl-form"><label style="flex:1 1 160px">الاسم<input id="nc-name" maxlength="60" required></label>
         <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-ncmode="single" aria-pressed="true">بالقطعة</button><button type="button" class="chip" data-ncmode="package" aria-pressed="false">باكدج</button></div>
         <label id="nc-target-wrap" hidden>عدد الفيديوهات<input id="nc-target" type="number" min="1" max="999"></label>
-        <button class="btn primary" type="submit">أضف</button></div></form>`;
+        <button class="btn${clEdit||dlForm||dlPay?"":" primary"}" type="submit">أضف</button></div></form>`;
   }else if(view==="team"){
     v.innerHTML=teamView();
   }else if(view==="proj"){

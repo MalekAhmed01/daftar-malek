@@ -185,7 +185,6 @@ body .wt-add{border-style:dashed;color:var(--muted)}
 @media (min-width:1280px){html body.dz.dock-on .pomo{left:400px}}
 @media (min-width:1440px){html body.dz.dock-on .pomo{left:440px}}
 html body.dz.dock-on.dk-w .pomo{left:var(--dockw)!important}
-@media (min-width:960px){html body.has-pomo:not(.lists-on) header #ai-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}}
 /* 3 Dec: project goal / deadline / waiting */
 .pj-metabox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px}
 .pj-goal{flex:1 1 100%;font-size:15px;font-weight:600;line-height:1.7}
@@ -242,7 +241,7 @@ html body .ct-clearf{color:var(--muted)}
 html body .ct-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--ct-sp-2);border:var(--ct-bw) solid var(--line);background:var(--sheet);border-radius:var(--ct-r-md);padding:var(--ct-sp-2) var(--ct-sp-4);min-height:var(--ct-ctl);font-size:var(--ct-fs-md);color:var(--ink);white-space:nowrap}
 html body .ct-btn:hover{background:var(--grid)}
 html body .ct-btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
-html body .ct-btn.pri:hover{border-color:var(--accent)}
+html body .ct-btn.pri:not(:disabled):hover{filter:brightness(1.08)}
 html body .ct-btn.wide{width:100%}
 html body .ct-btn.ct-icbtn{padding:var(--ct-sp-2);min-width:var(--ct-ctl)}
 html body .ct-btn.ct-delbtn{padding:var(--ct-sp-2);min-width:var(--ct-ctl);color:var(--muted)}
@@ -321,7 +320,6 @@ html body .ct-modal.ct-full .ct-detail .ct-dtop{top:calc(var(--ct-sp-4) * -1)}
 html body .ct-tbl tr.ct-picked td{background:var(--accent-soft)}
 html body .ct-pickbar{position:sticky;bottom:calc(var(--ct-sp-4) + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:var(--ct-sp-2);background:var(--sheet);border:var(--ct-bw) solid var(--accent);border-radius:var(--ct-r-md);padding:var(--ct-sp-2) var(--ct-sp-3)}
 @media (max-width:959px){html body .ct-pickbar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}/* above the bottom bar, like the toast */
-@media (min-width:960px){html body .ct-pickbar{padding-inline-end:72px}}/* its end is under the assistant's round button */
 html body .ct-pickbar .ct-sp,html body .ct-head>.ct-sp{flex:1}
 html body .ct-btn:disabled{opacity:.5;cursor:default}
 html body #ct-arch{z-index:55}
@@ -467,7 +465,6 @@ html body .ct-ask-btn.pri:hover{filter:brightness(1.08)}
 
 html body.dz.dock-on.dk-w .wrap{--dock:var(--dockw)!important}
 html body.dz.dock-on.dk-w #dock-empty,html body.dz.dock-on.dk-w #overlay,html body.dz.dock-on.dk-w #overlay .editor{width:var(--dockw)!important}
-html body.dz.dock-on.dk-w header #ai-fab{inset-inline-end:calc(var(--dockw) + 22px)!important}
 html body.dz.dock-on.dk-w .ai-ov .ai-panel{margin-inline-end:calc(var(--dockw) + 22px)!important}
 #dk-grip,#dk-show{display:none}
 html body.dz.dock-on #dk-grip{display:block;position:fixed;top:0;bottom:0;left:calc(var(--dockw,400px) - 5px);width:10px;cursor:col-resize;z-index:32;touch-action:none}
@@ -675,8 +672,9 @@ html body .task.is-done .check,html body .sub.is-done .check{background:var(--do
   html body #view .task>.sub-chev{top:-1px!important;height:44px!important;width:44px!important;inset-inline-start:0!important}
   html body #view .task>.sub-chev:hover{background:transparent!important}
 }
-/* the main button is quiet: the soft accent behind accent text */
+/* the main button is filled, one in a page (Malek, 25 Dec 2026; it was the soft accent, paler than «إضافة» in the side list) */
 html body .btn.primary,html body button.btn.primary{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--brand-ink)!important}
+html body .btn.primary:disabled{opacity:.5}
 html body header #ai-fab{background:var(--sheet)!important;color:var(--logo)!important;border-color:var(--line)!important}
 html body #view [aria-current="page"],html body #side .nv[aria-current="page"]{font-weight:600}
 /* titles 600, the rest 500 */
@@ -730,13 +728,11 @@ html body #dock-empty{display:none}
   html body.dz.dock-on #overlay .editor .actions{flex-wrap:wrap;gap:8px;position:sticky;bottom:-24px;background:var(--paper);padding:12px 0 6px;margin-top:4px;border-top:1px solid var(--line)}
   html body.dz.dock-on #overlay .editor .actions .grow{display:flex;flex-wrap:wrap;gap:6px}
   html body.dz.dock-on #overlay .editor .actions .btn{min-height:36px;padding:6px 12px;font-size:13px;white-space:nowrap;flex:none}
-  html body.dz.dock-on header #ai-fab{inset-inline-end:422px}
   html body.dz.dock-on .ai-ov .ai-panel{margin-inline-end:422px}
 }
 @media (min-width:1440px){
   html body.dz.dock-on .wrap{--dock:440px}
   html body.dz.dock-on #dock-empty,html body.dz.dock-on #overlay,html body.dz.dock-on #overlay .editor{width:440px}
-  html body.dz.dock-on header #ai-fab{inset-inline-end:462px}
 }
 @media (max-width:959px){
   html body #view .section{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0 0 4px!important}
@@ -787,9 +783,11 @@ html body .ai-in textarea{border-radius:12px}
   html body #view .pj-blk,html body #view .pj-head{border-top-color:color-mix(in srgb,var(--line) 70%,transparent)}
   /* the quick add: a quiet filled bar */
   html body #view .qa2,html body #view .quick2{background:color-mix(in srgb,var(--ink) 4%,var(--paper))!important;border-color:transparent!important;box-shadow:none!important}
-  /* the assistant button floats in the corner */
-  html body header #ai-fab{position:fixed;inset-inline-end:22px;bottom:22px;width:48px!important;height:48px!important;z-index:45;box-shadow:0 6px 18px rgba(0,0,0,.25);background:var(--sheet);font-size:20px}
-  html body .ai-ov{padding-bottom:84px}
+  /* the assistant opens in the corner; its button is in the header, where it covers nothing */
+  html body header :is(#ai-fab,#sync){align-self:flex-start;min-height:36px}
+  html body .ai-ov{padding-bottom:22px}
+  html body.has-pomo:not(.lists-on) .ai-ov{padding-bottom:84px}
+  html body.has-pomo:not(.lists-on) .ai-ov .ai-panel{max-height:calc(100vh - 150px)}
   html body .ai-ov .ai-panel{margin-inline-end:22px}
 }
 /* nothing can push the page sideways (an iPhone then shows it cut on one side) */

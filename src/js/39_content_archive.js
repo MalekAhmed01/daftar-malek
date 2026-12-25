@@ -103,6 +103,7 @@ function ctArchList(){
     const add=tools.querySelector("[data-ctnew]");
     add.insertAdjacentHTML("beforebegin",`<button type="button" class="ct-chip${ctPick?" on":""}" data-ctpick="1" aria-pressed="${!!ctPick}">${ctIc("check")}تحديد</button><button type="button" class="ct-chip" data-ctarchview="1">${ctIc("archive")}الأرشيف (${n})</button>`);
     if(ctPick){
+      add.classList.remove("pri");   // the bar's «أرشفة» is the main button now
       /* a video that a filter hides, or that is gone, is not archived with the ones on screen */
       const seen=new Set(ctFilteredVideos(ctCfg()).map(v=>v.id));ctPick.forEach(id=>{if(!seen.has(id))ctPick.delete(id)});
       box.querySelectorAll("[data-vid]").forEach(el=>{const on=ctPick.has(el.dataset.vid);el.classList.toggle("ct-picked",on);el.setAttribute("aria-pressed",on)});

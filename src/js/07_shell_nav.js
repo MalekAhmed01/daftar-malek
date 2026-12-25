@@ -118,7 +118,7 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
       <button type="button" class="qa-t" id="qa-areabtn" aria-haspopup="menu" aria-expanded="false" title="القسم"><span class="qa-hash">#</span><span id="qa-arealbl">${esc(AREA[qaAreaSel]||"")}</span></button>${qaKindAdding?`<input id="qa-kindnew" class="qa-kindnew" maxlength="24" placeholder="اسم النوع" aria-label="اسم النوع الجديد">`:`<button type="button" class="qa-t" id="qa-kindbtn" aria-haspopup="menu" aria-expanded="false" title="النوع"><span id="qa-kindlbl">${esc(qaKindName()||"النوع")}</span></button>`}
       <button type="button" class="qa-t ${day?"on":""}" id="qa-daybtn" aria-haspopup="menu" aria-expanded="false" title="اليوم"><span id="qa-daylbl">${esc(dayLabel(day))}</span></button>
       <button type="button" class="qa-t qa-more" data-qamore="1" aria-label="افتحه بكل التفاصيل" title="بكل التفاصيل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
-      <button class="btn primary qa-go" type="submit">أضف</button></div>
+      <button class="btn${meetEdit?"":" primary"} qa-go" type="submit">أضف</button></div>
   </form><div class="qa-meet" id="qa-meet" ${parseMeet(qaState.t)?"":"hidden"}>${meetPreview()}</div>`}
 function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;const [pd]=qaParseDay(s);const day=pd||qaDaySel;const pri=qaBang(s)?"red":qaPick;
   const pb=$("#qa-pri");if(pb){pb.className="qa-t qa-pri p-"+pri;pb.innerHTML=`<i class="pdot p-${pri}"></i>`;pb.setAttribute("aria-label","اللون: "+PRI_N[pri]);pb.title="اللون: "+PRI_N[pri]}

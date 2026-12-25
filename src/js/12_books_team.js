@@ -61,7 +61,7 @@ function teamView(){
     `<form class="section tm-new" id="tm-new"><h2><span class="h-t">حد جديد في الفريق</span></h2><div class="tm-form">
       <label>الاسم<input type="text" id="tm-new-name" maxlength="40" required placeholder="مثلاً: معاذ"></label>
       <label>لينك الشيت (اختياري)<input type="url" id="tm-new-sheet" maxlength="300" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
-      <div class="tm-acts"><button class="btn primary" type="submit">أضف</button></div></div>
+      <div class="tm-acts"><button class="btn${teamEdit?"":" primary"}" type="submit">أضف</button></div></div>
       <p class="note tm-note">«انسخ للشيت» بينسخ فيديوهات الشهر بنفس ترتيب أعمدة الشيت (${SHEET_COLS.length} عمود، من Video Name لحد Notes). افتح تاب الشهر في الشيت، اقف على أول خانة فاضية في Video Name، والزق.</p></form>`)}
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-tmnew]")){tmNewOpen=true;render();const n=$("#tm-new-name");if(n)n.focus();return}
