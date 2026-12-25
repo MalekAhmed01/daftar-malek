@@ -19,7 +19,7 @@ with page(1280,900,init=NATIVE) as pg:
     pg.click("#cdn-d"); ok(pg.locator("#pk[role=dialog]").count()==1 and until(pg,"window.__stopped===true"),"a click opens our calendar and stops the browser's")
     ok(pg.locator("#pk [data-pkd]").count()==42 and pg.inner_text("#pk .pk-dow span >> nth=0")=="س","six weeks, starting on Saturday")
     ok(pg.get_attribute("#pk [aria-current=date]","data-pkd")==T.isoformat(),"today is marked")
-    pg.add_script_tag(content=AX); r=pg.evaluate("axe.run({include:[['#pk']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: calendar %s"%r)
+    pg.evaluate(AX); r=pg.evaluate("axe.run({include:[['#pk']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: calendar %s"%r)
     # keyboard, right to left
     ok(act(pg)==T.isoformat(),"focus starts on today"); pg.keyboard.press("ArrowLeft"); ok(act(pg)==day(1),"left = next day")
     pg.keyboard.press("ArrowRight"); pg.keyboard.press("ArrowRight"); ok(act(pg)==day(-1),"right = the day before")

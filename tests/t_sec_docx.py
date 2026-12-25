@@ -19,6 +19,7 @@ JS = """async html=>{window.mammoth={convertToHtml:async()=>({value:html})};mamm
     attrs:[...d.querySelectorAll('*')].flatMap(e=>[...e.attributes].map(a=>e.localName+'.'+a.name+'='+a.value)),text:d.textContent,html:out}}"""
 ALLOWED = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "td", "th", "b", "strong", "i", "em", "u", "s", "sup", "sub", "br", "a", "img"}
 with page(1280, 800) as pg:
+    pg.csp_expected = True   # hostile HTML on purpose: the browser reports the handlers it finds in it, also in a parsed copy that never runs
     r = pg.evaluate(JS, BAD)
     extra = sorted(set(r["tags"]) - ALLOWED)
     ok(not extra, f"1. only text elements come out of the preview; not allowed: {extra}")

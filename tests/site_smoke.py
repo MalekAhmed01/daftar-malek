@@ -19,6 +19,8 @@ with sync_playwright() as p:
     for path, want in PAGES:
         ctx = b.new_context(); pg = ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
+        # a script the policy refuses is no «pageerror», and the screen markers are also in the script's own text
+        pg.on("console", lambda m: errs.append(m.text[:200]) if "Content Security Policy" in m.text and "script" in m.text.lower() else None)
         ctx.route("https://**", lambda r: r.abort())   # no outside network: only the page itself
         r = pg.goto(f"http://127.0.0.1:{port}{path}"); pg.wait_for_timeout(1500)
         man = pg.evaluate("(document.querySelector('link[rel=manifest]')||{}).href||''")

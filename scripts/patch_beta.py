@@ -11,7 +11,7 @@ def rep(old, new, count=1):
     src = src.replace(old, new)
 
 import os
-SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co")  # your own Supabase project (optional; only for the friends-beta build)
+SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co").strip().rstrip("/")  # your own Supabase project (optional; only for the friends-beta build)
 SB_KEY = os.environ.get("DAFTAR_SB_KEY","sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")   # publishable key: meant to be public, RLS protects the data
 
 # ---------- identity ----------
@@ -302,8 +302,9 @@ class SupabaseDB{
   async fetch(name){const f=this.files[name];let docs;
     for(let i=0;i<3;i++){const w=f.w;docs=await this.rows(name);if(f.w===w)break}   // written here meanwhile: this answer is older than the screen, read again
     const before=f.loaded?sbStable(f.docs):null;this.keepGone(name,docs);f.docs=docs;f.down=false;this.replay(name);
-    const first=!f.loaded;f.loaded=f.fresh=true;
+    const first=!f.loaded,answered=!f.fresh;f.loaded=f.fresh=true;
     if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
+    else if(answered&&name==="journal")this.emit(name);   // nothing new, but the server has answered: days waiting for their Obsidian file go on (jFileTurn)
     this.saved();return true}
   /* a row that is not on the server any more and has an edit waiting here: the copy we had is kept for «رجوع» (see send), also when the page was closed meanwhile */
   keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if((o.t==="update"||o.patch)&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
@@ -567,7 +568,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
     const w=await btUnsaved();if(w){b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
     /* 12 Dec (review 1.4): end this session on the server too, so its refresh token stops working (the other devices of the account stay signed in). With no network, or no answer in 4 seconds, we still sign out here. */
     try{await Promise.race([sbToken().then(t=>sbAuthReq("logout?scope=local",null,"POST",t)),new Promise(r=>setTimeout(r,4000))])}catch(_){}
-    btWipeLocal();location.reload();return}
+    btWipeLocal();jForgetThen(()=>location.reload());return}
   if(a==="chpw"){const p=document.getElementById("bt-newpw").value;if(p.length<6){btMsg("الباسورد لازم 6 حروف على الأقل.",true);return}
     /* 12 Dec (review 1.4): a new password signs the other devices out (this one stays in). The server ends their sessions; a token they
        already hold works until it runs out, about an hour. */
@@ -588,7 +589,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="del-no"){if(btDeleting)return;document.getElementById("bt-delbox").hidden=true;const d=document.querySelector('[data-bt="del"]');d.hidden=false;d.focus();return}
   if(a==="del-go"){const w=document.getElementById("bt-delw"),no=document.querySelector('[data-bt="del-no"]'),lbl=b.textContent;
     if(btDeleting||!btDelOk(w.value))return;btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
-    try{const r=await sbRest("rpc/delete_my_account",{method:"POST",body:"{}"});if(!r.ok)throw new Error("http");btWipeLocal();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
+    try{const r=await sbRest("rpc/delete_my_account",{method:"POST",body:"{}"});if(!r.ok)throw new Error("http");btWipeLocal();jForget();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
     catch(err){btDeleting=false;b.textContent=lbl;b.disabled=false;no.disabled=false;w.readOnly=false;
       const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";b.focus()}return}
 });

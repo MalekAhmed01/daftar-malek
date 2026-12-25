@@ -80,7 +80,7 @@ with page(1280, 900) as pg:
     until(pg, "!jSaveT&&!jWait.size", 9000)
     ok(in_file(pg) == stored(pg) and stored(pg).endswith("12"), f"both saves are in the file: {in_file(pg)!r}")
     typ(pg, "3")
-    until(pg, "/ماتحفظش/.test(jState)", 6000)
+    until(pg, "/لم يُكتب/.test(jState)", 6000)   # 25 Dec: the text is saved in the notebook, only the file is not
     ok(pg.evaluate("jWait.size") == 1, "a failed write still waits")
     pg.evaluate("jAfter()")
     until(pg, "!jWait.size", 6000)
