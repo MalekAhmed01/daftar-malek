@@ -86,7 +86,7 @@ def forms(p):
     row(nour, "الأول").locator(".sh-open").click(); w.sb.fail["project_item_archive"] = "lost"; btn(nour, "حذف").click(); btn(nour, "تأكيد الحذف").click(); ok(toast(nour, "تم الحذف") and nour.locator("#toast button").count() == 1, "a delete whose answer was lost can be undone too"); w.sb.fail["project_item_archive"] = "drop"; nour.locator("#toast button").click(); ok(toast(nour, "لم تتم الاستعادة"), "an undo that did not arrive says so"); nour.locator("#toast button").click(); ok(sees(nour, "الأول"), "and can be tried again")
     # the partner takes away what is being edited
     c = w.add("على الاثنين", ["نور", "طارق"], "task"); sees(nour, "على الاثنين"); row(nour, "على الاثنين").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "ما كتبته <i>"); w.db.rpc(w.tarek, "project_item_stage", p_project=w.c, p_id=c, p_from="todo", p_to="done")
-    ok(sees(nour, "أُغلق التعديل") and "ما كتبته <i>" in nour.inner_text("#view") and nour.locator("#sh .btn.primary").count() == 1, "finished by the partner while I edit: it says so, with what I typed")
+    ok(sees(nour, "تم إغلاق التعديل") and "ما كتبته <i>" in nour.inner_text("#view") and nour.locator("#sh .btn.primary").count() == 1, "finished by the partner while I edit: it says so, with what I typed")
     # rename whose answer was lost
     btn(nour, "تعديل الاسم").click(); nour.fill("#sh-rename [name=n]", "اسم جديد"); w.sb.fail["project_save"] = "lost"; btn(nour, "حفظ").click(); ok(heading(nour, "اسم جديد") and gone(nour, "لا يوجد رد"), "a rename whose answer was lost")
     w.end("forms")
@@ -168,11 +168,67 @@ def quick_presses(p):
     row(nour, "مقطع").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "ما زلت أحفظه"); hold("project_item_save"); nour.keyboard.press("Enter"); wait_db(nour, lambda: w.sb.held); nour.keyboard.press("Escape"); nour.evaluate("goView('shared')"); ok(nour.locator("#sh-item").count() == 1, "Escape and the switch wait too")
     nour.locator("#sh-new-video").click(); nour.keyboard.type("أول"); w.sb.release(); sees(nour, "ما زلت أحفظه"); until(nour, "!shS.busy"); nour.keyboard.type(" وآخر"); ok(nour.input_value("#sh-new-video") == "أول وآخر", "the end of a save does not take the keyboard from another box: " + nour.input_value("#sh-new-video"))
     w.end("quick presses")
-def wait_db(pg, f, ms=8000):
-    for _ in range(ms // 100):
-        if f(): return True
-        pg.wait_for_timeout(100)
-    return False
+def same_title_two_clients(p):
+    """a title is remembered for its own client: the same words in another client are another video"""
+    w = Client(p); c2 = w.client("عميل ثان"); nour = w.at("nour"); titles = lambda c: [i["title"] for i in w.db.rpc(w.nour, "project_state", p_project=c)["items"]]
+    w.sb.fail.update(project_item_save="lost", project_list=500); nour.fill("#sh-new-video", "Reel 1"); nour.keyboard.press("Enter"); ok(sees(nour, "لا يوجد رد"), "setup: saved in the first client, and the page does not know")
+    btn(nour, "‹ كل العملاء").click(); nour.locator(".sh-open", has_text="عميل ثان").click(); heading(nour, "عميل ثان"); nour.fill("#sh-new-video", "Reel 1"); nour.keyboard.press("Enter"); until(nour, "!shS.busy"); w.sb.fail.clear()
+    ok(toast(nour, "تمت إضافة «Reel 1»"), "the first one is found"); nour.wait_for_timeout(700); ok(titles(w.c) == ["Reel 1"] and (titles(c2) == ["Reel 1"] or nour.input_value("#sh-new-video") == "Reel 1"), "and the second is saved, or still typed: %s %s" % (titles(c2), nour.input_value("#sh-new-video")))
+    if nour.input_value("#sh-new-video"): nour.press("#sh-new-video", "Enter")
+    ok(wait_db(nour, lambda: titles(c2) == ["Reel 1"]) and titles(w.c) == ["Reel 1"] and until(nour, "document.querySelector('#sh-new-video').value===''"), "each client has its own")
+    w.end("same title, two clients")
+
+def words_kept(p):
+    """what is typed and not saved is there after a look elsewhere"""
+    w = Client(p); c2 = w.client("عميل ثان"); i = w.add("مقطع", due=DAY(4)); nour = w.open("nour", notebook=True, w=390); sees(nour, "عميل ثان"); box = "[data-shadd] input"; val = lambda q: nour.input_value(q) if nour.locator(q).count() else None
+    nour.fill(box, "نصف اسم عميل"); nour.locator(".sh-open", has_text="عميل أول").click(); heading(nour, "عميل أول"); nour.fill("#sh-new-video", "نصف عنوان"); nour.fill("#sh-new-task", "نصف مهمة")
+    btn(nour, "المكتمل 0").click(); sees(nour, "لم يكتمل شيء بعد"); btn(nour, "المفتوح 1").click(); ok((val("#sh-new-video"), val("#sh-new-task")) == ("نصف عنوان", "نصف مهمة"), "half a title, after a look at what is done")
+    btn(nour, "‹ كل العملاء").click(); ok(until(nour, "document.querySelector('[data-shadd] input')?.value==='نصف اسم عميل'"), "half a client's name, after opening a client")
+    nour.locator(".sh-open", has_text="عميل ثان").click(); heading(nour, "عميل ثان"); ok(val("#sh-new-video") == "", "what was typed for one client is not in another"); btn(nour, "‹ كل العملاء").click(); nour.locator(".sh-open", has_text="عميل أول").click(); heading(nour, "عميل أول"); ok(val("#sh-new-video") == "نصف عنوان", "and is in its own")
+    # the form of an item: Back by mistake, then forward
+    row(nour, "مقطع").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "مقطع بعنوان أطول"); nour.go_back(); nour.wait_for_selector(".sh-space"); nour.keyboard.press("Escape"); nour.go_forward(); ok(until(nour, "document.querySelector('#sh-item [name=t]')?.value==='مقطع بعنوان أطول'"), "Back and forward: the form is open with the words")
+    # another page of the notebook, and in through the list. Meanwhile the date was changed from another device
+    nour.evaluate("goView('today')"); sees(nour, "مهمة خاصة"); w.db.rpc(w.nour, "project_item_save", p_project=w.c, p_id=i, p_kind="video", p_title="مقطع", p_assignees=[w.ids["نور"]], p_due=DAY(8), p_rev=w.items()["مقطع"]["rev"])
+    nour.evaluate("goView('shared')"); nour.locator(".sh-open", has_text="عميل أول").click(); heading(nour, "عميل أول"); ok(nour.locator("#sh-item").count() == 0, "the client opens on its list"); until(nour, "d=>shItem(d[0]).i.due_on===d[1]", [i, DAY(8)]); row(nour, "مقطع").locator(".sh-open").click()
+    ok(val("#sh-item [name=t]") == "مقطع بعنوان أطول" and "لم يتم حفظه بعد" in nour.inner_text("#sh-item") and val("#sh-item [name=d]") == DAY(8), "the item opens with the words, says that they are not saved, and has the new date")
+    ok("تغيّر أثناء تعديلك" in nour.inner_text("#sh-item"), "and that it changed since"); btn(nour, "حفظ").click(); ok(sees(nour, "تغيّر هذا قبل لحظات") and w.items().get("مقطع", {}).get("due_on") == DAY(8), "the first press does not write over the other device")
+    btn(nour, "إلغاء").click(); row(nour, "مقطع").locator(".sh-open").click(); ok(val("#sh-item [name=t]") == "مقطع" and "لم يتم حفظه بعد" not in nour.inner_text("#sh-item"), "cancelled: it opens with what is stored"); nour.fill("#sh-item [name=t]", "مقطع محفوظ"); btn(nour, "حفظ").click(); sees(nour, "مقطع محفوظ"); row(nour, "مقطع محفوظ").locator(".sh-open").click(); ok(val("#sh-item [name=t]") == "مقطع محفوظ" and "لم يتم حفظه بعد" not in nour.inner_text("#sh-item"), "so does a saved one")
+    # finished by somebody else while the form is closed and its words wait
+    c = w.add("على اثنين", ("نور", "طارق"), "task"); sees(nour, "على اثنين"); row(nour, "على اثنين").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "كلام ينتظر"); btn(nour, "المكتمل 0").click(); w.db.rpc(w.tarek, "project_item_stage", p_project=w.c, p_id=c, p_from="todo", p_to="done"); ok(sees(nour, "ما كتبته: كلام ينتظر"), "finished by the partner meanwhile: the words are said")
+    # sent: nothing of it comes back
+    btn(nour, "المفتوح 1").click(); nour.press("#sh-new-video", "Enter"); sees(nour, "نصف عنوان"); until(nour, "!shS.busy"); btn(nour, "المكتمل 1").click(); btn(nour, "المفتوح 2").click(); ok(val("#sh-new-video") == "" and val("#sh-new-task") == "نصف مهمة", "what was added does not come back in its line, the other line stays")
+    w.end("words kept")
+
+def session_ended(p):
+    """the session ended by itself while typing: the same person finds the words after signing in, nobody else does"""
+    def cut(w): w.sb.access.clear(); w.sb.refresh.clear()
+    w = Client(p); w.add("مقطع"); nour = w.at("nour"); row(nour, "مقطع").locator(".sh-open").click(); nour.fill("#sh-item [name=t]", "عنوان طويل لم يتم حفظه"); nour.fill("#sh-new-task", "نصف مهمة"); cut(w)
+    ok(sees(nour, "انتهت الجلسة") and "عنوان طويل" not in nour.inner_html("#view") and nour.locator("#sh-item").count() == 0, "the session ended: the page is closed"); login(nour, "nour")
+    ok(until(nour, "document.querySelector('#sh-item [name=t]')?.value==='عنوان طويل لم يتم حفظه'") and nour.input_value("#sh-new-task") == "نصف مهمة", "the same person signs in: the form is open with the words"); btn(nour, "حفظ").click(); ok(sees(nour, "عنوان طويل لم يتم حفظه") and "عنوان طويل لم يتم حفظه" in w.items(), "and saves them")
+    nour.fill("#sh-new-video", "كتبته نور"); cut(w); sees(nour, "انتهت الجلسة"); login(nour, "tarek"); heading(nour, "عميل أول"); ok(nour.input_value("#sh-new-video") == "" and nour.input_value("#sh-new-task") == "", "somebody else signs in: nothing of it")
+    btn(nour, "تسجيل الخروج").click() if btn(nour, "تسجيل الخروج").count() else (btn(nour, "‹ كل العملاء").click(), btn(nour, "تسجيل الخروج").click()); login(nour, "nour"); sees(nour, "عميل أول"); ok(nour.evaluate("JSON.stringify([shS.typed,shS.kept])") == "[{},null]", "and it is gone for good: " + nour.evaluate("JSON.stringify([shS.typed,shS.kept])"))
+    # the beta: the notebook's own sign-in opens over the page
+    w.sb.put(w.tarek, "config", "app", {"welcomed": True, "introDone": True, "seenRelease": LAST}); pg = w.tab(w.browser(site=BETA, html=BETA_HTML), "#/shared/" + w.c); enter = lambda: (pg.wait_for_selector("#bt-email"), pg.fill("#bt-email", mail("tarek")), pg.fill("#bt-pw", PW), pg.click("#bt-go")); enter(); sees(pg, "الفيديوهات")
+    pg.fill("#sh-new-video", "كتبه طارق"); cut(w); pg.wait_for_selector("#bt-email"); until(pg, "!shS.uid"); enter(); ok(until(pg, "document.querySelector('#sh-new-video')?.value==='كتبه طارق'"), "the beta: the words are there after signing in again")
+    w.end("session ended")
+
+def not_loaded(p):
+    """a client that did not load is not one that is gone"""
+    w = Client(p); w.add("مقطع"); ask = w.sb.db.ask; w.sb.db.ask = lambda **k: (500, {"message": "boom"}) if k.get("fn") == "project_state" and k["args"].get("p_project") == w.c else ask(**k)
+    nour = w.open("nour", "#/shared/" + w.c); ok(heading(nour, "عميل أول") and sees(nour, "لم يصل عمل هذا العميل بعد") and "غير متاح" not in nour.inner_text("#view"), "the server cannot read it now: its name, and that its work has not arrived"); ok(btn(nour, "كل العملاء").count() == 1, "with a way back")
+    w.sb.db.ask = ask; ok(sees(nour, "مقطع"), "and it comes by itself"); nour.evaluate("location.hash='#/shared/'+crypto.randomUUID()"); ok(sees(nour, "هذا العميل غير متاح") and "ربما تمت أرشفته" in nour.inner_text("#view"), "one that is not in the list is not available"); w.end("not loaded")
+
+def undo_stage(p):
+    """«تراجع» after a delivery puts back the stage from before"""
+    w = Client(p); i = w.add("مقطع"); w.db.rpc(w.nour, "project_item_stage", p_project=w.c, p_id=i, p_from="todo", p_to="changes"); nour = w.at("nour"); undo = lambda: (btn(nour, "المكتمل 1").click(), btn(nour, "تراجع").click(), sees(nour, "المكتمل 0"), btn(nour, "المفتوح 1").click())
+    btn(nour, "تم التسليم").click(); sees(nour, "المكتمل 1"); undo(); ok(w.items()["مقطع"]["stage"] == "changes" and nour.input_value("#sh-st-" + i) == "changes", "it was at «تعديلات», and is again: " + w.items()["مقطع"]["stage"])
+    btn(nour, "تم التسليم").click(); sees(nour, "المكتمل 1"); nour.reload(); sees(nour, "المفتوح 0"); undo(); ok(w.items()["مقطع"]["stage"] == "doing", "after a reload it is not known any more: in progress"); w.end("undo stage")
+
+def keyboard_place(p):
+    """the row the keyboard was on is not mine any more: the keyboard is on the open list, not at the top of the page"""
+    w = Client(p); w.add("مقطع"); w.add("على اثنين", ("نور", "طارق"), "task"); nour = w.at("nour", w=1280); on = lambda: nour.evaluate("[document.activeElement.dataset.sh||document.activeElement.tagName,document.activeElement.getAttribute('aria-pressed')]")
+    row(nour, "مقطع").locator(".sh-open").focus(); nour.keyboard.press("Enter"); nour.select_option("#sh-item [name=w]", label="طارق"); nour.locator("#sh-go-item").focus(); nour.keyboard.press("Enter"); ok(sees(nour, "على طارق") and until(nour, "!shS.busy"), "handed over"); ok(on() == ["tab", "true"], "the keyboard is on the open list: %s" % on())
+    row(nour, "على اثنين").locator(".sh-open").focus(); w.db.rpc(w.tarek, "project_item_stage", p_project=w.c, p_id=w.items()["على اثنين"]["id"], p_from="todo", p_to="done"); sees(nour, "المكتمل 1"); ok(on() == ["tab", "true"], "also when the partner finishes the row it was on: %s" % on()); w.end("keyboard place")
 
 def looks(p):
     w = Client(p, "شركة طويلة الاسم جداً للإنتاج الإعلامي والتسويق الرقمي وصناعة المحتوى المرئي والمسموع"); w.add("فيديو بعنوان طويل جداً يشرح خطوات التسجيل في الدورة من البداية إلى النهاية", due=DAY(-1)); w.add("Intro reel v2", due=DAY(4)); w.add("x" * 90, ["طارق"], by=w.tarek, due=DAY(2)); w.add("مراجعة الصفحة", ["نور", "طارق"], "task", DAY(1))
@@ -190,4 +246,4 @@ def looks(p):
             if "--shots" in sys.argv: pg.screenshot(path="../build/work-%s.png" % t, full_page=True)
     w.end("looks")
 
-run(whole_way, the_client, trouble, forms, nothing_changed, late_check, errors_in_sight, quick_presses, three, order, looks)
+run(whole_way, the_client, trouble, forms, nothing_changed, late_check, errors_in_sight, quick_presses, same_title_two_clients, words_kept, session_ended, not_loaded, undo_stage, keyboard_place, three, order, looks)

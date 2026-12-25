@@ -118,31 +118,6 @@ def late_refusal(p):
     ok(stored == "newer", "the newer session stays in storage: %s" % stored[:12])
     w.end("late refusal")
 
-def two_tabs_renew(p):
-    """two tabs renew at once: the server takes the token once, and refuses the second tab before the first one has its answer"""
-    w = World(p); w.client("عميل أول"); real, kept = w.sb.handle, []
-    class Later:   # the first renewal is done on the server at once, its answer is kept back
-        def __init__(self, route): self.route, self.request = route, route.request
-        def fulfill(self, **k): kept.append((self.route, k))
-    w.sb.handle = lambda route: real(Later(route) if "grant_type=refresh_token" in route.request.url and route.request.method == "POST" and not kept else route)
-    ctx = w.browser(); nour = w.tab(ctx, "#/shared"); login(nour, "nour"); sees(nour, "عميل أول"); two = w.tab(ctx, "#/shared"); sees(two, "عميل أول")
-    w.sb.access.clear(); w.client("بعد التجديد")
-    for _ in range(100):
-        if w.sb.refresh_calls >= 2: break
-        nour.wait_for_timeout(100)
-    ok(w.sb.refresh_calls >= 2 and len(kept) == 1, "both tabs asked with the same token: %s" % w.sb.refresh_calls)
-    nour.wait_for_timeout(500); kept[0][0].fulfill(**kept[0][1])
-    for pg in (nour, two): ok(sees(pg, "بعد التجديد") and pg.locator("#sh-email").count() == 0, "and neither is signed out")
-    w.end("two tabs renew")
-
-def late_refusal(p):
-    """a tab that has not yet seen the session another tab just stored is refused with the old token: it must not write the old one over the new"""
-    w = World(p); w.client("عميل أول"); pg = w.open("nour"); sees(pg, "عميل أول")
-    stored = pg.evaluate("""()=>{const old=sbLS.get(SB_SESS),real=sbLS.get;sbLS.set(SB_SESS,{...old,access_token:"newer",refresh_token:"newer-rt"});
-        sbLS.get=k=>k===SB_SESS?old:real(k);try{sbRefused(old.access_token)}catch(_){}sbLS.get=real;return real(SB_SESS).access_token}""")
-    ok(stored == "newer", "the newer session stays in storage: %s" % stored[:12])
-    w.end("late refusal")
-
 def no_notebook(p):
     w = World(p); w.client("عميل أول"); ctx = w.browser(); pg = w.tab(ctx)
     ok(pg.locator("#gh-form").count() == 1, "a browser with nothing: the connect screen, as before")
@@ -252,6 +227,61 @@ def beta_first_time(p):
     pg.fill("#bt-email", mail("tarek")); pg.fill("#bt-pw", PW); pg.click("#bt-go"); pg.wait_for_selector("#wl-form"); pg.click("#wl-form button[type=submit]"); pg.locator(".tour-skip").click()
     ok(sees(pg, "دعوة من نور"), "after the welcome and the tour of a new account the invite is there"); w.end("beta, first time")
 
+def keep_first(w, part):
+    """the first request with this in its address gets no answer: (the server's own handler, [that request])"""
+    real, kept = w.sb.handle, []
+    w.sb.handle = lambda route: kept.append(route) if part in route.request.url and route.request.method == "POST" and not kept else real(route)
+    return real, kept
+
+def late_renewal(p):
+    """the answer to the renewal of the account that left comes after somebody else signed in: it must not touch their session"""
+    refused = json.dumps({"error": "invalid_grant"}); cors = {"access-control-allow-origin": "*", "content-type": "application/json"}
+    for status, who in ((200, "tarek"), (400, "tarek"), (400, "nour")):
+        name = "%s late, then %s" % (status, who); w = World(p); w.client("عميل أول"); real, kept = keep_first(w, "grant_type=refresh_token"); pg = w.open("nour"); sees(pg, "عميل أول"); pg.evaluate("sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)"); wait_db(pg, lambda: kept)
+        btn(pg, "تسجيل الخروج").click(); pg.wait_for_selector("#sh-email"); login(pg, who); until(pg, "w=>sbSess&&sbSess.user.email.startsWith(w)", who)
+        kept[0].fulfill(status=status, headers=cors, body=json.dumps(w.sb._session(w.nour, mail("nour"))) if status == 200 else refused)
+        ok(sees(pg, who + "@") and sees(pg, "عميل أول"), name + ": the page is of whoever signed in"); pg.wait_for_timeout(1500)
+        ok(pg.evaluate("[sbSess,sbLS.get(SB_SESS)].map(s=>s&&s.user.email.split('@')[0])") == [who, who] and who + "@" in pg.inner_text("#view"), name + ": and stays so: %s" % pg.evaluate("[sbSess,sbLS.get(SB_SESS)].map(s=>s&&s.user.email)"))
+        w.sb.calls.clear(); pg.fill("[data-shadd] input", "عميل جديد"); pg.keyboard.press("Enter"); sees(pg, "عميل جديد"); ok({c[1] for c in w.sb.calls if c[0] == "project_save"} == {getattr(w, who)}, name + ": what is added is in that name")
+        w.end(name)
+
+def refused_then_another(p):
+    """a save that the server refused for its token is not sent again with the token of whoever signed in meanwhile"""
+    w = World(p); w.client("عميل أول"); real, kept = keep_first(w, "/project_save"); pg = w.open("nour"); sees(pg, "عميل أول")
+    pg.fill("[data-shadd] input", "كتبته نور"); pg.keyboard.press("Enter"); wait_db(pg, lambda: kept)
+    two = w.tab(pg.context, "#/shared"); sees(two, "عميل أول"); btn(two, "تسجيل الخروج").click(); login(two, "tarek"); sees(two, "tarek@"); sees(pg, "tarek@")
+    kept[0].fulfill(status=401, headers={"access-control-allow-origin": "*", "content-type": "application/json"}, body="{}"); until(pg, "!shS.busy")
+    ok("كتبته نور" not in w.clients() and ("project_save", w.tarek) not in w.sb.calls, "what she wrote is not saved in his name"); ok(sees(pg, "دخل حساب آخر"), "and the page says why")
+    w.end("refused, then another account")
+
+def note_of_another(p):
+    """a message made of one account's data does not stay on the screen for the next one"""
+    w = World(p); w.client("عميل أول"); pg = w.open("tarek"); sees(pg, "عميل أول"); two = w.tab(pg.context, "#/shared"); sees(two, "عميل أول")
+    w.db.rpc(w.nour, "project_member_remove", p_project=w.sp, p_person=[m["id"] for m in w.db.rpc(w.nour, "project_state", p_project=w.sp)["members"] if m["name"] == "طارق"][0]); ok(sees(pg, "لم تعد مساحة «عملاء الفيديو»"), "setup: he is told which space is gone")
+    btn(two, "تسجيل الخروج").click(); pg.wait_for_selector("#sh-email"); ok("عملاء الفيديو" not in pg.inner_text("#view"), "signed out from the other tab: the name of his space is not left above the sign-in")
+    login(two, "sara"); ok(sees(pg, "sara@") and "عملاء الفيديو" not in pg.inner_text("#view"), "nor for the next account"); w.end("note of another")
+
+def account_window(p):
+    """the beta's account window says what happens to the shared clients: they are not in the file, and are not deleted with the account"""
+    w = World(p); w.client("عميل أول")
+    def window(who, name):
+        w.sb.put(getattr(w, who), "config", "app", {"welcomed": True, "introDone": True, "seenRelease": LAST}); pg = w.tab(w.browser(site=BETA, html=BETA_HTML)); pg.fill("#bt-email", mail(who)); pg.fill("#bt-pw", PW); pg.click("#bt-go"); until(pg, "typeof loaded!=='undefined'&&loaded&&!document.querySelector('#bt-login')")
+        n = len(w.sb.calls); pg.evaluate("btAccount()"); wait_db(pg, lambda: any(c[0] == "project_list" for c in w.sb.calls[n:])); pg.wait_for_timeout(300); pg.click('[data-bt="del"]'); return pg
+    text = lambda pg: pg.inner_text("#bt-acc")
+    pg = window("nour", "her"); ok(until(pg, "document.getElementById('bt-acc').querySelector('#bt-expnote').innerText.includes('ولا يحتوي أيضاً على العملاء المشتركين')"), "beside the download: the shared clients are not in the file")
+    ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in pg.inner_text("#bt-delbox") and "تبقى عند شريكك" in pg.inner_text("#bt-delbox"), "in the delete box: they are not deleted, and who keeps them")
+    ok(pg.evaluate("document.getElementById('bt-delw').getAttribute('aria-describedby').split(' ').every(id=>document.getElementById(id))"), "and it is read with the box for the word")
+    ok("المشتركون" not in text(window("sara", "sara")), "someone with no shared clients is not told about them")
+    w.sb.fail["project_list"] = 500; ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in text(window("sara", "sara")), "when the server does not say, it is said"); w.sb.fail.clear()
+    w.end("account window")
+
+def own_space_after_removal(p):
+    """removed while on a client's page, then a space of his own: he sees the new space"""
+    w = World(p); c = w.client("عميل أول"); pg = w.open("tarek", "#/shared/" + c); sees(pg, "الفيديوهات")
+    w.db.rpc(w.nour, "project_member_remove", p_project=w.sp, p_person=[m["id"] for m in w.db.rpc(w.nour, "project_state", p_project=w.sp)["members"] if m["name"] == "طارق"][0]); pg.wait_for_selector("#sh-create")
+    ok(sees(pg, "لم تعد مساحة") and until(pg, "location.hash==='#/shared'"), "the address of the client goes with the space"); pg.fill("#sh-name", "مساحتي"); pg.fill("#sh-me", "طارق"); btn(pg, "إنشاء المساحة").click()
+    ok(sees(pg, "أنت فقط حتى الآن") and "غير متاح" not in pg.inner_text("#view"), "his new space is there: " + pg.inner_text("#view")[:80]); w.end("own space after removal")
+
 def looks(p):
     w = World(p); long = "شركة طويلة الاسم جداً للإنتاج الإعلامي والتسويق الرقمي وصناعة المحتوى المرئي والمسموع"
     for n in (long, "x" * 110, "Café 24"): w.client(n)
@@ -273,4 +303,4 @@ def looks(p):
         h = pg.locator("h1:visible,h2:visible").all_inner_texts(); ok(len(h) == len(set(h)), name + ": no heading twice %s" % h)
     w.end("looks")
 
-run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, no_notebook, no_notebook_on_a_computer, my_link_again, work_left_behind, in_beta, beta_first_time, invites, accounts, quiet, looks)
+run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, late_renewal, refused_then_another, note_of_another, account_window, own_space_after_removal, no_notebook, no_notebook_on_a_computer, my_link_again, work_left_behind, in_beta, beta_first_time, invites, accounts, quiet, looks)
