@@ -30,7 +30,7 @@ function aiContext(){
   const allOpen=tasks.filter(t=>t.status!=="done").sort((a,b)=>rank(a)-rank(b)||(a.due||"9").localeCompare(b.due||"9"));
   const open=allOpen.slice(0,120), more=allOpen.length-open.length;
   const line=t=>{const p=parentOf(t);return [t.id,t.title,AREA[t.area]||t.area,t.pri,t.client||"",t.due?"ديدلاين "+t.due:"",inToday(t)?"في النهارده":(t.planDate?"متحط "+t.planDate:""),p?"فرعي تحت "+p.id:"",t.repeat?"بيتكرر "+repText(t.repeat):"",subsOf(t.id).length?`${subsOf(t.id).filter(s=>s.status==="done").length}/${subsOf(t.id).length} فرعي`:""].filter(Boolean).join(" | ")};
-  const d7=ymd(new Date(Date.now()-6*864e5));
+  const d7=plusDays(-6);
   const done=tasks.filter(t=>t.status==="done"&&t.doneDate>=d7&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,40).map(t=>`${t.doneDate} | ${t.title} | ${AREA[t.area]||""}`);
   const rd=(routineDays[today()]||{}).done||{};
   const meets=upcoming().slice(0,8).map(m=>`${m.date} ${m.time} | ${m.title}`);
