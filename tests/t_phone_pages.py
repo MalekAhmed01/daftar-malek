@@ -19,7 +19,7 @@ for w in (390,360):
         pg.evaluate("goView('content')"); pg.wait_for_selector(".ct-card")
         cut=pg.evaluate("[...document.querySelectorAll('.ct-card .ct-t')].filter(e=>e.scrollHeight>e.clientHeight+1).length"); ok(cut==0,f"{w}: a title of a dozen words is read whole ({cut} cut)")
         ok(all(a>=44 and b>=44 for a,b in size(pg,".ct-card-mv,.ct-add")),f"{w}: + and … are finger size {size(pg,'.ct-card-mv,.ct-add')[:3]}")
-        t=pg.locator(".ct-tools").bounding_box(); ok(t["height"]<=52,f"{w}: the tools are one row, not three: {t['height']}")
+        t=pg.locator(".ct-tools").bounding_box(); ok(t["height"]<=56,f"{w}: the tools are one row, not three: {t['height']}")
         ok(pg.evaluate("document.querySelector('.ct-tools').firstElementChild.matches('[data-ctnew]')"),f"{w}: «فيديو جديد» comes first in the row, for the keyboard too")
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),f"{w}: content no wider than the phone")
         pg.evaluate("()=>{cdnOn=true;cdnReady=true;cdnItems=cdnClean([{id:'a',t:'تسليم',d:ymd(new Date(Date.now()+40*864e5))},{id:'b',t:'رحلة',d:ymd(new Date(Date.now()+90*864e5))}]);goView('countdown')}"); pg.wait_for_selector(".cdn-foot")

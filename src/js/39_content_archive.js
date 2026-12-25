@@ -101,7 +101,7 @@ function ctArchList(){
     stage.innerHTML=`<input id="ct-arch-q" class="ct-in ct-arch-q" type="search" placeholder="بحث في العنوان والسكريبت" aria-label="بحث في الأرشيف" value="${esc(ctArchQ)}"><div id="ct-arch-list">${ctArchList()}</div>`;
   }else{
     const add=tools.querySelector("[data-ctnew]");
-    add.insertAdjacentHTML("beforebegin",`<button type="button" class="ct-chip${ctPick?" on":""}" data-ctpick="1" aria-pressed="${!!ctPick}">${ctIc("check")}تحديد</button><button type="button" class="ct-chip" data-ctarchview="1">${ctIc("archive")}الأرشيف (${n})</button>`);
+    (add===tools.lastElementChild?add:add.nextElementSibling).insertAdjacentHTML("beforebegin",`<button type="button" class="ct-chip${ctPick?" on":""}" data-ctpick="1" aria-pressed="${!!ctPick}">${ctIc("check")}تحديد</button><button type="button" class="ct-chip" data-ctarchview="1">${ctIc("archive")}الأرشيف (${n})</button>`);
     if(ctPick){
       /* a video that a filter hides, or that is gone, is not archived with the ones on screen */
       const seen=new Set(ctFilteredVideos(ctCfg()).map(v=>v.id));ctPick.forEach(id=>{if(!seen.has(id))ctPick.delete(id)});
