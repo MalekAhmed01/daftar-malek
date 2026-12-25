@@ -87,11 +87,10 @@ Write down every script or assistant on your computer that reads or writes the d
 
 ### 1.5 The old notebook must know how to close
 
-> **Needs the read-only pull request first** (branch `feat/old-notebook-read-only`). Do not choose the day before it is merged and published.
+On the day you put a small file in the data repo, and the old notebook then takes no more edits, on every device. A device can only do that if it has the
+code of 26 December 2026 or later ([how it works](development.md#closing-the-old-notebook-srcjs46_movedjs-45)).
 
-On the day you put a small file in the data repo, and the old notebook then takes no more edits, on every device. A device can only do that if it has the new code.
-
-1. Some days before, after that pull request is published, open the old notebook **once on every device**, online. If a bar says that there is a new version («فيه نسخة جديدة من الدفتر»),
+1. Some days before, open the old notebook **once on every device**, online. If a bar says that there is a new version («فيه نسخة جديدة من الدفتر»),
    press its button.
 2. Write the list of these devices down. You need it on the day.
 
@@ -218,8 +217,6 @@ If all of this went well, choose the day. If one step did not, tell Mohamed whic
 The order matters: close, open every device, copy, compare, publish #204, compare once more.
 
 ### 3.1 Close the old notebook
-
-> **Needs the read-only pull request first** (1.5).
 
 1. Turn off everything from your list in 1.4.
 2. Close it. Write the path of your data repo. The last line must end with `main -> main`.

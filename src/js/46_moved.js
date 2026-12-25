@@ -19,15 +19,14 @@ addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.closed)e.prevent
    unsaved words, and a note kept on the device. The 400 ms: a change of many notes goes on by itself, and some boxes wait 350 ms */
 const movedSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function movedWords(){
-  const a=document.activeElement;if(movedBox(a)||a&&a.matches&&a.matches("select"))a.blur();
+  const a=document.activeElement;if(movedBox(a)||a&&(a.isContentEditable||a.matches&&a.matches("select")))a.blur();
   const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
     ()=>bkOpen&&bkNote().then(bkKeep),()=>fDirty&&fSave()];
   await Promise.race([Promise.allSettled(all.map(f=>{try{return f()}catch(_){}})),movedSleep(20000)]);await movedSleep(400)}
 /* a file or a calendar event on its way is waited for, up to 5 minutes: its row comes after it. Words typed meanwhile are taken too */
 async function movedLastWords(){
-  const busy=()=>fBusy||fSaving||fGoing||cdnSending||calBusy;let i=0;
-  await movedWords();for(;i<600&&busy();i++)await movedSleep(500);
-  if(i)await movedWords()}
+  const busy=()=>fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
+  do{t=Date.now();await movedWords();while(busy()&&Date.now()<end)await movedSleep(500)}while(Date.now()-t>1000&&Date.now()<end)}
 
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
 const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
@@ -69,8 +68,8 @@ function movedBox(e){return !!(e&&e.matches&&e.matches("input,textarea")&&!/^(se
 function movedShut(e){if(!movedBox(e))return false;if(!e.readOnly){e.readOnly=true;e.dataset.movedro="1"}return true}
 document.addEventListener("focusin",e=>{if(movedOn())movedShut(e.target)});
 /* said when somebody wants to write in it, not when the page itself puts the cursor there */
-for(const t of ["pointerdown","keydown"])addEventListener(t,e=>{if(!movedOn()||!movedShut(e.target)||/^(checkbox|radio|file|button|submit)$/.test(e.target.type))return;
-  if(t==="pointerdown"||!e.ctrlKey&&!e.metaKey&&(e.key.length===1||e.key==="Backspace"))movedSay()},true);
+for(const t of ["click","keydown"])addEventListener(t,e=>{if(!movedOn()||!movedShut(e.target)||/^(checkbox|radio|file|button|submit)$/.test(e.target.type))return;
+  if(t==="click"||!e.ctrlKey&&!e.metaKey&&(e.key.length===1||e.key==="Backspace"))movedSay()},true);
 document.addEventListener("click",e=>{if(movedOn()&&e.target.closest("#ct-blocks"))movedSay()});
 /* a form that was open when the mark was seen stays open with its words, to be copied. The task window also saves by itself (edQuiet): that goes on to refuse() */
 addEventListener("submit",e=>{if(!movedOn()||edQuiet||e.target.closest(MOVED_FREE))return;e.preventDefault();e.stopImmediatePropagation();movedSay()},true);

@@ -64,7 +64,7 @@ class GitHubDB{
     this.moved=ghLoad(GH_MOVED_KEY)===cfg.repo.toLowerCase();this.closing=null;this.looked=0;this.recent=[];this.refused=0;setTimeout(()=>this.look().catch(()=>{}),0);
     setInterval(()=>{if(!document.hidden)this.poll()},60000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
-    addEventListener("online",()=>this.resume());
+    addEventListener("online",()=>{this.looked=0;this.resume()});   // what was written with no network is sent after a look, so it is named if the notebook moved
     /* edits left from last time in a section no screen opens by itself (a video script, last month's event log) must be sent too (#42) */
     setTimeout(()=>this.openWaiting(),5000);
     /* another tab of the notebook changed the shared queue or the offline copy */
@@ -212,7 +212,7 @@ class GitHubDB{
     if(this.hold(name))return;
     /* did the notebook move? What is sent after that is named (movedLate). A list that fails does not hold the save back: it is named when the list works again */
     if((this.lookP||Date.now()-this.looked>60000)&&(this.pending[name]||[]).length){f.inflight=true;this.looked=Date.now();   // also when it fails: asked once a minute
-      await Promise.race([this.look().catch(e=>this.waitFor(e)),new Promise(r=>setTimeout(r,5000))]);
+      const p=this.look();await Promise.race([p.catch(e=>this.waitFor(e)),new Promise(r=>setTimeout(r,Math.max(0,this.lookAt+5000-Date.now())))]);
       f.inflight=false;if(this.authBad||this.gone()||this.hold(name))return}
     this.sync();
     const ops=(this.pending[name]||[]).slice();if(!ops.length){if(f.fresh){f.why="";f.stuck=f.fatal=false}if(!this.busy())this.note();return}
@@ -237,7 +237,7 @@ class GitHubDB{
   async shas(){const r=await this.req(`/contents/data?ref=${encodeURIComponent(this.cfg.branch||"main")}`);if(!r.ok)throw ghErr(r);
     const l=Object.fromEntries((await r.json()).map(it=>[it.name.replace(/\.json$/,""),it.sha]));this.mark("moved" in l);return l}
   /* the list of files, asked for the mark alone. A new repo has no data folder yet */
-  look(){return this.lookP=this.lookP||this.shas().catch(e=>{if(!e||e.status!==404)throw e;this.looked=Date.now()}).finally(()=>{this.lookP=null})}
+  look(){if(!this.lookP)this.lookAt=Date.now();return this.lookP=this.lookP||this.shas().catch(e=>{if(!e||e.status!==404)throw e;this.looked=Date.now()}).finally(()=>{this.lookP=null})}
   mark(on){this.looked=Date.now();
     if(!on){this.recent=[];this.closing=null;if(this.moved){this.moved=false;ghSave(GH_MOVED_KEY,null);movedPaint()}return}
     if(this.moved||this.closing)return;
