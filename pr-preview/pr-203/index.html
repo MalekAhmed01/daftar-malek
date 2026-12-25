@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1bO6QWMNQ6ovhTI6LYoZ9Jee+Q1F8bCOkZxC65KGHEM=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/NbfraMNiIHmBFnRPa+cX3gqthYZEn8pr70AiWvncwU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -7186,7 +7186,7 @@ document.addEventListener("click",async e=>{
     await mnySave(m,{exp,...(d.avail?{}:{avail:p.avail})});render();toast("اتنسخت، علّم اللي اتدفع");return}
   if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),key=MNY_LIST[k],i=d[key].findIndex(r=>r.id===id);if(i<0)return;
     const gone=d[key][i];await mnySave(m,{[key]:[{id,_del:true}]});render();toast("اتشال",async()=>{await mnySave(m,{[key]:[{...gone,_add:i}]});render()})}});
-/* ===== sleep from calendar (daily sheet), test branch only ===== */
+/* ===== sleep from calendar (daily sheet). The script's address is in settings/sleepcal; Malek's own builds carry it too (SL_URL) ===== */
 const SL_URL="https://script.google.com/macros/s/AKfycbyCZSk7pMZK7t-XXQ0case1ptZlWyje0pVTFYH3Sahi2SBm6FUmhXHTBmFnlwvXkF3O7g/exec";
 let slCfg={url:SL_URL,key:""},slBusy=false,slSub=false;
 function slLoad(){if(!dsOn()||slSub)return;slSub=true;try{db.collection("settings").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="sleepcal");if(d){const x=d.data()||{},k=slCfg.key;slCfg={url:okScriptUrl(x.url)?x.url:SL_URL,key:x.key||""};slCfg.key!==k?slAgain(!!k):slFill()}},()=>{})}catch(_){slSub=false}}
@@ -7259,7 +7259,7 @@ function slState(){
     ` متسجل من آخر 14 يوم: المود والطاقة في ${feel}، والنوم في ${days.filter(slHas).length}.`}
 function slPaint(){const p=document.getElementById("sl-state");if(p){const t=slState();if(p.textContent!==t)p.textContent=t}}
 function slSettingsRow(){
-  if(!dsOn())return "";slLoad();
+  if(!dsOn())return "";slLoad();if(!slCfg.url)return "";   // no script to ask: nothing to set up yet
   return setRow("النوم من الكالندر","الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس."+`<span id="sl-state" role="status" style="display:block;margin-top:4px">${esc(slState())}</span>`,`<input type="text" id="sl-key" aria-label="مفتاح النوم" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(slCfg.key)}" placeholder="مفيش مفتاح لسه">
   <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button>`,"set-wide")}
 {const _t=dsTick;dsTick=function(){_t();slFill();slPaint()}}
@@ -7328,10 +7328,11 @@ const NEWS=[
 ,{id:"2026-12-24-sheet-nerves-spend",items:["في الشيت اليومي زر «شعرت بعصبية» تحت «المود».","لو «الفلوس» مفتوحة، يسألك الشيت اليومي كم صرفت."]}
 ,{id:"2026-12-24-stale-copy-autoclose",items:["لو فتحت الدفتر على موبايل نسخته قديمة، مش هيكتب فوق الشيت اليومي اللي مليته على اللابتوب.","الشيت اليومي بقى يفتح لوحده بعد ما الدفتر يتأكد من GitHub. من غير نت هتلاقي شريط التذكير وتفتحه منه."]}
 ,{id:"2026-12-24-stale-copy-entries",items:["لو كتبت على جهازين، تعديلك من جهاز لا يمسح ما أضفته من الجهاز الآخر: الروتين والصلوات، وصفحة الفلوس، واليوميات."]}
+,{id:"2026-12-25-calendar-in-accounts",items:["يمكنك ربط تقويم Google من الإعدادات، فتضاف الاجتماعات إليه تلقائيا."]}
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-journal-obsidian-file",items:["في «اليوميات» مع Obsidian: ما تكتبه في ملف اليوم داخل Obsidian يبقى، حتى إذا كان الدفتر مفتوحاً أو لم تسمح بالمجلد بعد."]}
 ,{id:"2026-12-25-journal-obsidian-open",items:["في «اليوميات» مع Obsidian: ما تكتبه في آخر ملف اليوم، تحت الأرقام، يبقى أيضاً.","الانتقال إلى يوم آخر أسرع، ولا ينتظر مجلد Obsidian."]}
-,{id:"2026-12-25-main-buttons",items:["زر المساعد «✦» على الكمبيوتر أصبح في أعلى الصفحة، فلا يغطي أي زر.","الزر الأساسي في كل صفحة أصبح بلون واضح، مثل «ابدأ» في التركيز و«عد جديد» في العد التنازلي."]}
+,{id:"2026-12-25-main-buttons",items:["زر المساعد على الكمبيوتر أصبح في أعلى الصفحة، فلا يغطي أي زر.","الزر الأساسي في كل صفحة أصبح بلون واضح، مثل «ابدأ» في التركيز و«عد جديد» في العد التنازلي."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -7371,7 +7372,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="820321716883";
+const NV_ID="790988946501";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
