@@ -3,12 +3,14 @@ from harness import *
 from playwright.sync_api import Browser
 _new=Browser.new_context; PHONE=[False]
 Browser.new_context=lambda self,**k:_new(self,**({**k,"has_touch":True,"is_mobile":True} if PHONE[0] else k))
+# removed as the page opens: removed before a reload, the page that is closing could still save it again
+NO_COPY="Object.keys(localStorage).filter(k=>k.includes('cache')).forEach(k=>localStorage.removeItem(k))"
 STORES=({},{"build":SB_BUILD})   # the GitHub notebook, and an account
 ROUT="routineItems=[{id:'a',t:'الفجر'},{id:'b',t:'رياضة'}];render()"
 def empty(pg):
     for f in list(pg.gh.files):
         if f.startswith("data/") and f!="data/config.json": pg.gh.put_text(f,"{}")
-    pg.evaluate("Object.keys(localStorage).filter(k=>k.includes('cache')).forEach(k=>localStorage.removeItem(k))"); pg.reload()
+    pg.reload()
     until(pg,"loaded&&arrived.tasks&&arrived.focus&&arrived.routine")
 
 # 1) computer: nothing fades the routine label
@@ -78,7 +80,7 @@ with page(1280,720) as pg:
 
 # 5) a notebook with nothing done: a first step, no red zeros and no empty bars
 for store in STORES:
-  with page(1280,800,**store) as pg:
+  with page(1280,800,init=NO_COPY,**store) as pg:
       empty(pg); pg.evaluate(ROUT); pg.tab("week"); pg.wait_for_timeout(300)
       ok(pg.locator("#view .tb-bars").count()==0,"no empty bars")
       ok(pg.locator("#view .wrow.zero").count()==0,"nothing is painted as missed")
