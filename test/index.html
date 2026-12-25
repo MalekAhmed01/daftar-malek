@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RNccTj8oAh8ngoLkBA8XXoT35zGbvqHfidLokiE5ZcI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XBmaI5OMRo0xDdZbCqKxD6v40JcUef41BBIOVEEAwEs=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -7675,6 +7675,7 @@ const NEWS=[
 ,{id:"2026-12-25-habits-today",items:["صفحة العادات تبدأ الآن بعادات اليوم: ضغطة واحدة للتسجيل، ويمكن تسجيل أمس.","عدد الأيام المتتالية لم يعد يبدأ من جديد مع أول الشهر.","اسم العادة بالإنجليزية أصبح بجانب مربعه مثل بقية العادات."]}
 ,{id:"2026-12-25-journal-obsidian-file",items:["في «اليوميات» مع Obsidian: ما تكتبه في ملف اليوم داخل Obsidian يبقى، حتى إذا كان الدفتر مفتوحاً أو لم تسمح بالمجلد بعد."]}
 ,{id:"2026-12-25-journal-obsidian-open",items:["في «اليوميات» مع Obsidian: ما تكتبه في آخر ملف اليوم، تحت الأرقام، يبقى أيضاً.","الانتقال إلى يوم آخر أسرع، ولا ينتظر مجلد Obsidian."]}
+,{id:"2026-12-25-login-focus",items:["شاشة الدخول لم تعد تنقل المؤشر إلى خانة البريد أثناء كتابة كلمة المرور."]}
 ,{id:"2026-12-25-main-buttons",items:["زر المساعد على الكمبيوتر أصبح في أعلى الصفحة، فلا يغطي أي زر.","الزر الأساسي في كل صفحة أصبح بلون واضح، مثل «ابدأ» في التركيز و«عد جديد» في العد التنازلي."]}
 ,{id:"2026-12-25-money-overview",items:["صفحة المالية تبدأ الآن بما لك عند الآخرين (من كل الشهور) وما لم يُدفع من مصاريف الشهر.","على الموبايل كل شغل أو مصروف سطر مختصر، والضغط عليه يفتح تفاصيله للتعديل.","على الموبايل اختيار الشهر في سطر واحد: سهمان، وقائمة لأي شهر أبعد."]}
 ,{id:"2026-12-25-month-insights",items:["صفحة الأسبوع فيها الآن «نظرة أوسع» على آخر 30 يومًا: أكثر يوم إنجازًا، والأقسام المتروكة، ومقارنة أيام الروتين بغيرها."]}
@@ -7720,7 +7721,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="142317367761";
+const NV_ID="186843423400";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
