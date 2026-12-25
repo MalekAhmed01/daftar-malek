@@ -182,6 +182,11 @@ in this visit, so an offline edit reaches the file when the network is back. A d
 the next visit: the browser may ask for the folder again each time. An empty,
 missing or unreadable file never empties a day. `tests/t_journal_file.py`, `t_journal_file2.py`, `t_journal_file3.py`, `t_beta_journal.py`, `t_beta_journal_folder.py`.
 
+## The last words (#14)
+
+`src/js/42_last_words.js`: when the page is hidden or closed the journal is saved at once, and a note still in its box is kept in `note-draft:<path>` with the notebook it
+belongs to (`vOwner`). It is dropped after saving, after 7 days, on sign-out and in another notebook. Tests: `t_last_words.py`.
+
 ## Saving in «المحتوى»
 
 A card can be open on a page older than what is stored, so it never writes a whole document. The draft keeps what it was made from

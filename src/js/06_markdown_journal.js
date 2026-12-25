@@ -165,8 +165,8 @@ async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=t
   if(jFile[d])jFileSeen[d]=jFile[d].file;   // the box has what the file had
   jBase=text;delete jFile[d];   // the box is now made from «text»
   const say=t=>{if(jDay===d){jState=t;jPaint()}};
+  jWaits(d,true);   // before the first wait: a page that is closing may not get past it
   try{await jPut(d,text,was)}catch(_){say("ماتحفظش، هيجرّب تاني");return}
-  jWaits(d,true);
   try{await jFileSync(d);say("اتحفظ")}
   catch(e){if(e&&e.name==="NotAllowedError"){vaultOk=false;say("اتحفظ هنا. اسمح بمجلد Obsidian من «الملفات»")}else say("اتحفظ هنا، وملف Obsidian لم يُكتب بعد")}}
 document.addEventListener("compositionstart",e=>{if(e.target.id==="j-text")jComposing=true});
