@@ -1,4 +1,5 @@
 # The journal and its Obsidian file, part 3: what the review of #190 found (25 Dec 2026). Each part went wrong before its fix.
+from harness import SELECT_ALL, TO_END  # noqa: F401
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, ok, done, until
@@ -78,7 +79,7 @@ with page(1280, 900) as pg:
     start(pg)
     folder(pg, slow=1200)
     until(pg, LOOKED, 9000)
-    pg.click("#j-text"); pg.keyboard.press("Control+End"); pg.keyboard.type("\nقبل الانتقال")
+    pg.click("#j-text"); pg.keyboard.press(TO_END); pg.keyboard.type("\nقبل الانتقال")
     pg.keyboard.press("Alt+ArrowRight")
     ok(until(pg, f"document.querySelector('#j-text').dataset.day==='{Y}'", 600), "the other day opens without waiting for the file")
     typ(pg, " وبعده")
