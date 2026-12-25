@@ -538,7 +538,8 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 3. Set the four variables for the account to fill, and do not open the app with that account before the copy. For a rehearsal use a test account and
    `--rehearsal`: it leaves out `settings/calendar` and `settings/sleepcal`, the links to the owner's own Google scripts. **Without it, a meeting
    changed or deleted in the test account changes the owner's real calendar.** Afterwards empty the test account's folder (Storage > `notebook`): its copy counts in the same 1 GB.
-4. Dry run, then `--apply`. It must end with `PASS: no difference`. On `FAIL` the last line says what to do.
+4. Dry run, then `--apply`. It must end with `PASS: no difference`. On `FAIL` the last line says what to do. GitHub is asked again at the end: an edit that arrived
+   while the copy ran is an error, not a `PASS` (`git pull`, then the same command again).
 5. After the real copy, use only the new address. An edit that still reaches the old notebook is not in the new one: `git pull`, `backup DIR`, then
    `compare DIR --github <data repo>/data` lists it (with everything written in the new one since), to be typed again by hand.
 
