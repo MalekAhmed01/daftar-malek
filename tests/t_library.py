@@ -23,6 +23,7 @@ with page(1280,900,init=init) as pg:
     pg.click('.fr-main:has-text("sample") >> nth=0'); pg.wait_for_timeout(600)
     names=pg.evaluate("fOpen&&fOpen.type"); print("opened",names); pg.screenshot(path=S+"/lib_open1.png")
     pg.click("[data-fback]"); pg.wait_for_timeout(200)
+    pg.evaluate("Object.defineProperty(navigator,'pdfViewerEnabled',{get:()=>true,configurable:true})")   # the headless browser of the tests has no viewer
     for t in ["md","docx","pdf","img"]:
         fid=pg.evaluate(f"lib.find(x=>x.type==='{t}').id"); pg.click(f'[data-fopen="{fid}"]'); pg.wait_for_timeout(900)
         sel={"md":".rd-md .task-li","docx":".rd-doc h2,.rd-doc h1,.rd-doc p","pdf":".rd-pdf","img":".rd-img img"}[t]

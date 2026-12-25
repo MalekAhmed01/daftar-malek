@@ -48,7 +48,7 @@ def sb_page(w,h,scheme,init,motion):
         # always signed in, also after a test empties the browser storage
         ctx.add_init_script("if(!localStorage.getItem('daftar-beta-session'))localStorage.setItem('daftar-beta-session',%s)"%json.dumps(json.dumps(sb._session(uid,"sara@example.com"))))
         if init: ctx.add_init_script(init)
-        pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e))); pg.on("dialog",lambda d:d.accept())
+        pg=ctx.new_page(); testcsp.watch(pg); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e))); pg.on("dialog",lambda d:d.accept())
         pg.goto(site); pg.wait_for_timeout(900)
         pg.tab=lambda v:(pg.evaluate(f"goView('{v}')"),pg.wait_for_timeout(150)); pg.gh=SbNotebook(sb,uid)
         yield pg
@@ -61,7 +61,6 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build=os.environ.g
     SITE_=site or SITE
     testclock.fresh()
     HTML=open("../build/"+build,encoding="utf8").read()
-    if not testcsp.strict: HTML=re.sub(r's\.integrity="sha384-[^"]*";s\.crossOrigin="anonymous";',"",HTML)  # tests serve the npm copy of mammoth, whose bytes differ from the CDN file the hash was made for
     data={c:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f"{S}/db_live/{c}/*.json")} for c in ["tasks","notes","routine","clients","focus"]}
     # the «جديد في دفترك» card counts as read, so it does not sit on top of what a test clicks; news=None is a notebook that has not read it
     ids=re.findall(r'\{id:"(\d{4}-\d\d-\d\d[0-9a-z-]*)",items:',HTML)
@@ -72,12 +71,11 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build=os.environ.g
         testclock.install(ctx)
         ctx.route("https://api.github.com/**",gh.handle)
         if init: ctx.add_init_script(init)
-        ctx.route("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/**",lambda r:r.fulfill(status=200,content_type="application/javascript",body=open(f"{S}/npmm/node_modules/mammoth/mammoth.browser.min.js","rb").read()))
+        ctx.route("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/**",lambda r:r.fulfill(status=200,content_type="application/javascript",headers={"access-control-allow-origin":"*"},body=open(f"{S}/npmm/node_modules/mammoth/mammoth.browser.min.js","rb").read()))
         ctx.route(SITE_+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
         fontmock.install(ctx)
         pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e)))
-        pg.csp_expected=False
-        pg.on("console",lambda m:None if pg.csp_expected or "Content Security Policy" not in m.text else pg.errs.append(m.text))
+        testcsp.watch(pg)
         pg.goto(SITE_); pg.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token'}))")
         pg.reload(); pg.wait_for_timeout(900)
         pg.tab=lambda v:(pg.evaluate(f"goView('{v}')"),pg.wait_for_timeout(150))
@@ -90,4 +88,6 @@ def until(pg,js,timeout=5000):
     (suite.sh JOBS), and under load a fixed sleep is too short."""
     try: pg.wait_for_function(js,timeout=timeout); return True
     except Exception: return False
-def done(): print(len(fails),"failures")
+def done():
+    if testcsp.refused: ok(False,"the page's policy refused something (scripts/csp.py): %s"%testcsp.refused[:3])
+    print(len(fails),"failures")

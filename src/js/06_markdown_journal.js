@@ -215,7 +215,7 @@ async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose()
     if(m.type==="md"||m.type==="txt")fOpen.text=await b.text();
     else if(m.type==="docx")fOpen.html=await docxHtml(b);
     else fOpen.url=fUrl=URL.createObjectURL(b);
-    fOpen.loading=false}catch(_){if(fOpen)fOpen.err=true}
+    fOpen.loading=false}catch(_){if(fOpen&&fOpen.id===id){fOpen.loading=false;fOpen.err=true}}
   render()}
 async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)return;fClose();
   try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
@@ -271,6 +271,8 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
   else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" dir="auto" aria-label="محتوى الملف">${esc(f.text||"")}</textarea>`;
   else if(f.type==="md")body=`<div class="md rd-md">${mdToHtml(f.text)}</div>`;
   else if(f.type==="txt")body=`<div class="rd-txt" dir="auto">${esc(f.text||"")}</div>`;
+  /* no viewer in this browser: it would put a page of its own in the frame, which our policy refuses (scripts/csp.py) */
+  else if(f.type==="pdf"&&navigator.pdfViewerEnabled===false)body=`<div class="empty">هذا المتصفح لا يعرض ملفات PDF هنا. نزّل الملف وافتحه.</div>`;
   else if(f.type==="pdf")body=`<iframe class="rd-pdf" src="${f.url}" title="${esc(f.name)}"></iframe>`;
   else if(f.type==="docx")body=`<div class="md rd-md rd-doc">${f.html||""}</div><p class="rd-note">بيتعرض هنا للقراية. عشان تعدّله، نزّله وافتحه في Word.</p>`;
   else if(f.type==="img")body=`<div class="rd-img"><img src="${f.url}" alt="${esc(f.name)}"></div>`;

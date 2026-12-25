@@ -7,13 +7,14 @@ import base64, hashlib, json, re
 from urllib.parse import urlsplit
 
 MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"   # .docx files, loaded on first use (06_markdown_journal.js)
+APPS = ["https://script.google.com", "https://script.googleusercontent.com"]   # Calendar, sleep and demo assistant scripts (the answer comes from the second)
 CONNECT = ["'self'",                                   # the «new version» check reads the page itself
            "https://api.github.com",                   # the notebook's data (owner and trial)
-           "https://script.google.com", "https://script.googleusercontent.com",   # Calendar, sleep and demo assistant scripts
+           *APPS,
            "https://generativelanguage.googleapis.com", "https://openrouter.ai"]  # the assistant
 SLOT = "'sha256-SCRIPT'"
 # links that come from a private file or a secret at build time (build.py, patch_demo.py): a host the policy does not list would be refused
-SCRIPT_LINKS = ("SL_URL", "DEMO_AI_URL")
+SCRIPT_LINKS = {"SL_URL": "APPSCRIPT_SLEEP_URL (appscript/sleep_url.txt)", "DEMO_AI_URL": "APPSCRIPT_DEMO_URL (appscript/demo_url.txt)"}
 
 def value(page, name):
     """The string a build step wrote as `const NAME="..."`, or None."""
@@ -21,20 +22,22 @@ def value(page, name):
     return json.loads(m[1]).strip() if m else None
 
 def supabase(page):
-    """The friends' beta's own project. The address is typed into a secret by hand, so take its origin, and never drop it silently."""
+    """The friends' beta's own project. The address is typed into a secret by hand, and the page adds /auth/v1/... to it: with anything but the plain
+    address the site would be published and nobody could sign in."""
     url = value(page, "SB_URL")
     if url is None: return []
     u = urlsplit(url)
-    if u.scheme not in ("http", "https") or not re.fullmatch(r"[A-Za-z0-9._:-]+", u.netloc):
-        raise SystemExit("csp.py: DAFTAR_SB_URL is not an address like https://name.supabase.co")
+    if url.rstrip("/") != "%s://%s" % (u.scheme, u.netloc) or not re.fullmatch(r"[A-Za-z0-9._:-]+", u.netloc) \
+            or not (u.scheme == "https" or (u.scheme == "http" and u.hostname in ("localhost", "127.0.0.1"))):
+        raise SystemExit("csp.py: DAFTAR_SB_URL must be the project's address alone, like https://name.supabase.co")
     return ["%s://%s" % (u.scheme, u.netloc)]
 
 def template(page):
     """The policy of this page, with a placeholder where the script's hash goes."""
-    for name in SCRIPT_LINKS:
+    for name, secret in SCRIPT_LINKS.items():
         url = value(page, name)
-        if url and not any(url.startswith(h + "/") for h in CONNECT[2:4]):
-            raise SystemExit("csp.py: %s is not an Apps Script link; add its host to CONNECT" % name)
+        if url and not any(url.startswith(h + "/") for h in APPS):
+            raise SystemExit("csp.py: %s must start with https://script.google.com/" % secret)
     return "; ".join(["default-src 'none'",
         "script-src %s %s" % (SLOT, MAMMOTH),
         "style-src 'unsafe-inline' https://fonts.googleapis.com",   # the page writes style="..." attributes

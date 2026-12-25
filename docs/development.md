@@ -101,7 +101,11 @@ deployed `/` and `/test/` pages) carry that Apps Script link; the script itself 
 - **A new outside address** (an API, a script, a font, an image host) has to be added in `scripts/csp.py`, or the browser refuses it.
   The beta's Supabase address is read from the built page, so `DAFTAR_SB_URL` needs nothing extra.
 - Images from other sites are not allowed (`img-src 'self' data: blob:`).
-- A build stops when `DAFTAR_SB_URL` is not an address, or the sleep or demo script link is not on the Apps Script hosts.
+- A build stops when `DAFTAR_SB_URL` is not the project's address alone (`https://name.supabase.co`, no path), or the sleep or demo script link is
+  not on the Apps Script hosts. The deploy also stops when `DAFTAR_SB_KEY` is empty.
+- **What protects the key is that no other script runs, not the list of places.** Anyone can have a script on `script.google.com` or a repo on
+  `api.github.com`, so a script that did run could send the key there. Do not loosen `script-src` because of `connect-src`.
+- Every page under `malekahmed01.github.io` can read the browser storage of the others. `/demo/`, and previews built before 25 Dec 2026, have no policy.
 - A `<meta>` policy does not stop a link or a redirect from leaving the page, and cannot forbid being put in a frame (`frame-ancestors`); GitHub Pages sends no headers of ours.
 
 ## Tests
@@ -137,8 +141,8 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 
 Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the script's hash (not for the `c/` page), because some tests edit the
 script, and adds `'unsafe-eval'` (for `wait_for_function`) and the two font hosts in `connect-src` (for axe). A test with its own web
-server passes the page through `testcsp.serve()`. With the `page()` harness, a refusal reported in the console fails the test, unless it sets
-`pg.csp_expected`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
+server passes the page through `testcsp.serve()`. A refusal reported in the console fails the test, with `page()`, on an account page and with
+`beta_harness.py`, unless the test sets `pg.csp_expected`; a page opened any other way calls `testcsp.watch(pg)`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
 
 ## CI, previews and deploy (GitHub Actions)
 

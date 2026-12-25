@@ -23,19 +23,25 @@ for name in ("stage_full.html", "site_full.html", "demo_full.html", "beta_full.h
     ok(p.get("default-src") == ["'none'"] and p.get("base-uri") == ["'none'"] and p.get("form-action") == ["'none'"], name + ": closed by default")
     con = p.get("connect-src", [])
     ok(not {"*", "https:"} & set(con), name + ": no open connect-src")
-    ok(("https://example-project.supabase.co" in con) == (name == "beta_full.html"), name + ": only the beta talks to Supabase: %s" % con)
+    want = {"'self'", "https://api.github.com", "https://script.google.com", "https://script.googleusercontent.com", "https://generativelanguage.googleapis.com", "https://openrouter.ai"}
+    ok(set(con) == want | ({"https://example-project.supabase.co"} if name == "beta_full.html" else set()), name + ": exactly the places the app uses, Supabase only in the beta: %s" % con)
 
 # the policy's Supabase address comes from a secret typed by hand: a stray space, newline or path must not silently drop it
 import csp
 con = lambda u: csp.template('<script>const SB_URL="%s",X=1;</script>' % u).split("connect-src ")[1].split(";")[0].split()
-for u in ("https://abc.supabase.co/", "https://abc.supabase.co\\n", " https://abc.supabase.co ", "https://abc.supabase.co/rest/v1"):
+for u in ("https://abc.supabase.co/", "https://abc.supabase.co\\n", " https://abc.supabase.co "):
     ok("https://abc.supabase.co" in con(u), "the Supabase address is found in %r" % u)
 def refused(page):
     try: csp.template(page); return False
     except SystemExit: return True
-ok(refused('<script>const SB_URL="abc.supabase.co",X=1;</script>'), "an address with no origin stops the build")
+for u in ("abc.supabase.co", "https://abc.supabase.co/rest/v1", "https://supabase.com/dashboard/project/abc", "http://abc.supabase.co", "https://abc.supabase.co?x=1"):
+    ok(refused('<script>const SB_URL="%s",X=1;</script>' % u), "%s stops the build: nobody could sign in" % u)
+ok(not refused('<script>const SB_URL="http://127.0.0.1:54321",X=1;</script>'), "a local Supabase is fine")
 ok(refused('<script>const SL_URL="https://example.org/s";</script>') and refused('<script>const DEMO_AI_URL="https://example.org/s";</script>'),
    "a script link on a host the policy does not list stops the build")
+try: csp.template('<script>const SL_URL="https://example.org/s";</script>'); why = ""
+except SystemExit as e: why = str(e)
+ok("APPSCRIPT_SLEEP_URL" in why and "https://script.google.com/" in why, "and the message names the secret to correct: " + why)
 ok(not refused('<script>const SL_URL="";const DEMO_AI_URL="https://script.google.com/macros/s/x/exec";</script>'), "an Apps Script link or none is fine")
 
 for name in ("stage_full.html", "site_full.html", "demo_full.html", "beta_full.html"):
@@ -87,5 +93,24 @@ with page(init=SEE) as pg:
     pg.wait_for_timeout(300)
     ok(pg.evaluate("[window.pwn1,window.pwn2,window.pwn3].every(x=>x===undefined)"), "injected handlers, links and scripts do not run")
     ok(sent == "blocked" and out == [], "nothing leaves for a place that is not listed: %s" % out)
+
+# a real Word file under the published policy: mammoth is fetched by its pinned address and hash, and needs no eval. A viewer the browser does not have is said
+S = os.path.dirname(os.path.abspath(__file__))
+with page(init=SEE) as pg:
+    pg.evaluate("goView('files')"); pg.set_input_files("#f-up2", [S + "/sample.docx", S + "/sample.pdf"])
+    def shows(js):   # wait_for_function needs eval, which this policy refuses
+        for _ in range(80):
+            if pg.evaluate(js): return True
+            pg.wait_for_timeout(100)
+        return False
+    shows("lib.length===2"); fid = lambda t: pg.evaluate("t=>lib.find(x=>x.type===t).id", t)
+    pg.evaluate("id=>fOpenLib(id)", fid("docx")); ok(shows("!!document.querySelector('.rd-doc p,.rd-doc h1')"), "a Word file opens under the published policy")
+    pg.evaluate("Object.defineProperty(navigator,'pdfViewerEnabled',{get:()=>true,configurable:true})")   # the headless browser of the tests has no viewer
+    pg.evaluate("id=>fOpenLib(id)", fid("pdf")); ok(shows("!!document.querySelector('iframe.rd-pdf')"), "a PDF has its frame")
+    pg.evaluate("Object.defineProperty(navigator,'pdfViewerEnabled',{get:()=>false,configurable:true})"); pg.evaluate("id=>fOpenLib(id)", fid("pdf"))
+    ok(shows("!document.querySelector('iframe.rd-pdf')&&/نزّل/.test(document.querySelector('.rd-body').innerText)"), "a browser with no PDF viewer: it says to download the file, not a broken frame: " + pg.inner_text(".rd-body")[:80])
+    ok(pg.evaluate("csp") == [], "nothing was refused: %s" % pg.evaluate("csp"))
+    pg.evaluate("()=>{blobGet=()=>Promise.reject(new Error('no network'))}")
+    pg.evaluate("id=>fOpenLib(id)", fid("docx")); ok(shows("/مقدرتش أفتح الملف/.test(document.querySelector('.rd-body').innerText)"), "a file that cannot be opened is said, not «opening» for ever: " + pg.inner_text(".rd-body")[:60])
 
 done()
