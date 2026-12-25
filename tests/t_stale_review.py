@@ -15,7 +15,7 @@ with page(1280,900) as pg:
     # ---------- the Obsidian file is read before the journal has loaded
     put(pg,"journal",{Y:{"d":Y,"text":"A\nB2\nC","at":4102444800000}})
     r=pg.evaluate("""async y=>{vault={name:'v'};vaultOk=true;vaultWrite=async()=>{};vaultRead=async p=>p.includes(y)?{text:'A\\nB\\nC',mod:1000}:null;
-      journal={};jLoaded=false;jFile={};jFileSeen={};db.files.journal.docs={};goView('journal');jDay=y;render();await new Promise(r=>setTimeout(r,200));
+      journal={};jFile={};jFileSeen={};db.files.journal.docs={};db.files.journal.fresh=false;goView('journal');jDay=y;render();await new Promise(r=>setTimeout(r,200));
       const before=document.querySelector('#j-text').value;await db.fetch('journal');await new Promise(r=>setTimeout(r,300));return [before,document.querySelector('#j-text').value]}""",Y)
     ok(r[1]=="A\nB2\nC",f"an old Obsidian file read before the journal does not double the day: {r}")
     # ---------- leaving the page right after typing
