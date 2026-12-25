@@ -60,7 +60,12 @@ with sync_playwright() as p:
     def open_(url=None):
         """Reload (or go to url); False when the browser could not load the page at all."""
         try: pg.goto(url, timeout=20000) if url else pg.reload(timeout=20000); return True
-        except Exception as e: print("   load failed:", str(e).split("\n")[0]); return False
+        except Exception as e:
+            print("   load failed:", str(e).split("\n")[0])
+            for _ in range(30):   # the browser's own error page arrives a moment later, and would interrupt the next load
+                if pg.url.startswith("chrome-error:"): break
+                pg.wait_for_timeout(100)
+            return False
     def nv():
         try: return pg.evaluate("typeof NV_ID==='string'?NV_ID:''")
         except Exception: return ""
@@ -134,6 +139,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(250)
     ok(kept() == "444444444444", "and the new page that came late is kept"); net("down"); open_(); ok(nv() == "444444444444", "and shown next time")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"'))); net("up"); open_()
+
+    # the address becomes a page that only sends to another one (#45): what is kept stays the notebook
+    was = open(os.path.join(base_dir, "index.html"), encoding="utf8").read()
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write('<!doctype html><meta charset="utf-8"><meta name="daftar-moved" content="1"><title>moved</title><p>moved</p>')
+    pg.evaluate("nvCheck(true)"); pg.wait_for_timeout(700); ok(kept() == "333333333333", "a version check that sees a moved page does not keep it")
+    open_(); pg.wait_for_timeout(700); ok(pg.locator("#view").count() == 0 and kept() == "333333333333", "opening it shows the moved page, and the kept one is still the notebook")
+    net("down"); open_(); ok(nv() == "333333333333", "no network: the notebook opens")
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(was); net("up"); open_()
 
     # two tabs with no network: one edits a section the other never opened, and is closed; the network comes back
     net("down"); two = ctx.new_page(); two.goto(BASE); two.wait_for_function("typeof db!=='undefined'&&db&&db.files.tasks"); pg.wait_for_timeout(5500)

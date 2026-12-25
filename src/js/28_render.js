@@ -2,7 +2,13 @@ function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
 
-function render(){
+/* midnight with the page open: it moves to the new day by itself, or when you come back to it. A redraw would take away what is being typed or
+   dragged, so it waits for a minute without a press or a key, and for no box being written in */
+let drawnDay="",lastAct=0;["pointerdown","pointermove","keydown"].forEach(n=>document.addEventListener(n,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+function dayTurn(back){if(!drawnDay||drawnDay===today()||document.hidden)return;const a=focusEl();
+  if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(back!==true&&Date.now()-lastAct<60000))return;render()}
+setInterval(dayTurn,30000);document.addEventListener("visibilitychange",()=>dayTurn(true));
+function render(){drawnDay=today();
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
@@ -27,7 +33,7 @@ function renderInner(){
     const open=tasks.filter(isOpen);
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
     v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{let l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));if(areaFilter&&a==="work")l=wtFilter(l);return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
-  }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();
+  }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);
   }else if(view==="clients"){
     const names=clientNames();
     v.innerHTML=(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
@@ -59,8 +65,8 @@ function renderInner(){
   }else if(view==="habits"){
     hbDraw(v);
   }else if(view==="week"){
-    const since=ymd(new Date(Date.now()-6*864e5));
-    const days=[...Array(7)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
+    const since=plusDays(-6);
+    const days=[...Array(7)].map((_,i)=>plusDays(-i));
     const routineRows=routineItems.map(i=>[i.t,days.filter(d=>((routineDays[d]||{}).done||{})[i.id]).length]);
     const done=tasks.filter(t=>t.status==="done"&&t.doneDate&&t.doneDate>=since&&!subsOf(t.id).length);
     const counts=AREAS.map(([k,n])=>{const ds=done.filter(t=>t.area===k);const by={};
@@ -81,7 +87,7 @@ function trendChips(){return `<span class="chips" style="padding:0">${[["tasks",
 function trendChart(toggle){
   // a parent that closed because its subtasks closed is not counted twice
   const counted=tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length);
-  const days=[...Array(14)].map((_,i)=>ymd(new Date(Date.now()-(13-i)*864e5)));
+  const days=[...Array(14)].map((_,i)=>plusDays(i-13));
   const per=days.map(d=>counted.filter(t=>t.doneDate===d).length);
   const max=Math.max(1,...per), top=per.lastIndexOf(Math.max(...per));
   const thisWeek=per.slice(7).reduce((a,b)=>a+b,0), lastWeek=per.slice(0,7).reduce((a,b)=>a+b,0);
@@ -113,7 +119,7 @@ async function qaStore(r,{area,kind,client,extra}){
   const mt=r.meet;
   if(mt){if(!calCfg)window.open(calUrl(mt),"_blank","noopener");askNotify();
     const id="m"+sid();try{await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()})}catch(_){return null}
-    if(calCfg){calSave(id);return {meet:mt,undo:null}}
+    if(calCfg){calSave(id,true);return {meet:mt,undo:null}}
     return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
   const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
   return {id:nid,undo:async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();

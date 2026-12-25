@@ -7,7 +7,7 @@ let pset={focus:25,brk:5,long:15,every:4,auto:false,autoFocus:false,vol:80};
 let fmode="focus";
 const fmtMin=m=>m<60?`${m} د`:`${Math.floor(m/60)} س${m%60?` ${m%60} د`:""}`;
 const shortMin=m=>m<60?String(m):`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
-const daysAgo=n=>ymd(new Date(Date.now()-n*864e5));
+const daysAgo=n=>plusDays(-n);
 function focusOf(t){const ids=new Set([t.id]);if(!t.parentId)subsOf(t.id).forEach(s=>ids.add(s.id));return sessions.reduce((a,s)=>a+(ids.has(s.taskId)?(s.min||0):0),0)}
 const sumMin=list=>list.reduce((a,s)=>a+(s.min||0),0);
 let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false, maTask="";   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)

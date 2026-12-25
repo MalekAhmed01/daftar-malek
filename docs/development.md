@@ -78,6 +78,8 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
 - It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
+- A page with `<meta name="daftar-moved" ...>` near its top is shown but never kept: an address that only sends to another one must not replace the notebook a
+  device keeps. This has to be on people's devices before such a page is published (#45).
 - A pull request's preview registers no worker, so try this on `/test/`.
 - **To switch it off**, make `build_site.sh` publish `src/pwa/sw-off.js` under the name `sw.js` (one line in `assets()`), and skip `t_offline`. Deleting the file leaves it running on people's devices.
 - Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
@@ -171,6 +173,11 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Days and midnight (#13)
+
+Move between days with `plusDays(n)` (from today) or from noon of a date, never with `Date.now()+n*864e5`: the days the clock changes have 23 or 25 hours.
+A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). Tests: `t_dates.py`.
+
 ## Weekly review: the 30-day look (#56)
 
 `src/js/41_insights.js`: plain sentences from tasks and routine days, computed in the page. A comparison is shown only with at least 3 days on each side. Tests: `t_insights.py`.
@@ -187,6 +194,11 @@ disconnecting, and when another account or repo opens the notebook in the same b
 in this visit, so an offline edit reaches the file when the network is back. A day whose file could not be written waits in `jWait`, also for
 the next visit: the browser may ask for the folder again each time. An empty,
 missing or unreadable file never empties a day. `tests/t_journal_file.py`, `t_journal_file2.py`, `t_journal_file3.py`, `t_beta_journal.py`, `t_beta_journal_folder.py`.
+
+## The last words (#14)
+
+`src/js/42_last_words.js`: when the page is hidden or closed the journal is saved at once, and a note still in its box is kept in `note-draft:<path>` with the notebook it
+belongs to (`vOwner`). It is dropped after saving, after 7 days, on sign-out and in another notebook. Tests: `t_last_words.py`.
 
 ## Saving in «المحتوى»
 
@@ -252,6 +264,7 @@ A one-column list by default (the grid is one button, kept in `keepList`). The o
 «مكتبتي» (`bookShelf`) sits on top of «المشاريع»: the cover is the PDF's first page, drawn once and kept beside the file on this device; a book without a file here gets a cloth cover from its title. The reader's look (paper, white, night) is kept in `daftar-reader:<path>`.
 
 `src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB); it is never uploaded. Page, reading log and page notes are in the task's `book` and sync.
+Deleting an account takes its books' files off this device (`bkWipe`: a file keeps who added it in `of`, because every account opened in the browser shares the store). Signing out leaves them: there is no other copy.
 
 Pages are drawn with **pdf.js** (`pdfjs-dist` 6.5.438 from npm, legacy build for older Safari, Apache-2.0; tarball
 `sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==`). Its files are copied unchanged into
@@ -424,7 +437,14 @@ Where the page (in accounts) and `sb_backup.py` keep them: Supabase Storage.
 
 - **Files** (library and countdown pictures) are in the private bucket of `supabase/beta/storage.sql`, one folder per account; run that
   file (then `storage_test.sql`) before using them. A name is written once: an edit uploads `files/<id>-<version>`, moves the row to it
-  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first.
+  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first, and it is refused while
+  a file is still on its way.
+- What is typed in a library file is `fOpen.draft`; `fOpen.text` is the stored text and changes only after a save that worked, so a redraw or
+  another section loses nothing. A file open for reading follows a change made on another device (`fFollow`); one open for editing is left alone,
+  and its save is refused. `tests/t_library_edits.py`, for both stores.
+- **Signing out** first puts what was typed a moment ago into the queue (`btTyped`: a note waits 5 s) and is refused while a library file has unsaved
+  text. The other open tabs do the same (`btPut`) before they reload. `btWipeLocal()` sets `sbGone`: until the reload nothing is stored or sent, so a late save or poll cannot write the notebook back. The page
+  of a deleted account is shown after a reload for the same reason. `tests/t_account_leave.py`.
 
 ### Backup, restore and compare one account (`scripts/sb_backup.py`, #45)
 
