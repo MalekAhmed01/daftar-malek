@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gt0rX9sqfZaGOzUsgSX99gyFHOiY2Euaqb+8VMYw0So=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7HCRXZH6s3n6zUf9jzAlenpd/FR3PM+CG37KpVcAHVc=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -3319,9 +3319,13 @@ async function blobGet(path,type){if(blobCache.has(path))return blobCache.get(pa
 async function blobDel(path,sha){blobCache.delete(path);
   if(isGH()){const r=await db.req(`/contents/${encPath(path)}`,{method:"DELETE",body:JSON.stringify({message:`دفتر: مسح ملف ${path.split("/").pop()}`,sha,branch:db.cfg.branch||"main"})});if(!r.ok&&r.status!==404)throw new Error("http "+r.status)}
   else await idbB("del",bKey(path))}
+/* a library file's place, how an edit is saved and how it is removed. An account (patch_beta.py) writes a name once, so it replaces these */
+let fPath=(id,safe)=>`files/${id}/${safe}`;
+let fWrite=async(f,b)=>{const sha=await blobPut(f.path,b,f.sha);f.sha=sha;f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
+let fRemove=async m=>{await blobDel(m.path,m.sha);await libCol.doc(m.id).delete()};
 async function fAdd(list){const files=[...list];if(!files.length)return;
   for(const f of files){if(f.size>F_MAX){toast(`«${clip(f.name,30)}» أكبر من 20 ميجا`);continue}
-    const id="f"+sid(),safe=f.name.replace(/[\\/:*?"<>|#%]+/g,"-").slice(-120)||"file",path=`files/${id}/${safe}`,t=fType(f.name);
+    const id="f"+sid(),safe=f.name.replace(/[\\/:*?"<>|#%]+/g,"-").slice(-120)||"file",path=fPath(id,safe),t=fType(f.name);
     fBusy++;render();
     try{const sha=await blobPut(path,f.slice(0,f.size,f.type||F_MIME[t]),"");
       await libCol.doc(id).set({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
@@ -3350,13 +3354,15 @@ function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mam
         if(!((t==="a"&&n==="href"&&/^https?:\/\//i.test(v))||(t==="img"&&(n==="alt"||(n==="src"&&/^data:image\//i.test(v))))||((t==="td"||t==="th")&&(n==="colspan"||n==="rowspan")&&/^\d+$/.test(v))))el.removeAttribute(n)});
       if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
-async function fSave(){if(!fOpen||!fEdit)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;
+let fSaving=false;
+async function fSave(){if(!fOpen||!fEdit||fSaving)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;const f=fOpen,sent=f.text;fSaving=true;
   try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}
-    else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});const sha=await blobPut(fOpen.path,b,fOpen.sha);fOpen.sha=sha;fOpen.size=b.size;await libCol.doc(fOpen.id).update({sha,size:b.size,at:Date.now()})}
-    fDirty=false;fEdit=false;toast("اتحفظ");render()}catch(_){toast("ماتحفظش. جرّب تاني")}}
+    else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});await fWrite(fOpen,b)}
+    toast("اتحفظ");const now=$("#fv-text");
+    if(fOpen===f&&!(now&&now.value!==sent)){fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
 async function fDownload(){if(!fOpen)return;try{let b;if(fOpen.src==="vault")b=new Blob([fOpen.text],{type:"text/markdown"});else b=await blobGet(fOpen.path,F_MIME[fOpen.type]);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=fOpen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
-async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await blobDel(m.path,m.sha);await libCol.doc(id).delete();if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
+async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -3428,7 +3434,7 @@ document.addEventListener("dragleave",e=>{if(!dragN)return;dragN--;if(!dragN){co
 document.addEventListener("dragover",e=>{if(view==="notes"&&notesMode==="files"&&e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault()});
 document.addEventListener("drop",e=>{if(view!=="notes"||notesMode!=="files"||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();dragN=0;const d=$("#lib-drop");if(d)d.hidden=true;if(!fOpen)fAdd(e.dataTransfer.files)});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"&&fOpen&&fEdit&&view==="notes"){e.preventDefault();fSave()}});
-window.addEventListener("beforeunload",e=>{if(fDirty){e.preventDefault();e.returnValue=""}});
+window.addEventListener("beforeunload",e=>{if(fDirty||fBusy||fSaving){e.preventDefault();e.returnValue=""}});
 if(notesMode==="files"||notesMode==="journal")setTimeout(vaultBoot,0);
 
 const NI={ // nav icons, 18px strokes
@@ -7326,6 +7332,7 @@ const NEWS=[
 ,{id:"2026-12-24-sheet-nerves-spend",items:["في الشيت اليومي زر «شعرت بعصبية» تحت «المود».","لو «الفلوس» مفتوحة، يسألك الشيت اليومي كم صرفت."]}
 ,{id:"2026-12-24-stale-copy-autoclose",items:["لو فتحت الدفتر على موبايل نسخته قديمة، مش هيكتب فوق الشيت اليومي اللي مليته على اللابتوب.","الشيت اليومي بقى يفتح لوحده بعد ما الدفتر يتأكد من GitHub. من غير نت هتلاقي شريط التذكير وتفتحه منه."]}
 ,{id:"2026-12-24-stale-copy-entries",items:["لو كتبت على جهازين، تعديلك من جهاز لا يمسح ما أضفته من الجهاز الآخر: الروتين والصلوات، وصفحة الفلوس، واليوميات."]}
+,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-journal-obsidian-file",items:["في «اليوميات» مع Obsidian: ما تكتبه في ملف اليوم داخل Obsidian يبقى، حتى إذا كان الدفتر مفتوحاً أو لم تسمح بالمجلد بعد."]}
 ,{id:"2026-12-25-journal-obsidian-open",items:["في «اليوميات» مع Obsidian: ما تكتبه في آخر ملف اليوم، تحت الأرقام، يبقى أيضاً.","الانتقال إلى يوم آخر أسرع، ولا ينتظر مجلد Obsidian."]}
 ];
@@ -7367,7 +7374,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="265197110208";
+const NV_ID="888784013258";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7706,8 +7713,8 @@ document.addEventListener("click",async e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cdnShare&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-share")){e.preventDefault();cdnShut();return}if(e.key==="Escape"&&cdnDraft&&view==="countdown"&&e.target.closest&&e.target.closest("#cdn-form")){e.preventDefault();cdnClose(cdnDraft.id)}});
 /* ===== a picture of your own behind a countdown (Malek, 22 Dec) =====
    The picture is made smaller on this device (which also drops where and when it was taken) and kept with the notebook's files, in
-   files/cdn/<img>.jpg of the private data repo. The card holds {bg:"photo", img, sha, mini}. mini is 16 dots wide: the only thing a shared link carries.
-   Owner and trial builds only: the friends' beta keeps no files. */
+   files/cdn/<img>.jpg of the private data repo (or of the account). The card holds {bg:"photo", img, sha, mini}. mini is 16 dots wide: the only thing a shared link carries.
+   In an account the same name is used in Supabase Storage (patch_beta.py). */
 const CDN_SIDE=1600,cdnFile=id=>`files/cdn/${id}.jpg`;
 let cdnNew=null,cdnTurn=0,cdnMake=null; // the picture picked and not sent yet {id,blob}; cdnTurn: only the last one picked counts; cdnMake: one is being made smaller
 /* random, not sid(): it is in the shared link, and sid() tells when the picture was chosen */
