@@ -7,8 +7,9 @@ class Refused(Exception):
         super().__init__(f"{status} {body.get('message')}"); self.status = status; self.message = body.get("message") or ""
 
 class SpaceDB:
-    def __init__(self):
-        self.p = subprocess.Popen(["node", f"{S}/space_db.mjs", f"{S}/../supabase/beta/schema.sql", f"{S}/../supabase/space/schema.sql"],
+    def __init__(self, *files):
+        """files: SQL files to load after the shared ones"""
+        self.p = subprocess.Popen(["node", f"{S}/space_db.mjs", f"{S}/storage_stub.sql", f"{S}/../supabase/beta/schema.sql", f"{S}/../supabase/space/schema.sql", *files],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf8")
         if not self.p.stdout.readline(): raise RuntimeError("space_db.mjs did not start (is @electric-sql/pglite in tests/npmm? see docs/development.md)")
     def ask(self, **m):

@@ -7,6 +7,7 @@ function ctSyncTplDraft(id){
   ctDirtyT=false;
 }
 function ctOpenTpl(id){
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return}
   if(ctOpenId&&ctOpenId!==CT_TPL_ID)ctFlush();
   ctOpenId=CT_TPL_ID;ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;
   ctSyncTplDraft(id||ctCfg().defaultTemplate);
@@ -17,14 +18,14 @@ function ctSaveTpl(now){
   if(!ctTplDraft)return;
   ctDirtyT=true;ctSetSaved("saving");
   const go=()=>{
-    ctTplT=null;
+    ctTplT=null;ctSince.t=0;
     if(!ctTplDraft||!ctDirtyT)return;
     ctDirtyT=false;
     const cfg=ctCfg(),d=ctTplDraft;
     const templates=cfg.templates.map(t=>t.id===d.id?{id:d.id,name:(d.name||"").trim()||"قالب",blocks:ctNormBlocks(ctClone(d.blocks))}:t);
     ctSaveConfig({...cfg,templates}).then(ok=>ctSetSaved(ok?"saved":"err"));
   };
-  if(now)go();else ctTplT=setTimeout(go,500);
+  if(now)go();else ctTplT=setTimeout(go,ctWait("t"));
 }
 function ctFlushTpl(){if(ctTplT||ctDirtyT)ctSaveTpl(true)}
 // change the list of templates (add / copy / delete / default / switch), after saving the open one
@@ -42,7 +43,7 @@ async function ctTplCommit(fn){
 function ctTplHtml(cfg,isModal){
   if(!ctTplDraft)ctSyncTplDraft(cfg.defaultTemplate);
   const d=ctTplDraft,only=cfg.templates.length<2;
-  const savedHtml=ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
+  const savedHtml=ctSavedHtml();
   return `<div class="ct-detail" data-ctopen="${CT_TPL_ID}">
     <div class="ct-dtop">
       <button type="button" class="ct-btn ct-icbtn" data-ctclose="1" aria-label="إغلاق" title="إغلاق">${ctIc("x")}</button>
@@ -60,37 +61,141 @@ function ctTplHtml(cfg,isModal){
   </div>`;
 }
 
+// the board or the table keeps its sideways place through a repaint
+function ctSideways(){
+  const q="#ct-board,.ct-tbl-wrap",e=document.querySelector(q),x=e?e.scrollLeft:0;
+  return()=>{const n=x&&document.querySelector(q);if(n&&n.className===e.className)n.scrollLeft=x};
+}
 function ctSmartRepaint(stageOnly){
   const ae=focusEl();
   const inDetail=ae&&ae.closest&&ae.closest(".ct-detail");
   if((stageOnly||inDetail)&&ctOpenId){
     const stage=document.querySelector(".ct-stage");
-    if(stage){const cfg=ctCfg();stage.innerHTML=ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg)}
+    /* the stage comes from contentView, so the archive list and «تحديد» stay as they are */
+    if(stage){const back=ctSideways(),t=document.createElement("div");t.innerHTML=contentView();
+      const s=t.querySelector(".ct-stage");if(s){stage.innerHTML=s.innerHTML;back()}}
     return;
   }
   render();
 }
 
+/* 24 Dec: an open card may be older than what is stored (another device). A draft remembers what it was made from (base), writes only
+   what changed against it, and takes in the rest; the script's lines are merged by id (docPatch «rows»). */
 function ctSyncVideoDraft(id){
   const v=videos.find(x=>x.id===id);
   if(!v){ctVDraft=null;return}
-  ctVDraft={id:v.id,title:v.title||"",f:ctClone(v.f||{})};
+  ctVDraft={id:v.id,title:v.title||"",f:ctClone(v.f||{}),base:{title:v.title||"",f:ctClone(v.f||{})}};
   ctDirtyV=false;
 }
+// what another device changed, taken into the open card; what was typed here and not yet written stays
+function ctRefreshVideoDraft(){
+  const d=ctVDraft,v=d&&videos.find(x=>x.id===d.id);
+  if(!v||!d.base)return false;
+  let changed=false;
+  const title=v.title||"";
+  if(title!==d.base.title){if(d.title===d.base.title){d.title=title;changed=true}d.base.title=title}
+  const vf=v.f||{};
+  for(const k of new Set([...Object.keys(vf),...Object.keys(d.base.f)])){
+    if(JSON.stringify(vf[k])===JSON.stringify(d.base.f[k]))continue;
+    if(JSON.stringify(d.f[k])===JSON.stringify(d.base.f[k])){if(vf[k]===undefined)delete d.f[k];else d.f[k]=vf[k];changed=true}
+    if(vf[k]===undefined)delete d.base.f[k];else d.base.f[k]=ctClone(vf[k]);
+  }
+  return changed;
+}
+// a card with the focus inside is not rebuilt: the other fields get their new values in place
+function ctFillDraft(){
+  const put=(id,val)=>{const el=document.getElementById(id);if(el&&el!==document.activeElement&&"value" in el&&el.value!==String(val))el.value=val};
+  put("ct-title",ctVDraft.title);
+  document.querySelectorAll(".ct-detail [data-ctfield]").forEach(el=>put(el.id,ctVDraft.f[el.dataset.ctfield]??""));
+  /* the status and what hangs on it are buttons: made again, unless the focus or an open menu is on them */
+  const det=document.querySelector(".ct-detail[data-ctopen]"),v=det&&videos.find(x=>x.id===det.dataset.ctopen);
+  if(v&&!ctPopEl){
+    const t=document.createElement("div");t.innerHTML=ctDetailHtml(v,ctCfg(),false);
+    for(const s of [".ct-notice",".ct-today-row",".ct-fields"]){
+      const cur=det.querySelector(s),next=t.querySelector(s);
+      if(cur&&cur.contains(document.activeElement))continue;
+      if(cur&&next)cur.replaceWith(next);else if(cur)cur.remove();else if(next)det.querySelector(".ct-dtitle")[s===".ct-notice"?"before":"after"](next);
+    }
+  }
+  ctGrowAll();
+}
+// lines can be merged by id: every line has its own, and it is text (an imported number id is written whole once)
+const ctStored=s=>!!s&&Array.isArray(s.blocks)&&s.blocks.every(b=>b&&b.id&&typeof b.id==="string")&&new Set(s.blocks.map(b=>b.id)).size===s.blocks.length;
 function ctSyncScriptDraft(id){
   const cfg=ctCfg();
   const s=vscripts[id];
-  ctSDraft={id,blocks:ctBlocksOf(s,cfg)};
+  ctSDraft={id,blocks:ctBlocksOf(s,cfg),base:ctStored(s)?ctNormBlocks(s.blocks):s?null:[]};   // null: an older shape, written whole once
   if(!ctSDraft.blocks.length)ctSDraft.blocks.push({id:ctBid(),t:"p",x:""});
   ctDirtyS=false;
 }
+// the stored script changed under an open, saved card: show it, with the caret where it was
+function ctResyncScript(){
+  const d=ctSDraft;
+  if(!d||d.id!==ctOpenId||ctDirtyS||!vscriptsLoaded)return;
+  const s=vscripts[d.id];
+  if(!ctStored(s))return;
+  const stored=ctNormBlocks(s.blocks),same=JSON.stringify(stored)===JSON.stringify(ctNormBlocks(d.blocks));
+  d.base=stored;
+  if(same||!stored.length)return;
+  const inBox=document.activeElement&&document.activeElement.id==="ct-blocks",p=inBox?ctSelPts():null,b=p&&d.blocks[p.s.i];
+  d.blocks=ctClone(stored);
+  ctH=null;ctHInit(d.blocks);   // Ctrl+Z from here: an older step would take the other device's lines out again
+  if(!document.getElementById("ct-blocks"))return;
+  ctRenderBlocks(null);
+  if(b&&stored.some(x=>x.id===b.id))ctFocusAt(b.id,p.s.o);
+}
+// the changes that turn the lines «base» into «now», for docPatch «rows»: removed, then added or moved (at its place), then edited
+function ctRowChanges(base,now){
+  const a=ctNormBlocks(base),b=ctNormBlocks(now),old=new Map(a.map((x,i)=>[x.id,{x,i}]));
+  /* lines that did not move: the longest run that kept its order */
+  const seq=b.filter(x=>old.has(x.id)),len=[],prev=[];let end=-1;
+  seq.forEach((x,i)=>{len[i]=1;prev[i]=-1;
+    for(let j=0;j<i;j++)if(old.get(seq[j].id).i<old.get(x.id).i&&len[j]+1>len[i]){len[i]=len[j]+1;prev[i]=j}
+    if(end<0||len[i]>len[end])end=i});
+  const stay=new Set();for(let i=end;i>=0;i=prev[i])stay.add(seq[i].id);
+  const now_=new Set(b.map(x=>x.id)),dels=a.filter(x=>!now_.has(x.id)).map(x=>({id:x.id,_del:true})),rest=[];
+  /* only the fields this page changed. New words in a line that another device removed meanwhile are not dropped: the line comes back (_back) */
+  const edit=(x,was,_after)=>{const o={id:x.id};for(const k of ["t","x","c","d"])if((x[k]||"")!==(was[k]||""))o[k]=k==="d"?!!x[k]:x[k]||"";
+    if(o.x){const {id,x:_,...f}=x;o._back=f;o._after=_after}return o};
+  b.forEach((x,i)=>{
+    const was=old.get(x.id),_after=i?b[i-1].id:"";   // beside the same line, wherever that line is in the stored script
+    if(!was)rest.push({...x,_add:i,_after});
+    else if(!stay.has(x.id))rest.push({...edit(x,was.x,_after),_move:i,_after});
+    else if(JSON.stringify(x)!==JSON.stringify(was.x))rest.push(edit(x,was.x,_after));
+  });
+  return [...dels,...rest];
+}
 
+/* 24 Dec: «رجوع» can be pressed after another video was opened: it remembers its own page, and takes back only its own change */
+function ctUndoer(before){
+  const id=ctOpenId,tpl=ctTplSel,changes=ctRowChanges(ctEd().blocks,before);
+  return async()=>{
+    const ed=ctEd();
+    if(ed&&ctOpenId===id&&(id!==CT_TPL_ID||ctTplSel===tpl)){
+      ed.blocks.splice(0,ed.blocks.length,...ctNormBlocks(rowsMerge(ed.blocks,changes)));
+      ctChanged(true);ctPaintDetail();return;
+    }
+    if(id===CT_TPL_ID){
+      const cfg=ctCfg();
+      await ctSaveConfig({...cfg,templates:cfg.templates.map(t=>t.id===tpl?{...t,blocks:ctNormBlocks(rowsMerge(t.blocks,changes))}:t)});
+      return;
+    }
+    const s=vscripts[id];
+    if(ctStored(s)&&videos.some(v=>v.id===id))await ctWriteScript(id,{blocks:ctNormBlocks(rowsMerge(s.blocks,changes)),at:Date.now()},changes);
+  };
+}
+
+/* an edit of this section that can only stay in this browser now. Not held() alone: in an account it leaves out «no network» and a failed save */
+function ctWaits(){
+  const d=typeof db!=="undefined"&&db,l=d&&d.pending?["videos","videoscripts","config"].filter(n=>(d.pending[n]||[]).length):[];
+  return !!l.length&&(navigator.onLine===false||!!(d.held&&d.held())||l.some(n=>{const f=d.files[n];return !!f&&!!(f.why||f.down||f.retry)}));
+}
+const ctSavedHtml=()=>ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":!ctWaits()?`${ctIc("check")}اتحفظ`:db.lsBad?"لم يُحفظ على الجهاز: لا تغلق الصفحة":"محفوظ هنا، ولم يتم الإرسال بعد";
+function ctPaintSaved(){const el=document.getElementById("ct-saved");if(el){el.innerHTML=ctSavedHtml();el.classList.toggle("err",ctSaved==="err")}}
+{const _s=setSync;setSync=function(){const r=_s.apply(this,arguments);ctPaintSaved();return r}}
 function ctSetSaved(st){
   ctSaved=st;
-  const el=document.getElementById("ct-saved");
-  if(!el)return;
-  el.innerHTML=st==="saving"?"بيحفظ…":st==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
-  el.classList.toggle("err",st==="err");
+  ctPaintSaved();
 }
 
 async function ctWriteVideo(id,patch,isNew){
@@ -98,6 +203,7 @@ async function ctWriteVideo(id,patch,isNew){
   ctSelfV=true;
   try{
     if(isNew)await videosCol.doc(id).set(patch);
+    else if(patch.f)await videosCol.doc(id).patch(patch,{f:"map"},null);   // null: a video deleted elsewhere is not made again
     else await videosCol.doc(id).update(patch);
     ctSetSaved("saved");
     return true;
@@ -107,13 +213,20 @@ async function ctWriteVideo(id,patch,isNew){
     return false;
   }finally{ctSelfV=false}
 }
-async function ctWriteScript(id,doc){
+// «changes» (when given) writes only those lines into the stored script; «doc» is the whole script as this page has it
+async function ctWriteScript(id,doc,changes){
   if(!db){toast("الحفظ مش متاح هنا");return false}
   const colS=vscriptsCol||db.collection("videoscripts");
   ctSelfS=true;
   try{
-    vscripts[id]=ctClone(doc);
-    await colS.doc(id).set(doc);
+    if(changes){
+      const had=vscripts[id];
+      /* this page's own copy is current at once: before the scripts load no snapshot comes back, and in the demo it comes later */
+      if(had)vscripts[id]={...had,blocks:rowsMerge(had.blocks,changes),at:doc.at};
+      /* a script that was there and is gone went with its video: it is not made again from the changed lines alone */
+      await colS.doc(id).patch({blocks:changes,at:doc.at},{blocks:"rows"},had?null:{blocks:[],at:0});
+    }
+    else{vscripts[id]=ctClone(doc);await colS.doc(id).set(doc)}
     ctSetSaved("saved");
     return true;
   }catch(_){
@@ -124,12 +237,16 @@ async function ctWriteScript(id,doc){
 }
 async function ctSaveConfig(nextCfg){
   if(!db){toast("الحفظ مش متاح هنا");return false}
+  /* before the settings loaded, what is on screen is the defaults: writing them would replace the real ones */
+  if(!ctCfgReady){toast("لم يكتمل تحميل القوالب. حاول بعد لحظة");return false}
+  /* only the templates are edited here: statuses and fields are never written from this page */
+  const part={templates:ctClone(nextCfg.templates),defaultTemplate:nextCfg.defaultTemplate};
   try{
-    ctRawCfg=ctClone(nextCfg);
+    ctRawCfg={...(ctRawCfg||{}),...part};
     // the write echoes to every config listener at once; while the template editor is open that must not rebuild the page under the cursor
     ctMute=true;
     let pr;
-    try{pr=db.collection("config").doc("content").set(ctRawCfg)}finally{ctMute=false}
+    try{pr=db.collection("config").doc("content").update(part)}finally{ctMute=false}
     await pr;
     return true;
   }catch(_){
@@ -138,41 +255,62 @@ async function ctSaveConfig(nextCfg){
   }
 }
 
+// half a second after the last key, and at least every 2 seconds while the typing goes on
+const ctSince={v:0,s:0,t:0};
+const ctWait=k=>{ctSince[k]=ctSince[k]||Date.now();return Math.max(0,Math.min(500,ctSince[k]+2000-Date.now()))};
 function ctSaveVideo(now){
   clearTimeout(ctSaveVT);ctSaveVT=null;
   if(!ctVDraft||!ctOpenId||ctVDraft.id!==ctOpenId)return;
   ctDirtyV=true;ctSetSaved("saving");
   const go=()=>{
-    ctSaveVT=null;
+    ctSaveVT=null;ctSince.v=0;
     if(!ctVDraft||!ctDirtyV)return;
-    const d=ctVDraft;
+    const d=ctVDraft,base=d.base||{title:"",f:{}};
     ctDirtyV=false;
-    const title=(d.title||"").trim()||"بدون عنوان";
     const v=videos.find(x=>x.id===d.id);
-    if(v){v.title=title;v.f=ctClone(d.f);v.updatedAt=Date.now()}
-    ctWriteVideo(d.id,{title,f:ctClone(d.f),updatedAt:Date.now()},false);
+    if(!v)return;
+    const patch={updatedAt:Date.now()},f={};
+    if(d.title!==base.title)patch.title=(d.title||"").trim()||"بدون عنوان";
+    for(const k in d.f)if(JSON.stringify(d.f[k])!==JSON.stringify(base.f[k]))f[k]=d.f[k];
+    if(Object.keys(f).length)patch.f=f;
+    if(patch.title===undefined&&!patch.f){ctSetSaved("saved");return}
+    d.base={title:d.title,f:ctClone(d.f)};
+    if(patch.title!==undefined)v.title=patch.title;
+    v.f={...(v.f||{}),...ctClone(f)};v.updatedAt=patch.updatedAt;
+    ctWriteVideo(d.id,patch,false);
   };
-  if(now)go();else ctSaveVT=setTimeout(go,500);
+  if(now)go();else ctSaveVT=setTimeout(go,ctWait("v"));
 }
 function ctSaveScript(now){
   clearTimeout(ctSaveST);ctSaveST=null;
-  if(!ctSDraft||!ctOpenId||ctSDraft.id!==ctOpenId)return;
+  if(!ctSDraft||!ctOpenId||ctSDraft.id!==ctOpenId||!ctScriptReady(ctOpenId))return;
   ctDirtyS=true;ctSetSaved("saving");
   const go=()=>{
-    ctSaveST=null;
+    ctSaveST=null;ctSince.s=0;
     if(!ctSDraft||!ctDirtyS)return;
     const d=ctSDraft;
     ctDirtyS=false;
-    ctWriteScript(d.id,{blocks:ctNormBlocks(ctClone(d.blocks)),at:Date.now()});
+    const blocks=ctNormBlocks(ctClone(d.blocks));
+    /* a script in the old shape (sections / free text) is written whole once; after that only what changed */
+    const s=vscripts[d.id],changes=!d.base||(s&&!ctStored(s))?null:ctRowChanges(s?d.base:[],blocks);
+    d.base=blocks;
+    if(changes&&!changes.length){ctSetSaved("saved");return}
+    ctWriteScript(d.id,{blocks,at:Date.now()},changes).then(()=>{if(!ctSaveST)ctResyncScript()});
   };
-  if(now)go();else ctSaveST=setTimeout(go,500);
+  if(now)go();else ctSaveST=setTimeout(go,ctWait("s"));
 }
 function ctFlushVideo(){if(ctSaveVT||ctDirtyV)ctSaveVideo(true)}
 function ctFlushScript(){if(ctSaveST||ctDirtyS)ctSaveScript(true)}
 function ctFlush(){ctFlushVideo();ctFlushScript();ctFlushTpl()}
+/* closing, reloading or leaving the page right after typing: what waits for the pause goes into the store's queue now.
+   These listen before the store does (it is made later), so its «leave the page?» check sees the edit. */
+addEventListener("beforeunload",ctFlush);
+addEventListener("pagehide",ctFlush);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)ctFlush()});
 
 function ctFilteredVideos(cfg){
   return videos.filter(v=>{
+    if(v.arch)return false;
     if(ctFStatus&&v.status!==ctFStatus)return false;
     const vf=v.f||{};
     for(const fid of Object.keys(ctFFields)){
@@ -201,7 +339,7 @@ function ctCardHtml(v,cfg){
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
   return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1" tabindex="0" role="button" aria-label="${esc(v.title||"بدون عنوان")}">
-    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="انقل إلى" title="انقل إلى">${ctIc("dots")}</button></div>
+    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }
@@ -253,13 +391,14 @@ function ctTableHtml(cfg){
     if(f.type==="url"){const s=String(raw);return /^https?:\/\//i.test(s)?`<a class="ct-tlink" href="${esc(s)}" target="_blank" rel="noopener" data-ctext="1">${esc(clip(s.replace(/^https?:\/\//i,""),28))}</a>`:esc(clip(s,28))}
     return esc(clip(String(raw),44));
   };
-  const colsCount=2+cfg.fields.length;
+  const colsCount=3+cfg.fields.length;
   const rows=list.length?list.map(v=>`<tr class="${v.id===ctOpenId?"sel":""}" data-vid="${esc(v.id)}" tabindex="0">
     <td class="ct-td-t">${esc(v.title||"بدون عنوان")}</td>
     <td>${ctStBadge(v.status,cfg)}</td>
     ${cfg.fields.map(f=>`<td>${cell(v,f)}</td>`).join("")}
-  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.length?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
-  return `<div class="ct-tbl-wrap"><table class="ct-tbl"><thead><tr>${th("title","العنوان")}${th("status","الحالة")}${cfg.fields.map(f=>th(f.id,f.label)).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    <td><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات ${esc(v.title||"بدون عنوان")}" title="خيارات">${ctIc("dots")}</button></td>
+  </tr>`).join(""):`<tr><td colspan="${colsCount}" class="ct-tbl-empty">${videos.some(v=>!v.arch)?"مفيش فيديوهات تطابق الفلتر.":"لسه مفيش فيديوهات. دوس «فيديو جديد» عشان تبدأ."}</td></tr>`;
+  return `<div class="ct-tbl-wrap"><table class="ct-tbl"><thead><tr>${th("title","العنوان")}${th("status","الحالة")}${cfg.fields.map(f=>th(f.id,f.label)).join("")}<th><span class="ct-sr">خيارات</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function ctFindOpenTask(v,cfg){
@@ -268,6 +407,8 @@ function ctFindOpenTask(v,cfg){
   return tasks.find(t=>t.status!=="done"&&t.videoId===v.id&&(t.videoStatus?t.videoStatus===v.status:((t.kind||"")===kind&&verb&&String(t.title||"").startsWith(verb+":"))));
 }
 
+const ctStatusMenu=(v,cfg)=>cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(v.id)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
+
 function ctDetailHtml(v,cfg,isModal){
   if(v.tpl)return ctTplHtml(cfg,isModal);
   const d=ctVDraft&&ctVDraft.id===v.id?ctVDraft:{id:v.id,title:v.title||"",f:v.f||{}};
@@ -275,7 +416,7 @@ function ctDetailHtml(v,cfg,isModal){
   const verb=(cfg.taskVerbs||{})[v.status]||"";
   const openTask=verb?ctFindOpenTask(v,cfg):null;
   const inDay=!!(openTask&&inToday(openTask));
-  const savedHtml=ctSaved==="saving"?"بيحفظ…":ctSaved==="err"?"ماتحفظش":`${ctIc("check")}اتحفظ`;
+  const savedHtml=ctSavedHtml();
   const stObj=ctStObj(v.status,cfg);
   const lastSt=cfg.statuses[cfg.statuses.length-1];
   const selFs=cfg.fields.filter(f=>f.type==="select"), dateFs=cfg.fields.filter(f=>f.type==="date");
@@ -310,22 +451,25 @@ function ctDetailHtml(v,cfg,isModal){
   const addChips=hiddenFs.map(f=>`<button type="button" class="ct-chip" data-ctaddf="${esc(f.id)}">${ctIc("plus")}${esc(f.label)}</button>`).join("")+(viewFs.length&&!showViews?`<button type="button" class="ct-chip" data-ctaddf="@views">${ctIc("plus")}المشاهدات</button>`:"");
   // a page that already has headings has its structure: no template button. One template: one press applies it. Several: a menu.
   const hasHeads=s.blocks.some(b=>b.t==="h"||b.t==="h2");
-  const tplChip=hasHeads?"":(cfg.templates.length>1
+  const tplChip=hasHeads||!ctScriptReady(v.id)?"":(cfg.templates.length>1
     ?`<button type="button" class="ct-chip" data-cttplmenu="1" aria-haspopup="menu" aria-expanded="false">${ctIc("plus")}قالب</button>`
     :`<button type="button" class="ct-chip" data-ctapply="${esc(cfg.templates[0].id)}">${ctIc("plus")}${esc(cfg.templates[0].name)}</button>`)
     +`<button type="button" class="ct-btn ct-icbtn" data-cttpledit="1" aria-label="تعديل القوالب" title="تعديل القوالب">${ctIc("pen")}</button>`;
   const addRow=`<div class="ct-addf" role="group" aria-label="حقول تانية">${addChips}${tplChip}</div>`;
-  const scriptBody=vscriptsLoaded?ctBlocksEditorHtml(s.blocks):`<div class="ct-loading">بيحمّل السكريبت…</div>`;
+  const scriptBody=ctScriptReady(v.id)?ctBlocksEditorHtml(s.blocks)
+    :vscriptsErr||vscriptsLoaded?`<div class="ct-loading" role="alert">${vscriptsErr?"تعذّر تحميل السكريبت.":"هذا السكريبت لم يصل إلى هذا الجهاز بعد."} <button type="button" class="ct-btn" data-ctretry="1">إعادة المحاولة</button></div>`
+    :`<div class="ct-loading">بيحمّل السكريبت…</div>`;
     return `<div class="ct-detail" data-ctopen="${esc(v.id)}">
     <div class="ct-dtop">
       <button type="button" class="ct-btn ct-icbtn" data-ctclose="1" aria-label="إغلاق" title="إغلاق">${ctIc("x")}</button>
       <span class="ct-saved${ctSaved==="err"?" err":""}" id="ct-saved">${savedHtml}</span>
       <span class="ct-sp"></span>
       <button type="button" class="ct-btn ct-icbtn ct-modebtn" data-ctmode="1" aria-label="${isModal?"رجّعها للوحة الجنب":"كبّرها"}" title="${isModal?"رجّعها للوحة الجنب":"كبّرها"}">${ctIc(isModal?"shrink":"expand")}</button>
+      ${v.arch?"":`<button type="button" class="ct-btn ct-icbtn" data-ctarch="${esc(v.id)}" aria-label="أرشفة" title="أرشفة">${ctIc("archive")}</button>`}
       <button type="button" class="ct-btn ct-icbtn ct-delbtn" data-ctdel="${esc(v.id)}" aria-label="امسح الفيديو" title="امسح الفيديو">${ctIc("trash")}</button>
     </div>
     <textarea id="ct-title" class="ct-dtitle" rows="1" maxlength="200" placeholder="عنوان الفيديو" aria-label="عنوان الفيديو">${esc(d.title||"")}</textarea>
-    ${verb?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
+    ${verb&&!v.arch?`<div class="ct-today-row"><button type="button" class="ct-chip ct-today${inDay?" on":""}" data-cttoday="${esc(v.id)}" aria-pressed="${inDay}" title="${inDay?"دوس عشان تشيله من النهارده":"حطه في النهارده"}">${ctIc(inDay?"check":"task")}${inDay?"في النهارده":"حطه في النهارده"}: ${esc(verb)}</button></div>`:""}
     <div class="ct-fields">${fieldsHtml}</div>
     ${addRow}
     <div class="ct-script">${scriptBody}</div>
@@ -342,6 +486,7 @@ function ctGrowAll(){
 function contentView(){
   document.body.classList.add("v-content");
   if(!videosLoaded)return `<div class="empty">بيحمّل المحتوى…</div>`;
+  if(videosErr&&!videos.length)return `<div class="empty" role="alert">تعذّر تحميل المحتوى. <button type="button" class="ct-btn" data-ctretry="1">إعادة المحاولة</button></div>`;
   const cfg=ctCfg();
   if(ctFStatus&&!cfg.statuses.some(s=>s.id===ctFStatus))ctFStatus="";
   const selectFields=cfg.fields.filter(f=>f.type==="select");
@@ -375,15 +520,38 @@ function contentView(){
   </div>`;
 }
 
+// the side panel is as tall as what is left of the screen under it, so its last line can be reached
+function ctFitPanel(){
+  const p=document.getElementById("ct-panel");
+  if(p)p.style.maxHeight=Math.max(240,(innerHeight-Math.max(16,p.getBoundingClientRect().top)-16)/ctZoom())+"px";
+}
+addEventListener("scroll",()=>{if(view==="content"&&ctOpenId)ctFitPanel()},{passive:true});
+// while the full card is up the page behind does not scroll
+const ctLock=on=>document.documentElement.classList.toggle("ct-lock",on);
+// a phone keyboard covers the bottom of the page without resizing it: the full card follows what is visible
+function ctFitKeyboard(){
+  const ov=document.getElementById("ct-ov"),vv=window.visualViewport;
+  if(!ov||!vv)return;
+  const full=!ov.hidden&&ctIsMobile()&&vv.height<innerHeight-80;
+  ov.style.height=full?vv.height+"px":"";ov.style.top=full?vv.offsetTop+"px":"";ov.style.bottom=full?"auto":"";
+}
+if(window.visualViewport){visualViewport.addEventListener("resize",ctFitKeyboard);visualViewport.addEventListener("scroll",ctFitKeyboard)}
 function ctPaintOverlay(){
   const ov=document.getElementById("ct-ov");
   if(!ov)return;
   const openV=view==="content"&&ctOpenId?ctOpenObj():null;
-  if(!openV||ctUsePanel()){ov.hidden=true;ov.innerHTML="";return}
+  if(!openV||ctUsePanel()){ov.hidden=true;ov.innerHTML="";ctLock(false);return}
   const cfg=ctCfg();
   ov.hidden=false;
+  const old=ov.querySelector(".ct-modal"),det=old&&old.querySelector(".ct-detail"),top=det&&det.dataset.ctopen===openV.id?old.scrollTop:0;
+  const f=document.activeElement,held=f&&ov.contains(f)?(f.hasAttribute("data-ctclose")?"[data-ctclose]":f.id&&f.id!=="ct-blocks"?"#"+CSS.escape(f.id):""):"";
+  const caret=held&&f.selectionStart!=null?[f.selectionStart,f.selectionEnd]:null;
   ov.innerHTML=`<div class="ct-modal${ctIsMobile()?" ct-full":""}" role="dialog" aria-modal="true" aria-label="${esc(openV.title||"تفاصيل الفيديو")}">${ctDetailHtml(openV,cfg,true)}</div>`;
   ctGrowAll();
+  const again=held&&ov.querySelector(held);
+  if(again&&document.activeElement===document.body){again.focus({preventScroll:true});if(caret)try{again.setSelectionRange(...caret)}catch(_){}}
+  ov.querySelector(".ct-modal").scrollTop=top;
+  ctLock(true);ctFitKeyboard();
 }
 
 function ctPaintDetail(){
@@ -393,7 +561,7 @@ function ctPaintDetail(){
   const cfg=ctCfg();
   if(ctUsePanel()){
     const p=document.getElementById("ct-panel");
-    if(p){p.innerHTML=ctDetailHtml(v,cfg,false);ctGrowAll()}
+    if(p){p.innerHTML=ctDetailHtml(v,cfg,false);ctGrowAll();ctFitPanel()}
     else render();
     ctPaintOverlay();
   }else{
@@ -404,6 +572,7 @@ function ctPaintDetail(){
 function ctAfter(){
   ctPaintOverlay();
   ctGrowAll();
+  ctFitPanel();
 }
 
 function ctOpen(id){
@@ -418,14 +587,35 @@ function ctOpen(id){
   ctSyncVideoDraft(id);
   ctSyncScriptDraft(id);
   render();
+  const card=document.querySelector(`.ct-board [data-vid="${CSS.escape(id)}"]`),board=document.getElementById("ct-board");
+  if(card&&board&&ctUsePanel()){
+    const c=card.getBoundingClientRect(),b=board.getBoundingClientRect(),z=ctZoom();
+    if(c.left<b.left)board.scrollLeft-=(b.left-c.left)/z+8;
+    else if(c.right>b.right)board.scrollLeft+=(c.right-b.right)/z+8;
+  }
+  const x=document.querySelector(".ct-modal [data-ctclose]");
+  if(x)x.focus({preventScroll:true});
 }
 
 function ctClose(flush=true){
   if(flush)ctFlush();
+  const back=ctOpenId,inModal=!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".ct-modal"));
+  ctLock(false);
   ctOpenId="";ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctTplDraft=null;ctDirtyT=false;ctSlashClose();
   const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}
   if(view==="content")render();
+  if(inModal&&back){const c=document.querySelector(`#view [data-vid="${CSS.escape(back)}"]`);if(c)c.focus({preventScroll:true})}
 }
+// Tab stays inside the full card
+document.addEventListener("keydown",e=>{
+  const m=e.key==="Tab"&&view==="content"&&!ctPopEl&&(document.querySelector("#ct-arch:not([hidden]) .ct-modal")||document.querySelector("#ct-ov:not([hidden]) .ct-modal"));
+  if(!m||(e.target&&e.target.id==="ct-blocks"&&m.contains(e.target)))return;
+  const list=[...m.querySelectorAll("button,input,textarea,select,a[href],[contenteditable='true'],[tabindex='0']")].filter(el=>!el.disabled&&el.offsetParent);
+  if(!list.length)return;
+  const first=list[0],last=list[list.length-1],a=document.activeElement;
+  if(!m.contains(a)&&a!==document.body)return;   // a window above the card (search, a message) has the keyboard
+  if(!m.contains(a)||(e.shiftKey?a===first:a===last)){e.preventDefault();(e.shiftKey?last:first).focus()}
+},true);
 
 // expanded window is temporary: outside click or Esc goes back to the side panel; the panel itself is closed by its own X
 function ctCollapseOrClose(){
@@ -452,12 +642,12 @@ function ctPopOpen(anchor,html,label){
   ctPopEl=el;ctPopAnchor=anchor;
   if(anchor)anchor.setAttribute("aria-expanded","true");
   const r=anchor?anchor.getBoundingClientRect():{left:innerWidth/2,right:innerWidth/2,top:100,bottom:100};
-  const w=el.offsetWidth,h=el.offsetHeight;
+  const z=ctZoom(),w=el.offsetWidth*z,h=el.offsetHeight*z;
   let left=r.right-w;
   left=Math.max(8,Math.min(left,innerWidth-8-w));
   let top=r.bottom+6;
   if(top+h>innerHeight-8)top=Math.max(8,r.top-6-h);
-  el.style.left=left+"px";el.style.top=top+"px";
+  el.style.left=left/z+"px";el.style.top=top/z+"px";
   const f=el.querySelector("button,input");if(f)f.focus();
 }
 
@@ -479,7 +669,7 @@ async function ctCreateVideo(statusId,tplId){
   ctEnsureScripts();
   videos.push({id,...vdoc});
   vscripts[id]=ctClone(sdoc);
-  vscriptsLoaded=true;
+  ctNewIds.add(id);
   await ctWriteVideo(id,vdoc,true);
   await ctWriteScript(id,sdoc);
   ctOpen(id);
@@ -500,7 +690,7 @@ async function ctMoveVideo(id,toStatus,customOrder){
 
 async function ctAddToToday(id){
   const v=videos.find(x=>x.id===id);
-  if(!v)return;
+  if(!v||v.arch)return;
   ctFlushVideo();
   const cfg=ctCfg();
   const verb=(cfg.taskVerbs||{})[v.status];
@@ -554,9 +744,11 @@ function ctAsk(msg,buttons){
 function ctOnTaskDone(t){
   if(!t||!t.videoId)return;
   const v=videos.find(x=>x.id===t.videoId);
-  if(!v)return;
-  const cfg=ctCfg();
-  const idx=ctStIdx(v.status,cfg);
+  if(!v||v.arch)return;
+  const cfg=ctCfg(),job=s=>(cfg.taskVerbs||{})[s];
+  const idx=ctStIdx(v.status,cfg),from=t.videoStatus||v.status;
+  /* the video already moved on from that stage. Two stages in a row can be one job («اكتب سكريبت»): then the task still counts */
+  if(from!==v.status&&!(job(from)&&job(from)===job(v.status)&&ctStIdx(from,cfg)<idx))return;
   if(idx<0||idx>=cfg.statuses.length-1)return;
   const next=cfg.statuses[idx+1];
   ctAsk(`خلصت «${clip(t.title||v.title||"",40)}». تنقل الفيديو لـ ${next.name}؟`,[
@@ -569,7 +761,7 @@ function ctFetchScriptOnce(id){return new Promise(res=>{
   let done=false,un=null,t=null;
   const fin=v=>{if(done)return;done=true;clearTimeout(t);try{if(un)un()}catch(_){}res(v)};
   t=setTimeout(()=>fin(undefined),4000);
-  try{un=db.doc("videoscripts/"+id).onSnapshot(d=>fin(d&&d.exists?d.data():null),()=>fin(undefined));if(done&&un){try{un()}catch(_){}}}
+  try{un=db.doc("videoscripts/"+id).onSnapshot(d=>{if(!(d&&d.exists)&&!ctScriptsRead())return;fin(d&&d.exists?d.data():null)},()=>fin(undefined));if(done&&un){try{un()}catch(_){}}}
   catch(_){fin(undefined)}
 })}
 async function ctDeleteVideo(id){
@@ -617,7 +809,9 @@ function ctSnapFocus(){
   if(ctMute&&view==="content"&&ctOpenId===CT_TPL_ID)return;
   const f=view==="content"&&ctOpenId?ctSnapFocus():null;
   const pn=document.getElementById("ct-panel"),top=pn?pn.scrollTop:0;
+  const back=view==="content"?ctSideways():null;
   const r=_rn.apply(this,arguments);
+  if(back)back();
   if(f){
     if(f.bk)ctFocusAt(f.bk,f.pos);
     else{const el=document.getElementById(f.id);if(el){el.focus({preventScroll:true});if(f.s!=null){try{el.setSelectionRange(f.s,f.e)}catch(_){}}}}
@@ -628,14 +822,15 @@ function ctSnapFocus(){
 
 // Wrap goView to flush/close content card on leave
 {const _g=goView;goView=function(k){
-  if(view==="content"&&k!=="content"){ctPopClose(false);ctFlush();ctOpenId="";const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}}
+  if(view==="content"&&k!=="content"){ctPopClose(false);ctFlush();ctLock(false);ctOpenId="";const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}}
   return _g.apply(this,arguments);
 }}
 
 // ---------- Drag & drop on board (mouse + touch long-press + Esc cancel) ----------
 function ctDragPlace(x,y){
   if(!ctd||!ctd.card)return;
-  ctd.card.style.transform=`translate(${x-ctd.gx}px,${y-ctd.gy}px) rotate(-2.5deg)`;
+  const z=ctZoom();
+  ctd.card.style.transform=`translate(${(x-ctd.gx)/z}px,${(y-ctd.gy)/z}px) rotate(-2.5deg)`;
 }
 function ctDragStart(){
   if(!ctd||ctd.on)return;
@@ -648,16 +843,59 @@ function ctDragStart(){
   ctd.card.parentNode.insertBefore(slot,ctd.card);
   ctd.card.style.position="fixed";
   ctd.card.style.left="0";ctd.card.style.top="0";
-  ctd.card.style.width=r.width+"px";
+  ctd.card.style.width=r.width/ctZoom()+"px";
   ctd.card.classList.add("ct-lift");
   document.body.classList.add("ctdrag-on");
   try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
   ctDragPlace(ctd.x,ctd.y);
+  ctd.edge=setInterval(ctDragEdge,16);
+}
+// held near an edge, the board (or the page) scrolls, so far columns can be reached
+function ctDragEdge(){
+  const br=document.getElementById("ct-board");
+  if(!ctd||!ctd.on||!ctd.moved||!br)return;   // a finger that only holds the card must not scroll the board away under it
+  const r=br.getBoundingClientRect(),near=48,step=14;
+  const dx=ctd.x<Math.max(r.left,0)+near?-step:ctd.x>Math.min(r.right,innerWidth)-near?step:0;
+  const dy=ctd.y<near?-step:ctd.y>innerHeight-near?step:0;
+  if(!dx&&!dy)return;
+  if(dx)br.scrollLeft+=dx;
+  if(dy)scrollBy(0,dy);
+  ctDragSlot(ctd.x,ctd.y);
+}
+// a column takes a card anywhere under its head, also below its last card, and the gap belongs to the nearest one; above the board, beside it or on another bar: none
+function ctColAt(x,y){
+  const br=document.getElementById("ct-board"),hit=document.elementFromPoint(x,y);
+  if(!br||!hit||!(br.contains(hit)||hit.contains(br)))return null;
+  const b=br.getBoundingClientRect();
+  if(x<b.left-16||x>b.right+16||y<b.top)return null;
+  const far=c=>{const q=c.getBoundingClientRect();return Math.max(q.left-x,x-q.right,0)};
+  return [...br.querySelectorAll(".ct-col")].sort((a,b)=>far(a)-far(b))[0]||null;
+}
+// the drop place follows the pointer, and is not shown where a release would move nothing
+function ctDragSlot(x,y){
+  if(!ctd.slot)return;
+  const colEl=ctColAt(x,y),listEl=colEl&&colEl.querySelector(".ct-col-list");
+  if(!listEl){ctd.slot.remove();return}
+  const emptyEl=listEl.querySelector(".ct-empty");
+  if(emptyEl)emptyEl.style.display="none";
+  const before=[...listEl.querySelectorAll(".ct-card:not(.ct-lift)")].find(cd=>{const r=cd.getBoundingClientRect();return y<r.top+r.height/2});
+  if(before)listEl.insertBefore(ctd.slot,before);
+  else listEl.appendChild(ctd.slot);
+}
+// the order between two neighbours; a column shows only its first cards, so the other neighbour comes from all of them
+function ctDropOrder(status,id,prevId,nextId){
+  const col=videos.filter(v=>v.status===status&&!v.arch&&v.id!==id).sort((a,b)=>ctOrd(a)-ctOrd(b));
+  const n=nextId?col.findIndex(v=>v.id===nextId):-1,p=prevId?col.findIndex(v=>v.id===prevId):-1;
+  const prev=n>=0?col[n-1]:col[p],next=n>=0?col[n]:col[p+1];
+  if(!prev&&!next)return 0;
+  if(!prev)return ctOrd(next)-1000;
+  if(!next)return ctOrd(prev)+1000;
+  return (ctOrd(prev)+ctOrd(next))/2;
 }
 function ctDragEnd(save){
   const k=ctd;ctd=null;
   if(!k)return;
-  clearTimeout(k.timer);
+  clearTimeout(k.timer);clearInterval(k.edge);
   if(!k.on)return;
   document.body.classList.remove("ctdrag-on");
   ctNoClick=Date.now();
@@ -678,12 +916,7 @@ function ctDragEnd(save){
     const idx=siblings.indexOf(slot);
     const prevEl=idx>0?siblings[idx-1]:null;
     const nextEl=idx>=0&&idx<siblings.length-1?siblings[idx+1]:null;
-    const prevV=prevEl&&prevEl.dataset&&prevEl.dataset.vid?videos.find(x=>x.id===prevEl.dataset.vid):null;
-    const nextV=nextEl&&nextEl.dataset&&nextEl.dataset.vid?videos.find(x=>x.id===nextEl.dataset.vid):null;
-    if(!prevV&&!nextV)newOrder=0;
-    else if(!prevV)newOrder=ctOrd(nextV)-1000;
-    else if(!nextV)newOrder=ctOrd(prevV)+1000;
-    else newOrder=(ctOrd(prevV)+ctOrd(nextV))/2;
+    newOrder=ctDropOrder(newStatus,k.id,prevEl&&prevEl.dataset.vid,nextEl&&nextEl.dataset.vid);
   }
   if(slot)slot.remove();
   const v=videos.find(x=>x.id===k.id);
@@ -694,8 +927,8 @@ function ctDragEnd(save){
 }
 
 document.addEventListener("pointerdown",e=>{
-  if(view!=="content"||e.button!==0)return;
-  const c=e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
+  if(view!=="content"||e.button!==0||(ctd&&ctd.on))return;   // a second finger does not take over a drag
+  const c=!ctPick&&e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
   if(!c||e.target.closest("button,input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
   ctd={id:c.dataset.vid,card:c,fromStatus:colEl.dataset.ctcol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",slot:null};
@@ -710,27 +943,17 @@ document.addEventListener("pointermove",e=>{
     if(far<6)return;
     ctDragStart();
   }
+  if(far>8)ctd.moved=true;
   e.preventDefault();
   ctDragPlace(e.clientX,e.clientY);
-  const hit=document.elementFromPoint(e.clientX,e.clientY);
-  const colEl=hit&&hit.closest(".ct-col");
-  if(colEl&&ctd.slot){
-    const listEl=colEl.querySelector(".ct-col-list");
-    if(listEl){
-      const emptyEl=listEl.querySelector(".ct-empty");
-      if(emptyEl)emptyEl.style.display="none";
-      const cards=[...listEl.querySelectorAll(".ct-card:not(.ct-lift)")];
-      let before=null;
-      for(const cd of cards){
-        const r=cd.getBoundingClientRect();
-        if(e.clientY<r.top+r.height/2){before=cd;break}
-      }
-      if(before)listEl.insertBefore(ctd.slot,before);
-      else listEl.appendChild(ctd.slot);
-    }
-  }
+  ctDragSlot(e.clientX,e.clientY);
 },{passive:false});
-document.addEventListener("pointerup",()=>ctDragEnd(true));
+// released outside every column: nothing moves
+document.addEventListener("pointerup",e=>{
+  const col=ctd&&ctd.on&&ctColAt(e.clientX,e.clientY);
+  if(col)ctDragSlot(e.clientX,e.clientY);
+  ctDragEnd(!!col);
+});
 document.addEventListener("pointercancel",()=>ctDragEnd(false));
 document.addEventListener("touchmove",e=>{if(ctd&&ctd.on)e.preventDefault()},{passive:false});
 document.addEventListener("click",e=>{
@@ -759,8 +982,7 @@ document.addEventListener("click",async e=>{
   if(selSt&&ctOpenId){
     const v=videos.find(x=>x.id===ctOpenId),cfg=ctCfg();
     if(!v)return;
-    const html=cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(v.id)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
-    ctPopOpen(selSt,html,"الحالة");return;
+    ctPopOpen(selSt,ctStatusMenu(v,cfg),"الحالة");return;
   }
   const selF=t.closest("[data-ctselfield]");
   if(selF&&ctOpenId){
@@ -847,8 +1069,7 @@ document.addEventListener("click",async e=>{
     e.stopPropagation();
     const vid=mv.dataset.ctmove,v=videos.find(x=>x.id===vid),cfg=ctCfg();
     if(!v)return;
-    const html=cfg.statuses.map(s=>`<button type="button" class="ct-mi ct-mi-btn" role="menuitemradio" aria-checked="${v.status===s.id}" data-ctmoveto="${esc(vid)}|${esc(s.id)}"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span>${esc(s.name)}</span>${v.status===s.id?`<span class="ct-ck">${ctIc("check")}</span>`:""}</button>`).join("");
-    ctPopOpen(mv,html,"انقل إلى");return;
+    ctPopOpen(mv,ctStatusMenu(v,cfg)+ctArchMenuItem(v),"خيارات");return;
   }
 
   // Show more in column
@@ -923,14 +1144,16 @@ document.addEventListener("click",async e=>{
       ctPaintDetail();
       const f=add.find(b=>(b.t==="p"||b.t==="li"||b.t==="td")&&!b.x)||add[0];
       ctFocusAt(f.id,0);
-      toast("اتطبّق القالب",()=>{
-        const e2=ctEd();if(!e2||ctOpenId===CT_TPL_ID)return;
-        ctSDraft.blocks=snap;ctChanged(true);ctPaintDetail();
-      });
+      toast("اتطبّق القالب",ctUndoer(snap));
     }
     return;
   }
   if(t.closest("[data-cttpledit]")){ctPopClose(false);ctOpenTpl();return}
+  if(t.closest("[data-ctretry]")){
+    vscriptsErr=false;const all=videosErr;if(all){videosErr=false;videosLoaded=false}
+    render();ctPaintDetail();
+    if(all&&db.load)db.load("videos");
+    if(db.load&&ctOpenId)db.load("videoscripts").then(()=>{if(ctOpenId&&!document.getElementById("ct-blocks"))ctPaintDetail()});return}
   const tp=t.closest("[data-cttpl]");
   if(tp){ctFlushTpl();ctSyncTplDraft(tp.dataset.cttpl);ctPaintDetail();return}
   if(t.closest("[data-cttpladd]")){
@@ -945,13 +1168,22 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-cttpldel]")){
     const before=ctCfg();
     if(before.templates.length<2)return;
+    let gone=null,at=0,wasDef=false;
     await ctTplCommit((list,def)=>{
       const i=list.findIndex(x=>x.id===ctTplSel);if(i<0)return null;
-      const gone=list.splice(i,1)[0];
-      const nd=def===gone.id?list[0].id:def;
+      gone=list.splice(i,1)[0];at=i;wasDef=def===gone.id;
+      const nd=wasDef?list[0].id:def;
       return {templates:list,def:nd,sel:nd};
     });
-    toast("اتمسح القالب. الفيديوهات اللي ضفته فيها زي ما هي",async()=>{await ctSaveConfig(before);ctSyncTplDraft(ctTplSel);ctPaintDetail()});
+    /* only the deleted template comes back: what was edited since stays */
+    toast("اتمسح القالب. الفيديوهات اللي ضفته فيها زي ما هي",async()=>{
+      if(!gone)return;
+      ctFlushTpl();
+      const cfg=ctCfg(),templates=cfg.templates.slice();
+      if(!templates.some(t=>t.id===gone.id))templates.splice(at,0,gone);
+      await ctSaveConfig({...cfg,templates,defaultTemplate:wasDef?gone.id:cfg.defaultTemplate});
+      ctSyncTplDraft(gone.id);ctPaintDetail();
+    });
     return;
   }
 
@@ -985,10 +1217,6 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",async e=>{
   if(view!=="content")return;
   const el=e.target;
-  if(el.id==="ct-status-sel"&&ctOpenId){
-    await ctMoveVideo(ctOpenId,el.value);
-    return;
-  }
   if(el.dataset&&el.dataset.ctfield&&ctVDraft){
     const fid=el.dataset.ctfield,cfg=ctCfg(),f=cfg.fields.find(x=>x.id===fid);
     if(f&&f.type==="number")ctVDraft.f[fid]=el.value===""?"":Number(el.value);
@@ -1014,6 +1242,7 @@ document.addEventListener("keydown",e=>{
     if(ctGd&&ctGd.on){e.preventDefault();e.stopImmediatePropagation();ctGripEnd(false);return}
     if(ctSlash){e.preventDefault();e.stopImmediatePropagation();ctSlashClose();return}
     if(ctPopEl){e.preventDefault();e.stopImmediatePropagation();ctPopClose(true);return}
+    if(ctArchAsk)return;   // the archive sheet is on top: its own handler closes it
     if(view==="content"&&ctOpenId&&$("#overlay").hidden){e.preventDefault();e.stopImmediatePropagation();ctCollapseOrClose();return}
   }
   if(view!=="content")return;
@@ -1022,7 +1251,9 @@ document.addEventListener("keydown",e=>{
   if(e.target&&e.target.id==="ct-blocks"){ctBlockKey(e);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.ctgrip){e.preventDefault();ctBlockMenu(e.target,e.target.dataset.ctgrip);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&(e.target.matches(".ct-card[data-vid]")||e.target.matches(".ct-tbl tr[data-vid]"))){
-    e.preventDefault();ctOpen(e.target.dataset.vid);return;
+    e.preventDefault();
+    if(ctPick)ctPickToggle(e.target.dataset.vid);else ctOpen(e.target.dataset.vid);
+    return;
   }
 },true);
 
@@ -1089,8 +1320,11 @@ document.addEventListener("click",e=>{
 
 addEventListener("resize",()=>{
   if(ctPopEl)ctPopClose(false);
-  if(view==="content"&&ctOpenId&&!ctd)render();
+  /* only the height changed (a keyboard, a browser bar): the card is not rebuilt, so it keeps its place */
+  const wider=innerWidth!==ctLastW;ctLastW=innerWidth;
+  if(view==="content"&&ctOpenId&&!ctd){if(wider)render();else ctFitPanel()}
 });
+let ctLastW=innerWidth;
 
 function openCrumb(c){const id=c.dataset.crumb;if(!id||!tasks.some(x=>x.id===id))return;
   try{edFlush()}catch(_){}
