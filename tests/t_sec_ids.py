@@ -52,6 +52,7 @@ with page(1366, 860) as pg:
     pg.evaluate("([i])=>{expanded.add(i);goView('today')}", ["t"+X]); ok(clean(pg), "expanded row")
     pg.evaluate("([i])=>openEditor(tasks.find(t=>t.id===i))", ["t"+X]); ok(clean(pg), "task editor"); pg.evaluate("closeEditor()")
     pg.evaluate("([i])=>{fsTask=i;fsPickedNow=true;goView('focus')}", ["t"+X]); ok(clean(pg), "focus picker")
+    pg.evaluate("document.querySelector('#news')?.remove()")   # the floating «what is new» card can sit over a row of the list
     pg.evaluate("goView('notes')"); pg.locator(".kcard").filter(has_text="نوت id غريب").first.click(); ok(clean(pg), "open note")
     # ---------- ids inside selectors: an action on a hostile row still works (no script error at the end)
     pg.evaluate("([i])=>goView('project:'+i)", ["t"+X]); pg.locator("[data-fold^='pj:done:']").first.dispatch_event("click"); ok(clean(pg), "fold the finished steps")
