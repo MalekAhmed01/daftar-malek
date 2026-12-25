@@ -24,4 +24,13 @@ with page(400,850) as pg:
     pg.evaluate("goView('today')"); pg.evaluate("goView('habits')"); pg.wait_for_timeout(300); ok(row(pg,"b").get_attribute("data-hbt")==f"b|{day(0)}","coming back to the page shows today again")
     ok(pg.locator("table.hb-t tbody tr").first.locator("td.hb-s").nth(2).inner_text().startswith("121"),"the grid shows the same streak")
     pg.click('[data-hbm="-1"]'); pg.wait_for_timeout(300); ok(pg.locator(".hb-today").count()==0,"an older month is the grid only")
+# an English name starts where the Arabic ones do, beside its box, and a long one is cut at its end
+NAMES="""()=>[...document.querySelectorAll('.hb-nm,tbody th.hb-n')].map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect(),p=parseFloat(getComputedStyle(e).paddingRight);
+  return {t:e.textContent,cut:t.width>b.width-2*p+1,right:Math.round(b.right-p-t.right),left:Math.round(t.left-b.left-p),en:/^[A-Z]/.test(e.textContent)}})"""
+for w in (1280,390):
+    with page(w,844) as pg:
+        pg.wait_for_timeout(500); pg.evaluate("()=>{hbOn=true;routineItems=[{id:'a',t:'رياضة'},{id:'b',t:'English practice'},{id:'c',t:'Read ten pages of the English book before going to sleep, then write one line about them'}];goView('habits')}"); pg.wait_for_timeout(300)
+        N=pg.evaluate(NAMES); ok(len(N)==7 and all(abs(n["right"])<=2 for n in N if not n["cut"]),f"{w}: every name starts at the right {N}")
+        ok(any(n["cut"] for n in N) and all(abs(n["left"])<=2 for n in N if n["cut"]),f"{w}: a long English name shows its start {[n for n in N if n['cut']]}")
+        if w==390: ok(pg.evaluate("(()=>{const w=document.querySelector('.hb-wrap'),R=()=>[...w.querySelectorAll('tbody th.hb-n')].map(e=>Math.round(w.getBoundingClientRect().right-e.getBoundingClientRect().right));w.scrollLeft=0;const a=R();w.scrollLeft=-1e4;return [...a,...R()].every(x=>Math.abs(x)<=2)})()"),"390: the names column stays at the right while the days scroll, English names too")
 done()

@@ -190,6 +190,7 @@ and «رجوع» puts them back as they were. A video that a filter hides is not
 ## Habits
 
 The page starts with a card for today or yesterday above the month grid (`src/js/23_habits.js`); the running streak counts across months. Tests: `t_habits_card.py`.
+A name in a list keeps its own direction (`dir="auto"`) and is aligned `right`, not `start`: with `start` an English name jumps to the far side of its row.
 
 ## Navigation (#22)
 
