@@ -346,7 +346,7 @@ Where the page (in accounts) and `sb_backup.py` keep them: Supabase Storage.
   **For the page:** the new `path` must not go through a plain `update()`. The store reads the row again and puts the edit on top (`SupabaseDB.send`), so an old copy would point the
   row at its own older text without a word. Save it only while the row still has the `path` that was opened; if not, delete the new file and tell the user.
 - **`delete_my_account()` answers `files_left`** while the account has files: SQL cannot delete their bytes, and nobody could reach them afterwards. The page
-  has to delete them first, through the Storage API (today it only says «try again», but no account has files unless `sb_backup.py` put them there).
+  deletes them first, through the Storage API.
 - Storage answers HTTP 400 to every refusal and puts the real status in the body (`statusCode`: 404 not there, 409 the name is taken, 413 too big, 403 not allowed).
 - **Free plan** ([pricing](https://supabase.com/pricing), read 24 Dec 2026): 1 GB of files for the whole organization, 50 MB a file, 5 GB of traffic a month (another 5 GB from the cache),
   and a project without activity for a week is paused. There is no limit per account: every account that can sign in could fill the 1 GB.

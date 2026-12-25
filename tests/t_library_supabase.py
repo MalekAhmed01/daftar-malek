@@ -58,8 +58,31 @@ with page(1280, 900, build=B) as pg:
     pg.click("[data-fback]"); pg.click("[data-fback]"); until(pg, "!fOpen")
     ok(open_md(pg) == fid and "من الموبايل" in pg.inner_text(".rd-md"), "opened again: the other device's text")
     pg.click("[data-fback]"); until(pg, "!fOpen")
-    # delete: the file and the row
-    path = rows(pg)[fid]["path"]; pg.click(f'[data-fopen="{fid}"]'); until(pg, "!!document.querySelector('[data-fdel]')")
+    # saved twice on a slow line: one save, and no false «another device»
+    fid = open_md(pg); pg.click("[data-fedit]"); pg.fill("#fv-text", "مرتين"); was = len(files(pg))
+    pg.evaluate("()=>{window.said=[];const t=toast;toast=m=>{said.push(m);t(m)};fSave();fSave()}")
+    ok(until(pg, "!fEdit") and not pg.evaluate("said.some(m=>m.includes('من جهاز آخر'))"), "a double save is one save: %s" % pg.evaluate("said"))
+    ok(len(files(pg)) == was and files(pg)[rows(pg)[fid]["path"]].decode() == "مرتين", "and one file")
+    # the row was saved but the answer was lost: the next save goes on, it was this device
+    pg.click("[data-fedit]"); pg.fill("#fv-text", "الرد ضاع")
+    pg.evaluate("()=>{window.real=sbReplace;sbReplace=async(...a)=>{await real(...a);sbReplace=real;throw new Error('net')}}")
+    pg.click("[data-fsave]"); ok(until(pg, "said.some(m=>m.includes('ماتحفظش'))"), "a lost answer: not said to be saved")
+    pg.fill("#fv-text", "تاني بعد الرد"); pg.click("[data-fsave]")
+    ok(until(pg, "!fEdit") and not pg.evaluate("said.some(m=>m.includes('من جهاز آخر'))"), "saving again works")
+    ok(files(pg)[rows(pg)[fid]["path"]].decode() == "تاني بعد الرد" and len(files(pg)) == was, "one file, the last text: %s" % sorted(files(pg)))
+    # the sign-in ran out in the middle: it is renewed and the file is saved
+    pg.click("[data-fedit]"); pg.fill("#fv-text", "بعد انتهاء الجلسة"); pg.gh.sb.expire_access(); pg.click("[data-fsave]")
+    ok(until(pg, "!fEdit") and files(pg)[rows(pg)[fid]["path"]].decode() == "بعد انتهاء الجلسة", "an expired sign-in is renewed")
+    # an upload on its way counts as unsent work
+    ok(pg.evaluate("()=>{fBusy++;const e=new Event('beforeunload',{cancelable:true});dispatchEvent(e);fBusy--;return e.defaultPrevented}"), "closing the page during an upload asks first")
+    ok(pg.evaluate("async()=>{fBusy++;const w=await btUnsaved();fBusy--;return !!w}"), "and so does signing out")
+    # the copy of the data says that it has no files
+    pg.evaluate("btAccount()"); ok("الملفات" in pg.inner_text("#bt-acc"), "the account box says the copy has no files"); pg.evaluate("btClose('bt-acc')")
+    pg.click("[data-fback]"); until(pg, "!fOpen")
+    # delete: the file and the row, also when another device moved the row after this list was read
+    pg.click(f'[data-fopen="{fid}"]'); until(pg, "!!document.querySelector('[data-fdel]')")
+    path = "files/%s-moved1" % fid; old = rows(pg)[fid]["path"]
+    pg.gh.sb.put_file(pg.gh.uid, path, b"x"); pg.gh.sb.files.pop(pg.gh.uid + "/" + old); pg.gh.sb.put(pg.gh.uid, "files", fid, {**rows(pg)[fid], "path": path})
     pg.click(f'[data-fdel="{fid}"]'); pg.click(f'[data-fdel="{fid}"]')
     ok(wait(pg, lambda: path not in files(pg) and fid not in rows(pg)), "deleted: the file and its row")
     # no network: nothing is half saved

@@ -529,7 +529,7 @@ def changed_files(top, blobs):
 def say_files(rows, found):
     lib = sum(1 for c, _ in rows if c == "files")
     say = ["%d %s%s" % (n, w, "" if n == 1 else "s") for n, w in ((lib, "library file"), (len(found) - lib, "countdown picture")) if n]
-    if say: print("files: %s, %s in all. The Supabase page does not show them yet." % (" and ".join(say), size_of(sum(f.size for f in found.values()))))
+    if say: print("files: %s, %s in all." % (" and ".join(say), size_of(sum(f.size for f in found.values()))))
     if ("settings", "sleepcal") in rows: print("NOT RUNNING YET: sleep from the calendar. The days already saved are copied, but the Supabase page does not ask the calendar for new ones.")
 
 # ---------- compare

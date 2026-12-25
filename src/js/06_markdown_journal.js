@@ -237,10 +237,12 @@ function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mam
         if(!((t==="a"&&n==="href"&&/^https?:\/\//i.test(v))||(t==="img"&&(n==="alt"||(n==="src"&&/^data:image\//i.test(v))))||((t==="td"||t==="th")&&(n==="colspan"||n==="rowspan")&&/^\d+$/.test(v))))el.removeAttribute(n)});
       if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
-async function fSave(){if(!fOpen||!fEdit)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;
+let fSaving=false;
+async function fSave(){if(!fOpen||!fEdit||fSaving)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;const f=fOpen,sent=f.text;fSaving=true;
   try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}
     else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});await fWrite(fOpen,b)}
-    fDirty=false;fEdit=false;toast("اتحفظ");render()}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}}
+    toast("اتحفظ");const now=$("#fv-text");
+    if(fOpen===f&&!(now&&now.value!==sent)){fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
 async function fDownload(){if(!fOpen)return;try{let b;if(fOpen.src==="vault")b=new Blob([fOpen.text],{type:"text/markdown"});else b=await blobGet(fOpen.path,F_MIME[fOpen.type]);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=fOpen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
@@ -313,6 +315,6 @@ document.addEventListener("dragleave",e=>{if(!dragN)return;dragN--;if(!dragN){co
 document.addEventListener("dragover",e=>{if(view==="notes"&&notesMode==="files"&&e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault()});
 document.addEventListener("drop",e=>{if(view!=="notes"||notesMode!=="files"||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();dragN=0;const d=$("#lib-drop");if(d)d.hidden=true;if(!fOpen)fAdd(e.dataTransfer.files)});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"&&fOpen&&fEdit&&view==="notes"){e.preventDefault();fSave()}});
-window.addEventListener("beforeunload",e=>{if(fDirty){e.preventDefault();e.returnValue=""}});
+window.addEventListener("beforeunload",e=>{if(fDirty||fBusy||fSaving){e.preventDefault();e.returnValue=""}});
 if(notesMode==="files"||notesMode==="journal")setTimeout(vaultBoot,0);
 
