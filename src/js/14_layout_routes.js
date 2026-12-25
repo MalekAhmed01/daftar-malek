@@ -46,7 +46,8 @@ const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||S
 let listsHidden=false;try{listsHidden=localStorage.getItem("sideHidden")==="1"}catch(_){}
 function paintShell2(){const desk=isDesk();const cur=navKey();
   document.body.classList.toggle("dz",desk);
-  if(!desk){document.body.classList.remove("lists-on","dock-on");return}
+  if(!desk||shAlone){   // shAlone: someone with no notebook has no menu (44_shared.js)
+    document.body.classList.remove("lists-on","dock-on");if(shAlone)document.body.classList.remove("dock-off");return}
   const task=TASKV(cur)&&view!=="project";
   document.body.classList.toggle("lists-on",!listsHidden);
   const m=document.querySelector("[data-sidewide]");if(m)m.setAttribute("aria-expanded",String(!listsHidden));
