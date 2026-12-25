@@ -340,7 +340,7 @@ document.addEventListener("click",e=>{
   jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
     if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
-  libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));fFollow();
+  libCol.onSnapshot(snap=>{fList(snap.docs.map(d=>({id:d.id,...d.data()})));
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});

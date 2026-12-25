@@ -11,7 +11,7 @@ for build in ("beta_full.html", "stage_full.html"):
         # a meeting written before the calendar was linked
         pg.evaluate("d=>meetCol.doc('old1').set({title:'قديم',date:d,time:'23:30',calId:''})", T); pg.evaluate("setCol.doc('calendar').set({url:'https://script.google.com/macros/s/T/exec',key:'k'})"); until(pg, "!!calCfg"); pg.tab("today")
         pg.click('[data-meetedit="old1"]'); pg.fill("#me-time", "23:40"); pg.click(".meet-ed button[type=submit]")
-        ok(until(pg, "(meetings.find(m=>m.id==='old1')||{}).calId") and until(pg, "document.querySelector('#toast').innerText.includes('الكالندر')"), f"{build}: an edit adds the older meeting to the calendar")
+        ok(until(pg, "(meetings.find(m=>m.id==='old1')||{}).calId") and until(pg, "/التقويم/.test(document.querySelector('#toast').innerText)"), f"{build}: an edit adds the older meeting to the calendar, and says it was added: " + pg.inner_text("#toast"))
         if pg.locator("#toast .toast-undo").count(): pg.click("#toast .toast-undo"); pg.wait_for_timeout(400)
         ok(pg.evaluate("(meetings.find(m=>m.id==='old1')||{}).time") == "23:40", f"{build}: and no «رجوع» there deletes it")
         # a new one can still be taken back

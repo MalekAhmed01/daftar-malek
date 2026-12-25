@@ -45,7 +45,7 @@ function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.
 /* made: the meeting was added just now, so «رجوع» takes it away. After an edit it must not, also when this is its first time in the calendar */
 async function calSave(id,made){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
-    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":"اتعدل على الكالندر ✓",made?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
+    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
   catch(e){toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
 async function calDelete(calId){if(!calId||!calCfg)return;try{await calCall({action:"delete",id:calId})}catch(_){}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك

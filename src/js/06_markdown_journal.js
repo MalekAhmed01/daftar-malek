@@ -231,10 +231,10 @@ const bKey=p=>location.pathname+"|"+p;
 async function idbB(mode,k,v){const d=await idb2();return new Promise((res,rej)=>{const t=d.transaction("b",mode==="get"?"readonly":"readwrite");const s=t.objectStore("b");
   const q=mode==="get"?s.get(k):mode==="put"?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 const blobCache=new Map();
-async function blobPut(path,blob,sha){blobCache.set(path,blob);
+async function blobPut(path,blob,sha){   // the copy is kept only once the file is stored: text that was not saved must not be shown later as the file
   if(isGH()){const body={message:`دفتر: ملف ${path.split("/").pop()}`,content:await toB64(blob),branch:db.cfg.branch||"main"};if(sha)body.sha=sha;
-    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);return (await r.json()).content.sha}
-  await idbB("put",bKey(path),blob);return ""}
+    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);const s=(await r.json()).content.sha;blobCache.set(path,blob);return s}
+  await idbB("put",bKey(path),blob);blobCache.set(path,blob);return ""}
 async function blobGet(path,type){if(blobCache.has(path))return blobCache.get(path);let b;
   if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();let c=j.content;
     if(!c||j.encoding!=="base64"){const x=await db.req(`/git/blobs/${j.sha}`);if(!x.ok)throw new Error("blob "+x.status);c=(await x.json()).content}b=b64Blob(c,type)}
@@ -262,7 +262,7 @@ async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose()
     else if(m.type==="docx")fOpen.html=await docxHtml(b);
     else fOpen.url=fUrl=URL.createObjectURL(b);
     fOpen.loading=false}catch(_){if(fOpen&&fOpen.id===id){fOpen.loading=false;fOpen.err=true}}
-  render()}
+  render();fFollow()}   // the list may have changed while the file was on its way
 async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)return;fClose();
   try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
 function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=false;fDirty=false;fConfirm=""}
@@ -285,14 +285,20 @@ let fSaving=false;
 async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
   try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
     f.text=sent;toast("اتحفظ");
-    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){if(f.src==="lib")blobCache.delete(f.path);   // the copy kept in this page may be the text that was not saved
-    toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&/^(moved|http 409)$/.test(e.message)?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
 const fText=f=>f.draft===undefined?f.text||"":f.draft;
 /* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
    nothing is touched here: a save made from the older text is refused, and says why */
-async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||f.err||fEdit||(f.type!=="md"&&f.type!=="txt"))return;
+async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||fEdit)return;
   const m=lib.find(x=>x.id===f.id);if(!m||(m.sha===f.sha&&m.path===f.path))return;
-  try{if(m.path===f.path)blobCache.delete(m.path);const t=await(await blobGet(m.path,F_MIME[m.type])).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t});if(view==="notes"&&notesMode==="files")render()}catch(_){}}
+  if(f.err){fOpenLib(f.id);return}   // it did not open because it had moved
+  if(f.type!=="md"&&f.type!=="txt")return;
+  try{if(m.path===f.path)blobCache.delete(m.path);const t=await(await blobGet(m.path,F_MIME[m.type])).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t});if(view==="notes"&&notesMode==="files")render()}catch(_){return}
+  fFollow()}   // and once more, if it changed again meanwhile
+/* a new list from the store. In GitHub a file keeps its place when it is edited, so the copy kept in this page is dropped when another device changed it */
+function fList(list){for(const m of list){const o=lib.find(x=>x.id===m.id);if(o&&o.path===m.path&&o.sha!==m.sha&&!(fOpen&&fOpen.id===m.id&&fOpen.sha===m.sha))blobCache.delete(m.path)}lib=list;fFollow()}
+/* the box is as tall as its text (it has no scrollbar). The height is kept in f.h, so a redraw does not move the page. again: only when the text does not fit */
+function fGrow(again){const t=$("#fv-text");if(!t||again&&t.scrollHeight<=t.clientHeight)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px";if(fOpen)fOpen.h=t.style.height}
 async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type]);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
@@ -324,7 +330,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
   let body;
   if(f.loading)body=`<div class="empty">بيفتح الملف…</div>`;
   else if(f.err)body=`<div class="empty">مقدرتش أفتح الملف. اتأكد إنك متصل وجرّب تاني.</div>`;
-  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" dir="auto" aria-label="محتوى الملف">${esc(fText(f))}</textarea>`;
+  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" style="height:${esc(f.h||"320px")}" dir="auto" aria-label="محتوى الملف">${esc(fText(f))}</textarea>`;
   else if(f.type==="md")body=`<div class="md rd-md">${mdToHtml(f.text)}</div>`;
   else if(f.type==="txt")body=`<div class="rd-txt" dir="auto">${esc(f.text||"")}</div>`;
   /* no viewer in this browser: it would put a page of its own in the frame, which our policy refuses (scripts/csp.py) */
@@ -344,7 +350,7 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="j-folder"){try{localStorage.setItem("jFolder",t.value.trim()||"يوميات")}catch(_){}jFileSeen={};jFile={};toast("اتحفظ")}});
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="f-q"){fQuery=t.value;clearTimeout(window._fqT);window._fqT=setTimeout(render,120)}
-  if(t.id==="fv-text"){fDirty=true;if(fOpen)fOpen.draft=t.value;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px"}});
+  if(t.id==="fv-text"){fDirty=true;if(fOpen)fOpen.draft=t.value;fGrow()}});
 document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="files")return;const b=e.target.closest("button,a");if(!b)return;
   if(b.dataset.fopen){fOpenLib(b.dataset.fopen);return}
   if(b.dataset.vopen){fOpenVault(b.dataset.vopen);return}
@@ -352,7 +358,7 @@ document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="file
   if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m)fDownload(m);return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
   if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}
-  if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();t.style.height=Math.max(t.scrollHeight+2,320)+"px"}return}
+  if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();fGrow()}return}
   if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen)delete fOpen.draft;render();fFollow();return}
   if(b.dataset.fsave){fSave();return}
   if(b.dataset.fdl){fDownload();return}

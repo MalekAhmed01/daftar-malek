@@ -110,7 +110,9 @@ function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
   /* a logout clears the stored queue: put this tab's unsent edits back before the reload. Only then: a sign-in does not clear it, and
      storing it again could bring back an edit the other tab has already sent. */
-  if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d){d.sync();if(d.busy())d.savePending()}location.reload()}return}
+  if(!sbLS.get(SB_SESS)){if(sbSess){const d=sbDb();if(d)btPut();sbSess=null;if(d){d.sync();if(d.busy())d.savePending();
+      /* the first tab removed the offline copy, and putting the words in the queue stored it again. Then nothing more is written here, unless something is only in this page: the browser asks before leaving */
+      sbLS.set(d.ck,null);if(!d.lsBad&&!fDirty&&!fBusy&&!fSaving)btStop()}location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
 async function sbToken(){
@@ -439,7 +441,7 @@ const sbDrop=paths=>sbStore("DELETE","notebook",JSON.stringify({prefixes:paths.m
 blobPut=async(path,blob)=>{await sbStore("POST",sbName(path),blob,blob.type||"application/octet-stream");blobCache.set(path,blob);return ""};
 /* the type is the one the page expects from the file's name, never the server's */
 blobGet=async(path,type)=>{if(blobCache.has(path))return blobCache.get(path);
-  const r=await sbStore("GET","authenticated/"+sbName(path)).catch(e=>{if(e.message==="missing")db.load("files");throw e}),b=new Blob([await r.arrayBuffer()],{type});blobCache.set(path,b);return b};
+  const r=await sbStore("GET","authenticated/"+sbName(path)).catch(e=>{if(e.message==="missing")db.load("files");throw e}),b=new Blob([await r.arrayBuffer()],{type});if(sbGone)throw new Error("auth");blobCache.set(path,b);return b};
 blobDel=async path=>{await sbDrop([path]);blobCache.delete(path)};
 fPath=id=>`files/${id}-${sid()}`;
 async function sbFileRow(id){const r=await sbRest("docs?select=data,updated_at&col=eq.files&id=in.("+sbIdParts([id])[0]+")");if(!r.ok)throw new Error("net");return (await r.json())[0]}
@@ -547,8 +549,8 @@ const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textConte
 /* a library file or a countdown picture on its way: it is not in the queue */
 const btSendingFile=()=>fBusy||fSaving||cdnSending?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
 /* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
-async function btTyped(){try{ctFlush();slFlush()}catch(_){}
-  await Promise.race([Promise.allSettled([kc.open?kcClose():0,kSave(),jSaveT?(clearTimeout(jSaveT),jSave()):0]),new Promise(r=>setTimeout(r,4000))])}
+function btPut(){return Promise.allSettled([ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
+const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);
 async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   return!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
@@ -597,23 +599,24 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
-function btWipeLocal(){sbGone=true;try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+const btStop=()=>{sbGone=true;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
+function btWipeLocal(){btStop();try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>localStorage.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
   syncSeen();const d=sbDb(),le=d&&d.lastErr;toast(d&&d.held()?d.why(true):d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
 /* 15 Dec (#90): the delete-account word. Hamza forms of alef, tatweel, short vowels, direction marks and the «» from the label
    do not count against the user. */
-const BT_DELW="امسح";let btDeleting=false;
+const BT_DELW="امسح";let btDeleting=false,btLeaving=false;const btBooks=new Set();   // btBooks: ids of this account's books, taken before the server deletes them: a second try finds none
 const btDelOk=v=>String(v||"").normalize("NFC").replace(/[\u064B-\u0652\u0640\u200B-\u200F\u061C\u2066-\u2069«»"']/g,"").replace(/[أإآٱ]/g,"ا").trim()===BT_DELW;
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b)return;const a=b.dataset.bt;
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b||btLeaving)return;const a=b.dataset.bt;   // signing out: the box stays, what is typed behind it now would be lost
   if(a==="feedback"){btFeedback();return}
   if(a==="account"){btAccount();return}
   if(a==="close-fb"){btClose("bt-fb");return}
   if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
   if(a==="logout"){if(b.disabled)return;b.disabled=true;b.textContent="بيخرج…";
-    const w=await btUnsaved();if(w){b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
+    btLeaving=true;const w=await btUnsaved().catch(()=>"معرفتش أخرج. جرّب تاني.");if(w){btLeaving=false;b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
     /* 12 Dec (review 1.4): end this session on the server too, so its refresh token stops working (the other devices of the account stay signed in). With no network, or no answer in 4 seconds, we still sign out here. */
     try{await Promise.race([sbToken().then(t=>sbAuthReq("logout?scope=local",null,"POST",t)),new Promise(r=>setTimeout(r,4000))])}catch(_){}
     btWipeLocal();jForgetThen(()=>location.reload());return}
@@ -638,9 +641,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="del-go"){const w=document.getElementById("bt-delw"),no=document.querySelector('[data-bt="del-no"]'),lbl=b.textContent;
     if(btDeleting||!btDelOk(w.value))return;
     /* it would arrive after the account is gone, and nobody could delete it any more */
-    {const up=btSendingFile(),m=document.getElementById("bt-dele");m.textContent=up;if(up)return}btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
+    {const up=btSendingFile(),m=document.getElementById("bt-dele");m.textContent=up;if(up)return}[...tasks.map(t=>t.id),...trash.map(x=>x.oid)].forEach(x=>btBooks.add(x));btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
     try{await sbDeleteAccount();fClose();btWipeLocal();try{sessionStorage.setItem(BT_BYE,"1")}catch(_){}
-      await Promise.race([bkWipe(db.uid).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);jForgetThen(()=>location.reload())}
+      await Promise.race([bkWipe(db.uid,btBooks).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);jForgetThen(()=>location.reload())}
     catch(err){btDeleting=false;b.textContent=lbl;b.disabled=false;no.disabled=false;w.readOnly=false;
       const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";if(m&&err&&err.message==="files-gone")m.textContent="اتمسحت الملفات، لكن الحساب لم يُمسح بعد. أعد المحاولة.";b.focus()}return}
 });

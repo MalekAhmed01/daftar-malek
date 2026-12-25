@@ -40,9 +40,32 @@ def sign_out_with_an_unsaved_file(b):
     ok(until(pg, lambda: "غير محفوظ" in says(pg)), "text in an open file that was not saved: it says so instead of signing out: " + says(pg))
     pg.evaluate("btClose('bt-acc')"); ok(pg.input_value("#fv-text") == "لم يُحفظ", "and the text is still there"); pg.click("[data-fsave]"); until(pg, lambda: pg.evaluate("!fEdit&&!fSaving")); leave(pg); ok(gone(pg), "saved: now it signs out"); ctx.close()
 
+def sign_out_with_a_new_note_open(b):
+    ctx = device(b, 1280, 900); pg = start(ctx); pg.evaluate("goView('notes')"); pg.click("[data-kcopen]"); pg.wait_for_selector("#n-text"); pg.fill("#n-text", "نوت جديدة"); pg.evaluate("btAccount()"); pg.evaluate("document.querySelector('[data-bt=logout]').click()")   # from the keyboard: no press outside the box, which would save it
+    ok(gone(pg), "signed out with a new note open"); ok("نوت جديدة" in json.dumps(sb.rows_of(A, "notes"), ensure_ascii=False), "it was saved first"); ctx.close()
+
+def two_tabs(b):
+    """signed out in one tab while a note is being written in the other"""
+    ctx = device(b, 1280, 900); sb.put(A, "notes", "n1", {"title": "نوت", "text": "قديم", "createdAt": 1}); one = start(ctx); two = start(ctx)
+    for t in ("kOpen('n1')", "kcOpen()"):
+        two.evaluate("goView('notes')"); until(two, lambda: two.evaluate("notes.length") >= 1); two.evaluate(t); box = "#km-text" if "n1" in t else "#n-text"; two.wait_for_selector(box); two.fill(box, "من التاب الثاني"); leave(one); ok(gone(one) and gone(two), f"{t}: signed out in one tab: both are at the sign-in screen"); two.wait_for_timeout(600)
+        left = two.evaluate("Object.keys(localStorage).filter(k=>/^sbdb:.*:cache$/.test(k))"); ok(left == [], f"{t}: the other tab does not write the notebook back: {left}")
+        login(one, "sara@example.com", "pass-a-123"); ok(until(one, lambda: "من التاب الثاني" in json.dumps(sb.rows_of(A, "notes"), ensure_ascii=False)), f"{t}: and its words are sent at the next sign-in"); two.reload(); until(two, lambda: two.evaluate("typeof db!=='undefined'&&!!db&&!db.busy()")); sb.put(A, "notes", "n1", {"title": "نوت", "text": "قديم", "createdAt": 1}); [sb.drop(A, "notes", i) for i in list(sb.rows_of(A, "notes")) if i != "n1"]; two.reload(); one.reload(); two.wait_for_timeout(500)
+    ctx.close()
+
+def closing_the_box_meanwhile(b):
+    ctx = device(b, 1280, 900); pg = start(ctx); sb.hold = lambda m, p, q: "/logout" in p; leave(pg); until(pg, lambda: sb.held); pg.evaluate("document.querySelector('[data-bt=close-acc]').click()")
+    ok(pg.locator("#bt-acc").count() == 1, "while it signs out the box cannot be closed: nothing can be typed that would be lost"); sb.release(); ok(gone(pg), "signed out"); ctx.close()
+
+def a_late_answer(b):
+    """the assistant's answer that comes after the wipe does not leave the chat for the next person"""
+    ctx = device(b, 1280, 900); pg = start(ctx); pg.evaluate("()=>{btWipeLocal();aiMsgs.push({role:'user',text:'سر'});aiKeep()}"); left = pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('beta:')&&k!=='beta:ev-dev')")
+    ok(left == [], "the chat is not kept: %s" % left); ctx.close()
+
 def written_after_the_wipe(b):
-    ctx = device(b, 1280, 900); pg = start(ctx); pg.evaluate("()=>{btWipeLocal();db.collection('notes').doc('late').set({text:'متأخر'});db.poll()}"); pg.wait_for_timeout(1200)
-    ok(pg.evaluate(LEFT) == [], "an edit that comes after the wipe stores nothing: %s" % pg.evaluate(LEFT)); ok(pg.locator("#bt-login").count() == 0, "and opens no sign-in window over the page"); ctx.close()
+    ctx = device(b, 1280, 900); pg = start(ctx); sb.hold = lambda m, p, q: m == "GET" and "/rest/v1/docs" in p; pg.evaluate("()=>{db.poll()}"); until(pg, lambda: sb.held)
+    pg.evaluate("()=>{btWipeLocal();db.collection('notes').doc('late').set({text:'متأخر'})}"); sb.release(); pg.wait_for_timeout(1000)
+    ok(pg.evaluate(LEFT) == [], "an edit, or a poll on its way, that comes after the wipe stores nothing: %s" % pg.evaluate(LEFT)); ok(pg.locator("#bt-login").count() == 0, "and opens no sign-in window over the page"); ctx.close()
 
 def delete_during_an_upload(b):
     ctx = device(b, 1280, 900); C = user("lina@example.com", "pass-c-789"); pg = start(ctx, ("lina@example.com", "pass-c-789")); upload(pg); pg.evaluate("btAccount()"); delete(pg)
@@ -51,6 +74,18 @@ def delete_during_an_upload(b):
     ok(until(pg, lambda: "اتمسحت داتاه" in pg.inner_text("body")), "then it is deleted"); pg.wait_for_timeout(800)
     ok("lina@example.com" not in sb.users and not sb.files_of(C) and not sb.rows_of(C), "with its file and rows"); ok(pg.evaluate(LEFT) == [], "nothing is left in the browser: %s" % pg.evaluate(LEFT))
     ok(pg.errs == [], "the page does not go on running without its parts: %s" % pg.errs); pg.reload(); ok(gone(pg), "opened again: the sign-in screen"); ctx.close()
+
+def delete_while_a_picture_uploads(b):
+    ctx = device(b, 1280, 900); C = user("mona@example.com", "pass-m-111"); pg = start(ctx, ("mona@example.com", "pass-m-111")); until(pg, lambda: pg.evaluate("loaded&&cdnReady")); pg.evaluate("cdnOn=true;cdnSave()"); pg.evaluate("goView('countdown')"); pg.click("[data-cdn-add]"); pg.fill("#cdn-t", "رحلة"); pg.fill("#cdn-d", TODAY)
+    import base64; jpg = base64.b64decode(pg.evaluate("()=>{const k=document.createElement('canvas');k.width=60;k.height=40;k.getContext('2d').fillRect(0,0,9,9);return k.toDataURL('image/jpeg').split(',')[1]}"))
+    pg.set_input_files("#cdn-file", {"name": "a.jpg", "mimeType": "image/jpeg", "buffer": jpg}); until(pg, lambda: pg.evaluate("cdnDraft.bg==='photo'")); sb.hold = lambda m, p, q: m == "POST" and "/storage/v1/object/notebook/" in p; pg.click("#cdn-form button[type=submit]"); until(pg, lambda: sb.held)
+    pg.evaluate("btAccount()"); delete(pg); ok(until(pg, lambda: "بيترفع" in pg.inner_text("#bt-dele")) and "mona@example.com" in sb.users, "a countdown picture on its way: not deleted yet either"); sb.release(); ctx.close()
+
+def deleted_but_the_answer_was_lost(b):
+    """the second press finds an empty account: the PDFs kept before they had an owner still go"""
+    ctx = device(b, 1280, 900); D = user("hana@example.com", "pass-h-222"); sb.put(D, "tasks", "h1", {"title": "كتاب", "status": "open", "book": {"total": 10}, "createdAt": 1}); pg = start(ctx, ("hana@example.com", "pass-h-222"))
+    pg.evaluate("()=>bkStore('readwrite',s=>s.put({name:'x.pdf',blob:new Blob(['%PDF-']),at:'1'},'h1'))"); pg.evaluate("()=>{const r=sbDeleteAccount;sbDeleteAccount=async()=>{sbDeleteAccount=r;tasks=[];trash=[];throw new Error('net')}}")
+    pg.evaluate("btAccount()"); delete(pg); until(pg, lambda: pg.inner_text("#bt-dele")); pg.click('[data-bt="del-go"]'); until(pg, lambda: "اتمسحت داتاه" in pg.inner_text("body")); ok(until(pg, lambda: pg.evaluate("()=>bkStore('readonly',s=>s.getAllKeys())") == []), "pressed again after a lost answer: the PDFs go too"); ctx.close()
 
 def the_books_pdfs(b):
     ctx = device(b, 1280, 900); D = user("nour@example.com", "pass-d-000"); sb.put(D, "tasks", "b1", {"title": "كتاب", "kind": "book", "status": "open", "book": {"total": 10}, "createdAt": 1}); pg = start(ctx, ("nour@example.com", "pass-d-000"))
@@ -61,7 +96,8 @@ def the_books_pdfs(b):
     pg.evaluate("btAccount()"); delete(pg); ok(until(pg, lambda: "اتمسحت داتاه" in pg.inner_text("body")), "the account is deleted")
     ok(until(pg, lambda: pg.evaluate(keys) == ["b9"]), "its PDFs are off the device, the other account's stays: %s" % pg.evaluate(keys)); ok(pg.evaluate("()=>bkStore('readonly',(s,c)=>c.getAllKeys())") == [], "the covers too"); ctx.close()
 
-PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, written_after_the_wipe, delete_during_an_upload, the_books_pdfs)
+PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, sign_out_with_a_new_note_open, two_tabs, closing_the_box_meanwhile, a_late_answer,
+         written_after_the_wipe, delete_during_an_upload, delete_while_a_picture_uploads, deleted_but_the_answer_was_lost, the_books_pdfs)
 with sync_playwright() as p:
     b = p.chromium.launch()
     for f in PARTS:

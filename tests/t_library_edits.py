@@ -35,6 +35,13 @@ def typed_text(pg, where):
     ok(until(pg, "!!document.querySelector('.rd-md')") and "لم يُحفظ" not in pg.inner_text(".rd-md"), f"{where}: «إلغاء» after it shows the stored text: {pg.inner_text('.rd-md')}")
     pg.click("[data-fedit]"); ok(val(pg) == NEW, f"{where}: and so does «عدّل» again: {val(pg)}"); pg.click("[data-fcancel]")
 
+def long_draft(pg, where):
+    """the box is as tall as its text also when the page draws it again: it has no scrollbar of its own"""
+    fid = add(pg, "long.md", ("سطر\n" * 80).encode()); opened(pg, fid); pg.click("[data-fedit]"); fits = "()=>{const t=$('#fv-text');return t.scrollHeight<=t.clientHeight+4}"
+    pg.tab("today"); pg.tab("files"); ok(pg.evaluate(fits), f"{where}: a long draft is all there after another section")
+    pg.fill("#fv-text", "سطر\n" * 120); pg.evaluate("()=>{const e=document.scrollingElement;e.scrollTop=900;window.at=e.scrollTop;document.activeElement.blur();render()}")
+    ok(pg.evaluate(fits) and pg.evaluate("Math.abs(document.scrollingElement.scrollTop-at)<30"), f"{where}: and after a redraw, at the same place: {pg.evaluate('[at,document.scrollingElement.scrollTop]')}"); pg.click("[data-fcancel]")
+
 def download(pg, where):
     a, b = add(pg, "big.png", b"\x89PNG\r\n\x1a\n" + b"0" * 300, "image/png"), add(pg, "b.md"); pg.evaluate("fClose();render()")
     pg.evaluate("()=>{window.bg=blobGet;blobGet=async(p,...r)=>{const x=await bg(p,...r);if(p.includes(%s))await new Promise(r=>window.go=r);return x}}" % json.dumps(pg.evaluate("id=>lib.find(x=>x.id===id).path", a)))
@@ -46,7 +53,10 @@ def download(pg, where):
     pg.wait_for_timeout(200); ok(saved(pg) and until(pg, "lib.find(x=>x.name==='b.md').size===%d" % len(NEW.encode())), f"{where}: and the file opened meanwhile is still saved")
 
 with page(1280, 900, build="beta_full.html") as pg:
-    typed_text(pg, "account"); download(pg, "account")
+    typed_text(pg, "account"); long_draft(pg, "account"); download(pg, "account")
+    # no network: a save that failed must not take away the copy this page already has of the stored file
+    fid = pg.evaluate("lib.find(x=>x.name==='a.md').id"); pg.evaluate("fClose()"); opened(pg, fid); edit(pg, "لم يصل"); pg.gh.offline = True; pg.click("[data-fsave]"); until(pg, "!fSaving"); pg.click("[data-fcancel]")
+    ok(opened(pg, fid) and pg.inner_text(".rd-md").strip() == NEW[2:], "account: the file still opens with no network after a failed save"); pg.gh.offline = False
     # the second save of an open file: the stored one stays until the new one is up
     fid = pg.evaluate("lib.find(x=>x.name==='b.md').id"); opened(pg, fid); edit(pg, "أول"); saved(pg); wait(pg, lambda: rows(pg)[fid]["path"] in files(pg)); now = rows(pg)[fid]["path"]
     pg.gh.sb.hold = lambda m, p, q: m == "POST" and "/storage/v1/object/notebook/" in p
@@ -72,7 +82,7 @@ with page(1280, 900, build="beta_full.html") as pg:
     ok(rows(pg)[fid]["path"] == new, "the row still names the other device's file: %s" % rows(pg)[fid]["path"])
 
 with page(1280, 900) as pg:
-    typed_text(pg, "GitHub"); download(pg, "GitHub")
+    typed_text(pg, "GitHub"); long_draft(pg, "GitHub"); download(pg, "GitHub")
     # GitHub: the other device's edit must not be replaced by one made from the old text
     fid = pg.evaluate("lib.find(x=>x.name==='a.md').id"); opened(pg, fid); path = pg.evaluate("id=>lib.find(x=>x.id===id).path", fid)
     idx = pg.gh.load_json("files"); idx[fid]["sha"] = pg.gh.bshas[path] = "sha-phone"; pg.gh.blobs[path] = base64.b64encode("# من الموبايل".encode()).decode()
@@ -86,6 +96,17 @@ with page(1280, 900) as pg:
     pg.click("[data-fedit]"); pg.fill("#fv-text", "من القديم"); idx = pg.gh.load_json("files"); idx[fid]["sha"] = pg.gh.bshas[path] = "sha-phone2"; pg.gh.blobs[path] = base64.b64encode("# تعديل ثان".encode()).decode()
     pg.gh.put_text("data/files.json", json.dumps(idx, ensure_ascii=False)); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-phone2'" % fid)
     ok(val(pg) == "من القديم", "GitHub: open for editing: the box is left alone"); pg.click("[data-fsave]"); until(pg, "!fSaving")
-    ok(base64.b64decode(pg.gh.blobs[path]).decode() == "# تعديل ثان", "GitHub: and the other device's text is not written over"); pg.click("[data-fcancel]")
+    ok(base64.b64decode(pg.gh.blobs[path]).decode() == "# تعديل ثان", "GitHub: and the other device's text is not written over"); ok("جهاز آخر" in pg.inner_text("#toast"), "GitHub: and it says why: " + pg.inner_text("#toast")); pg.click("[data-fcancel]")
     ok(until(pg, "document.querySelector('.rd-md').innerText.includes('تعديل ثان')"), "GitHub: «إلغاء» then shows the text that is stored now")
+    def phone(n):
+        """another device saves the file"""
+        idx = pg.gh.load_json("files"); idx[fid]["sha"] = pg.gh.bshas[path] = "sha-" + n; pg.gh.blobs[path] = base64.b64encode(("# نص " + n).encode()).decode(); pg.gh.put_text("data/files.json", json.dumps(idx, ensure_ascii=False))
+    now = lambda: base64.b64decode(pg.gh.blobs[path]).decode()
+    # changed while it was closed here: opened again it is the new text, not the copy kept from before
+    pg.evaluate("fClose();render()"); phone("p3"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p3'" % fid); opened(pg, fid)
+    ok("p3" in pg.inner_text(".rd-md"), "GitHub: closed, changed on another device, opened again: the new text: " + pg.inner_text(".rd-md"))
+    # the list with the change arrives while the file is still opening
+    pg.evaluate("fClose();render()"); phone("p4"); pg.evaluate("()=>{blobCache.clear();window.bg=window.bg||blobGet;window.go=null;blobGet=async(...a)=>{const x=await bg(...a);blobGet=bg;await new Promise(r=>window.go=r);return x}}")
+    pg.evaluate("id=>{fOpenLib(id)}", fid); until(pg, "!!window.go"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p4'" % fid); pg.evaluate("go()"); until(pg, "!fOpen.loading&&fOpen.sha==='sha-p4'", 3000)
+    edit(pg, "بعد p4"); pg.click("[data-fsave]"); until(pg, "!fSaving&&!fEdit", 3000); ok(now() == "بعد p4", "GitHub: the list arrived while the file was opening: an edit is saved, not refused for good: " + now()); pg.evaluate("fClose()")
 done()
