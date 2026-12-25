@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mX72Nq1Zt7DHZrpVfFeXpl7wMNE2uUvYDW4M/WitwFQ=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G264TTYkTCc5buFk/jTacyOmRjfcEaKCaLqBtoBFLBo=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -1992,6 +1992,7 @@ html body #view .set-card .mini:hover{background:var(--grid)}
 .set-ed{padding-block:7px;gap:6px}
 .set-card .x[disabled]{opacity:.35;background:none;cursor:default}
 .set-wide{flex-wrap:wrap}.set-wide .set-t{flex-basis:100%}.set-wide .set-c{flex:1 1 100%;flex-wrap:wrap}.set-wide input[type=text]{flex:1 1 200px}
+.set-wide textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;line-height:1.6;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .set-seg{display:flex;padding:3px;border-radius:11px;background:var(--grid)}
 .set-seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:8px;font-size:15px;color:var(--ink)}
 .set-seg button[aria-pressed=true]{background:var(--sheet);box-shadow:0 0 0 1px var(--line);color:var(--accent);font-weight:600}
@@ -2661,6 +2662,7 @@ function settingsGroups(){
     ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
     goalsSetHtml(),
     setSec("timer","التايمر","التايمر",pomoSetHtml()),
+    setSec("assistant","المساعد","المساعد",aiAboutHtml()),
     setSec("links","الربط","الربط بخدمات تانية",links),
     setSec("news","الجديد","الجديد في الدفتر",newsSetHtml()),
     setSec("trash","المحذوفات","المحذوفات",trHtml,{small:tr.length||"",note:"أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها."}),
@@ -2760,10 +2762,18 @@ const AI_SYS=`انت «المساعد» جوه دفتر مالك. مالك في�
 {"type":"note","text":"..."} نوت يرجعلها بعدين
 استخدم الـ ids زي ما هي في القايمة بالظبط. لو مفيش تغيير، "actions":[]`;
 
+/* what the owner says about their work and day (config/assistant), added to the instructions of every question */
+let aiAbout="";
+const AI_ABOUT_MAX=1000;
+const aiAboutText=v=>typeof v==="string"?v.trim().slice(0,AI_ABOUT_MAX):"";
+function aiAboutHtml(){return `<div class="set-row set-wide"><label class="set-t" for="ai-about"><span>عرّف المساعد بنفسك</span><small>عملك ومواعيدك وما يهمك. يُرسل هذا النص مع كل رسالة إلى خدمة المساعد، فلا تكتب فيه شيئاً سرياً.</small></label><div class="set-c"><textarea id="ai-about" rows="4" maxlength="${AI_ABOUT_MAX}" dir="auto" placeholder="مثال: أعمل في التصميم، وأبدأ يومي بعد الظهر.">${esc(aiAbout)}</textarea></div></div>`}
+document.addEventListener("change",async e=>{if(e.target.id!=="ai-about")return;aiAbout=aiAboutText(e.target.value);
+  try{await db.collection("config").doc("assistant").set({about:aiAbout});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
+
 async function aiCall(userText){
   const ctx=aiContext();
   const hist=aiMsgs.slice(-8).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.role==="ai"?JSON.stringify({reply:m.text,actions:[]}):m.text}));
-  const msgs=[{role:"system",content:AI_SYS+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
+  const msgs=[{role:"system",content:AI_SYS+(aiAbout?"\n\nعن صاحب الدفتر (بكلامه):\n"+aiAbout:"")+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
   let raw="";
   const tryModels=[aiCfg.model,...(aiCfg.models||[]).filter(m=>m!==aiCfg.model&&/flash/i.test(m)).sort((a,b)=>aiRank(a)-aiRank(b)).slice(0,2)];
   for(let k=0;k<tryModels.length;k++){try{raw=await aiOnce(msgs,tryModels[k]);break}catch(e){if(!(e.message==="limit"||e.message==="busy"||e.message==="model"||(e.message==="net"&&/^400/.test(e.detail||"")))||k===tryModels.length-1)throw e}}
@@ -7187,7 +7197,7 @@ document.addEventListener("click",async e=>{
     await mnySave(m,{exp,...(d.avail?{}:{avail:p.avail})});render();toast("اتنسخت، علّم اللي اتدفع");return}
   if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),key=MNY_LIST[k],i=d[key].findIndex(r=>r.id===id);if(i<0)return;
     const gone=d[key][i];await mnySave(m,{[key]:[{id,_del:true}]});render();toast("اتشال",async()=>{await mnySave(m,{[key]:[{...gone,_add:i}]});render()})}});
-/* ===== sleep from calendar (daily sheet), test branch only ===== */
+/* ===== sleep from calendar (daily sheet). The script's address is in settings/sleepcal; Malek's own builds carry it too (SL_URL) ===== */
 const SL_URL="https://script.google.com/macros/s/AKfycbyCZSk7pMZK7t-XXQ0case1ptZlWyje0pVTFYH3Sahi2SBm6FUmhXHTBmFnlwvXkF3O7g/exec";
 let slCfg={url:SL_URL,key:""},slBusy=false,slSub=false;
 function slLoad(){if(!dsOn()||slSub)return;slSub=true;try{db.collection("settings").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="sleepcal");if(d){const x=d.data()||{},k=slCfg.key;slCfg={url:okScriptUrl(x.url)?x.url:SL_URL,key:x.key||""};slCfg.key!==k?slAgain(!!k):slFill()}},()=>{})}catch(_){slSub=false}}
@@ -7260,7 +7270,7 @@ function slState(){
     ` متسجل من آخر 14 يوم: المود والطاقة في ${feel}، والنوم في ${days.filter(slHas).length}.`}
 function slPaint(){const p=document.getElementById("sl-state");if(p){const t=slState();if(p.textContent!==t)p.textContent=t}}
 function slSettingsRow(){
-  if(!dsOn())return "";slLoad();
+  if(!dsOn())return "";slLoad();if(!slCfg.url)return "";   // no script to ask: nothing to set up yet
   return setRow("النوم من الكالندر","الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس."+`<span id="sl-state" role="status" style="display:block;margin-top:4px">${esc(slState())}</span>`,`<input type="text" id="sl-key" aria-label="مفتاح النوم" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(slCfg.key)}" placeholder="مفيش مفتاح لسه">
   <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button>`,"set-wide")}
 {const _t=dsTick;dsTick=function(){_t();slFill();slPaint()}}
@@ -7329,6 +7339,8 @@ const NEWS=[
 ,{id:"2026-12-24-sheet-nerves-spend",items:["في الشيت اليومي زر «شعرت بعصبية» تحت «المود».","لو «الفلوس» مفتوحة، يسألك الشيت اليومي كم صرفت."]}
 ,{id:"2026-12-24-stale-copy-autoclose",items:["لو فتحت الدفتر على موبايل نسخته قديمة، مش هيكتب فوق الشيت اليومي اللي مليته على اللابتوب.","الشيت اليومي بقى يفتح لوحده بعد ما الدفتر يتأكد من GitHub. من غير نت هتلاقي شريط التذكير وتفتحه منه."]}
 ,{id:"2026-12-24-stale-copy-entries",items:["لو كتبت على جهازين، تعديلك من جهاز لا يمسح ما أضفته من الجهاز الآخر: الروتين والصلوات، وصفحة الفلوس، واليوميات."]}
+,{id:"2026-12-25-assistant-about",items:["يمكنك الآن تعريف المساعد بنفسك من «الإعدادات»، في قسم «المساعد»."]}
+,{id:"2026-12-25-calendar-in-accounts",items:["يمكنك ربط تقويم Google من الإعدادات، فتضاف الاجتماعات إليه تلقائيا."]}
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-journal-obsidian-file",items:["في «اليوميات» مع Obsidian: ما تكتبه في ملف اليوم داخل Obsidian يبقى، حتى إذا كان الدفتر مفتوحاً أو لم تسمح بالمجلد بعد."]}
 ,{id:"2026-12-25-journal-obsidian-open",items:["في «اليوميات» مع Obsidian: ما تكتبه في آخر ملف اليوم، تحت الأرقام، يبقى أيضاً.","الانتقال إلى يوم آخر أسرع، ولا ينتظر مجلد Obsidian."]}
@@ -7371,7 +7383,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="158329019728";
+const NV_ID="131156071684";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9072,6 +9084,7 @@ document.addEventListener("click",e=>{
   db.doc("config/app").onSnapshot(newsBoot,()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
   db.doc("config/notelabels").onSnapshot(d=>{const l=d.exists&&d.data().list;kLabStore=Array.isArray(l)?l.filter(x=>typeof x==="string"&&x):[];if(view==="notes"&&$("#klab").hidden)render()},()=>{});
+  db.doc("config/assistant").onSnapshot(d=>{const v=aiAboutText(d.exists&&d.data().about);if(v===aiAbout)return;aiAbout=v;if(view==="settings")render()},()=>{});
   db.doc("config/menu").onSnapshot(mnApply);db.doc("config/team").onSnapshot(d=>{const p=d.exists&&d.data().people;team=Array.isArray(p)?p.filter(x=>x&&x.id&&x.name):[];if(!(view==="team"&&document.activeElement&&document.activeElement.closest("form")))render()},()=>{});
   db.doc("config/goals").onSnapshot(d=>{const it=d.exists&&d.data().items;goals=Array.isArray(it)?it.filter(g=>g&&g.on):[];if(!(view==="settings"&&document.activeElement&&document.activeElement.closest("#goals-set")))render()},()=>{});
   db.doc("config/routine").onSnapshot(d=>{const items=d.exists&&d.data().items;if(Array.isArray(items)&&items.length){routineItems=items;render()}},()=>{});

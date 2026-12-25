@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ScOa1lisd2S8eLvZYuiEffdHplS+ObJesaYNgO61Hu4=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xZYMEmWs+BtaY1ZC0P8REjnspgonEX4YxoP0VchR0BA=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2028,6 +2028,7 @@ html body #view .set-card .mini:hover{background:var(--grid)}
 .set-ed{padding-block:7px;gap:6px}
 .set-card .x[disabled]{opacity:.35;background:none;cursor:default}
 .set-wide{flex-wrap:wrap}.set-wide .set-t{flex-basis:100%}.set-wide .set-c{flex:1 1 100%;flex-wrap:wrap}.set-wide input[type=text]{flex:1 1 200px}
+.set-wide textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;line-height:1.6;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .set-seg{display:flex;padding:3px;border-radius:11px;background:var(--grid)}
 .set-seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:8px;font-size:15px;color:var(--ink)}
 .set-seg button[aria-pressed=true]{background:var(--sheet);box-shadow:0 0 0 1px var(--line);color:var(--accent);font-weight:600}
@@ -2509,7 +2510,7 @@ function meetStrip(){const up=upcoming().filter(m=>m.date<=ymd(new Date(Date.now
 function meetRow(m,showDay){const at=meetAt(m),now=Date.now(),live=at<=now;
     if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${esc(m.id)}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
     return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${esc(m.id)}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
-      ${calCfg?"":`<a class="x meet-cal" href="${esc(calUrl(m))}" target="_blank" rel="noopener" aria-label="ضيفه لجوجل كالندر" title="ضيفه لجوجل كالندر"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></a>`}<button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}
+      ${calCfg&&m.calId?"":`<a class="x meet-cal" href="${esc(calUrl(m))}" target="_blank" rel="noopener" aria-label="ضيفه لجوجل كالندر" title="ضيفه لجوجل كالندر"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></a>`}<button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}
 function askNotify(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(_){}}
 let alerted=new Set();try{alerted=new Set(JSON.parse(LS.getItem("meetAlerted")||"[]"))}catch(_){}
 function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const at=meetAt(m);return at-now<=15*60000&&at>now-5*60000&&!alerted.has(m.id+m.date+m.time)});
@@ -2683,6 +2684,8 @@ function settingsGroups(){
   const link=(on,yes,no)=>`<span class="set-st ${on?"on":""}">${on?"متربط ✓":"مش متربط."}</span> ${on?yes:no}`;
   const links=[
     setRow("المساعد",link(aiCfg&&aiCfg.key,`${esc(AI_PROV[aiCfg&&aiCfg.prov]?.name||"")} · ${esc(aiCfg&&aiCfg.model||"")}`,"محتاج مفتاح مجاني مرة واحدة."),`<button class="mini" type="button" data-aisetopen="1">${aiCfg&&aiCfg.key?"عدّل":"اربط"}</button>`),
+    setRow("الكالندر",link(calCfg,"الميتنجات بتتضاف لوحدها.","الميتنجات بتفتح الكالندر متكتبة."),`<button class="mini" type="button" data-calsetup="1">${calCfg?"عدّل":"اربط"}</button>`),
+    slSettingsRow(),
   ].join("");
   const ds=dsSettingsRow();
   return [
@@ -2693,6 +2696,7 @@ function settingsGroups(){
     ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
     goalsSetHtml(),
     setSec("timer","التايمر","التايمر",pomoSetHtml()),
+    setSec("assistant","المساعد","المساعد",aiAboutHtml()),
     setSec("links","الربط","الربط بخدمات تانية",links),
     setSec("news","الجديد","الجديد في الدفتر",newsSetHtml()),
     setSec("trash","المحذوفات","المحذوفات",trHtml,{small:tr.length||"",note:"أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها."}),
@@ -2793,10 +2797,18 @@ const AI_SYS=`انت «المساعد» جوه دفتر تسكات شخصي. ص�
 {"type":"note","text":"..."} نوت يرجعلها بعدين
 استخدم الـ ids زي ما هي في القايمة بالظبط. لو مفيش تغيير، "actions":[]`;
 
+/* what the owner says about their work and day (config/assistant), added to the instructions of every question */
+let aiAbout="";
+const AI_ABOUT_MAX=1000;
+const aiAboutText=v=>typeof v==="string"?v.trim().slice(0,AI_ABOUT_MAX):"";
+function aiAboutHtml(){return `<div class="set-row set-wide"><label class="set-t" for="ai-about"><span>عرّف المساعد بنفسك</span><small>عملك ومواعيدك وما يهمك. يُرسل هذا النص مع كل رسالة إلى خدمة المساعد، فلا تكتب فيه شيئاً سرياً.</small></label><div class="set-c"><textarea id="ai-about" rows="4" maxlength="${AI_ABOUT_MAX}" dir="auto" placeholder="مثال: أعمل في التصميم، وأبدأ يومي بعد الظهر.">${esc(aiAbout)}</textarea></div></div>`}
+document.addEventListener("change",async e=>{if(e.target.id!=="ai-about")return;aiAbout=aiAboutText(e.target.value);
+  try{await db.collection("config").doc("assistant").set({about:aiAbout});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
+
 async function aiCall(userText){
   const ctx=aiContext();
   const hist=aiMsgs.slice(-8).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.role==="ai"?JSON.stringify({reply:m.text,actions:[]}):m.text}));
-  const msgs=[{role:"system",content:AI_SYS+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
+  const msgs=[{role:"system",content:AI_SYS+(aiAbout?"\n\nعن صاحب الدفتر (بكلامه):\n"+aiAbout:"")+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
   let raw="";
   const tryModels=[aiCfg.model,...(aiCfg.models||[]).filter(m=>m!==aiCfg.model&&/flash/i.test(m)).sort((a,b)=>aiRank(a)-aiRank(b)).slice(0,2)];
   for(let k=0;k<tryModels.length;k++){try{raw=await aiOnce(msgs,tryModels[k]);break}catch(e){if(!(e.message==="limit"||e.message==="busy"||e.message==="model"||(e.message==="net"&&/^400/.test(e.detail||"")))||k===tryModels.length-1)throw e}}
@@ -7220,6 +7232,92 @@ document.addEventListener("click",async e=>{
     await mnySave(m,{exp,...(d.avail?{}:{avail:p.avail})});render();toast("اتنسخت، علّم اللي اتدفع");return}
   if((b=e.target.closest("[data-mnydel]"))){const [k,id]=b.dataset.mnydel.split("|"),key=MNY_LIST[k],i=d[key].findIndex(r=>r.id===id);if(i<0)return;
     const gone=d[key][i];await mnySave(m,{[key]:[{id,_del:true}]});render();toast("اتشال",async()=>{await mnySave(m,{[key]:[{...gone,_add:i}]});render()})}});
+/* ===== sleep from calendar (daily sheet). The script's address is in settings/sleepcal; Malek's own builds carry it too (SL_URL) ===== */
+const SL_URL="";
+let slCfg={url:SL_URL,key:""},slBusy=false,slSub=false;
+function slLoad(){if(!dsOn()||slSub)return;slSub=true;try{db.collection("settings").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="sleepcal");if(d){const x=d.data()||{},k=slCfg.key;slCfg={url:okScriptUrl(x.url)?x.url:SL_URL,key:x.key||""};slCfg.key!==k?slAgain(!!k):slFill()}},()=>{})}catch(_){slSub=false}}
+function slSave(){try{db.collection("settings").doc("sleepcal").set({url:slCfg.url||SL_URL,key:slCfg.key||""})}catch(_){}}
+/* المدة بالساعات والدقايق بالمصري (للتحليلات ولعرض النوم لما نحتاجه، مش ظاهرة في الشيت دلوقتي): 4 ساعات ونص، 3 ساعات و25 دقيقة، ساعتين، 45 دقيقة */
+function slHrs(m){m=Math.round(+m||0);if(m<=0)return"";const h=Math.floor(m/60),r=m%60;
+  const hw=h===1?"ساعة":h===2?"ساعتين":h<=10?h+" ساعات":h+" ساعة";
+  const mw=r===1?"دقيقة":r===2?"دقيقتين":r<=10?r+" دقايق":r+" دقيقة";
+  if(!h)return r===30?"نص ساعة":mw;if(!r)return hw;return hw+(r===30?" ونص":" و"+mw)}
+function slSpan(f,t){const a=/^(\d\d):(\d\d)$/.exec(f||""),b=/^(\d\d):(\d\d)$/.exec(t||"");if(!a||!b)return 0;
+  return ((+b[1]*60+ +b[2])-(+a[1]*60+ +a[2])+1440)%1440}
+function slKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function slFetch(day){
+  if(!slCfg.url||!slCfg.key)throw new Error("setup");
+  const r=await fetch(slCfg.url,{method:"POST",...(AbortSignal.timeout?{signal:AbortSignal.timeout(25000)}:{}),headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sleep",day,key:slCfg.key})});
+  const j=await r.json().catch(()=>null);/* a script that crashed answers with an error page */
+  if(!j||!j.ok){const e=new Error((j&&j.err)||"fail");e.reply=true;throw e}return j.sleep}
+async function slGet(){
+  slLoad();
+  for(let i=0;i<20&&!slCfg.key;i++)await new Promise(r=>setTimeout(r,250));
+  const dr=dsDraft;if(!dr||slBusy||dr.sleep.from||dr.sleep.to||!slCfg.key)return;
+  slBusy=true;
+  try{const s=slClean(await slFetch(dr.d));
+    if(!s||!dsDraft||dsDraft.d!==dr.d||dsDraft.sleep.from||dsDraft.sleep.to)return;
+    slGot.push([dr.d,s]);slFlush()}/* only the sleep is written, never the whole draft */
+  catch(_){}finally{slBusy=false}}
+/* 22 Dec: sleep of finished days comes from the calendar by itself, also for a day whose sheet was never opened. Newest first, a few days
+   a round, on the sheet's own minute tick. Only an empty sleep is filled; the round is saved together (one commit), with update()
+   so the rest of the sheet is never touched, and create() for a day that has no sheet: update() drops an edit to a missing document, and
+   create() does nothing when another device made the sheet meanwhile (the sleep is asked for again later). A day with no sleep block is remembered in this browser and asked for again later; a day the
+   script failed on is only left alone for 6 hours, in this page. */
+const SL_DAYS=60,SL_BATCH=10,SL_HOUR=36e5,SL_NONE="sl-none",SL_HM=/^([01]\d|2[0-3]):[0-5]\d$/;
+let slNext=0,slTry=0,slErr="",slFilling=false,slGot=[],slNoneMem=null,slBad={};
+const slHas=d=>{const s=(dsDocs[d]||{}).sleep||{};return !!(s.from||s.to)};
+function slClean(s){
+  if(!s||!SL_HM.test(s.from)||!SL_HM.test(s.to))return null;const m=Math.round(+s.minutes);
+  return {from:s.from,to:s.to,cuts:Math.max(0,Math.round(+s.cuts)||0),...(m>0&&m<=1440?{min:m}:{}),auto:true}}
+/* kept in memory too, so a full localStorage does not make it ask for the same days every minute */
+function slNone(){if(!slNoneMem)try{const x=JSON.parse(LS.getItem(SL_NONE)||"{}");slNoneMem=x&&typeof x==="object"?x:{}}catch(_){slNoneMem={}}return slNoneMem}
+function slNoneSave(){try{LS.setItem(SL_NONE,JSON.stringify(slNone()))}catch(_){}}
+function slFlush(){const l=slGot;slGot=[];l.forEach(([d,s])=>{
+  if(slHas(d))return;if(dsDraft&&dsDraft.d===d&&!dsDraft.sleep.from&&!dsDraft.sleep.to)dsDraft.sleep=s;
+  const r=db.collection("daysheet").doc(d);if(dsDocs[d]||!r.create)r.update({d,sleep:s});else r.create({d,sleep:s});
+  if(!slHas(d))slBad[d]=Date.now()})}/* not taken by the store: leave the day alone for a while instead of asking every minute */
+async function slFill(){
+  slLoad();/* first: a loaded store answers at once and may start a round itself */
+  if(slErr==="key"&&view==="settings")slNext=Math.min(slNext,slTry+6e4);/* the key is being set up right now */
+  if(slFilling||document.hidden||!dsOn()||!dsLoaded||Date.now()<slNext||!slCfg.key||!slCfg.url)return;
+  const T=evWd(),none=slNone(),want=[],now=Date.now();
+  for(let i=1;i<=SL_DAYS&&want.length<SL_BATCH;i++){const d=evAdd(T,-i);
+    if(!slHas(d)&&now-(+none[d]||0)>(i<=3?6:14*24)*SL_HOUR&&now-(slBad[d]||0)>6*SL_HOUR)want.push(d)}
+  if(!want.length){slNext=now+SL_HOUR;if(!Object.values(slBad).some(x=>now-x<=6*SL_HOUR)){slErr="";slPaint()}return}
+  slFilling=true;slTry=now;const key=slCfg.key;let err="",good=0,bad=0;
+  for(const d of want){
+    try{const s=slClean(await slFetch(d));good++;bad=0;if(s)slGot.push([d,s]);else none[d]=Date.now()}
+    catch(e){
+      if(e.message==="forbidden"){err="key";break}
+      if(!e.reply){err="net";break}
+      slBad[d]=Date.now();if(++bad===3&&!good){err="net";break}}}/* one bad day must not hold back the others; three in a row and nothing good = the script is down */
+  if(!err&&!good)err="net";
+  const old=evAdd(T,-SL_DAYS);Object.keys(none).forEach(k=>{if(k<old)delete none[k]});slNoneSave();
+  try{slFlush()}finally{slFilling=false}
+  if(slCfg.key!==key){slAgain();return}
+  slErr=err;slNext=Date.now()+(err==="net"?SL_HOUR/2:!err&&want.length===SL_BATCH?6e4:SL_HOUR);slPaint()}
+/* a new key (or the first one) starts at once; replacing a key forgets what the old one said */
+function slAgain(fresh){slNext=0;slErr="";if(fresh){slNoneMem={};slBad={};slNoneSave()}slPaint();slFill()}
+function slState(){
+  const T=evWd(),days=Array.from({length:14},(_,i)=>evAdd(T,-1-i)),feel=days.filter(d=>{const x=dsDocs[d]||{};return x.energy>0&&x.mood>0}).length;/* 0 = not recorded */
+  return (!slCfg.key?"اعمل مفتاح عشان النوم يتجاب لوحده من الكالندر.":slErr==="key"?"المفتاح مرفوض من السكربت. اتأكد إنه نفس SLEEP_KEY.":slErr?"مقدرتش أوصل لسكربت النوم، هجرّب تاني بعد شوية.":"النوم بيتجاب لوحده من الكالندر، حتى لو ما فتحتش الشيت.")+
+    ` متسجل من آخر 14 يوم: المود والطاقة في ${feel}، والنوم في ${days.filter(slHas).length}.`}
+function slPaint(){const p=document.getElementById("sl-state");if(p){const t=slState();if(p.textContent!==t)p.textContent=t}}
+function slSettingsRow(){
+  if(!dsOn())return "";slLoad();if(!slCfg.url)return "";   // no script to ask: nothing to set up yet
+  return setRow("النوم من الكالندر","الصق المفتاح في Script Properties باسم SLEEP_KEY في سكربت daftar-sleep. السكربت بيقرأ الكالندر بس."+`<span id="sl-state" role="status" style="display:block;margin-top:4px">${esc(slState())}</span>`,`<input type="text" id="sl-key" aria-label="مفتاح النوم" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(slCfg.key)}" placeholder="مفيش مفتاح لسه">
+  <button type="button" class="mini" data-slmk="1">اعمل مفتاح</button><button type="button" class="mini" data-slcp="1">انسخ المفتاح</button>`,"set-wide")}
+{const _t=dsTick;dsTick=function(){_t();slFill();slPaint()}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)slFlush()});/* closed in the middle of a round: keep what already came */
+{const _o=dsOpen;dsOpen=function(d){_o(d);setTimeout(slGet,50)}}
+slLoad();
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-slmk],[data-slcp]");if(!b||!dsOn())return;
+  if(b.dataset.slmk){if(slCfg.key&&!confirm("ده هيبدّل المفتاح الحالي، ولازم تحط الجديد في السكربت. تكمّل؟"))return;slCfg.key=slKeyNew();slSave();render();slAgain(true);toast("اتعمل مفتاح جديد، انسخه وحطه في السكربت");return}
+  if(b.dataset.slcp){if(!slCfg.key){toast("اعمل مفتاح الأول");return}
+    (navigator.clipboard?navigator.clipboard.writeText(slCfg.key):Promise.reject()).then(()=>toast("اتنسخ ✓")).catch(()=>{const i=document.getElementById("sl-key");if(i){i.select();toast("حدّد المفتاح وانسخه بإيدك")}})}});
+document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="sl-key"||!dsOn())return;const k=t.value.trim();if(k===slCfg.key)return;slCfg.key=k;slSave();slAgain(true);toast("اتحفظ ✓")});
 /* ===== «جديد في دفترك» (22 Dec, was the beta's «اللي جد» card of 30 Nov) =====
    After an update, every account sees ONE small card with what changed since it last looked. It does not block the page; closing it is
    remembered in the account (config/app.seenRelease and seenNews), so it goes away on the person's other devices too. Settings keeps the
@@ -7272,6 +7370,8 @@ const NEWS=[
 ,{id:"2026-12-24-kwd-fils",items:["اتفاق العميل بالدينار الكويتي صار يحفظ السعر والدفعات بثلاث خانات عشرية كما تكتبها."]}
 ,{id:"2026-12-24-offline-open",items:["الدفتر بقى يفتح من غير نت، بعد ما تكون فتحته مرة والنت شغال. اللي تعدله وانت من غير نت بيتبعت لما النت يرجع والدفتر مفتوح."]}
 ,{id:"2026-12-24-stale-copy-entries",items:["لو كتبت على جهازين، تعديلك من جهاز لا يمسح ما أضفته من الجهاز الآخر: الروتين والصلوات، وصفحة الفلوس، واليوميات."]}
+,{id:"2026-12-25-assistant-about",items:["يمكنك الآن تعريف المساعد بنفسك من «الإعدادات»، في قسم «المساعد»."]}
+,{id:"2026-12-25-calendar-in-accounts",items:["يمكنك ربط تقويم Google من الإعدادات، فتضاف الاجتماعات إليه تلقائيا."]}
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -7312,7 +7412,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="175090194250";
+const NV_ID="515595248339";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9242,7 +9342,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   /* the event history goes in last and has its own limit: it must not take the place of tasks and notes */
   const rows=[],logs=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)&&!/^events-\d{4}-\d\d-[a-z0-9]{1,8}$/.test(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
-    for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&id==="calendar")continue;
+    for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&(id==="calendar"||id==="sleepcal"))continue;   // links to a script: the file may be someone else's
       const to=sbLog(col)?logs:rows;if(to.length<(to===logs?BT_MAXLOGS:BT_MAXROWS)&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))to.push({user_id:db.uid,col,id,data:v});else skipped++}}
   const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length-logs.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":logs.length>=BT_MAXLOGS?"، أو السجل أطول من المسموح":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
@@ -9651,6 +9751,7 @@ document.addEventListener("click",e=>{
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
   db.doc("config/notelabels").onSnapshot(d=>{const l=d.exists&&d.data().list;kLabStore=Array.isArray(l)?l.filter(x=>typeof x==="string"&&x):[];if(view==="notes"&&$("#klab").hidden)render()},()=>{});
+  db.doc("config/assistant").onSnapshot(d=>{const v=aiAboutText(d.exists&&d.data().about);if(v===aiAbout)return;aiAbout=v;if(view==="settings")render()},()=>{});
   db.doc("config/menu").onSnapshot(mnApply);db.doc("config/team").onSnapshot(d=>{const p=d.exists&&d.data().people;team=Array.isArray(p)?p.filter(x=>x&&x.id&&x.name):[];if(!(view==="team"&&document.activeElement&&document.activeElement.closest("form")))render()},()=>{});
   db.doc("config/goals").onSnapshot(d=>{const it=d.exists&&d.data().items;goals=Array.isArray(it)?it.filter(g=>g&&g.on):[];if(!(view==="settings"&&document.activeElement&&document.activeElement.closest("#goals-set")))render()},()=>{});
   db.doc("config/routine").onSnapshot(d=>{const items=d.exists&&d.data().items;if(Array.isArray(items)&&items.length){routineItems=items;render()}},()=>{});
