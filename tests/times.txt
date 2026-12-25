@@ -131,3 +131,4 @@
 30 t_dailysheet_supabase
 25 t_eventlog_supabase
 60 t_stale_sheet_supabase
+12 t_money_overview

@@ -17,17 +17,25 @@ function mnyYearTable(y){
     return `<tr><th scope="row" class="hb-n">${esc(mnyMName(m,"long"))}</th><td>${mnyFmt(i.work)}</td><td>${mnyFmt(i.paid)}</td><td>${mnyFmt(i.left)}</td><td>${mnyFmt(i.ch)}</td><td>${mnyFmt(i.after)}</td><td>${mnyFmt(e.paid)}</td></tr>`}).join("");
   return `<div class="hb-wrap" role="region" aria-label="ملخص السنة" tabindex="0"><table class="hb-t mny-t"><caption class="sr-only">ملخص سنة ${esc(y)} شهر بشهر (بالجنيه)</caption><thead><tr><th scope="col" class="hb-n">الشهر</th><th scope="col">إجمالي الشغل</th><th scope="col">المدفوع</th><th scope="col">باقي الفلوس</th><th scope="col">الصدقة</th><th scope="col">بعد الصدقة</th><th scope="col">مصاريف مدفوعة</th></tr></thead><tbody>${rows}</tbody></table></div>`}
 const mnyIn=(kind,id,f,v,t,lab,extra)=>`<input class="mny-i" type="${t||"text"}" ${t==="number"?'step="0.01" min="0" inputmode="decimal"':""} data-mf="${kind}|${esc(id)}|${f}" value="${esc(v==null?"":v)}" aria-label="${esc(lab)}" ${extra||""}>`;
+// what is still owed to me (every month) and what I still have to pay this month, before the tables
+function mnyOverview(m){
+  const owed=[];Object.keys(mnyM).sort().forEach(mm=>mnyDoc(mm).jobs.forEach(j=>{const r=(+j.price||0)-(+j.paid||0);if(r>0)owed.push({mm,j,r})}));
+  const due=mnyDoc(m).exp.filter(e=>!e.done&&(+e.amount||0)>0).sort((a,b)=>(+a.day||32)-(+b.day||32));
+  const T=today(),past=e=>+e.day&&(m<T.slice(0,7)||(m===T.slice(0,7)&&+e.day<+T.slice(8)));
+  const box=(cls,title,total,rows,none)=>`<section class="mny-sec ${cls}"><h2>${title}${rows.length?` · <b>${mnyFmt(total)}</b>`:""}</h2>${rows.length?`<ul tabindex="0" aria-label="${title}">${rows.join("")}</ul>`:`<p class="note">${none}</p>`}</section>`;
+  return `<div class="mny-over">${box("mny-owed","فلوس لك عند الآخرين",owed.reduce((a,x)=>a+x.r,0),owed.map(x=>`<li><button type="button" data-mnym="${esc(x.mm)}"><span dir="auto">${esc(x.j.name||"بدون اسم")}${x.j.client?" · "+esc(x.j.client):""}</span><small>${esc(mnyMName(x.mm,"long"))}</small><b>${mnyFmt(x.r)}</b></button></li>`),"لا يوجد مبلغ متبقٍ لك.")}
+    ${box("mny-due","مصاريف لم تُدفع هذا الشهر",due.reduce((a,e)=>a+(+e.amount||0),0),due.map(e=>`<li class="${past(e)?"late":""}"><span dir="auto">${esc(e.name||"بدون اسم")}</span><small>${+e.day?"يوم "+(+e.day)+(past(e)?" · فات موعدها":""):""}</small><b>${mnyFmt(e.amount)}</b></li>`),"كل المصاريف مدفوعة.")}</div>`}
 function mnyJobsTable(d){
-  const rows=d.jobs.map(j=>`<tr data-row="${esc(j.id)}"><td class="hb-n">${mnyIn("job",j.id,"name",j.name,"text","اسم الشغلانة","maxlength=80")}</td><td>${mnyIn("job",j.id,"client",j.client,"text","العميل","maxlength=60")}</td>
-    <td>${mnyIn("job",j.id,"price",j.price?mnyN(j.price):"","number","السعر")}</td><td>${mnyIn("job",j.id,"paid",j.paid?mnyN(j.paid):"","number","المدفوع")}</td>
-    <td class="hb-s" data-calc="rem|${esc(j.id)}">${mnyFmt((+j.price||0)-(+j.paid||0))}</td><td class="hb-s" data-calc="ch|${esc(j.id)}">${mnyFmt(mnyJobCh(j))}</td>
-    <td><input type="checkbox" class="mny-ck" data-mf="job|${esc(j.id)}|gave" ${j.gave?"checked":""} aria-label="اتصدقت؟ ${esc(j.name||"")}"></td><td>${mnyIn("job",j.id,"note",j.note,"text","ملاحظات","maxlength=120")}</td>
+  const rows=d.jobs.map(j=>`<tr data-row="${esc(j.id)}"><td class="hb-n" data-label="الشغلانة">${mnyIn("job",j.id,"name",j.name,"text","اسم الشغلانة","maxlength=80")}</td><td data-label="العميل">${mnyIn("job",j.id,"client",j.client,"text","العميل","maxlength=60")}</td>
+    <td data-label="السعر">${mnyIn("job",j.id,"price",j.price?mnyN(j.price):"","number","السعر")}</td><td data-label="المدفوع">${mnyIn("job",j.id,"paid",j.paid?mnyN(j.paid):"","number","المدفوع")}</td>
+    <td class="hb-s" data-label="الباقي" data-calc="rem|${esc(j.id)}">${mnyFmt((+j.price||0)-(+j.paid||0))}</td><td class="hb-s" data-label="الصدقة" data-calc="ch|${esc(j.id)}">${mnyFmt(mnyJobCh(j))}</td>
+    <td data-label="اتصدقت؟"><input type="checkbox" class="mny-ck" data-mf="job|${esc(j.id)}|gave" ${j.gave?"checked":""} aria-label="اتصدقت؟ ${esc(j.name||"")}"></td><td data-label="ملاحظات">${mnyIn("job",j.id,"note",j.note,"text","ملاحظات","maxlength=120")}</td>
     <td><button type="button" class="mini" data-mnydel="job|${esc(j.id)}" aria-label="شيل سطر ${esc(j.name||"")}">×</button></td></tr>`).join("");
   return `<div class="hb-wrap" role="region" aria-label="جدول الدخل" tabindex="0"><table class="hb-t mny-t mny-in"><caption class="sr-only">الدخل: كل صف شغلانة</caption><thead><tr><th scope="col" class="hb-n">الشغلانة</th><th scope="col">العميل</th><th scope="col">السعر</th><th scope="col">المدفوع</th><th scope="col">الباقي</th><th scope="col">الصدقة</th><th scope="col">اتصدقت؟</th><th scope="col">ملاحظات</th><th scope="col"><span class="sr-only">شيل</span></th></tr></thead><tbody>${rows||`<tr><td colspan="9" class="hb-s">مفيش شغل متسجل الشهر ده</td></tr>`}</tbody></table></div>`}
 function mnyExpTable(d){
-  const rows=d.exp.map(e=>`<tr data-row="${esc(e.id)}"><td class="hb-n">${mnyIn("exp",e.id,"name",e.name,"text","المصروف","maxlength=60")}</td><td>${mnyIn("exp",e.id,"amount",e.amount?mnyN(e.amount):"","number","القيمة")}</td>
-    <td>${mnyIn("exp",e.id,"day",e.day||"","number","يوم الاستحقاق",'min=1 max=31 step=1')}</td><td><input type="checkbox" class="mny-ck" data-mf="exp|${esc(e.id)}|done" ${e.done?"checked":""} aria-label="اتدفع؟ ${esc(e.name||"")}"></td>
-    <td>${mnyIn("exp",e.id,"note",e.note,"text","ملاحظات","maxlength=120")}</td><td><button type="button" class="mini" data-mnydel="exp|${esc(e.id)}" aria-label="شيل ${esc(e.name||"")}">×</button></td></tr>`).join("");
+  const rows=d.exp.map(e=>`<tr data-row="${esc(e.id)}"><td class="hb-n" data-label="المصروف">${mnyIn("exp",e.id,"name",e.name,"text","المصروف","maxlength=60")}</td><td data-label="القيمة">${mnyIn("exp",e.id,"amount",e.amount?mnyN(e.amount):"","number","القيمة")}</td>
+    <td data-label="يوم الاستحقاق">${mnyIn("exp",e.id,"day",e.day||"","number","يوم الاستحقاق",'min=1 max=31 step=1')}</td><td data-label="اتدفع؟"><input type="checkbox" class="mny-ck" data-mf="exp|${esc(e.id)}|done" ${e.done?"checked":""} aria-label="اتدفع؟ ${esc(e.name||"")}"></td>
+    <td data-label="ملاحظات">${mnyIn("exp",e.id,"note",e.note,"text","ملاحظات","maxlength=120")}</td><td><button type="button" class="mini" data-mnydel="exp|${esc(e.id)}" aria-label="شيل ${esc(e.name||"")}">×</button></td></tr>`).join("");
   return `<div class="hb-wrap" role="region" aria-label="جدول المصاريف" tabindex="0"><table class="hb-t mny-t mny-in"><caption class="sr-only">المصاريف: كل صف مصروف</caption><thead><tr><th scope="col" class="hb-n">المصروف</th><th scope="col">القيمة</th><th scope="col">يوم الاستحقاق</th><th scope="col">اتدفع؟</th><th scope="col">ملاحظات</th><th scope="col"><span class="sr-only">شيل</span></th></tr></thead><tbody>${rows||`<tr><td colspan="6" class="hb-s">مفيش مصاريف متسجلة الشهر ده</td></tr>`}</tbody></table></div>`}
 function moneyView(){
   const T=today(),y0=(mnyMonth||T.slice(0,7)).slice(0,4),m=mnyMonth||T.slice(0,7),d=mnyDoc(m),prev=mnyDoc(mnyShift(m,-1));
@@ -36,6 +44,7 @@ function moneyView(){
   const doneTasks=tasks.filter(t=>t.status==="done"&&t.area==="work"&&t.client&&!parentOf(t)&&(t.doneDate||"").slice(0,7)===m&&!d.jobs.some(j=>j.taskId===t.id));
   const pick=doneTasks.length?`<details class="mny-pick"><summary>+ من تاسك عميل خلص الشهر ده (${doneTasks.length})</summary><div class="ds-chips">${doneTasks.slice(0,20).map(t=>`<button type="button" class="ds-c" data-mnytask="${esc(t.id)}">${esc(clip(t.title,40))} · ${esc(t.client)}</button>`).join("")}</div></details>`:"";
   return `<div id="mny"><div class="mny-top">${yr}${tabs}</div>
+   <div id="mny-over">${mnyOverview(m)}</div>
    <section class="mny-sec"><h2>الدخل · ${esc(mnyMName(m,"long"))}</h2>
     <label class="mny-rate">نسبة الصدقة % من المدفوع <input type="number" id="mny-ch" min="0" max="100" step="0.5" inputmode="decimal" value="${mnyN(mnyCfg.charity)}"></label>
     <div class="hb-sum mny-sum5" id="mny-sum-job">${mnyIncomeSum(m)}</div>${mnyJobsTable(d)}
@@ -55,6 +64,8 @@ async function mnySave(m,change){
 const MNY_LIST={job:"jobs",exp:"exp"};
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);
+  // a moment later, and only when it changed: redrawing under a press that left a cell would swallow it
+  setTimeout(()=>{const o=document.getElementById("mny-over");if(!o)return;const next=document.createElement("div");next.innerHTML=mnyOverview(m);if(next.innerHTML!==o.innerHTML)o.innerHTML=next.innerHTML},300);
   const a=document.getElementById("mny-sum-job"),b=document.getElementById("mny-sum-exp");if(a)a.innerHTML=mnyIncomeSum(m);if(b)b.innerHTML=mnyExpSum(m);
   d.jobs.forEach(j=>{const r=document.querySelector('[data-calc="rem|'+CSS.escape(j.id)+'"]'),c=document.querySelector('[data-calc="ch|'+CSS.escape(j.id)+'"]');if(r)r.textContent=mnyFmt((+j.price||0)-(+j.paid||0));if(c)c.textContent=mnyFmt(mnyJobCh(j))});
   const yt=document.querySelector('[aria-label="ملخص السنة"]');if(yt)yt.outerHTML=mnyYearTable(m.slice(0,4))}

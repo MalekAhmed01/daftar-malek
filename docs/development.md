@@ -303,6 +303,10 @@ the row security.
   account too: `page(build=SB_BUILD)` in `tests/harness.py`, with `pg.gh` standing for the account's rows (`t_dailysheet_supabase.py`, `t_eventlog_supabase.py`,
   `t_stale_sheet_supabase.py`).
 
+## Money page
+
+Above the month's tables: what is still owed (from every month) and the month's unpaid expenses; on a phone each table row is a card (`src/js/24_money.js`). Tests: `t_money_overview.py`.
+
 ## Client agreements (#167)
 
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
