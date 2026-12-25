@@ -1,4 +1,5 @@
 # Shared by t_journal_file and t_journal_file2: a journal of two invented days, an Obsidian folder (fsmock.js) and small helpers.
+from harness import SELECT_ALL, TO_END  # noqa: F401
 import datetime, json
 from harness import until
 import testclock
@@ -34,7 +35,7 @@ def folder(pg, allowed=True, slow=0, mod=5000):
 
 def typ(pg, t):
     pg.click("#j-text")
-    pg.keyboard.press("Control+End")
+    pg.keyboard.press(TO_END)
     pg.keyboard.type(t)
 
 
