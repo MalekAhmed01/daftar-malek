@@ -53,7 +53,7 @@ class Server(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(raw[: len(raw) // 2] if how == "cut" else raw)
         if how == "cut": self.close_connection = True
         if net["after"]: net["after"](self.command, self.path)
-    do_GET = do_POST = do_DELETE = go
+    do_GET = do_POST = do_PATCH = do_DELETE = go
 
 class Quiet(HTTPServer):
     def handle_error(self, *_): pass     # a program stopped in the middle hangs up on us
