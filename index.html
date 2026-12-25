@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hQeo+O9E08+kgOCy2lwTrDfxG/Xv1TCeeueMa4AZaoQ=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YM5m+ySbWx8XCYwMj4T9v8sB+v5TFX/X6su5n64LPT4=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -4449,7 +4449,8 @@ const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||S
 let listsHidden=false;try{listsHidden=localStorage.getItem("sideHidden")==="1"}catch(_){}
 function paintShell2(){const desk=isDesk();const cur=navKey();
   document.body.classList.toggle("dz",desk);
-  if(!desk){document.body.classList.remove("lists-on","dock-on");return}
+  if(!desk||shAlone){   // shAlone: someone with no notebook has no menu (44_shared.js)
+    document.body.classList.remove("lists-on","dock-on");if(shAlone)document.body.classList.remove("dock-off");return}
   const task=TASKV(cur)&&view!=="project";
   document.body.classList.toggle("lists-on",!listsHidden);
   const m=document.querySelector("[data-sidewide]");if(m)m.setAttribute("aria-expanded",String(!listsHidden));
@@ -7744,6 +7745,7 @@ const NEWS=[
 ,{id:"2026-12-25-phone-pages",items:["المحتوى على الموبايل: عمود أعرض، والعناوين تظهر كاملة، والأدوات في صف واحد.","رسائل التأكيد لا تمنع الضغط على ما تحتها."]}
 ,{id:"2026-12-25-shared-client-page",items:["في «المشتركون» افتح أي عميل لترى فيديوهاته ومهامه: على من، ومتى التسليم، وأين وصل العمل. ما ينتهي عندك يظهر عند شريكك."]}
 ,{id:"2026-12-25-shared-clients",items:["في «العمل» ثم «العملاء» صفحة جديدة: «المشتركون». عملاء تعمل عليهم مع شريكك، ويراهم كلاكما.","من زر «الأعضاء والرابط» ترسل إلى شريكك رابط دعوة. يحتاج كل منكما إلى حساب."]}
+,{id:"2026-12-25-shared-clients-review",items:["في «المشتركون» تظهر رسالة الخطأ بجانب السطر الذي تعدّله، لا في أعلى الصفحة.","رابط الدعوة الذي قبلته يفتح لك المساحة إذا ضغطته مرة أخرى.","قبل إزالة عضو أو المغادرة، ترى عدد الأعمال التي ستبقى بلا مسؤول."]}
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -7784,7 +7786,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="770336371774";
+const NV_ID="321851293069";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -10173,9 +10175,10 @@ var shS={uid:null,      // whose rows are on the screen
   inv:null,              // {token, info}: the opened invite; info null = the link is dead
   used:"", left:"",      // the invite that was accepted, and the space I left myself
   typed:{},              // what was being typed when another page was opened
-  check:null,            // after a save with no answer: did it happen after all?
+  check:null,            // after a save with no answer: {yes, note}: did it happen after all? note: what it said, to take back
   edit:null, tab:"", arch:null,   // of one client's page (45_shared_client.js), and the archived ones
-  off:"", note:"", busy:"", panel:"", ask:"", link:{}, ids:{}, focus:"", html:""};
+  off:"", note:"", at:"", seen:"", told:"",   // note: what went wrong, at: the line or row it is about ("" = the top), seen: the last one that was in sight, told: the last one a message said
+  busy:"", panel:"", ask:"", link:{}, ids:{}, focus:"", html:""};
 const SH_POLL=4000, SH_POLL_MAX=30000;
 const SH_ERR={
   net:"لا يوجد رد، ولا نعرف هل تم الحفظ. أعد المحاولة، ولن يتكرر.",
@@ -10211,15 +10214,24 @@ async function shRpc(fn,args){let r;
 async function shPeek(token){let r;
   try{r=await sbFetch(SB_URL+"/rest/v1/rpc/project_invite_peek",{method:"POST",cache:"no-store",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token})})}catch(_){throw new Error("net")}
   return shAnswer(r)}
+/* a message that is not about one line or row: at the top */
+const shSay=note=>{shS.note=note;shS.at=""};
 /* drawn at once: a form of the last account must not be there to send in the name of the next */
 const shForget=()=>{Object.assign(shS,{uid:null,list:null,st:{},panel:"",ask:"",link:{},ids:{},typed:{},check:null,edit:null,tab:"",arch:null});shRepaint()};
 /* the session ended. In the beta the notebook's own sign-in opens over the page */
 function shOver(){if(sbDb()){sbNeedLogin();return}
-  sbSess=null;sbLS.set(SB_SESS,null);shForget();shS.note=SH_ERR.auth}
+  sbSess=null;sbLS.set(SB_SESS,null);shForget();shSay(SH_ERR.auth)}
+/* a dead link may be the one I came in with, and the only one I kept. For a member the server answers with the space, for anybody else that it is
+   dead: nobody can join with it any more, so the name is never used */
+async function shMyLink(inv){let mine=null;
+  try{mine=await shRpc("project_invite_accept",{p_token:inv.token,p_name:"-"})}catch(e){if(e.message!=="invite_dead")throw e}
+  inv.asked=true;
+  if(mine&&shInvite===inv.token){shS.used=inv.token;SH_DO.home();toast("أنت عضو في هذه المساحة بالفعل")}}
 async function shPullOnce(){
   try{
     if(shInvite&&(!shS.inv||shS.inv.token!==shInvite)){const token=shInvite,info=await shPeek(token);if(token===shInvite)shS.inv={token,info}}
     sbAdopt();if(sbOther&&!sbDb()){shForget();sbAdopt()}   // someone else signed in from another tab: their spaces, not a mix
+    if(sbSess&&shInvite&&shS.inv&&!shS.inv.info&&!shS.inv.asked)await shMyLink(shS.inv);
     if(sbSess){
       const uid=shS.uid=sbSess.user.id,list=await shRpc("project_list"),st={};
       const todo=list.filter(p=>{const old=shS.st[p.id];if(old&&old.rev===p.rev){st[p.id]=old;return false}return true});
@@ -10231,9 +10243,10 @@ async function shPullOnce(){
       if(!sbSess||sbSess.user.id!==uid||shS.uid!==uid)return;   // signed out while this was on its way
       if(bad&&list.some(p=>!p.parent_id&&!st[p.id])){Object.assign(shS.st,st);throw bad}   // a space itself is missing: what did arrive is kept for the next time
       const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
-      shS.list=list;shS.st=st;shLanded();if(shS.check){if(shS.check())shS.note="";shS.check=null}
+      shS.list=list;shS.st=st;shLanded();
+      const c=shS.check;shS.check=null;if(c&&c.yes()&&shS.note===c.note)shS.note="";   // not the note of something that was pressed since
       shEditGone();
-      if(lost)shS.note=`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.`;
+      if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.`);
       if(bad)throw bad}
     else if(shS.uid)shForget();
     shS.off="";shWait=SH_POLL}
@@ -10251,21 +10264,26 @@ async function shPull(fresh){
 /* a new client or space whose save arrived, also when its answer was lost: its line is emptied, unless other words were typed meanwhile */
 function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)||shItem(d.id)){
   delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";if(shS.typed[d.input]===d.name)delete shS.typed[d.input];
-  shS.note="";toast(`تمت إضافة «${d.name}»`)}}
+  if(d.note&&shS.note===d.note&&shS.at===k)shS.note="";toast(`تمت إضافة «${d.name}»`)}}   // the note may be about something pressed since
 /* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
-async function shSave(what,fn,args,ok,check){
-  if(shS.busy)return;shS.busy=what;shS.note="";shRepaint();
+async function shSave(what,fn,args,ok,check,at){
+  at=at||"";if(shS.busy)return;shS.busy=what;
+  if(shS.note===shS.seen||shS.at===at){shS.note="";shS.at=at}   // an error about something else that was not seen yet stays
+  shRepaint();
   try{const r=await shRpc(fn,args);if(ok)ok(r);await shPull(true)}
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
-      if(e.message!=="other"){shS.note=SH_ERR[e.message];if(e.message==="net")shS.check=check||null}
-      await shPull(true);if(e.message==="other")shS.note=SH_ERR.other}}
+      if(e.message!=="other"){shS.note=SH_ERR[e.message];shS.at=at;if(e.message==="net")shS.check=check?{yes:check,note:shS.note}:null;if(shS.ids[what])shS.ids[what].note=shS.note}
+      if(e.message==="changed"){const old=shS.st[args.p_project||args.p_id];if(old)old.rev=null}   // our copy is old, whatever the list says: read it again
+      await shPull(true);if(e.message==="other")shSay(SH_ERR.other)}}
   shS.busy="";shEditGone();shRepaint()}
 /* sent again with the same words it keeps its id, so a save whose answer was lost never makes two */
 function shNew(key,input,name,args,fn,make){name=name.trim();
   const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,input};
-  return shSave(key,fn||"project_save",make?make(id,name):{p_id:id,p_name:name,...args})}
+  return shSave(key,fn||"project_save",make?make(id,name):{p_id:id,p_name:name,...args},null,()=>!shS.ids[key],key)}
+const shWaitSay=()=>{if(window.toastUndo&&!$("#toast").hidden)return;   // the undo of a delete is the only way back
+  toast("انتظر حتى يكتمل الحفظ، ثم اضغط مرة أخرى")};
 
 /* ---------- drawing ---------- */
 const shBtn=(act,label,id="",cls="btn")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}">${label}</button>`;
@@ -10275,7 +10293,9 @@ const shAsk=(key,label,q,yes)=>shS.ask===key?`<span class="sh-ask"><span>${q}</s
 /* the switch at the top of the two clients pages */
 function shSwitch(on){if(!shS||!SB_URL||shAlone)return "";
   return `<div class="segs sh-switch" role="group" aria-label="أي عملاء">${[["clients","عملائي"],["shared","المشتركون"]].map(([k,n])=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${n}</button>`).join("")}</div>`}
-const shNote=()=>(shS.note?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
+/* what went wrong, once: in the line or the row it is about when that is on the page (shHere), else at the top */
+const shHere=at=>shS.note&&shS.at===at?`<p class="sh-warn" role="alert">${shS.note}</p>`:"";
+const shNote=placed=>(shS.note&&!placed?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
   (shS.off?`<p class="sh-warn" role="status">${shS.off==="net"?"لا يوجد اتصال.":"الخادم لا يستجيب الآن."} ${shS.list?"المعروض آخر نسخة وصلت، وسيظهر الجديد تلقائياً.":"تتكرر المحاولة تلقائياً."}</p>`:"");
 /* the beta signs in with its own window, over this page */
 const shLogin=label=>document.getElementById("bt-login")?"":`<form class="sh-form" id="sh-login">
@@ -10294,12 +10314,13 @@ function shView(){
       <form class="sh-form" id="sh-create"><label>اسم المساحة<input id="sh-name" maxlength="120" placeholder="مثال: عملاء الفيديو" required></label>${shMe}
       ${shGo("space","إنشاء المساحة","جارٍ الحفظ…")}</form><p class="note">دعاك شخص؟ افتح الرابط الذي أرسله إليك.</p>`)+shAccount():
     shClient?shClientView():
-    shNote()+shSpaces().map(shSpace).join("")+shAccount();
+    shSpacesView()+shAccount();
   return `<div id="sh" aria-busy="${!!shS.busy}">${shSwitch("shared")}${body}${shAlone?`<p class="note sh-acc"><span>لديك دفتر على GitHub؟</span>${shBtn("notebook","توصيل الدفتر","","mini")}</p>`:""}</div>`}
+function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id))+all}
 function shInviteView(){
   const v=shS.inv&&shS.inv.token===shInvite?shS.inv:null;
-  if(!v)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);
-  if(!v.info)return shCard(`<h2>هذا الرابط لم يعد صالحاً</h2><p>استُخدم أو أُلغي أو انتهت مدته. اطلب رابطاً جديداً ممن أرسله.</p>${shBtn("home","متابعة","","btn primary")}`);
+  if(!v||!v.info&&sbSess&&!v.asked)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);   // asked: only then is it known not to be mine (shMyLink)
+  if(!v.info)return shCard(`<h2>هذا الرابط لم يعد صالحاً</h2><p>استُخدم أو أُلغي أو انتهت مدته. ${sbSess?"اطلب":"إن كنت قبلته من قبل، فسجّل الدخول لتفتح مساحتك. وإلا فاطلب"} رابطاً جديداً ممن أرسله.</p>${shBtn("home","متابعة","","btn primary")}`);
   const {by,project,expires_at}=v.info,mine=shS.list&&shSpaces().find(p=>p.role==="owner"&&shS.st[p.id].invite&&+new Date(shS.st[p.id].invite.expires_at)===+new Date(expires_at));
   if(mine)return shCard(`<h2>هذا رابطك إلى ${shBdi(project)}</h2><p>أرسله إلى شريكك ليفتحه بحسابه. ما زال صالحاً حتى ${shDay(expires_at)}.</p>${shBtn("home","متابعة","","btn primary")}`);
   return shCard(`<p class="sh-by">دعوة من ${shBdi(by)} إلى مساحة</p><h2>${shBdi(project)}</h2>
@@ -10313,12 +10334,16 @@ function shSpace(p){
       <button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div>
     ${open?shPanel(p,st,on):""}
     ${cl.length?`<ul class="sh-list">${cl.map(shClientRow).join("")}</ul>`:""}
-    ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…",shS.panel||shSpaces().length>1?"btn":"btn primary")}</form>
+    ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…",shS.panel||shSpaces().length>1?"btn":"btn primary")}</form>${shHere("c"+p.id)}
       <p class="note">يراه كل من في المساحة.${shAlone?"":" العميل الخاص بك أضفه في «عملائي»."}</p>`:`<p class="note">يضيف صاحب المساحة أول عميل، وبعدها يمكنك الإضافة.</p>`}${shSpaces().find(x=>x.role==="owner")===p?shArchive(p):""}</section>`}
+/* the open work that is only on this person: whoever goes leaves it on nobody (#115) */
+function shLeft(p,who){const n=shS.list.filter(c=>c.parent_id===p.id&&shS.st[c.id]).reduce((n,c)=>n+shOpenItems(shS.st[c.id]).filter(i=>shHolders(shS.st[c.id],i).join()===who).length,0);
+  const more=shS.list.some(c=>c.parent_id===p.id&&!shS.st[c.id]);
+  return n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}${more?"، وربما أكثر، فلم يصل عمل بعض العملاء بعد":""}.`:more?" وقد يبقى عمل بلا مسؤول، فلم يصل عمل بعض العملاء بعد.":""}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
   return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>
-      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.`,"تأكيد الإزالة"):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة","لن ترى هذه المساحة بعدها.","تأكيد المغادرة"):""}</li>`).join("")}</ul>
+      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة"):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
     ${own?`<h3>رابط الدعوة</h3>${link?`<p>لشخص واحد، وصالح حتى ${shDay(inv.expires_at)}. الدخول بحساب.</p><input class="sh-link" id="sh-link" dir="ltr" readonly aria-label="رابط الدعوة" value="${esc(link)}">
         <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
       :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
@@ -10337,7 +10362,12 @@ function shPaint(v){
     for(const [id,x] of vals){const e=document.getElementById(id);if(!e)continue;
       if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x))toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.");else e.value=x}
     const f=at&&v.querySelector(at);if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
-  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f)f.focus({preventScroll:f.dataset.sh==="tab"})}}
+  const typing=v.contains(document.activeElement)&&document.activeElement.matches("input,select")?document.activeElement:null;
+  if(shS.note!==shS.seen){const n=shS.note&&v.querySelector(".sh-warn[role=alert]"),r=n&&n.getBoundingClientRect();
+    /* off the screen: brought into sight, but not away from a box that is being typed in, unless it is about that box. Then a message says it, and it comes when the typing ends */
+    if(r&&(r.top<60||r.bottom>innerHeight-90)&&typing&&![n.previousElementSibling,n.closest("form")].some(x=>x&&x.contains(typing))){if(shS.told!==shS.note)toast(n.textContent);shS.told=shS.note}
+    else{if(r&&(r.top<60||r.bottom>innerHeight-90))n.scrollIntoView({block:"center"});shS.seen=shS.told=shS.note}}
+  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f&&(!typing||f===typing))f.focus({preventScroll:f.dataset.sh==="tab"})}}   // the end of a save does not take the keyboard from another box
 const shRepaint=()=>{if(view==="shared"&&(shAlone||!ghScreen))shPaint($("#view"))};
 
 /* ---------- doing ---------- */
@@ -10363,17 +10393,20 @@ function shLogout(){const s=sbSess;sbSess=null;sbLS.set(SB_SESS,null);shS.note="
   if(s)(async()=>{let t=s.access_token;
     if(s.expires_at-60<Date.now()/1000){const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:s.refresh_token});if(!r.ok)return;t=r.j.access_token}
     await sbAuthReq("logout?scope=local",null,"POST",t)})().catch(()=>{})}
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-sh]");if(!b||shS.busy)return;await SH_DO[b.dataset.sh](b.dataset.id);shRepaint()});
-document.addEventListener("submit",async e=>{const f=e.target;if(!f.closest("#sh"))return;e.preventDefault();if(shS.busy)return;
+/* while a change is on its way a press says to wait. Not queued, and no leaving: the form keeps its words until the answer, and an error stays beside its line */
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-sh]");if(!b)return;if(shS.busy){shWaitSay();return}
+  await SH_DO[b.dataset.sh](b.dataset.id);shRepaint()});
+document.addEventListener("submit",async e=>{const f=e.target;if(!f.closest("#sh"))return;e.preventDefault();if(shS.busy){shWaitSay();return}
   if(f.dataset.shadd){const p=f.dataset.shadd,i=f.querySelector("input");shS.focus="#"+i.id;return shNew("c"+p,i.id,i.value,{p_parent:p})}
   if(f.id==="sh-create")return shNew("space","sh-name",$("#sh-name").value,{p_my_name:$("#sh-me").value});
   if(f.id==="sh-join")return shSave("join","project_invite_accept",{p_token:shInvite,p_name:$("#sh-me").value},()=>{shS.used=shInvite;SH_DO.home();toast("تم الدخول إلى المساحة")});
   if(f.id==="sh-login"){shS.busy="login";shS.note="";shRepaint();
     try{const s=await sbSignIn($("#sh-email").value.trim(),$("#sh-pw").value);shForget();await shPull(true);
-      if(!sbStored()&&sbSess===s)shS.note="ذاكرة المتصفح ممتلئة، فستحتاج إلى الدخول مرة أخرى عند فتح الصفحة."}
-    catch(x){shS.note=x.message==="bad"?"البريد أو كلمة المرور غير صحيحة.":x.message==="rate"?"محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.":x.message==="other"?"الخادم لا يستجيب الآن. أعد المحاولة بعد قليل.":"تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة."}
+      if(!sbStored()&&sbSess===s)shSay("ذاكرة المتصفح ممتلئة، فستحتاج إلى الدخول مرة أخرى عند فتح الصفحة.")}
+    catch(x){shSay(x.message==="bad"?"البريد أو كلمة المرور غير صحيحة.":x.message==="rate"?"محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.":x.message==="other"?"الخادم لا يستجيب الآن. أعد المحاولة بعد قليل.":"تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة.")}
     shS.busy="";shRepaint()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&view==="shared"&&(shS.ask||shS.edit)&&!document.getElementById("pk")){shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&view==="shared"&&(shS.ask||shS.edit)&&!document.getElementById("pk")){if(shS.busy){shWaitSay();return}shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
+document.addEventListener("focusout",()=>{if(view==="shared"&&shS.note!==shS.seen)setTimeout(shRepaint,0)});   // an error that waited for the typing to end
 document.addEventListener("visibilitychange",()=>{if(shOn())shPull()});
 addEventListener("online",()=>{if(shOn())shPull()});
 /* signed in or out from another tab. The notebook on GitHub has nothing to do with the account, so it is not touched; the beta has its own (patch_beta.py) */
@@ -10385,6 +10418,8 @@ function shStandAlone(){shAlone=ghScreen=true;view="shared";document.body.classL
 function shConnectLine(){const f=$("#gh-form");if(SB_URL&&f&&!$("#gh-back"))f.insertAdjacentHTML("beforeend",`<p class="note sh-acc"><span>لديك حساب، أو دعاك شخص؟</span>${shBtn("alone","العملاء المشتركون","","mini")}</p>`)}
 /* the address changed to the shared clients, or an invite, in a tab that shows the connect screen; and what was being typed is kept when leaving */
 {const _g=goView;goView=function(k){
+  if(shAlone&&k!=="shared")return;   // there is no other page: no notebook here
+  if(k==="shared"&&view==="shared"&&shS.busy&&!routeLock){shWaitSay();return}
   if(k==="shared"&&!routeLock){shClient="";shS.edit=null}   // «المشتركون» is always the list, also from a client's page
   if(k==="shared"&&SB_URL&&ghScreen&&!shAlone&&!$("#gh-back")){shStandAlone();return}
   if(k!=="shared"&&view==="shared"){const o=$("#sh");shS.note="";if(o)shS.typed=Object.fromEntries(shTyped(o).filter(([id])=>id!=="sh-pw"))}
@@ -10414,7 +10449,7 @@ function shPick(st,i,w){return w==="all"?shActive(st).map(m=>m.id):w==="keep"?sh
 function shEditGone(){const e=shS.edit;if(!e||e.what!=="item")return;
   const f=shItem(e.id),i=document.querySelector("#sh-item [name=t]");if(i)e.typed=i.value;
   if(shS.busy||f&&!f.i.done_at&&shMine(f.s,f.i))return;
-  shS.edit=null;shS.ask="";shS.note=`أُغلق التعديل: هذا العمل اكتمل أو انتقل إلى غيرك أو حُذف.${e.typed?` ما كتبته: ${shBdi(e.typed)}`:""}`}
+  shS.edit=null;shS.ask="";shSay(`أُغلق التعديل: هذا العمل اكتمل أو انتقل إلى غيرك أو حُذف.${e.typed?` ما كتبته: ${shBdi(e.typed)}`:""}`)}
 /* a client in the list of its space */
 function shClientRow(c){const st=shS.st[c.id],open=st?shOpenItems(st):[],n=open[0];
   return `<li><button type="button" class="sh-open" data-sh="open" data-id="${esc(c.id)}"><span class="sh-n">${shBdi(c.name)}</span>
@@ -10425,24 +10460,25 @@ function shClientView(){
   if(!st)return shCard(`<h2>هذا العميل غير متاح</h2><p>ربما أُرشف، أو لم تعد عضواً في مساحته، أو أنك دخلت بحساب آخر.</p>${shNote()}${shBtn("all","كل العملاء","","btn primary")}`);
   const open=shOpenItems(st),done=st.items.filter(i=>i.done_at).sort((a,b)=>b.done_at.localeCompare(a.done_at)),tab=shS.tab==="done"?"done":"open";
   const ed=shS.edit&&shS.edit.what==="client"&&shS.edit.id===c.id;
+  const placed=(tab==="done"?done:open).some(i=>i.id===shS.at)||tab==="open"&&["video","task"].includes(shS.at);
   return `<section class="section sh-client">${back}
     ${ed?`<form class="sh-form sh-ed" id="sh-rename"><label>اسم العميل<input id="sh-cn-${esc(c.id)}" name="n" maxlength="120" value="${esc(c.name)}" required></label>${shS.edit.was!==st.version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(c.name)}</p>`:""}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`
       :`<div class="sh-head"><h2>${shBdi(c.name)}</h2><div class="sh-row">${shBtn("rename","تعديل الاسم",c.id,"mini")}${c.role==="owner"?shAsk("archive|"+c.id,"أرشفة","يختفي العميل عند الجميع، ويمكنك استعادته.","تأكيد الأرشفة"):""}</div></div>`}
-    ${shNote()}
+    ${shNote(placed)}
     <div class="segs sh-switch" role="group" aria-label="أي عمل">${[["open","المفتوح",open.length],["done","المكتمل",done.length]].map(([k,n,q])=>`<button type="button" data-sh="tab" data-id="${esc(k)}" aria-pressed="${k===tab}">${n} ${q}</button>`).join("")}</div>
     ${tab==="done"?done.length?`<ul class="sh-list sh-items">${done.map(i=>shDoneRow(st,i)).join("")}</ul>`:`<p class="note">لم يكتمل شيء بعد.</p>`
       :[["video","الفيديوهات","إضافة فيديو عليك…","عنوان الفيديو الجديد"],["task","المهام","إضافة مهمة عليك…","عنوان المهمة الجديدة"]].map(([k,h,ph,l])=>{const rows=open.filter(i=>i.kind===k);
         return `<h3>${h}</h3>${rows.length?`<ul class="sh-list sh-items">${rows.map(i=>shItemRow(st,i)).join("")}</ul>`:""}
-          <form class="sh-add" data-shitem="${esc(k)}"><input id="sh-new-${esc(k)}" maxlength="200" aria-label="${l}" placeholder="${ph}" required>${shGo(k,"إضافة","جارٍ الحفظ…",k==="video"&&!shS.edit?"btn primary":"btn")}</form>`}).join("")}</section>`}
+          <form class="sh-add" data-shitem="${esc(k)}"><input id="sh-new-${esc(k)}" maxlength="200" aria-label="${l}" placeholder="${ph}" required>${shGo(k,"إضافة","جارٍ الحفظ…",k==="video"&&!shS.edit?"btn primary":"btn")}</form>${shHere(k)}`}).join("")}</section>`}
 function shItemRow(st,i){
   const mine=shMine(st,i),S=shStages(),late=i.due_on&&i.due_on<today(),v=i.kind==="video";
   if(mine&&shS.edit&&shS.edit.what==="item"&&shS.edit.id===i.id)return `<li>${shItemForm(st,i)}</li>`;
   const text=`<span class="sh-n">${shBdi(i.title)}</span><small>${shWho(st,i)} · <span${late?' class="sh-late"':""}>${shDue(i)}${late?" (متأخر)":""}</span></small>`;
   return `<li>${mine?`<button type="button" class="sh-open" data-sh="edit" data-id="${esc(i.id)}" title="تعديل">${text}</button>`:`<div class="sh-open">${text}</div>`}
     ${mine?`<span class="sh-acts">${v?`<select id="sh-st-${esc(i.id)}" data-shstage="${esc(i.id)}" aria-label="مرحلة ${esc(i.title)}">${["todo","doing","draft","changes"].map(k=>`<option value="${esc(k)}"${k===i.stage?" selected":""}>${S[k]}</option>`).join("")}</select>`:""}
-      ${shBtn("finish",v?"تم التسليم":"تمت",i.id)}</span>`:`<small class="sh-stage">${v?S[i.stage]||"":"مفتوحة"}</small>`}</li>`}
+      ${shBtn("finish",v?"تم التسليم":"تمت",i.id)}</span>`:`<small class="sh-stage">${v?S[i.stage]||"":"مفتوحة"}</small>`}${shHere(i.id)}</li>`}
 function shDoneRow(st,i){const S=shStages();
-  return `<li><div class="sh-open"><span class="sh-n">${shBdi(i.title)}</span><small>${i.kind==="video"?"فيديو":"مهمة"} · ${S[i.stage]||""} ${esc(fmtShort(i.done_on))} · ${shPerson(st,i.done_by)}</small></div>${shMine(st,i)?shBtn("reopen","تراجع",i.id,"mini"):""}</li>`}
+  return `<li><div class="sh-open"><span class="sh-n">${shBdi(i.title)}</span><small>${i.kind==="video"?"فيديو":"مهمة"} · ${S[i.stage]||""} ${esc(fmtShort(i.done_on))} · ${shPerson(st,i.done_by)}</small></div>${shMine(st,i)?shBtn("reopen","تراجع",i.id,"mini"):""}${shHere(i.id)}</li>`}
 /* what I typed stays when the partner saved first: theirs is shown beside it, and saving again is on purpose */
 function shItemForm(st,i){
   const v=i.kind==="video",all=shActive(st),on=shHolders(st,i),many=!v&&all.length>1,now=on.length===1?on[0]:many&&on.length===all.length?"all":"keep",e=shS.edit,
@@ -10451,14 +10487,14 @@ function shItemForm(st,i){
     <div class="sh-two"><label>المسؤول<select id="sh-iw-${esc(i.id)}" name="w">${now==="keep"?opt("keep",on.length?on.map(a=>esc(all.find(m=>m.id===a).name)).join(" و"):"بلا مسؤول"):""}${all.map(m=>opt(m.id,esc(m.name))).join("")}${many?opt("all","الجميع، ويكفي أن ينجزها واحد"):""}</select></label>
     <label>${v?"موعد التسليم":"الموعد"}<input id="sh-id-${esc(i.id)}" name="d" type="date" value="${esc(i.due_on||"")}"></label></div>
     ${e.was!==i.rev?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(i.title)} · ${shWho(st,i)} · ${shDue(i)}</p>`:""}
-    <div class="sh-row">${shGo("item","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}${shAsk("item-del|"+i.id,"حذف","يختفي عند الجميع.","تأكيد الحذف")}</div></form>`}
+    ${shHere(i.id)}<div class="sh-row">${shGo("item","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}${shAsk("item-del|"+i.id,"حذف","يختفي عند الجميع.","تأكيد الحذف")}</div></form>`}
 /* the owner's archived clients, under the list of the space */
 function shArchive(p){
   if(p.role!=="owner")return "";const a=shS.arch;
-  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
+  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
 
 function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage;
-  return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},()=>msg&&toast(msg),()=>{const n=shItem(id);return !!n&&n.i.stage===to})}
+  return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},()=>msg&&toast(msg),()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
 function shGoTo(id){shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
 /* the undo of a delete: waits for the change that is running, and can be pressed again when it did not arrive */
@@ -10466,7 +10502,8 @@ async function shRestore(p,id,uid){while(shS.busy)await new Promise(r=>setTimeou
   if(shS.uid!==uid)return;let ok=false;const yes=()=>{ok=true;toast("تمت الاستعادة")};
   await shSave("item-back","project_item_archive",{p_project:p,p_id:id,p_on:false},yes,()=>{if(shItem(id))yes();return ok});
   if(!ok&&shS.uid===uid)toast("لم تتم الاستعادة. اضغط للمحاولة مرة أخرى.",()=>shRestore(p,id,uid))}
-function shEdited(e){shS.edit=null;shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)}
+/* saved: its form closes. Known late, after an answer that was lost, another form may be open by then */
+function shEdited(e){if(shS.edit!==e)return;shS.edit=null;shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)}
 Object.assign(SH_ERR,{bad_who:"المسؤول لم يعد عضواً في المساحة. اختر شخصاً آخر.",bad_item:"العنوان أو الموعد غير صحيح.",bad_stage:"هذه المرحلة غير متاحة.",finished:"هذا العمل مكتمل. اضغط «تراجع» أولاً.",
   has_open:"على شريكك عمل مفتوح عند هذا العميل. ينتهي منه أو ينقله أولاً، ثم أرشف العميل."});
 Object.assign(SH_DO,{
@@ -10476,28 +10513,30 @@ Object.assign(SH_DO,{
   rename:id=>{const st=shS.st[id];if(st){shS.edit={what:"client",id,ver:st.version,was:st.version};shS.ask="";shS.focus="#sh-rename [name=n]"}},
   edit:id=>{const f=shItem(id);if(f){shS.edit={what:"item",id,rev:f.i.rev,was:f.i.rev};shS.ask="";shS.focus="#sh-item [name=t]"}},
   "edit-no":()=>{const e=shS.edit;shS.edit=null;shS.ask="";shS.note="";if(e)shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)},
-  finish:id=>{const f=shItem(id);shS.focus=SH_TAB;if(f)return shStage(id,f.i.kind==="video"?"delivered":"done",f.i.kind==="video"?"تم التسليم. للتراجع افتح «المكتمل»":"تمت المهمة. للتراجع افتح «المكتمل»")},
-  reopen:id=>{const f=shItem(id);shS.focus=SH_TAB;if(f)return shStage(id,f.i.kind==="video"?"doing":"todo","عاد إلى المفتوح")},
-  arch:async()=>{if(shS.arch){shS.arch=null;return}
-    try{const l=await shRpc("project_archived");shS.arch=l;shS.note=""}catch(e){shS.note=e.message==="net"?"لا يوجد اتصال. أعد المحاولة.":SH_ERR[e.message]}},
+  finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.focus=SH_TAB;return shStage(id,f.i.kind==="video"?"delivered":"done",f.i.kind==="video"?"تم التسليم. للتراجع افتح «المكتمل»":"تمت المهمة. للتراجع افتح «المكتمل»")},
+  reopen:id=>{const f=shItem(id);if(!f||!f.i.done_at)return;shS.focus=SH_TAB;return shStage(id,f.i.kind==="video"?"doing":"todo","عاد إلى المفتوح")},
+  arch:async()=>{if(shS.arch){shS.arch=null;return}shS.note="";shRepaint();
+    try{const l=await shRpc("project_archived");shS.arch=l}catch(e){shSay(e.message==="net"?"لا يوجد اتصال. أعد المحاولة.":SH_ERR[e.message]);shS.at="arch"}},
   unarchive:id=>shSave("unarchive","project_archive",{p_project:id,p_on:false},()=>{shS.arch=(shS.arch||[]).filter(c=>c.id!==id);toast("تمت استعادة العميل")},()=>shS.list.some(p=>p.id===id))});
 Object.assign(SH_YES,{
-  archive:id=>shSave("archive","project_archive",{p_project:id,p_on:true},()=>{shGoTo("");toast("تمت الأرشفة")},()=>!shS.list.some(p=>p.id===id)),
-  "item-del":id=>{const f=shItem(id),uid=shS.uid,gone=()=>{shS.edit=null;toast("تم الحذف",()=>shRestore(f.p,id,uid))};
-    if(f)return shSave("item-del","project_item_archive",{p_project:f.p,p_id:id,p_on:true},gone,()=>{const x=!shItem(id);if(x)gone();return x})}});
+  archive:id=>shSave("archive","project_archive",{p_project:id,p_on:true},()=>{if(shClient===id)shGoTo("");toast("تمت الأرشفة")},()=>!shS.list.some(p=>p.id===id)),
+  "item-del":id=>{const f=shItem(id),uid=shS.uid,gone=()=>{if(shS.edit&&shS.edit.id===id)shS.edit=null;toast("تم الحذف",()=>shRestore(f.p,id,uid))};
+    if(f)return shSave("item-del","project_item_archive",{p_project:f.p,p_id:id,p_on:true},gone,()=>{const x=!shItem(id);if(x)gone();return x},id)}});
 /* a select that the server refused, or that was changed while another save was running, goes back to what is true */
 document.addEventListener("change",async e=>{const id=e.target.dataset&&e.target.dataset.shstage;if(!id)return;
-  const to=e.target.value;if(!shS.busy)await shStage(id,to);shS.html="";shRepaint()});
-document.addEventListener("submit",e=>{const f=e.target,st=shS.st[shClient];if(!f.closest("#sh")||shS.busy||!st)return;
+  const to=e.target.value;if(shS.busy)shWaitSay();else await shStage(id,to);shS.html="";shRepaint()});
+document.addEventListener("submit",e=>{const f=e.target,st=shS.st[shClient];if(!f.closest("#sh")||shS.busy||!st)return;   // busy: 44_shared.js says so
+  const same=()=>{shS.note="";shEdited(shS.edit);toast("لم يتغير شيء");shRepaint()};   // not sent: the server would number it, and then refuse the next real edit
   if(f.dataset.shitem){const k=f.dataset.shitem,i=f.querySelector("input");shS.focus="#"+i.id;
     return shNew(k,i.id,i.value,{},"project_item_save",(id,name)=>({p_project:shClient,p_id:id,p_kind:k,p_title:name,p_assignees:[st.me]}))}
   const ed=shS.edit,val=n=>f.elements[n].value.trim();if(!ed)return;
-  if(f.id==="sh-rename"){const name=val("n");
+  if(f.id==="sh-rename"){const name=val("n");if(name===st.name&&ed.ver===st.version)return same();
     return shSave("rename","project_save",{p_id:ed.id,p_name:name,p_version:ed.ver},()=>{shEdited(ed);toast("تم حفظ الاسم")},()=>{const x=shS.list.some(p=>p.id===ed.id&&p.name===name);if(x)shEdited(ed);return x})
       .then(()=>{const n=shS.st[ed.id];if(shS.edit===ed&&n&&n.version!==ed.ver){ed.ver=n.version;shRepaint()}})}
-  if(f.id==="sh-item"){const x=shItem(ed.id);if(!x)return;const title=val("t"),due=val("d")||null,who=shPick(x.s,x.i,val("w"));
+  if(f.id==="sh-item"){const x=shItem(ed.id);if(!x)return;const title=val("t"),due=val("d")||null,who=shPick(x.s,x.i,val("w")),key=l=>[...l].sort().join();
+    if(title===x.i.title&&due===(x.i.due_on||null)&&key(who)===key(shHolders(x.s,x.i))&&ed.rev===x.i.rev)return same();
     return shSave("item","project_item_save",{p_project:x.p,p_id:x.i.id,p_kind:x.i.kind,p_title:title,p_assignees:who,p_due:due,p_rev:ed.rev},()=>{shEdited(ed);toast("تم الحفظ")},
-      ()=>{const n=shItem(ed.id),same=!!n&&n.i.title===title&&n.i.due_on===due&&[...n.i.assignees].sort().join()===[...who].sort().join();if(same)shEdited(ed);return same})
+      ()=>{const n=shItem(ed.id),same=!!n&&n.i.title===title&&n.i.due_on===due&&key(n.i.assignees)===key(who);if(same)shEdited(ed);return same},ed.id)
       .then(()=>{const n=shItem(ed.id);if(shS.edit===ed&&n&&n.i.rev!==ed.rev){ed.rev=n.i.rev;shRepaint()}})}});
 </script>
 </body>
