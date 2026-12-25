@@ -205,7 +205,7 @@ class SupabaseDB{
     if(put)this.savePending()}
   file(name){if(!this.files[name]){const c=this.cache[name];
       this.files[name]={name,docs:c?c.docs:{},subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0,w:0,bad:{},gone:{},down:false};
-      if(c)setTimeout(()=>this.emit(name),0);
+      if(c)setTimeout(()=>onArrival(()=>this.emit(name)),0);
       /* the event history is only added to: what is there is not read, a month of it for one line */
       if(sbLog(name)){Object.assign(this.files[name],{loaded:true,fresh:true,st:{}});setTimeout(()=>this.flushSoon(name,10),0)}
       else this.load(name);}
@@ -247,14 +247,14 @@ class SupabaseDB{
       if(f.w!==w||f.st!==old)return;   // something was written here while we were reading, or another read finished first: this answer is older than the screen, the next poll looks again
       ch.forEach(id=>{if(id in got)f.docs[id]=got[id];else if(id in old)st[id]=old[id];else delete st[id]});const left={...f.docs};gone.forEach(id=>{delete left[id]});this.keepGone(name,left);f.docs=left;
       f.st=st;this.replay(name);
-      if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);this.emit(name)}}
+      if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);onArrival(()=>this.emit(name))}}
     this.saved();return true}
   async fetch(name){const f=this.files[name];let docs;
     for(let i=0;i<3;i++){const w=f.w;docs=await this.rows(name);if(f.w===w)break}   // written here meanwhile: this answer is older than the screen, read again
     const before=f.loaded?sbStable(f.docs):null;this.keepGone(name,docs);f.docs=docs;f.down=false;this.replay(name);
     const first=!f.loaded,answered=!f.fresh;f.loaded=f.fresh=true;
-    if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
-    else if(answered&&name==="journal")this.emit(name);   // nothing new, but the server has answered: days waiting for their Obsidian file go on (jFileTurn)
+    if(first||sbStable(f.docs)!==before){this.remember(name);onArrival(()=>this.emit(name))}
+    else if(answered&&name==="journal")onArrival(()=>this.emit(name));   // nothing new, but the server has answered: days waiting for their Obsidian file go on (jFileTurn)
     this.saved();return true}
   /* a row that is not on the server any more and has an edit waiting here: the copy we had is kept for «رجوع» (see send), also when the page was closed meanwhile */
   keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if((o.t==="update"||o.patch)&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
@@ -367,12 +367,12 @@ class SupabaseDB{
     for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.fresh||f.inflight||f.timer||this.open(name).length||sbLog(name))continue;try{await this.fetchNew(name);silent=0}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return;if(e&&/^http /.test(e.message))silent=0;else if(++silent>1)return}}
   }
   collection(name){const self=this;
-    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
+    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}};
     return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(...a)=>self.write(name,{t:"update",id,d:a[0],...(a.length>1||name==="daysheet"||id==="eventlog"?{r:1,unless:a[1],merge:a[2]}:{})}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
-    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
+    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
 }
 
 /* ----- files (#45): the library and the pictures behind countdowns, in Supabase Storage (supabase/beta/storage.sql).

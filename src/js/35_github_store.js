@@ -96,7 +96,7 @@ class GitHubDB{
   held(){return this.authBad||navigator.onLine===false||(this.until>Date.now()&&Object.values(this.pending).some(l=>l&&l.length))||Object.values(this.files).some(f=>f.why&&(this.pending[f.name]||[]).length)}
   file(name){if(!this.files[name]){const c=this.cache[name];
       this.files[name]={name,docs:c?c.docs:{},sha:c?c.sha:null,subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0};
-      if(c)setTimeout(()=>this.emit(name),0);
+      if(c)setTimeout(()=>onArrival(()=>this.emit(name)),0);
       this.load(name);}
     return this.files[name]}
   load(name){if(this.hold(name))return Promise.resolve();return this.fetch(name).then(()=>{this.files[name].retry=0;this.flushSoon(name,10)}).catch(e=>this.fail(name,e))}
@@ -121,7 +121,7 @@ class GitHubDB{
       if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
       docs=d;sha=j.sha}
     /* take in the other tabs' edits first, then put all that waits on the new copy in order: a later patch put on it first would make replay skip the earlier ones */
-    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);this.emit(name);
+    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
     if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -238,12 +238,12 @@ class GitHubDB{
     }catch(e){this.waitFor(e)}
   }
   collection(name){const self=this;
-    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
+    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}};
     return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:"update",id,d,unless,merge}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
-    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
+    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
 }
 /* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
 {const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
