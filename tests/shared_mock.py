@@ -1,4 +1,4 @@
-"""The shared clients' backend for browser tests (41_shared.js): the sign-in of sb_mock.py, and the project_* functions on the real schema (space_db.py)."""
+"""The shared clients' backend for browser tests (44_shared.js): the sign-in of sb_mock.py, and the project_* functions on the real schema (space_db.py)."""
 import json
 from urllib.parse import urlsplit
 from sb_mock import FakeSupabase, CORS

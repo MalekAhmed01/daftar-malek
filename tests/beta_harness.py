@@ -40,9 +40,16 @@ def open_page(ctx):
     pg.goto(SITE); pg.wait_for_timeout(700)
     return pg
 
+# what the page was doing when it did not finish: a timeout alone does not say (it happens now and then on CI only)
+STUCK = """()=>{const d=typeof db!=='undefined'&&db,b=document.getElementById('bt-go');return {
+  loginShown:!!document.getElementById('bt-login'),button:b&&b.textContent,off:b&&b.disabled,message:(document.getElementById('bt-err')||{}).textContent,
+  sync:(document.getElementById('sync-t')||{}).textContent,busy:!!d&&d.busy(),waiting:d&&Object.fromEntries(Object.entries(d.pending||{}).map(([k,v])=>[k,(v||[]).length])),
+  files:d&&Object.fromEntries(Object.entries(d.files||{}).filter(([,f])=>!f.loaded||f.saving||f.stuck||f.retry).map(([k,f])=>[k,{loaded:!!f.loaded,saving:!!f.saving,stuck:!!f.stuck,retry:f.retry||0}]))}}"""
+
 def loaded(pg):
     """wait until the notebook has its first copy of the tasks and nothing is waiting to be sent"""
-    pg.wait_for_function("typeof db!=='undefined'&&db&&db.files&&db.files.tasks&&db.files.tasks.loaded&&!db.busy()", timeout=15000)
+    try: pg.wait_for_function("typeof db!=='undefined'&&db&&db.files&&db.files.tasks&&db.files.tasks.loaded&&!db.busy()", timeout=15000)
+    except Exception as e: raise AssertionError("the notebook did not finish loading: " + json.dumps(pg.evaluate(STUCK), ensure_ascii=False)[:900] + " script errors: " + str(pg.errs)[:300]) from e
     pg.wait_for_timeout(300)
 
 def login(pg, email, pw):

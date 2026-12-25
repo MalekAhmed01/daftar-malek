@@ -102,7 +102,7 @@ document.addEventListener("keydown",e=>{
   // e.code, not e.key: the Arabic keyboard sends «ى» for the same key
   if(e.code!=="KeyN"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||e.defaultPrevented)return;
   const t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  const docked=el=>document.body.classList.contains("dock-on")&&el.closest("#overlay");
+  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
   if([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el)))return;
   e.preventDefault();capOpen()},true);
 addEventListener("hashchange",capClose);

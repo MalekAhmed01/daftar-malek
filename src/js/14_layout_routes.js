@@ -13,7 +13,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
 const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
-/* the shared clients (41_shared.js): the token of an invite link that was opened (#/invite/…), and whether the page shows only them, with no notebook */
+/* the shared clients (44_shared.js): the token of an invite link that was opened (#/invite/…), and whether the page shows only them, with no notebook */
 let shInvite="",shAlone=false;
 function routeKey(){if(view==="shared"&&shInvite)return "invite/"+shInvite;if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
   if(view==="notes")return notesMode==="notes"?"notes":notesMode;return ROUTES[view]||view}
@@ -27,14 +27,14 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   const t=document.getElementById("view-title");if(t&&t.textContent)document.title=t.textContent+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك")}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#cap-back","#ct-ov","#ct-arch"];let ovDepth=0,ovIgnore=0;
-const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden});
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch"];let ovDepth=0,ovIgnore=0;
+const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
 new MutationObserver(()=>{const o=ovOpen();
   if(o&&!ovDepth){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
   else if(!o&&ovDepth){ovDepth=0;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
-    setTimeout(()=>{OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&typeof kClose==="function")kClose();
+    setTimeout(()=>{OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose();
       /* only a menu inside the window closed: it still takes one «back» */
       if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}

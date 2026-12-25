@@ -1,4 +1,4 @@
-# The shared clients (#115, 41_shared.js): sign in, a space, an invite link, every client on one page, for two people with an account each.
+# The shared clients (#115, 44_shared.js): sign in, a space, an invite link, every client on one page, for two people with an account each.
 # The database is the real schema (shared_mock.py). Everybody here is invented.
 import testclock, fontmock
 import json, re, sys, uuid

@@ -1,9 +1,12 @@
 /* ===== signed in with an account (Supabase) =====
-   The session the shared clients use (41_shared.js, #115), and in the friends' beta the whole notebook too (scripts/patch_beta.py fills in its project and
+   The session the shared clients use (44_shared.js, #115), and in the friends' beta the whole notebook too (scripts/patch_beta.py fills in its project and
    its own SB_SESS). build.py fills the address and the key from DAFTAR_SB_URL and DAFTAR_SB_KEY; without them there is no shared section.
    The key is the publishable one: what an account may read or change is decided on the server (Row Level Security). */
 const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";
-const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
+/* the account's data was taken off this browser (signed out, or deleted): from here until the reload nothing is stored or sent any more. A save
+   that waited, a poll on its way or the page being hidden would write the whole notebook back */
+let sbGone=false;
+const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{if(sbGone&&v!=null)return true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
 let sbSess=sbLS.get(SB_SESS);
 /* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body, or `body` ms), so one that never
    settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
@@ -35,7 +38,7 @@ let sbRefreshing=null;
 let sbOther=false;
 /* the notebook, when it is the account's own (the beta); null in the notebook on GitHub, where only the shared section is signed in */
 const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
-/* whose rows the page shows: the account's own notebook, or the shared section's (41_shared.js) */
+/* whose rows the page shows: the account's own notebook, or the shared section's (44_shared.js) */
 const sbWho=()=>{const d=sbDb();return d?d.uid:shS&&shS.uid};
 function sbAdopt(){const s=sbStored(),who=sbWho();
   sbOther=!!(s&&s.user&&who&&s.user.id!==who);if(sbOther)return false;

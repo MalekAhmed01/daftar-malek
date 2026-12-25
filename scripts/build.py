@@ -107,7 +107,7 @@ if owner:
     if page.count('const SL_URL="";') != 1: fail('owner build: expected const SL_URL=""; once in src/js')
     page = page.replace('const SL_URL="";', "const SL_URL=" + json.dumps(url).replace("</", "<\\/") + ";")
 
-# the Supabase project of the shared clients (40_account.js). Without it the page has no shared section
+# the Supabase project of the shared clients (43_account.js). Without it the page has no shared section
 SB = 'const SB_URL="", SB_KEY="",'
 sb = [os.environ.get(k, "").strip() for k in ("DAFTAR_SB_URL", "DAFTAR_SB_KEY")]
 if any(sb):

@@ -502,14 +502,14 @@ function contentView(){
       return `<button type="button" class="ct-chip${val?" on":""}" data-ctffield="${esc(f.id)}" aria-pressed="${!!val}">${esc(val?f.label+": "+val:f.label)}${ctIc("down")}</button>`;
     }).join("")+
     (hasFilter?`<button type="button" class="ct-chip ct-clearf" data-ctclearf="1">مسح الفلتر</button>`:"");
+  const newBtn=`<button type="button" class="ct-btn pri" data-ctnew="">${ctIc("plus")}فيديو جديد</button>`;   // first on a phone, where the tools slide
   const headHtml=`<div class="ct-head">
     <div class="ct-views" role="group" aria-label="طريقة العرض">
       <button type="button" class="ct-vw${ctView==="board"?" on":""}" data-ctview="board" aria-pressed="${ctView==="board"}">${ctIc("board")}لوحة</button>
       <button type="button" class="ct-vw${ctView==="table"?" on":""}" data-ctview="table" aria-pressed="${ctView==="table"}">${ctIc("table")}جدول</button>
     </div>
     <div class="ct-tools">
-      ${chipsHtml}
-      <button type="button" class="ct-btn pri" data-ctnew="">${ctIc("plus")}فيديو جديد</button>
+      ${matchMedia("(max-width:600px)").matches?newBtn+chipsHtml:chipsHtml+newBtn}
     </div>
   </div>`;
   const stageHtml=`<div class="ct-stage">${ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg)}</div>`;
@@ -812,6 +812,7 @@ function ctSnapFocus(){
   const back=view==="content"?ctSideways():null;
   const r=_rn.apply(this,arguments);
   if(back)back();
+  if(ctFall)ctSettle();
   if(f){
     if(f.bk)ctFocusAt(f.bk,f.pos);
     else{const el=document.getElementById(f.id);if(el){el.focus({preventScroll:true});if(f.s!=null){try{el.setSelectionRange(f.s,f.e)}catch(_){}}}}
@@ -830,7 +831,31 @@ function ctSnapFocus(){
 function ctDragPlace(x,y){
   if(!ctd||!ctd.card)return;
   const z=ctZoom();
-  ctd.card.style.transform=`translate(${(x-ctd.gx)/z}px,${(y-ctd.gy)/z}px) rotate(-2.5deg)`;
+  ctd.card.style.transform=`translate(${(x-ctd.gx)/z}px,${(y-ctd.gy)/z}px)`;
+}
+// slide a card from where it was drawn to where it is now; done = how much of it (ms) has already been shown
+function ctSlide(c,from,done){
+  const to=c.getBoundingClientRect(),z=ctZoom(),dx=(from.left-to.left)/z,dy=(from.top-to.top)/z;
+  if((Math.abs(dx)<1&&Math.abs(dy)<1)||!c.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return null;
+  c._fa=c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:200,easing:"cubic-bezier(.2,.8,.2,1)"});
+  if(done)c._fa.currentTime=done;
+  return c._fa;
+}
+function ctSlotMove(move){
+  const was=[...document.querySelectorAll("#ct-board .ct-card:not(.ct-lift)")].map(c=>[c,c.getBoundingClientRect()]);
+  was.forEach(([c])=>c._fa&&c._fa.cancel());
+  move();
+  was.forEach(([c,q])=>ctSlide(c,q));
+}
+// the dropped card glides into its place. Saving redraws the board at once, so this carries on on the new card
+let ctFall=null;
+function ctSettle(){
+  const done=ctFall?performance.now()-ctFall.t:200;
+  if(done>=200){ctFall=null;return}
+  const c=document.querySelector(`#ct-board .ct-card[data-vid="${CSS.escape(ctFall.id)}"]`);if(!c)return;
+  if(c._fa)c._fa.cancel();
+  const a=ctSlide(c,ctFall.at,done);if(!a)return;
+  c.classList.add("ct-settle");a.onfinish=a.oncancel=()=>c.classList.remove("ct-settle");
 }
 function ctDragStart(){
   if(!ctd||ctd.on)return;
@@ -875,12 +900,15 @@ function ctColAt(x,y){
 function ctDragSlot(x,y){
   if(!ctd.slot)return;
   const colEl=ctColAt(x,y),listEl=colEl&&colEl.querySelector(".ct-col-list");
-  if(!listEl){ctd.slot.remove();return}
+  if(!listEl){if(ctd.slot.parentNode)ctSlotMove(()=>ctd.slot.remove());return}
   const emptyEl=listEl.querySelector(".ct-empty");
   if(emptyEl)emptyEl.style.display="none";
-  const before=[...listEl.querySelectorAll(".ct-card:not(.ct-lift)")].find(cd=>{const r=cd.getBoundingClientRect();return y<r.top+r.height/2});
-  if(before)listEl.insertBefore(ctd.slot,before);
-  else listEl.appendChild(ctd.slot);
+  // measured where a card is going, not where its slide has got to: otherwise the place jumps back and forth
+  const cards=[...listEl.querySelectorAll(".ct-card:not(.ct-lift)")],z=ctZoom();
+  const before=cards.find(cd=>{const r=cd.getBoundingClientRect(),go=new DOMMatrix(getComputedStyle(cd).transform).m42*z;return y<r.top-go+r.height/2})||null;
+  const after=cards.find(cd=>ctd.slot.compareDocumentPosition(cd)&Node.DOCUMENT_POSITION_FOLLOWING)||null;
+  if(ctd.slot.parentNode===listEl&&after===before)return;
+  ctSlotMove(()=>before?listEl.insertBefore(ctd.slot,before):listEl.appendChild(ctd.slot));
 }
 // the order between two neighbours; a column shows only its first cards, so the other neighbour comes from all of them
 function ctDropOrder(status,id,prevId,nextId){
@@ -899,6 +927,7 @@ function ctDragEnd(save){
   if(!k.on)return;
   document.body.classList.remove("ctdrag-on");
   ctNoClick=Date.now();
+  ctFall={id:k.id,at:k.card.getBoundingClientRect(),t:performance.now()};
   k.card.classList.remove("ct-lift");
   k.card.style.position="";k.card.style.left="";k.card.style.top="";k.card.style.width="";k.card.style.transform="";
   if(!save){
@@ -932,7 +961,7 @@ document.addEventListener("pointerdown",e=>{
   if(!c||e.target.closest("button,input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
   ctd={id:c.dataset.vid,card:c,fromStatus:colEl.dataset.ctcol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",slot:null};
-  if(ctd.touch)ctd.timer=setTimeout(()=>{if(ctd&&!ctd.on)ctDragStart()},380);
+  if(ctd.touch)ctd.timer=setTimeout(()=>{if(ctd&&!ctd.on)ctDragStart()},280);
 });
 document.addEventListener("pointermove",e=>{
   if(!ctd)return;

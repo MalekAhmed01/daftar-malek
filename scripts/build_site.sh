@@ -17,7 +17,7 @@ mkdir -p build
 cd build
 S=../scripts; A=../src/pwa
 rm -rf "$OUT"; mkdir -p "$OUT"
-assets() { cp "$A"/sw.js "$A/$1"/icon-180.png "$A/$1"/icon-192.png "$A/$1"/icon-512.png "$A/$1"/manifest.webmanifest "$2"/; }
+assets() { cp "$A"/sw.js "$A/$1"/icon-180.png "$A/$1"/icon-192.png "$A/$1"/icon-512.png "$A/$1"/manifest.webmanifest "$2"/; cp -R ../src/vendor "$2"/; }
 
 # trial copy: data from the "test" branch of the data repo, its own browser storage (patch_stage.py)
 # no Supabase project: what is tried there must not reach the real shared clients

@@ -2,6 +2,8 @@
    only for text that says it's a meeting/call; needs a time. day defaults to today, or tomorrow if that time has passed. */
 const MEET_RE=/(ميتنج|ميتينج|مييتنج|اجتماع|مقابلة|مقابله|انترفيو|إنترفيو|مكالمة|مكالمه|كول|call|meeting|zoom|زوم)/i;
 const AR_DAYS=[["الأحد","الاحد","الحد","حد"],["الاثنين","الإثنين","الاتنين","اتنين","اثنين"],["الثلاثاء","التلات","الثلاث","التلاتاء","تلات"],["الأربعاء","الاربعاء","الأربع","الاربع","اربع"],["الخميس","خميس"],["الجمعة","الجمعه","جمعة","جمعه"],["السبت","سبت"]];
+/* «حد» is also "someone" and «اتنين» "two": as days they need «يوم» before them. «جمعة»، «خميس» are also names: not a day right after «مع» (#13) */
+const BARE_DAY=/^(حد|اتنين|اثنين|تلات|اربع)$/,NAME_DAY=/^(خميس|جمعة|جمعه|سبت)$/;
 const AR_MONTHS={"يناير":1,"فبراير":2,"مارس":3,"ابريل":4,"أبريل":4,"مايو":5,"يونيو":6,"يوليو":7,"اغسطس":8,"أغسطس":8,"سبتمبر":9,"اكتوبر":10,"أكتوبر":10,"نوفمبر":11,"ديسمبر":12};
 /* The simple Arabic day words (#101): «غداً», «بعد غد», «اليوم»… shared by the meeting reader and the quick box (qaParseDay).
    Returns [days from today, the text without the word], or null. They are whole words, a comma or full stop after them goes too.
@@ -50,7 +52,9 @@ function parseMeet(raw,now){
   else if(cut(/(بكره|بكرة|بكرا)/))day=addD(1);
   else if(cut(/(النهارده|النهاردة|انهارده|اليوم ده|النهار ده)/))day=addD(0);
   else if(!day){const w=arDayWord(s);if(w){day=addD(w[0]);s=w[1]}}
-  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
+  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)"+(BARE_DAY.test(w)?"":"?")+"(?:^|\\s)"+w+"(?=\\s|$)","g");
+    const x=[...s.matchAll(r)].find(x=>!(NAME_DAY.test(w)&&!/يوم/.test(x[0])&&/(^|\s)(مع|و|عند)$/.test(s.slice(0,x.index))));
+    if(x){s=(s.slice(0,x.index)+" "+s.slice(x.index+x[0].length)).replace(/\s+/g," ").trim();day=addD((i-base.getDay()+7)%7);break}}}
   cut(/(?:^|\s)يوم(?=\s|$)/);
   if(!day){day=addD(0);if(!noTime&&h*60+mi<=now.getHours()*60+now.getMinutes())day=addD(1)}
   const title=s.replace(/\s+(في|على|الساعة|الساعه)$/,"").trim()||"ميتنج";
