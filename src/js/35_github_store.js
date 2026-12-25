@@ -312,7 +312,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
-    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);
+    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
     jForgetThen(()=>ghReload(true))}   // the Obsidian folder, and the journal text kept for its files
 });
 
