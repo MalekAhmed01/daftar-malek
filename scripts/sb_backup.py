@@ -3,7 +3,7 @@
 
   sb_backup.py backup  DIR                  write every row and file of the account into DIR
   sb_backup.py compare DIR                  DIR against the account
-  sb_backup.py compare DIR --github DATA    the GitHub store's data/*.json, and files/ beside it, against DIR (asks the server nothing)
+  sb_backup.py compare DIR --github DATA    the GitHub store's data/*.json, and files/ beside it, against DIR (no sign-in; it asks GitHub if DATA is the newest copy)
   sb_backup.py restore DIR                  say what would change; writes nothing
   sb_backup.py restore DIR --apply          write the rows that are missing or different, and the files they name (--only-missing: missing only;
                                             --delete-extra: also delete what DIR does not have; --col NAME: one collection;
@@ -507,6 +507,7 @@ def on_github(d):
     there = git(d, "ls-remote", "origin", "refs/heads/main")
     return None if there is None else (there.split() or [""])[0]
 
+OLD_COPY = "it is not what is on GitHub now. Run git pull, and read what it answers (if it says «up to date», this copy has a change that was never sent)"
 def source(d):
     """(the git copy DATA is in, why it may not be the notebook as it is now on GitHub). An old copy looks just like the right one, also after a git
     pull that failed, so GitHub itself is asked."""
@@ -526,7 +527,7 @@ def source(d):
         return top, "files in it are changed or missing (git status shows most of them)"
     now = on_github(d)
     if now is None: return top, "GitHub could not be asked if this is the newest copy"
-    if now != head: return top, "it is not what is on GitHub now. Run git pull, and read what it answers (if it says «up to date», this copy has a change that was never sent)"
+    if now != head: return top, OLD_COPY
     return top, None
 
 def changed_files(top, blobs):
@@ -626,13 +627,15 @@ def cmd_compare(a):
     b, _, kept = read_backup(a.dir); say_age(a.dir)
     kept = None if kept is None else {p: x["sha256"] for p, x in kept.items()}
     if a.github:
-        want = read_github(a.github)
+        doubt = source(a.github)[1]; want = read_github(a.github)
         # a row `import` completed or cleaned is right as it left it, and as it is in GitHub
         made, notes, _ = for_account(want); found, nofile, _, _ = github_files(made, root_of(a.github))
         if nofile: print("rows in github without a file:")
         for (c, i), why in sorted(nofile.items()): print("  %s/%s: %s" % (safe(c), safe(i), why))
         want.update({k: made[k] for k in made if (k in notes or k[0] == "files") and k in b and norm(b[k]) == norm(made[k])})
-        return compare(want, b, "github", "backup", {p: f.sha256 for p, f in found.items()}, kept, kept or ())
+        code = compare(want, b, "github", "backup", {p: f.sha256 for p, f in found.items()}, kept, kept or (), late=doubt == OLD_COPY)
+        if doubt: print("NOTE: " + doubt)
+        return 1 if doubt == OLD_COPY else code          # an edit that reached GitHub since is not in this answer
     def job(acc):
         rows, files = acc.snapshot(); rows = data_of(rows)
         there = dict.fromkeys(files) if kept is None else acc.hashes(files, named(rows))      # nothing to compare the contents with: the list is enough
@@ -749,6 +752,8 @@ def cmd_import(a):
     other = changed_files(top, blobs) if top and not doubt else []
     if other: refuse("%d files are not the ones in git's last commit (changed here, never sent, or with other line ends; for the last: git config core.autocrlf false, delete the folder files, git checkout -- files): %s" % (len(other), ", ".join(safe(c + "/" + i) for c, i in rows_of(other, raw))))
     mail = safe(os.environ.get("DAFTAR_SB_EMAIL", "").strip()); base = os.path.abspath(top or a.data)
+    if not a.rehearsal and not os.path.exists(os.path.join(a.data, "moved.json")):       # src/js/46_moved.js
+        print("NOTE: the old notebook still takes edits: there is no moved.json in %s. On the day of the move close it first (docs/move-to-accounts.md, 3.1), or what is written there after this copy is not in the account." % a.data)
     def job(acc):
         print("into the account: %s" % mail)
         now_there, files = acc.snapshot(); have = data_of(now_there)

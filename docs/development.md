@@ -538,8 +538,7 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 3. Set the four variables for the account to fill, and do not open the app with that account before the copy. For a rehearsal use a test account and
    `--rehearsal`: it leaves out `settings/calendar` and `settings/sleepcal`, the links to the owner's own Google scripts. **Without it, a meeting
    changed or deleted in the test account changes the owner's real calendar.** Afterwards empty the test account's folder (Storage > `notebook`): its copy counts in the same 1 GB.
-4. Dry run, then `--apply`. It must end with `PASS: no difference`. On `FAIL` the last line says what to do. GitHub is asked again at the end: an edit that arrived
-   while the copy ran is an error, not a `PASS` (`git pull`, then the same command again).
+4. Dry run, then `--apply`. It must end with `PASS: no difference`. On `FAIL` the last line says what to do.
 5. After the real copy, use only the new address. An edit that still reaches the old notebook is not in the new one: `git pull`, `backup DIR`, then
    `compare DIR --github <data repo>/data` lists it (with everything written in the new one since), to be typed again by hand.
 
@@ -550,6 +549,8 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 - An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, files are deleted (the dry run names them), after a copy is saved
   in `<data repo>.before-<time>`, beside the repo. Never use it once the account is the one in use. That copy holds real data: do not commit it.
 - A run that stopped half way: run the same command again. If it had `--replace`, the error names the folder with the account as it was; keep it.
+- GitHub is asked for its newest commit again at the end: an edit that arrived while the copy ran is an error, not a `PASS` (`git pull`, then copy again). `compare --github` asks too, and gives
+  no `PASS` for an old copy of the data repo. Without `--rehearsal`, a `NOTE` says when the old notebook still takes edits (no `data/moved.json`).
 - To undo a copy into an account that was empty: delete its folder in Supabase (Storage > `notebook` > the folder named with its user id), then the account
   (Authentication > Users), and add it again. An account deleted first leaves its files there.
 - **Files** (`files/` in the data repo, beside `data/`) go first, then the rows, so a row never names a file that is not there. Each gets a new name with the hash of its

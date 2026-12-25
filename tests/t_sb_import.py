@@ -122,6 +122,17 @@ try:
     # rows that cannot be stored, in an old copy: they may be corrected on GitHub already
     d = base(); d["notes"]["big"] = {"text": "x" * 270000}; clear(); github(d); repo(); phone(); code, log = run("import", data, strict=1); ok(code == 2 and "notes/big" in log and "not what is on GitHub now" in log.split("notes/big")[0], "the dry run says that the copy is old, then names them: %s" % log[:300])
 
+    # ---------- after the move: an edit that still reached GitHub, and a copy of it that was not brought up to date
+    clear(); github(base()); repo(); run("import", data, "--apply", strict=1); shutil.rmtree(out, ignore_errors=True); run("backup", out); code, log = run("compare", out, "--github", data); ok(code == 0 and log.strip().split("\n")[-1] == "PASS: no difference", "compare --github with the newest copy: PASS is the last line")
+    phone(); code, log = run("compare", out, "--github", data); ok(code == 1 and "PASS" not in log and "git pull" in log.strip().split("\n")[-1], "compare --github with an old copy: no PASS, and the last line says to run git pull: %s" % log[-300:])
+    git(os.path.join(tmp, "clone"), "pull", "-q"); code, log = run("compare", out, "--github", data); ok(code == 1 and "late" in log and "FAIL" in log.strip().split("\n")[-1], "after git pull it names the edit: %r" % log[-200:])
+
+    # ---------- the old notebook is closed on the day by data/moved.json (46_moved.js): a real copy says when it is not
+    says = lambda l: "still takes edits" in l
+    clear(); github(base()); repo(); ok(says(run("import", data, strict=1)[1]) and says(run("import", data, "--apply", strict=1)[1]), "not closed: the dry run and the copy say so")
+    clear(); ok(not says(run("import", data, "--apply", "--rehearsal", strict=1)[1]), "not for a rehearsal")
+    clear(); github({**base(), "moved": {}}); repo(); code, log = run("import", data, "--apply", strict=1); ok(code == 0 and "PASS" in log and not says(log) and not [k for k in mine() if k[0] == "moved"], "closed: nothing is said, and nothing of the mark is copied: %s" % log[-200:])
+
     # ---------- the copy to undo with is this run's, not one from another time or account
     def dies(who, **k):
         net["fail"] = lambda m, p: "500" if m == "DELETE" else None; b4 = copies(); code, log = run("import", data, "--apply", "--replace", **k); net["fail"] = None
