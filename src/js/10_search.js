@@ -22,7 +22,7 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
   if(ms.length)g.push(["الميتنجات",ms.length,ms.slice(0,6).map(m=>({k:"meet",title:sSnip(m.title,q),sub:esc(dayName(m.date)+" "+fmtTime(m.time))}))]);
   return g}
 function paintSearch(){const box=$("#s-res");const g=searchHits($("#s-q").value);
-  if(!g){box.innerHTML=`<p class="s-hint">اكتب حرفين أو أكتر. <kbd>Ctrl</kbd>+<kbd>K</kbd> بيفتح البحث من أي حتة.</p>`;return}
+  if(!g){box.innerHTML=`<p class="s-hint">اكتب حرفين أو أكتر.<span class="kbd-hint"> <kbd>Ctrl</kbd>+<kbd>K</kbd> بيفتح البحث من أي حتة.</span></p>`;return}
   /* scripts that did not load are not searched: say so, not «nothing» */
   const miss=videos.length&&!vscriptsLoaded?`<p class="s-hint" role="status">${vscriptsErr?"تعذّر تحميل نصوص الفيديوهات، والبحث لا يشملها.":"جارٍ تحميل نصوص الفيديوهات…"}</p>`:"";
   if(!g.length){box.innerHTML=miss||`<p class="s-hint">مفيش حاجة فيها «${esc($("#s-q").value.trim())}».</p>`;return}

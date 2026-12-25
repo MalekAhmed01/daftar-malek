@@ -73,11 +73,11 @@ function renderInner(){
     const counts=AREAS.map(([k,n])=>{const ds=done.filter(t=>t.area===k);const by={};
       ds.forEach(t=>{const key=k==="work"?(t.client||"من غير عميل"):(kindName(t)||"بدون نوع");by[key]=(by[key]||0)+1});return [k,n,ds.length,by]});
     const max=Math.max(1,...counts.map(c=>c[2]));
-    v.innerHTML=goalsBox("week")+(trendMode==="focus"?focusChart(true):trendChart(true))+`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
+    v.innerHTML=goalsBox("week")+(trendMode==="focus"?focusChart(true):trendChart(true))+(!anyDone()?"":`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
       <div class="week">${counts.map(([k,n,c,by])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>${c?`<div class="wby">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([x,y])=>`<span>${esc(x)} ${y}</span>`).join("")}</div>`:""}`).join("")}</div>
-      ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>
+      ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>`)+`
       <section class="section"><h2>الروتين الثابت<small>آخر 7 أيام</small></h2>
-      <div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div></section>`+insightsBox()+doneDayView();
+      ${routineRows.length&&!Object.values(routineDays).some(x=>Object.values((x||{}).done||{}).some(Boolean))?weekStart("لم يتم تعليم أي عنصر بعد. يمكنك التعليم من صفحة اليوم."):`<div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div>`}</section>`+insightsBox()+doneDayView();
   }else{
     const done=tasks.filter(t=>t.status==="done"&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,60);
     v.innerHTML=section("آخر اللي خلص",done,{showPlan:false},"لسه مفيش حاجة خلصت.");
@@ -85,9 +85,13 @@ function renderInner(){
 }
 
 function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${esc(k)}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
+// a parent that closed because its subtasks closed is not counted twice
+function doneLeaves(){return tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length)}
+function anyDone(){return doneLeaves().length>0}
+function weekStart(text){return `<div class="empty">${text} <button type="button" class="btn" data-nav="today">فتح صفحة اليوم</button></div>`}
 function trendChart(toggle){
-  // a parent that closed because its subtasks closed is not counted twice
-  const counted=tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length);
+  const counted=doneLeaves();
+  if(!counted.length)return `<section class="section"><h2>التطور${toggle?trendChips():""}</h2>${weekStart("لا توجد مهام منجزة بعد. أنجز أول مهمة، ويظهر تقدمك هنا.")}</section>`;
   const days=[...Array(14)].map((_,i)=>plusDays(i-13));
   const per=days.map(d=>counted.filter(t=>t.doneDate===d).length);
   const max=Math.max(1,...per), top=per.lastIndexOf(Math.max(...per));

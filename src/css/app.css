@@ -825,7 +825,6 @@ body .rd-t .fbadge{font-size:12px}
 @media (min-width:2400px){html{zoom:1.15}}
 @media (max-width:600px){body .kcard .k-tools{display:none}body .kcard .k-pin:not([aria-pressed="true"]){display:none}body .kcard{padding-bottom:10px}}
 @media (max-width:360px){body header{column-gap:4px!important}body header #sync-t{display:none}body header .h-sub{min-width:0}}
-body .rt-strip{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 32px);mask-image:linear-gradient(to left,transparent 0,#000 32px)}
 /* projects page: what's inside each one, right there */
 body .pj-blk{border-top:1px solid var(--line);padding:10px 0 4px}
 body .pj-blk.shut{padding-bottom:10px}
@@ -1005,17 +1004,22 @@ body .k-date{font-size:12px;color:var(--k-ink);align-self:center}
 body .kpage .kgrid{padding-inline:0}
 body .kpage .k-h{padding-inline:0;letter-spacing:0}
 body .kpage .k-h:has(+.klist){width:100%;max-width:680px;margin-inline:auto}
-/* a phone: the search is a button beside the labels until it is needed, so the first note is near the top */
+/* a phone: the labels have a row to themselves; the search is a button beside «اكتب نوت» until it is needed, so the first note is near the top */
 body .kpage .k-find{display:none}
 @media (max-width:600px){
   body .kpage{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 4px}
   body .kpage>*{grid-column:1/-1}
-  body .kpage>.kbar{grid-column:1}
+  body .kpage>.kbar{grid-row:1;gap:4px}
+  body .kpage>.kbar .kb-chip{padding-inline:9px;gap:6px}
+  body .kpage>.kbar [data-klabels] span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   body .kpage>.k-viewrow{display:contents}
   body .kpage .k-viewrow .k-ic{width:40px;height:40px}
-  body .kpage .k-find{display:inline-grid}
+  body .kpage .k-find{display:inline-grid;grid-column:2;grid-row:2}
+  body .kpage .k-viewrow [data-klayout]{grid-column:3;grid-row:2}
+  body .kpage .kcomp{grid-column:1;grid-row:2}
+  body .kpage .kcomp.on{grid-column:1/-1;grid-row:auto}
   body .kpage .k-find[aria-expanded="false"]~#k-q{display:none}
-  body .kpage #k-q{grid-column:1/-1;grid-row:2}
+  body .kpage #k-q{grid-column:1/-1;grid-row:3}
   body .kpage .kcomp:not(.on){padding-block:2px}
   body .kpage .k-h{padding-top:4px}body .kpage .kgrid{padding-block:6px 10px}
 }
@@ -1749,6 +1753,7 @@ select{-webkit-appearance:none;appearance:none;
 .pomo-t{font-weight:600;font-size:26px;font-variant-numeric:tabular-nums;line-height:1;min-width:76px}
 .pomo-what{flex:1 1 140px;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pomo-what small{display:block;color:var(--muted);font-size:12px}
+body .pomo-what,body button.pomo-what{text-align:right}
 .pomo .btn{background:transparent;color:var(--ink);border-color:var(--line);font-size:15px;padding:5px 12px}
 /* #142: the page ends above the bar, whatever its height (--pomo-h, 32_pomodoro.js), and a control reached by keyboard is
    not scrolled under it. On a computer the room goes in the main column: on body it would push the side menus up. On a phone
