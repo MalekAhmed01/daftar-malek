@@ -544,6 +544,21 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».
 
+**Tasks from the Mac (#45).** `scripts/daftar_tasks.py` adds and edits the tasks of one account, for an AI assistant or the terminal.
+
+```sh
+python3 scripts/daftar_tasks.py login                          # once: you type the email and password
+python3 scripts/daftar_tasks.py list --search report
+python3 scripts/daftar_tasks.py add "Call the client" --area work --pri red --day today
+python3 scripts/daftar_tasks.py edit <id> --due 2026-12-31
+python3 scripts/daftar_tasks.py done <id>                      # or: reopen <id>
+python3 scripts/daftar_tasks.py logout
+```
+
+Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the password. It changes only the fields asked for, on
+the row as it is now. It deletes nothing and writes no event log. A task tied to a project, note, video, book or lesson is finished in
+the app, which updates the other side too. The open page shows a change after its next check. Tests: `tests/t_sb_tasks.py`.
+
 **Nightly backup.** `scripts/templates/supabase-backup.yml` is a workflow for the owner's **private** data repo (it does nothing in a public
 one). It commits a `backup/` folder, so git keeps every night's version, and `backup-last-check.txt` every night. **Look at that date now and
 then:** GitHub sends an email when a run fails, not when runs stop. To turn it on:
