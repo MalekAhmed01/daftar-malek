@@ -502,14 +502,14 @@ function contentView(){
       return `<button type="button" class="ct-chip${val?" on":""}" data-ctffield="${esc(f.id)}" aria-pressed="${!!val}">${esc(val?f.label+": "+val:f.label)}${ctIc("down")}</button>`;
     }).join("")+
     (hasFilter?`<button type="button" class="ct-chip ct-clearf" data-ctclearf="1">مسح الفلتر</button>`:"");
+  const newBtn=`<button type="button" class="ct-btn pri" data-ctnew="">${ctIc("plus")}فيديو جديد</button>`;   // first on a phone, where the tools slide
   const headHtml=`<div class="ct-head">
     <div class="ct-views" role="group" aria-label="طريقة العرض">
       <button type="button" class="ct-vw${ctView==="board"?" on":""}" data-ctview="board" aria-pressed="${ctView==="board"}">${ctIc("board")}لوحة</button>
       <button type="button" class="ct-vw${ctView==="table"?" on":""}" data-ctview="table" aria-pressed="${ctView==="table"}">${ctIc("table")}جدول</button>
     </div>
     <div class="ct-tools">
-      ${chipsHtml}
-      <button type="button" class="ct-btn pri" data-ctnew="">${ctIc("plus")}فيديو جديد</button>
+      ${matchMedia("(max-width:600px)").matches?newBtn+chipsHtml:chipsHtml+newBtn}
     </div>
   </div>`;
   const stageHtml=`<div class="ct-stage">${ctView==="table"?ctTableHtml(cfg):ctBoardHtml(cfg)}</div>`;
