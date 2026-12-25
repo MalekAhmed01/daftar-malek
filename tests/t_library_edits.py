@@ -114,7 +114,7 @@ with page(1280, 900) as pg:
     pg.evaluate("()=>{const r=db.req.bind(db);db.req=async(u,o)=>{const x=await r(u,o);if((o||{}).method==='PUT'&&u.includes('/files/')){db.req=r;throw new TypeError('lost')}return x}}")
     edit(pg, "ضاع الرد"); pg.click("[data-fsave]"); until(pg, "!fSaving"); ok(now() == "ضاع الرد" and val(pg) == "ضاع الرد", "setup: it arrived, the page does not know"); pg.fill("#fv-text", "ضاع الرد وكمل"); ok(saved(pg) and now() == "ضاع الرد وكمل", "GitHub: the next save goes on from it: " + now())
     # an answer that left before the other device's save arrives after the file was opened again
-    pg.evaluate("fClose();render()"); pg.evaluate("()=>{blobCache.clear();const r=db.req.bind(db);window.go=null;db.req=async(u,o)=>{const x=await r(u,o);if(u.includes('/files/')&&!window.go)await new Promise(k=>window.go=k);return x}}")
+    pg.evaluate("fClose();render()"); pg.evaluate("()=>{blobCache.clear();const r=db.req.bind(db);window.go=null;db.req=async(u,o)=>{const x=await r(u,o);if(u.includes('/files/')){db.req=r;await new Promise(k=>window.go=k)}return x}}")
     pg.evaluate("id=>{fOpenLib(id)}", fid); until(pg, "!!window.go"); pg.evaluate("fClose();render()"); phone("p6"); pg.evaluate("db.load('files')"); until(pg, "lib.find(x=>x.id==='%s').sha==='sha-p6'" % fid); opened(pg, fid); pg.evaluate("go()"); pg.wait_for_timeout(300)
     ok("p6" in pg.inner_text(".rd-md"), "GitHub: an old answer does not replace the new text: " + pg.inner_text(".rd-md")); pg.evaluate("fClose();render()"); opened(pg, fid); ok("p6" in pg.inner_text(".rd-md"), "GitHub: nor the next time it is opened"); pg.evaluate("fClose();render()")
     # a new list that finds a failed file on a page the user has left: the page they are on does not jump
