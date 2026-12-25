@@ -239,6 +239,7 @@ html body .ct-more{all:unset;box-sizing:border-box;cursor:pointer;color:var(--mu
 html body .ct-more:hover{background:var(--sheet);color:var(--ink)}
 html body .ct-empty{border:var(--ct-bw-dash) dashed var(--line);border-radius:var(--ct-r-card);padding:var(--ct-sp-5) var(--ct-sp-3);text-align:center;color:var(--muted);font-size:var(--ct-fs-sm)}
 html body .ct-card.ct-lift{box-shadow:var(--ct-shadow);border-color:var(--accent);z-index:40;pointer-events:none;transition:none}
+html body .ct-card.ct-settle{position:relative;z-index:40}
 html body .ct-slot{border:var(--ct-bw-dash) dashed var(--accent);border-radius:var(--ct-r-card);min-height:var(--ct-slot-h);display:grid;place-items:center;color:var(--accent);font-size:var(--ct-fs-xs);background:var(--accent-soft)}
 body.ctdrag-on,body.ctdrag-on *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
 
