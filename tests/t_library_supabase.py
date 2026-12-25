@@ -32,6 +32,7 @@ with page(1280, 900, build=B) as pg:
     ok(all(re.fullmatch(r"files/f[a-z0-9]+-[a-z0-9]+", p) for p in files(pg)), "names Storage accepts, with a version: %s" % sorted(files(pg)))
     ok(files(pg)[rows(pg)[md_id(pg)]["path"]] == open(SAMPLES[0], "rb").read(), "the bytes are the file's")
     until(pg, "document.querySelectorAll('.frow2').length===4")
+    pg.evaluate("Object.defineProperty(navigator,'pdfViewerEnabled',{get:()=>true,configurable:true})")   # the headless browser of the tests has no viewer
     for t, sel in [("md", ".rd-md .task-li"), ("docx", ".rd-doc h2,.rd-doc h1,.rd-doc p"), ("pdf", ".rd-pdf"), ("img", ".rd-img img")]:
         fid = pg.evaluate(f"lib.find(x=>x.type==='{t}').id"); pg.click(f'[data-fopen="{fid}"]')
         ok(until(pg, f"!!document.querySelector({json.dumps(sel)})"), f"{t} renders"); pg.click("[data-fback]"); until(pg, "!fOpen")
