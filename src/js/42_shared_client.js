@@ -4,7 +4,8 @@
    Function declarations only: 41_shared.js may draw before this file has run. */
 function shItem(id){for(const [p,s] of Object.entries(shS.st))for(const i of s.items||[])if(i.id===id)return {p,s,i};return null}
 function shStages(){return {todo:"لم يبدأ",doing:"قيد العمل",draft:"مسودة",changes:"تعديلات",delivered:"تم تسليمه",done:"تمت"}}
-function shActive(st){return st.members.filter(m=>!m.removed)}
+/* the owner first, then by who joined first (in a client the owner's row is the newest) */
+function shActive(st){return st.members.filter(m=>!m.removed).sort((a,b)=>(b.role==="owner")-(a.role==="owner"))}
 /* on me, or on nobody who is still here: the same rule as the server's */
 function shMine(st,i){return i.assignees.includes(st.me)||!shActive(st).some(m=>i.assignees.includes(m.id))}
 function shPerson(st,id){const m=st.members.find(x=>x.id===id);return m?shBdi(m.name):"عضو سابق"}
