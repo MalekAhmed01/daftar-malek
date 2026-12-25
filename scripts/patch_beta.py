@@ -617,6 +617,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
   if(a==="logout"){if(b.disabled)return;b.disabled=true;b.textContent="بيخرج…";
     btLeaving=true;const w=await btUnsaved().catch(()=>"معرفتش أخرج. جرّب تاني.");if(w){btLeaving=false;b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
+    sbRelogin=true;   // the server ends the session before this page is left: a poll answered in between must not open the sign-in window over it
     /* 12 Dec (review 1.4): end this session on the server too, so its refresh token stops working (the other devices of the account stay signed in). With no network, or no answer in 4 seconds, we still sign out here. */
     try{await Promise.race([sbToken().then(t=>sbAuthReq("logout?scope=local",null,"POST",t)),new Promise(r=>setTimeout(r,4000))])}catch(_){}
     btWipeLocal();jForgetThen(()=>location.reload());return}

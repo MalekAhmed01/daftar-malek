@@ -69,6 +69,11 @@ def closing_the_box_meanwhile(b):
     ctx = device(b, 1280, 900); pg = start(ctx); sb.hold = lambda m, p, q: "/logout" in p; leave(pg); until(pg, lambda: sb.held); pg.evaluate("document.querySelector('[data-bt=close-acc]').click()")
     ok(pg.locator("#bt-acc").count() == 1, "while it signs out the box cannot be closed: nothing can be typed that would be lost"); sb.release(); ok(gone(pg), "signed out"); ctx.close()
 
+def a_poll_while_it_signs_out(b):
+    """the server ends the session first: a poll answered then must not open a sign-in window that the reload takes away a moment later, with what was typed in it"""
+    ctx = device(b, 1280, 900); pg = start(ctx); sb.hold = lambda m, p, q: "/logout" in p; leave(pg); until(pg, lambda: sb.held); sb.access.clear(); sb.refresh.clear(); pg.evaluate("()=>{db.poll()}"); pg.wait_for_timeout(1200)
+    ok(pg.locator("#bt-login").count() == 0, "no sign-in window over the page that is being left"); sb.release(); ok(gone(pg), "then the sign-in screen, once"); ctx.close()
+
 def a_late_answer(b):
     """the assistant's answer that comes after the wipe does not leave the chat for the next person"""
     ctx = device(b, 1280, 900); pg = start(ctx); pg.evaluate("()=>{btWipeLocal();aiMsgs.push({role:'user',text:'سر'});aiKeep()}"); left = pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('beta:')&&k!=='beta:ev-dev')")
@@ -108,7 +113,7 @@ def the_books_pdfs(b):
     pg.evaluate("btAccount()"); delete(pg); ok(until(pg, lambda: "اتمسحت داتاه" in pg.inner_text("body")), "the account is deleted")
     ok(until(pg, lambda: pg.evaluate(keys) == ["b9"]), "its PDFs are off the device, the other account's stays: %s" % pg.evaluate(keys)); ok(pg.evaluate("()=>bkStore('readonly',(s,c)=>c.getAllKeys())") == [], "the covers too"); ctx.close()
 
-PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, sign_out_with_a_new_note_open, two_tabs, reading_in_the_other_tab, an_answer_on_its_way, closing_the_box_meanwhile, a_late_answer,
+PARTS = (sign_out_after_typing, sign_out_after_typing_in_the_journal, sign_out_with_no_network, sign_out_with_an_unsaved_file, sign_out_with_a_new_note_open, two_tabs, reading_in_the_other_tab, an_answer_on_its_way, closing_the_box_meanwhile, a_poll_while_it_signs_out, a_late_answer,
          written_after_the_wipe, delete_during_an_upload, delete_while_a_picture_uploads, deleted_but_the_answer_was_lost, the_books_pdfs)
 with sync_playwright() as p:
     b = p.chromium.launch()
