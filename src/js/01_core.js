@@ -40,7 +40,8 @@ function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.n
   let pkg=null;if(!list.length&&c&&c.mode!=="single"&&c.target>0){const since=c.since||"";
     pkg={target:c.target,since,done:done.filter(t=>t.kind!=="leads"&&!t.noPkg&&(!since||(t.doneDate||"")>=since)).length}}
   return {c,open,done,pkg,deals:list}}
-document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
+/* not while a library file is being edited: a redraw between the press and the release would take «احفظ» away from under the finger, and saving redraws anyway */
+document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(fEdit&&view==="notes"&&notesMode==="files")&&!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}

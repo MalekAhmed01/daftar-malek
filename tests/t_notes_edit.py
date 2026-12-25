@@ -55,6 +55,7 @@ with page(1100,900) as pg:
     pg.click('.kcard .k-title>>nth=0'); pg.wait_for_timeout(150); pg.screenshot(path=S+"/keep2_modal_dark.png")
 with page(390,844) as pg:
     pg.tab("notes"); pg.evaluate("for(let i=0;i<5;i++)notesCol.doc('m'+i).set({text:'نوت رقم '+i+(i%2?'\\nسطر تاني\\nوسطر تالت':''),color:['','sand','mint','','fog'][i],area:'',review:false,resolved:false,by:'malek',d:today(),createdAt:Date.now()-i*1000})"); pg.wait_for_timeout(400)
-    ok(pg.locator("[data-kgrid=rest] .kcol").count()==2,"phone: 2 columns like Keep")
+    pg.click("[data-klayout]"); pg.wait_for_timeout(200)
+    ok(pg.locator("[data-kgrid=rest] .kcol").count()==2,"phone grid: 2 columns")
     pg.screenshot(path=S+"/keep2_m.png")
 done()

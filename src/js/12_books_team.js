@@ -6,7 +6,7 @@ function bookBlock(t){const b=t.book||{},total=b.total||0,page=Math.min(b.page||
   const on=t.planDate===today();
   const byDay={};(b.log||[]).forEach(x=>{const r=byDay[x.d]||(byDay[x.d]={from:x.from,to:x.to});r.from=Math.min(r.from,x.from);r.to=Math.max(r.to,x.to)});
   const days=Object.keys(byDay).sort().reverse();const shut=!folded.has("bk-log:"+t.id);
-  return `<section class="section bk"><div class="bk-now">
+  return `${bookFileBlock(t)}<section class="section bk"><div class="bk-now">
       ${b.author?`<div class="bk-author">${esc(b.author)}</div>`:""}
       <form class="bk-log" data-bklog="${esc(t.id)}"><label for="bk-page-${esc(t.id)}">وصلت لصفحة</label><input id="bk-page-${esc(t.id)}" type="number" min="0" max="${total||5000}" value="${page||""}" placeholder="${page}" inputmode="numeric"><span class="bk-of">من ${total}</span><button class="btn primary" type="submit">سجّل</button>
         <button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
@@ -17,17 +17,19 @@ function bookBlock(t){const b=t.book||{},total=b.total||0,page=Math.min(b.page||
       <div class="bk-set"><label>عدد الصفحات<input type="number" min="1" max="5000" value="${total}" data-bktotal="${esc(t.id)}"></label><label>الكاتب<input maxlength="60" value="${esc(b.author||"")}" data-bkauthor="${esc(t.id)}" placeholder="اختياري"></label></div></div></section>
     ${days.length?`<section class="section ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="bk-log:${esc(t.id)}" aria-expanded="${!shut}">${ARR}أيام القراية</button><small>${days.length}</small></h2>
       ${shut?"":`<div class="bk-days">${days.map(d=>`<div class="bk-day"><span>${esc(dayName(d))} ${esc(fmtShort(d))}</span><span>ص ${byDay[d].from} ← ${byDay[d].to} · <b>${byDay[d].to-byDay[d].from}</b> صفحة</span></div>`).join("")}</div>`}</section>`:""}`}
-async function setBook(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.book)return;const b=JSON.parse(JSON.stringify(t.book));fn(b);await write(id,{book:b})}
+async function setBook(id,fn){const t=tasks.find(x=>x.id===id);if(!t||!t.book){toast("الكتاب لم يعد موجودًا");return false}const b=JSON.parse(JSON.stringify(t.book));fn(b);return write(id,{book:b})}
+// «I reached page N»: the form on the book's page and the reader both come here
+async function bookSetPage(t,n){const total=t.book.total||5000,to=Math.min(total,Math.max(0,n||0)),from=t.book.page||0;
+  if(to===from){toast("ده نفس المكان اللي كنت فيه");return}
+  if(await setBook(t.id,b=>{b.page=to;if(to>from)(b.log=b.log||[]).push({d:today(),from,to})})===false)return;
+  toast(to>from?`اتسجل: ${to-from} صفحة`+(to>=total?" · وصلت لآخر الكتاب":""):"رجعت لصفحة "+to)}
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset)return;
   if(f.dataset.bkadd){e.preventDefault();e.stopPropagation();const title=$("#bk-title").value.trim(),total=Math.min(5000,Math.max(0,parseInt($("#bk-total").value)||0));
     if(!title){$("#bk-title").focus();return}if(!total){toast("اكتب عدد صفحات الكتاب");$("#bk-total").focus();return}
     const id="t"+sid();await write(id,{title,area:"study",kind:"",pri:"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,book:{total,page:0,author:"",log:[]}},true);
     goView("project:"+id);return}
   if(f.dataset.bklog){e.preventDefault();const id=f.dataset.bklog,t=tasks.find(x=>x.id===id);if(!t)return;const inp=f.querySelector("input");
-    const total=t.book.total||5000,to=Math.min(total,Math.max(0,parseInt(inp.value)||0)),from=t.book.page||0;
-    if(to===from){toast("ده نفس المكان اللي كنت فيه");return}
-    await setBook(id,b=>{b.page=to;if(to>from)(b.log=b.log||[]).push({d:today(),from,to})});
-    toast(to>from?`اتسجل: ${to-from} صفحة`+(to>=total?" · وصلت لآخر الكتاب":""):"رجعت لصفحة "+to)}},true);
+    await bookSetPage(t,parseInt(inp.value)||0)}},true);
 document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset)return;
   if(el.dataset.bktotal){const v=Math.min(5000,Math.max(1,parseInt(el.value)||0));if(v)await setBook(el.dataset.bktotal,b=>{b.total=v})}
   if(el.dataset.bkauthor!==undefined){const v=el.value.trim().slice(0,60);await setBook(el.dataset.bkauthor,b=>{b.author=v})}});
@@ -59,7 +61,7 @@ function teamView(){
     `<form class="section tm-new" id="tm-new"><h2><span class="h-t">حد جديد في الفريق</span></h2><div class="tm-form">
       <label>الاسم<input type="text" id="tm-new-name" maxlength="40" required placeholder="مثلاً: معاذ"></label>
       <label>لينك الشيت (اختياري)<input type="url" id="tm-new-sheet" maxlength="300" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
-      <div class="tm-acts"><button class="btn primary" type="submit">أضف</button></div></div>
+      <div class="tm-acts"><button class="btn${teamEdit?"":" primary"}" type="submit">أضف</button></div></div>
       <p class="note tm-note">«انسخ للشيت» بينسخ فيديوهات الشهر بنفس ترتيب أعمدة الشيت (${SHEET_COLS.length} عمود، من Video Name لحد Notes). افتح تاب الشهر في الشيت، اقف على أول خانة فاضية في Video Name، والزق.</p></form>`)}
 document.addEventListener("click",async e=>{
   if(e.target.closest("[data-tmnew]")){tmNewOpen=true;render();const n=$("#tm-new-name");if(n)n.focus();return}
