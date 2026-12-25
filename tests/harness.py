@@ -33,7 +33,8 @@ class SbFiles(collections.abc.MutableMapping):
 def sb_page(w,h,scheme,init,motion):
     from sb_mock import FakeSupabase
     testclock.fresh()
-    HTML=open("../build/"+SB_BUILD,encoding="utf8").read(); sb=FakeSupabase("sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")
+    HTML=open("../build/"+SB_BUILD,encoding="utf8").read()
+    HTML=re.sub(r's\.integrity="sha384-[^"]*";s\.crossOrigin="anonymous";',"",HTML); sb=FakeSupabase("sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")
     uid=sb.add_user("sara@example.com","pass-a-123"); site="https://malekahmed01.github.io/daftar-malek/beta/"
     for c in ["tasks","notes","routine","clients","focus"]:
         for f in glob.glob(f"{S}/db_live/{c}/*.json"): sb.put(uid,c,os.path.basename(f)[:-5],json.load(open(f)))
@@ -44,6 +45,7 @@ def sb_page(w,h,scheme,init,motion):
     with sync_playwright() as p:
         b=p.chromium.launch(); ctx=b.new_context(viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion=motion,timezone_id=testclock.TZ); testclock.install(ctx)
         ctx.route("https://*.supabase.co/**",sb.handle); ctx.route(site+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML)); fontmock.install(ctx)
+        ctx.route("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/**",lambda r:r.fulfill(status=200,content_type="application/javascript",body=open(f"{S}/npmm/node_modules/mammoth/mammoth.browser.min.js","rb").read()))
         # always signed in, also after a test empties the browser storage
         ctx.add_init_script("if(!localStorage.getItem('daftar-beta-session'))localStorage.setItem('daftar-beta-session',%s)"%json.dumps(json.dumps(sb._session(uid,"sara@example.com"))))
         if init: ctx.add_init_script(init)

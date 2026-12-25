@@ -202,9 +202,13 @@ async function blobGet(path,type){if(blobCache.has(path))return blobCache.get(pa
 async function blobDel(path,sha){blobCache.delete(path);
   if(isGH()){const r=await db.req(`/contents/${encPath(path)}`,{method:"DELETE",body:JSON.stringify({message:`دفتر: مسح ملف ${path.split("/").pop()}`,sha,branch:db.cfg.branch||"main"})});if(!r.ok&&r.status!==404)throw new Error("http "+r.status)}
   else await idbB("del",bKey(path))}
+/* a library file's place, how an edit is saved and how it is removed. An account (patch_beta.py) writes a name once, so it replaces these */
+let fPath=(id,safe)=>`files/${id}/${safe}`;
+let fWrite=async(f,b)=>{const sha=await blobPut(f.path,b,f.sha);f.sha=sha;f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
+let fRemove=async m=>{await blobDel(m.path,m.sha);await libCol.doc(m.id).delete()};
 async function fAdd(list){const files=[...list];if(!files.length)return;
   for(const f of files){if(f.size>F_MAX){toast(`«${clip(f.name,30)}» أكبر من 20 ميجا`);continue}
-    const id="f"+sid(),safe=f.name.replace(/[\\/:*?"<>|#%]+/g,"-").slice(-120)||"file",path=`files/${id}/${safe}`,t=fType(f.name);
+    const id="f"+sid(),safe=f.name.replace(/[\\/:*?"<>|#%]+/g,"-").slice(-120)||"file",path=fPath(id,safe),t=fType(f.name);
     fBusy++;render();
     try{const sha=await blobPut(path,f.slice(0,f.size,f.type||F_MIME[t]),"");
       await libCol.doc(id).set({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
@@ -235,11 +239,11 @@ function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mam
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
 async function fSave(){if(!fOpen||!fEdit)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;
   try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}
-    else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});const sha=await blobPut(fOpen.path,b,fOpen.sha);fOpen.sha=sha;fOpen.size=b.size;await libCol.doc(fOpen.id).update({sha,size:b.size,at:Date.now()})}
-    fDirty=false;fEdit=false;toast("اتحفظ");render()}catch(_){toast("ماتحفظش. جرّب تاني")}}
+    else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});await fWrite(fOpen,b)}
+    fDirty=false;fEdit=false;toast("اتحفظ");render()}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}}
 async function fDownload(){if(!fOpen)return;try{let b;if(fOpen.src==="vault")b=new Blob([fOpen.text],{type:"text/markdown"});else b=await blobGet(fOpen.path,F_MIME[fOpen.type]);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=fOpen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
-async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await blobDel(m.path,m.sha);await libCol.doc(id).delete();if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
+async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
