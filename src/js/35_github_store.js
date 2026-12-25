@@ -330,13 +330,14 @@ document.addEventListener("click",e=>{
   if(!db){loaded=true;$("#view").innerHTML=`<div class="empty">التسكات مش متاحة في العرض ده. افتح الصفحة من حسابك على claude.ai.</div>`;return}
   col=db.collection("tasks");
   col.onSnapshot(snap=>{
-    tasks=snap.docs.map(d=>{const x=safeDays(normArea({id:d.id,...d.data()}));if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;render();if(first&&pomo)paintPomo();
-  },err=>{if(loaded)return;loaded=true;$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
+    tasks=snap.docs.map(d=>{const x=safeDays(normArea({id:d.id,...d.data()}));if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;weekCame("tasks");render();if(first&&pomo)paintPomo();
+  },()=>{const first=!loaded;loaded=true;weekFail("tasks");
+    if(first&&view!=="week")$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
   const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="notes"||view==="content")};
   routCol=db.collection("routine");
   routCol.onSnapshot(snap=>{
-    routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});routLoaded=true;render();
-  },()=>{});
+    routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});weekCame("routine");render();
+  },()=>weekFail("routine"));
   trashCol=db.collection("trash");const purged=new Set();siteNow();
   trashCol.onSnapshot(snap=>{trash=snap.docs.map(d=>{const x=d.data();return {...x,oid:x.id,id:d.id}});
     trash=trash.filter(x=>!purged.has(x.id));
@@ -375,7 +376,7 @@ document.addEventListener("click",e=>{
     render();
   },()=>{});
   sesCol=db.collection("focus");
-  sesCol.onSnapshot(snap=>{sessions=snap.docs.map(d=>safeSession({id:d.id,...d.data()}));render()},()=>{});
+  sesCol.onSnapshot(snap=>{weekCame("focus");sessions=snap.docs.map(d=>safeSession({id:d.id,...d.data()}));render()},()=>weekFail("focus"));
   setCol=db.collection("settings");
   setCol.onSnapshot(snap=>{const cc=snap.docs.find(x=>x.id==="calendar");calCfg=cc&&okScriptUrl(cc.data().url)?cc.data():null;const d=snap.docs.find(x=>x.id==="pomo");if(d){pset=safeNums(pset,d.data());render();if(pomo)paintPomo()}},()=>{});
   clientsCol=db.collection("clients");

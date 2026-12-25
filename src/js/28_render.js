@@ -76,11 +76,17 @@ function renderInner(){
     const counts=AREAS.map(([k,n])=>{const ds=done.filter(t=>t.area===k);const by={};
       ds.forEach(t=>{const key=k==="work"?(t.client||"من غير عميل"):(kindName(t)||"بدون نوع");by[key]=(by[key]||0)+1});return [k,n,ds.length,by]});
     const max=Math.max(1,...counts.map(c=>c[2]));
-    v.innerHTML=goalsBox("week")+(trendMode==="focus"?focusChart(true):trendChart(true))+(!anyDone()?"":`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
+    const marked=Object.values(routineDays).some(x=>Object.values((x||{}).done||{}).some(Boolean));
+    // one button to the Today page is enough: the empty tasks chart has its own
+    const chartToday=trendMode!=="focus"&&arrived.tasks===true&&!anyDone();
+    // the goals are counted from the focus time: without it they would all say 0
+    const goalsTop=!goals.length||arrived.focus===true?goalsBox("week"):trendMode==="focus"?"":weekMiss("أهداف الأسبوع","focus");
+    const doneTop=arrived.tasks===true?insightsBox()+doneDayView():trendMode==="focus"?weekMiss("اللي خلص","tasks"):"";
+    v.innerHTML=goalsTop+(trendMode==="focus"?focusChart(true):trendChart(true))+(arrived.tasks!==true||!anyDone()?"":`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
       <div class="week">${counts.map(([k,n,c,by])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>${c?`<div class="wby">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([x,y])=>`<span>${esc(x)} ${y}</span>`).join("")}</div>`:""}`).join("")}</div>
       ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>`)+`
       ${routineItems.length?`<section class="section"><h2>الروتين الثابت<small>آخر 7 أيام</small></h2>
-      ${!routLoaded?weekStart("جارٍ التحميل…"):!Object.values(routineDays).some(x=>Object.values((x||{}).done||{}).some(Boolean))?weekStart("لم يتم تعليم أي عنصر بعد. يمكنك التعليم من صفحة اليوم.",anyDone()?"today":"","فتح صفحة اليوم"):`<div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div>`}</section>`:""}`+insightsBox()+doneDayView();
+      ${weekWait("routine")||(!marked?weekStart("لم يتم تعليم أي عنصر بعد. يمكنك التعليم من صفحة اليوم.",chartToday?"":"today","فتح صفحة اليوم"):`<div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div>`)}</section>`:""}`+doneTop;
   }else{
     const done=tasks.filter(t=>t.status==="done"&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,60);
     v.innerHTML=section("آخر اللي خلص",done,{showPlan:false},"لسه مفيش حاجة خلصت.");
@@ -93,7 +99,24 @@ function doneLeaves(){return tasks.filter(t=>t.status==="done"&&t.doneDate&&!sub
 function anyDone(){return doneLeaves().length>0}
 // the first step of an empty part of the week page; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
+// a part of the week page whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين"};
+function weekWait(col){
+  if(arrived[col]===true)return "";
+  if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
+  return `<div class="empty" role="alert">تعذّر تحميل ${WEEK_NAME[col]}. <button type="button" class="btn" data-weekretry="${col}">إعادة المحاولة</button></div>`}
+const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${extra}</h2>${weekWait(col)}</section>`;
+// an edit made here before the data came is sent to the page too: it is not the data
+function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
+// called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(view==="week")render()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
+  if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
+  arrived[col]=false;render();
+  $("#view-title").focus({preventScroll:true});
+  if(db.load)db.load(col);else location.reload()});
 function trendChart(toggle){
+  if(arrived.tasks!==true)return weekMiss("التطور","tasks",toggle?trendChips():"");
   const counted=doneLeaves();
   if(!counted.length)return `<section class="section"><h2>التطور${toggle?trendChips():""}</h2>${weekStart("لا توجد مهام منجزة بعد. أنجز أول مهمة، ويظهر تقدمك هنا.","today","فتح صفحة اليوم")}</section>`;
   const days=[...Array(14)].map((_,i)=>plusDays(i-13));

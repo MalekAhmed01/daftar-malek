@@ -175,6 +175,7 @@ function focusChart(toggle){
   const thisW=per.slice(7).reduce((a,b)=>a+b,0), lastW=per.slice(0,7).reduce((a,b)=>a+b,0), diff=thisW-lastW;
   const verdict=!thisW&&!lastW?"لسه مفيش وقت تركيز متسجل.":diff>0?`أكتر من الأسبوع اللي قبله بـ <b>${fmtMin(diff)}</b>.`:diff<0?`أقل من الأسبوع اللي قبله بـ <b>${fmtMin(-diff)}</b>.`:"نفس الأسبوع اللي قبله.";
   const wd=d=>new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"});
+  if(toggle&&arrived.focus!==true)return weekMiss("التطور","focus",trendChips());
   if(toggle&&!sessions.some(s=>s.min))return `<section class="section"><h2>التطور${trendChips()}</h2>${weekStart("لا يوجد وقت تركيز مسجل بعد.",mnHidden("focus")?"":"focus","فتح صفحة التركيز")}</section>`;
   return `<section class="section"><h2>${toggle?"التطور":"وقت التركيز"}${toggle?trendChips():"<small>آخر 14 يوم</small>"}</h2><div class="trend">
     <div class="trend-sum">آخر 7 أيام <b>${fmtMin(thisW)}</b> تركيز، ${verdict}</div>

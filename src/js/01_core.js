@@ -32,7 +32,9 @@ const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let arriving=0,drawWait=0;
 function onArrival(f){arriving++;try{f()}finally{arriving--}}
 let projects=[], projCol=null, pendingRender=false;
-let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null, routLoaded=false;
+let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null;
+// what has arrived, by collection: true, or "bad" when it could not be loaded and this device has no copy ("not loaded" is not "nothing yet")
+const arrived={};
 let notes=[], notesCol=null;
 let clients=[], clientsCol=null, clEdit=null;
 const cname=s=>String(s||"").trim();
