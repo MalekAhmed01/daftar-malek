@@ -13,7 +13,11 @@ with page(1280,800,build=B) as pg:
     pg.wait_for_timeout(500)
     pg.evaluate("db.collection('config').doc('eventlog').update({sheetTime:'00:00'})")
     ok(pg.evaluate("dsOn()"),"sheet is on (test branch)")
-    pg.tab("today"); until(pg,"!!document.querySelector('#dsheet')",15000)
+    pg.tab("today")
+    # it opens only when the page's copy is the newest. While an edit is still on its way the answer is no, and it asks again every minute: here the minute's tick comes sooner
+    for _ in range(30):
+        pg.evaluate("dsTick()")
+        if until(pg,"!!document.querySelector('#dsheet')",500): break
     # due from 00:00 -> opens by itself
     ok(pg.locator("#dsheet").count()==1,"opens by itself when due")
     ok(pg.get_attribute("#dsheet .ds-sheet","role")=="dialog","it is a dialog")
