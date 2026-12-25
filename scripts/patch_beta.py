@@ -481,16 +481,15 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <p class="bt-note" id="bt-expnote">ملف الداتا لا يحتوي على الملفات وصور العد التنازلي: نزّلها من الملاحظات، ثم الملفات.</p>
     <div class="bt-row"><button class="btn" type="button" data-bt="logout">اخرج</button></div>
     <div class="bt-danger-zone"><button class="btn bt-danger" type="button" data-bt="del">امسح حسابي وكل داتاي</button>
-      <div class="bt-delbox" id="bt-delbox" hidden><p id="bt-delwarn">هيتمسح الحساب وكل الداتا اللي فيه (تاسكات، نوتس، عملاء، يوميات…)، ومش هترجع. لو عايز نسخة، دوس «نزّل داتاي» الأول.</p><p id="bt-delsh"></p>
+      <div class="bt-delbox" id="bt-delbox" hidden><p id="bt-delwarn">هيتمسح الحساب وكل الداتا اللي فيه (تاسكات، نوتس، عملاء، يوميات…)، ومش هترجع. لو عايز نسخة، دوس «نزّل داتاي» الأول.</p><p id="bt-delsh">العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم مع الحساب. المساحة التي فيها شريك تبقى عند شريكك، ويبقى اسمك على عملك القديم فيها. والمساحة التي ليس فيها غيرك يتم إغلاقها، ولا يمكن فتحها بعد ذلك.</p>
         <label>اكتب «امسح» للتأكيد<input class="bt-in" id="bt-delw" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="bt-delwarn bt-delsh"></label>
         <p class="bt-err" id="bt-dele" role="alert"></p>
         <div class="bt-row"><button class="btn" type="button" data-bt="del-no">لا، خلاص</button><button class="btn bt-danger" type="button" data-bt="del-go" disabled>امسح نهائياً</button></div></div></div>
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`);
   /* the shared clients (44_shared.js) are not in the file, and the database gives them to the partner (account_gone in supabase/space/schema.sql).
-     Said to whoever has some, and when the server does not answer: then it is not known */
-  shRpc("project_list").catch(e=>{if(e.message==="auth")sbNeedLogin();return null}).then(l=>{if(l&&!l.length)return;
-    w.querySelector("#bt-expnote").append(" ولا يحتوي أيضاً على العملاء المشتركين.");
-    w.querySelector("#bt-delsh").textContent="العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم مع الحساب. المساحة التي فيها شريك تبقى عند شريكك، ويبقى اسمك على عملك القديم فيها. والمساحة التي ليس فيها غيرك يتم إغلاقها، ولا يمكن فتحها بعد ذلك."})}
+     The delete box says it from the start, as the answer can come after the account is gone; it goes when the server says that there are none */
+  shRpc("project_list").catch(e=>{if(e.message==="auth")sbNeedLogin();return null}).then(l=>{if(l&&!l.length)w.querySelector("#bt-delsh").textContent="";
+    else w.querySelector("#bt-expnote").append(" ولا يحتوي أيضاً على العملاء المشتركين.")})}
 /* "saved" must not be said while the edit can only stay in this browser (as in the GitHub store) */
 {const _toast=toast;toast=function(m,...rest){const d=sbDb();
   if(d&&typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&d.onlyHere())

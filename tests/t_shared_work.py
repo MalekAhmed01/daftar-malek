@@ -218,7 +218,7 @@ def session_ended(p):
 def not_loaded(p):
     """a client that did not load is not one that is gone"""
     w = Client(p); w.add("مقطع"); ask = w.sb.db.ask; w.sb.db.ask = lambda **k: (500, {"message": "boom"}) if k.get("fn") == "project_state" and k["args"].get("p_project") == w.c else ask(**k)
-    nour = w.open("nour", "#/shared/" + w.c); ok(heading(nour, "عميل أول") and sees(nour, "لم يصل عمل هذا العميل بعد") and "غير متاح" not in nour.inner_text("#view"), "the server cannot read it now: its name, and that its work has not arrived"); ok(btn(nour, "كل العملاء").count() == 1, "with a way back")
+    nour = w.open("nour", "#/shared/" + w.c); ok(heading(nour, "عميل أول") and sees(nour, "لم يصل عمل هذا العميل بعد") and "غير متاح" not in nour.inner_text("#view") and "آخر نسخة" not in nour.inner_text("#view") and "تتكرر المحاولة" in nour.inner_text("#view"), "the server cannot read it now: its name, and that its work has not arrived"); ok(btn(nour, "كل العملاء").count() == 1, "with a way back")
     w.sb.db.ask = ask; ok(sees(nour, "مقطع"), "and it comes by itself"); nour.evaluate("location.hash='#/shared/'+crypto.randomUUID()"); ok(sees(nour, "هذا العميل غير متاح") and "ربما تمت أرشفته" in nour.inner_text("#view"), "one that is not in the list is not available"); w.end("not loaded")
 
 def undo_stage(p):
@@ -254,6 +254,9 @@ def drafts(p):
     # two forms with words, and the partner finishes both while I look elsewhere
     for n, x in (("أول معدّل", "كلام أول"), ("ثان", "كلام ثان")): row(nour, n).locator(".sh-open").click(); nour.fill(t, x)
     btn(nour, "المكتمل 0").click(); w.sb.hold = lambda m, path, q: path.endswith("project_list"); [w.db.rpc(w.tarek, "project_item_stage", p_project=w.c, p_id=i, p_from="todo", p_to="done") for i in (a, b)]; w.sb.release(); ok(sees(nour, "كلام أول") and "كلام ثان" in nour.inner_text(".sh-warn"), "both are said: " + nour.inner_text(".sh-warn"))
+    # a date only, and the row says that an edit waits
+    i = w.add("بموعد", ("نور", "طارق"), "task", due=DAY(2)); btn(nour, "المفتوح 2").click(); row(nour, "بموعد").locator(".sh-open").click(); nour.fill("#sh-item [name=d]", DAY(6)); btn(nour, "المكتمل 2").click(); btn(nour, "المفتوح 2").click(); ok("تعديل غير محفوظ" in row(nour, "بموعد").inner_text() and "تعديل غير محفوظ" not in row(nour, "مقطع").inner_text(), "the row says that an edit waits there")
+    nour.evaluate("shSay('')"); w.db.rpc(w.tarek, "project_item_stage", p_project=w.c, p_id=i, p_from="todo", p_to="done"); ok(sees(nour, "تم إغلاق التعديل"), "finished by the partner: said also when only the date was changed")
     w.end("drafts")
 
 def words_and_lost_space(p):

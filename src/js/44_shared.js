@@ -83,7 +83,6 @@ async function shPullOnce(){
       if(bad&&list.some(p=>!p.parent_id&&!st[p.id])){Object.assign(shS.st,st);throw bad}   // a space itself is missing: what did arrive is kept for the next time
       const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
       shS.list=list;shS.st=st;shLanded();
-      if(shClient&&!shSpaces().length){shClient="";routeSync(false)}   // no space left: the one they make next opens on its list, not on this client
       const c=shS.check;shS.check=null;if(c&&c.yes()&&shS.note===c.note)shS.note="";   // not the note of something that was pressed since
       const words=shEditGone();
       if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.${words}`);
@@ -105,6 +104,7 @@ async function shPull(fresh){
 function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)||shItem(d.id)){
   delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";
   if((shS.typed[d.input]||"").trim()===d.name)delete shS.typed[d.input];
+  if(k==="space"&&shClient){shClient="";routeSync(false)}   // made after losing the space of the client in the address: it opens on its own list
   if(d.note&&shS.note===d.note&&shS.at===k)shS.note="";toast(`تمت إضافة «${d.name}»`)}}   // the note may be about something pressed since
 /* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
 async function shSave(what,fn,args,ok,check,at){
@@ -136,8 +136,8 @@ function shSwitch(on){if(!shS||!SB_URL||shAlone)return "";
   return `<div class="segs sh-switch" role="group" aria-label="أي عملاء">${[["clients","عملائي"],["shared","المشتركون"]].map(([k,n])=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${n}</button>`).join("")}</div>`}
 /* what went wrong, once: in the line or the row it is about when that is on the page (shHere), else at the top */
 const shHere=at=>shS.note&&shS.at===at?`<p class="sh-warn" role="alert">${shS.note}</p>`:"";
-const shNote=placed=>(shS.note&&!placed?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
-  (shS.off?`<p class="sh-warn" role="status">${shS.off==="net"?"لا يوجد اتصال.":"الخادم لا يستجيب الآن."} ${shS.list?"المعروض آخر نسخة وصلت، وسيظهر الجديد تلقائياً.":"تتكرر المحاولة تلقائياً."}</p>`:"");
+const shNote=(placed,none)=>(shS.note&&!placed?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
+  (shS.off?`<p class="sh-warn" role="status">${shS.off==="net"?"لا يوجد اتصال.":"الخادم لا يستجيب الآن."} ${shS.list&&!none?"المعروض آخر نسخة وصلت، وسيظهر الجديد تلقائياً.":"تتكرر المحاولة تلقائياً."}</p>`:"");
 /* the beta signs in with its own window, over this page */
 const shLogin=label=>document.getElementById("bt-login")?"":`<form class="sh-form" id="sh-login">
   <label>البريد الإلكتروني<input id="sh-email" type="email" dir="ltr" autocomplete="username" required></label>

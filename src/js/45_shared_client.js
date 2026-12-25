@@ -19,7 +19,8 @@ function shPick(st,i,w){return w==="all"?shActive(st).map(m=>m.id):w==="keep"?sh
 /* a form stays in shS.drafts, and what was typed in it in shS.typed, until it is saved or cancelled: whoever looks elsewhere and comes back finds both,
    with the rev it was opened with, so it still does not write over the partner's in silence. back: opened again with words from before */
 function shEditBoxes(id){return ["it","iw","id","cn"].map(k=>`sh-${k}-${id}`)}
-function shEditOpen(e){const d=shS.drafts[e.id],back=!!d&&shEditBoxes(e.id).some(k=>k in shS.typed);
+function shEditKept(id){return !!shS.drafts[id]&&shEditBoxes(id).some(k=>k in shS.typed)}
+function shEditOpen(e){const d=shS.drafts[e.id],back=shEditKept(e.id);
   if(!back)for(const k of shEditBoxes(e.id))delete shS.typed[k];
   shS.edit=shS.drafts[e.id]=back?Object.assign(d,{back}):e;shS.ask=""}
 function shEditDrop(e){if(shS.edit===e)shS.edit=null;if(shS.drafts[e.id]!==e)return;
@@ -31,9 +32,9 @@ function shEditBack(){return shS.edit.back?`<p class="note">هذا تعديلك 
 function shEditGone(){if(shS.busy)return "";let said=false;const words=[];
   for(const e of Object.values(shS.drafts)){const f=shItem(e.id);
     if(e.what!=="item"||f&&!f.i.done_at&&shMine(f.s,f.i)||!f&&!shS.st[e.p]&&shS.list&&shS.list.some(c=>c.id===e.p))continue;
-    const t=shS.typed["sh-it-"+e.id];if(shS.edit===e){said=true;shS.ask=""}if(t)words.push(shBdi(t));shEditDrop(e)}
+    const t=shS.typed["sh-it-"+e.id];if(shS.edit===e)shS.ask="";if(shS.edit===e||shEditKept(e.id))said=true;if(t)words.push(shBdi(t));shEditDrop(e)}
   const mine=words.length?" ما كتبته: "+words.join("، "):"";
-  if(said||mine)shSay("تم إغلاق التعديل: هذا العمل اكتمل أو انتقل إلى غيرك أو تم حذفه."+mine);return mine}
+  if(said)shSay("تم إغلاق التعديل: هذا العمل اكتمل أو انتقل إلى غيرك أو تم حذفه."+mine);return mine}
 /* a client in the list of its space */
 function shClientRow(c){const st=shS.st[c.id],open=st?shOpenItems(st):[],n=open[0];
   return `<li><button type="button" class="sh-open" data-sh="open" data-id="${esc(c.id)}"><span class="sh-n">${shBdi(c.name)}</span>
@@ -41,7 +42,7 @@ function shClientRow(c){const st=shS.st[c.id],open=st?shOpenItems(st):[],n=open[
 
 function shClientView(){
   const c=shS.list.find(p=>p.id===shClient&&p.parent_id),st=c&&shS.st[c.id],back=shBtn("all","‹ كل العملاء","","mini sh-back");
-  if(c&&!st)return shCard(`<h2>${shBdi(c.name)}</h2><p>لم يصل عمل هذا العميل بعد.</p>${shNote()}${shBtn("all","كل العملاء")}`);   // only not loaded
+  if(c&&!st)return shCard(`<h2>${shBdi(c.name)}</h2><p>لم يصل عمل هذا العميل بعد.</p>${shNote(false,true)}${shBtn("all","كل العملاء")}`);   // only not loaded
   if(!st)return shCard(`<h2>هذا العميل غير متاح</h2><p>ربما تمت أرشفته، أو لم تعد عضواً في مساحته، أو أنك دخلت بحساب آخر.</p>${shNote()}${shBtn("all","كل العملاء","","btn primary")}`);
   const open=shOpenItems(st),done=st.items.filter(i=>i.done_at).sort((a,b)=>b.done_at.localeCompare(a.done_at)),tab=shS.tab==="done"?"done":"open";
   const ed=shS.edit&&shS.edit.what==="client"&&shS.edit.id===c.id;
@@ -60,7 +61,7 @@ function shNewKey(k){return `new-${k}-${shClient}`}
 function shItemRow(st,i){
   const mine=shMine(st,i),S=shStages(),late=i.due_on&&i.due_on<today(),v=i.kind==="video";
   if(mine&&shS.edit&&shS.edit.what==="item"&&shS.edit.id===i.id)return `<li>${shItemForm(st,i)}</li>`;
-  const text=`<span class="sh-n">${shBdi(i.title)}</span><small>${shWho(st,i)} · <span${late?' class="sh-late"':""}>${shDue(i)}${late?" (متأخر)":""}</span></small>`;
+  const text=`<span class="sh-n">${shBdi(i.title)}</span><small>${shWho(st,i)} · <span${late?' class="sh-late"':""}>${shDue(i)}${late?" (متأخر)":""}</span>${shEditKept(i.id)?" · تعديل غير محفوظ":""}</small>`;
   return `<li>${mine?`<button type="button" class="sh-open" data-sh="edit" data-id="${esc(i.id)}" title="تعديل">${text}</button>`:`<div class="sh-open">${text}</div>`}
     ${mine?`<span class="sh-acts">${v?`<select id="sh-st-${esc(i.id)}" data-shstage="${esc(i.id)}" aria-label="مرحلة ${esc(i.title)}">${["todo","doing","draft","changes"].map(k=>`<option value="${esc(k)}"${k===i.stage?" selected":""}>${S[k]}</option>`).join("")}</select>`:""}
       ${shBtn("finish",v?"تم التسليم":"تمت",i.id)}</span>`:`<small class="sh-stage">${v?S[i.stage]||"":"مفتوحة"}</small>`}${shHere(i.id)}</li>`}

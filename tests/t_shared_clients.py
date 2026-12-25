@@ -275,22 +275,24 @@ def account_window(p):
     w = World(p); w.client("عميل أول")
     def window(who, name):
         w.sb.put(getattr(w, who), "config", "app", {"welcomed": True, "introDone": True, "seenRelease": LAST}); pg = w.tab(w.browser(site=BETA, html=BETA_HTML)); pg.fill("#bt-email", mail(who)); pg.fill("#bt-pw", PW); pg.click("#bt-go"); until(pg, "typeof loaded!=='undefined'&&loaded&&!document.querySelector('#bt-login')")
-        n = len(w.sb.calls); pg.evaluate("btAccount()"); wait_db(pg, lambda: any(c[0] == "project_list" for c in w.sb.calls[n:])); pg.wait_for_timeout(300); pg.click('[data-bt="del"]'); return pg
+        n = len(w.sb.calls); pg.evaluate("btAccount()"); pg.click('[data-bt="del"]'); wait_db(pg, lambda: any(c[0] == "project_list" for c in w.sb.calls[n:])); return pg
     text = lambda pg: pg.inner_text("#bt-acc")
     pg = window("nour", "her"); ok(until(pg, "document.getElementById('bt-acc').querySelector('#bt-expnote').innerText.includes('ولا يحتوي أيضاً على العملاء المشتركين')"), "beside the download: the shared clients are not in the file")
     ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in pg.inner_text("#bt-delbox") and "تبقى عند شريكك" in pg.inner_text("#bt-delbox"), "in the delete box: they are not deleted, and who keeps them")
     ok(pg.evaluate("document.getElementById('bt-delw').getAttribute('aria-describedby').split(' ').every(id=>document.getElementById(id))"), "and it is read with the box for the word")
-    ok("المشتركون" not in text(window("sara", "sara")), "someone with no shared clients is not told about them")
+    pg = window("sara", "sara"); ok(until(pg, "document.getElementById('bt-delsh').textContent===''") and "المشترك" not in text(pg), "someone with no shared clients is not told about them")
+    w.sb.hold = lambda m, path, q: path.endswith("project_list"); pg.click('[data-bt="close-acc"]'); pg.evaluate("btAccount()"); pg.click('[data-bt="del"]'); wait_db(pg, lambda: w.sb.held); ok("ولا يتم حذفهم" in pg.inner_text("#bt-delbox"), "while the server has not answered, the delete box says it already"); w.sb.release()
     pg = window("sara", "sara"); pg.click('[data-bt="close-acc"]'); w.sb.access.clear(); w.sb.refresh.clear(); pg.evaluate("btAccount()"); ok(until(pg, "!!document.querySelector('#bt-login')", ms=4000), "a session that ended is noticed there: the sign-in opens")
-    w.sb.fail["project_list"] = 500; ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in text(window("sara", "sara")), "when the server does not say, it is said"); w.sb.fail.clear()
+    w.sb.fail["project_list"] = 500; ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in text(window("sara", "sara")) and until(w.pages[-1], "document.querySelector('#bt-expnote').innerText.includes('المشتركين')"), "when the server does not say, it is said"); w.sb.fail.clear()
     w.end("account window")
 
 def own_space_after_removal(p):
     """removed while on a client's page, then a space of his own: he sees the new space"""
     w = World(p); c = w.client("عميل أول"); pg = w.open("tarek", "#/shared/" + c); sees(pg, "الفيديوهات")
     w.db.rpc(w.nour, "project_member_remove", p_project=w.sp, p_person=[m["id"] for m in w.db.rpc(w.nour, "project_state", p_project=w.sp)["members"] if m["name"] == "طارق"][0]); pg.wait_for_selector("#sh-create")
-    ok(sees(pg, "لم تعد مساحة") and until(pg, "location.hash==='#/shared'"), "the address of the client goes with the space"); pg.fill("#sh-name", "مساحتي"); pg.fill("#sh-me", "طارق"); btn(pg, "إنشاء المساحة").click()
-    ok(sees(pg, "أنت فقط حتى الآن") and "غير متاح" not in pg.inner_text("#view"), "his new space is there: " + pg.inner_text("#view")[:80]); w.end("own space after removal")
+    sees(pg, "لم تعد مساحة"); pg.fill("#sh-name", "مساحتي"); pg.fill("#sh-me", "طارق"); btn(pg, "إنشاء المساحة").click()
+    ok(sees(pg, "أنت فقط حتى الآن") and "غير متاح" not in pg.inner_text("#view") and pg.evaluate("location.hash") == "#/shared", "his new space is there: " + pg.inner_text("#view")[:80])
+    link = w.tab(w.browser(), "#/shared/" + c); login(link, "sara"); link.wait_for_selector("#sh-create"); btn(link, "تسجيل الخروج").click(); login(link, "nour"); ok(sees(link, "الفيديوهات"), "a client's address opened with the wrong account still opens after signing in with the right one"); w.end("own space after removal")
 
 def looks(p):
     w = World(p); long = "شركة طويلة الاسم جداً للإنتاج الإعلامي والتسويق الرقمي وصناعة المحتوى المرئي والمسموع"
