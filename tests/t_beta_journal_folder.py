@@ -21,4 +21,8 @@ def logout(ctx):
     pg.evaluate("async a=>{await idbSet(VKEY,'folder');await idbSet(V_OF,a)}", A); pg.reload(); pg.wait_for_selector("#bt-login"); login(pg, "omar@example.com", "pass-b-456"); pg.evaluate("goView('journal')")
     ok(until(pg, lambda: pg.evaluate("idbGet(VKEY)") is None) and pg.evaluate("vault") is None, "another account does not get the first one's folder")
 
-run_parts((answer_with_nothing_new, logout))
+def account_deleted(ctx):
+    pg = start(ctx); pg.evaluate("async()=>{await idbSet(VKEY,'folder');await idbSet(J_FILES,{x:{t:'نص',m:1}})}"); pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.click('[data-bt="del"]'); pg.fill("#bt-delw", "امسح"); pg.click('[data-bt="del-go"]')
+    ok(until(pg, lambda: "اتمسحت" in pg.inner_text("body")) and until(pg, lambda: pg.evaluate("Promise.all([idbGet(J_FILES),idbGet(VKEY)])") == [None, None]), "the account is deleted: so are the folder and its files' text")
+
+run_parts((answer_with_nothing_new, logout, account_deleted))

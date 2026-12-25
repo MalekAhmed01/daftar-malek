@@ -21,7 +21,7 @@ with page(1280, 900) as pg:
     pg.wait_for_timeout(2500)
     ok(commits(pg) == n and stored(pg) == OLD, f"only opened: nothing is written to the notebook: {stored(pg)!r}")
     ok("من الملف" in pg.input_value("#j-text"), "the file's line is shown")
-    ok(pg.evaluate("reads") <= 2, f"and the file is read once, not on every redraw: {pg.evaluate('reads')}")
+    ok(pg.evaluate("reads") == 1, f"and the file is read once, not on every redraw: {pg.evaluate('reads')}")
 
 # 15. a sync program brings an older, shorter copy of the file back: what is stored stays, also after typing
 with page(1280, 900) as pg:
@@ -53,7 +53,8 @@ with page(1280, 900) as pg:
     for w in ("سطر تحت الأرقام", "- عنصر من عندي", "وفقرة أخيرة"):
         ok(w in stored(pg).split("\n") and whole(pg).count(w) == 1, f"«{w}» is in the journal and once in the file")
     ok(whole(pg).count("## أرقام اليوم") == 1 and "أرقام اليوم" not in stored(pg), "the numbers are in the file once and not in the journal")
-    for how, js in (("the hidden line was removed", r"t.replace(/<!--.*-->\n/,'')"), ("a formatter changed the list", r"t.replace(/^( *)- /gm,'$1* ')")):
+    for how, js in (("the hidden line was removed", r"t.replace(/<!--.*-->\n/,'')"), ("a formatter changed the list", r"t.replace(/^( *)- /gm,'$1* ')"),
+                    ("a formatter put empty lines in", r"t.replace('-->\n','-->\n\n').replace('## أرقام اليوم\n','## أرقام اليوم\n\n')")):
         before = stored(pg)
         at_file(pg, js)
         typ(pg, "؟")
@@ -61,6 +62,10 @@ with page(1280, 900) as pg:
         ok("أرقام اليوم" not in stored(pg) and "الروتين:" not in stored(pg) and whole(pg).count("## أرقام اليوم") == 1, f"{how}: the numbers do not become journal text: {stored(pg)!r}")
 
 with page(1280, 900) as pg:
+    done2 = "أ\n\n<!-- دفتر: أرقام اليوم -->\n## أرقام اليوم\n- خلص 2:\n  - [x] مهمة أولى\n  - [x] مهمة ثانية"
+    ok(pg.evaluate("t=>jStrip(t)", done2 + "\n  - [ ] اتصل بالبنك\n  - [x] دفعت الإيجار") == "أ\n  - [ ] اتصل بالبنك\n  - [x] دفعت الإيجار", "a checklist that goes on under the finished tasks is the user's")
+    ok(pg.evaluate("t=>jStrip(t)", "أ\n\n" + NUMBERS.replace("\n- خلص", "\n- شعرت بتحسن\n- خلص")) == "أ\n- شعرت بتحسن", "and so is a line between the numbers")
+    ok("\n" not in pg.evaluate("(()=>{tasks.push({id:'nl',title:'سطر\\nوسطر',status:'done',doneDate:today(),area:'work'});return daySummaryMd(today()).split('\\n').find(l=>/وسطر/.test(l))})()") and pg.evaluate("daySummaryMd(today()).split('\\n').some(l=>l.includes('سطر وسطر'))"), "a title with a line break is written on one line")
     r = pg.evaluate("t=>[jStrip('أ\\n\\n'+t),jStrip('أ\\n\\n'+t+'\\nب'),jStrip('أ\\n## أرقام اليوم\\nكتبتها بنفسي'),jStrip('أ  \\n')]", NUMBERS)
     ok(r == ["أ", "أ\nب", "أ\n## أرقام اليوم\nكتبتها بنفسي", "أ  \n"], f"only the block the notebook writes is taken out, a heading of one's own stays: {r}")
 
@@ -76,16 +81,20 @@ with page(1280, 900) as pg:
     until(pg, "!jSaveT&&!jWait.size&&!db.busy()", 15000)
     ok("قبل الانتقال" in stored(pg) and "وبعده" not in stored(pg) and stored(pg, Y) == "يوم سابق وبعده", f"each text is in its day: {stored(pg)!r} / {stored(pg, Y)!r}")
 
-# 18. a file written before this browser remembered it, and a line that went on growing on the phone: not doubled. Nor when the browser cannot remember
+# 18. a line of the file that is the beginning of what is typed is a line of its own: typed before the folder is allowed, on a browser that never read the file
 with page(1280, 900) as pg:
     start(pg)
     folder(pg, allowed=False)
     pg.evaluate("vaultOk=true")
-    pg.evaluate(FILE_AT, [T, "يوميات", "سطر أول\nسطر\n\n" + NUMBERS, 500])
-    pg.evaluate("jFileSeen={}")
-    typ(pg, "!")
+    pg.evaluate(FILE_AT, [T, "يوميات", OLD + "\nالحمد لله\n\n" + NUMBERS, 5000])
+    pg.evaluate("vaultOk=false")
+    typ(pg, "\nالحمد لله على كل حال")
+    pg.wait_for_timeout(1000)
+    pg.evaluate("vaultAllow()")
+    until(pg, "!jWait.size", 5000)
     saved(pg)
-    ok(stored(pg).split("\n") == ["سطر أول", "سطر ثانٍ!"], f"the shorter line of the older file is not added: {stored(pg)!r}")
+    ok(sorted(stored(pg).split("\n")) == sorted([*OLD.split("\n"), "الحمد لله", "الحمد لله على كل حال"]) and in_file(pg) == stored(pg), f"both lines are kept: {stored(pg)!r}")
+# a browser that cannot remember
 with page(1280, 900) as pg:
     start(pg)
     pg.evaluate("()=>{idbSet=async()=>false}")
@@ -94,7 +103,25 @@ with page(1280, 900) as pg:
     for c in "123":
         typ(pg, c)
         saved(pg)
-    ok(stored(pg) == FILE + "123" == in_file(pg), f"no room in the browser: the line being written is there once: {stored(pg)!r}")
+    pg.keyboard.press("Backspace")
+    saved(pg)
+    ok(stored(pg) == FILE + "12" == in_file(pg), f"no room in the browser: the line being written and corrected is there once: {stored(pg)!r}")
+
+# 18b. a folder whose clock is behind, or that is slow to close a file: our own file is not «an older copy», a corrected line is there once
+for name, js in (("its clock is behind", "h.createWritable=async()=>{const w=await c();return {write:t=>w.write(t),close:async()=>{await w.close();h.mod=Date.now()-3000}}}"),
+                 ("it closes slowly", "h.createWritable=async()=>{const w=await c();return {write:t=>w.write(t),close:async()=>{await w.close();await new Promise(r=>setTimeout(r,2300))}}}")):
+    with page(1280, 900) as pg:
+        start(pg)
+        folder(pg)
+        until(pg, "/من الملف/.test(document.querySelector('#j-text').value)", 5000)
+        pg.evaluate("async d=>{const h=await vaultHandle(jPath(d),true),c=h.createWritable.bind(h);" + js + "}", T)
+        typ(pg, "\nكلمة طوييلة")
+        until(pg, "!jSaveT&&!jWait.size", 9000); saved(pg)
+        for _ in range(3):
+            pg.keyboard.press("Backspace")
+            saved(pg); until(pg, "!jWait.size", 9000)
+        saved(pg)
+        ok(stored(pg) == FILE + "\nكلمة طوي" == in_file(pg), f"{name}: {stored(pg)!r}")
 
 # 19. another data repo in the same browser: the folder and what is remembered of its files go with the first one
 with page(1280, 900) as pg:
@@ -115,7 +142,13 @@ with page(1280, 900) as pg:
         pg.evaluate("goView('journal')")
         pg.wait_for_timeout(1500)
         ok(pg.evaluate("idbGet(VKEY)") == kept and (pg.evaluate("idbGet(J_FILES)") is None) == (kept is None), f"a folder linked by {of or 'this notebook (before today, so not written)'}: {'dropped' if kept is None else 'kept'}")
-    pg.evaluate("ghConnectView('')")
+    # another data repo typed in the connect screen
+    pg.gh.other_repos.append("someone/other-data")
+    pg.on("dialog", lambda d: d.accept())
+    pg.evaluate("ghConnectView('')"); pg.fill("#gh-repo", "someone/other-data"); pg.fill("#gh-token", "good-token"); pg.evaluate("window.here=1"); pg.click("#gh-form button[type=submit]")
+    until(pg, "window.here!==1", 9000); pg.wait_for_function("typeof db!=='undefined'&&db")
+    ok(pg.evaluate("Promise.all([idbGet(J_FILES),idbGet(VKEY)])") == [None, None], "another repo is connected: the folder and its files' text are forgotten")
+    pg.evaluate("idbSet(VKEY,'folder')"); pg.evaluate("ghConnectView('')")
     pg.click("#gh-forget"); pg.click("#gh-forget")
     pg.wait_for_selector("#gh-form")
     pg.wait_for_timeout(800)

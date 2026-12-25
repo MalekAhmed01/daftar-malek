@@ -51,16 +51,25 @@ const jForgetThen=f=>Promise.race([jForget(),new Promise(r=>setTimeout(r,1000))]
 const jPath=d=>jFolder()+"/"+d+".md";
 const jFolder=()=>{try{return (localStorage.getItem("jFolder")||"يوميات").replace(/^\/+|\/+$/g,"")}catch(_){return "يوميات"}};
 const J_MARK="<!-- دفتر: أرقام اليوم -->";
-const J_HEAD="## أرقام اليوم", J_NUM=/^\s*[-*+] (الروتين: |التركيز: |ميتنجات: |خلص \d+:)|^\s+[-*+] \[.\] /;
-/* the text without the numbers daySummaryMd wrote: the hidden line, the heading and the lines it is known to write. What the user added after
-   them, or between them, stays. Without the hidden line it is ours only when such a line follows the heading. */
+const J_HEAD="## أرقام اليوم", J_ONE=/^\s*[-*+] (الروتين|التركيز|ميتنجات|خلص(?= \d+:)):? ?(\d+)?/, J_SUB=/^\s+[-*+] \[.\] /;
+/* the text without the numbers daySummaryMd wrote: the hidden line, the heading, each kind of line it writes once, and under «خلص N:» N tasks at
+   most. Whatever else is there, after them or between them, is the user's and stays. Empty lines a formatter put between them are skipped.
+   Without the hidden line it is ours only when such a line follows the heading. */
 function jStrip(t){t=String(t||"");if(!t.includes(J_MARK)&&!t.includes(J_HEAD))return t;
-  const L=t.split("\n"),out=[];let found=false;
-  for(let i=0;i<L.length;i++){const mark=L[i].includes(J_MARK),at=mark?i+1:i,head=(L[at]||"").trim()===J_HEAD;let j=head?at+1:at;
-    while(head&&j<L.length&&J_NUM.test(L[j]))j++;
-    if(!mark&&!(head&&j>at+1)){out.push(L[i]);continue}
-    found=true;const own=mark?L[i].replace(J_MARK,"").trim():"";if(own)out.push(own);
-    while(out.length&&!out[out.length-1].trim())out.pop();while(j<L.length&&!L[j].trim())j++;i=j-1}
+  const L=t.split("\n"),out=[],skip=i=>{while(i<L.length&&!L[i].trim())i++;return i};let found=false;
+  for(let i=0;i<L.length;i++){
+    const mark=L[i].includes(J_MARK),at=mark?skip(i+1):i,head=(L[at]||"").trim()===J_HEAD,seen=new Set(),own=[];
+    const kind=l=>{const m=J_ONE.exec(l);return m&&!seen.has(m[1])?m:null};
+    let end=head?at+1:mark?i+1:i,left=0;
+    if(head)for(let k=skip(end),m;k<L.length;k=skip(k+1)){
+      if(m=kind(L[k])){seen.add(m[1]);left=m[1]==="خلص"?+m[2]||0:0}
+      else if(left&&J_SUB.test(L[k]))left--;
+      else{let n=k+1;while(n<L.length&&!/^#|<!--/.test(L[n])&&!kind(L[n]))n++;   // the user's own, if one of ours still follows
+        if(!kind(L[n]||""))break;own.push(...L.slice(k,n).filter(x=>x.trim()));k=n-1;end=n;continue}
+      end=k+1}
+    if(!mark&&!seen.size){out.push(L[i]);continue}
+    found=true;while(out.length&&!out[out.length-1].trim())out.pop();
+    const rest=mark?L[i].replace(J_MARK,"").trim():"";if(rest)out.push(rest);out.push(...own);i=skip(end)-1}
   return found?out.join("\n").replace(/\s+$/,""):t}
 const jStored=d=>jStrip((journal[d]&&journal[d].text)||"");
 /* the day as it is shown: the stored text, plus a newer Obsidian file that is not saved yet (merged with what was stored since it was read) */
@@ -74,11 +83,11 @@ function dayData(d){const rd=(routineDays[d]||{}).done||{};
   return {routine:routineItems.map(i=>({t:i.t,on:!!rd[i.id]})),focus:sumMin(ss),by:Object.entries(by).sort((a,b)=>b[1]-a[1]),
     done:tasks.filter(t=>t.status==="done"&&t.doneDate===d&&!subsOf(t.id).length).sort((a,b)=>(a.doneAt||0)-(b.doneAt||0)),
     meets:meetings.filter(m=>m.date===d).sort((a,b)=>a.time<b.time?-1:1)}}
-function daySummaryMd(d){const x=dayData(d),o=["## أرقام اليوم"];
-  if(x.routine.length)o.push("- الروتين: "+x.routine.map(r=>r.t+(r.on?" ✓":"")).join("، "));
+function daySummaryMd(d){const x=dayData(d),o=[J_HEAD],one=t=>String(t).replace(/\s+/g," ");   // each on one line: jStrip knows them by it
+  if(x.routine.length)o.push("- الروتين: "+x.routine.map(r=>one(r.t)+(r.on?" ✓":"")).join("، "));
   if(x.focus)o.push(`- التركيز: ${fmtMin(x.focus)} (${x.by.map(([a,m])=>a+" "+fmtMin(m)).join("، ")})`);
-  if(x.done.length){o.push(`- خلص ${x.done.length}:`);x.done.forEach(t=>o.push(`  - [x] ${t.title}${t.client?" ("+t.client+")":""}`))}
-  if(x.meets.length)o.push("- ميتنجات: "+x.meets.map(m=>m.title+" "+m.time).join("، "));
+  if(x.done.length){o.push(`- خلص ${x.done.length}:`);x.done.forEach(t=>o.push(`  - [x] ${one(t.title)}${t.client?" ("+one(t.client)+")":""}`))}
+  if(x.meets.length)o.push("- ميتنجات: "+x.meets.map(m=>one(m.title)+" "+m.time).join("، "));
   return o.join("\n")}
 function dayCard(d){const x=dayData(d);const empty=!x.focus&&!x.done.length&&!x.meets.length&&!x.routine.some(r=>r.on);
   return `<section class="jcard"><h3>${d===today()?"النهارده بالأرقام":"اليوم ده بالأرقام"}</h3>
@@ -123,15 +132,13 @@ const jFileSync=d=>jFileQ=jFileQ.catch(()=>{}).then(()=>jFileTurn(d));   // one 
 async function jFileTurn(d){if(!(vault&&vaultOk))return;
   if(jFileSeen[d]&&!jWait.has(d))return;   // looked at while this waited for its turn: a second look would take the text it put in the box for typing
   const seen=jFileSeen,path=jPath(d),r=await vaultRead(path,true),rec=(await idbGet(J_FILES))||{},f=db.files&&db.files.journal;
-  const old=jMem[path]||rec[path],back=!!(r&&old&&old.m&&r.mod<old.m-2000);   // an older copy of the file came back
+  const ft=r?jStrip(r.text.replace(/\r\n?/g,"\n")).trimEnd():"";
+  const old=jMem[path]||rec[path],back=!!(r&&old&&old.m&&r.mod<old.m-2000&&ft!==old.t);   // an older copy of the file came back
   const had=typeof seen[d]==="string"?seen[d]:back||!old?undefined:old.t===undefined?old:old.t,now=jStored(d),write=jWait.has(d);
-  let ft=r?jStrip(r.text.replace(/\r\n?/g,"\n")).trimEnd():"";
   if(seen!==jFileSeen)return;   // another folder was chosen meanwhile
   if(f&&!f.fresh)return;   // the journal has not answered in this visit: what is here may be an old copy, or only the new words
   seen[d]=1;
-  /* a line of ours that went on growing elsewhere is not a second line: in a file older than what is stored, the beginning of a stored line is left out */
-  if(had===undefined&&r&&r.text.includes(J_MARK)&&r.mod<=((journal[d]||{}).at||0)){const L=now.split("\n");ft=ft.split("\n").filter(l=>!l.trim()||L.includes(l)||!L.some(n=>n.startsWith(l))).join("\n")}
-  const note=async(t,m)=>{delete rec[path];rec[path]=jMem[path]={t,m};if(await idbSet(J_FILES,Object.fromEntries(Object.entries(rec).slice(-90))))delete jMem[path]};   // the last used ones
+  const note=async(t,m)=>{if(seen!==jFileSeen)return;delete rec[path];rec[path]=jMem[path]={t,m};if(await idbSet(J_FILES,Object.fromEntries(Object.entries(rec).slice(-90))))delete jMem[path]};   // the last used ones
   let text=now,took=!!ft;
   if(ft&&ft!==now.trimEnd()){
     if(had!==undefined){if(ft!==had)text=textMerge(had,ft,now)}
@@ -144,7 +151,7 @@ async function jFileTurn(d){if(!(vault&&vaultOk))return;
     delete jFile[d];await jPut(d,text,now);jSync();jPaint()}   // the box takes it in, the caret stays
   if(took&&!back)await note(ft,r.mod);
   const all=jStored(d).trimEnd();if(!write||!all)return;
-  await vaultWrite(path,all+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n");await note(all,Date.now());
+  await note(all,await vaultWrite(path,all+"\n\n"+J_MARK+"\n"+daySummaryMd(d)+"\n"));
   if(jStored(d).trimEnd()===all)jWaits(d,false)}   // else it was saved again during the write, and its turn is next
 /* the lines two texts have in common, in order */
 function jCommon(a,b){const A=a.split("\n"),h=lineHunks(A,b.split("\n"));return A.filter((_,i)=>!h.some(([s,e])=>i>=s&&i<e)).join("\n")}
@@ -189,7 +196,7 @@ async function vaultBoot(){if(vaultBooted||!FS_OK)return;vaultBooted=true;const 
   try{vaultOk=(await h.queryPermission({mode:"readwrite"}))==="granted"}catch(_){vaultOk=false}
   if(vaultOk)vaultScan();else if(view==="notes")render()}
 async function vaultPick(){try{const h=await window.showDirectoryPicker({id:"obsidian",mode:"readwrite"});vault=h;vaultOk=true;await idbSet(VKEY,h);await idbSet(V_OF,vOwner());await idbSet(J_FILES,null);jFileSeen={};jFile={};jMem={};vOpen=null;vaultScan()}catch(e){if(e&&e.name!=="AbortError")toast("مقدرتش أفتح الفولدر")}}
-async function vaultAllow(){try{vaultOk=(await vault.requestPermission({mode:"readwrite"}))==="granted";if(vaultOk){jFileSeen={};vaultScan()}else toast("لازم توافق عشان الدفتر يقرا الفولدر")}catch(_){toast("مقدرتش أفتح الفولدر")}}
+async function vaultAllow(){try{vaultOk=(await vault.requestPermission({mode:"readwrite"}))==="granted";if(vaultOk){jFileSeen=Object.fromEntries(Object.entries(jFileSeen).filter(([,v])=>typeof v==="string"));vaultScan()}else toast("لازم توافق عشان الدفتر يقرا الفولدر")}catch(_){toast("مقدرتش أفتح الفولدر")}}
 const MDX=/\.(md|markdown|txt)$/i;
 async function vaultScan(){if(!vault)return;jFilesOut();vScanning=true;if(view==="notes")render();const out=[];
   async function walk(dir,base,depth){if(depth>8||out.length>=3000)return;
@@ -201,8 +208,9 @@ async function vaultHandle(path,create){let dir=vault;const parts=path.split("/"
   for(const p of parts)dir=await dir.getDirectoryHandle(p,{create});return dir.getFileHandle(name,{create})}
 /* null: no such file. strict: any other failure is thrown, it does not mean the file is not there */
 async function vaultRead(path,strict){if(!vault||!vaultOk)return null;try{const h=await vaultHandle(path,false);const f=await h.getFile();return {text:await f.text(),mod:f.lastModified}}catch(e){if(strict&&!/NotFound/.test(e.name+e.message))throw e;return null}}
+/* gives back the file's own time: the clock of a network drive can be behind this one, and closing can take a while */
 async function vaultWrite(path,text){const h=await vaultHandle(path,true);const w=await h.createWritable();await w.write(text);await w.close();
-  const f=vFiles.find(x=>x.path===path);const mod=Date.now();if(f)f.mod=mod;else vFiles.unshift({path,name:path.split("/").pop().replace(MDX,""),folder:path.split("/").slice(0,-1).join("/"),h,mod})}
+  const f=vFiles.find(x=>x.path===path);let mod=Date.now();try{mod=(await h.getFile()).lastModified}catch(_){}if(f)f.mod=mod;else vFiles.unshift({path,name:path.split("/").pop().replace(MDX,""),folder:path.split("/").slice(0,-1).join("/"),h,mod});return mod}
 
 // ---------- files: one library. Files you add (md, PDF, Word, images) are kept with the notebook's data
 // (GitHub: files/<id>/<name> in the data repo; demo: this browser). The Obsidian folder is an optional second source.

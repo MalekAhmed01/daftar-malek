@@ -155,8 +155,8 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 with what is stored, in every store. The day's Obsidian file is read right before it is written (`jFileTurn`), and what is new in it is merged
 in. What is new is told by the text each file had when this browser last read or wrote it (`J_FILES`, in IndexedDB, the last 90 used, with the file's
 time). With no such text, or when an older copy of the file came back, each line of both sides is kept. Opening the journal only shows what is new in the
-file; it is saved with the next edit. The numbers the notebook writes are recognised by their hidden line, heading and known lines (`jStrip`), and lines
-the user wrote under them are kept. The folder belongs to the account or data repo it was linked in: it and `J_FILES` are dropped at logout, on
+file; it is saved with the next edit. The numbers the notebook writes are recognised by their hidden line, heading and known lines (`jStrip`), and what
+the user wrote under them or between them is kept. The folder belongs to the account or data repo it was linked in: it and `J_FILES` are dropped at logout, on
 disconnecting, and when another account or repo opens the notebook in the same browser (`jForget`, `vaultBoot`). Nothing is written before the store has answered
 in this visit, so an offline edit reaches the file when the network is back. A day whose file could not be written waits in `jWait`, also for
 the next visit: the browser may ask for the folder again each time. An empty,
