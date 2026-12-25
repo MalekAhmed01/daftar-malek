@@ -1,6 +1,6 @@
 # 25 Dec 2026, #45: scripts/daftar_tasks.py (add and edit the tasks of an account from the Mac), run as a real program against
 # the fake Supabase. The Keychain is a fake `security` program first on PATH. All data here is invented.
-import base64, re, stat
+import base64, datetime, re, stat
 from sb_server import *
 import testclock
 TOOL = os.path.join(S, "..", "scripts", "daftar_tasks.py")
@@ -100,6 +100,12 @@ try:
     ok(copy and copy["status"] == "done" and copy["repeatOf"] == "r1" and "repeat" not in copy and copy["planDate"] == "", "repeating: a done copy for today")
     code, log = tool("done", "r1")
     ok(code == 2, "repeating: not twice a day")
+    # a repeating task that was put off today, and one that is due today: `skip` is what the page looks at (inToday)
+    WD = (datetime.date.fromisoformat(T).weekday() + 1) % 7
+    seed("r5", repeat={"days": [(WD + 3) % 7]}, planDate="", skip=T); tool("edit", "r5", "--day", "today"); ok(task("r5")["planDate"] == T and task("r5").get("skip") == "", "repeating, put off today, then planned for today: it is back in today: %s" % task("r5"))
+    seed("r6", repeat={"days": [WD]}, planDate=""); tool("edit", "r6", "--day", ""); ok(task("r6").get("skip") == T and task("r6")["planDate"] == "", "repeating, due today, then taken off: not in today: %s" % task("r6"))
+    seed("r7", repeat={"days": [(WD + 3) % 7]}, planDate=T); tool("edit", "r7", "--day", ""); ok(task("r7").get("skip") == T and task("r7")["planDate"] == "", "planned for today by hand, then taken off: as the page writes it")
+    seed("r8", repeat={"days": [WD]}, skip=T, planDate=""); tool("edit", "r8", "--title", "اسم"); ok(task("r8")["skip"] == T, "another edit leaves it put off")
 
     for f in ("projectId", "noteId", "videoId", "lessonOf"):
         seed("l-" + f, **{f: "x"})
