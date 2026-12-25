@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Srrop8FKIWpZgs18BlzOXwCil4snfhQNXC9bOdZuXY0=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TUzxSxi+p9zlGwiTwC1efDB+18A3Sg74ET8d+47qVLQ=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -3251,9 +3251,6 @@ async function jPut(d,text,was){const at=Date.now();journal[d]={...journal[d],d,
   await jCol.doc(d).patch({d,text,at},{text:{was}},{d,text:"",at})}
 function jPaint(){const w=$("#j-words"),ta=$("#j-text");if(w&&ta){const n=jWords(ta.value);w.textContent=n?n+" كلمة":"صفحة فاضية"}const s=$("#j-state");if(s)s.textContent=jState}
 function jSaveSoon(){clearTimeout(jSaveT);jState="بيحفظ…";jPaint();jSaveT=setTimeout(jSave,700)}
-// the page is closing or going to the background: a phone may never come back to it, so the last words do not wait for the timer
-function jFlush(){if(jSaveT){clearTimeout(jSaveT);jSave()}}
-addEventListener("pagehide",jFlush);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")jFlush()});
 async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=ta.dataset.day;jSync();
   const text=ta.value,was=jBase;
   if(jFile[d])jFileSeen[d]=jFile[d].file;   // the box has what the file had
@@ -3981,7 +3978,6 @@ function kGrow(){document.querySelectorAll(".k-body-in").forEach(t=>{t.style.hei
 // composer
 function kcOpen(list){kc={open:true,title:"",text:"",list:!!list,items:[],color:"",pinned:false,area:""};nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];kMenu=null;render();
   const f=list?document.querySelector('[data-klnew="kc"]'):$("#n-text");if(f)f.focus()}
-addEventListener("pagehide",()=>kcClose());   // a new note still in its box
 async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
   if(has){const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
@@ -7357,7 +7353,7 @@ const NEWS=[
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-journal-obsidian-file",items:["في «اليوميات» مع Obsidian: ما تكتبه في ملف اليوم داخل Obsidian يبقى، حتى إذا كان الدفتر مفتوحاً أو لم تسمح بالمجلد بعد."]}
 ,{id:"2026-12-25-journal-obsidian-open",items:["في «اليوميات» مع Obsidian: ما تكتبه في آخر ملف اليوم، تحت الأرقام، يبقى أيضاً.","الانتقال إلى يوم آخر أسرع، ولا ينتظر مجلد Obsidian."]}
-,{id:"2026-12-25-last-moment-saves",items:["ما تكتبه في اليوميات قبل إغلاق الصفحة مباشرة لا يضيع، وكذلك الملاحظة الجديدة التي لم تغلقها.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم.","تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر."]}
+,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -7397,7 +7393,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="363404837799";
+const NV_ID="771878131964";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
