@@ -237,9 +237,9 @@ def typed_while_saving(p):
     """the end of a save closes its form, but not on words typed after it was sent"""
     w = Client(p); w.add("مقطع"); nour = w.at("nour"); t = "#sh-item [name=t]"
     row(nour, "مقطع").locator(".sh-open").click(); nour.fill(t, "عنوان أول"); w.sb.hold = lambda m, path, q: "project_item_save" in path; nour.keyboard.press("Enter"); wait_db(nour, lambda: w.sb.held); nour.fill(t, "عنوان أول وزيادة"); w.sb.release(); wait_db(nour, lambda: "عنوان أول" in w.items()); until(nour, "!shS.busy")
-    ok(nour.locator(t).count() == 1 and nour.input_value(t) == "عنوان أول وزيادة", "typed while it was being saved: the form stays with the words"); nour.keyboard.press("Enter"); ok(wait_db(nour, lambda: "عنوان أول وزيادة" in w.items()) and until(nour, "!document.querySelector('#sh-item')"), "and they are saved with one more press")
+    ok(nour.locator(t).count() == 1 and nour.input_value(t) == "عنوان أول وزيادة", "typed while it was being saved: the form stays with the words"); ok("تغيّر أثناء تعديلك" not in nour.inner_text("#sh-item"), "and my own save is not called a change by somebody else"); nour.keyboard.press("Enter"); ok(wait_db(nour, lambda: "عنوان أول وزيادة" in w.items()) and until(nour, "!document.querySelector('#sh-item')"), "and they are saved with one more press")
     row(nour, "عنوان أول وزيادة").locator(".sh-open").click(); nour.fill(t, "عنوان ثان"); w.sb.fail.update(project_item_save="lost", project_list=500); nour.keyboard.press("Enter"); sees(nour, "لا يوجد رد"); until(nour, "!shS.busy"); nour.fill(t, "عنوان ثان وزيادة"); w.sb.fail.clear(); ok(gone(nour, "لا يوجد رد"), "setup: the save is found late"); nour.wait_for_timeout(700)
-    ok(nour.locator(t).count() == 1 and nour.input_value(t) == "عنوان ثان وزيادة", "typed after an answer that was lost: the same"); w.end("typed while saving")
+    ok(nour.locator(t).count() == 1 and nour.input_value(t) == "عنوان ثان وزيادة", "typed after an answer that was lost: the same"); nour.keyboard.press("Enter"); ok(wait_db(nour, lambda: "عنوان ثان وزيادة" in w.items()), "and one press saves them"); w.end("typed while saving")
 
 def drafts(p):
     """what the review of the kept words found"""
@@ -249,6 +249,9 @@ def drafts(p):
     # my own stage is not a change by somebody else
     row(nour, "مقطع").locator(".sh-open").click(); nour.fill(t, "مقطع أطول"); btn(nour, "المكتمل 0").click(); btn(nour, "المفتوح 3").click(); row(nour, "مقطع").locator("select").select_option("draft"); wait_db(nour, lambda: item(v)["stage"] == "draft"); until(nour, "!shS.busy"); row(nour, "مقطع").locator(".sh-open").click()
     ok(nour.input_value(t) == "مقطع أطول" and "تغيّر أثناء تعديلك" not in nour.inner_text("#sh-item"), "the stage I chose myself does not count as changed meanwhile"); btn(nour, "حفظ").click(); ok(wait_db(nour, lambda: item(v)["title"] == "مقطع أطول"), "and one press saves the words")
+    # somebody else's change stays said when I then change the stage
+    nour.wait_for_selector("#sh-item", state="detached"); row(nour, "مقطع أطول").locator(".sh-open").click(); nour.fill(t, "كتبته نور"); w.db.rpc(w.nour, "project_item_save", p_project=w.c, p_id=v, p_kind="video", p_title="مقطع من جهاز آخر", p_assignees=[w.ids["نور"]], p_rev=item(v)["rev"]); sees(nour, "تغيّر أثناء تعديلك"); btn(nour, "حفظ").click(); sees(nour, "تغيّر هذا قبل لحظات"); until(nour, "!shS.busy")
+    btn(nour, "المكتمل 0").click(); btn(nour, "المفتوح 3").click(); row(nour, "مقطع من جهاز آخر").locator("select").select_option("changes"); wait_db(nour, lambda: item(v)["stage"] == "changes"); until(nour, "!shS.busy"); row(nour, "مقطع من جهاز آخر").locator(".sh-open").click(); ok("تغيّر أثناء تعديلك إلى: مقطع من جهاز آخر" in nour.inner_text("#sh-item"), "a change by another device is still said after my own stage"); btn(nour, "إلغاء").click()
     # from one client straight to another, with the cursor in the line for a new video
     nour.locator("[id^=sh-new-video]").click(); nour.keyboard.type("لعميل واحد"); nour.evaluate("c=>{location.hash='#/shared/'+c}", c2); heading(nour, "عميل ثان"); ok(nour.input_value("[id^=sh-new-video]") == "", "the words of one client do not land in the line of another"); nour.go_back(); heading(nour, "عميل أول"); ok(nour.input_value("[id^=sh-new-video]") == "لعميل واحد", "and are in their own")
     # two forms with words, and the partner finishes both while I look elsewhere
@@ -261,7 +264,9 @@ def drafts(p):
 
 def words_and_lost_space(p):
     w = Client(p); w.add("مقطع", ("طارق",), by=w.tarek); tarek = w.at("tarek"); row(tarek, "مقطع").locator(".sh-open").click(); tarek.fill("#sh-item [name=t]", "كلام طارق"); w.db.rpc(w.nour, "project_member_remove", p_project=w.sp, p_person=w.ids["طارق"])
-    ok(sees(tarek, "لم تعد مساحة") and "كلام طارق" in tarek.inner_text("#view"), "removed while typing: the message about the space has the words too"); w.end("words and a lost space")
+    ok(sees(tarek, "لم تعد مساحة") and "كلام طارق" in tarek.inner_text("#view"), "removed while typing: the message about the space has the words too")
+    w.db.rpc(w.tarek, "project_invite_accept", p_token=w.token(), p_name="طارق"); sees(tarek, "الفيديوهات"); w.add("مقطع آخر", ("طارق",), by=w.tarek); sees(tarek, "مقطع آخر"); row(tarek, "مقطع آخر").locator(".sh-open").click(); tarek.fill("#sh-item [name=t]", "كلام أثناء الحفظ"); w.sb.hold = lambda m, path, q: "project_item_save" in path; tarek.keyboard.press("Enter"); wait_db(tarek, lambda: w.sb.held); w.db.rpc(w.nour, "project_member_remove", p_project=w.sp, p_person=w.ids["طارق"]); w.sb.release(); until(tarek, "!shS.busy")
+    ok(sees(tarek, "لم تعد مساحة") and "كلام أثناء الحفظ" in tarek.inner_text("#view"), "removed while saving: the same, not that the work was finished"); w.end("words and a lost space")
 
 def looks(p):
     w = Client(p, "شركة طويلة الاسم جداً للإنتاج الإعلامي والتسويق الرقمي وصناعة المحتوى المرئي والمسموع"); w.add("فيديو بعنوان طويل جداً يشرح خطوات التسجيل في الدورة من البداية إلى النهاية", due=DAY(-1)); w.add("Intro reel v2", due=DAY(4)); w.add("x" * 90, ["طارق"], by=w.tarek, due=DAY(2)); w.add("مراجعة الصفحة", ["نور", "طارق"], "task", DAY(1))

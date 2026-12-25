@@ -286,6 +286,12 @@ def account_window(p):
     w.sb.fail["project_list"] = 500; ok("العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم" in text(window("sara", "sara")) and until(w.pages[-1], "document.querySelector('#bt-expnote').innerText.includes('المشتركين')"), "when the server does not say, it is said"); w.sb.fail.clear()
     w.end("account window")
 
+def drawn_after_a_save(p):
+    """between the answer to a save and the list that follows, the page does not show what is not true"""
+    w = World(p, joined=False); w.client("عميل أول"); pg = w.tab(w.browser(), "#/invite/" + w.token()); login(pg, "tarek"); pg.wait_for_selector("#sh-join"); pg.fill("#sh-me", "طارق"); slow = lambda: setattr(w.sb, "hold", lambda m, path, q: path.endswith("project_list")); slow(); btn(pg, "قبول الدعوة").click(); wait_db(pg, lambda: w.db.admin("select 1 from public.project_members where name = 'طارق'")["rows"] and w.sb.held); pg.wait_for_timeout(200)
+    ok(pg.locator("#sh-create").count() == 0, "an invite was accepted and the list is slow: no form to make a space"); w.sb.release(); ok(sees(pg, "عميل أول"), "then the space")
+    nour = w.open("nour", notebook=True); sees(nour, "عميل أول"); btn(nour, "الأعضاء والرابط").click(); btn(nour, "إنشاء رابط دعوة").click(); nour.wait_for_selector("#sh-link"); until(nour, "!shS.busy"); ok(nour.evaluate("document.activeElement.dataset.sh") == "copy", "a new link: the keyboard is on copying it: %s" % nour.evaluate("document.activeElement.outerHTML.slice(0,60)")); w.end("drawn after a save")
+
 def own_space_after_removal(p):
     """removed while on a client's page, then a space of his own: he sees the new space"""
     w = World(p); c = w.client("عميل أول"); pg = w.open("tarek", "#/shared/" + c); sees(pg, "الفيديوهات")
@@ -315,4 +321,4 @@ def looks(p):
         h = pg.locator("h1:visible,h2:visible").all_inner_texts(); ok(len(h) == len(set(h)), name + ": no heading twice %s" % h)
     w.end("looks")
 
-run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, late_renewal, refused_then_another, refused_twice, note_of_another, account_window, own_space_after_removal, no_notebook, no_notebook_on_a_computer, my_link_again, work_left_behind, in_beta, beta_first_time, invites, accounts, quiet, looks)
+run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, late_renewal, refused_then_another, refused_twice, note_of_another, account_window, drawn_after_a_save, own_space_after_removal, no_notebook, no_notebook_on_a_computer, my_link_again, work_left_behind, in_beta, beta_first_time, invites, accounts, quiet, looks)

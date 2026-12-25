@@ -28,8 +28,8 @@ function shEditDrop(e){if(shS.edit===e)shS.edit=null;if(shS.drafts[e.id]!==e)ret
 function shEditWords(e){return JSON.stringify(shEditBoxes(e.id).map(k=>shS.typed[k]))}
 function shEditBack(){return shS.edit.back?`<p class="note">هذا تعديلك السابق، ولم يتم حفظه بعد.</p>`:""}
 /* what I was editing was finished, handed over or deleted by someone else: say so, with what I typed (the part of the message with the words is returned).
-   A client that did not load is not one that is gone */
-function shEditGone(){if(shS.busy)return "";let said=false;const words=[];
+   A client that did not load is not one that is gone. A save that is running may be what changed it, so it waits for its end, unless the space is lost (now) */
+function shEditGone(now){if(shS.busy&&!now)return "";let said=false;const words=[];
   for(const e of Object.values(shS.drafts)){const f=shItem(e.id);
     if(e.what!=="item"||f&&!f.i.done_at&&shMine(f.s,f.i)||!f&&!shS.st[e.p]&&shS.list&&shS.list.some(c=>c.id===e.p))continue;
     const t=shS.typed["sh-it-"+e.id];if(shS.edit===e)shS.ask="";if(shS.edit===e||shEditKept(e.id))said=true;if(t)words.push(shBdi(t));shEditDrop(e)}
@@ -82,7 +82,8 @@ function shArchive(p){
   return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
 
 function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
-  const ok=()=>{if(d&&d.rev===rev)d.rev=d.was=rev+1;if(msg)toast(msg)};   // my own change is not «changed meanwhile» for the words that wait in its form
+  /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
+  const ok=()=>{if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
 function shGoTo(id){shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
@@ -91,8 +92,11 @@ async function shRestore(p,id,uid){while(shS.busy)await new Promise(r=>setTimeou
   if(shS.uid!==uid)return;let ok=false;const yes=()=>{ok=true;toast("تمت الاستعادة")};
   await shSave("item-back","project_item_archive",{p_project:p,p_id:id,p_on:false},yes,()=>{if(shItem(id))yes();return ok});
   if(!ok&&shS.uid===uid)toast("لم تتم الاستعادة. اضغط للمحاولة مرة أخرى.",()=>shRestore(p,id,uid))}
-/* saved: its form closes, unless something was typed in it after it was sent (sent: shEditWords then). Known late, after an answer that was lost, another form may be open by then */
-function shEdited(e,sent){if(sent&&sent!==shEditWords(e))return;const open=shS.edit===e;shEditDrop(e);if(open)shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)}
+/* saved: its form closes at once, before the list comes, so nothing more is typed in it. What was typed after it was sent (sent: shEditWords then) keeps it
+   open, on the number that my save gave it. Known late, after an answer that was lost, another form may be open by then */
+function shEdited(e,sent){if(sent&&sent!==shEditWords(e)){e.was=++e[e.what==="item"?"rev":"ver"];return}
+  const open=shS.edit===e;shEditDrop(e);if(!open)return;
+  shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id);shRepaint()}
 Object.assign(SH_ERR,{bad_who:"المسؤول لم يعد عضواً في المساحة. اختر شخصاً آخر.",bad_item:"العنوان أو الموعد غير صحيح.",bad_stage:"هذه المرحلة غير متاحة.",finished:"هذا العمل مكتمل. اضغط «تراجع» أولاً.",
   has_open:"على شريكك عمل مفتوح عند هذا العميل. ينتهي منه أو ينقله أولاً، ثم أرشف العميل."});
 Object.assign(SH_DO,{

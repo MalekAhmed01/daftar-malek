@@ -84,7 +84,7 @@ async function shPullOnce(){
       const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
       shS.list=list;shS.st=st;shLanded();
       const c=shS.check;shS.check=null;if(c&&c.yes()&&shS.note===c.note)shS.note="";   // not the note of something that was pressed since
-      const words=shEditGone();
+      const words=shEditGone(!!lost);
       if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.${words}`);
       if(bad)throw bad}
     else if(shS.uid)shForget(true);
@@ -111,7 +111,7 @@ async function shSave(what,fn,args,ok,check,at){
   at=at||"";if(shS.busy)return;shS.busy=what;
   if(shS.note===shS.seen||shS.at===at){shS.note="";shS.at=at}   // an error about something else that was not seen yet stays
   shRepaint();
-  try{const r=await shRpc(fn,args);if(ok){ok(r);shRepaint()}await shPull(true)}   // drawn before the pull: nothing more is typed in a form that is saved
+  try{const r=await shRpc(fn,args);if(ok)ok(r);await shPull(true)}
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
