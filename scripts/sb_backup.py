@@ -3,7 +3,7 @@
 
   sb_backup.py backup  DIR                  write every row and file of the account into DIR
   sb_backup.py compare DIR                  DIR against the account
-  sb_backup.py compare DIR --github DATA    the GitHub store's data/*.json, and files/ beside it, against DIR (asks the server nothing)
+  sb_backup.py compare DIR --github DATA    the GitHub store's data/*.json, and files/ beside it, against DIR (no sign-in; it asks GitHub if DATA is the newest copy)
   sb_backup.py restore DIR                  say what would change; writes nothing
   sb_backup.py restore DIR --apply          write the rows that are missing or different, and the files they name (--only-missing: missing only;
                                             --delete-extra: also delete what DIR does not have; --col NAME: one collection;
@@ -41,6 +41,9 @@ class Stop(Exception):
     """an error to show the user; its text never holds row contents"""
     def __init__(self, msg, status=None, code=None):
         super().__init__(msg); self.status, self.code = status, code
+
+class Late(Stop):
+    """GitHub has a newer notebook than the one that was copied"""
 
 class NoList(Stop):
     """Storage did not give the list of files"""
@@ -499,6 +502,12 @@ def git(d, *a):
     except (OSError, subprocess.SubprocessError): return None
     return r.stdout.strip() if r.returncode == 0 else None
 
+def on_github(d):
+    """the last commit of main on GitHub, None when it could not be asked"""
+    there = git(d, "ls-remote", "origin", "refs/heads/main")
+    return None if there is None else (there.split() or [""])[0]
+
+OLD_COPY = "it is not what is on GitHub now. Run git pull, and read what it answers (if it says «up to date», this copy has a change that was never sent)"
 def source(d):
     """(the git copy DATA is in, why it may not be the notebook as it is now on GitHub). An old copy looks just like the right one, also after a git
     pull that failed, so GitHub itself is asked."""
@@ -516,9 +525,9 @@ def source(d):
     known = git(d, "ls-tree", "-z", "--name-only", "HEAD", "./")
     if git(d, "status", "--porcelain", "--untracked-files=no", "--", ".") != "" or {n for n in (known or "").split("\0") if n.endswith(".json") and not n.startswith("._")} != {n for n in entries(d) if n.endswith(".json")}:
         return top, "files in it are changed or missing (git status shows most of them)"
-    there = git(d, "ls-remote", "origin", "refs/heads/main")
-    if there is None: return top, "GitHub could not be asked if this is the newest copy"
-    if not there or there.split()[0] != head: return top, "it is not what is on GitHub now. Run git pull, and read what it answers (if it says «up to date», this copy has a change that was never sent)"
+    now = on_github(d)
+    if now is None: return top, "GitHub could not be asked if this is the newest copy"
+    if now != head: return top, OLD_COPY
     return top, None
 
 def changed_files(top, blobs):
@@ -562,9 +571,9 @@ def counts(rows):
     for c, _ in rows: n[c] = n.get(c, 0) + 1
     return n
 
-def compare(a, b, a_name, b_name, fa=None, fb=None, listed_b=()):
+def compare(a, b, a_name, b_name, fa=None, fb=None, listed_b=(), late=False):
     """rows a and b; fa and fb are {path: sha256} of the files that are really there, None = not known. listed_b: every path b has. A file no row names is said, and is no
-    difference: nobody can open it."""
+    difference: nobody can open it. late: a is old already, so the same is no PASS."""
     na, nb = counts(a), counts(b)
     print("%-32s %10s %10s" % ("collection", a_name, b_name))
     for c in sorted(set(na) | set(nb)): print("%-32s %10d %10d" % (safe(c), na.get(c, 0), nb.get(c, 0)))
@@ -580,7 +589,7 @@ def compare(a, b, a_name, b_name, fa=None, fb=None, listed_b=()):
     listed(([("files", p) for p in sorted(set(listed_b) - nb.keys())],), ("in %s, but no row names them" % b_name,))
     bad = ["%d %s" % (x, w) for x, w in ((n, "rows differ"), (sum(map(len, f)), "files differ"), (len(lost), "rows have no file")) if x]
     blind = "" if fa is not None and fb is not None or not (na or nb) else ". The files were NOT compared"
-    print("FAIL: " + ", ".join(bad) if bad else "PASS: no difference" + (" in the rows" + blind if blind else ""))
+    print("FAIL: " + ", ".join(bad) if bad else "the same, but there is something newer" if late else "PASS: no difference" + (" in the rows" + blind if blind else ""))
     return 1 if bad else 0
 
 # ---------- commands
@@ -618,13 +627,15 @@ def cmd_compare(a):
     b, _, kept = read_backup(a.dir); say_age(a.dir)
     kept = None if kept is None else {p: x["sha256"] for p, x in kept.items()}
     if a.github:
-        want = read_github(a.github)
+        doubt = source(a.github)[1]; want = read_github(a.github)
         # a row `import` completed or cleaned is right as it left it, and as it is in GitHub
         made, notes, _ = for_account(want); found, nofile, _, _ = github_files(made, root_of(a.github))
         if nofile: print("rows in github without a file:")
         for (c, i), why in sorted(nofile.items()): print("  %s/%s: %s" % (safe(c), safe(i), why))
         want.update({k: made[k] for k in made if (k in notes or k[0] == "files") and k in b and norm(b[k]) == norm(made[k])})
-        return compare(want, b, "github", "backup", {p: f.sha256 for p, f in found.items()}, kept, kept or ())
+        code = compare(want, b, "github", "backup", {p: f.sha256 for p, f in found.items()}, kept, kept or (), late=doubt == OLD_COPY)
+        if doubt: print("NOTE: " + doubt)
+        return 1 if doubt == OLD_COPY else code          # an edit that reached GitHub since is not in this answer
     def job(acc):
         rows, files = acc.snapshot(); rows = data_of(rows)
         there = dict.fromkeys(files) if kept is None else acc.hashes(files, named(rows))      # nothing to compare the contents with: the list is enough
@@ -709,11 +720,17 @@ def cmd_restore(a):
 SCRIPT_LINKS = [("settings", "calendar"), ("settings", "sleepcal")]     # address and key of the owner's own Google scripts
 def cmd_import(a):
     top, doubt = source(a.data)
+    ask = top and not doubt and not a.any_copy; head = git(top, "rev-parse", "HEAD") if ask else None       # the commit that is copied
     raw = read_github(a.data)
     want, notes, bad = for_account(raw)
     if a.rehearsal:
         for k in SCRIPT_LINKS:
             if want.pop(k, None) is not None: notes[k] = "left out (--rehearsal)"
+    def refuse(doubt):
+        if not doubt or a.any_copy: return
+        if a.apply: raise Stop("%s. Nothing was written (--any-copy if you are sure this is the data you want)" % doubt)
+        print("NOTE: %s. --apply will refuse it (--any-copy if you are sure this is the data you want)." % doubt)
+    refuse(doubt)              # before the rows that cannot be stored are named: they may be corrected on GitHub already
     for title, what in (("completed, cleaned or left out:", notes), ("CANNOT BE STORED:", bad)):
         if what: print(title)
         for (c, i), why in sorted(what.items()): print("  %s/%s: %s" % (safe(c), safe(i), why))
@@ -724,11 +741,6 @@ def cmd_import(a):
         raise Stop("%d rows cannot be stored. Nothing was written. To see which one it is, search for its id in %s. Then: %s. After that git pull, and run it again"
                    % (len(bad), ", ".join(sorted({"data/%s.json" % safe(c) for c, _ in bad})), "; ".join(do)))
     if SCRIPT_LINKS[0] in want: print("NOTE: the link to Google Calendar is copied too, so a meeting changed or deleted in this account changes the REAL calendar. For a test account use --rehearsal.")
-    def refuse(doubt):
-        if not doubt or a.any_copy: return
-        if a.apply: raise Stop("%s. Nothing was written (--any-copy if you are sure this is the data you want)" % doubt)
-        print("NOTE: %s. --apply will refuse it (--any-copy if you are sure this is the data you want)." % doubt)
-    refuse(doubt)
     found, nofile, loose, blobs = github_files(want, root_of(a.data))
     if nofile:
         print("NO FILE TO COPY:")
@@ -740,18 +752,27 @@ def cmd_import(a):
     other = changed_files(top, blobs) if top and not doubt else []
     if other: refuse("%d files are not the ones in git's last commit (changed here, never sent, or with other line ends; for the last: git config core.autocrlf false, delete the folder files, git checkout -- files): %s" % (len(other), ", ".join(safe(c + "/" + i) for c, i in rows_of(other, raw))))
     mail = safe(os.environ.get("DAFTAR_SB_EMAIL", "").strip()); base = os.path.abspath(top or a.data)
+    if not a.rehearsal and not os.path.exists(os.path.join(a.data, "moved.json")):       # src/js/46_moved.js
+        print("NOTE: the old notebook still takes edits: there is no moved.json in %s. On the day of the move close it first (docs/move-to-accounts.md, 3.1), or what is written there after this copy is not in the account." % a.data)
     def job(acc):
         print("into the account: %s" % mail)
         now_there, files = acc.snapshot(); have = data_of(now_there)
         missing, extra, changed = diff(want, have); put = sorted(found.keys() - files.keys()); spare = sorted(files.keys() - found.keys())
         def finish(now):
             """compare everything, and say what to do about a difference"""
-            there = acc.files(); code = compare(want, now, "github", "account", {p: f.sha256 for p, f in found.items()}, acc.hashes(there, named(now)), there)
+            there = acc.files(); got = acc.hashes(there, named(now)); newest = on_github(top) if ask else None
+            late = bool(head and newest and newest != head)
+            code = compare(want, now, "github", "account", {p: f.sha256 for p, f in found.items()}, got, there, late)
+            if ask and not (head and newest):
+                print("NOTE: GitHub could not be asked again if an edit arrived while this ran. Run git pull. If it brings anything, this result does not count: run the same command again.")
             if code and refused: print("The copy is not complete: the rows the server refused have to be made smaller in the notebook first. Then git pull, and run it again.")
             elif code:
                 print("The copy is not complete. Rows or contents «only in github»: run the same command again. If the same contents are named again, or they are «different», that file is damaged in "
                       "the account: delete it in Supabase > Storage > notebook, then run the same command again. Rows «different» or «only in account»: the app was open with this account. "
                       "Close it on every device and run it again; if it asks for --replace, that is right only when nobody has used this account yet.")
+            if late:
+                raise Late("an edit reached GitHub while this ran, so the account has an older notebook. Close the notebook on every device, run git pull, then copy again. "
+                           "That needs --replace, which DELETES whatever was written in this account: right only while nobody has used it")
             return code
         refused = []
         if not (missing or extra or changed or put): return finish(have)
@@ -786,6 +807,7 @@ def cmd_import(a):
             if keep: acc.drop_files(sorted(set(spare) - named(now).keys()))   # a row the app saved meanwhile may name one
             if refused: listed((refused,), ("refused by the server as too big",))
             return finish(now)
+        except Late: raise
         except (Stop, KeyboardInterrupt, OSError) as e:
             raise Stop("%s\nSome rows or files may already be written. Running the same command again is safe%s" % (reason(e),
                        ". Keep %s: it is the account as it was before this run" % keep if keep else "")) from None

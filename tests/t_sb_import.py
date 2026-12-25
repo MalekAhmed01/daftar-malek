@@ -102,6 +102,37 @@ try:
     net["after"] = new_row; code, log = run("import", data, "--apply", "--replace"); net["after"] = None
     ok(hit and code == 1 and mine()[("notes", "n001")] == {"text": "من الموبايل"}, "--replace with nothing to replace: a row that appears meanwhile is not overwritten without a copy")
 
+    # ---------- an edit that reaches GitHub while the copy runs (26 Dec, found in the rehearsal of the move): it is not in the account, so this is no PASS
+    def meanwhile(what):
+        """runs the copy; what() happens at its first written row"""
+        clear(); github(base()); repo(); return again(what)
+    def again(what, *a, at=lambda m, p: m == "POST" and "/rest/v1/docs" in p):
+        hit = []; net["after"] = lambda m, p: at(m, p) and not hit and (hit.append(1), what()); r = run("import", data, "--apply", *a, strict=1); net["after"] = None; return (len(hit), *r)
+    def phone():
+        other = os.path.join(tmp, "clone2"); shutil.rmtree(other, ignore_errors=True); git(tmp, "clone", "-q", os.path.join(tmp, "origin"), other); open(os.path.join(other, "data", "notes.json"), "w").write('{"late":{"text":"a"}}'); git(other, "commit", "-qam", "y"); git(other, "push", "-q")
+    hit, code, log = meanwhile(phone); ok(hit and code == 2 and "PASS" not in log and "git pull" in log and "--replace" in log, "an edit that reached GitHub during the copy: no PASS, and what to do: %s" % log[-420:])
+    git(os.path.join(tmp, "clone"), "pull", "-q"); code, log = run("import", data, "--apply", "--replace", strict=1); ok(code == 0 and "PASS" in log and mine()[("notes", "late")] == {"text": "a"}, "after git pull the same command with --replace brings it: %s" % log[-200:])
+    hit, code, log = meanwhile(lambda: (phone(), git(os.path.join(tmp, "clone"), "pull", "-q"))); ok(hit and code == 2 and "PASS" not in log, "also when git pull was run in another window meanwhile: what was read is the old copy")
+    hit, code, log = meanwhile(lambda: shutil.rmtree(os.path.join(tmp, "origin"))); ok(hit and code == 0 and "PASS" in log and "could not be asked" in log, "GitHub does not answer at the end: PASS, and it says that this was not checked: %s" % log[-300:])
+    ok("does not count" in log, "and what it means if git pull brings something")
+    hit, code, log = meanwhile(lambda: (phone(), sb.put(A, "tasks", "t1", {"title": "من الموبايل"}))); ok(hit and code == 2 and "different" in log and "t1" in log.split("only in github")[0], "a row changed in the account meanwhile is still named: %s" % log[-700:-400])
+    ok("DELETES" in log.split("ERROR")[1] and "is safe" not in log.split("ERROR")[1], "and nothing says that --replace is safe: " + log.split("ERROR")[1][-300:])
+    clear(); github(base()); repo(); run("import", data, "--apply", strict=1); hit, code, log = again(phone, at=lambda m, p: "/token" in p); ok(hit and code == 2 and "PASS" not in log, "also when there was nothing left to write: %s %s %s" % (hit, code, log[-300:]))
+    clear(); github(base()); repo(); sb.put(A, "tasks", "x1", {"title": "زيادة"}); hit, code, log = again(phone, "--replace"); ok(hit and code == 2 and "PASS" not in log and copies() and copies()[-1] in log, "and with --replace; the copy from before is named")
+    # rows that cannot be stored, in an old copy: they may be corrected on GitHub already
+    d = base(); d["notes"]["big"] = {"text": "x" * 270000}; clear(); github(d); repo(); phone(); code, log = run("import", data, strict=1); ok(code == 2 and "notes/big" in log and "not what is on GitHub now" in log.split("notes/big")[0], "the dry run says that the copy is old, then names them: %s" % log[:300])
+
+    # ---------- after the move: an edit that still reached GitHub, and a copy of it that was not brought up to date
+    clear(); github(base()); repo(); run("import", data, "--apply", strict=1); shutil.rmtree(out, ignore_errors=True); run("backup", out); code, log = run("compare", out, "--github", data); ok(code == 0 and log.strip().split("\n")[-1] == "PASS: no difference", "compare --github with the newest copy: PASS is the last line")
+    phone(); code, log = run("compare", out, "--github", data); ok(code == 1 and "PASS" not in log and "git pull" in log.strip().split("\n")[-1], "compare --github with an old copy: no PASS, and the last line says to run git pull: %s" % log[-300:])
+    git(os.path.join(tmp, "clone"), "pull", "-q"); code, log = run("compare", out, "--github", data); ok(code == 1 and "late" in log and "FAIL" in log.strip().split("\n")[-1], "after git pull it names the edit: %r" % log[-200:])
+
+    # ---------- the old notebook is closed on the day by data/moved.json (46_moved.js): a real copy says when it is not
+    says = lambda l: "still takes edits" in l
+    clear(); github(base()); repo(); ok(says(run("import", data, strict=1)[1]) and says(run("import", data, "--apply", strict=1)[1]), "not closed: the dry run and the copy say so")
+    clear(); ok(not says(run("import", data, "--apply", "--rehearsal", strict=1)[1]), "not for a rehearsal")
+    clear(); github({**base(), "moved": {}}); repo(); code, log = run("import", data, "--apply", strict=1); ok(code == 0 and "PASS" in log and not says(log) and not [k for k in mine() if k[0] == "moved"], "closed: nothing is said, and nothing of the mark is copied: %s" % log[-200:])
+
     # ---------- the copy to undo with is this run's, not one from another time or account
     def dies(who, **k):
         net["fail"] = lambda m, p: "500" if m == "DELETE" else None; b4 = copies(); code, log = run("import", data, "--apply", "--replace", **k); net["fail"] = None

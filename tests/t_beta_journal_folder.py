@@ -1,4 +1,5 @@
 # The journal's Obsidian folder in an account (Supabase): what the review of #190 found there (25 Dec 2026).
+from harness import SELECT_ALL, TO_END  # noqa: F401
 from beta_harness import *
 import journal_kit as K
 A = user("sara@example.com", "pass-a-123"); B = user("omar@example.com", "pass-b-456")
@@ -15,7 +16,7 @@ def answer_with_nothing_new(ctx):
     ok(until(pg, lambda: "سطر أول" in pg.evaluate(FILE, TODAY)), "then its file is written, although nothing changed")
 
 def logout(ctx):
-    pg = start(ctx); pg.evaluate("goView('journal')"); link(pg); pg.click("#j-text"); pg.keyboard.press("Control+End"); pg.keyboard.type(" وكمان"); until(pg, lambda: pg.evaluate("idbGet(J_FILES).then(r=>Object.keys(r||{}).length)") == 1)
+    pg = start(ctx); pg.evaluate("goView('journal')"); link(pg); pg.click("#j-text"); pg.keyboard.press(TO_END); pg.keyboard.type(" وكمان"); until(pg, lambda: pg.evaluate("idbGet(J_FILES).then(r=>Object.keys(r||{}).length)") == 1)
     pg.evaluate("idbSet(VKEY,'folder')"); pg.evaluate("goView('today')"); until(pg, lambda: not pg.evaluate("db.busy()")); pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.click('[data-bt="logout"]'); pg.wait_for_selector("#bt-login")
     ok(pg.evaluate("Promise.all([idbGet(J_FILES),idbGet(VKEY)])") == [None, None], "logout: neither the folder nor the text of its files stays in the browser")
     pg.evaluate("async a=>{await idbSet(VKEY,'folder');await idbSet(V_OF,a)}", A); pg.reload(); pg.wait_for_selector("#bt-login"); login(pg, "omar@example.com", "pass-b-456"); pg.evaluate("goView('journal')")

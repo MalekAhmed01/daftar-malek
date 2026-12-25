@@ -1,5 +1,5 @@
 from harness import *
-# 3 Dec: timer bar must stop at the side panel edge, and the assistant button must float above the bar, not on it
+# 3 Dec: timer bar must stop at the side panel edge, and the assistant button (in the header since 25 Dec) is never on it
 def rects(pg):
     return pg.evaluate("""()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return {l:b.left,r:b.right,t:b.top,b:b.bottom}};
       return {bar:r('#pomo'),fab:r('#ai-fab'),ed:r('#overlay .editor')}}""")

@@ -1,15 +1,17 @@
 const okScriptUrl=u=>typeof u==="string"&&(u.startsWith("https://script.google.com/")||u.startsWith("https://script.googleusercontent.com/"));
 const fmtTime=s=>{const [h,m]=String(s).split(":").map(Number);return `${h%12||12}:${String(m).padStart(2,"0")} ${h<12?"ص":"م"}`};
+/* this device's time zone, "" when the browser does not say */
+const devTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(_){return ""}};
 function calUrl(t){const d=t.date.replace(/-/g,""),[h,m]=t.time.split(":").map(Number);const st=new Date(+t.date.slice(0,4),+t.date.slice(5,7)-1,+t.date.slice(8),h,m),en=new Date(st.getTime()+3600e3);
   const f=x=>`${x.getFullYear()}${String(x.getMonth()+1).padStart(2,"0")}${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}${String(x.getMinutes()).padStart(2,"0")}00`;
-  return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:t.title,dates:f(st)+"/"+f(en),ctz:"Africa/Cairo"})}
+  return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:t.title,dates:f(st)+"/"+f(en),...(devTz()?{ctz:devTz()}:{})})}
 /* ---- meetings: their own list (collection meetings), never tasks. Shown as a reminder strip on «النهارده»;
    15 minutes before, a banner (and a browser notification if allowed) says so. Past meetings drop off by themselves. */
 let meetings=[], meetCol=null, meetEdit=null;
 const meetAt=m=>{const [y,mo,d]=m.date.split("-").map(Number),[h,mi]=m.time.split(":").map(Number);return new Date(y,mo-1,d,h,mi).getTime()};
 const upcoming=()=>meetings.filter(m=>m.date&&m.time&&meetAt(m)+3600e3>Date.now()).sort((a,b)=>meetAt(a)-meetAt(b));
 function inWords(ms){const m=Math.round(ms/60000);if(m<=0)return "دلوقتي";if(m<60)return `بعد ${m} دقيقة`;const h=Math.round(m/60);if(h<24)return `بعد ${h===1?"ساعة":h===2?"ساعتين":h<=10?h+" ساعات":h+" ساعة"}`;const d=Math.round(h/24);return `بعد ${d===1?"يوم":d===2?"يومين":d<=10?d+" أيام":d+" يوم"}`}
-function meetStrip(){const up=upcoming().filter(m=>m.date<=ymd(new Date(Date.now()+6*864e5)));if(!up.length)return "";
+function meetStrip(){const up=upcoming().filter(m=>m.date<=plusDays(6));if(!up.length)return "";
   return `<section class="section meets"><h2>الميتنجات<small>${up.length}</small></h2>${up.map(m=>meetRow(m,true)).join("")}</section>`}
 function meetRow(m,showDay){const at=meetAt(m),now=Date.now(),live=at<=now;
     if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${esc(m.id)}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
@@ -28,23 +30,42 @@ document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-meetedit]");if(ed){meetEdit=ed.dataset.meetedit;render();const i=$("#me-title");i&&i.focus();return}
   if(e.target.closest("[data-meetcancel]")){meetEdit=null;render();return}
   const dl=e.target.closest("[data-meetdel]");if(dl){if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="؟";setTimeout(()=>{dl.dataset.sure="";dl.textContent="×"},2500);return}
-    const m=meetings.find(x=>x.id===dl.dataset.meetdel);if(!m)return;calDelete(m.calId);try{await meetCol.doc(m.id).delete();toast("الميتنج اتشال")}catch(_){toast("ماتشالش")}return}
+    const m=meetings.find(x=>x.id===dl.dataset.meetdel);if(!m)return;calGone.add(m.id);calDelete(m.calId);try{await meetCol.doc(m.id).delete();toast("الميتنج اتشال")}catch(_){toast("ماتشالش")}return}
 });
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.dataset.meetsave)return;e.preventDefault();const id=f.dataset.meetsave;
   const d={title:$("#me-title").value.trim()||"ميتنج",date:$("#me-date").value,time:$("#me-time").value};if(!d.date||!d.time)return;d.time=pmFix(d.date,d.time);
-  meetEdit=null;try{await meetCol.doc(id).update(d);if(calCfg)calSave(id);else toast("اتعدل")}catch(_){toast("ماتعدلش")}render()});
+  meetEdit=null;
+  /* update() does nothing on a row that is gone */
+  if(!meetings.some(x=>x.id===id)){toast("حُذف هذا الاجتماع من جهاز آخر، ولم يُحفظ التعديل");render();return}
+  try{await meetCol.doc(id).update(d);toast("اتعدل"+capHeld());if(calCfg)calSave(id)}catch(_){toast("ماتعدلش")}render()});
 let calCfg=null;
 const calKey=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
 const meetLine=m=>`${esc(m.title)} · ${esc(dayName(m.date))}${m.date>nextDay(today())?"":""} · ${fmtTime(m.time)}`;
+let CAL_WAIT=20000;   // a calendar that does not answer must not hold the meeting's next save for ever
 async function calCall(body){
-  const r=await fetch(calCfg.url,{method:"POST",body:JSON.stringify({...body,key:calCfg.key})});
+  if(db&&db.moved)throw new Error("closed");   // the old notebook is to read only: the calendar belongs to the new one
+  const r=await fetch(calCfg.url,{method:"POST",signal:inTime(CAL_WAIT),body:JSON.stringify({...body,key:calCfg.key})});
   const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j}
 function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.split(":").map(Number);const st=new Date(y,mo-1,d,h,mi);return {start:st.toISOString(),end:new Date(st.getTime()+3600e3).toISOString()}}
-async function calSave(id){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;const isNew=!t.calId;
+// one save at a time for a meeting: a second one that starts before the calendar gave the event's id would add another event
+const calQ={},calIds={},calWait={},calGone=new Set();   // calWait: saves of a meeting that are not finished; calGone: meetings deleted here
+let calBusy=0;   // all of them, and the events on their way out: they are only in this page. Nothing to stay for when the notebook was disconnected (gone)
+addEventListener("beforeunload",e=>{if(calBusy>0&&!(db&&db.gone&&db.gone())){e.preventDefault();e.returnValue=""}});
+/* made: the meeting was added just now, so «رجوع» takes it away. After an edit it must not, also when this is its first time in the calendar */
+function calSave(id,made){calBusy++;calWait[id]=(calWait[id]||0)+1;
+  return calQ[id]=(calQ[id]||Promise.resolve()).then(()=>calSaveNow(id,made)).finally(()=>{calBusy--;calWait[id]--})}
+/* not in the list is not yet deleted: a slow answer of the store can leave a new meeting out for a moment. So the store is asked (the demo's has nothing newer) */
+const calDeleted=async id=>calGone.has(id)||(!db.current||await db.current(["meetings"]))&&!meetings.some(x=>x.id===id);
+async function calSaveNow(id,made){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
-    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(isNew?"الميتنج اتسجل واتضاف على الكالندر ✓":"اتعدل على الكالندر ✓",isNew?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
-  catch(e){toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
-async function calDelete(calId){if(!calId||!calCfg)return;try{await calCall({action:"delete",id:calId})}catch(_){}}
+    if(j.id)calIds[id]=j.id;
+    if(!meetings.some(x=>x.id===id)&&await calDeleted(id)){await calDelete(j.id);return}   // deleted meanwhile
+    if(j.id&&j.id!==(meetings.find(x=>x.id===id)||{}).calId)await meetCol.doc(id).update({calId:j.id});
+    if(calWait[id]>1)return;   // the last one speaks: «رجوع» after a change would take the meeting away
+    toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{calGone.add(id);calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
+  catch(e){if(calWait[id]<2||e.message==="key")toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني"
+    :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
+async function calDelete(calId){if(!calId||!calCfg)return;calBusy++;try{await calCall({action:"delete",id:calId})}catch(_){}finally{calBusy--}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";
 function doPost(e) {

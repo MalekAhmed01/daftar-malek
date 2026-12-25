@@ -48,7 +48,7 @@ function dsPut(dr){
   /* status apart: «done» always counts, «closed» never goes over «done», anything else only fills a day that has no status (sleep alone) */
   if(!had||had.status!==x.status)r.update({status:x.status},x.status==="done"?undefined:x.status==="closed"?["done"]:["open","done","closed","partial"]);
   return r.update({...patch,d:x.d,upd:x.upd},undefined,DS_MAPS)}
-function dsSave(dr,now){dsMark(dr);dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{try{return dsPut(dr)}catch(_){}};
+function dsSave(dr,now){dsMark(dr);dr.upd=Date.now();clearTimeout(dsSave.t);const go=()=>{dsSave.t=0;try{return dsPut(dr)}catch(_){}};
   if(now)return go();dsSave.t=setTimeout(go,500)}
 function dsEmit(dr){
   if(dr.emitted)return;dr.emitted=true;
@@ -75,7 +75,7 @@ function dsAutoClose(){
     if(!had)(r.create||r.set)(x);
     r.update({status:x.status,finAt:x.finAt,upd:x.upd,emitted:true},["done","closed","partial"])})}
 function dsShowBar(){
-  if(!dsOn()||!dsLoaded)return false;const d=dsTarget();if(!d)return false;
+  if(!dsOn()||!dsLoaded||movedOn())return false;const d=dsTarget();if(!d)return false;
   const s=dsSnz(d);return s.n>=2||Date.now()>=s.until}
 /* the day to open by itself now, or "" */
 function dsDueOpen(){

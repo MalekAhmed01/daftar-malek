@@ -11,6 +11,8 @@ Malek's daily task notebook: today's tasks and subtasks, projects, courses and b
 | File | What it covers |
 |---|---|
 | [`docs/development.md`](docs/development.md) | Build, tests and deploy guide |
+| [`docs/code-rules.md`](docs/code-rules.md) | Rules for the code, from mistakes that came back |
+| [`docs/design-rules.md`](docs/design-rules.md) | Rules for screens, messages and the phone |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to take a change from issue to pull request |
 | [`CLAUDE.md`](CLAUDE.md) | Rules for any AI agent working in the repository |
 | [`SECURITY.md`](SECURITY.md) | Secrets and data, and how to report a vulnerability |

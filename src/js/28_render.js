@@ -2,7 +2,16 @@ function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
 
+/* midnight with the page open: it moves to the new day by itself, or when you come back to it. A redraw would take away what is being typed or
+   dragged, so it waits for a minute without a press or a key, and for no box being written in */
+let drawnDay="",lastAct=0;["pointerdown","pointermove","keydown"].forEach(n=>document.addEventListener(n,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+function dayTurn(back){if(!drawnDay||drawnDay===today()||document.hidden)return;const a=focusEl();
+  if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(back!==true&&Date.now()-lastAct<60000))return;render()}
+setInterval(dayTurn,30000);document.addEventListener("visibilitychange",()=>dayTurn(true));
 function render(){
+  if(arriving){if(!drawWait)drawWait=setTimeout(()=>{drawWait=0;render()},16);return}   // see onArrival
+  if(drawWait){clearTimeout(drawWait);drawWait=0}   // drawn now for another reason: that has everything in it
+  drawnDay=today();
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
@@ -20,6 +29,7 @@ function renderInner(){
      $("#counts").innerHTML+=`<div class="ts-act">${pr?`<button type="button" class="hint-chip" data-goto="notes">نوتس (${pr})</button>`:""}<button type="button" class="h-link paper-l" data-paper="1">انسخ للورقة</button></div>`}}
   $("#chips").hidden=view!=="all";const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=ghScreen||view!=="all";
   const v=$("#view");
+  if(view==="shared"&&(shAlone||!ghScreen)){shPaint(v);return}   // needs no notebook
   if(!loaded||ghScreen){return}
   if(view==="today"){
     v.innerHTML=todayView(todayList,doneToday);
@@ -27,15 +37,15 @@ function renderInner(){
     const open=tasks.filter(isOpen);
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
     v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{let l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));if(areaFilter&&a==="work")l=wtFilter(l);return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
-  }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();
+  }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);
   }else if(view==="clients"){
     const names=clientNames();
-    v.innerHTML=(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
+    v.innerHTML=shSwitch("clients")+(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
       `<form class="proj" id="new-client"><div class="proj-head"><h2>عميل جديد</h2></div>
         <div class="cl-form"><label style="flex:1 1 160px">الاسم<input id="nc-name" maxlength="60" required></label>
         <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-ncmode="single" aria-pressed="true">بالقطعة</button><button type="button" class="chip" data-ncmode="package" aria-pressed="false">باكدج</button></div>
         <label id="nc-target-wrap" hidden>عدد الفيديوهات<input id="nc-target" type="number" min="1" max="999"></label>
-        <button class="btn primary" type="submit">أضف</button></div></form>`;
+        <button class="btn${clEdit||dlForm||dlPay?"":" primary"}" type="submit">أضف</button></div></form>`;
   }else if(view==="team"){
     v.innerHTML=teamView();
   }else if(view==="proj"){
@@ -59,18 +69,24 @@ function renderInner(){
   }else if(view==="habits"){
     hbDraw(v);
   }else if(view==="week"){
-    const since=ymd(new Date(Date.now()-6*864e5));
-    const days=[...Array(7)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
+    const since=plusDays(-6);
+    const days=[...Array(7)].map((_,i)=>plusDays(-i));
     const routineRows=routineItems.map(i=>[i.t,days.filter(d=>((routineDays[d]||{}).done||{})[i.id]).length]);
     const done=tasks.filter(t=>t.status==="done"&&t.doneDate&&t.doneDate>=since&&!subsOf(t.id).length);
     const counts=AREAS.map(([k,n])=>{const ds=done.filter(t=>t.area===k);const by={};
       ds.forEach(t=>{const key=k==="work"?(t.client||"من غير عميل"):(kindName(t)||"بدون نوع");by[key]=(by[key]||0)+1});return [k,n,ds.length,by]});
     const max=Math.max(1,...counts.map(c=>c[2]));
-    v.innerHTML=goalsBox("week")+(trendMode==="focus"?focusChart(true):trendChart(true))+`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
+    const marked=Object.values(routineDays).some(x=>Object.values((x||{}).done||{}).some(Boolean));
+    // one button to the Today page is enough: the empty tasks chart has its own
+    const chartToday=trendMode!=="focus"&&arrived.tasks===true&&!anyDone();
+    // the goals are counted from the focus time: without it they would all say 0
+    const goalsTop=!goals.length||arrived.focus===true?goalsBox("week"):trendMode==="focus"?"":weekMiss("أهداف الأسبوع","focus");
+    const doneTop=arrived.tasks===true?insightsBox()+doneDayView():trendMode==="focus"?weekMiss("اللي خلص","tasks"):"";
+    v.innerHTML=goalsTop+(trendMode==="focus"?focusChart(true):trendChart(true))+(arrived.tasks!==true||!anyDone()?"":`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
       <div class="week">${counts.map(([k,n,c,by])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>${c?`<div class="wby">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([x,y])=>`<span>${esc(x)} ${y}</span>`).join("")}</div>`:""}`).join("")}</div>
-      ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>
-      <section class="section"><h2>الروتين الثابت<small>آخر 7 أيام</small></h2>
-      <div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div></section>`+doneDayView();
+      ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>`)+`
+      ${routineItems.length?`<section class="section"><h2>الروتين الثابت<small>آخر 7 أيام</small></h2>
+      ${weekWait("routine")||(!marked?weekStart("لم يتم تعليم أي عنصر بعد. يمكنك التعليم من صفحة اليوم.",chartToday?"":"today","فتح صفحة اليوم"):`<div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div>`)}</section>`:""}`+doneTop;
   }else{
     const done=tasks.filter(t=>t.status==="done"&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,60);
     v.innerHTML=section("آخر اللي خلص",done,{showPlan:false},"لسه مفيش حاجة خلصت.");
@@ -78,10 +94,32 @@ function renderInner(){
 }
 
 function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${esc(k)}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
+// a parent that closed because its subtasks closed is not counted twice
+function doneLeaves(){return tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length)}
+function anyDone(){return doneLeaves().length>0}
+// the first step of an empty part of the week page; no nav, no button
+function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
+// a part of the week page whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين"};
+function weekWait(col){
+  if(arrived[col]===true)return "";
+  if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
+  return `<div class="empty" role="alert">تعذّر تحميل ${WEEK_NAME[col]}. <button type="button" class="btn" data-weekretry="${col}">إعادة المحاولة</button></div>`}
+const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${extra}</h2>${weekWait(col)}</section>`;
+// an edit made here before the data came is sent to the page too: it is not the data
+function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
+// called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(view==="week")render()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
+  if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
+  arrived[col]=false;render();
+  $("#view-title").focus({preventScroll:true});
+  if(db.load)db.load(col);else location.reload()});
 function trendChart(toggle){
-  // a parent that closed because its subtasks closed is not counted twice
-  const counted=tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length);
-  const days=[...Array(14)].map((_,i)=>ymd(new Date(Date.now()-(13-i)*864e5)));
+  if(arrived.tasks!==true)return weekMiss("التطور","tasks",toggle?trendChips():"");
+  const counted=doneLeaves();
+  if(!counted.length)return `<section class="section"><h2>التطور${toggle?trendChips():""}</h2>${weekStart("لا توجد مهام منجزة بعد. أنجز أول مهمة، ويظهر تقدمك هنا.","today","فتح صفحة اليوم")}</section>`;
+  const days=[...Array(14)].map((_,i)=>plusDays(i-13));
   const per=days.map(d=>counted.filter(t=>t.doneDate===d).length);
   const max=Math.max(1,...per), top=per.lastIndexOf(Math.max(...per));
   const thisWeek=per.slice(7).reduce((a,b)=>a+b,0), lastWeek=per.slice(0,7).reduce((a,b)=>a+b,0);
@@ -113,7 +151,7 @@ async function qaStore(r,{area,kind,client,extra}){
   const mt=r.meet;
   if(mt){if(!calCfg)window.open(calUrl(mt),"_blank","noopener");askNotify();
     const id="m"+sid();try{await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()})}catch(_){return null}
-    if(calCfg){calSave(id);return {meet:mt,undo:null}}
+    if(calCfg){calSave(id,true);return {meet:mt,undo:null}}
     return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
   const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
   return {id:nid,undo:async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();

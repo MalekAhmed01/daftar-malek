@@ -13,7 +13,7 @@ function slSpan(f,t){const a=/^(\d\d):(\d\d)$/.exec(f||""),b=/^(\d\d):(\d\d)$/.e
 function slKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
 async function slFetch(day){
   if(!slCfg.url||!slCfg.key)throw new Error("setup");
-  const r=await fetch(slCfg.url,{method:"POST",...(AbortSignal.timeout?{signal:AbortSignal.timeout(25000)}:{}),headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sleep",day,key:slCfg.key})});
+  const r=await fetch(slCfg.url,{method:"POST",signal:inTime(25000),headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sleep",day,key:slCfg.key})});
   const j=await r.json().catch(()=>null);/* a script that crashed answers with an error page */
   if(!j||!j.ok){const e=new Error((j&&j.err)||"fail");e.reply=true;throw e}return j.sleep}
 async function slGet(){

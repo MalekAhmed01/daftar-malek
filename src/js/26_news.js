@@ -60,7 +60,7 @@ function newsShow(seen,ids){
 /* Called with config/app every time it changes. The first copy comes from this device's cache and may be older than a «read» mark made on
    another device, so the card waits a moment for the fresh one; an open card goes away when the mark arrives. */
 let newsSeen="",newsIds=null,newsT=null;
-function newsBoot(d){const x=d.exists?d.data():{};newsSeen=x.seenRelease||"";newsIds=Array.isArray(x.seenNews)?x.seenNews.filter(i=>typeof i==="string").sort():null;clearTimeout(newsT);
+function newsBoot(d){if(movedOn()){newsClose();return}const x=d.exists?d.data():{};newsSeen=x.seenRelease||"";newsIds=Array.isArray(x.seenNews)?x.seenNews.filter(i=>typeof i==="string").sort():null;clearTimeout(newsT);
   if(document.getElementById("news")||newsSeen&&!newsFresh(newsSeen,newsIds).length)newsShow(newsSeen,newsIds);else newsT=setTimeout(()=>newsShow(newsSeen,newsIds),1500)}
 document.addEventListener("click",e=>{if(!e.target.closest)return;
   if(e.target.closest("#news-ok"))newsRead();

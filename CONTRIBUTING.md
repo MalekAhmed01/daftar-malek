@@ -32,7 +32,13 @@ The main checkout stays on `main`.
 4. A new `t_<feature>.py` runs by itself; no list to edit.
 
 Rules for tests: synthetic data only (`tests/make_fixtures.py`), "today" from `testclock.today()`, nothing that depends on
-the hour or the day of the week, never weaken an assertion to make it pass.
+the hour, the day of the week or the day of the month, never weaken an assertion to make it pass.
+
+- A test does what the user does: it clicks the real button and types. Variables may set up the
+  screen; the step being tested is a real click or real typing.
+- Wait for the result (`ok(until(pg, "…"), "…")`), not for a time. A fixed wait is only for showing that nothing happens.
+- A check added after the review is run against the old code too, to see it fail.
+- "Failed once, passed on rerun" is not a pass: find the cause, or open an issue with the test's name and the run.
 
 ## 4. Review before the PR
 
@@ -41,7 +47,15 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 
 ## 5. Open the pull request
 
+- **One pull request, one section or one problem.** Once it is open it stops growing: the next idea is a new one. Do not put finished
+  pull requests together in one; merge them one by one.
+- **Look at the open ones first** (`gh pr list`, `gh pr diff <n> --name-only`): a fix lives in one pull request only. If yours needs one that is not
+  merged, make that branch its base, one level deep, and change the base to `main` once it is merged.
+- **Draft until you stop changing it.** A reviewer may continue your pull request on their own branch, named like yours plus
+  `-reviewed`. From then on stop committing to yours, and ask before pushing to theirs.
 - Into `main`, using the template. Say what changed, why, and how you checked it, and add `Closes #<n>` for its issue.
+- Commit messages, the PR title and its description are in English. Arabic only when it is needed: the change is about that exact text, or
+  the reader has to type or search for it. The `## news` lines in `changes/` stay in Arabic.
 - UI changes: screenshots (phone 400px and laptop, light and dark when relevant).
 - Update `docs/development.md` and, when the app changes, add a file in `changes/` in the same PR.
 - CI must be green (`tests`). Try the change on the PR preview: `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`.
@@ -50,6 +64,12 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 
 A human merges with **Squash** when `tests` is green and the change was tried. Merging deploys the whole site
 automatically. To undo, open a revert PR.
+
+Before merging:
+
+- Saving, deleting, syncing, signing in or out, and SQL: ask the other person for a review before merging. Conflicts solved while merging are part of
+  what is reviewed.
+- Do not merge while a "by hand, before merging" step is open.
 
 ## Recommended tools for AI-assisted work
 

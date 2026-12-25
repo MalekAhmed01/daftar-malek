@@ -72,9 +72,9 @@ function capClick(e){
   else if(b.dataset.caparea){cap.area=b.dataset.caparea;cap.opts="";try{localStorage.setItem("qaArea",cap.area)}catch(_){}}
   else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.date="";cap.opts=""}
   capPaint();$("#cap-title").focus()}
-/* #92: never a plain «saved» while the words are only on this device. Both stores (GitHub and the beta's) have held(). */
+/* #92: never a plain «saved» while the words are only on this device. GitHub's store tells it in held(), an account in onlyHere(). */
 function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على الجهاز: لا تغلق الصفحة)";
-  if(!db.held||!db.held())return "";
+  if(!(db.onlyHere?db.onlyHere():db.held&&db.held()))return "";
   return db.authBad||(db.fatal&&db.fatal())?" (على هذا الجهاز فقط، راجع التنبيه أعلى الصفحة)":" (على هذا الجهاز، ويُرسل لاحقاً)"}
 async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!text)return;
   const idea=cap.kind==="idea";let r=null,p=null,read=null;
@@ -102,7 +102,7 @@ document.addEventListener("keydown",e=>{
   // e.code, not e.key: the Arabic keyboard sends «ى» for the same key
   if(e.code!=="KeyN"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||e.defaultPrevented)return;
   const t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  const docked=el=>document.body.classList.contains("dock-on")&&el.closest("#overlay");
+  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
   if([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el)))return;
   e.preventDefault();capOpen()},true);
 addEventListener("hashchange",capClose);
