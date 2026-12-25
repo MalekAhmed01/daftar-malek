@@ -203,6 +203,9 @@ list of templates.
 - Search covers video titles (first) and the text of the scripts, and says so when the scripts are not loaded.
 - `tests/t_content_ux.py`, `t_content_drop.py` and `t_content_ways.py` hold these rules.
 
+On a phone (600px and under) the board shows one wide column with the next one peeking in, and the tools slide in one row. `tests/t_phone_pages.py` checks
+content, countdown and focus on a real touch screen (`has_touch`, `is_mobile`): a narrow desktop window does not get the finger-size styles.
+
 ## Content archive
 
 `arch = {at, reason}` on a video document; nothing else about it changes and no file moves. The board, table and counts skip it, search
