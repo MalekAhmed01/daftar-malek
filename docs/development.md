@@ -93,6 +93,21 @@ DAFTAR_OWN=1 sh scripts/build.sh own.html       # Malek's own notebook (adds src
 Open `build/stage_full.html` in a browser. When `appscript/sleep_url.txt` exists, the owner and trial builds (`own.html`, `stage.html`, and the
 deployed `/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
+### The page's Content-Security-Policy (#47)
+
+`wrap.py` puts a `<meta http-equiv="Content-Security-Policy">` in every page, written by `scripts/csp.py`. Only the page's one `<script>`
+(named by its hash) and the pinned mammoth file run: no inline handlers (`onclick="..."`), no `javascript:` links, no `eval`.
+
+- **A new outside address** (an API, a script, a font, an image host) has to be added in `scripts/csp.py`, or the browser refuses it.
+  The beta's Supabase address is read from the built page, so `DAFTAR_SB_URL` needs nothing extra.
+- Images from other sites are not allowed (`img-src 'self' data: blob:`).
+- A build stops when `DAFTAR_SB_URL` is not the project's address alone (`https://name.supabase.co`, no path), or the sleep or demo script link is
+  not on the Apps Script hosts. The deploy also stops when `DAFTAR_SB_KEY` is empty.
+- **What protects the key is that no other script runs, not the list of places.** Anyone can have a script on `script.google.com` or a repo on
+  `api.github.com`, so a script that did run could send the key there. Do not loosen `script-src` because of `connect-src`.
+- Every page under `malekahmed01.github.io` can read the browser storage of the others. `/demo/`, and previews built before 25 Dec 2026, have no policy.
+- A `<meta>` policy does not stop a link or a redirect from leaving the page, and cannot forbid being put in a frame (`frame-ancestors`); GitHub Pages sends no headers of ours.
+
 ## Tests
 
 ```sh
@@ -123,6 +138,11 @@ JOBS=4 sh suite.sh              # 4 tests at once (about one per CPU core); line
 - Some tests put a fake Apps Script URL into the served page, because the build reads the real ones from private files (`appscript/*.txt`) that are not in the repo.
 
 Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); nothing real is touched.
+
+Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the script's hash (not for the `c/` page), because some tests edit the
+script, and adds `'unsafe-eval'` (for `wait_for_function`) and the two font hosts in `connect-src` (for axe). A test with its own web
+server passes the page through `testcsp.serve()`. A refusal reported in the console fails the test, on every page it opens (`testcsp.py` watches each new
+page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
 
 ## CI, previews and deploy (GitHub Actions)
 
