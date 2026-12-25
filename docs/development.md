@@ -296,8 +296,10 @@ The daily sheet, the postponement counter and the event history (`events-YYYY-MM
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
 
-The trash is emptied for good after a week only when the site's clock agrees with the device (`siteTime()` in `35_github_store.js`: the `Date` header of
-the page itself). With no network, or a host that sends no `Date`, it waits for a later visit. The test harness sends the header too.
+The trash is emptied for good a week after deleting, by the site's clock (`siteNow()` in `35_github_store.js`: the `Date` header of the page itself).
+The same difference stamps what is deleted, so a device with a wrong date neither empties the trash early nor has its own deletions emptied early. Offline at
+delete time, the device's own clock is used. With no network, or a host that sends no `Date`, the emptying waits. The test harness sends the header from the
+tests' clock. A calendar request is given up after `CAL_WAIT` (20 s); an answer lost that way can still leave a second event on the next edit.
 
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 

@@ -1,4 +1,4 @@
-A library file saved on another device is not written over; one calendar event per meeting; the trash is emptied only when the site's clock agrees (#14).
+One calendar event per meeting, with a time limit on the calendar; the trash goes by the site's clock; a test for a library file saved on another device (#14).
 
 ## news
 - تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.
