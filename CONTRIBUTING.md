@@ -42,6 +42,8 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 ## 5. Open the pull request
 
 - Into `main`, using the template. Say what changed, why, and how you checked it, and add `Closes #<n>` for its issue.
+- Commit messages, the PR title and its description are in English. Arabic only when it is needed: the change is about that exact text, or
+  the reader has to type or search for it. The `## news` lines in `changes/` stay in Arabic.
 - UI changes: screenshots (phone 400px and laptop, light and dark when relevant).
 - Update `docs/development.md` and, when the app changes, add a file in `changes/` in the same PR.
 - CI must be green (`tests`). Try the change on the PR preview: `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`.

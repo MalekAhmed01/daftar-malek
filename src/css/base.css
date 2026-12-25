@@ -7,7 +7,7 @@
    so red always comes with a sign or a word (the «!» in a red task's box, the words on delete buttons). t_colors.py checks all of it. */
 :root{
   --paper:#F8F7F2;--side:#F3F2EB;--sheet:#FCFBF8;--grid:#EDECE5;--ink:#3B3D38;--muted:#676A61;--line:#E6E5DC;--hair:#E6E5DC;
-  --accent:#4F6B5A;--accent-soft:#E6EBE3;--brand:var(--accent-soft);--brand-ink:var(--accent);
+  --accent:#4F6B5A;--accent-soft:#E6EBE3;--brand:var(--accent);--brand-ink:var(--ct-on-accent);
   --blue:#6C8BAF;--red:#A6554B;--yellow:#A5824A;--black:#7C7B75;--dot:rgba(60,55,45,.07);--logo:var(--accent);--done:var(--accent);
   --ct-on-accent:#FCFBF8;--ct-red:var(--red);--ct-s-0:#676A61;--ct-s-1:#4C6A8D;--ct-s-2:#7F6130;--ct-s-3:#74638F;--ct-s-4:#456F66;--ct-s-5:#55704F;
   --ct-shadow:0 10px 24px rgba(59,61,56,.16);--ct-scrim:rgba(59,61,56,.42);
@@ -36,12 +36,10 @@
   --paper:#1C1C1E;--side:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}}
 :root:root:root[data-dark="graphite"][data-theme="dark"]{
   --paper:#1C1C1E;--side:#161618;--sheet:#262629;--grid:#303033;--line:#3C3C40;--hair:#333337;--ink:#ECECEE;--muted:#ADADB3;--accent-soft:#39393E;--ct-s-0:#ADADB3;--ct-on-accent:#1C1C1E;--kc-chalk:#303136}
-/* dark has no coloured fill, so the main buttons take their edge from the accent, and the tour dims with plain black */
+/* in dark the tour dims with plain black */
 @media (prefers-color-scheme:dark){
-  html:not([data-theme="light"]) body .btn.primary,html:not([data-theme="light"]) body .ct-btn.pri{border-color:var(--accent)!important}
   html:not([data-theme="light"]) body #tour.tour-dim{background:rgba(0,0,0,.6)}
   html:not([data-theme="light"]) body #tour .tour-hole{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}}
-html[data-theme="dark"] body .btn.primary,html[data-theme="dark"] body .ct-btn.pri{border-color:var(--accent)!important}
 html[data-theme="dark"] body #tour.tour-dim{background:rgba(0,0,0,.6)}
 html[data-theme="dark"] body #tour .tour-hole{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
 

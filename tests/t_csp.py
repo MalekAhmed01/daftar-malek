@@ -53,6 +53,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 site = tempfile.mkdtemp()
 for f in os.listdir(root + "/src/pwa/test"): shutil.copy(root + "/src/pwa/test/" + f, site)
 shutil.copy(root + "/src/pwa/sw.js", site)
+shutil.copytree(root + "/src/vendor", site + "/vendor", dirs_exist_ok=True)
 subprocess.run([sys.executable, root + "/scripts/build_share.py", site + "/c/index.html"], check=True, capture_output=True)
 def smoke(html):
     open(site + "/index.html", "w", encoding="utf8").write(html)

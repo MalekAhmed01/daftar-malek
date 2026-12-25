@@ -51,8 +51,8 @@ for mode in ("light", "dark"):
                 cast = {n: h for n, h in cast.items() if not h[0:2] == h[2:4] == h[4:6]}
                 ok(not cast, f"{look} {mode}: surfaces are neutral {cast}")
                 r = cr(tok("accent-soft"), tok("sheet")); ok(r >= 1.3, f"{look} {mode}: the chosen item stands out from a card ({r:.2f})")
-                edge = pg.evaluate("(()=>{const b=document.createElement('button');b.className='btn primary';document.body.append(b);const s=getComputedStyle(b),o=[s.borderTopColor,s.backgroundColor];b.remove();return o})()")
-                ok(edge[0] != edge[1], f"{look} {mode}: the main button has an edge {edge}")
+                edge = "".join("%02X" % int(v) for v in re.findall(r"\d+", pg.evaluate("(()=>{const b=document.createElement('button');b.className='btn primary';document.body.append(b);const o=getComputedStyle(b).backgroundColor;b.remove();return o})()"))[:3])
+                ok(cr(edge, tok("sheet")) >= 3, f"{look} {mode}: the main button stands out from a card {edge}")
                 pg.evaluate("document.body.insertAdjacentHTML('beforeend','<div id=tour class=tour-dim></div>')")
                 dim = pg.evaluate("getComputedStyle(document.querySelector('#tour')).backgroundColor"); pg.evaluate("document.querySelector('#tour').remove()")
                 ok(dim == "rgba(0, 0, 0, 0.6)", f"{look} {mode}: the tour dims with black ({dim})")
@@ -78,14 +78,14 @@ for mode in ("light", "dark"):
         pg.evaluate("LS.setItem('daftar-look','<b>x')"); pg.reload(); pg.wait_for_timeout(900)
         ok(tok("accent") == C["sage", other].split()[6], "an unknown saved look falls back to «ميرمية»")
 
-# ---- controls: the switch shows its knob, the main buttons are one quiet kind, the chosen look stands out from its bar
+# ---- controls: the switch shows its knob, the main buttons are one filled kind (t_main_action.py), the chosen look stands out from its bar
 for mode in ("light", "dark"):
     with page(1280, 860, scheme=mode) as pg:
         bgc = "([s,p])=>getComputedStyle(document.querySelector(s),p||null).backgroundColor"
         hx = lambda s, p="": "".join("%02X" % int(float(v)) for v in re.findall(r"[\d.]+", pg.evaluate(bgc, [s, p]))[:3])
         pg.tab("settings"); r = cr(hx(".swt:checked", "::after"), hx(".swt:checked")); ok(r >= 3, f"{mode}: the knob of a switch that is on can be seen ({r:.1f})")
         sheet = pg.evaluate(TOK, "sheet"); ok(hx("[data-look-set][aria-pressed=true]") == sheet, f"{mode}: the chosen look sits on the sheet colour")
-        soft = pg.evaluate(TOK, "accent-soft"); pg.tab("content"); got = hx(".ct-btn.pri"); ok(got == soft, f"{mode}: «فيديو جديد» is as quiet as the other main buttons ({got}, {soft})")
+        acc = pg.evaluate(TOK, "accent"); pg.tab("content"); got = hx(".ct-btn.pri"); ok(got == acc, f"{mode}: «فيديو جديد» is filled like the other main buttons ({got}, {acc})")
 
 # ---- coloured notes with a «كلود» label, the running timer's bar, and a device that refuses to save the choice
 for mode in ("light", "dark"):
