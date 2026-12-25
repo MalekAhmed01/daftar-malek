@@ -34,6 +34,8 @@ with page(400,900,build=B) as pg:
     ok(d.get("av")==1 and d.get("angry") is True and not d.get("mood"),"a tap alone marks the sheet too: %s"%d)
     pg.click(ANGRY); pg.click("[data-dsset='mood|6']")
 
+    if B==SB_BUILD:   # in an account: the switch says what the sheet asks
+        pg.click("[data-dsx]"); pg.tab("settings"); s=pg.inner_text("[data-setsec=sheet]"); ok("العصبية" in s and "مصروف" in s,"the switch names nerves and spending"); pg.tab("today"); pg.evaluate("dsOpen(evWd())")
     print("- spending is there only with money on")
     ok(pg.locator(SPENT).count()==0,"no spending line while money is off")
     pg.click("[data-dsx]")
@@ -48,9 +50,9 @@ with page(400,900,build=B) as pg:
     ok(d.get("spent") is None and pg.input_value(SPENT)=="","pressed again: not recorded, which is not zero: %s"%d.get("spent"))
     pg.fill(SPENT,"12.125"); ok(saved().get("spent")==12.125,"three decimals (dinar) are kept")
     pg.fill(SPENT,""); ok(saved().get("spent") is None,"rubbed out: not recorded")
-    for typed,want in [("1,000",1000),("١٬٠٠٠",1000),("1،000",1000),("12,5",12.5),("١،٥",1.5),("0,500",0.5),("۱۲",12)]:
+    for typed,want in [("1,000",1000),("١٬٠٠٠",1000),("1،000",1000),("12,5",12.5),("١،٥",1.5),("0,500",0.5),("۱۲",12),("\u200f1500",1500),("\u2067250\u2069",250)]:
         pg.fill(SPENT,typed); ok(becomes("spent",want),"«%s» is %s: %s"%(typed,want,stored().get("spent")))
-    for bad in ["75 ج","abc","-5","1 500",".0004","1234567890"]:
+    for bad in ["75 ج","abc","-5","1 500",".0004","15,0000","1234567890"]:
         pg.fill(SPENT,"40"); becomes("spent",40); pg.fill(SPENT,bad); d=saved()
         ok(d.get("spent")==40,"«%s» does not wipe the stored number: %s"%(bad,d.get("spent")))
         ok(pg.get_attribute(SPENT,"aria-invalid")=="true" and pg.is_visible("#ds-spent-err"),"«%s» is said to be unreadable"%bad)
@@ -60,6 +62,22 @@ with page(400,900,build=B) as pg:
     pg.fill(SPENT,"40"); saved(); pg.click("[data-dsx]"); pg.evaluate("dsOpen(evWd())")
     ok(pg.input_value(SPENT)=="40","the number is back when the sheet is opened again")
     pg.screenshot(path=S+"/dsheet_nerves_spend.png")
+
+    print("- text that is not a number is never dropped without a word")
+    red=lambda sel,css:pg.evaluate("([s,c])=>{const x=document.createElement('i');x.style.color='var(--red)';document.body.append(x);const r=getComputedStyle(x).color;x.remove();return getComputedStyle(document.querySelector(s))[c]===r}",[sel,css])
+    pg.fill(SPENT,"40"); becomes("spent",40); pg.fill(SPENT,"40+25")
+    ok(red("#ds-spent-err","color") and red(SPENT,"borderTopColor"),"the message and the box are red, not grey like the hint")
+    pg.click("[data-dsfin]"); pg.wait_for_timeout(300)
+    ok(pg.locator("#dsheet").count()==1 and pg.evaluate("document.activeElement.id")=="ds-spent","«خلّصت» does not close the sheet: the box is shown instead")
+    pg.click("[data-dsx]"); pg.wait_for_timeout(200)
+    ok("40+25" in pg.inner_text("#toast") and stored().get("spent")==40,"closing it says what was not saved: "+pg.inner_text("#toast"))
+    pg.evaluate("dsOpen(evWd())"); ok(pg.input_value(SPENT)=="40" and not pg.is_visible("#ds-spent-err"),"opened again: the stored number, without the message")
+    pg.click(NONE); becomes("spent",0); pg.fill(SPENT,"abc"); ok(pg.get_attribute(NONE,"aria-pressed")=="false","while the text is unreadable «لم أصرف» is not pressed")
+    pg.click(NONE); ok(becomes("spent",0) and pg.input_value(SPENT)=="0" and not pg.is_visible("#ds-spent-err"),"«لم أصرف» clears the text and the message")
+    pg.fill(SPENT,"5"); ok(pg.get_attribute(NONE,"aria-pressed")=="false","a number releases the button"); pg.fill(SPENT,"0"); ok(pg.get_attribute(NONE,"aria-pressed")=="true","and a zero presses it")
+    saved(); pg.click("[data-dsx]"); saved(); pg.evaluate("dsOpen(evWd())"); pg.fill(SPENT,"abc")
+    docs=pg.gh.load_json("daysheet"); docs[T].update(spent=75); pg.gh.put_text("data/daysheet.json",json.dumps(docs,ensure_ascii=False)); pg.evaluate("document.activeElement.blur();db.poll()"); until(pg,"dsDraft.spent===75",8000)
+    pg.fill(SPENT,""); pg.wait_for_timeout(900); ok(pg.input_value(SPENT)=="75" and stored().get("spent")==75,"rubbing out unreadable text shows the number another device saved, and does not wipe it: %s"%stored().get("spent"))
 
     print("- answers from another device stay")
     saved()   # nothing from this page is still waiting to be sent
