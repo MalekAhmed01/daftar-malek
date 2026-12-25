@@ -524,6 +524,7 @@ written. Running it twice is safe. A rehearsal: sign in as a separate, empty tes
 not the backup's own also needs `--other-account`.
 
 **Copying the GitHub store into an account (the move, #45).** It never changes the data repo, so the old notebook stays as it is.
+Step by step for the owner, with the rehearsal, the day and going back: [move-to-accounts.md](move-to-accounts.md).
 
 ```sh
 python3 scripts/sb_backup.py import <data repo>/data                        # dry run: what would be copied, and what cannot be
