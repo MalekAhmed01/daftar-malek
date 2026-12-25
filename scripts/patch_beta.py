@@ -494,7 +494,7 @@ async function bootBeta(){
   const ft=document.getElementById("foot");if(ft){ft.hidden=false;ft.innerHTML='<button type="button" data-bt="feedback">ابعت رأيك</button><button type="button" data-bt="account">حسابي</button>'}
   setSync("busy","بيحمّل…");
   setTimeout(()=>{let seen=false;const off=d.doc("config/app").onSnapshot(s=>{if(seen)return;seen=true;setTimeout(()=>{try{off&&off()}catch(_){}},0);
-    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro()});
+    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro();else btDemoOffer()});
     d.doc("config/app").onSnapshot(s=>{const x=s.exists?s.data():{};if(x.welcomed&&x.introDone)newsBoot(s)})},0);
   return d}
 
@@ -568,21 +568,41 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من "+BT_MAXFILE/1048576+" ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
+  await btAddRows(d,btMsg)});
+/* adds {collection:{id:row}} to the account; say(text,bad) shows how it went. True when nothing is left to try again */
+async function btAddRows(d,say){
   /* the event history goes in last and has its own limit: it must not take the place of tasks and notes */
   const rows=[],logs=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)&&!/^events-\d{4}-\d\d-[a-z0-9]{1,8}$/.test(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
     for(const [id,raw] of Object.entries(docs)){const v=sbClean(raw);if(col==="config"&&id==="app")continue;if(col==="settings"&&(id==="calendar"||id==="sleepcal"))continue;   // links to a script: the file may be someone else's
       const to=sbLog(col)?logs:rows;if(to.length<(to===logs?BT_MAXLOGS:BT_MAXROWS)&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))to.push({user_id:db.uid,col,id,data:v});else skipped++}}
   const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length-logs.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":logs.length>=BT_MAXLOGS?"، أو السجل أطول من المسموح":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
-  rows.push(...logs);if(!rows.length){btMsg("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return}
-  {const w=await btSending();if(w){btMsg(w,true);return}}
-  btMsg("بيتضاف "+rows.length+"…");
+  rows.push(...logs);if(!rows.length){say("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return true}
+  {const w=await btSending();if(w){say(w,true);return false}}
+  say("بيتضاف "+rows.length+"…");
   /* no page reload: every open collection is read again, so the message about what was left out stays on screen */
   try{for(let i=0;i<rows.length;i+=300)skipped+=(await sbInsert(rows.slice(i,i+300))).length;
-    btMsg("اتضافوا."+btSkip()+btLeft,!!(skipped||left.length));
+    say("اتضافوا."+btSkip()+btLeft,!!(skipped||left.length));
     await Promise.all(Object.keys(db.files).filter(n=>!sbLog(n)).map(n=>db.load(n)));
     setDraft=null;render()}   // Settings left open holds a draft of the sections and routine from before the import; its next edit would save that over them
-  catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
+  catch(_){say("معرفتش أضيف الداتا. جرّب تاني.",true);return false}
+  return true}
+/* 25 Dec (#45): what someone wrote in the retired trial page (/demo/) is still in this browser, under demo:db:*. Offered once, after the welcome:
+   the examples are left out, the account is named (the browser may be shared), and the old copy stays where it is. */
+const BT_DEMO="daftar-demo-asked";
+function btDemoRows(){const ex=[DEMO_SEED(),DEMO_EXTRA()],out={};let n=0;
+  for(const c of BT_COLS){let d;try{d=JSON.parse(localStorage.getItem("demo:db:"+c)||"null")}catch(_){}
+    if(!d||typeof d!=="object"||c==="config"||c==="settings")continue;
+    for(const [id,v] of Object.entries(d))if(!ex.some(x=>x[c]&&id in x[c])){(out[c]=out[c]||{})[id]=v;n++}}
+  return{n,out}}
+function btDemoOffer(){if(sbLS.get(BT_DEMO)||document.querySelector(".welcome"))return;const {n}=btDemoRows();if(!n)return;
+  btAsk("bt-demo",`<div class="wl-card"><h2>بيانات من النسخة التجريبية</h2><p class="bt-sub">في هذا المتصفح بيانات كتبتها في النسخة التجريبية (العدد: ${n}). هل تريد إضافتها إلى حسابك <bdi dir="ltr">${esc(sbSess.user.email)}</bdi>؟</p>
+    <p class="bt-err" id="bt-demo-m" role="status"></p>
+    <div class="bt-row"><button class="btn primary" type="button" data-bt="demo-yes">إضافة إلى حسابي</button><button class="btn" type="button" data-bt="demo-no">لا، شكراً</button></div></div>`)}
+async function btDemoAdd(b){b.disabled=true;const no=b.nextElementSibling;no.disabled=true;
+  const done=await btAddRows(btDemoRows().out,(t,bad)=>{const e=document.getElementById("bt-demo-m");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}});
+  no.disabled=false;if(!done){b.disabled=false;return}
+  sbLS.set(BT_DEMO,1);b.remove();no.textContent="إغلاق";no.dataset.bt="demo-close"}
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
 function btWipeLocal(){try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
@@ -597,6 +617,8 @@ const btDelOk=v=>String(v||"").normalize("NFC").replace(/[\u064B-\u0652\u0640\u2
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b)return;const a=b.dataset.bt;
   if(a==="feedback"){btFeedback();return}
   if(a==="account"){btAccount();return}
+  if(a==="demo-yes"){btDemoAdd(b);return}
+  if(a==="demo-no"||a==="demo-close"){sbLS.set(BT_DEMO,1);btClose("bt-demo");return}
   if(a==="close-fb"){btClose("bt-fb");return}
   if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}

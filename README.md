@@ -2,7 +2,7 @@
 
 Malek's daily task notebook: today's tasks and subtasks, projects, courses and books, clients, Pomodoro, notes and journal, and a weekly review. The app itself is in Arabic (right-to-left).
 
-- **Site:** https://malekahmed01.github.io/daftar-malek/ (trial build at `/test/`, beta at `/beta/`)
+- **Site:** https://malekahmed01.github.io/daftar-malek/ (sign in with an account; trial build at `/test/`)
 - **Code:** one page (HTML, CSS and JavaScript, no libraries), built from the source in `src/`.
 - **Data:** not in this repository. It lives in a private repository (`daftar-malek-data`); the page reaches it with a key stored only in the owner's browser. The beta stores data in Supabase, with one account per user.
 

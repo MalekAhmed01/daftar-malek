@@ -57,7 +57,7 @@ In more detail:
   phone's own. After setting `.value` from code call `pkSync()`; to open it from a button use `if(pkOpen(input))return;` before `showPicker()`.
   Code that must not redraw while someone is in a field asks `focusEl()`, not `document.activeElement`: with the popup open the focus is in it.
   Tried in Chromium and WebKit, not in Firefox. A field where empty means nothing goes in `PK_KEEP`, so it has no «امسح».
-- `src/share/countdown.html` + `scripts/build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/test/c/`, `/beta/c/`,
+- `src/share/countdown.html` + `scripts/build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/old/c/`, `/test/c/`, and `/beta/c/` for links already shared,
   and in previews). It shows the countdown written after `#` in its address, or all of someone's on one page (`v:2`); nothing is stored or sent. It takes its date code
   from `src/js/29_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
   (`src/share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
@@ -73,7 +73,7 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
 - The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
   answers with an error (also 404, a bad publish), or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
   gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
-- It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
+- It answers for its own `index.html` only. `/old/`, `/test/`, `/beta/` and previews under the main folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
 - A pull request's preview registers no worker, so try this on `/test/`.
@@ -156,8 +156,7 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (data from the `test` branch of the data repo, its own browser
   storage). It is removed when the pull request closes. Pull requests from forks get no preview.
 - **Deploy** (`deploy.yml`): after CI passes on a push to `main`, builds the site with `sh scripts/build_site.sh site` and publishes it to the
-  `gh-pages` branch: `/` (live), `/test/` (trial copy), `/beta/` (friends' beta); `/demo/` is kept as it was and `/pr-preview/` is
-  left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
+  `gh-pages` branch (see «One address» below); `/pr-preview/` is left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the beta's Supabase project).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
@@ -168,6 +167,18 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
 - Build the deployable site locally: `sh scripts/build_site.sh /tmp/site` (add `preview` for one trial build), then
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
+
+### One address (#45)
+
+- **`/`** is the page with accounts (Supabase), for everyone. In the source and the tests it is still called the beta (`patch_beta.py`, `beta_full.html`).
+- **`/old/`** is the owner's notebook with its data in GitHub, as it was at `/`. It uses the same browser storage (`gh-cfg`, `gh-pending`, ...), so an edit
+  still waiting on a device from before is sent when `/old/` is opened there. Nothing links to it. What is written there does not reach the account.
+  Its Obsidian folder has to be chosen again (that setting is kept per address). Remove it from `build_site.sh` 30 days after the move.
+- **`/beta/` and `/demo/`** are `src/pwa/moved.html`: they send to `/` with what follows `?` and `#`. The sign-in is kept, because the browser's storage belongs to
+  the whole site and its names did not change. `/beta/` keeps `sw.js`, because devices that opened it have its worker. After changing the script in `moved.html`, correct its hash in the policy (`t_one_link`
+  fails with the page not moving). An iPhone that has the beta on its home screen should add `/` again: the icon opens the old address.
+- **What someone wrote in the retired trial page** is still in their browser (`demo:db:*`). After signing in, `btDemoOffer()` offers once to add it to the account, without the examples.
+- Do not merge this before the owner's data is in the account and compared: `/` would look empty to him.
 
 ## Journal and the Obsidian folder
 
@@ -560,7 +571,7 @@ Nothing in the app uses it yet.
 3. Build test-first: a failing test, the smallest fix, then clean up. Run the relevant tests locally.
 4. Before the PR: run the `full-review` skill and fix what it finds.
 5. Open a PR into `main` with the template. CI runs the whole list; the PR gets a preview link to try it for real.
-6. A human merges when `tests` is green. Merging deploys `/`, `/test/` and `/beta/` automatically.
+6. A human merges when `tests` is green. Merging deploys the whole site automatically.
 
 Rules (full list in `CLAUDE.md` and `CONTRIBUTING.md`): never push directly to `main`; never commit tokens, keys, real names or
 real user data; never commit a built page; update this guide in the same PR as any

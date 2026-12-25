@@ -1,0 +1,53 @@
+# 25 Dec 2026 (#45): one address for everyone. / is the accounts page, /beta/ and /demo/ only send there (with what follows # and ?, which a sign-in
+# or a shared link needs), and the notebook that keeps its data in GitHub stays at /old/ until the owner's data has been checked in the account.
+import testclock, fontmock  # fixed 12:00 Cairo clock
+import os, re, shutil, subprocess, sys, tempfile
+from playwright.sync_api import sync_playwright
+S = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(S)
+fails = []
+def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
+
+# build_site.sh writes into build/ with fixed names, and the other tests read build/: so it runs in a copy
+tmp = tempfile.mkdtemp(); out = os.path.join(tmp, "site")
+for d in ("src", "scripts", "changes"): shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, "repo", d))
+env = {k: v for k, v in os.environ.items() if k not in ("DAFTAR_SB_URL", "DAFTAR_SB_KEY", "DAFTAR_OWN")}
+r = subprocess.run(["sh", os.path.join(tmp, "repo/scripts/build_site.sh"), out], capture_output=True, text=True, env=env)
+ok(r.returncode == 0, "the site builds " + r.stderr[-300:])
+def read(p):
+    try: return open(os.path.join(out, p), encoding="utf8").read()
+    except OSError: return ""
+has = lambda p: os.path.exists(os.path.join(out, p))
+ok("bt-email" in read("index.html") and "class SupabaseDB" in read("index.html"), "/ is the accounts page")
+ok("class GitHubDB" in read("old/index.html") and "class SupabaseDB" not in read("old/index.html"), "/old/ is the notebook that keeps its data in GitHub")
+ok("class GitHubDB" in read("test/index.html"), "/test/ is as it was")
+for p in ("", "old/", "test/"): ok(has(p + "sw.js") and has(p + "manifest.webmanifest") and has(p + "c/index.html"), "/%s has its worker, manifest and shared countdown" % p)
+ok(has("beta/c/index.html"), "countdown links shared from /beta/ still open")
+ok(has("beta/sw.js"), "/beta/ keeps a worker, so the one already on people's devices is not left alone")
+
+SITE = "https://site.test/daftar-malek/"
+def serve(route):
+    p = route.request.url.split("?")[0].split("#")[0][len(SITE):]
+    f = os.path.join(out, p + "index.html" if p == "" or p.endswith("/") else p)
+    if not os.path.isfile(f): return route.fulfill(status=404, body="")
+    route.fulfill(status=200, content_type="text/html; charset=utf-8" if f.endswith(".html") else "application/octet-stream", body=open(f, "rb").read())
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def ctx(**k):
+        c = b.new_context(timezone_id=testclock.TZ, **k); fontmock.install(c); c.route("https://*.supabase.co/**", lambda r: r.abort()); c.route(SITE + "**", serve); return c
+    for old in ("beta/", "demo/"):
+        c = ctx(); pg = c.new_page(); errs = []
+        pg.on("console", lambda m: errs.append(m.text[:200]) if "Content Security Policy" in m.text else None)
+        pg.goto(SITE + "test/"); before = pg.evaluate("history.length")
+        pg.goto(SITE + old + "?a=1#/notes"); pg.wait_for_timeout(1200)
+        ok(pg.url == SITE + "?a=1#/notes", "/%s goes to / with what follows it: %s" % (old, pg.url))
+        ok(pg.locator("#bt-email").count() == 1 and not errs, "and the sign-in shows %s" % errs[:2])
+        ok(pg.evaluate("history.length") == before + 1, "Back does not fall into the old address again")
+        c.close()
+        c = ctx(java_script_enabled=False); pg = c.new_page(); pg.goto(SITE + old); pg.wait_for_timeout(1200)
+        ok(pg.url == SITE, "/%s goes there without scripts too: %s" % (old, pg.url)); c.close()
+    # the sign-in of someone who used /beta/ is kept in this browser under the same names, so nobody signs in again
+    names = lambda h: sorted(set(re.findall(r'SB_SESS="([^"]+)"|"(sbdb:)"|const k=x=>"([a-z]+:)"\+x', h)))
+    ok(names(read("index.html")) == names(open(os.path.join(ROOT, "build/beta_full.html"), encoding="utf8").read()) != [], "the names in the browser's storage did not change")
+    b.close()
+shutil.rmtree(tmp, ignore_errors=True)
+print(len(fails), "failures")
