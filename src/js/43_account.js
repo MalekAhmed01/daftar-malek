@@ -49,17 +49,18 @@ async function sbToken(){
   sbAdopt();if(sbOther){const d=sbDb();if(d&&!d.busy())location.reload();throw new Error("net")}
   if(sbSess.expires_at-60>Date.now()/1000)return sbSess.access_token;
   if(!sbRefreshing)sbRefreshing=(async()=>{
-    try{const used=sbSess.refresh_token;
+    try{const used=sbSess.refresh_token,who=sbSess.user.id;
+      /* signing out and in takes less time than a slow answer: it must not touch the session of whoever came in since, nor be used in their name */
+      const same=()=>{sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.user.id!==who)throw new Error("net")};
       const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
-      if(r.ok){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");sbKeep(r.j);return}
+      same();
+      if(r.ok){if(sbSess.refresh_token===used)sbKeep(r.j);return}
       /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
       /* it may have been sent a moment before this one, with its answer not stored yet: removing the session now would sign that tab out too */
       for(let i=0;;i++){
-        if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
-        if(i>=10||sbOther||!sbSess||![400,401,403].includes(r.status))break;
-        await new Promise(done=>setTimeout(done,100))}
-      if(!sbSess)throw new Error("auth");
-      if(sbOther)throw new Error("net");   // the stored session is someone else's sign-in, not ours to remove
+        if(sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
+        if(i>=10||![400,401,403].includes(r.status))break;
+        await new Promise(done=>setTimeout(done,100));same()}
       if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
       throw Object.assign(new Error("net"),{wait:r.wait})}
     catch(e){throw e.message==="auth"||e.wait?e:new Error("net")}
@@ -71,8 +72,9 @@ function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)thr
   if(sbSess.access_token!==t)return;
   sbSess.expires_at=0;const s=sbLS.get(SB_SESS);if(s&&s.access_token===t)sbStale=t}
 async function sbRest(path,opt,again){
-  const t=await sbToken();
+  const t=await sbToken(),who=sbSess.user.id;
   const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false){throw new Error("auth")}
-    sbRefused(t);return sbRest(path,opt,false)}
+  if(r.status===401){if(again===false)throw new Error(sbSess&&sbSess.user.id!==who?"net":"auth");
+    sbRefused(t);if(sbSess.user.id!==who)throw new Error("net");   // not again in the name of whoever signed in meanwhile
+    return sbRest(path,opt,false)}
   return r}

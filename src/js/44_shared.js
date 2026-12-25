@@ -7,7 +7,10 @@ var shS={uid:null,      // whose rows are on the screen
   list:null, st:{},      // project_list, and project_state of each space
   inv:null,              // {token, info}: the opened invite; info null = the link is dead
   used:"", left:"",      // the invite that was accepted, and the space I left myself
-  typed:{},              // what was being typed when another page was opened
+  typed:{},              // what is typed in every box and not saved yet, by the box's id: it outlives the box
+  drafts:{},             // {id: edit}: the forms that were opened and neither saved nor cancelled (45_shared_client.js)
+  kept:null,             // the session ended: {uid, typed, drafts, ids, edit} wait for the same person
+  from:{},               // {id: the stage a video had before I finished it}
   check:null,            // after a save with no answer: {yes, note}: did it happen after all? note: what it said, to take back
   edit:null, tab:"", arch:null,   // of one client's page (45_shared_client.js), and the archived ones
   off:"", note:"", at:"", seen:"", told:"",   // note: what went wrong, at: the line or row it is about ("" = the top), seen: the last one that was in sight, told: the last one a message said
@@ -16,7 +19,7 @@ const SH_POLL=4000, SH_POLL_MAX=30000;
 const SH_ERR={
   net:"لا يوجد رد، ولا نعرف هل تم الحفظ. أعد المحاولة، ولن يتكرر.",
   server:"تعذّر الحفظ بسبب مشكلة في الخادم. أعد المحاولة بعد قليل.",
-  other:"دخل حساب آخر من تبويب آخر، فلم يُحفظ شيء.",
+  other:"دخل حساب آخر من تبويب آخر، فتعذّر الحفظ.",
   auth:"انتهت الجلسة. سجّل الدخول للمتابعة.",
   not_signed_in:"انتهت الجلسة. سجّل الدخول للمتابعة.",
   changed:"تغيّر هذا قبل لحظات، فلم يتم الحفظ. راجع الجديد ثم أعد المحاولة.",
@@ -40,8 +43,8 @@ const shOpenInvite=st=>st.invite&&new Date(st.invite.expires_at)>new Date()?st.i
 async function shAnswer(r){
   if(r.ok){if(r.status===204)return null;try{return await r.json()}catch(_){throw new Error("net")}}
   const j=await r.json().catch(()=>null);throw Object.assign(new Error(r.status!==429&&r.status<500&&j&&SH_ERR[j.message]?j.message:"server"),{wait:sbWait(r)})}
-async function shRpc(fn,args){let r;
-  try{r=await sbRest("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})})}catch(e){throw Object.assign(new Error(e.message==="auth"?"auth":sbOther?"other":"net"),{wait:e.wait})}
+async function shRpc(fn,args){const uid=sbSess&&sbSess.user.id;let r;
+  try{r=await sbRest("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})})}catch(e){throw Object.assign(new Error(e.message==="auth"?"auth":sbOther||sbSess&&sbSess.user.id!==uid?"other":"net"),{wait:e.wait})}
   return shAnswer(r)}
 /* what an invite says; the only call that works before signing in */
 async function shPeek(token){let r;
@@ -49,11 +52,13 @@ async function shPeek(token){let r;
   return shAnswer(r)}
 /* a message that is not about one line or row: at the top */
 const shSay=note=>{shS.note=note;shS.at=""};
-/* drawn at once: a form of the last account must not be there to send in the name of the next */
-const shForget=()=>{Object.assign(shS,{uid:null,list:null,st:{},panel:"",ask:"",link:{},ids:{},typed:{},check:null,edit:null,tab:"",arch:null});shRepaint()};
+/* drawn at once: a form of the last account must not be there to send in the name of the next, nor a message made of its data.
+   mine: the session ended, and nobody signed out here. What was typed is off the page too, and comes back if the same person signs in (shPullOnce) */
+const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit};
+  Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},check:null,edit:null,tab:"",arch:null});shRepaint()};
 /* the session ended. In the beta the notebook's own sign-in opens over the page */
 function shOver(){if(sbDb()){sbNeedLogin();return}
-  sbSess=null;sbLS.set(SB_SESS,null);shForget();shSay(SH_ERR.auth)}
+  sbSess=null;sbLS.set(SB_SESS,null);shForget(true);shSay(SH_ERR.auth)}
 /* a dead link may be the one I came in with, and the only one I kept. For a member the server answers with the space, for anybody else that it is
    dead: nobody can join with it any more, so the name is never used */
 async function shMyLink(inv){let mine=null;
@@ -66,7 +71,8 @@ async function shPullOnce(){
     sbAdopt();if(sbOther&&!sbDb()){shForget();sbAdopt()}   // someone else signed in from another tab: their spaces, not a mix
     if(sbSess&&shInvite&&shS.inv&&!shS.inv.info&&!shS.inv.asked)await shMyLink(shS.inv);
     if(sbSess){
-      const uid=shS.uid=sbSess.user.id,list=await shRpc("project_list"),st={};
+      const uid=shS.uid=sbSess.user.id,kept=shS.kept;shS.kept=null;if(kept&&kept.uid===uid)Object.assign(shS,kept);
+      const list=await shRpc("project_list"),st={};
       const todo=list.filter(p=>{const old=shS.st[p.id];if(old&&old.rev===p.rev){st[p.id]=old;return false}return true});
       /* one that cannot be read keeps its last copy and does not stop the others; no connection, or asked to wait: the rest is left for the next time */
       let bad=null;const keep=p=>{if(shS.st[p.id])st[p.id]=shS.st[p.id]};
@@ -78,10 +84,10 @@ async function shPullOnce(){
       const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
       shS.list=list;shS.st=st;shLanded();
       const c=shS.check;shS.check=null;if(c&&c.yes()&&shS.note===c.note)shS.note="";   // not the note of something that was pressed since
-      shEditGone();
-      if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.`);
+      const words=shEditGone(!!lost);
+      if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.${words}`);
       if(bad)throw bad}
-    else if(shS.uid)shForget();
+    else if(shS.uid)shForget(true);
     shS.off="";shWait=SH_POLL}
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}   // else they signed out themselves while it was on its way
@@ -96,7 +102,9 @@ async function shPull(fresh){
   shRepaint()}
 /* a new client or space whose save arrived, also when its answer was lost: its line is emptied, unless other words were typed meanwhile */
 function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)||shItem(d.id)){
-  delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";if(shS.typed[d.input]===d.name)delete shS.typed[d.input];
+  delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";
+  if((shS.typed[d.input]||"").trim()===d.name)delete shS.typed[d.input];
+  if(k==="space"&&shClient){shClient="";routeSync(false)}   // made after losing the space of the client in the address: it opens on its own list
   if(d.note&&shS.note===d.note&&shS.at===k)shS.note="";toast(`تمت إضافة «${d.name}»`)}}   // the note may be about something pressed since
 /* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
 async function shSave(what,fn,args,ok,check,at){
@@ -128,8 +136,8 @@ function shSwitch(on){if(!shS||!SB_URL||shAlone)return "";
   return `<div class="segs sh-switch" role="group" aria-label="أي عملاء">${[["clients","عملائي"],["shared","المشتركون"]].map(([k,n])=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${n}</button>`).join("")}</div>`}
 /* what went wrong, once: in the line or the row it is about when that is on the page (shHere), else at the top */
 const shHere=at=>shS.note&&shS.at===at?`<p class="sh-warn" role="alert">${shS.note}</p>`:"";
-const shNote=placed=>(shS.note&&!placed?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
-  (shS.off?`<p class="sh-warn" role="status">${shS.off==="net"?"لا يوجد اتصال.":"الخادم لا يستجيب الآن."} ${shS.list?"المعروض آخر نسخة وصلت، وسيظهر الجديد تلقائياً.":"تتكرر المحاولة تلقائياً."}</p>`:"");
+const shNote=(placed,none)=>(shS.note&&!placed?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
+  (shS.off?`<p class="sh-warn" role="status">${shS.off==="net"?"لا يوجد اتصال.":"الخادم لا يستجيب الآن."} ${shS.list&&!none?"المعروض آخر نسخة وصلت، وسيظهر الجديد تلقائياً.":"تتكرر المحاولة تلقائياً."}</p>`:"");
 /* the beta signs in with its own window, over this page */
 const shLogin=label=>document.getElementById("bt-login")?"":`<form class="sh-form" id="sh-login">
   <label>البريد الإلكتروني<input id="sh-email" type="email" dir="ltr" autocomplete="username" required></label>
@@ -153,7 +161,7 @@ function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote
 function shInviteView(){
   const v=shS.inv&&shS.inv.token===shInvite?shS.inv:null;
   if(!v||!v.info&&sbSess&&!v.asked)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);   // asked: only then is it known not to be mine (shMyLink)
-  if(!v.info)return shCard(`<h2>هذا الرابط لم يعد صالحاً</h2><p>استُخدم أو أُلغي أو انتهت مدته. ${sbSess?"اطلب":"إن كنت قبلته من قبل، فسجّل الدخول لتفتح مساحتك. وإلا فاطلب"} رابطاً جديداً ممن أرسله.</p>${shBtn("home","متابعة","","btn primary")}`);
+  if(!v.info)return shCard(`<h2>هذا الرابط لم يعد صالحاً</h2><p>تم استخدامه أو إلغاؤه أو انتهت مدته. ${sbSess?"اطلب":"إن كنت قبلته من قبل، فسجّل الدخول لتفتح مساحتك. وإلا فاطلب"} رابطاً جديداً ممن أرسله.</p>${shBtn("home","متابعة","","btn primary")}`);
   const {by,project,expires_at}=v.info,mine=shS.list&&shSpaces().find(p=>p.role==="owner"&&shS.st[p.id].invite&&+new Date(shS.st[p.id].invite.expires_at)===+new Date(expires_at));
   if(mine)return shCard(`<h2>هذا رابطك إلى ${shBdi(project)}</h2><p>أرسله إلى شريكك ليفتحه بحسابه. ما زال صالحاً حتى ${shDay(expires_at)}.</p>${shBtn("home","متابعة","","btn primary")}`);
   return shCard(`<p class="sh-by">دعوة من ${shBdi(by)} إلى مساحة</p><h2>${shBdi(project)}</h2>
@@ -181,26 +189,29 @@ function shPanel(p,st,on){
         <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
       :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
       :`<p>لشخص واحد، وصالح لمدة 7 أيام. الدخول بحساب.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,"btn primary")}`}`:""}</div>`}
-const shTyped=el=>[...el.querySelectorAll("input:not([readonly]),form select")].map(e=>[e.id,e.value]);
+/* the boxes a person types in. An id says whose words it holds (which client, which item), so they never land in another one's box */
+const SH_BOXES="#sh input:not([readonly]),#sh form select";
+document.addEventListener("input",e=>{if(e.target.matches(SH_BOXES)&&e.target.id!=="sh-pw")shS.typed[e.target.id]=e.target.value});
 /* draws only what changed, and keeps what is being typed and where the keyboard is */
 function shPaint(v){
   if(!shS)return;   // the first render runs before this file
   if(shOn()&&!shT&&!shNow)shPull();
   const html=shView(),old=v.querySelector("#sh");
   if(!old||shS.html!==html){
-    const vals=old?shTyped(old):Object.entries(shS.typed),a=old&&old.contains(document.activeElement)?document.activeElement:null;
+    const vals={...shS.typed};if(old)for(const e of v.querySelectorAll(SH_BOXES))vals[e.id]=e.value;   // on the page: also what was not touched, and the password
+    const a=old&&old.contains(document.activeElement)?document.activeElement:null;
     const at=a?a.id?"#"+CSS.escape(a.id):a.dataset.sh?`[data-sh="${a.dataset.sh}"][data-id="${CSS.escape(a.dataset.id)}"]`:"":"";
     let sel=null;try{sel=a&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null}catch(_){}
     v.innerHTML=shS.html=html;
-    for(const [id,x] of vals){const e=document.getElementById(id);if(!e)continue;
-      if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x))toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.");else e.value=x}
-    const f=at&&v.querySelector(at);if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
+    for(const e of v.querySelectorAll(SH_BOXES)){const x=vals[e.id];if(x===undefined)continue;
+      if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x)){delete shS.typed[e.id];toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.")}else e.value=x}
+    const f=at&&(v.querySelector(at)||v.querySelector(SH_TAB));if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
   const typing=v.contains(document.activeElement)&&document.activeElement.matches("input,select")?document.activeElement:null;
   if(shS.note!==shS.seen){const n=shS.note&&v.querySelector(".sh-warn[role=alert]"),r=n&&n.getBoundingClientRect();
     /* off the screen: brought into sight, but not away from a box that is being typed in, unless it is about that box. Then a message says it, and it comes when the typing ends */
     if(r&&(r.top<60||r.bottom>innerHeight-90)&&typing&&![n.previousElementSibling,n.closest("form")].some(x=>x&&x.contains(typing))){if(shS.told!==shS.note)toast(n.textContent);shS.told=shS.note}
     else{if(r&&(r.top<60||r.bottom>innerHeight-90))n.scrollIntoView({block:"center"});shS.seen=shS.told=shS.note}}
-  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f&&(!typing||f===typing))f.focus({preventScroll:f.dataset.sh==="tab"})}}   // the end of a save does not take the keyboard from another box
+  if(shS.focus){const f=v.querySelector(shS.focus)||v.querySelector(SH_TAB);shS.focus="";if(f&&(!typing||f===typing))f.focus({preventScroll:f.dataset.sh==="tab"})}}   // the end of a save does not take the keyboard from another box
 const shRepaint=()=>{if(view==="shared"&&(shAlone||!ghScreen))shPaint($("#view"))};
 
 /* ---------- doing ---------- */
@@ -222,7 +233,7 @@ const SH_DO={
   alone:()=>shStandAlone(),
   logout:()=>shLogout()};
 /* this session only: the account's other devices, and its beta, stay signed in. Gone from the screen and the browser at once; the server is told after */
-function shLogout(){const s=sbSess;sbSess=null;sbLS.set(SB_SESS,null);shS.note="";shForget();
+function shLogout(){const s=sbSess;sbSess=null;sbLS.set(SB_SESS,null);shForget();
   if(s)(async()=>{let t=s.access_token;
     if(s.expires_at-60<Date.now()/1000){const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:s.refresh_token});if(!r.ok)return;t=r.j.access_token}
     await sbAuthReq("logout?scope=local",null,"POST",t)})().catch(()=>{})}
@@ -238,24 +249,24 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.closest("#sh
       if(!sbStored()&&sbSess===s)shSay("ذاكرة المتصفح ممتلئة، فستحتاج إلى الدخول مرة أخرى عند فتح الصفحة.")}
     catch(x){shSay(x.message==="bad"?"البريد أو كلمة المرور غير صحيحة.":x.message==="rate"?"محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.":x.message==="other"?"الخادم لا يستجيب الآن. أعد المحاولة بعد قليل.":"تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة.")}
     shS.busy="";shRepaint()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&view==="shared"&&(shS.ask||shS.edit)&&!document.getElementById("pk")){if(shS.busy){shWaitSay();return}shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&view==="shared"&&(shS.ask||$("#sh-item,#sh-rename"))&&!document.getElementById("pk")){if(shS.busy){shWaitSay();return}shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
 document.addEventListener("focusout",()=>{if(view==="shared"&&shS.note!==shS.seen)setTimeout(shRepaint,0)});   // an error that waited for the typing to end
 document.addEventListener("visibilitychange",()=>{if(shOn())shPull()});
 addEventListener("online",()=>{if(shOn())shPull()});
 /* signed in or out from another tab. The notebook on GitHub has nothing to do with the account, so it is not touched; the beta has its own (patch_beta.py) */
 addEventListener("storage",e=>{if(sbDb()||(e.key!==null&&!e.key.endsWith(SB_SESS)))return;
-  const s=sbStored();if(!s||s.user.id!==shS.uid){sbSess=s;shForget()}if(shOn())shPull(true)});
+  const s=sbStored();if(!s||s.user.id!==shS.uid){sbSess=s;shForget(!s)}if(shOn())shPull(true)});
 
 /* ---------- with no notebook in this browser ---------- */
 function shStandAlone(){shAlone=ghScreen=true;view="shared";document.body.classList.add("sh-alone");$("#tabs").hidden=$("#foot").hidden=true;$("#view").innerHTML="";render();routeSync(false)}
 function shConnectLine(){const f=$("#gh-form");if(SB_URL&&f&&!$("#gh-back"))f.insertAdjacentHTML("beforeend",`<p class="note sh-acc"><span>لديك حساب، أو دعاك شخص؟</span>${shBtn("alone","العملاء المشتركون","","mini")}</p>`)}
-/* the address changed to the shared clients, or an invite, in a tab that shows the connect screen; and what was being typed is kept when leaving */
+/* the address changed to the shared clients, or an invite, in a tab that shows the connect screen */
 {const _g=goView;goView=function(k){
   if(shAlone&&k!=="shared")return;   // there is no other page: no notebook here
   if(k==="shared"&&view==="shared"&&shS.busy&&!routeLock){shWaitSay();return}
   if(k==="shared"&&!routeLock){shClient="";shS.edit=null}   // «المشتركون» is always the list, also from a client's page
   if(k==="shared"&&SB_URL&&ghScreen&&!shAlone&&!$("#gh-back")){shStandAlone();return}
-  if(k!=="shared"&&view==="shared"){const o=$("#sh");shS.note="";if(o)shS.typed=Object.fromEntries(shTyped(o).filter(([id])=>id!=="sh-pw"))}
+  if(k!=="shared"&&view==="shared")shS.note="";
   return _g.apply(this,arguments)}}
 {const _g=ghConnectView;ghConnectView=function(m){shAlone=false;document.body.classList.remove("sh-alone");_g(m);shConnectLine()}}
 if(ghScreen){if(SB_URL&&(view==="shared"||sbSess))shStandAlone();else shConnectLine()}

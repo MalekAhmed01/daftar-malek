@@ -524,6 +524,7 @@ written. Running it twice is safe. A rehearsal: sign in as a separate, empty tes
 not the backup's own also needs `--other-account`.
 
 **Copying the GitHub store into an account (the move, #45).** It never changes the data repo, so the old notebook stays as it is.
+Step by step for the owner, with the rehearsal, the day and going back: [move-to-accounts.md](move-to-accounts.md).
 
 ```sh
 python3 scripts/sb_backup.py import <data repo>/data                        # dry run: what would be copied, and what cannot be
@@ -551,6 +552,8 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 - An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, files are deleted (the dry run names them), after a copy is saved
   in `<data repo>.before-<time>`, beside the repo. Never use it once the account is the one in use. That copy holds real data: do not commit it.
 - A run that stopped half way: run the same command again. If it had `--replace`, the error names the folder with the account as it was; keep it.
+- GitHub is asked for its newest commit again at the end: an edit that arrived while the copy ran is an error, not a `PASS` (`git pull`, then copy again). `compare --github` asks too, and gives
+  no `PASS` for an old copy of the data repo. Without `--rehearsal`, a `NOTE` says when the old notebook still takes edits (no `data/moved.json`).
 - To undo a copy into an account that was empty: delete its folder in Supabase (Storage > `notebook` > the folder named with its user id), then the account
   (Authentication > Users), and add it again. An account deleted first leaves its files there.
 - **Files** (`files/` in the data repo, beside `data/`) go first, then the rows, so a row never names a file that is not there. Each gets a new name with the hash of its
@@ -599,7 +602,9 @@ python3 scripts/daftar_tasks.py logout
 your user can read them. When reading fails, or the account has no tasks, the old files stay.
 
 Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the password. It changes only the fields asked for, on
-the row as it is now. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
+the row as it is now; the notes too: `--append-notes` adds to what is stored at that moment, and `--notes` is refused when another device
+wrote some meanwhile. When no answer comes, it looks whether the save arrived before it says that it failed. When the second task of a command
+fails (a main task, sub-tasks), it says what to run. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
 postponement. Any program running as you can read the Keychain item, and the session in it can do everything the account can,
 not only what this tool does. A task tied to a project, note, video, book or lesson is finished in
 the app, which updates the other side too. The open page shows a change after its next check. Tests: `tests/t_sb_tasks.py`.
@@ -634,7 +639,13 @@ client on one page and add one. A space is a project, a client is a project unde
 - **One change at a time** (`shSave`). While one runs, any press says to wait: nothing is queued and nothing is dropped in silence. What went wrong is said in the line or row it is about (`shS.at`, `shHere`), or at the top, and is brought into sight.
 - It needs an account (email and password, made by Malek in Supabase; sign-up is closed), not a notebook. A browser with no notebook that opens an
   invite (`#/invite/<token>`), or is signed in, shows only this section (`shAlone`): no menu, and `goView` leads nowhere else. A member who opens his used link again gets to the space (`shMyLink`). The connect screen has a button to it.
-- **Whose name a save goes out in:** when another account signs in from another tab, `shForget()` redraws the page at once, so no form of the last account is left to send.
+- **Whose name a save goes out in:** when another account signs in from another tab, `shForget()` redraws the page at once, so no form of the last account is left to send, and no message made of its data to read. The late answer to a token renewal is used only while the same
+  person is signed in (`sbToken`), and a save that the server refused for its token is not sent again with somebody else's (`sbRest`).
+- **What is typed and not saved** is in `shS.typed` by the id of its box (which names the client or the item), and an open form in `shS.drafts` with
+  the `rev` it was opened with. Looking elsewhere keeps both; saving, cancelling, or a partner who finished the item (it says so, with the words) removes them; until then the item's row says that there is an unsaved edit. When the session ends by itself they
+  wait in `shS.kept` for the same person; signing out in that tab, or another account, drops them. Nothing of it is written to the browser, so a reload loses it (in the beta the other tabs of the account reload when a session ends).
+- **Undo after a delivery** sends the stage from before (`shS.from`); after a reload it is not known, and the video goes back to in progress.
+- **Deleting an account** in the beta leaves its shared clients (`account_gone`, below), and the downloaded copy does not have them: the account window says both when the account has any.
 - Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
 - **Which builds have it:** the live page and the beta. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The

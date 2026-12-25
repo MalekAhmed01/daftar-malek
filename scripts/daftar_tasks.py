@@ -128,14 +128,24 @@ def rows(acc, col):
         out.update({r["id"]: r["data"] for r in got}); at += len(got)
 
 def change(acc, rid, fields):
-    """only these fields, on the row as it is now; read again if another device saved it in between"""
+    """only these fields, on the row as it is now; read again if another device saved it in between. Returns the task as saved.
+    fields can be a function of the row, for what has to be worked out from it: called again on every try"""
     for _ in range(5):
         row = read(acc, "tasks", rid)
         if not row: raise Stop("no task with this id")
+        new = {**row[0], **(fields(row[0]) if callable(fields) else fields)}
         stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        got = acc.call("PATCH", where("tasks", rid) + "&updated_at=eq.%s&select=id" % quote(row[1], safe=""),
-                       {"data": {**row[0], **fields}, "updated_at": stamp}, prefer="return=representation", what="saving")
-        if got: return
+        try:
+            if acc.call("PATCH", where("tasks", rid) + "&updated_at=eq.%s&select=id" % quote(row[1], safe=""),
+                        {"data": new, "updated_at": stamp}, prefer="return=representation", what="saving"): return new
+        except Stop as e:
+            if e.status and e.status < 500: raise
+            # it may be saved, with only the answer lost: a line added to the notes would be there twice after another run
+            try: now = read(acc, "tasks", rid)
+            except Stop: now = None
+            if now and now[0] == new: return new
+            if now and now[1] == row[1]: raise      # as it was: not saved
+            raise Stop("%s. It may or may not be saved: look with show %s before running it again" % (e, rid)) from None
     raise Stop("the task kept changing on another device. Try again")
 
 def create(acc, rid, data):
@@ -199,7 +209,7 @@ def add(acc, a):
     create(acc, rid, {"area": "work", "kind": "", "pri": "blue", "client": "", "stage": "", "due": "", "notes": "", "status": "open",
                       "planDate": "", "createdAt": now_ms(), "doneAt": None, "doneDate": None, **new})
     print("added", rid)
-    if p and p.get("status") == "done": after(rid, lambda: sync(acc, a.parent))
+    if p and p.get("status") == "done": after(rid, lambda: sync(acc, a.parent), "Do not add it again: run reopen %s" % a.parent)
 
 def in_today(t):
     """a repeating task: is it in Today now? As the page's inToday (01_core.js); its days count from Sunday"""
@@ -208,11 +218,7 @@ def in_today(t):
 
 def edit(acc, a):
     new = fields(acc, a); all_ = tasks(acc); t = one(all_, a.id)
-    if a.append_notes:
-        new["notes"] = "\n".join(x for x in (t.get("notes"), a.append_notes) if x)
-        if len(new["notes"]) > 1000: raise Stop("the notes would be too long (at most 1000 characters)")
-    elif a.notes is not None and t.get("notes") and not a.replace_notes: raise Stop("it has notes already: use --append-notes, or add --replace-notes")
-    if not new: raise Stop("nothing to change")
+    if not new and not a.append_notes: raise Stop("nothing to change")
     if t.get("repeat") and "planDate" in new:
         # `skip` keeps it out of today, whatever its day is: the page writes the two together
         if new["planDate"] == today(): new["skip"] = ""
@@ -221,16 +227,29 @@ def edit(acc, a):
     if "area" in new and new["area"] != t.get("area"):
         new.update(kind="", stage="")       # both belong to the old area
     elif "area" in new: del new["area"]
-    change(acc, a.id, new)
-    shared = {k: new[k] for k in ("area", "kind", "client") if k in new}
-    for i, s in all_.items():
-        if shared and s.get("parentId") == a.id: after(a.id, lambda: change(acc, i, shared))
+    def asked(row):
+        """the notes, from the row as it is when it is saved: another device may have written some since the list was read"""
+        if a.append_notes:
+            notes = "\n".join(x for x in (row.get("notes"), a.append_notes) if x)
+            if len(notes) > 1000: raise Stop("the notes would be too long (at most 1000 characters)")
+            return {**new, "notes": notes}
+        if a.notes is not None and row.get("notes") and not a.replace_notes: raise Stop("it has notes already: use --append-notes, or add --replace-notes")
+        return new
+    saved = change(acc, a.id, asked)
+    if a.area is not None or a.client is not None:
+        # every sub-task that differs from it, not only when this run changed it: an earlier run may have stopped half way
+        shared = {k: saved.get(k) or "" for k in ("area", "kind", "client")}
+        # the notes are saved by now: again they would be added twice, or refused
+        then = "Run the command again" + (" without the notes" if a.append_notes or a.notes is not None else "")
+        for i, s in all_.items():
+            if s.get("parentId") == a.id and any((s.get(k) or "") != v for k, v in shared.items()): after(a.id, lambda: change(acc, i, shared), then)
     print("saved", a.id)
 
-def after(saved, job):
-    """a second write of the same command: when it fails, say what is already saved"""
+def after(saved, job, then="Run the command again"):
+    """a second write of the same command: when it fails, say what is already saved, and what to run"""
     try: job()
-    except Stop as e: raise Stop("%s was saved, but not the task that goes with it (%s). Run the command again, or finish it in the app" % (saved, e)) from None
+    # the error's first sentence: the rest can say to run it again, which add must not
+    except Stop as e: raise Stop("%s was saved, but not the task that goes with it (%s). %s, or finish it in the app" % (saved, str(e).split(". ")[0], then)) from None
 
 def set_done(acc, rid, t, done):
     if done:
