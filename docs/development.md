@@ -553,6 +553,7 @@ python3 scripts/daftar_tasks.py show <id>                      # with its notes
 python3 scripts/daftar_tasks.py add "Call the client" --area work --pri red --day today
 python3 scripts/daftar_tasks.py edit <id> --due 2026-12-31
 python3 scripts/daftar_tasks.py done <id>                      # or: reopen <id>
+python3 scripts/daftar_tasks.py export ~/some/folder           # tasks.json and focus.json, as in the data repo
 python3 scripts/daftar_tasks.py logout
 ```
 

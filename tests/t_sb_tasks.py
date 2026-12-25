@@ -187,6 +187,24 @@ try:
     os.remove(chain)
     env_url = URL; URL = "http://localhost:x@example.invalid"; code, log = tool("login", stdin="a@b.c\npw\n"); URL = env_url
     ok(code == 2 and "https://" in log, "plain http to another host is refused")
+    # ---------- export, for the dashboard
+    tool("login", stdin="owner@example.com\n" + PW + "\n")
+    sb.put(A, "focus", "f1", {"date": T, "min": 25})
+    out = os.path.join(tmp, "live")
+    net["cap"] = 2; code, log = tool("export", out); net["cap"] = None
+    got = lambda n: json.load(open(os.path.join(out, n + ".json"), encoding="utf8"))
+    ok(code == 0 and got("tasks") == mine() and got("focus") == {"f1": {"date": T, "min": 25}}, "export: tasks and focus, every page, as {id: data} (%s)" % log[-200:])
+    ok("حساب تاني" not in open(os.path.join(out, "tasks.json"), encoding="utf8").read(), "export: this account only")
+    old = tree(out)
+    net["fail"] = lambda m, p: "500" if "col=eq.focus" in p else None
+    code, log = tool("export", out); net["fail"] = None
+    ok(code == 2 and tree(out) == old, "export fails half way: the old copy stays whole")
+    kept_docs = dict(sb.docs)
+    for k in [k for k in sb.docs if k[0] == A and k[1] == "tasks"]: del sb.docs[k]
+    code, log = tool("export", out)
+    ok(code == 2 and tree(out) == old, "export: an account with no tasks does not wipe the copy")
+    sb.docs.update(kept_docs)
+    ok(sorted(os.listdir(out)) == ["focus.json", "tasks.json"], "export: no temporary file left")
 finally:
     httpd.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
 
