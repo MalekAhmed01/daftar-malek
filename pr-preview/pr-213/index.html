@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BSwJH2PljQCGDMJSkk4sj00duIcjlYWfSid0QrjS5x4=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-X7ixkkXg4kIoCg9zb7+IQQueZFJZDSNUUgDLbGyHbYY=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -7419,7 +7419,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="290012075658";
+const NV_ID="328538729193";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9791,7 +9791,7 @@ function shActive(st){return st.members.filter(m=>!m.removed)}
 /* on me, or on nobody who is still here: the same rule as the server's */
 function shMine(st,i){return i.assignees.includes(st.me)||!shActive(st).some(m=>i.assignees.includes(m.id))}
 function shPerson(st,id){const m=st.members.find(x=>x.id===id);return m?shBdi(m.name):"عضو سابق"}
-function shWho(st,i){const on=i.assignees.filter(a=>shActive(st).some(m=>m.id===a));return on.length?"على "+on.map(a=>shPerson(st,a)).join(" و"):"بلا مسؤول"}
+function shWho(st,i){const on=shActive(st).filter(m=>i.assignees.includes(m.id));return on.length?"على "+on.map(m=>shBdi(m.name)).join(" و"):"بلا مسؤول"}
 function shDue(i){return !i.due_on?"بلا موعد":`${i.kind==="video"?"التسليم":"الموعد"} ${esc(fmtShort(i.due_on))}`}
 function shOpenItems(st){return st.items.filter(i=>!i.done_at).sort((a,b)=>(a.due_on||"9999").localeCompare(b.due_on||"9999"))}
 function shOpenCount(n){return n===0?"لا شيء مفتوح":n===1?"عمل واحد مفتوح":n===2?"عملان مفتوحان":n<=10?n+" أعمال مفتوحة":n+" عملاً مفتوحاً"}
