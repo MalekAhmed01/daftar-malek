@@ -1902,5 +1902,13 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 .sh-panel{display:flex;flex-direction:column;gap:10px;padding:12px 0 0;border-top:1px solid var(--line)}
 .sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel small{font-size:13px;color:var(--muted)}
 #sh .sh-link{font-size:13px}
+/* one client's page (42_shared_client.js) */
+#sh .sh-back{align-self:flex-start;padding-inline:0}#sh .sh-switch{margin:0}
+#sh .sh-list li:has(>.sh-open){display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0}
+.sh-open{flex:1 1 200px;min-width:0;min-height:44px;display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:start;font:inherit;color:inherit;background:none;border:0;padding:4px 0}button.sh-open{cursor:pointer}
+@media(hover:hover){button.sh-open:hover .sh-n{color:var(--accent)}}.sh-open small,.sh-stage{font-size:13px;font-weight:400;color:var(--muted)}.sh-items .sh-n{font-size:15px}
+.sh-acts{display:flex;gap:8px;align-items:center}.sh-late{color:var(--red);font-weight:500}
+#sh select{box-sizing:border-box;min-height:44px;max-width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 12px}#sh select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sh-ed{max-width:480px;width:100%}.sh-two{display:flex;flex-wrap:wrap;gap:12px}.sh-two>label{flex:1 1 180px;min-width:0}
 .sh-acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}#sh .sh-acc{padding:12px 0}
 body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [data-search]){display:none!important}
