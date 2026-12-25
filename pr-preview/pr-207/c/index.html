@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oDUHVE5CcG326xj4Vs17dmaxgqyjJp5vTkL0ZYQHr0k='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="share-version" content="4a04db1f9d3d">
+<meta name="share-version" content="7e527c20dd2b">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -22,7 +22,9 @@ body{margin:0;background-color:var(--paper);background-image:radial-gradient(var
 .cdn-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px 14px}
 .cdn-card{container-type:inline-size;min-width:0;display:flex;flex-direction:column}
 /* two in a row on a phone, so a few of them are seen at once */
-@media (max-width:560px){.cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.cdn-foot{min-height:88px;align-content:flex-start}}
+@media (max-width:560px){.cdn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.cdn-foot{gap:0;padding:0;align-content:flex-start}.cdn-ed{font-size:13px;padding:4px 5px}
+  .cdn-grid:has(.cdn-tag) .cdn-foot{min-height:88px}}   /* one card with a tag under it: all keep its height, so the posters stay equal */
+@media (max-width:374px){.cdn-foot{min-height:88px}}
 /* a picture of your own (30_countdown_photo.owner.js), darkened so the words on it are read over any picture: more behind the small ones at both ends */
 .cdn-photo{--veil:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.57) 40%,rgba(0,0,0,.57) 60%,rgba(0,0,0,.62));background-color:#2B2824;color:#FBF8F1}
 .cdn-tile.cdn-photo,.cdn-pin.cdn-photo{background:#2B2824 var(--veil);background-image:var(--veil),var(--pic,none);background-size:cover;background-position:center}
