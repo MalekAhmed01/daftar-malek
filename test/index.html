@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XEsBcxq+jOkDN7ZUWGbn+nkW9aK2sXqp3EIdXtcXWcI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZZ8TDrPn2TuaBIMsKmkDTyWODU9+VUX66nttWmSs4E8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2424,7 +2424,8 @@ const ymd=d=>d.toLocaleDateString("en-CA");
 const today=()=>ymd(new Date());
 const fmtDay=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(e){return s}};
 const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
-const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
+/* counted from noon: a day is 23 or 25 hours long when the clock changes, so «now + 24 hours» can skip a day or stay on the same one (#13) */
+const plusDays=n=>ymd(new Date(new Date(today()+"T12:00").getTime()+n*864e5));
 function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "النهارده";if(d===plusDays(1))return "بكره";if(d===plusDays(2))return "بعد بكره";
   const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
 const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -2564,6 +2565,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday
    only for text that says it's a meeting/call; needs a time. day defaults to today, or tomorrow if that time has passed. */
 const MEET_RE=/(ميتنج|ميتينج|مييتنج|اجتماع|مقابلة|مقابله|انترفيو|إنترفيو|مكالمة|مكالمه|كول|call|meeting|zoom|زوم)/i;
 const AR_DAYS=[["الأحد","الاحد","الحد","حد"],["الاثنين","الإثنين","الاتنين","اتنين","اثنين"],["الثلاثاء","التلات","الثلاث","التلاتاء","تلات"],["الأربعاء","الاربعاء","الأربع","الاربع","اربع"],["الخميس","خميس"],["الجمعة","الجمعه","جمعة","جمعه"],["السبت","سبت"]];
+/* «حد» is also "someone" and «اتنين» "two": as days they need «يوم» before them. «جمعة»، «خميس» are also names: not a day right after «مع» (#13) */
+const BARE_DAY=/^(حد|اتنين|اثنين|تلات|اربع)$/,NAME_DAY=/^(خميس|جمعة|جمعه|سبت)$/;
 const AR_MONTHS={"يناير":1,"فبراير":2,"مارس":3,"ابريل":4,"أبريل":4,"مايو":5,"يونيو":6,"يوليو":7,"اغسطس":8,"أغسطس":8,"سبتمبر":9,"اكتوبر":10,"أكتوبر":10,"نوفمبر":11,"ديسمبر":12};
 /* The simple Arabic day words (#101): «غداً», «بعد غد», «اليوم»… shared by the meeting reader and the quick box (qaParseDay).
    Returns [days from today, the text without the word], or null. They are whole words, a comma or full stop after them goes too.
@@ -2612,7 +2615,9 @@ function parseMeet(raw,now){
   else if(cut(/(بكره|بكرة|بكرا)/))day=addD(1);
   else if(cut(/(النهارده|النهاردة|انهارده|اليوم ده|النهار ده)/))day=addD(0);
   else if(!day){const w=arDayWord(s);if(w){day=addD(w[0]);s=w[1]}}
-  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)?(?:^|\\s)"+w+"(?=\\s|$)");if(r.test(s)){cut(r);let n=(i-base.getDay()+7)%7;day=addD(n);break}}}
+  if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)"+(BARE_DAY.test(w)?"":"?")+"(?:^|\\s)"+w+"(?=\\s|$)","g");
+    const x=[...s.matchAll(r)].find(x=>!(NAME_DAY.test(w)&&!/يوم/.test(x[0])&&/(^|\s)(مع|و|عند)$/.test(s.slice(0,x.index))));
+    if(x){s=(s.slice(0,x.index)+" "+s.slice(x.index+x[0].length)).replace(/\s+/g," ").trim();day=addD((i-base.getDay()+7)%7);break}}}
   cut(/(?:^|\s)يوم(?=\s|$)/);
   if(!day){day=addD(0);if(!noTime&&h*60+mi<=now.getHours()*60+now.getMinutes())day=addD(1)}
   const title=s.replace(/\s+(في|على|الساعة|الساعه)$/,"").trim()||"ميتنج";
@@ -2634,7 +2639,7 @@ let meetings=[], meetCol=null, meetEdit=null;
 const meetAt=m=>{const [y,mo,d]=m.date.split("-").map(Number),[h,mi]=m.time.split(":").map(Number);return new Date(y,mo-1,d,h,mi).getTime()};
 const upcoming=()=>meetings.filter(m=>m.date&&m.time&&meetAt(m)+3600e3>Date.now()).sort((a,b)=>meetAt(a)-meetAt(b));
 function inWords(ms){const m=Math.round(ms/60000);if(m<=0)return "دلوقتي";if(m<60)return `بعد ${m} دقيقة`;const h=Math.round(m/60);if(h<24)return `بعد ${h===1?"ساعة":h===2?"ساعتين":h<=10?h+" ساعات":h+" ساعة"}`;const d=Math.round(h/24);return `بعد ${d===1?"يوم":d===2?"يومين":d<=10?d+" أيام":d+" يوم"}`}
-function meetStrip(){const up=upcoming().filter(m=>m.date<=ymd(new Date(Date.now()+6*864e5)));if(!up.length)return "";
+function meetStrip(){const up=upcoming().filter(m=>m.date<=plusDays(6));if(!up.length)return "";
   return `<section class="section meets"><h2>الميتنجات<small>${up.length}</small></h2>${up.map(m=>meetRow(m,true)).join("")}</section>`}
 function meetRow(m,showDay){const at=meetAt(m),now=Date.now(),live=at<=now;
     if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${esc(m.id)}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
@@ -2894,7 +2899,7 @@ function aiContext(){
   const allOpen=tasks.filter(t=>t.status!=="done").sort((a,b)=>rank(a)-rank(b)||(a.due||"9").localeCompare(b.due||"9"));
   const open=allOpen.slice(0,120), more=allOpen.length-open.length;
   const line=t=>{const p=parentOf(t);return [t.id,t.title,AREA[t.area]||t.area,t.pri,t.client||"",t.due?"ديدلاين "+t.due:"",inToday(t)?"في النهارده":(t.planDate?"متحط "+t.planDate:""),p?"فرعي تحت "+p.id:"",t.repeat?"بيتكرر "+repText(t.repeat):"",subsOf(t.id).length?`${subsOf(t.id).filter(s=>s.status==="done").length}/${subsOf(t.id).length} فرعي`:""].filter(Boolean).join(" | ")};
-  const d7=ymd(new Date(Date.now()-6*864e5));
+  const d7=plusDays(-6);
   const done=tasks.filter(t=>t.status==="done"&&t.doneDate>=d7&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,40).map(t=>`${t.doneDate} | ${t.title} | ${AREA[t.area]||""}`);
   const rd=(routineDays[today()]||{}).done||{};
   const meets=upcoming().slice(0,8).map(m=>`${m.date} ${m.time} | ${m.title}`);
@@ -3659,7 +3664,7 @@ function goView(k){if(k==="more"){openSide();return}if(kmId)kClose();   // an op
   try{LS.setItem("view",view);LS.setItem("areaFilter",areaFilter)}catch(_){}
   setTabs();renderChips&&renderChips();render();paintPomo&&paintPomo();scrollTo(0,0);
   const t=document.getElementById("view-title");if(t&&!document.activeElement?.closest?.("#side,#segs,#chips"))t.focus({preventScroll:true})}
-function upDays(){const out=[];for(let i=1;i<=14;i++){const d=ymd(new Date(Date.now()+i*864e5));const dow=new Date(d+"T12:00").getDay();
+function upDays(){const out=[];for(let i=1;i<=14;i++){const d=plusDays(i);const dow=new Date(d+"T12:00").getDay();
   const l=tasks.filter(t=>isOpen(t)&&(t.repeat?(t.repeat.days||[]).includes(dow):(t.planDate===d||(!t.planDate&&t.due===d))));if(l.length)out.push([d,l])}return out}
 /* the tasks of the next two weeks, and every meeting after today, however far (#98) */
 const laterMeets=()=>upcoming().filter(m=>m.date>today());
@@ -3667,7 +3672,7 @@ function upcomingView(){const by=new Map(upDays().map(([d,l])=>[d,{l,ms:[]}]));
   for(const m of laterMeets()){if(!by.has(m.date))by.set(m.date,{l:[],ms:[]});by.get(m.date).ms.push(m)}
   const days=[...by].sort((a,b)=>a[0]<b[0]?-1:1);
   if(!days.length)return `<div class="empty big-empty">مفيش حاجة متخططة للأيام الجاية.<br>افتح أي تاسك واختارله يوم، أو اكتب «بكره» في الخانة السريعة.</div>`;
-  const t1=ymd(new Date(Date.now()+864e5));
+  const t1=plusDays(1);
   return days.map(([d,{l,ms}])=>{const t=`<span class="h-t">${d===t1?"بكره":esc(fmtDay(d).split("،")[0])}<small class="h-date">${esc(fmtShort(d))}${d>plusDays(14)&&d.slice(0,4)!==today().slice(0,4)?" "+d.slice(0,4):""}</small></span>`,rows=ms.map(m=>meetRow(m)).join("");
     if(!l.length)return `<section class="section meets"><h2>${t}<small>${ms.length}</small></h2>${rows}</section>`;
     const s=section(t,sortTasks(l),{},"");return ms.length?s.replace(`<small>${l.length}</small></h2>`,()=>`<small>${l.length+ms.length}</small></h2>`+rows):s}).join("")}
@@ -3737,7 +3742,7 @@ function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
   const ar=()=>{const w=arDayWord(s);return w&&[plusDays(w[0]),w[1]]};
   return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
-function qaDefaults(){const k=navKey();if(qaCtx===k)return;qaCtx=k;
+function qaDefaults(){const k=navKey()+"|"+today();if(qaCtx===k)return;qaCtx=k;
   qaDaySel=qaDayDefault();qaAreaSel=qaAreaDefault()}
 /* where I am decides the day and the section: today's box and the «+» sheet (#121) share this */
 const qaDayDefault=()=>view==="today"?today():view==="upcoming"?plusDays(1):"";
@@ -7670,6 +7675,7 @@ const NEWS=[
 ,{id:"2026-12-25-book-reader",items:["«مكتبتي» في صفحة المشاريع: كتبك بأغلفتها ونسبة ما قرأته.","قارئ جديد: ورقي وأبيض وليلي، وتكبير، وفهرس، وملاحظاتك بجانب الصفحة.","قارئ الكتب يعرض الصفحات داخل دفترك، ويحفظ موضعك تلقائيًا، وتقلّب الصفحة بالسحب أو الأسهم.","صفحة الكتاب تقبل الآن ملف PDF: قراءة داخل الدفتر، وحفظ الموضع، وملاحظة على كل صفحة.","ملف الكتاب يبقى على جهازك فقط، والملاحظات وموضع القراءة تنتقل مع الدفتر."]}
 ,{id:"2026-12-25-calendar-in-accounts",items:["يمكنك ربط تقويم Google من الإعدادات، فتضاف الاجتماعات إليه تلقائيا."]}
 ,{id:"2026-12-25-content-drag-smooth",items:["سحب بطاقات المحتوى أصبح أسلس: البطاقة لا تميل، والباقي يفسح لها المكان بهدوء."]}
+,{id:"2026-12-25-dates-and-repeat",items:["الصفحة المفتوحة تنتقل إلى اليوم الجديد وحدها بعد منتصف الليل.","الضغط مرتين على مهمة متكررة لا يسجلها مرتين.","«ميتنج مع حد» أو «مع جمعة» لا تُفهم الآن على أنها يوم في الأسبوع."]}
 ,{id:"2026-12-25-files-and-signout-safe",items:["ما تكتبه في ملف داخل صفحة «الملفات» يبقى مكانه إذا انتقلت إلى صفحة أخرى قبل الحفظ.","عند إضافة اجتماع، يفتح تقويم Google الموعد بتوقيت بلدك."]}
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-habits-today",items:["صفحة العادات تبدأ الآن بعادات اليوم: ضغطة واحدة للتسجيل، ويمكن تسجيل أمس.","عدد الأيام المتتالية لم يعد يبدأ من جديد مع أول الشهر.","اسم العادة بالإنجليزية أصبح بجانب مربعه مثل بقية العادات."]}
@@ -7722,7 +7728,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="743925503584";
+const NV_ID="825991412516";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7747,7 +7753,13 @@ function section(title,list,opts,emptyMsg){
   return `<section class="section"><h2>${title}<small>${list.length}</small></h2>${list.length?listRows("s:"+title,list,opts):`<div class="empty">${emptyMsg}</div>`}</section>`;
 }
 
-function render(){
+/* midnight with the page open: it moves to the new day by itself, or when you come back to it. A redraw would take away what is being typed or
+   dragged, so it waits for a minute without a press or a key, and for no box being written in */
+let drawnDay="",lastAct=0;["pointerdown","pointermove","keydown"].forEach(n=>document.addEventListener(n,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+function dayTurn(back){if(!drawnDay||drawnDay===today()||document.hidden)return;const a=focusEl();
+  if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(back!==true&&Date.now()-lastAct<60000))return;render()}
+setInterval(dayTurn,30000);document.addEventListener("visibilitychange",()=>dayTurn(true));
+function render(){drawnDay=today();
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
@@ -7804,8 +7816,8 @@ function renderInner(){
   }else if(view==="habits"){
     hbDraw(v);
   }else if(view==="week"){
-    const since=ymd(new Date(Date.now()-6*864e5));
-    const days=[...Array(7)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
+    const since=plusDays(-6);
+    const days=[...Array(7)].map((_,i)=>plusDays(-i));
     const routineRows=routineItems.map(i=>[i.t,days.filter(d=>((routineDays[d]||{}).done||{})[i.id]).length]);
     const done=tasks.filter(t=>t.status==="done"&&t.doneDate&&t.doneDate>=since&&!subsOf(t.id).length);
     const counts=AREAS.map(([k,n])=>{const ds=done.filter(t=>t.area===k);const by={};
@@ -7826,7 +7838,7 @@ function trendChips(){return `<span class="chips" style="padding:0">${[["tasks",
 function trendChart(toggle){
   // a parent that closed because its subtasks closed is not counted twice
   const counted=tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length);
-  const days=[...Array(14)].map((_,i)=>ymd(new Date(Date.now()-(13-i)*864e5)));
+  const days=[...Array(14)].map((_,i)=>plusDays(i-13));
   const per=days.map(d=>counted.filter(t=>t.doneDate===d).length);
   const max=Math.max(1,...per), top=per.lastIndexOf(Math.max(...per));
   const thisWeek=per.slice(7).reduce((a,b)=>a+b,0), lastWeek=per.slice(0,7).reduce((a,b)=>a+b,0);
@@ -8248,7 +8260,7 @@ let pset={focus:25,brk:5,long:15,every:4,auto:false,autoFocus:false,vol:80};
 let fmode="focus";
 const fmtMin=m=>m<60?`${m} د`:`${Math.floor(m/60)} س${m%60?` ${m%60} د`:""}`;
 const shortMin=m=>m<60?String(m):`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
-const daysAgo=n=>ymd(new Date(Date.now()-n*864e5));
+const daysAgo=n=>plusDays(-n);
 function focusOf(t){const ids=new Set([t.id]);if(!t.parentId)subsOf(t.id).forEach(s=>ids.add(s.id));return sessions.reduce((a,s)=>a+(ids.has(s.taskId)?(s.min||0):0),0)}
 const sumMin=list=>list.reduce((a,s)=>a+(s.min||0),0);
 let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false, maTask="";   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
@@ -8552,10 +8564,16 @@ async function syncParent(pid){
   else if(!all&&p.status==="done"){if(await applyDone(p,false))toast("التاسك الأساسي رجع مفتوح")}
   render();
 }
-async function toggleTask(t){
-  if(t.repeat&&t.status!=="done"){const {id,repeat,lastDone,skip,...rest}=t;const cid="t"+sid();
-    await write(cid,{...rest,planDate:"",status:"done",doneDate:today(),doneAt:Date.now(),repeatOf:t.id},true);
-    await write(t.id,{lastDone:today(),planDate:""});toast(`خلص النهارده، وراجع ${repText(t.repeat)}`);render();return}
+const repPress=new Set();   // pressed a moment ago: the tick's animation runs before anything is saved
+const repBusy=new Set();   // a repeating task being finished: a second press meanwhile must not make a second copy
+async function toggleTask(t){t=tasks.find(x=>x.id===t.id)||t;   // as it is now: the caller may have waited since it looked
+  if(t.repeat&&t.status!=="done"){if(repBusy.has(t.id))return;if(t.lastDone===today()){toast("مسجّل أنه تم اليوم");render();return false}repBusy.add(t.id);try{await repDone(t)}finally{repBusy.delete(t.id)}return}
+  return toggleOne(t)}
+async function repDone(t){const {id,repeat,lastDone,skip,...rest}=t;
+  // one copy a day by its name: the same task finished on two devices with no network is still one
+  if(await write("tr-"+t.id+"-"+today(),{...rest,planDate:"",status:"done",doneDate:today(),doneAt:Date.now(),repeatOf:t.id},true)===false)return;
+  await write(t.id,{lastDone:today(),planDate:""});toast(`خلص النهارده، وراجع ${repText(t.repeat)}`);render()}
+async function toggleOne(t){
   if(t.repeatOf&&t.status==="done"){const tpl=tasks.find(x=>x.id===t.repeatOf);
     try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id)}catch(_){toast("مارجعش");return}
     if(tpl&&tpl.lastDone===t.doneDate)await write(tpl.id,{lastDone:""});render();return}
@@ -8606,9 +8624,10 @@ $("#resolve-ov").addEventListener("submit",async e=>{
 document.addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]");
   if(tg){const t=tasks.find(x=>x.id===tg.dataset.toggle);if(!t)return;const wasOpen=t.status!=="done",rep=!!t.repeat,id=t.id;
+    if(rep&&wasOpen){if(repPress.has(id))return;repPress.add(id);setTimeout(()=>repPress.delete(id),1200)}
     (async()=>{const rowEl=tg.closest(".task,.sub");const blocked=wasOpen&&!t.parentId&&subsOf(t.id).some(s=>s.status!=="done");
       if(wasOpen&&!blocked){sndDone();if(rowEl&&!calm()){rowEl.classList.add("ticking");await sleep(260)}}else if(!wasOpen)sndUndo();
-      await toggleTask(t);if(!wasOpen)return;
+      if(await toggleTask(t)===false||!wasOpen)return;
       if(rep){const c=tasks.filter(x=>x.repeatOf===id&&x.doneDate===today()).pop();if(c)toast("خلص ✓",()=>{const cc=tasks.find(x=>x.id===c.id);if(cc)toggleTask(cc)})}
       else{const x=tasks.find(y=>y.id===id);if(x&&x.status==="done")toast(`خلص «${clip(x.title,30)}» ✓`,()=>{const y=tasks.find(z=>z.id===id);if(y&&y.status==="done")toggleTask(y)})}})();return}
   const ex=e.target.closest("[data-expand]");
