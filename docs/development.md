@@ -557,6 +557,9 @@ python3 scripts/daftar_tasks.py export ~/some/folder           # tasks.json and 
 python3 scripts/daftar_tasks.py logout
 ```
 
+`export` replaces `tasks.json` and `focus.json` in the folder. They hold real data, so a folder inside this repo is refused, and only
+your user can read them. When reading fails, or the account has no tasks, the old files stay.
+
 Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the password. It changes only the fields asked for, on
 the row as it is now. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
 postponement. Any program running as you can read the Keychain item, and the session in it can do everything the account can,

@@ -45,7 +45,8 @@ def forget(): return subprocess.run(["security", "delete-generic-password", *SER
 
 def lock():
     """one run at a time: the token changes on every use, and two runs at once would spoil it for each other"""
-    f = open(os.path.join(tempfile.gettempdir(), "daftar-tasks-%d.lock" % os.getuid()), "w")
+    # in the home folder: TMPDIR differs between Terminal, a scheduled job and an assistant
+    f = open(os.path.expanduser("~/.daftar-tasks.lock"), "w")
     fcntl.flock(f, fcntl.LOCK_EX)
     return f
 
@@ -121,6 +122,8 @@ def rows(acc, col):
     out, at = {}, 0
     while True:
         got = acc.call("GET", "/rest/v1/docs?col=eq.%s&select=id,data&order=id.asc&limit=1000&offset=%d" % (col, at), what="reading " + col)
+        # an empty body is not an empty list: it must not pass for the last page
+        if not isinstance(got, list): raise Stop("reading %s: unexpected answer" % col)
         if not got: return out
         out.update({r["id"]: r["data"] for r in got}); at += len(got)
 
@@ -286,16 +289,27 @@ def show(acc, a):
     for x in str(t.get("notes") or "").splitlines(): print("  " + clean(x))
 
 def export(acc, a):
-    # everything is read before anything is written, so a failure leaves the old copy as it was
-    got = {col: rows(acc, col) for col in ("tasks", "focus")}
-    if not got["tasks"]: raise Stop("the account has no tasks, so the old copy is left as it is")
+    folder = os.path.realpath(a.dir)
+    repo = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    if os.path.commonpath([repo, folder]) == repo: raise Stop("that folder is inside this public code repo: choose one outside it")
+    # everything is read and written aside before anything is replaced, so a failure leaves the old copy as it was
     try:
-        os.makedirs(a.dir, exist_ok=True)
+        got = {col: rows(acc, col) for col in ("tasks", "focus")}
+        if not got["tasks"]: raise Stop("the account has no tasks")
+    except Stop as e: raise Stop("%s. The old copy was not changed" % e) from None
+    aside = {}
+    try:
+        os.makedirs(folder, mode=0o700, exist_ok=True)
         for col, data in got.items():
-            path = os.path.join(a.dir, col + ".json")
-            with open(path + ".new", "w", encoding="utf8") as f: json.dump(data, f, ensure_ascii=False, indent=1)
-            os.replace(path + ".new", path)
-    except OSError as e: raise Stop("could not write in that folder (%s)" % e.strerror) from None
+            path = os.path.join(folder, col + ".json")
+            if os.path.isdir(path): raise IsADirectoryError(21, "a folder is in the way of " + col + ".json")
+            fd, aside[path] = tempfile.mkstemp(dir=folder, suffix=".new")      # readable by this user only
+            with os.fdopen(fd, "w", encoding="utf8") as f: json.dump(data, f, ensure_ascii=False, indent=1)
+        for path, new in aside.items(): os.replace(new, path)
+    except OSError as e: raise Stop("could not write in that folder (%s). Run it again: the two files may not be from the same time" % e.strerror) from None
+    finally:
+        for new in aside.values():
+            if os.path.exists(new): os.remove(new)
     print("saved %d tasks and %d focus sessions" % (len(got["tasks"]), len(got["focus"])))
 
 def main():
