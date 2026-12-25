@@ -252,6 +252,7 @@ A one-column list by default (the grid is one button, kept in `keepList`). The o
 «مكتبتي» (`bookShelf`) sits on top of «المشاريع»: the cover is the PDF's first page, drawn once and kept beside the file on this device; a book without a file here gets a cloth cover from its title. The reader's look (paper, white, night) is kept in `daftar-reader:<path>`.
 
 `src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB); it is never uploaded. Page, reading log and page notes are in the task's `book` and sync.
+Deleting an account takes its books' files off this device (`bkWipe`: a file keeps who added it in `of`, because every account opened in the browser shares the store). Signing out leaves them: there is no other copy.
 
 Pages are drawn with **pdf.js** (`pdfjs-dist` 6.5.438 from npm, legacy build for older Safari, Apache-2.0; tarball
 `sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==`). Its files are copied unchanged into
@@ -421,7 +422,14 @@ Where the page (in accounts) and `sb_backup.py` keep them: Supabase Storage.
 
 - **Files** (library and countdown pictures) are in the private bucket of `supabase/beta/storage.sql`, one folder per account; run that
   file (then `storage_test.sql`) before using them. A name is written once: an edit uploads `files/<id>-<version>`, moves the row to it
-  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first.
+  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first, and it is refused while
+  a file is still on its way.
+- What is typed in a library file is `fOpen.draft`; `fOpen.text` is the stored text and changes only after a save that worked, so a redraw or
+  another section loses nothing. A file open for reading follows a change made on another device (`fFollow`); one open for editing is left alone,
+  and its save is refused. `tests/t_library_edits.py`, for both stores.
+- **Signing out** first puts what was typed a moment ago into the queue (`btTyped`: a note waits 5 s) and is refused while a library file has unsaved
+  text. The other open tabs do the same (`btPut`) before they reload. `btWipeLocal()` sets `sbGone`: until the reload nothing is stored or sent, so a late save or poll cannot write the notebook back. The page
+  of a deleted account is shown after a reload for the same reason. `tests/t_account_leave.py`.
 
 ### Backup, restore and compare one account (`scripts/sb_backup.py`, #45)
 
