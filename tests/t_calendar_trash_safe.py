@@ -1,6 +1,7 @@
 # #14: one meeting is one calendar event, and a wrong device clock does not empty the trash.
 import json, time
 from harness import *
+import testclock
 # calendar: a slow answer
 EV = {}; HOLD = []
 def apps(route):
@@ -43,4 +44,33 @@ ok(trash(8, 0.0001) is False, "older than a week: removed for good")
 ok(trash(3, 0.0001) is True, "three days old: kept")
 ok(trash(8, -6) is True, "the device clock is six days ahead: kept")
 ok(trash(8, 0) is True, "no clock to compare with: kept until next time")
+
+# the site's clock: stamps follow it, and a device clock that jumps in an open page is noticed
+def jumped(build):
+    with page(1000, 800, build=build) as pg:
+        def stamp(route): route.fulfill(status=200, headers={"date": site_date()}, body="") if route.request.method == "HEAD" else route.fallback()
+        pg.context.route("https://malekahmed01.github.io/**", stamp)
+        add = "(async([id,age])=>{await trashCol.doc(id).set({kind:'note',id,data:{text:id},subs:[],title:id,deletedAt:Date.now()-age*864e5})})"
+        pg.evaluate(add, ["old", 8]); pg.wait_for_function("!trash.some(x=>x.id==='old')", timeout=8000)
+        pg.evaluate(add, ["new", 1]); pg.wait_for_timeout(500)
+        pg.evaluate("(()=>{const real=Date.now;Date.now=()=>real()+10*864e5})()")
+        pg.evaluate(add, ["next", -10]); pg.wait_for_timeout(1500)
+        ok(pg.evaluate("trash.some(x=>x.id==='new')"), build + ": the device clock jumped ten days after the first check: kept")
+def slow(build):
+    with page(1000, 800, build=build, init="(()=>{const real=Date.now;Date.now=()=>real()-9*864e5})()") as pg:
+        pg.wait_for_timeout(1000)
+        pg.evaluate("(async()=>{await toTrash('note',{id:'n1',text:'a'},[])})()"); pg.wait_for_timeout(500)
+        at = pg.evaluate("trash.find(x=>x.data.text==='a').deletedAt")
+        ok(abs(at / 1000 - testclock.noon().timestamp()) < 3600, build + ": deleted on a device nine days behind: stamped by the site's clock")
+# a calendar that never answers does not hold the next save, and closing the page meanwhile asks first
+def hung(build):
+    with page(1000, 800, build=build) as pg:
+        asked = []
+        pg.context.route("https://script.google.com/**", lambda r: asked.append(r) if len(asked) == 0 else r.fulfill(status=200, body='{"ok":true,"id":"ev9"}', headers={"access-control-allow-origin": "*"}))
+        pg.evaluate("CAL_WAIT=6000"); pg.evaluate(NEW); pg.wait_for_timeout(3000)
+        ok(pg.evaluate("!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))"), build + ": closing while the calendar is being written asks first")
+        pg.evaluate("(async()=>{await meetCol.doc('m1').update({title:'اسم تاني'});calSave('m1')})()"); pg.wait_for_timeout(6000)
+        ok(pg.evaluate("meetings.find(m=>m.id==='m1').calId") == "ev9", build + ": no answer: the next save still goes")
+for b in ("stage_full.html", SB_BUILD):
+    jumped(b); slow(b); hung(b)
 done()

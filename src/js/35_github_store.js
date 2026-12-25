@@ -51,9 +51,12 @@ function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setS
     else{setSync._err=why;if(matchMedia("(max-width:440px)").matches)try{toast(text);clearTimeout(toast._t);toast._t=setTimeout(()=>{$("#toast").hidden=true},6000)}catch(_){}}}
   if(!state)setSync._err="";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
-// how far the site's clock is from this device's (ms), or null when it cannot be known now (no network): asked once
-let siteOff;
-function siteTime(){return siteOff=siteOff||fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{const t=r.ok&&Date.parse(r.headers.get("date"));if(!t)throw 0;return t-Date.now()}).catch(()=>{siteOff=null;return null})}
+// the site's clock (the Date header of the page itself), or null when it cannot be known now (no network). Asked again every time,
+// because a device's clock can change while the page stays open. siteOff: how far it was from this device's, for stamping
+let siteAsk,siteOff=0;
+function siteNow(){return siteAsk=siteAsk||fetch(location.pathname,{method:"HEAD",cache:"no-store",signal:AbortSignal.timeout(10000)})
+  .then(r=>{const t=r.ok&&Date.parse(r.headers.get("date"));if(!t)return null;siteOff=t-Date.now();return t})
+  .catch(()=>null).finally(()=>{siteAsk=null})}
 class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghQueue()||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.until=0;this.own=new Set();this.seen=new Set();
     this.api=`https://api.github.com/repos/${cfg.repo}`;
@@ -334,12 +337,14 @@ document.addEventListener("click",e=>{
   routCol.onSnapshot(snap=>{
     routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});render();
   },()=>{});
-  trashCol=db.collection("trash");const purged=new Set();
+  trashCol=db.collection("trash");const purged=new Set();siteNow();
   trashCol.onSnapshot(snap=>{trash=snap.docs.map(d=>{const x=d.data();return {...x,oid:x.id,id:d.id}});
     trash=trash.filter(x=>!purged.has(x.id));
-    // for good only when the site's clock agrees: a device with a wrong date must not empty the trash
-    if(trash.some(x=>Date.now()-(x.deletedAt||0)>WEEK))siteTime().then(off=>{if(off===null)return;const now=Math.min(Date.now(),Date.now()+off),old=trash.filter(x=>now-(x.deletedAt||0)>WEEK&&!purged.has(x.id));
-      if(!old.length)return;old.forEach(x=>{purged.add(x.id);trashCol.doc(x.id).delete().catch(()=>{})});trash=trash.filter(x=>!purged.has(x.id));if(view==="settings"||view==="notes"&&nFilter==="__trash")render()});
+    // for good only by the site's clock: a device with a wrong date must not empty the trash
+    if(trash.some(x=>Date.now()+siteOff-(x.deletedAt||0)>WEEK))siteNow().then(now=>{if(now===null)return;
+      const old=trash.filter(x=>now-(x.deletedAt||0)>WEEK&&!purged.has(x.id));if(!old.length)return;
+      old.forEach(x=>{purged.add(x.id);trashCol.doc(x.id).delete().catch(()=>{})});trash=trash.filter(x=>!purged.has(x.id));
+      if(view==="settings"||view==="notes"&&nFilter==="__trash")render()});
     if(view==="settings")render()},()=>{});
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
