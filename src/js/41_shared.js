@@ -58,11 +58,18 @@ async function shPullOnce(){
     if(sbSess){
       const uid=shS.uid=sbSess.user.id,list=await shRpc("project_list"),st={};
       const todo=list.filter(p=>{const old=shS.st[p.id];if(old&&old.rev===p.rev){st[p.id]=old;return false}return true});
-      await Promise.all(Array.from({length:6},async()=>{for(let p;shS.uid===uid&&(p=todo.shift());)st[p.id]=await shRpc("project_state",{p_project:p.id})}));
+      /* one that cannot be read keeps its last copy and does not stop the others; no connection, or asked to wait: the rest is left for the next time */
+      let bad=null;const keep=p=>{if(shS.st[p.id])st[p.id]=shS.st[p.id]};
+      await Promise.all(Array.from({length:6},async()=>{for(let p;shS.uid===uid&&(p=todo.shift());)try{st[p.id]=await shRpc("project_state",{p_project:p.id})}catch(e){
+        if(["auth","not_member","other"].includes(e.message)){todo.length=0;throw e}
+        bad=e;keep(p);if(e.message==="net"||e.wait)todo.splice(0).forEach(keep)}}));
       if(!sbSess||sbSess.user.id!==uid||shS.uid!==uid)return;   // signed out while this was on its way
+      if(bad&&list.some(p=>!p.parent_id&&!st[p.id])){Object.assign(shS.st,st);throw bad}   // a space itself is missing: what did arrive is kept for the next time
       const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
       shS.list=list;shS.st=st;shLanded();if(shS.check){if(shS.check())shS.note="";shS.check=null}
-      if(lost)shS.note=`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.`}
+      shEditGone();
+      if(lost)shS.note=`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.`;
+      if(bad)throw bad}
     else if(shS.uid)shForget();
     shS.off="";shWait=SH_POLL}
   catch(e){
@@ -89,7 +96,7 @@ async function shSave(what,fn,args,ok,check){
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
       if(e.message!=="other"){shS.note=SH_ERR[e.message];if(e.message==="net")shS.check=check||null}
       await shPull(true);if(e.message==="other")shS.note=SH_ERR.other}}
-  shS.busy="";shRepaint()}
+  shS.busy="";shEditGone();shRepaint()}
 /* sent again with the same words it keeps its id, so a save whose answer was lost never makes two */
 function shNew(key,input,name,args,fn,make){name=name.trim();
   const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,input};
@@ -162,9 +169,10 @@ function shPaint(v){
     const at=a?a.id?"#"+CSS.escape(a.id):a.dataset.sh?`[data-sh="${a.dataset.sh}"][data-id="${CSS.escape(a.dataset.id)}"]`:"":"";
     let sel=null;try{sel=a&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null}catch(_){}
     v.innerHTML=shS.html=html;
-    for(const [id,x] of vals){const e=document.getElementById(id);if(e)e.value=x}
+    for(const [id,x] of vals){const e=document.getElementById(id);if(!e)continue;
+      if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x))toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.");else e.value=x}
     const f=at&&v.querySelector(at);if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
-  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f)f.focus()}}
+  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f)f.focus({preventScroll:f.dataset.sh==="tab"})}}
 const shRepaint=()=>{if(view==="shared"&&(shAlone||!ghScreen))shPaint($("#view"))};
 
 /* ---------- doing ---------- */
@@ -178,7 +186,7 @@ const SH_DO={
   panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask=""},
   ask:id=>{shS.ask=id;shS.focus='[data-sh="no"]'},
   no:id=>{shS.ask="";shS.focus='[data-sh="ask"]'+shKey(id)},
-  yes:id=>{const [k,...a]=id.split("|");shS.ask="";shS.focus=shClient?'[data-sh="all"]':'[data-sh="panel"]'+shKey(a[0]);return SH_YES[k](...a)},
+  yes:id=>{const [k,...a]=id.split("|");shS.ask="";shS.focus=shClient?k==="archive"?'[data-sh="all"]':SH_TAB:'[data-sh="panel"]'+shKey(a[0]);return SH_YES[k](...a)},
   invite:id=>shSave("invite","project_invite_create",{p_project:id},r=>{shS.link[id]={url:location.origin+location.pathname+"#/invite/"+r.token,until:r.expires_at};shS.focus='[data-sh="copy"]'}),
   copy:async id=>{try{await navigator.clipboard.writeText(shS.link[id].url);toast("تم نسخ الرابط. أرسله إلى شريكك")}catch(_){const i=$("#sh-link");i.focus();i.select();toast("الرابط محدد، انسخه من جهازك")}},
   home:()=>{shInvite="";shS.inv=null;shS.note="";routeSync(false)},
