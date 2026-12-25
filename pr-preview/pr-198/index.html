@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WBNNZR1uAolbXu6qr7QHyzS59z3uS2u2V7kvpKlNZnQ=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PD2lNbKuulGSycS5806a/W4yIf5N4CNSwSrClNPZO+c=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -337,7 +337,8 @@ html body .hb-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;col
 .hb-ck{grid-row:span 2;width:28px;height:28px;border-radius:9px;border:2px solid var(--muted);display:grid;place-items:center;font-size:17px}
 .hb-row:focus-visible,.hb-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .hb-row[aria-pressed="true"] .hb-ck{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
-.hb-nm{text-align:right;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb-st{grid-column:2;font-size:12px;color:var(--muted)}
+.hb-nm{text-align:right;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:600px){.hb-nm{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;line-height:1.5}}.hb-st{grid-column:2;font-size:12px;color:var(--muted)}
 .hb-dots{grid-column:3;grid-row:1/span 2;display:flex;gap:4px}.hb-dots i{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted)}.hb-dots i.on{background:var(--ink);border-color:var(--ink)}
 .hb-nav{display:flex;align-items:center;gap:8px}.hb-nav .btn{min-height:44px;min-width:44px}
 .hb-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}.hb-sum>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sheet)}
@@ -347,8 +348,8 @@ html body .hb-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;col
 .hb-t .hb-n{position:sticky;right:0;background:var(--sheet);text-align:start;padding:4px 10px;font-weight:600;font-size:13px;z-index:1;min-width:92px}
 .hb-t:not(.mny-t) .hb-n{text-align:right;max-width:140px;overflow:hidden;text-overflow:ellipsis}
 .hb-d{color:var(--muted);font-weight:500;min-width:30px}.hb-s{padding:2px 8px!important;color:var(--muted)}.hb-s i{font-style:normal;font-size:12px}
-.hb-c{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--paper);cursor:pointer;padding:0}
-.hb-c[disabled]{opacity:.35;cursor:default}.hb-c[data-today="1"]{border-color:var(--ink)}
+.hb-c{width:28px;height:28px;border:1px solid color-mix(in srgb,var(--muted) 80%,var(--sheet));border-radius:7px;background:var(--paper);cursor:pointer;padding:0}
+.hb-c[disabled]{opacity:.35;cursor:default}@media (pointer:coarse){.hb-c{width:44px;height:44px}}.hb-c[data-today="1"]{border-color:var(--ink)}
 html body .hb-c[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 4px var(--sheet)}
 .hb-p{font-size:12px;color:var(--muted)}.hb-tot th{font-weight:500;color:var(--muted)}
 html body .ds-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}html body .ds-scale .ds-n{width:100%;min-width:0;padding:6px 0}
@@ -7105,13 +7106,13 @@ const hbDay=back=>{const d=new Date(today()+"T12:00");d.setDate(d.getDate()-back
 function hbStreak(id){let c=0,i=hbDone(hbDay(0),id)?0:1;while(hbDone(hbDay(i),id)){c++;i++}return c}
 const hbDays=n=>n===1?"يوم واحد":n===2?"يومان":n+(n<=10?" أيام":" يومًا");
 function hbCard(items){const k=hbDay(hbBack),done=items.filter(it=>hbDone(k,it.id)).length;
-  return `<section class="hb-today" aria-label="عادات اليوم"><div class="hb-th"><div class="hb-seg" role="group" aria-label="اليوم المعروض">${["اليوم","أمس"].map((nm,i)=>`<button type="button" data-hbday="${i}" aria-pressed="${hbBack===i}">${nm}</button>`).join("")}</div><span>${done} من ${items.length}</span></div>
+  return `<section class="hb-today" aria-label="عادات اليوم"><div class="hb-th"><div class="hb-seg" role="group" aria-label="اليوم المعروض">${["اليوم","أمس"].map((nm,i)=>`<button type="button" data-hbday="${i}" aria-pressed="${hbBack===i}">${nm}</button>`).join("")}</div><span>${done} من ${items.length} · النقط: آخر 7 أيام</span></div>
     ${items.map(it=>{const on=hbDone(k,it.id),s=hbStreak(it.id);
       return `<button type="button" class="hb-row" data-hbt="${esc(it.id)}|${esc(k)}" aria-pressed="${on}"><span class="hb-ck">${on?"✓":""}</span><span class="hb-nm" dir="auto">${esc(it.t)}</span><span class="hb-st">${s?"متتالية: "+hbDays(s):""}</span><span class="hb-dots" aria-hidden="true">${[6,5,4,3,2,1,0].map(b=>`<i class="${hbDone(hbDay(b),it.id)?"on":""}"></i>`).join("")}</span></button>`}).join("")}</section>`}
 function habitsView(){
   const T=today();if(!hbMonth)hbMonth=T.slice(0,7);const m=hbMonth,n=hbDim(m),items=routineItems;
   const head=`<div class="hb-head"><div class="hb-nav"><button type="button" class="btn" data-hbm="-1" aria-label="الشهر اللي قبله">‹</button><b aria-live="polite">${esc(hbMonthName(m))}</b><button type="button" class="btn" data-hbm="1" aria-label="الشهر اللي بعده" ${m>=T.slice(0,7)?"disabled":""}>›</button>${m!==T.slice(0,7)?`<button type="button" class="btn" data-hbm="0">الشهر ده</button>`:""}</div></div>`;
-  if(!items.length)return head+`<div class="empty">مفيش عناصر في الروتين لسه. ضيفها من الإعدادات ← الروتين الثابت (وفيه زرار «الصلوات الخمس»).</div>`;
+  if(!items.length)return head+`<div class="empty">مفيش عناصر في الروتين لسه. ضيفها من الإعدادات ← الروتين الثابت (وفيه زرار «الصلوات الخمس»).<div><button type="button" class="btn" data-goto="settings">فتح الإعدادات</button></div></div>`;
   const dayN=Array.from({length:n},(_,i)=>i+1),dk=i=>m+"-"+String(i).padStart(2,"0");
   const stats=items.map(it=>hbStats(it,m));
   const totalCells=stats.reduce((a,s)=>a+s.last,0)||0,totalDone=stats.reduce((a,s)=>a+s.c,0);
@@ -7120,7 +7121,7 @@ function habitsView(){
   const sum=`<div class="hb-sum"><div><b>${monthPct}%</b><span>نسبة الشهر</span></div><div><b>${totalDone}</b><span>مربع اتعلّم</span></div><div><b>${top?esc(top[0].t):"-"}</b><span>الأكتر تطبيقاً${top?" ("+top[1].pct+"%)":""}</span></div></div>`;
   const rows=items.map((it,i)=>`<tr><th scope="row" class="hb-n" dir="auto">${esc(it.t)}</th>${dayN.map(d=>{const k=dk(d),fut=k>T;return `<td><button type="button" class="hb-c" data-hb="${esc(it.id)}|${esc(k)}" aria-pressed="${hbDone(k,it.id)}" aria-label="${esc(it.t)}، ${d} ${esc(hbMonthName(m).split(" ")[0])}" ${fut?"disabled":""}${k===T?' data-today="1"':""}></button></td>`}).join("")}<td class="hb-s">${stats[i].c}/${stats[i].last}</td><td class="hb-s">${stats[i].pct}%</td><td class="hb-s">${m===T.slice(0,7)?hbStreak(it.id):stats[i].cur}${stats[i].best?` <i>(أفضل ${stats[i].best})</i>`:""}</td></tr>`).join("");
   const dayPct=`<tr class="hb-tot"><th scope="row" class="hb-n">نسبة اليوم</th>${dayN.map(d=>{const k=dk(d);if(k>T)return `<td></td>`;const c=items.filter(it=>hbDone(k,it.id)).length;return `<td class="hb-p">${Math.round(c/items.length*100)}</td>`}).join("")}<td colspan="3"></td></tr>`;
-  return head+(m===T.slice(0,7)?hbCard(items):"")+sum+`<div class="hb-wrap" role="region" aria-label="جدول العادات" tabindex="0"><table class="hb-t"><caption class="sr-only">جدول العادات لشهر ${esc(hbMonthName(m))}. كل صف عادة وكل عمود يوم.</caption><thead><tr><th scope="col" class="hb-n">العادة</th>${dayN.map(d=>`<th scope="col" class="hb-d">${d}</th>`).join("")}<th scope="col" class="hb-s">مكتمل</th><th scope="col" class="hb-s">نسبة</th><th scope="col" class="hb-s">سلسلة</th></tr></thead><tbody>${rows}${dayPct}</tbody></table></div>`}
+  return (m===T.slice(0,7)?hbCard(items):"")+head+sum+`<div class="hb-wrap" role="region" aria-label="جدول العادات" tabindex="0"><table class="hb-t"><caption class="sr-only">جدول العادات لشهر ${esc(hbMonthName(m))}. كل صف عادة وكل عمود يوم.</caption><thead><tr><th scope="col" class="hb-n">العادة</th>${dayN.map(d=>`<th scope="col" class="hb-d">${d}</th>`).join("")}<th scope="col" class="hb-s">مكتمل</th><th scope="col" class="hb-s">نسبة</th><th scope="col" class="hb-s">سلسلة</th></tr></thead><tbody>${rows}${dayPct}</tbody></table></div>`}
 /* opens on today's column (#146); a redraw keeps the grid where it was scrolled */
 function hbDraw(v){const old=v.querySelector(".hb-wrap[data-m]"),at=old&&old.dataset.m===hbMonth?old.scrollLeft:null;
   v.innerHTML=habitsView();const w=v.querySelector(".hb-wrap");if(!w)return;w.dataset.m=hbMonth;
@@ -7410,7 +7411,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="109489185109";
+const NV_ID="715034763514";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
