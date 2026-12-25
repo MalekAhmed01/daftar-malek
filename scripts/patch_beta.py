@@ -214,6 +214,8 @@ class SupabaseDB{
     :left>0?"السيرفر طالب نستنى"+(tap?". هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)):""):"مش متصل، هيحاول تاني"}
   /* true when waiting a few seconds cannot help (logout, export and import wait for the queue) */
   held(){return sbOther||(this.lsBad&&this.busy())||this.left()>0}
+  /* true when what is saved now stays on this device for a while: no message may say only «saved». Wider than held(): the network may come back in a second */
+  onlyHere(){return this.authBad||this.held()||navigator.onLine===false||Object.values(this.files).some(f=>(f.retry||f.down)&&(this.pending[f.name]||[]).length)}
   /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here, and is marked
      (old) because a page of that version keeps no list of what it sent */
   stored(){const x=sbLS.get(this.xk),r=sbLS.get(this.nk),st=queueJoin(queueJoin(sbLS.get(this.pk),x),r);let put=false;if(!st)return null;
@@ -541,7 +543,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`)}
 /* "saved" must not be said while the edit can only stay in this browser (as in the GitHub store) */
 {const _toast=toast;toast=function(m,...rest){const d=sbDb();
-  if(d&&typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&(d.authBad||d.held()||navigator.onLine===false||Object.values(d.files).some(f=>(f.retry||f.down)&&(d.pending[f.name]||[]).length)))
+  if(d&&typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&d.onlyHere())
     m=d.lsBad?"مساحة المتصفح مليانة: التعديل في الصفحة دي بس، ماتقفلهاش":"اتسجّل هنا، هيتبعت لما "+(d.authBad||sbOther?"تدخل بحسابك تاني":d.left()>0?"السيرفر يرد":"الاتصال يرجع");
   return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
