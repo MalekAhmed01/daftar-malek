@@ -8,7 +8,7 @@ function shActive(st){return st.members.filter(m=>!m.removed)}
 /* on me, or on nobody who is still here: the same rule as the server's */
 function shMine(st,i){return i.assignees.includes(st.me)||!shActive(st).some(m=>i.assignees.includes(m.id))}
 function shPerson(st,id){const m=st.members.find(x=>x.id===id);return m?shBdi(m.name):"عضو سابق"}
-function shWho(st,i){const on=i.assignees.filter(a=>shActive(st).some(m=>m.id===a));return on.length?"على "+on.map(a=>shPerson(st,a)).join(" و"):"بلا مسؤول"}
+function shWho(st,i){const on=shActive(st).filter(m=>i.assignees.includes(m.id));return on.length?"على "+on.map(m=>shBdi(m.name)).join(" و"):"بلا مسؤول"}
 function shDue(i){return !i.due_on?"بلا موعد":`${i.kind==="video"?"التسليم":"الموعد"} ${esc(fmtShort(i.due_on))}`}
 function shOpenItems(st){return st.items.filter(i=>!i.done_at).sort((a,b)=>(a.due_on||"9999").localeCompare(b.due_on||"9999"))}
 function shOpenCount(n){return n===0?"لا شيء مفتوح":n===1?"عمل واحد مفتوح":n===2?"عملان مفتوحان":n<=10?n+" أعمال مفتوحة":n+" عملاً مفتوحاً"}
