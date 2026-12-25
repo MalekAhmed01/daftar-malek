@@ -17,7 +17,7 @@ does not follow these yet; new and changed lines do.
 4. **Any request can arrive and lose its answer.** Give every `fetch` a time limit: `ghFetch` for GitHub, `sbFetch` inside `patch_beta.py`,
    `AbortSignal.timeout` elsewhere. The same change sent twice must do no harm. (#159, #175, #216)
 5. **Say "saved" only when it is true.** Add `capHeld()` (`36_capture.js`) to the message, so it says when the words are only on this device.
-   If something was refused or left out, the same message says so. (In an account `capHeld()` does not notice a lost network yet.)
+   If something was refused or left out, the same message says so.
 6. **Undo puts back only what this action changed,** to the values from before (`undoMove` in `01_core.js`). It deletes a row only if this same
    action made it. (#216)
 7. **New data has to be known everywhere.** A new collection goes in `BT_COLS` (`patch_beta.py`), or restoring a file drops it, and gets a check in
