@@ -218,7 +218,6 @@ The daily sheet, the postponement counter and the event history (`events-YYYY-MM
 - In an account (Supabase) they are a switch, Settings → «الشيت اليومي», kept as `on` in `config/eventlog`. Off until someone turns it on, and nothing is
   recorded before that. A notebook moved from GitHub has the row without `on` and stays on. Turning it off keeps what was recorded and the first day (`since`).
   The days it was off are kept as `offs: [[from, on again], …]`: no postponement is counted or written for them, and no sheet is asked for.
-- Sleep from the calendar is not in accounts yet.
 
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 
@@ -226,8 +225,8 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   Routine ticks have no time, so they stay on the calendar date.
 - A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
 - `energy` or `mood` 0, or missing, means "not recorded" (a sheet that closed by itself), never a low score. Treat every other field as optional too.
-- `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
-  `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
+- `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. `slFill()` in
+  `src/js/25_sleepcal.js` (every account; the Settings row shows once `settings/sleepcal` has the script's address) fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
   fails on is left for 6 hours. A rejected key or a script that is down is said in Settings under «النوم من الكالندر».
 
@@ -451,7 +450,6 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
   or different. A row or a countdown card whose file is not in the data repo, or is over 20 MB, stops everything before anything is written, and is named. Files that no row
   names are listed and left out.
 - **Copied but not shown yet:** the library and the countdown pictures. The Supabase page does not have them, so they have to come before the real move.
-- **Not running yet:** sleep from the calendar. The days already saved are copied, but the Supabase page does not ask the calendar for new ones.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».

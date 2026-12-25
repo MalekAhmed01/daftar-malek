@@ -1,5 +1,5 @@
 # 19 Dec 2026 (#46): the page is built from src/ by scripts/build.py. Two things to guard:
-# 1. Owner-only code (src/js/*.owner.js, @@owner@@ lines: the sleep calendar and its link) reaches only Malek's own copies,
+# 1. Owner-only code (src/js/*.owner.js and @@owner@@ lines; and the private sleep-script link) reaches only Malek's own copies,
 #    and the trial banner only the trial copy. Checked on the pages build_pages.sh made.
 # 2. build.py refuses broken sources loudly (a missing final newline, a misplaced marker, a badly named file, an unknown mode)
 #    and names the file and line. Checked on a tiny fake src/ in a temporary folder, so nothing here touches the real one.
@@ -32,7 +32,8 @@ try:
 finally: shutil.rmtree(t)
 for name, page in (("plain build", site), ("demo", demo), ("beta", beta)):
     # named by hand too: if a marker or a .owner suffix is lost, the source no longer says the line is owner-only
-    ok("slSettingsRow" not in page and "SL_URL" not in page, f"{name}: no sleep calendar (slSettingsRow, SL_URL)")
+    # the sleep calendar is for every account (25 Dec, #45); the owner's own script address stays in his builds
+    ok('const SL_URL="";' in page, f"{name}: no private sleep-script address")
     ok('class="test-flag" title=' not in page and "دفتر مالك تجربة" not in page, f"{name}: no trial banner or title")
     leak = [l for l in OWN if l in page]
     ok(not leak, f"{name}: no owner-only line" + (": " + leak[0].strip()[:80] if leak else ""))
