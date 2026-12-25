@@ -167,6 +167,7 @@ def my_link_again(p):
     """the link that was used once is what the member kept: it leads to the space, not to «ask for a new one»"""
     w = World(p, joined=False); w.client("عميل أول"); t = w.token(); ctx = w.browser(); pg = w.tab(ctx, "#/invite/" + t); login(pg, "tarek"); pg.wait_for_selector("#sh-join"); pg.fill("#sh-me", "طارق"); btn(pg, "قبول الدعوة").click(); sees(pg, "عميل أول")
     two = w.tab(ctx, "#/invite/" + t); ok(sees(two, "عميل أول") and "لم يعد صالح" not in two.inner_text("#view") and two.evaluate("location.hash") == "#/shared", "a member opens his link again: his clients")
+    w.sb.fail["project_invite_accept"] = 500; three = w.tab(ctx, "#/invite/" + t); three.wait_for_timeout(1500); ok("لم يعد صالح" not in three.inner_text("#view"), "the server cannot say yet whether it is his: it does not tell him to ask for a new one: " + three.inner_text("#view")[:80]); w.sb.fail.clear(); ok(sees(three, "عميل أول"), "and then it opens")
     late = w.tab(w.browser(), "#/invite/" + t); ok(sees(late, "لم يعد صالحاً") and "سجّل الدخول" in late.inner_text("#view"), "signed out: the link is used, and he can sign in"); sara = w.open("sara", "#/shared"); sees(sara, "مساحة مشتركة جديدة"); sara.evaluate("t=>{location.hash='#/invite/'+t}", t); ok(sees(sara, "لم يعد صالحاً"), "somebody else still gets nothing from it"); ok([m["name"] for m in w.db.rpc(w.nour, "project_state", p_project=w.sp)["members"]] == ["نور", "طارق"], "and nobody joined by asking")
     w.end("my link again")
 

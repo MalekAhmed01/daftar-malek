@@ -608,8 +608,7 @@ client on one page and add one. A space is a project, a client is a project unde
   thing is on can change it, or anybody when it is on nobody; the server decides (`share_private.item`), the page only hides the buttons. An edit keeps the `rev` it was
   opened with, so it never writes over the partner's without saying so. A form with nothing changed is not sent: the server would raise the item's `rev`
   without raising the client's, and the page would refuse the next real edit. After «changed» the client is read again whatever its `rev` says.
-- **One change at a time** (`shSave`). While one runs, looking around goes on (`SH_LOOK`), finishing the next item waits for its turn (`shFree`), and anything else says to
-  wait. What went wrong is said in the line or row it is about (`shS.at`, `shHere`), or at the top, and is brought into sight.
+- **One change at a time** (`shSave`). While one runs, any press says to wait: nothing is queued and nothing is dropped in silence. What went wrong is said in the line or row it is about (`shS.at`, `shHere`), or at the top, and is brought into sight.
 - It needs an account (email and password, made by Malek in Supabase; sign-up is closed), not a notebook. A browser with no notebook that opens an
   invite (`#/invite/<token>`), or is signed in, shows only this section (`shAlone`): no menu, and `goView` leads nowhere else. A member who opens his used link again gets to the space (`shMyLink`). The connect screen has a button to it.
 - **Whose name a save goes out in:** when another account signs in from another tab, `shForget()` redraws the page at once, so no form of the last account is left to send.

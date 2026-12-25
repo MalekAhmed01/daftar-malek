@@ -31,7 +31,7 @@ function shClientView(){
   if(!st)return shCard(`<h2>هذا العميل غير متاح</h2><p>ربما أُرشف، أو لم تعد عضواً في مساحته، أو أنك دخلت بحساب آخر.</p>${shNote()}${shBtn("all","كل العملاء","","btn primary")}`);
   const open=shOpenItems(st),done=st.items.filter(i=>i.done_at).sort((a,b)=>b.done_at.localeCompare(a.done_at)),tab=shS.tab==="done"?"done":"open";
   const ed=shS.edit&&shS.edit.what==="client"&&shS.edit.id===c.id;
-  const placed=!ed&&(tab==="done"?done:open).some(i=>i.id===shS.at)||tab==="open"&&["video","task"].includes(shS.at);
+  const placed=(tab==="done"?done:open).some(i=>i.id===shS.at)||tab==="open"&&["video","task"].includes(shS.at);
   return `<section class="section sh-client">${back}
     ${ed?`<form class="sh-form sh-ed" id="sh-rename"><label>اسم العميل<input id="sh-cn-${esc(c.id)}" name="n" maxlength="120" value="${esc(c.name)}" required></label>${shS.edit.was!==st.version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(c.name)}</p>`:""}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`
       :`<div class="sh-head"><h2>${shBdi(c.name)}</h2><div class="sh-row">${shBtn("rename","تعديل الاسم",c.id,"mini")}${c.role==="owner"?shAsk("archive|"+c.id,"أرشفة","يختفي العميل عند الجميع، ويمكنك استعادته.","تأكيد الأرشفة"):""}</div></div>`}
@@ -62,7 +62,7 @@ function shItemForm(st,i){
 /* the owner's archived clients, under the list of the space */
 function shArchive(p){
   if(p.role!=="owner")return "";const a=shS.arch;
-  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
+  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
 
 function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage;
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},()=>msg&&toast(msg),()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
@@ -86,18 +86,18 @@ Object.assign(SH_DO,{
   "edit-no":()=>{const e=shS.edit;shS.edit=null;shS.ask="";shS.note="";if(e)shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)},
   finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.focus=SH_TAB;return shStage(id,f.i.kind==="video"?"delivered":"done",f.i.kind==="video"?"تم التسليم. للتراجع افتح «المكتمل»":"تمت المهمة. للتراجع افتح «المكتمل»")},
   reopen:id=>{const f=shItem(id);if(!f||!f.i.done_at)return;shS.focus=SH_TAB;return shStage(id,f.i.kind==="video"?"doing":"todo","عاد إلى المفتوح")},
-  arch:async()=>{if(shS.arch){shS.arch=null;return}
-    try{const l=await shRpc("project_archived");shS.arch=l;shS.note=""}catch(e){shSay(e.message==="net"?"لا يوجد اتصال. أعد المحاولة.":SH_ERR[e.message])}},
+  arch:async()=>{if(shS.arch){shS.arch=null;return}shS.note="";shRepaint();
+    try{const l=await shRpc("project_archived");shS.arch=l}catch(e){shSay(e.message==="net"?"لا يوجد اتصال. أعد المحاولة.":SH_ERR[e.message]);shS.at="arch"}},
   unarchive:id=>shSave("unarchive","project_archive",{p_project:id,p_on:false},()=>{shS.arch=(shS.arch||[]).filter(c=>c.id!==id);toast("تمت استعادة العميل")},()=>shS.list.some(p=>p.id===id))});
 Object.assign(SH_YES,{
-  archive:id=>shSave("archive","project_archive",{p_project:id,p_on:true},()=>{shGoTo("");toast("تمت الأرشفة")},()=>!shS.list.some(p=>p.id===id)),
+  archive:id=>shSave("archive","project_archive",{p_project:id,p_on:true},()=>{if(shClient===id)shGoTo("");toast("تمت الأرشفة")},()=>!shS.list.some(p=>p.id===id)),
   "item-del":id=>{const f=shItem(id),uid=shS.uid,gone=()=>{if(shS.edit&&shS.edit.id===id)shS.edit=null;toast("تم الحذف",()=>shRestore(f.p,id,uid))};
     if(f)return shSave("item-del","project_item_archive",{p_project:f.p,p_id:id,p_on:true},gone,()=>{const x=!shItem(id);if(x)gone();return x},id)}});
 /* a select that the server refused, or that was changed while another save was running, goes back to what is true */
 document.addEventListener("change",async e=>{const id=e.target.dataset&&e.target.dataset.shstage;if(!id)return;
-  const to=e.target.value;if(await shFree())await shStage(id,to);shS.html="";shRepaint()});
+  const to=e.target.value;if(shS.busy)shWaitSay();else await shStage(id,to);shS.html="";shRepaint()});
 document.addEventListener("submit",e=>{const f=e.target,st=shS.st[shClient];if(!f.closest("#sh")||shS.busy||!st)return;   // busy: 44_shared.js says so
-  const same=()=>{shEdited(shS.edit);toast("لم يتغير شيء");shRepaint()};   // not sent: the server would number it, and then refuse the next real edit
+  const same=()=>{shS.note="";shEdited(shS.edit);toast("لم يتغير شيء");shRepaint()};   // not sent: the server would number it, and then refuse the next real edit
   if(f.dataset.shitem){const k=f.dataset.shitem,i=f.querySelector("input");shS.focus="#"+i.id;
     return shNew(k,i.id,i.value,{},"project_item_save",(id,name)=>({p_project:shClient,p_id:id,p_kind:k,p_title:name,p_assignees:[st.me]}))}
   const ed=shS.edit,val=n=>f.elements[n].value.trim();if(!ed)return;

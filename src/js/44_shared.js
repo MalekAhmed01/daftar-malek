@@ -56,8 +56,9 @@ function shOver(){if(sbDb()){sbNeedLogin();return}
   sbSess=null;sbLS.set(SB_SESS,null);shForget();shSay(SH_ERR.auth)}
 /* a dead link may be the one I came in with, and the only one I kept. For a member the server answers with the space, for anybody else that it is
    dead: nobody can join with it any more, so the name is never used */
-async function shMyLink(inv){inv.asked=true;let mine=null;
-  try{mine=await shRpc("project_invite_accept",{p_token:inv.token,p_name:"-"})}catch(e){if(e.message!=="invite_dead"){inv.asked=false;throw e}}
+async function shMyLink(inv){let mine=null;
+  try{mine=await shRpc("project_invite_accept",{p_token:inv.token,p_name:"-"})}catch(e){if(e.message!=="invite_dead")throw e}
+  inv.asked=true;
   if(mine&&shInvite===inv.token){shS.used=inv.token;SH_DO.home();toast("أنت عضو في هذه المساحة بالفعل")}}
 async function shPullOnce(){
   try{
@@ -96,7 +97,7 @@ async function shPull(fresh){
 /* a new client or space whose save arrived, also when its answer was lost: its line is emptied, unless other words were typed meanwhile */
 function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)||shItem(d.id)){
   delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";if(shS.typed[d.input]===d.name)delete shS.typed[d.input];
-  shS.note="";toast(`تمت إضافة «${d.name}»`)}}
+  if(d.note&&shS.note===d.note&&shS.at===k)shS.note="";toast(`تمت إضافة «${d.name}»`)}}   // the note may be about something pressed since
 /* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
 async function shSave(what,fn,args,ok,check,at){
   if(shS.busy)return;shS.busy=what;shS.note="";shS.at=at||"";shRepaint();
@@ -104,7 +105,7 @@ async function shSave(what,fn,args,ok,check,at){
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
-      if(e.message!=="other"){shS.note=SH_ERR[e.message];if(e.message==="net")shS.check=check?{yes:check,note:shS.note}:null}
+      if(e.message!=="other"){shS.note=SH_ERR[e.message];if(e.message==="net")shS.check=check?{yes:check,note:shS.note}:null;if(shS.ids[what])shS.ids[what].note=shS.note}
       if(e.message==="changed"){const old=shS.st[args.p_project||args.p_id];if(old)old.rev=null}   // our copy is old, whatever the list says: read it again
       await shPull(true);if(e.message==="other")shSay(SH_ERR.other)}}
   shS.busy="";shEditGone();shRepaint()}
@@ -112,9 +113,7 @@ async function shSave(what,fn,args,ok,check,at){
 function shNew(key,input,name,args,fn,make){name=name.trim();
   const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,input};
   return shSave(key,fn||"project_save",make?make(id,name):{p_id:id,p_name:name,...args},null,null,key)}
-/* another change is running: wait for it. false = that one failed, and what it said must not be covered by the next */
-async function shFree(){if(!shS.busy)return true;const uid=shS.uid;while(shS.busy)await new Promise(r=>setTimeout(r,60));return shS.uid===uid&&!shS.note}
-const shWaitSay=()=>toast("انتظر حتى يكتمل الحفظ");
+const shWaitSay=()=>toast("انتظر حتى يكتمل الحفظ، ثم اضغط مرة أخرى");
 
 /* ---------- drawing ---------- */
 const shBtn=(act,label,id="",cls="btn")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}">${label}</button>`;
@@ -147,10 +146,10 @@ function shView(){
     shClient?shClientView():
     shSpacesView()+shAccount();
   return `<div id="sh" aria-busy="${!!shS.busy}">${shSwitch("shared")}${body}${shAlone?`<p class="note sh-acc"><span>لديك دفتر على GitHub؟</span>${shBtn("notebook","توصيل الدفتر","","mini")}</p>`:""}</div>`}
-function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shSpaces().some(p=>shS.at==="c"+p.id))+all}
+function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id))+all}
 function shInviteView(){
   const v=shS.inv&&shS.inv.token===shInvite?shS.inv:null;
-  if(!v)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);
+  if(!v||!v.info&&sbSess&&!v.asked)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);   // asked: only then is it known not to be mine (shMyLink)
   if(!v.info)return shCard(`<h2>هذا الرابط لم يعد صالحاً</h2><p>استُخدم أو أُلغي أو انتهت مدته. ${sbSess?"اطلب":"إن كنت قبلته من قبل، فسجّل الدخول لتفتح مساحتك. وإلا فاطلب"} رابطاً جديداً ممن أرسله.</p>${shBtn("home","متابعة","","btn primary")}`);
   const {by,project,expires_at}=v.info,mine=shS.list&&shSpaces().find(p=>p.role==="owner"&&shS.st[p.id].invite&&+new Date(shS.st[p.id].invite.expires_at)===+new Date(expires_at));
   if(mine)return shCard(`<h2>هذا رابطك إلى ${shBdi(project)}</h2><p>أرسله إلى شريكك ليفتحه بحسابه. ما زال صالحاً حتى ${shDay(expires_at)}.</p>${shBtn("home","متابعة","","btn primary")}`);
@@ -169,7 +168,8 @@ function shSpace(p){
       <p class="note">يراه كل من في المساحة.${shAlone?"":" العميل الخاص بك أضفه في «عملائي»."}</p>`:`<p class="note">يضيف صاحب المساحة أول عميل، وبعدها يمكنك الإضافة.</p>`}${shSpaces().find(x=>x.role==="owner")===p?shArchive(p):""}</section>`}
 /* the open work that is only on this person: whoever goes leaves it on nobody (#115) */
 function shLeft(p,who){const n=shS.list.filter(c=>c.parent_id===p.id&&shS.st[c.id]).reduce((n,c)=>n+shOpenItems(shS.st[c.id]).filter(i=>shHolders(shS.st[c.id],i).join()===who).length,0);
-  return n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}.`:""}
+  const more=shS.list.some(c=>c.parent_id===p.id&&!shS.st[c.id])?" ولم يصل عمل بعض العملاء بعد، فقد يكون العدد أكبر.":"";
+  return (n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}.`:"")+more}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
   return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>
@@ -193,7 +193,9 @@ function shPaint(v){
       if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x))toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.");else e.value=x}
     const f=at&&v.querySelector(at);if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
   if(shS.note!==shS.seen){shS.seen=shS.note;const n=shS.note&&v.querySelector(".sh-warn[role=alert]"),r=n&&n.getBoundingClientRect();
-    if(r&&(r.top<60||r.bottom>innerHeight-90))n.scrollIntoView({block:"center"})}
+    if(r&&(r.top<60||r.bottom>innerHeight-90)){
+      const a=document.activeElement,typing=v.contains(a)&&a.matches("input,select"),own=typing&&[n.previousElementSibling,n.closest("form")].some(x=>x&&x.contains(a));
+      if(typing&&!own)toast(n.textContent);else n.scrollIntoView({block:"center"})}}   // not away from a box that is being typed in, unless it is about that box
   if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f)f.focus({preventScroll:f.dataset.sh==="tab"})}}
 const shRepaint=()=>{if(view==="shared"&&(shAlone||!ghScreen))shPaint($("#view"))};
 
@@ -220,10 +222,8 @@ function shLogout(){const s=sbSess;sbSess=null;sbLS.set(SB_SESS,null);shS.note="
   if(s)(async()=>{let t=s.access_token;
     if(s.expires_at-60<Date.now()/1000){const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:s.refresh_token});if(!r.ok)return;t=r.j.access_token}
     await sbAuthReq("logout?scope=local",null,"POST",t)})().catch(()=>{})}
-/* while a change is on its way: looking around goes on, finishing the next one waits its turn, and anything else says to wait */
-const SH_LOOK=new Set(["panel","ask","no","copy","open","all","tab","rename","edit","edit-no"]);
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-sh]");if(!b)return;
-  if(shS.busy&&!SH_LOOK.has(b.dataset.sh)){if(b.dataset.sh!=="finish"&&b.dataset.sh!=="reopen"){shWaitSay();return}if(!await shFree())return}
+/* while a change is on its way a press says to wait. Not queued, and no leaving: the form keeps its words until the answer, and an error stays beside its line */
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-sh]");if(!b)return;if(shS.busy){shWaitSay();return}
   await SH_DO[b.dataset.sh](b.dataset.id);shRepaint()});
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.closest("#sh"))return;e.preventDefault();if(shS.busy){shWaitSay();return}
   if(f.dataset.shadd){const p=f.dataset.shadd,i=f.querySelector("input");shS.focus="#"+i.id;return shNew("c"+p,i.id,i.value,{p_parent:p})}
