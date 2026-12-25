@@ -86,6 +86,11 @@ with page(400,900,build=B) as pg:
     docs=pg.gh.load_json("daysheet"); docs[T].update(spent=75); pg.gh.put_text("data/daysheet.json",json.dumps(docs,ensure_ascii=False)); pg.evaluate("document.activeElement.blur();db.poll()"); until(pg,"dsDraft.spent===75",8000)
     pg.fill(SPENT,""); pg.wait_for_timeout(900); ok(pg.input_value(SPENT)=="75" and stored().get("spent")==75,"rubbing out unreadable text shows the number another device saved, and does not wipe it: %s"%stored().get("spent"))
 
+    # bad text is left there, another device saves an amount, and the user comes back to the box
+    pg.fill(SPENT,"40"); becomes("spent",40); pg.evaluate("document.activeElement.blur()"); pg.click(SPENT); pg.keyboard.press("Control+A"); pg.keyboard.type("abc"); saved(); pg.evaluate("document.activeElement.blur()")
+    docs=pg.gh.load_json("daysheet"); docs[T].update(spent=99); pg.gh.put_text("data/daysheet.json",json.dumps(docs,ensure_ascii=False)); pg.evaluate("db.poll()"); until(pg,"dsDraft.spent===99",8000)
+    pg.click(SPENT); pg.keyboard.press("Control+A"); pg.keyboard.type("1 500",delay=20); ok(saved().get("spent")==99,"the other device's amount is not written over: %s"%stored().get("spent")); pg.fill(SPENT,"")
+
     print("- answers from another device stay")
     saved()   # nothing from this page is still waiting to be sent
     docs=pg.gh.load_json("daysheet"); docs[T].update(angry=True,spent=75)

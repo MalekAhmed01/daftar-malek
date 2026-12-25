@@ -128,7 +128,7 @@ const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k=
    text carries for its direction are skipped. null: nothing readable, never 0. */
 let dsSpentBad=null;/* text in the box that is not a number: kept on screen with a message, and the number from before the typing stays the stored one */
 let dsSpentWas=null;/* that number: every key is read as it is typed, so «1 500» was a 1 first */
-document.addEventListener("focusin",e=>{if(e.target.id==="ds-spent"&&dsDraft&&dsSpentBad===null)dsSpentWas=dsDraft.spent??null});
+document.addEventListener("focusin",e=>{if(e.target.id==="ds-spent"&&dsDraft)dsSpentWas=dsDraft.spent??null});
 const dsNum=s=>{const v=String(s).replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,"").trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/٫/g,".").replace(/[٬،]/g,",")
     .replace(/^[1-9]\d{0,2}(,\d{3})+(?=\.|$)/,m=>m.replace(/,/g,"")).replace(/^(\d*),(\d{0,3})$/,"$1.$2");
   if(!/^(\d{1,9}(\.\d*)?|\.\d+)$/.test(v))return null;
