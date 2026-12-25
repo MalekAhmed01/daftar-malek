@@ -61,7 +61,7 @@ class GitHubDB{
   constructor(cfg){this.cfg=cfg;this.files={};this.pending=ghQueue()||{};this.cache=ghLoad(GH_CACHE_KEY)||{};this.authBad=false;this.until=0;this.own=new Set();this.seen=new Set();
     this.api=`https://api.github.com/repos/${cfg.repo}`;
     /* the notebook moved to an account: to read only (46_moved.js). looked: when GitHub was asked last, recent: what was saved since then */
-    this.moved=ghLoad(GH_MOVED_KEY)===cfg.repo.toLowerCase();this.closing=false;this.looked=0;this.recent=[];this.refused=0;setTimeout(()=>this.look().catch(()=>{}),0);
+    this.moved=ghLoad(GH_MOVED_KEY)===cfg.repo.toLowerCase();this.closing=null;this.looked=0;this.recent=[];this.refused=0;setTimeout(()=>this.look().catch(()=>{}),0);
     setInterval(()=>{if(!document.hidden)this.poll()},60000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
     addEventListener("online",()=>this.resume());
@@ -211,7 +211,8 @@ class GitHubDB{
     if(f.inflight){f.again=true;return}
     if(this.hold(name))return;
     /* did the notebook move? What is sent after that is named (movedLate). A list that fails does not hold the save back: it is named when the list works again */
-    if(Date.now()-this.looked>60000&&(this.pending[name]||[]).length){f.inflight=true;await this.look().catch(e=>this.waitFor(e));
+    if((this.lookP||Date.now()-this.looked>60000)&&(this.pending[name]||[]).length){f.inflight=true;this.looked=Date.now();   // also when it fails: asked once a minute
+      await Promise.race([this.look().catch(e=>this.waitFor(e)),new Promise(r=>setTimeout(r,5000))]);
       f.inflight=false;if(this.authBad||this.gone()||this.hold(name))return}
     this.sync();
     const ops=(this.pending[name]||[]).slice();if(!ops.length){if(f.fresh){f.why="";f.stuck=f.fatal=false}if(!this.busy())this.note();return}
@@ -238,14 +239,15 @@ class GitHubDB{
   /* the list of files, asked for the mark alone. A new repo has no data folder yet */
   look(){return this.lookP=this.lookP||this.shas().catch(e=>{if(!e||e.status!==404)throw e;this.looked=Date.now()}).finally(()=>{this.lookP=null})}
   mark(on){this.looked=Date.now();
-    if(!on){this.recent=[];if(this.moved){this.moved=false;ghSave(GH_MOVED_KEY,null);movedPaint()}return}
+    if(!on){this.recent=[];this.closing=null;if(this.moved){this.moved=false;ghSave(GH_MOVED_KEY,null);movedPaint()}return}
     if(this.moved||this.closing)return;
     /* what is being typed goes into the queue first; the queue is still sent */
-    this.closing=true;movedLastWords().finally(()=>{this.closing=false;this.moved=true;ghSave(GH_MOVED_KEY,this.cfg.repo.toLowerCase());movedLate(this.recent);this.recent=[];movedPaint()})}
+    const c=this.closing={};movedLate(this.recent);this.recent=[];
+    movedLastWords().finally(()=>{if(this.closing!==c)return;this.closing=null;this.moved=true;ghSave(GH_MOVED_KEY,this.cfg.repo.toLowerCase());movedPaint()})}
   /* an edit that is not taken is an error for the one who asked, so a form keeps its words. The screen goes back to what is stored (for what the page tries
      by itself at most every 10 s: a redraw must not start the next try at once), and it is said when somebody did it */
-  refuse(name,op){const now=this.refused=Date.now(),f=name&&this.files[name],did=movedPressed()&&!(name==="config"&&op.id==="app");if(did)movedSay();
-    if(f&&(did||!(now-f.back<10000))){f.back=now;setTimeout(()=>{f.subs.forEach(s=>{if(s.docId)s.sig=null});this.emit(name)},50)}
+  refuse(name,op){const now=this.refused=Date.now(),f=name&&this.files[name],own=name==="config"&&op.id==="app",did=movedPressed()&&!own;if(did)movedSay();
+    if(f&&!own&&(did||!(now-f.back<10000))){f.back=now;setTimeout(()=>{f.subs.forEach(s=>{if(s.docId===op.id)s.sig=null});this.emit(name)},50)}
     const p=Promise.reject(Object.assign(new Error("closed"),{closed:true}));p.catch(()=>{});return p}
   /* 24 Dec: asked before the page writes something by itself. true = GitHub answered just now that these files are the ones in memory
      (a newer one is read first). fresh alone is not enough: a page a phone kept in memory for days is still "fresh". */

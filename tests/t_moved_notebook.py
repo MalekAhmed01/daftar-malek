@@ -71,6 +71,9 @@ def before_the_mark():
         ready(pg); pg.gh.fail(502, "GET", "/contents/data$", times=None); pg.evaluate("db.looked=0"); quick(pg, "والقائمة لا تعمل"); ok(wait(pg, lambda: "والقائمة لا تعمل" in pg.gh.files["data/tasks.json"], 5000), "the list of files fails: the save still goes out")
         mark(pg); pg.evaluate("db.looked=0"); quick(pg, "بعد العلامة"); ok(wait(pg, lambda: "بعد العلامة" in pg.gh.files["data/tasks.json"], 5000), "setup: saved after the mark, while the list fails"); pg.gh.rules.clear(); look(pg); ok(moved(pg) and "بعد العلامة" in pg.inner_text("#moved"), "it is named when the list works again")
     with page(420, 900) as pg:
+        # the list gets no answer at all
+        ready(pg); pg.gh.fail(200, "GET", "/contents/data$", times=None, hang=True); pg.evaluate("db.looked=0"); quick(pg, "والقائمة لا ترد"); ok(wait(pg, lambda: "والقائمة لا ترد" in pg.gh.files["data/tasks.json"], 9000), "the list of files never answers: the save goes out after a moment"); quick(pg, "والتي بعدها"); ok(wait(pg, lambda: "والتي بعدها" in pg.gh.files["data/tasks.json"], 8500), "and the next one too")
+    with page(420, 900) as pg:
         # GitHub asks to wait while the list is on its way
         ready(pg); pg.evaluate("()=>{const l=db.look.bind(db);db.look=()=>l().then(()=>{db.until=Date.now()+600000});db.looked=0}"); n = pg.gh.count("PUT", ""); pg.evaluate(TASK); pg.wait_for_timeout(2500); ok(pg.gh.count("PUT", "") == n and pg.evaluate("db.busy()"), "nothing is sent while GitHub asks to wait")
 
@@ -97,8 +100,8 @@ def last_words():
     with page(1280, 900) as pg:
         # a box that saves when it is left, a draft of a note kept on the device, a note on a page of a book
         ready(pg); pg.evaluate("Promise.all([db.collection('config').doc('money').set({on:true,charity:0}),db.collection('moneymonths').doc(today().slice(0,7)).set({m:today().slice(0,7),avail:0,exp:[{id:'e1',name:'إيجار',amount:100}],jobs:[]})])"); sent(pg)
-        pg.evaluate("()=>{kc={open:true,title:'',text:'مسودة على الجهاز',list:false,items:[],color:'',pinned:false,area:''};lwKeep();kc={...kc,open:false};lwId=lwWas='';lwDone=false}"); pg.tab("money"); ok(until(pg, "!!document.querySelector('#mny-av')"), "setup: the money page"); pg.click("#mny-av"); pg.keyboard.type("750"); mark(pg); look(pg); ok(moved(pg) and sent(pg), "moved")
-        ok([m.get("avail") for m in pg.gh.load_json("moneymonths").values()] == [750], "the box being typed in is saved: %s" % pg.gh.load_json("moneymonths")); ok(any(n.get("text") == "مسودة على الجهاز" for n in pg.gh.load_json("notes").values()) and pg.evaluate("!localStorage.getItem(LW_KEY)"), "and so is the note kept on the device")
+        pg.evaluate("()=>{kc={open:true,title:'',text:'مسودة على الجهاز',list:false,items:[],color:'',pinned:false,area:''};lwKeep();kc={...kc,open:false};lwId=lwWas='';lwDone=false}"); ok(pg.evaluate("lwRead().kc.text") == "مسودة على الجهاز", "setup: a draft on the device"); pg.tab("money"); ok(until(pg, "!!document.querySelector('#mny-av')"), "setup: the money page"); pg.click("#mny-av"); pg.keyboard.type("750"); mark(pg); look(pg); ok(moved(pg) and sent(pg), "moved")
+        ok([m.get("avail") for m in pg.gh.load_json("moneymonths").values()] == [750], "the box being typed in is saved: %s" % pg.gh.load_json("moneymonths")); ok(any(n.get("text") == "مسودة على الجهاز" for n in pg.gh.load_json("notes").values()) and pg.evaluate("lwRead()===null"), "and so is the note kept on the device")
     with page(1280, 900) as pg:
         # a file on its way up when the mark is seen
         ready(pg); held = []; pg.context.route("https://api.github.com/**/contents/files/**", lambda r: held.append(r) if r.request.method == "PUT" else r.fallback()); pg.tab("files"); pg.set_input_files("#f-up2", {"name": "a.md", "mimeType": "text/markdown", "buffer": b"up"}); wait(pg, lambda: held); mark(pg); look(pg); pg.wait_for_timeout(1500)
@@ -124,6 +127,36 @@ def script_and_journal():
         pg.tab("journal"); ok(pg.locator("#j-text").count() == 1 and pg.locator("[data-jprompt]:visible").count() == 0, "the journal: no buttons that write for you")
         ok(pg.evaluate("async()=>{const d=today();vault={};vaultOk=true;vaultRead=async()=>null;window.wrote=0;vaultWrite=async()=>{wrote++;return 1};journal[d]={d,text:'x',at:1};jWait.add(d);delete jFileSeen[d];await jFileTurn(d);return wrote}") == 0, "and the day's Obsidian file is left to the new notebook")
 
+def windows_can_be_closed():
+    """nothing of the closed notebook asks for an answer or holds the reader, and what was refused is not left on the screen"""
+    with page(420, 900) as pg:
+        ready(pg); pg.evaluate("""d=>{const s=(c,i,x)=>db.collection(c).doc(i).set(x),back=n=>{const t=new Date(d);t.setDate(t.getDate()-n);return ymd(t)};return Promise.all([
+          s('tasks','t1',{title:'مؤجلة',area:'work',pri:'blue',status:'open',planDate:back(6),createdAt:1}),s('tasks','b1',{title:'كتاب',area:'study',pri:'blue',status:'open',planDate:'',createdAt:1}),
+          s('notes','n1',{title:'مشتريات',text:'',items:[{id:'i1',t:'خبز',done:false}],createdAt:2}),s('notes','n2',{title:'للقراءة',text:'سطر',createdAt:1}),
+          s('config','app',{name:'x',welcomed:true,introDone:true,seenRelease:'2026-01-01'}),s('config','money',{on:true,charity:0}),s('config','eventlog',{since:back(20),reasons:EV_DEF,hardDays:{}})])}""", T); sent(pg)
+        mark(pg); look(pg); moved(pg); pg.reload(); moved(pg); pg.wait_for_timeout(3500); ok(pg.evaluate("evActive()&&evCount(tasks.find(t=>t.id==='t1'))>=3"), "setup: a task put off three times"); ok(pg.locator("#ev-sheet").count() == 0 and pg.locator("#news").count() == 0 and pg.locator(".ds-bar").count() == 0, "opened again: no question about a task, no news, no reminder of the daily sheet"); pg.evaluate("evCheckSheet()"); ok(pg.locator("#ev-sheet").count() == 0, "nor later")
+        pg.tab("notes"); pg.wait_for_timeout(2200); pg.evaluate("toast('x')"); pg.click('.kcard[data-nid="n2"]'); pg.wait_for_selector("#km-text"); pg.wait_for_timeout(300); ok(pg.inner_text("#toast") == "x", "opening a note to read it says nothing"); pg.click("[data-kmclose]"); ok(until(pg, "document.querySelector('#kmodal').hidden"), "and it closes")
+        pg.evaluate("kOpen('n1')"); pg.click("#kmodal [data-klcb]"); pg.click("[data-kmclose]"); pg.wait_for_timeout(500); ok(pg.locator("#kmodal").is_hidden() and "انتقل" in pg.inner_text("#toast") and not pg.evaluate("notes.find(n=>n.id==='n1').items[0].done"), "a line is ticked: the note still closes, says why, and the tick is not kept")
+        pg.evaluate("()=>{kcOpen();kc.text='كلام باقٍ';kRender()}"); pg.evaluate("kcClose()"); pg.wait_for_timeout(400); ok(not pg.evaluate("kc.open") and "كلام باقٍ" in (pg.evaluate("(lwRead()||{kc:{}}).kc.text") or ""), "the note composer closes, and its words stay on the device")
+        pg.tab("money"); m = "today().slice(0,7)"; until(pg, "!!document.querySelector('[data-mnyadd=exp]')"); pg.click("[data-mnyadd=exp]"); pg.wait_for_timeout(500); ok(pg.evaluate("(mnyM[%s]||{exp:[]}).exp.length" % m) == 0 and pg.locator('[data-mf^="exp|"]').count() == 0, "a refused row of the money page does not stay on the screen")
+        pg.tab("focus"); pg.evaluate("()=>{pomo={id:'t1',title:'مؤجلة',kind:'focus',start:Date.now()-60000*30,len:60000*25};return finishPomo()}"); ok("اتسجلت" not in pg.inner_text("#view") and "لم تُسجل" in pg.inner_text("#view"), "the focus page does not say the session is saved"); pg.evaluate("()=>{pomo=null;savePomo();paintPomo();render()}")
+        pg.evaluate("openEditor(tasks.find(t=>t.id==='t1'))"); pg.wait_for_timeout(100); pg.evaluate("()=>{edPri='red';paintPri();edSave(true)}"); pg.wait_for_timeout(500); ok(pg.evaluate("[edPri,document.querySelector('#overlay').hidden]") == ["blue", False], "the open task window goes back to what is stored"); pg.evaluate("()=>{const i=document.querySelector('#ed-subin');i.readOnly=true;i.value='خطوة مكتوبة'}"); pg.press("#ed-subin", "Enter"); ok(pg.input_value("#ed-subin") == "خطوة مكتوبة", "a step typed before stays in its box")
+
+def while_it_closes():
+    with page(1280, 900) as pg:
+        # changes of many documents, a box with a short wait, a list item not entered yet
+        ready(pg); pg.evaluate("Promise.all([...Array(8).keys()].map(i=>db.collection('notes').doc('l'+i).set({title:'n'+i,text:'x',labels:['قديم'],createdAt:i+1})).concat(db.collection('config').doc('notelabels').set({list:['قديم']})))"); sent(pg)
+        pg.evaluate("()=>{const i=document.createElement('input');i.id='tmp';i.addEventListener('change',()=>{kRenameLabel('قديم',i.value);setTimeout(()=>db.collection('config').doc('goals').set({items:[]}),350)});document.body.prepend(i)}"); pg.focus("#tmp"); pg.keyboard.type("جديد")
+        pg.evaluate("()=>{kc={open:true,title:'قائمة',text:'',list:true,items:[{id:'a',t:'خبز',done:false}],color:'',pinned:false,area:''};document.body.insertAdjacentHTML('beforeend','<div id=\"kc\"><input data-klnew=\"kc\" value=\"حليب\"></div>')}"); mark(pg); look(pg); ok(moved(pg) and sent(pg), "moved"); n = pg.gh.load_json("notes")
+        ok([x["labels"] for i, x in n.items() if i.startswith("l")] == [["جديد"]] * 8 and "goals" in pg.gh.load_json("config"), "a change of many notes, and one that waits a moment, are sent whole"); ok([[i["t"] for i in x["items"]] for x in n.values() if x.get("title") == "قائمة"] == [["خبز", "حليب"]], "a list item that was still being typed is in the note")
+    with page(1280, 900) as pg:
+        # words typed while a file is on its way; the mark taken away meanwhile; a file being deleted
+        ready(pg); held = []; pg.context.route("https://api.github.com/**/contents/files/**", lambda r: held.append(r) if r.request.method != "GET" else r.fallback())
+        def go(): [pg.gh.handle(r) for r in held]; held.clear()
+        pg.tab("files"); pg.set_input_files("#f-up2", {"name": "a.md", "mimeType": "text/markdown", "buffer": b"up"}); wait(pg, lambda: held); mark(pg); look(pg); pg.wait_for_timeout(900); unmark(pg); look(pg); go(); sent(pg); pg.wait_for_timeout(1500); ok(not pg.evaluate("db.moved") and not pg.evaluate("localStorage.getItem('test:gh-moved')"), "the mark is taken away while it closes: the notebook stays open")
+        pg.set_input_files("#f-up", {"name": "b.md", "mimeType": "text/markdown", "buffer": b"up"}); wait(pg, lambda: held); mark(pg); look(pg); pg.wait_for_timeout(900); pg.tab("journal"); pg.click("#j-text"); pg.keyboard.type("كتبت أثناء الرفع"); go(); ok(moved(pg) and sent(pg) and any("أثناء" in j.get("text", "") for j in pg.gh.load_json("journal").values()), "words typed while it closes are sent"); unmark(pg); look(pg); until(pg, "!db.moved")
+        pg.evaluate("()=>{fDelete(lib[0].id)}"); wait(pg, lambda: held); mark(pg); look(pg); pg.wait_for_timeout(900); go(); moved(pg); sent(pg); ok(len(pg.gh.load_json("files")) == 1, "a file being deleted: its row goes too, or the copy to the account would stop on it")
+
 def new_and_other_notebooks():
     with page(420, 900) as pg:
         # a repo with no data folder yet: the list is 404, and the first save makes it
@@ -134,7 +167,7 @@ def new_and_other_notebooks():
         until(pg, "loaded&&!db.busy()"); ok(pg.locator("#moved").is_hidden(), "an account has no such bar"); quick(pg, "مهمة في الحساب"); ok(wait(pg, lambda: "مهمة في الحساب" in json.dumps(pg.gh.load_json("tasks"), ensure_ascii=False)), "and saves")
 
 only = sys.argv[1:]
-for f in (open_when_it_moves, late_edits, files_and_calendar, by_itself, before_the_mark, slow_actions, forms_keep_their_words, last_words, names_of_late_edits, script_and_journal, new_and_other_notebooks):
+for f in (open_when_it_moves, late_edits, files_and_calendar, by_itself, before_the_mark, slow_actions, forms_keep_their_words, last_words, names_of_late_edits, script_and_journal, windows_can_be_closed, while_it_closes, new_and_other_notebooks):
     if only and f.__name__ not in only: continue
     try: f()
     except Exception as e: ok(False, "%s: crashed: %s" % (f.__name__, str(e)[:500]))

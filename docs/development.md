@@ -575,7 +575,8 @@ cd <data repo> && git pull && git rm data/moved.json && git commit -m "Open the 
 - After that nothing is written: `write()` rejects (`e.closed`), file uploads and the calendar are refused, and an action of the user says so. Boxes and the script editor take
   no words, and a form that was open stays open with its words. The journal's Obsidian file is left to the new notebook.
   Searching, the assistant and the shared clients go on. An account and the trial copy (its own branch) are not touched.
-- A list of files that fails (GitHub down for that one request) does not hold a save back. What is saved meanwhile is named when the list works again, if the page is still open.
+- A list of files that fails or does not answer holds a save back 5 seconds at most, once a minute. What is saved meanwhile, or in the minute before the mark is seen, is named only
+  if the page is still open when it is seen. `compare --github` lists every such edit.
 - `tests/t_moved_notebook.py`.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,

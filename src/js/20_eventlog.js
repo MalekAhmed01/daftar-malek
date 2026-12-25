@@ -136,7 +136,7 @@ async function evAutoLog(){
   try{localStorage.setItem("ev-auto",JSON.stringify(p.seen))}catch(_){}}
 function evCheckSheet(){const tu=window.toastUndo,te=document.getElementById("toast");
   if(tu&&te&&!te.hidden){setTimeout(evCheckSheet,800);return}
-  if(!evActive()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
+  if(!evActive()||movedOn()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
   if(evSheetCap()>=2)return;
   const c=tasks.filter(t=>t.status!=="done"&&!t.park&&!t.repeat&&evCount(t)>=3).sort((a,b)=>evCount(b)-evCount(a))[0];
   if(!c)return;

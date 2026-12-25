@@ -73,8 +73,8 @@ const mnyShift=(m,n)=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,
    once: a save that waited would redraw the page under the click or Tab that left the cell. */
 const MNY_HOW={jobs:"rows",exp:"rows"};
 async function mnySave(m,change){
-  const d={m,upd:Date.now(),...change};mnyM[m]=docMerge(mnyDoc(m),d,MNY_HOW);
-  try{await db.collection("moneymonths").doc(m).patch(d,MNY_HOW,{m,avail:0,exp:[],jobs:[]})}catch(_){toast("ماتحفظش، جرّب تاني")}}
+  const d={m,upd:Date.now(),...change},was=mnyM[m];mnyM[m]=docMerge(mnyDoc(m),d,MNY_HOW);
+  try{await db.collection("moneymonths").doc(m).patch(d,MNY_HOW,{m,avail:0,exp:[],jobs:[]})}catch(_){if(was)mnyM[m]=was;else delete mnyM[m];render();toast("ماتحفظش، جرّب تاني")}}
 const MNY_LIST={job:"jobs",exp:"exp"};
 function mnyRefresh(){
   const m=mnyMonth||today().slice(0,7),d=mnyDoc(m);

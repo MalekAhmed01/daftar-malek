@@ -242,6 +242,7 @@ $("#editor").addEventListener("submit",async e=>{
       for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind)await write(s.id,{area:data.area,client:data.client,kind:data.kind});
       if(par&&_stCh)await syncParent(par.id);
       if(needResolve)openResolve(id);else if(!quiet)toast("اتحفظ");else render()}
+    else if(quiet&&movedOn()){const t=tasks.find(x=>x.id===id);if(t&&editing&&editing.id===id&&!$("#overlay").hidden)openEditor(t)}   // the window shows what is stored
   }else{
     Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
     const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
