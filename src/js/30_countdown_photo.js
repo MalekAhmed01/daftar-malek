@@ -1,7 +1,7 @@
 /* ===== a picture of your own behind a countdown (Malek, 22 Dec) =====
    The picture is made smaller on this device (which also drops where and when it was taken) and kept with the notebook's files, in
-   files/cdn/<img>.jpg of the private data repo. The card holds {bg:"photo", img, sha, mini}. mini is 16 dots wide: the only thing a shared link carries.
-   Owner and trial builds only: the friends' beta keeps no files. */
+   files/cdn/<img>.jpg of the private data repo (or of the account). The card holds {bg:"photo", img, sha, mini}. mini is 16 dots wide: the only thing a shared link carries.
+   In an account the same name is used in Supabase Storage (patch_beta.py). */
 const CDN_SIDE=1600,cdnFile=id=>`files/cdn/${id}.jpg`;
 let cdnNew=null,cdnTurn=0,cdnMake=null; // the picture picked and not sent yet {id,blob}; cdnTurn: only the last one picked counts; cdnMake: one is being made smaller
 /* random, not sid(): it is in the shared link, and sid() tells when the picture was chosen */

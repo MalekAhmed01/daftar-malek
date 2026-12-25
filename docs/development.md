@@ -63,7 +63,7 @@ In more detail:
   (`src/share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
   the notebook, so its policy (CSP) allows only its own script and requests to its own site (`connect-src 'self'`): do not loosen it further.
   An open page asks for its own address every 15 minutes, and when you come back to it, and reloads when `share-version` changed.
-- Pictures behind countdowns (`src/js/30_countdown_photo.owner.js`, not in the beta) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
+- Pictures behind countdowns (`src/js/30_countdown_photo.js`; in an account they are in Supabase Storage) are kept in `files/cdn/<img>.jpg` of the data repo, and on the device in IndexedDB
   (`daftar-cdn`), where the big page on the same device reads them (`img-src blob:`). A shared link carries `mini`, a copy 16 dots wide, not the picture.
 
 ## Opening with no network (#42)
@@ -332,7 +332,7 @@ The agreement on a client's card («العمل» ← «العملاء»), for th
 
 ### Library files and countdown pictures (`supabase/beta/storage.sql`, #45)
 
-The place for them in Supabase Storage. **The page does not use it yet** (in the beta there is no library); `sb_backup.py` does.
+Where the page (in accounts) and `sb_backup.py` keep them: Supabase Storage.
 
 - **To apply, by hand:** Supabase > SQL Editor: `schema.sql` again (its `delete_my_account` changed), then `storage.sql`, then `storage_test.sql`. The last one ends
   with an error on purpose, which rolls it back; the text must start with `ALL PASSED`. All three are safe to run again.
@@ -345,12 +345,16 @@ The place for them in Supabase Storage. **The page does not use it yet** (in the
   **For the page:** the new `path` must not go through a plain `update()`. The store reads the row again and puts the edit on top (`SupabaseDB.send`), so an old copy would point the
   row at its own older text without a word. Save it only while the row still has the `path` that was opened; if not, delete the new file and tell the user.
 - **`delete_my_account()` answers `files_left`** while the account has files: SQL cannot delete their bytes, and nobody could reach them afterwards. The page
-  has to delete them first, through the Storage API (today it only says «try again», but no account has files unless `sb_backup.py` put them there).
+  deletes them first, through the Storage API.
 - Storage answers HTTP 400 to every refusal and puts the real status in the body (`statusCode`: 404 not there, 409 the name is taken, 413 too big, 403 not allowed).
 - **Free plan** ([pricing](https://supabase.com/pricing), read 24 Dec 2026): 1 GB of files for the whole organization, 50 MB a file, 5 GB of traffic a month (another 5 GB from the cache),
   and a project without activity for a week is paused. There is no limit per account: every account that can sign in could fill the 1 GB.
 - Tests: `t_storage_db.py` (both SQL files on a real Postgres; Supabase's own tables come from `storage_stub.sql`) and `t_sb_files*.py` (the copy tool against the fake
   server in `sb_mock.py`). There is no real Storage server in them: its answers were taken from its source code.
+
+- **Files** (library and countdown pictures) are in the private bucket of `supabase/beta/storage.sql`, one folder per account; run that
+  file (then `storage_test.sql`) before using them. A name is written once: an edit uploads `files/<id>-<version>`, moves the row to it
+  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first.
 
 ### Backup, restore and compare one account (`scripts/sb_backup.py`, #45)
 
@@ -449,7 +453,6 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
   contents, which is written in the row's `path`; nothing else in the row changes. At the end every file is downloaded again and its SHA-256 compared: no `PASS` while one is missing
   or different. A row or a countdown card whose file is not in the data repo, or is over 20 MB, stops everything before anything is written, and is named. Files that no row
   names are listed and left out.
-- **Copied but not shown yet:** the library and the countdown pictures. The Supabase page does not have them, so they have to come before the real move.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».

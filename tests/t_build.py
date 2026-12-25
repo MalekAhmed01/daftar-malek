@@ -23,7 +23,8 @@ for root, fn in map(os.path.split, PAGE):
 shared = "".join(rd(f) for f in PAGE if not f.endswith(".owner.js"))
 distinct = lambda ls: [l for l in ls if len(l.strip()) >= 25 and shared.count(l) <= 1]
 OWN, TST = distinct(owner_lines), distinct(test_lines)
-ok(len(OWN) >= 20 and len(TST) >= 2, "found owner-only (%d) and trial-only (%d) lines to look for" % (len(OWN), len(TST)))
+# 25 Dec (#45): the two .owner.js files became general, so only the @@owner@@ lines are left to look for
+ok(len(OWN) >= 3 and len(TST) >= 2, "found owner-only (%d) and trial-only (%d) lines to look for" % (len(OWN), len(TST)))
 # Malek's own notebook (the deployed live page): owner parts, no trial parts. Built here into a temporary folder.
 t = tempfile.mkdtemp()
 try:
