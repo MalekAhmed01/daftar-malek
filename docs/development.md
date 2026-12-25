@@ -549,6 +549,8 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 - An account that has other rows is refused. `--replace` makes it the same as GitHub: rows are overwritten **and deleted**, files are deleted (the dry run names them), after a copy is saved
   in `<data repo>.before-<time>`, beside the repo. Never use it once the account is the one in use. That copy holds real data: do not commit it.
 - A run that stopped half way: run the same command again. If it had `--replace`, the error names the folder with the account as it was; keep it.
+- GitHub is asked for its newest commit again at the end: an edit that arrived while the copy ran is an error, not a `PASS` (`git pull`, then copy again). `compare --github` asks too, and gives
+  no `PASS` for an old copy of the data repo. Without `--rehearsal`, a `NOTE` says when the old notebook still takes edits (no `data/moved.json`).
 - To undo a copy into an account that was empty: delete its folder in Supabase (Storage > `notebook` > the folder named with its user id), then the account
   (Authentication > Users), and add it again. An account deleted first leaves its files there.
 - **Files** (`files/` in the data repo, beside `data/`) go first, then the rows, so a row never names a file that is not there. Each gets a new name with the hash of its
