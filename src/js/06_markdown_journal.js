@@ -233,13 +233,14 @@ function idb2(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-bl
 const bKey=p=>location.pathname+"|"+p;
 async function idbB(mode,k,v){const d=await idb2();return new Promise((res,rej)=>{const t=d.transaction("b",mode==="get"?"readonly":"readwrite");const s=t.objectStore("b");
   const q=mode==="get"?s.get(k):mode==="put"?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
-const blobCache=new Map();
-async function blobPut(path,blob,sha){blobCache.set(path,blob);
+const blobCache=new Map(),blobShas=new Map();   // the sha says which version of the file the kept copy is
+async function blobPut(path,blob,sha){
   if(isGH()){const body={message:`دفتر: ملف ${path.split("/").pop()}`,content:await toB64(blob),branch:db.cfg.branch||"main"};if(sha)body.sha=sha;
-    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);return (await r.json()).content.sha}
-  await idbB("put",bKey(path),blob);return ""}
-async function blobGet(path,type){if(blobCache.has(path))return blobCache.get(path);let b;
-  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();let c=j.content;
+    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(sha&&(r.status===409||r.status===422)){blobCache.delete(path);db.load("files");throw new Error("moved")}   // another device saved it since
+    if(!r.ok)throw new Error("http "+r.status);const n=(await r.json()).content.sha;blobCache.set(path,blob);blobShas.set(path,n);return n}
+  await idbB("put",bKey(path),blob);blobCache.set(path,blob);return ""}
+async function blobGet(path,type,sha){if(blobCache.has(path)&&(!sha||blobShas.get(path)===sha))return blobCache.get(path);let b;
+  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();blobShas.set(path,j.sha);let c=j.content;
     if(!c||j.encoding!=="base64"){const x=await db.req(`/git/blobs/${j.sha}`);if(!x.ok)throw new Error("blob "+x.status);c=(await x.json()).content}b=b64Blob(c,type)}
   else{b=await idbB("get",bKey(path));if(!b)throw new Error("missing")}
   blobCache.set(path,b);return b}
@@ -259,7 +260,7 @@ async function fAdd(list){const files=[...list];if(!files.length)return;
     catch(_){toast(`«${clip(f.name,30)}» ماترفعش. جرّب تاني`)}
     fBusy--;render()}}
 async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();fOpen={src:"lib",...m,loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
-  try{const b=await blobGet(m.path,F_MIME[m.type]);if(!fOpen||fOpen.id!==id)return;
+  try{const b=await blobGet(m.path,F_MIME[m.type],m.sha);if(!fOpen||fOpen.id!==id)return;fOpen.sha=blobShas.get(m.path)||m.sha;
     if(m.type==="md"||m.type==="txt")fOpen.text=await b.text();
     else if(m.type==="docx")fOpen.html=await docxHtml(b);
     else fOpen.url=fUrl=URL.createObjectURL(b);
