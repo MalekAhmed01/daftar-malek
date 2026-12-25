@@ -67,10 +67,16 @@ async function syncParent(pid){
   else if(!all&&p.status==="done"){if(await applyDone(p,false))toast("التاسك الأساسي رجع مفتوح")}
   render();
 }
-async function toggleTask(t){
-  if(t.repeat&&t.status!=="done"){const {id,repeat,lastDone,skip,...rest}=t;const cid="t"+sid();
-    await write(cid,{...rest,planDate:"",status:"done",doneDate:today(),doneAt:Date.now(),repeatOf:t.id},true);
-    await write(t.id,{lastDone:today(),planDate:""});toast(`خلص النهارده، وراجع ${repText(t.repeat)}`);render();return}
+const repPress=new Set();   // pressed a moment ago: the tick's animation runs before anything is saved
+const repBusy=new Set();   // a repeating task being finished: a second press meanwhile must not make a second copy
+async function toggleTask(t){t=tasks.find(x=>x.id===t.id)||t;   // as it is now: the caller may have waited since it looked
+  if(t.repeat&&t.status!=="done"){if(repBusy.has(t.id))return;if(t.lastDone===today()){toast("مسجّل أنه تم اليوم");render();return false}repBusy.add(t.id);try{await repDone(t)}finally{repBusy.delete(t.id)}return}
+  return toggleOne(t)}
+async function repDone(t){const {id,repeat,lastDone,skip,...rest}=t;
+  // one copy a day by its name: the same task finished on two devices with no network is still one
+  if(await write("tr-"+t.id+"-"+today(),{...rest,planDate:"",status:"done",doneDate:today(),doneAt:Date.now(),repeatOf:t.id},true)===false)return;
+  await write(t.id,{lastDone:today(),planDate:""});toast(`خلص النهارده، وراجع ${repText(t.repeat)}`);render()}
+async function toggleOne(t){
   if(t.repeatOf&&t.status==="done"){const tpl=tasks.find(x=>x.id===t.repeatOf);
     try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id)}catch(_){toast("مارجعش");return}
     if(tpl&&tpl.lastDone===t.doneDate)await write(tpl.id,{lastDone:""});render();return}
@@ -121,9 +127,10 @@ $("#resolve-ov").addEventListener("submit",async e=>{
 document.addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]");
   if(tg){const t=tasks.find(x=>x.id===tg.dataset.toggle);if(!t)return;const wasOpen=t.status!=="done",rep=!!t.repeat,id=t.id;
+    if(rep&&wasOpen){if(repPress.has(id))return;repPress.add(id);setTimeout(()=>repPress.delete(id),1200)}
     (async()=>{const rowEl=tg.closest(".task,.sub");const blocked=wasOpen&&!t.parentId&&subsOf(t.id).some(s=>s.status!=="done");
       if(wasOpen&&!blocked){sndDone();if(rowEl&&!calm()){rowEl.classList.add("ticking");await sleep(260)}}else if(!wasOpen)sndUndo();
-      await toggleTask(t);if(!wasOpen)return;
+      if(await toggleTask(t)===false||!wasOpen)return;
       if(rep){const c=tasks.filter(x=>x.repeatOf===id&&x.doneDate===today()).pop();if(c)toast("خلص ✓",()=>{const cc=tasks.find(x=>x.id===c.id);if(cc)toggleTask(cc)})}
       else{const x=tasks.find(y=>y.id===id);if(x&&x.status==="done")toast(`خلص «${clip(x.title,30)}» ✓`,()=>{const y=tasks.find(z=>z.id===id);if(y&&y.status==="done")toggleTask(y)})}})();return}
   const ex=e.target.closest("[data-expand]");

@@ -312,7 +312,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
-    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);
+    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
     jForgetThen(()=>ghReload(true))}   // the Obsidian folder, and the journal text kept for its files
 });
 
@@ -340,7 +340,7 @@ document.addEventListener("click",e=>{
   jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
     if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
-  libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));if(fOpen&&fOpen.src==="lib"){const m=lib.find(x=>x.id===fOpen.id);if(m&&m.sha!==fOpen.sha&&!fEdit){fOpen.sha=m.sha}}
+  libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));fFollow();
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});

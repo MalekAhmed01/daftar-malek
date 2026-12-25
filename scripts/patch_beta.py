@@ -11,8 +11,10 @@ def rep(old, new, count=1):
     src = src.replace(old, new)
 
 import os
-SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co").strip().rstrip("/")  # your own Supabase project (optional; only for the friends-beta build)
+SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co").strip().rstrip("/")  # your own Supabase project (also in the live page, for the shared clients: build.py)
 SB_KEY = os.environ.get("DAFTAR_SB_KEY","sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")   # publishable key: meant to be public, RLS protects the data
+
+if not (SB_URL and SB_KEY): sys.exit("patch_beta.py: DAFTAR_SB_URL or DAFTAR_SB_KEY is empty: nobody could sign in")
 
 # ---------- identity ----------
 rep('"demo:"+x', '"beta:"+x')
@@ -65,80 +67,28 @@ src = src.replace('</style>', '.meet .meet-cal{display:inline-grid;place-items:c
 rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}', 'let routineItems=[], routineDays={}')
 
 # ---------- accounts, storage, feedback ----------
+# the session is the notebook's own (src/js/43_account.js): the beta's project, and the storage names friends' browsers already have, without «beta:»
+rep('const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";', "const SB_URL=%s, SB_KEY=%s, SB_SESS=\"daftar-beta-session\";" % (json.dumps(SB_URL), json.dumps(SB_KEY)))
+a = src.index("const sbLS={"); b = src.index("\n", a); src = src[:a] + src[a:b].replace("LS.getItem", "localStorage.getItem").replace("LS.removeItem", "localStorage.removeItem").replace("LS.setItem", "localStorage.setItem") + src[b:]
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
-   The key below is the publishable one; what a user can read or change is decided by Row Level Security on the server. */
-const SB_URL=__URL__, SB_KEY=__KEY__, SB_SESS="daftar-beta-session";
-const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
-let sbSess=sbLS.get(SB_SESS);
+   The session itself (sbSess, sbToken, sbRest) is src/js/43_account.js. What a user can read or change is decided by Row Level Security on the server. */
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
-/* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body), so one that never
-   settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
-   Not a call to ghFetch: the shared space's page (#123) takes this part without the GitHub store. */
-const sbFetch=async(url,opt,body)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
-  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,body||60000)}};
-/* ms the server asks to wait before the next request (Retry-After), 0 = it does not ask.
-   Supabase does not let the browser read that header (checked 23 Dec 2026), so a 429 is a minute and a 503 gets the normal back-off, unless that changes */
-const sbWait=r=>{const ra=(+r.headers.get("retry-after")||0)*1000;return r.status===429||(ra&&r.status===503)?Math.min(ra>0?ra:60000,3600000):0};
-async function sbAuthReq(path,body,method,token){
-  const r=await sbFetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
-  let j=null;try{j=await r.json()}catch(_){}
-  return {ok:r.ok,status:r.status,j,wait:sbWait(r)}}
-function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};sbLS.set(SB_SESS,sbSess);return sbSess}
-async function sbSignIn(email,pw){
-  let r;try{r=await sbAuthReq("token?grant_type=password",{email,password:pw})}catch(_){throw new Error("net")}
-  if(!r.ok)throw new Error(r.status===400||r.status===401||r.status===422?"bad":r.status===429?"rate":"other");
-  return sbKeep(r.j)}
-let sbRefreshing=null;
-/* another tab may have refreshed already (refresh tokens are single-use): adopt its newer session instead of signing out */
-/* 12 Dec (review 3.9): if the stored session belongs to ANOTHER account (someone signed in from another tab), this tab still shows
-   the first account and writes with its id, so it starts again as the new account instead of taking the token (same rule as sbNeedLogin). */
-/* sbOther = the stored session is another account's. Seen in the storage event: this tab starts again. If the user answers Stay to
-   «leave page?» (unsent changes) nothing is sent or refreshed while it lasts: the queue is kept and the pill says why. */
-let sbOther=false;
-const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
-function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
-  sbOther=!!(s&&s.user&&d&&s.user.id!==d.uid);if(sbOther)return false;
-  /* compared by the token itself: after a 401 this tab sets expires_at=0, and the same token must not be taken back from storage */
-  if(s&&s.user&&(!sbSess||s.access_token!==sbSess.access_token)){sbSess=s;return true}return false}
 /* another tab logged out, or the browser data was cleared (key null): drop the session here too and go to the login screen.
    Another tab signed in: a tab waiting on the login screen, or running as another account, starts again. */
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
   /* a logout clears the stored queue: put this tab's unsent edits back before the reload. Only then: a sign-in does not clear it, and
      storing it again could bring back an edit the other tab has already sent. */
-  if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d){d.sync();if(d.busy())d.savePending()}location.reload()}return}
+  if(!sbLS.get(SB_SESS)){if(sbSess){const d=sbDb();if(d)btPut();sbSess=null;if(d){d.sync();if(d.busy())d.savePending();
+      /* the first tab removed the offline copy, and putting the words in the queue stored it again. Then nothing more is written here, unless something is still unsent or unsaved: the browser asks before leaving, and after «stay» the page goes on */
+      sbLS.set(d.ck,null);d.noCache=true;if(!d.busy()&&!fDirty&&!fBusy&&!fSaving)btStop()}location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
-async function sbToken(){
-  if(!sbSess)throw new Error("auth");
-  sbAdopt();if(sbOther){const d=sbDb();if(d&&!d.busy())location.reload();throw new Error("net")}
-  if(sbSess.expires_at-60>Date.now()/1000)return sbSess.access_token;
-  if(!sbRefreshing)sbRefreshing=(async()=>{
-    try{const used=sbSess.refresh_token;
-      const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
-      if(r.ok){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");sbKeep(r.j);return}
-      /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
-      if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
-      if(sbOther)throw new Error("net");   // the stored session is someone else's sign-in, not ours to remove
-      if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
-      throw Object.assign(new Error("net"),{wait:r.wait})}
-    catch(e){throw e.message==="auth"||e.wait?e:new Error("net")}
-    finally{sbRefreshing=null}})();
-  await sbRefreshing;return sbSess.access_token}
-/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
-   token back; a newer one from another tab is used as it is */
-function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
 async function sbUser(body){
   const t=await sbToken(),r=await sbAuthReq("user",body,"PUT",t);
   if(r.status!==401&&r.status!==403)return r;
   sbRefused(t);return sbAuthReq("user",body,"PUT",await sbToken())}
-async function sbRest(path,opt,again){
-  const t=await sbToken();
-  const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false){throw new Error("auth")}
-    sbRefused(t);return sbRest(path,opt,false)}
-  return r}
 /* why the server refused a row for what is in it: "big" = over the size limit in schema.sql (check violation 23514, or 413), "text" = a character
    Postgres cannot store. "" = anything else (network, 5xx, another 400): not about one row, thrown and tried again later. */
 const sbBad=(status,t)=>status===413||(status===400&&/"23514"/.test(t))?"big":status===400&&/"(22P02|22P05|PGRST102)"/.test(t)?"text":"";
@@ -196,7 +146,7 @@ class SupabaseDB{
     setInterval(()=>{if(!document.hidden)this.poll()},60000);   // 12 Dec (review 4.1): not in a hidden tab; the line below polls when it is shown again
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
     addEventListener("beforeunload",e=>{if(this.busy()){e.preventDefault();e.returnValue=""}});}
-  busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
+  busy(){return !sbGone&&(Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length))}
   /* edits that can still go out: not the ones on a row the server refused, until that row is edited again (f.bad[id].k = the keys of its edits then) */
   open(name){const f=this.files[name],l=this.pending[name]||[];if(!f)return l;const more=new Set(l.filter(o=>f.bad[o.id]&&!f.bad[o.id].k.includes(o.k)).map(o=>o.id));return l.filter(o=>!f.bad[o.id]||more.has(o.id))}
   sending(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.keys(this.pending).some(n=>this.open(n).length)}
@@ -345,7 +295,7 @@ class SupabaseDB{
     if(s.docId){const d=f.docs[s.docId],sig=sbStable(d)||"-";if(s.sig===sig)return;s.sig=sig;s.fn({id:s.docId,exists:!!d,data:()=>d?clone(d):undefined});return}
     let ids=Object.keys(f.docs);if(s.where){const [k,op,v]=s.where;ids=ids.filter(id=>{const x=f.docs[id][k];return op===">="?x>=v:op==="=="?x===v:op==="<="?x<=v:true})}
     s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
-  write(name,op){const f=this.file(name);this.sync();op=sbClean(op);op.k=sbKey();(this.pending[name]=this.pending[name]||[]).push(op);f.w++;this.savePending();
+  write(name,op){if(sbGone)return Promise.resolve();const f=this.file(name);this.sync();op=sbClean(op);op.k=sbKey();(this.pending[name]=this.pending[name]||[]).push(op);f.w++;this.savePending();
     this.apply(f.docs,op,name);this.remember(name);this.emit(name);this.flushSoon(name,700);return Promise.resolve()}
   flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},ms);if(this.lsBad||this.left()>0)setSync("err",this.why());else setSync("busy","بيحفظ…")}
   flushAll(){Object.keys(this.files).forEach(n=>this.flushSoon(n,10))}
@@ -436,7 +386,7 @@ const sbDrop=paths=>sbStore("DELETE","notebook",JSON.stringify({prefixes:paths.m
 blobPut=async(path,blob)=>{await sbStore("POST",sbName(path),blob,blob.type||"application/octet-stream");blobCache.set(path,blob);return ""};
 /* the type is the one the page expects from the file's name, never the server's */
 blobGet=async(path,type)=>{if(blobCache.has(path))return blobCache.get(path);
-  const r=await sbStore("GET","authenticated/"+sbName(path)).catch(e=>{if(e.message==="missing")db.load("files");throw e}),b=new Blob([await r.arrayBuffer()],{type});blobCache.set(path,b);return b};
+  const r=await sbStore("GET","authenticated/"+sbName(path)).catch(e=>{if(e.message==="missing")db.load("files");throw e}),b=new Blob([await r.arrayBuffer()],{type});if(sbGone)throw new Error("auth");blobCache.set(path,b);return b};
 blobDel=async path=>{await sbDrop([path]);blobCache.delete(path)};
 fPath=id=>`files/${id}-${sid()}`;
 async function sbFileRow(id){const r=await sbRest("docs?select=data,updated_at&col=eq.files&id=in.("+sbIdParts([id])[0]+")");if(!r.ok)throw new Error("net");return (await r.json())[0]}
@@ -444,12 +394,12 @@ const sbUnsent=id=>(db.pending.files||[]).some(o=>o.id===id);
 /* an edit: the new text under a new name, then the row moves to it (only while it is the row that was read), then the old file goes */
 fWrite=async(f,b)=>{
   const row=await sbFileRow(f.id);
-  if(row&&f.tried&&row.data.path===f.tried){blobDel(f.path).catch(()=>{});f.path=f.tried}   // our last save arrived, its answer did not
+  if(row&&f.tried&&f.tried!==f.path&&row.data.path===f.tried){blobDel(f.path).catch(()=>{});f.path=f.tried}   // our last save arrived, its answer did not
   if(!row||row.data.path!==f.path){if(!row&&sbUnsent(f.id))throw new Error("net");db.load("files");throw new Error("moved")}
   const path=fPath(f.id),old=f.path;await blobPut(path,b);f.tried=path;
   const res=await sbReplace("files",f.id,{...row.data,path,size:b.size,at:Date.now()},row.updated_at);   // no answer: the new file stays, the row may name it
   if(res!=="ok"){await blobDel(path).catch(()=>{});db.load("files");throw new Error(res==="miss"?"moved":"net")}
-  f.path=path;f.size=b.size;{const m=lib.find(x=>x.id===f.id);if(m)Object.assign(m,{path,size:b.size})}db.load("files");blobDel(old).catch(()=>{})};
+  f.path=path;f.tried="";f.size=b.size;{const m=lib.find(x=>x.id===f.id);if(m)Object.assign(m,{path,size:b.size})}db.load("files");blobDel(old).catch(()=>{})};
 /* the file the row names now, which another device may have changed since this list was read */
 fRemove=async m=>{const row=await sbFileRow(m.id);await blobDel(row?row.data.path:m.path);await libCol.doc(m.id).delete()};
 /* every file of this account, for deleting it: SQL cannot delete a file's contents, so delete_my_account() refuses while there are any */
@@ -481,14 +431,18 @@ function sbLoginScreen(){return new Promise(res=>{
     try{await sbSignIn(document.getElementById("bt-email").value.trim(),document.getElementById("bt-pw").value);w.remove();res()}
     catch(e){er.textContent=e.message==="bad"?"الإيميل أو الباسورد غلط.":e.message==="rate"?"محاولات كتير. استنى دقيقة وجرّب تاني.":"مفيش نت أو فيه مشكلة. جرّب تاني.";go.disabled=false;go.textContent="ادخل"}});
   document.getElementById("bt-show").addEventListener("change",e=>{document.getElementById("bt-pw").type=e.target.checked?"text":"password"});
-  setTimeout(()=>{const n=document.getElementById("bt-email");if(n)n.focus()},50)})}
+  setTimeout(()=>{const n=document.getElementById("bt-email");if(n&&!w.contains(document.activeElement))n.focus()},50)})}   // not away from a field someone is already typing in
 let sbRelogin=false;
-async function sbNeedLogin(){if(sbRelogin)return;sbRelogin=true;setSync("err","سجّل دخول تاني");
+async function sbNeedLogin(){if(sbRelogin||sbGone)return;sbRelogin=true;setSync("err","سجّل دخول تاني");
   await sbLoginScreen();sbRelogin=false;
   const cur=typeof db!=="undefined"?db:null;
   if(cur&&cur.uid&&sbSess&&sbSess.user.id!==cur.uid){location.reload();return}
   if(cur&&cur.flushAll){cur.authBad=false;for(const n in cur.files)if(!cur.files[n].fresh)cur.load(n);cur.flushAll();cur.openWaiting();cur.poll()}}
+/* the last page of a deleted account. After a reload, so that nothing of the notebook is still running behind it */
+const BT_BYE="bt-deleted";
 async function bootBeta(){
+  let bye="";try{bye=sessionStorage.getItem(BT_BYE);sessionStorage.removeItem(BT_BYE)}catch(_){}
+  if(bye){btAsk("bt-bye",'<div class="wl-card"><p class="bt-sub" role="status">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</p></div>');return new Promise(()=>{})}
   if(!sbSess)await sbLoginScreen();
   const d=new SupabaseDB(sbSess.user.id);
   const ft=document.getElementById("foot");if(ft){ft.hidden=false;ft.innerHTML='<button type="button" data-bt="feedback">ابعت رأيك</button><button type="button" data-bt="account">حسابي</button>'}
@@ -500,7 +454,7 @@ async function bootBeta(){
 
 
 /* ----- first run: the guided tour (startTour is in the shared parts), shown once per account ----- */
-function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()})}})}
+function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()});if(shInvite)goView("shared")}})}   // someone who came with an invite gets back to it
 
 /* ----- feedback and account ----- */
 const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
@@ -537,7 +491,12 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
   return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out, with the unsent edits of every open tab in it. "" = all sent, else what to tell the user. */
-async function btUnsaved(){if(fBusy||fSaving)return"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.";db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
+/* a library file or a countdown picture on its way: it is not in the queue */
+const btSendingFile=()=>fBusy||fSaving||cdnSending?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
+/* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
+function btPut(){return Promise.allSettled([ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
+const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);
+async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   return!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
@@ -585,23 +544,25 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
-function btWipeLocal(){try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+const btStop=()=>{sbGone=true;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
+function btWipeLocal(){btStop();try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>localStorage.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
   syncSeen();const d=sbDb(),le=d&&d.lastErr;toast(d&&d.held()?d.why(true):d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
 /* 15 Dec (#90): the delete-account word. Hamza forms of alef, tatweel, short vowels, direction marks and the «» from the label
    do not count against the user. */
-const BT_DELW="امسح";let btDeleting=false;
+const BT_DELW="امسح";let btDeleting=false,btLeaving=false;const btBooks=new Set();   // btBooks: ids of this account's books, taken before the server deletes them: a second try finds none
 const btDelOk=v=>String(v||"").normalize("NFC").replace(/[\u064B-\u0652\u0640\u200B-\u200F\u061C\u2066-\u2069«»"']/g,"").replace(/[أإآٱ]/g,"ا").trim()===BT_DELW;
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b)return;const a=b.dataset.bt;
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b||btLeaving)return;const a=b.dataset.bt;   // signing out: the box stays, what is typed behind it now would be lost
   if(a==="feedback"){btFeedback();return}
   if(a==="account"){btAccount();return}
   if(a==="close-fb"){btClose("bt-fb");return}
   if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
   if(a==="logout"){if(b.disabled)return;b.disabled=true;b.textContent="بيخرج…";
-    const w=await btUnsaved();if(w){b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
+    btLeaving=true;const w=await btUnsaved().catch(()=>"معرفتش أخرج. جرّب تاني.");if(w){btLeaving=false;b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
+    sbRelogin=true;   // the server ends the session before this page is left: a poll answered in between must not open the sign-in window over it
     /* 12 Dec (review 1.4): end this session on the server too, so its refresh token stops working (the other devices of the account stay signed in). With no network, or no answer in 4 seconds, we still sign out here. */
     try{await Promise.race([sbToken().then(t=>sbAuthReq("logout?scope=local",null,"POST",t)),new Promise(r=>setTimeout(r,4000))])}catch(_){}
     btWipeLocal();jForgetThen(()=>location.reload());return}
@@ -624,15 +585,18 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
     document.querySelector('[data-bt="del-go"]').disabled=true;document.getElementById("bt-dele").textContent="";w.focus();return}
   if(a==="del-no"){if(btDeleting)return;document.getElementById("bt-delbox").hidden=true;const d=document.querySelector('[data-bt="del"]');d.hidden=false;d.focus();return}
   if(a==="del-go"){const w=document.getElementById("bt-delw"),no=document.querySelector('[data-bt="del-no"]'),lbl=b.textContent;
-    if(btDeleting||!btDelOk(w.value))return;btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
-    try{await sbDeleteAccount();btWipeLocal();jForget();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
+    if(btDeleting||!btDelOk(w.value))return;
+    /* it would arrive after the account is gone, and nobody could delete it any more */
+    {const up=btSendingFile(),m=document.getElementById("bt-dele");m.textContent=up;if(up)return}[...tasks.map(t=>t.id),...trash.map(x=>x.oid)].forEach(x=>btBooks.add(x));btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
+    try{await sbDeleteAccount();fClose();btWipeLocal();try{sessionStorage.setItem(BT_BYE,"1")}catch(_){}
+      await Promise.race([bkWipe(db.uid,btBooks).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);jForgetThen(()=>location.reload())}
     catch(err){btDeleting=false;b.textContent=lbl;b.disabled=false;no.disabled=false;w.readOnly=false;
       const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";if(m&&err&&err.message==="files-gone")m.textContent="اتمسحت الملفات، لكن الحساب لم يُمسح بعد. أعد المحاولة.";b.focus()}return}
 });
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="bt-delw"){const g=document.querySelector('[data-bt="del-go"]');if(g)g.disabled=btDeleting||!btDelOk(e.target.value)}});
-'''.replace("__URL__", json.dumps(SB_URL)).replace("__KEY__", json.dumps(SB_KEY))
+'''
 rep("/* ===== storage on GitHub =====", beta + "/* ===== storage on GitHub =====")
-rep("else{db=new LocalDB();}", "else{db=await bootBeta();}")
+rep("else{db=new LocalDB();}", "else{await 0;db=await bootBeta();}")   # after the whole script: 43_account.js comes later
 
 # ---------- styles ----------
 css = """

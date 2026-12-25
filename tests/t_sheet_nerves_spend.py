@@ -67,11 +67,11 @@ with page(400,900,build=B) as pg:
     red=lambda sel,css:pg.evaluate("([s,c])=>{const x=document.createElement('i');x.style.color='var(--red)';document.body.append(x);const r=getComputedStyle(x).color;x.remove();return getComputedStyle(document.querySelector(s))[c]===r}",[sel,css])
     pg.fill(SPENT,"75"); becomes("spent",75); pg.evaluate("document.activeElement.blur()")
     for bad in ("1 500","40+25","15,0000","1234567890","abc"):   # key by key: the beginning of the first four is a number
-        pg.click(SPENT); pg.keyboard.press("Control+A"); pg.keyboard.type(bad,delay=20); d=saved(); ok(d.get("spent")==75 and pg.is_visible("#ds-spent-err"),"«%s» typed: the number from before stays, not its beginning: %s"%(bad,d.get("spent")))
+        pg.click(SPENT); pg.keyboard.press(SELECT_ALL); pg.keyboard.type(bad,delay=20); d=saved(); ok(d.get("spent")==75 and pg.is_visible("#ds-spent-err"),"«%s» typed: the number from before stays, not its beginning: %s"%(bad,d.get("spent")))
         ok("ds-spent-err" in pg.get_attribute(SPENT,"aria-describedby"),"and a screen reader gets the message")
         for _ in bad: pg.keyboard.press("Backspace")
         ok(pg.input_value(SPENT)==("75" if bad=="abc" else "") and "ds-spent-err" not in pg.get_attribute(SPENT,"aria-describedby"),"rubbed out: the message is gone; only text that was never a number brings the stored one back: %r"%pg.input_value(SPENT))
-        pg.keyboard.type("60"); ok(pg.input_value(SPENT)=="60","the next key replaces it, it is not joined to it: "+pg.input_value(SPENT)); becomes("spent",60); pg.keyboard.press("Control+A"); pg.keyboard.type("75"); becomes("spent",75); pg.evaluate("document.activeElement.blur()")
+        pg.keyboard.type("60"); ok(pg.input_value(SPENT)=="60","the next key replaces it, it is not joined to it: "+pg.input_value(SPENT)); becomes("spent",60); pg.keyboard.press(SELECT_ALL); pg.keyboard.type("75"); becomes("spent",75); pg.evaluate("document.activeElement.blur()")
     pg.fill(SPENT,"40"); becomes("spent",40); pg.evaluate("document.activeElement.blur()"); pg.fill(SPENT,"40+25")
     ok(red("#ds-spent-err","color") and red(SPENT,"borderTopColor"),"the message and the box are red, not grey like the hint")
     pg.click("[data-dsfin]"); pg.wait_for_timeout(300)
@@ -87,9 +87,9 @@ with page(400,900,build=B) as pg:
     pg.fill(SPENT,""); pg.wait_for_timeout(900); ok(pg.input_value(SPENT)=="75" and stored().get("spent")==75,"rubbing out unreadable text shows the number another device saved, and does not wipe it: %s"%stored().get("spent"))
 
     # bad text is left there, another device saves an amount, and the user comes back to the box
-    pg.fill(SPENT,"40"); saved(); pg.click("[data-dsx]"); saved(); pg.evaluate("dsOpen(evWd())"); pg.click(SPENT); pg.keyboard.press("Control+A"); pg.keyboard.type("abc"); saved(); pg.evaluate("document.activeElement.blur()")
+    pg.fill(SPENT,"40"); saved(); pg.click("[data-dsx]"); saved(); pg.evaluate("dsOpen(evWd())"); pg.click(SPENT); pg.keyboard.press(SELECT_ALL); pg.keyboard.type("abc"); saved(); pg.evaluate("document.activeElement.blur()")
     docs=pg.gh.load_json("daysheet"); docs[T].update(spent=99); pg.gh.put_text("data/daysheet.json",json.dumps(docs,ensure_ascii=False)); pg.evaluate("db.poll()"); until(pg,"dsDraft.spent===99",8000)
-    pg.click(SPENT); pg.keyboard.press("Control+A"); pg.keyboard.type("1 500",delay=20); ok(saved().get("spent")==99,"the other device's amount is not written over: %s"%stored().get("spent"))
+    pg.click(SPENT); pg.keyboard.press(SELECT_ALL); pg.keyboard.type("1 500",delay=20); ok(saved().get("spent")==99,"the other device's amount is not written over: %s"%stored().get("spent"))
     pg.click("[data-dsx]"); saved(); pg.evaluate("dsOpen(evWd())")
 
     print("- answers from another device stay")

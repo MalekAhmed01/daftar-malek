@@ -36,10 +36,10 @@ In more detail:
     **One filled button in a page:** `.btn.primary` (`.ct-btn.pri` in content) is for the page's main action only; when a form or a bar opens with its
     own, the other turns plain (`tests/t_main_action.py`). The side panel and windows over the page count on their own. Nothing floats over the page on a computer: the assistant is in the header.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
-    `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
-    numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
+    `<script>`. A new feature goes in the file it belongs to, or in a new file with a free number (see
+    `code-rules.md`); do not renumber files. Every file must end with a newline.
   - **The files share one global scope, and the order matters.** Much of the code came from the old patch chain, which added
-    features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Some wrappers sit in
+    features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Do not add new wrappers. Some wrappers sit in
     a file before the function they wrap (for example `openEditor` lives in `33_tasks_editor.js` and is wrapped in
     `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
     `function` into a `const`, and re-run the whole test list after moving code between files.
@@ -78,6 +78,8 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
 - It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
+- A page with `<meta name="daftar-moved" ...>` near its top is shown but never kept: an address that only sends to another one must not replace the notebook a
+  device keeps. This has to be on people's devices before such a page is published (#45).
 - A pull request's preview registers no worker, so try this on `/test/`.
 - **To switch it off**, make `build_site.sh` publish `src/pwa/sw-off.js` under the name `sw.js` (one line in `assets()`), and skip `t_offline`. Deleting the file leaves it running on people's devices.
 - Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
@@ -89,6 +91,7 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
 sh scripts/build_pages.sh                       # every page the tests open, into build/
 sh scripts/build.sh stage.html test             # only the trial build -> build/stage.html
 sh scripts/build.sh site.html                   # plain build: no owner-only parts (what the demo and beta start from)
+# DAFTAR_SB_URL=… DAFTAR_SB_KEY=… before any of them: with the shared clients (build_pages.sh gives the trial build an invented project)
 DAFTAR_OWN=1 sh scripts/build.sh own.html       # Malek's own notebook (adds src/js/*.owner.js and the sleep script link)
 ```
 
@@ -101,7 +104,7 @@ deployed `/` and `/test/` pages) carry that Apps Script link; the script itself 
 (named by its hash) and the pinned mammoth file run: no inline handlers (`onclick="..."`), no `javascript:` links, no `eval`.
 
 - **A new outside address** (an API, a script, a font, an image host) has to be added in `scripts/csp.py`, or the browser refuses it.
-  The beta's Supabase address is read from the built page, so `DAFTAR_SB_URL` needs nothing extra.
+  The Supabase address is read from the built page, so `DAFTAR_SB_URL` needs nothing extra.
 - Images from other sites are not allowed (`img-src 'self' data: blob:`).
 - A build stops when `DAFTAR_SB_URL` is not the project's address alone (`https://name.supabase.co`, no path), or the sleep or demo script link is
   not on the Apps Script hosts. The deploy also stops when `DAFTAR_SB_KEY` is empty.
@@ -161,7 +164,7 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   `gh-pages` branch: `/` (live), `/test/` (trial copy), `/beta/` (friends' beta); `/demo/` is kept as it was and `/pr-preview/` is
   left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `appscript/*.txt`, which
-  is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the beta's Supabase project).
+  is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the Supabase project of the beta and of the shared clients).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
 - **News for users:** every pull request that changes the app adds one file to `changes/` (see its README); `build.py` puts its «## news» lines at `@@news@@` in
   `src/js/26_news.js`. After an update every account (own notebook, trial, beta) sees them once. `config/app` remembers the newest release read
@@ -170,6 +173,11 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
 - Build the deployable site locally: `sh scripts/build_site.sh /tmp/site` (add `preview` for one trial build), then
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
+
+## Days and midnight (#13)
+
+Move between days with `plusDays(n)` (from today) or from noon of a date, never with `Date.now()+n*864e5`: the days the clock changes have 23 or 25 hours.
+A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). Tests: `t_dates.py`.
 
 ## Weekly review: the 30-day look (#56)
 
@@ -187,6 +195,11 @@ disconnecting, and when another account or repo opens the notebook in the same b
 in this visit, so an offline edit reaches the file when the network is back. A day whose file could not be written waits in `jWait`, also for
 the next visit: the browser may ask for the folder again each time. An empty,
 missing or unreadable file never empties a day. `tests/t_journal_file.py`, `t_journal_file2.py`, `t_journal_file3.py`, `t_beta_journal.py`, `t_beta_journal_folder.py`.
+
+## The last words (#14)
+
+`src/js/42_last_words.js`: when the page is hidden or closed the journal is saved at once, and a note still in its box is kept in `note-draft:<path>` with the notebook it
+belongs to (`vOwner`). It is dropped after saving, after 7 days, on sign-out and in another notebook. Tests: `t_last_words.py`.
 
 ## Saving in «المحتوى»
 
@@ -257,6 +270,7 @@ A store hands over data that arrives by itself (opening, an answer from the serv
 «مكتبتي» (`bookShelf`) sits on top of «المشاريع»: the cover is the PDF's first page, drawn once and kept beside the file on this device; a book without a file here gets a cloth cover from its title. The reader's look (paper, white, night) is kept in `daftar-reader:<path>`.
 
 `src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB); it is never uploaded. Page, reading log and page notes are in the task's `book` and sync.
+Deleting an account takes its books' files off this device (`bkWipe`: a file keeps who added it in `of`, because every account opened in the browser shares the store). Signing out leaves them: there is no other copy.
 
 Pages are drawn with **pdf.js** (`pdfjs-dist` 6.5.438 from npm, legacy build for older Safari, Apache-2.0; tarball
 `sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==`). Its files are copied unchanged into
@@ -332,7 +346,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 
 ### Saving in the friends' beta (Supabase)
 
-`scripts/patch_beta.py` holds the store (`SupabaseDB`), the login and the account window; `supabase/beta/schema.sql` the table, the limits and
+`src/js/43_account.js` holds the session (also used by the shared clients, in every build), `scripts/patch_beta.py` the store (`SupabaseDB`), the login and the account window; `supabase/beta/schema.sql` the table, the limits and
 the row security.
 - **`schema.sql` is run by hand** in Supabase > SQL Editor, again after every change to it (it is safe to repeat). `rls_test.sql` checks the rules.
 - Edits wait in this browser (`sbdb:<account>:pending`) until the server has them. The rows are read again first, and nothing is
@@ -426,7 +440,14 @@ Where the page (in accounts) and `sb_backup.py` keep them: Supabase Storage.
 
 - **Files** (library and countdown pictures) are in the private bucket of `supabase/beta/storage.sql`, one folder per account; run that
   file (then `storage_test.sql`) before using them. A name is written once: an edit uploads `files/<id>-<version>`, moves the row to it
-  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first.
+  only if the row is the one that was read, then deletes the old file. Deleting an account deletes its files first, and it is refused while
+  a file is still on its way.
+- What is typed in a library file is `fOpen.draft`; `fOpen.text` is the stored text and changes only after a save that worked, so a redraw or
+  another section loses nothing. A file open for reading follows a change made on another device (`fFollow`); one open for editing is left alone,
+  and its save is refused. `tests/t_library_edits.py`, for both stores.
+- **Signing out** first puts what was typed a moment ago into the queue (`btTyped`: a note waits 5 s) and is refused while a library file has unsaved
+  text. The other open tabs do the same (`btPut`) before they reload. `btWipeLocal()` sets `sbGone`: until the reload nothing is stored or sent, so a late save or poll cannot write the notebook back. The page
+  of a deleted account is shown after a reload for the same reason. `tests/t_account_leave.py`.
 
 ### Backup, restore and compare one account (`scripts/sb_backup.py`, #45)
 
@@ -529,6 +550,28 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».
 
+**Tasks from the Mac (#45).** `scripts/daftar_tasks.py` adds and edits the tasks of one account, for an AI assistant or the terminal.
+
+```sh
+python3 scripts/daftar_tasks.py login                          # once: you type the email and password
+python3 scripts/daftar_tasks.py list --search report
+python3 scripts/daftar_tasks.py show <id>                      # with its notes
+python3 scripts/daftar_tasks.py add "Call the client" --area work --pri red --day today
+python3 scripts/daftar_tasks.py edit <id> --due 2026-12-31
+python3 scripts/daftar_tasks.py done <id>                      # or: reopen <id>
+python3 scripts/daftar_tasks.py export ~/some/folder           # tasks.json and focus.json, as in the data repo
+python3 scripts/daftar_tasks.py logout
+```
+
+`export` replaces `tasks.json` and `focus.json` in the folder. They hold real data, so a folder inside this repo is refused, and only
+your user can read them. When reading fails, or the account has no tasks, the old files stay.
+
+Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the password. It changes only the fields asked for, on
+the row as it is now. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
+postponement. Any program running as you can read the Keychain item, and the session in it can do everything the account can,
+not only what this tool does. A task tied to a project, note, video, book or lesson is finished in
+the app, which updates the other side too. The open page shows a change after its next check. Tests: `tests/t_sb_tasks.py`.
+
 **Nightly backup.** `scripts/templates/supabase-backup.yml` is a workflow for the owner's **private** data repo (it does nothing in a public
 one). It commits a `backup/` folder, so git keeps every night's version, and `backup-last-check.txt` every night. **Look at that date now and
 then:** GitHub sends an email when a run fails, not when runs stop. To turn it on:
@@ -549,7 +592,21 @@ Tests: `tests/t_sb_backup.py`, `tests/t_sb_import.py`, `tests/t_sb_files*.py` (a
 ## Shared space (`supabase/space/`, #115)
 
 The database for shared projects. **Nothing here runs by itself:** the SQL is applied to the live Supabase project by hand, by Malek.
-Nothing in the app uses it yet.
+
+**In the app** (`src/js/44_shared.js`, «العمل» ← «العملاء» ← «المشتركون», `#/shared`): sign in, make a space, invite with a link, see every shared
+client on one page and add one. A space is a project, a client is a project under it. Agreements are not on the page yet.
+- **A client's page** (`src/js/45_shared_client.js`, `#/shared/<id>`): videos and tasks, open and done, rename, archive (the owner) and bring back. Only who a
+  thing is on can change it, or anybody when it is on nobody; the server decides (`share_private.item`), the page only hides the buttons. An edit keeps the `rev` it was
+  opened with, so it never writes over the partner's without saying so.
+- It needs an account (email and password, made by Malek in Supabase; sign-up is closed), not a notebook. A browser with no notebook that opens an
+  invite (`#/invite/<token>`), or is signed in, shows only this section (`shAlone`). The connect screen has a button to it.
+- **Whose name a save goes out in:** when another account signs in from another tab, `shForget()` redraws the page at once, so no form of the last account is left to send.
+- Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
+- The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
+- **Which builds have it:** the live page and the beta. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
+  published trial copy and previews are built without them on purpose: what is tried there must not reach the real shared clients.
+- Tests: `t_shared_clients.py` (the list) and `t_shared_work.py` (one client), two people in two browsers on the real schema (`tests/shared_world.py`, `tests/shared_mock.py`).
+  `python3 t_shared_clients.py lost` runs one part.
 
 - **To apply:** Supabase > SQL Editor, the beta's project: run `supabase/space/schema.sql` (after
   `supabase/beta/schema.sql`; safe to run again), then `supabase/space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.

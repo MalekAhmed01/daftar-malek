@@ -23,6 +23,7 @@ if os.path.exists(os.path.join(base_dir, "sw.js")):
     open(os.path.join(base_dir, "sw.js"), "a").write("self.addEventListener('message',e=>{caches.open=()=>e.data==='hang-cache'?new Promise(()=>{}):Promise.reject(new Error('broken'))});\n")
 
 mode = {"v": "up"}
+late = []   # one entry for each slow answer not sent yet
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -36,9 +37,12 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body[:len(body) // 2]); self.wfile.flush()
             if mode["v"] == "stall": time.sleep(9)
             self.close_connection = True; return
-        if mode["v"] == "slow": time.sleep(9)
+        slow = mode["v"] == "slow"
+        if slow: late.append(1); time.sleep(9)
         try: super().do_GET()
         except (BrokenPipeError, ConnectionResetError): pass
+        finally:
+            if slow: late.pop()
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), lambda *a: H(*a, directory=site))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f"http://localhost:{srv.server_address[1]}/daftar-malek/"
@@ -60,7 +64,12 @@ with sync_playwright() as p:
     def open_(url=None):
         """Reload (or go to url); False when the browser could not load the page at all."""
         try: pg.goto(url, timeout=20000) if url else pg.reload(timeout=20000); return True
-        except Exception as e: print("   load failed:", str(e).split("\n")[0]); return False
+        except Exception as e:
+            print("   load failed:", str(e).split("\n")[0])
+            for _ in range(30):   # the browser's own error page arrives a moment later, and would interrupt the next load
+                if pg.url.startswith("chrome-error:"): break
+                pg.wait_for_timeout(100)
+            return False
     def nv():
         try: return pg.evaluate("typeof NV_ID==='string'?NV_ID:''")
         except Exception: return ""
@@ -126,7 +135,13 @@ with sync_playwright() as p:
         ok(r and nv() == "333333333333" and shows_tasks() and took < 8, f"{what}: the kept notebook opens ({took:.1f}s)")
 
     net("gone"); ok(open_() and nv() == "333333333333", "a bad publish answers 404: the kept notebook opens, not GitHub's error page")
-    # a slow answer that arrives in the end is the page kept for next time
+    # a slow answer that arrives in the end is the page kept for next time.
+    # A slow answer reads the file when it wakes, so the ones asked above must be gone before the file changes:
+    # one that woke later sent the new page, and the worker had kept it before the reload below.
+    for _ in range(150):
+        if not late: break
+        pg.wait_for_timeout(100)
+    ok(not late, "test setup: no slow answer from the steps above is still on its way")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="444444444444"')))
     net("slow"); open_(); ok(nv() == "333333333333", "slow server: the kept page opens")
     for _ in range(60):
@@ -134,6 +149,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(250)
     ok(kept() == "444444444444", "and the new page that came late is kept"); net("down"); open_(); ok(nv() == "444444444444", "and shown next time")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"'))); net("up"); open_()
+
+    # the address becomes a page that only sends to another one (#45): what is kept stays the notebook
+    was = open(os.path.join(base_dir, "index.html"), encoding="utf8").read()
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write('<!doctype html><meta charset="utf-8"><meta name="daftar-moved" content="1"><title>moved</title><p>moved</p>')
+    pg.evaluate("nvCheck(true)"); pg.wait_for_timeout(700); ok(kept() == "333333333333", "a version check that sees a moved page does not keep it")
+    open_(); pg.wait_for_timeout(700); ok(pg.locator("#view").count() == 0 and kept() == "333333333333", "opening it shows the moved page, and the kept one is still the notebook")
+    net("down"); open_(); ok(nv() == "333333333333", "no network: the notebook opens")
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(was); net("up"); open_()
 
     # two tabs with no network: one edits a section the other never opened, and is closed; the network comes back
     net("down"); two = ctx.new_page(); two.goto(BASE); two.wait_for_function("typeof db!=='undefined'&&db&&db.files.tasks"); pg.wait_for_timeout(5500)

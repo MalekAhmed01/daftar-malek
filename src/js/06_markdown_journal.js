@@ -230,38 +230,48 @@ function idb2(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-bl
 const bKey=p=>location.pathname+"|"+p;
 async function idbB(mode,k,v){const d=await idb2();return new Promise((res,rej)=>{const t=d.transaction("b",mode==="get"?"readonly":"readwrite");const s=t.objectStore("b");
   const q=mode==="get"?s.get(k):mode==="put"?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
-const blobCache=new Map();
-async function blobPut(path,blob,sha){blobCache.set(path,blob);
+const blobCache=new Map(),blobShas=new Map();   // the sha says which version of the file the kept copy is
+async function blobPut(path,blob,sha){
   if(isGH()){const body={message:`دفتر: ملف ${path.split("/").pop()}`,content:await toB64(blob),branch:db.cfg.branch||"main"};if(sha)body.sha=sha;
-    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);return (await r.json()).content.sha}
-  await idbB("put",bKey(path),blob);return ""}
-async function blobGet(path,type){if(blobCache.has(path))return blobCache.get(path);let b;
-  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();let c=j.content;
+    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(sha&&(r.status===409||r.status===422)){blobCache.delete(path);db.load("files");throw new Error("moved")}   // another device saved it since
+    if(!r.ok)throw new Error("http "+r.status);const n=(await r.json()).content.sha;blobCache.set(path,blob);blobShas.set(path,n);return n}
+  await idbB("put",bKey(path),blob);blobCache.set(path,blob);return ""}
+async function blobGet(path,type,sha){if(blobCache.has(path)&&(!sha||blobShas.get(path)===sha))return blobCache.get(path);let b,at;
+  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();at=j.sha;let c=j.content;
     if(!c||j.encoding!=="base64"){const x=await db.req(`/git/blobs/${j.sha}`);if(!x.ok)throw new Error("blob "+x.status);c=(await x.json()).content}b=b64Blob(c,type)}
   else{b=await idbB("get",bKey(path));if(!b)throw new Error("missing")}
-  blobCache.set(path,b);return b}
+  blobCache.set(path,b);blobShas.set(path,at);return b}   // the two together: with a second request in between, the old copy would pass for the new version
 async function blobDel(path,sha){blobCache.delete(path);
   if(isGH()){const r=await db.req(`/contents/${encPath(path)}`,{method:"DELETE",body:JSON.stringify({message:`دفتر: مسح ملف ${path.split("/").pop()}`,sha,branch:db.cfg.branch||"main"})});if(!r.ok&&r.status!==404)throw new Error("http "+r.status)}
   else await idbB("del",bKey(path))}
 /* a library file's place, how an edit is saved and how it is removed. An account (patch_beta.py) writes a name once, so it replaces these */
 let fPath=(id,safe)=>`files/${id}/${safe}`;
-let fWrite=async(f,b)=>{const sha=await blobPut(f.path,b,f.sha);f.sha=sha;f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
+let fWrite=async(f,b)=>{let sha;const mine=f.sent;f.sent=await b.text();
+  try{sha=await blobPut(f.path,b,f.sha)}
+  catch(e){if(e.message!=="moved")throw e;
+    /* not always another device: GitHub also refuses a save that met another one of this page's (the sha is still ours), and a save whose answer was lost is there already */
+    const now=await(await blobGet(f.path,b.type)).text(),at=blobShas.get(f.path);
+    if(at!==f.sha&&now!==mine&&now!==f.sent)throw e;sha=await blobPut(f.path,b,at)}
+  f.sha=sha;f.sent=undefined;f.seen=fVer(f);f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
 let fRemove=async m=>{await blobDel(m.path,m.sha);await libCol.doc(m.id).delete()};
 async function fAdd(list){const files=[...list];if(!files.length)return;
   for(const f of files){if(f.size>F_MAX){toast(`«${clip(f.name,30)}» أكبر من 20 ميجا`);continue}
     const id="f"+sid(),safe=f.name.replace(/[\\/:*?"<>|#%]+/g,"-").slice(-120)||"file",path=fPath(id,safe),t=fType(f.name);
     fBusy++;render();
     try{const sha=await blobPut(path,f.slice(0,f.size,f.type||F_MIME[t]),"");
-      await libCol.doc(id).set({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
+      /* create: sent again after a lost answer, it must not put back a row that another device has changed since (the demo's store has only set) */
+      const r=libCol.doc(id);await (r.create||r.set)({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
     catch(_){toast(`«${clip(f.name,30)}» ماترفعش. جرّب تاني`)}
     fBusy--;render()}}
-async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();fOpen={src:"lib",...m,loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
-  try{const b=await blobGet(m.path,F_MIME[m.type]);if(!fOpen||fOpen.id!==id)return;
-    if(m.type==="md"||m.type==="txt")fOpen.text=await b.text();
-    else if(m.type==="docx")fOpen.html=await docxHtml(b);
-    else fOpen.url=fUrl=URL.createObjectURL(b);
-    fOpen.loading=false}catch(_){if(fOpen&&fOpen.id===id){fOpen.loading=false;fOpen.err=true}}
-  render()}
+/* f is this opening, not only this file: closed and opened again, the answer of the first time must not fill the second one */
+async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();const f=fOpen={src:"lib",...m,seen:fVer(m),loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
+  try{const b=await blobGet(m.path,F_MIME[m.type],m.sha);if(fOpen!==f)return;f.sha=blobShas.get(m.path)||m.sha;
+    if(m.type==="md"||m.type==="txt")f.text=await b.text();
+    else if(m.type==="docx")f.html=await docxHtml(b);
+    else f.url=fUrl=URL.createObjectURL(b);
+    f.loading=false}catch(_){f.loading=false;f.err=true}
+  if(fOpen!==f)return;
+  render();fFollow()}   // the list may have changed while the file was on its way
 async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)return;fClose();
   try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
 function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=false;fDirty=false;fConfirm=""}
@@ -279,13 +289,27 @@ function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mam
       if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
 let fSaving=false;
-async function fSave(){if(!fOpen||!fEdit||fSaving)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;const f=fOpen,sent=f.text;fSaving=true;
-  try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}
-    else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});await fWrite(fOpen,b)}
-    toast("اتحفظ");const now=$("#fv-text");
-    if(fOpen===f&&!(now&&now.value!==sent)){fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
-async function fDownload(){if(!fOpen)return;try{let b;if(fOpen.src==="vault")b=new Blob([fOpen.text],{type:"text/markdown"});else b=await blobGet(fOpen.path,F_MIME[fOpen.type]);
-  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=fOpen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
+/* fOpen.text is the file as it is stored, fOpen.draft what is typed over it: only a save that worked makes the draft the text, so a redraw or
+   another section loses nothing, and «إلغاء» shows what is really stored */
+async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
+  try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
+    f.text=sent;toast("اتحفظ");
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false;fFollow()}}
+const fVer=m=>m.path+"|"+(m.sha||"");   // which version of a file this is: in GitHub its sha changes, in an account its path
+const fText=f=>f.draft===undefined?f.text||"":f.draft;
+/* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
+   nothing is touched here: a save made from the older text is refused, and says why */
+async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||fEdit||fSaving)return;   // a save on its way was made from this version: fSave comes back here when it ends
+  const m=lib.find(x=>x.id===f.id),v=m&&fVer(m);if(m&&v===fVer(f))f.seen=v;if(!m||v===f.seen)return;   // seen: what the list said when this text was read. The file itself may be newer than that
+  if(f.err){if(view==="notes"&&notesMode==="files")fOpenLib(f.id);return}   // it did not open because it had moved
+  if(f.type!=="md"&&f.type!=="txt")return;
+  try{const t=await(await blobGet(m.path,F_MIME[m.type],m.sha)).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t,seen:v,sha:blobShas.get(m.path)||m.sha});if(view==="notes"&&notesMode==="files")render()}
+  catch(_){clearTimeout(fFollow.t);fFollow.t=setTimeout(fFollow,20000);return}   // no answer: the list will not say it again
+  fFollow()}   // and once more, if it changed again meanwhile
+/* the box is as tall as its text (it has no scrollbar). The height is kept in f.h, so a redraw does not move the page. again: only when the text does not fit */
+function fGrow(again){const t=$("#fv-text");if(!t||again&&t.scrollHeight<=t.clientHeight)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px";if(fOpen)fOpen.h=t.style.height}
+async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type],f.sha);
+  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
@@ -315,7 +339,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
   let body;
   if(f.loading)body=`<div class="empty">بيفتح الملف…</div>`;
   else if(f.err)body=`<div class="empty">مقدرتش أفتح الملف. اتأكد إنك متصل وجرّب تاني.</div>`;
-  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" dir="auto" aria-label="محتوى الملف">${esc(f.text||"")}</textarea>`;
+  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" style="height:${esc(f.h||"320px")}" dir="auto" aria-label="محتوى الملف">${esc(fText(f))}</textarea>`;
   else if(f.type==="md")body=`<div class="md rd-md">${mdToHtml(f.text)}</div>`;
   else if(f.type==="txt")body=`<div class="rd-txt" dir="auto">${esc(f.text||"")}</div>`;
   /* no viewer in this browser: it would put a page of its own in the frame, which our policy refuses (scripts/csp.py) */
@@ -335,16 +359,16 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="j-folder"){try{localStorage.setItem("jFolder",t.value.trim()||"يوميات")}catch(_){}jFileSeen={};jFile={};toast("اتحفظ")}});
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="f-q"){fQuery=t.value;clearTimeout(window._fqT);window._fqT=setTimeout(render,120)}
-  if(t.id==="fv-text"){fDirty=true;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px"}});
+  if(t.id==="fv-text"){fDirty=true;if(fOpen)fOpen.draft=t.value;fGrow()}});
 document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="files")return;const b=e.target.closest("button,a");if(!b)return;
   if(b.dataset.fopen){fOpenLib(b.dataset.fopen);return}
   if(b.dataset.vopen){fOpenVault(b.dataset.vopen);return}
   if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
-  if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m){const keep=fOpen;fOpen={src:"lib",...m};await fDownload();fOpen=keep}return}
+  if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m)fDownload(m);return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
   if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}
-  if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();t.style.height=Math.max(t.scrollHeight+2,320)+"px"}return}
-  if(b.dataset.fcancel){fEdit=false;fDirty=false;render();return}
+  if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();fGrow()}return}
+  if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen)delete fOpen.draft;render();fFollow();return}
   if(b.dataset.fsave){fSave();return}
   if(b.dataset.fdl){fDownload();return}
   if(b.dataset.fdel){if(fConfirm!==b.dataset.fdel){fConfirm=b.dataset.fdel;render();return}fDelete(b.dataset.fdel);return}
