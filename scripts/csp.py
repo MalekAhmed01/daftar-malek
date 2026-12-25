@@ -7,6 +7,7 @@ import base64, hashlib, json, re
 from urllib.parse import urlsplit
 
 MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"   # .docx files, loaded on first use (06_markdown_journal.js)
+VENDOR = "https://malekahmed01.github.io/daftar-malek/"   # pdf.js, a file next to each copy and preview (src/vendor/, 40_book_reader.js)
 APPS = ["https://script.google.com", "https://script.googleusercontent.com"]   # Calendar, sleep and demo assistant scripts (the answer comes from the second)
 CONNECT = ["'self'",                                   # the «new version» check reads the page itself
            "https://api.github.com",                   # the notebook's data (owner and trial)
@@ -39,7 +40,7 @@ def template(page):
         if url and not any(url.startswith(h + "/") for h in APPS):
             raise SystemExit("csp.py: %s must start with https://script.google.com/" % secret)
     return "; ".join(["default-src 'none'",
-        "script-src %s %s" % (SLOT, MAMMOTH),
+        "script-src %s %s %s" % (SLOT, MAMMOTH, VENDOR),
         "style-src 'unsafe-inline' https://fonts.googleapis.com",   # the page writes style="..." attributes
         "font-src https://fonts.gstatic.com data:",
         "img-src 'self' data: blob:",
