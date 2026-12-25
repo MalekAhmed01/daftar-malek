@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nKC1vbDA3xiyxpgaWoY022E/20FUo/NinJFp/QNhJnI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0l4tnq18LPKY5NlbkhbGO6F6WJ7Og/gJYf+kM758QMg=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2475,7 +2475,8 @@ function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.n
   let pkg=null;if(!list.length&&c&&c.mode!=="single"&&c.target>0){const since=c.since||"";
     pkg={target:c.target,since,done:done.filter(t=>t.kind!=="leads"&&!t.noPkg&&(!since||(t.doneDate||"")>=since)).length}}
   return {c,open,done,pkg,deals:list}}
-document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
+/* not while a library file is being edited: a redraw between the press and the release would take «احفظ» away from under the finger, and saving redraws anyway */
+document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(fEdit&&view==="notes"&&notesMode==="files")&&!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
@@ -2654,9 +2655,11 @@ function parseMeet(raw,now){
 }
 const okScriptUrl=u=>typeof u==="string"&&(u.startsWith("https://script.google.com/")||u.startsWith("https://script.googleusercontent.com/"));
 const fmtTime=s=>{const [h,m]=String(s).split(":").map(Number);return `${h%12||12}:${String(m).padStart(2,"0")} ${h<12?"ص":"م"}`};
+/* this device's time zone, "" when the browser does not say */
+const devTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(_){return ""}};
 function calUrl(t){const d=t.date.replace(/-/g,""),[h,m]=t.time.split(":").map(Number);const st=new Date(+t.date.slice(0,4),+t.date.slice(5,7)-1,+t.date.slice(8),h,m),en=new Date(st.getTime()+3600e3);
   const f=x=>`${x.getFullYear()}${String(x.getMonth()+1).padStart(2,"0")}${String(x.getDate()).padStart(2,"0")}T${String(x.getHours()).padStart(2,"0")}${String(x.getMinutes()).padStart(2,"0")}00`;
-  return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:t.title,dates:f(st)+"/"+f(en),ctz:"Africa/Cairo"})}
+  return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:t.title,dates:f(st)+"/"+f(en),...(devTz()?{ctz:devTz()}:{})})}
 /* ---- meetings: their own list (collection meetings), never tasks. Shown as a reminder strip on «النهارده»;
    15 minutes before, a banner (and a browser notification if allowed) says so. Past meetings drop off by themselves. */
 let meetings=[], meetCol=null, meetEdit=null;
@@ -2694,9 +2697,10 @@ async function calCall(body){
   const r=await fetch(calCfg.url,{method:"POST",body:JSON.stringify({...body,key:calCfg.key})});
   const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j}
 function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.split(":").map(Number);const st=new Date(y,mo-1,d,h,mi);return {start:st.toISOString(),end:new Date(st.getTime()+3600e3).toISOString()}}
-async function calSave(id){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;const isNew=!t.calId;
+/* made: the meeting was added just now, so «رجوع» takes it away. After an edit it must not, also when this is its first time in the calendar */
+async function calSave(id,made){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
-    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(isNew?"الميتنج اتسجل واتضاف على الكالندر ✓":"اتعدل على الكالندر ✓",isNew?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
+    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
   catch(e){toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
 async function calDelete(calId){if(!calId||!calCfg)return;try{await calCall({action:"delete",id:calId})}catch(_){}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
@@ -3506,38 +3510,48 @@ function idb2(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-bl
 const bKey=p=>location.pathname+"|"+p;
 async function idbB(mode,k,v){const d=await idb2();return new Promise((res,rej)=>{const t=d.transaction("b",mode==="get"?"readonly":"readwrite");const s=t.objectStore("b");
   const q=mode==="get"?s.get(k):mode==="put"?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
-const blobCache=new Map();
-async function blobPut(path,blob,sha){blobCache.set(path,blob);
+const blobCache=new Map(),blobShas=new Map();   // the sha says which version of the file the kept copy is
+async function blobPut(path,blob,sha){
   if(isGH()){const body={message:`دفتر: ملف ${path.split("/").pop()}`,content:await toB64(blob),branch:db.cfg.branch||"main"};if(sha)body.sha=sha;
-    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);return (await r.json()).content.sha}
-  await idbB("put",bKey(path),blob);return ""}
-async function blobGet(path,type){if(blobCache.has(path))return blobCache.get(path);let b;
-  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();let c=j.content;
+    const r=await db.req(`/contents/${encPath(path)}`,{method:"PUT",body:JSON.stringify(body)});if(sha&&(r.status===409||r.status===422)){blobCache.delete(path);db.load("files");throw new Error("moved")}   // another device saved it since
+    if(!r.ok)throw new Error("http "+r.status);const n=(await r.json()).content.sha;blobCache.set(path,blob);blobShas.set(path,n);return n}
+  await idbB("put",bKey(path),blob);blobCache.set(path,blob);return ""}
+async function blobGet(path,type,sha){if(blobCache.has(path)&&(!sha||blobShas.get(path)===sha))return blobCache.get(path);let b,at;
+  if(isGH()){const r=await db.req(`/contents/${encPath(path)}?ref=${encodeURIComponent(db.cfg.branch||"main")}`);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();at=j.sha;let c=j.content;
     if(!c||j.encoding!=="base64"){const x=await db.req(`/git/blobs/${j.sha}`);if(!x.ok)throw new Error("blob "+x.status);c=(await x.json()).content}b=b64Blob(c,type)}
   else{b=await idbB("get",bKey(path));if(!b)throw new Error("missing")}
-  blobCache.set(path,b);return b}
+  blobCache.set(path,b);blobShas.set(path,at);return b}   // the two together: with a second request in between, the old copy would pass for the new version
 async function blobDel(path,sha){blobCache.delete(path);
   if(isGH()){const r=await db.req(`/contents/${encPath(path)}`,{method:"DELETE",body:JSON.stringify({message:`دفتر: مسح ملف ${path.split("/").pop()}`,sha,branch:db.cfg.branch||"main"})});if(!r.ok&&r.status!==404)throw new Error("http "+r.status)}
   else await idbB("del",bKey(path))}
 /* a library file's place, how an edit is saved and how it is removed. An account (patch_beta.py) writes a name once, so it replaces these */
 let fPath=(id,safe)=>`files/${id}/${safe}`;
-let fWrite=async(f,b)=>{const sha=await blobPut(f.path,b,f.sha);f.sha=sha;f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
+let fWrite=async(f,b)=>{let sha;const mine=f.sent;f.sent=await b.text();
+  try{sha=await blobPut(f.path,b,f.sha)}
+  catch(e){if(e.message!=="moved")throw e;
+    /* not always another device: GitHub also refuses a save that met another one of this page's (the sha is still ours), and a save whose answer was lost is there already */
+    const now=await(await blobGet(f.path,b.type)).text(),at=blobShas.get(f.path);
+    if(at!==f.sha&&now!==mine&&now!==f.sent)throw e;sha=await blobPut(f.path,b,at)}
+  f.sha=sha;f.sent=undefined;f.seen=fVer(f);f.size=b.size;await libCol.doc(f.id).update({sha,size:b.size,at:Date.now()})};
 let fRemove=async m=>{await blobDel(m.path,m.sha);await libCol.doc(m.id).delete()};
 async function fAdd(list){const files=[...list];if(!files.length)return;
   for(const f of files){if(f.size>F_MAX){toast(`«${clip(f.name,30)}» أكبر من 20 ميجا`);continue}
     const id="f"+sid(),safe=f.name.replace(/[\\/:*?"<>|#%]+/g,"-").slice(-120)||"file",path=fPath(id,safe),t=fType(f.name);
     fBusy++;render();
     try{const sha=await blobPut(path,f.slice(0,f.size,f.type||F_MIME[t]),"");
-      await libCol.doc(id).set({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
+      /* create: sent again after a lost answer, it must not put back a row that another device has changed since (the demo's store has only set) */
+      const r=libCol.doc(id);await (r.create||r.set)({name:f.name,type:t,size:f.size,path,sha,at:Date.now()});toast(`اتضاف «${clip(f.name,30)}»`)}
     catch(_){toast(`«${clip(f.name,30)}» ماترفعش. جرّب تاني`)}
     fBusy--;render()}}
-async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();fOpen={src:"lib",...m,loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
-  try{const b=await blobGet(m.path,F_MIME[m.type]);if(!fOpen||fOpen.id!==id)return;
-    if(m.type==="md"||m.type==="txt")fOpen.text=await b.text();
-    else if(m.type==="docx")fOpen.html=await docxHtml(b);
-    else fOpen.url=fUrl=URL.createObjectURL(b);
-    fOpen.loading=false}catch(_){if(fOpen&&fOpen.id===id){fOpen.loading=false;fOpen.err=true}}
-  render()}
+/* f is this opening, not only this file: closed and opened again, the answer of the first time must not fill the second one */
+async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose();const f=fOpen={src:"lib",...m,seen:fVer(m),loading:true};fEdit=false;fDirty=false;render();scrollTo(0,0);
+  try{const b=await blobGet(m.path,F_MIME[m.type],m.sha);if(fOpen!==f)return;f.sha=blobShas.get(m.path)||m.sha;
+    if(m.type==="md"||m.type==="txt")f.text=await b.text();
+    else if(m.type==="docx")f.html=await docxHtml(b);
+    else f.url=fUrl=URL.createObjectURL(b);
+    f.loading=false}catch(_){f.loading=false;f.err=true}
+  if(fOpen!==f)return;
+  render();fFollow()}   // the list may have changed while the file was on its way
 async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)return;fClose();
   try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
 function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=false;fDirty=false;fConfirm=""}
@@ -3555,13 +3569,27 @@ function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mam
       if(t==="img"&&!el.hasAttribute("src"))el.remove()});
     d.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener"});d.querySelectorAll("p,li,h1,h2,h3,h4,td").forEach(x=>x.setAttribute("dir","auto"));return d.body.innerHTML})}
 let fSaving=false;
-async function fSave(){if(!fOpen||!fEdit||fSaving)return;const ta=$("#fv-text");if(ta)fOpen.text=ta.value;const f=fOpen,sent=f.text;fSaving=true;
-  try{if(fOpen.src==="vault"){await vaultWrite(fOpen.path,fOpen.text)}
-    else{const b=new Blob([fOpen.text],{type:F_MIME[fOpen.type]});await fWrite(fOpen,b)}
-    toast("اتحفظ");const now=$("#fv-text");
-    if(fOpen===f&&!(now&&now.value!==sent)){fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false}}
-async function fDownload(){if(!fOpen)return;try{let b;if(fOpen.src==="vault")b=new Blob([fOpen.text],{type:"text/markdown"});else b=await blobGet(fOpen.path,F_MIME[fOpen.type]);
-  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=fOpen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
+/* fOpen.text is the file as it is stored, fOpen.draft what is typed over it: only a save that worked makes the draft the text, so a redraw or
+   another section loses nothing, and «إلغاء» shows what is really stored */
+async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
+  try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
+    f.text=sent;toast("اتحفظ");
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false;fFollow()}}
+const fVer=m=>m.path+"|"+(m.sha||"");   // which version of a file this is: in GitHub its sha changes, in an account its path
+const fText=f=>f.draft===undefined?f.text||"":f.draft;
+/* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
+   nothing is touched here: a save made from the older text is refused, and says why */
+async function fFollow(){const f=fOpen;if(!f||f.src!=="lib"||f.loading||fEdit||fSaving)return;   // a save on its way was made from this version: fSave comes back here when it ends
+  const m=lib.find(x=>x.id===f.id),v=m&&fVer(m);if(m&&v===fVer(f))f.seen=v;if(!m||v===f.seen)return;   // seen: what the list said when this text was read. The file itself may be newer than that
+  if(f.err){if(view==="notes"&&notesMode==="files")fOpenLib(f.id);return}   // it did not open because it had moved
+  if(f.type!=="md"&&f.type!=="txt")return;
+  try{const t=await(await blobGet(m.path,F_MIME[m.type],m.sha)).text();if(fOpen!==f||fEdit)return;Object.assign(f,m,{text:t,seen:v,sha:blobShas.get(m.path)||m.sha});if(view==="notes"&&notesMode==="files")render()}
+  catch(_){clearTimeout(fFollow.t);fFollow.t=setTimeout(fFollow,20000);return}   // no answer: the list will not say it again
+  fFollow()}   // and once more, if it changed again meanwhile
+/* the box is as tall as its text (it has no scrollbar). The height is kept in f.h, so a redraw does not move the page. again: only when the text does not fit */
+function fGrow(again){const t=$("#fv-text");if(!t||again&&t.scrollHeight<=t.clientHeight)return;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px";if(fOpen)fOpen.h=t.style.height}
+async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type],f.sha);
+  const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
@@ -3591,7 +3619,7 @@ function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt
   let body;
   if(f.loading)body=`<div class="empty">بيفتح الملف…</div>`;
   else if(f.err)body=`<div class="empty">مقدرتش أفتح الملف. اتأكد إنك متصل وجرّب تاني.</div>`;
-  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" dir="auto" aria-label="محتوى الملف">${esc(f.text||"")}</textarea>`;
+  else if(fEdit)body=`<textarea id="fv-text" class="rd-edit" style="height:${esc(f.h||"320px")}" dir="auto" aria-label="محتوى الملف">${esc(fText(f))}</textarea>`;
   else if(f.type==="md")body=`<div class="md rd-md">${mdToHtml(f.text)}</div>`;
   else if(f.type==="txt")body=`<div class="rd-txt" dir="auto">${esc(f.text||"")}</div>`;
   /* no viewer in this browser: it would put a page of its own in the frame, which our policy refuses (scripts/csp.py) */
@@ -3611,16 +3639,16 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="j-folder"){try{LS.setItem("jFolder",t.value.trim()||"يوميات")}catch(_){}jFileSeen={};jFile={};toast("اتحفظ")}});
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="f-q"){fQuery=t.value;clearTimeout(window._fqT);window._fqT=setTimeout(render,120)}
-  if(t.id==="fv-text"){fDirty=true;t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,320)+"px"}});
+  if(t.id==="fv-text"){fDirty=true;if(fOpen)fOpen.draft=t.value;fGrow()}});
 document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="files")return;const b=e.target.closest("button,a");if(!b)return;
   if(b.dataset.fopen){fOpenLib(b.dataset.fopen);return}
   if(b.dataset.vopen){fOpenVault(b.dataset.vopen);return}
   if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
-  if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m){const keep=fOpen;fOpen={src:"lib",...m};await fDownload();fOpen=keep}return}
+  if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m)fDownload(m);return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
   if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}
-  if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();t.style.height=Math.max(t.scrollHeight+2,320)+"px"}return}
-  if(b.dataset.fcancel){fEdit=false;fDirty=false;render();return}
+  if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();fGrow()}return}
+  if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen)delete fOpen.draft;render();fFollow();return}
   if(b.dataset.fsave){fSave();return}
   if(b.dataset.fdl){fDownload();return}
   if(b.dataset.fdel){if(fConfirm!==b.dataset.fdel){fConfirm=b.dataset.fdel;render();return}fDelete(b.dataset.fdel);return}
@@ -7670,6 +7698,7 @@ const NEWS=[
 ,{id:"2026-12-25-book-reader",items:["«مكتبتي» في صفحة المشاريع: كتبك بأغلفتها ونسبة ما قرأته.","قارئ جديد: ورقي وأبيض وليلي، وتكبير، وفهرس، وملاحظاتك بجانب الصفحة.","قارئ الكتب يعرض الصفحات داخل دفترك، ويحفظ موضعك تلقائيًا، وتقلّب الصفحة بالسحب أو الأسهم.","صفحة الكتاب تقبل الآن ملف PDF: قراءة داخل الدفتر، وحفظ الموضع، وملاحظة على كل صفحة.","ملف الكتاب يبقى على جهازك فقط، والملاحظات وموضع القراءة تنتقل مع الدفتر."]}
 ,{id:"2026-12-25-calendar-in-accounts",items:["يمكنك ربط تقويم Google من الإعدادات، فتضاف الاجتماعات إليه تلقائيا."]}
 ,{id:"2026-12-25-content-drag-smooth",items:["سحب بطاقات المحتوى أصبح أسلس: البطاقة لا تميل، والباقي يفسح لها المكان بهدوء."]}
+,{id:"2026-12-25-files-and-signout-safe",items:["ما تكتبه في ملف داخل صفحة «الملفات» يبقى مكانه إذا انتقلت إلى صفحة أخرى قبل الحفظ.","عند إضافة اجتماع، يفتح تقويم Google الموعد بتوقيت بلدك."]}
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-habits-today",items:["صفحة العادات تبدأ الآن بعادات اليوم: ضغطة واحدة للتسجيل، ويمكن تسجيل أمس.","عدد الأيام المتتالية لم يعد يبدأ من جديد مع أول الشهر.","اسم العادة بالإنجليزية أصبح بجانب مربعه مثل بقية العادات."]}
 ,{id:"2026-12-25-main-buttons",items:["زر المساعد على الكمبيوتر أصبح في أعلى الصفحة، فلا يغطي أي زر.","الزر الأساسي في كل صفحة أصبح بلون واضح، مثل «ابدأ» في التركيز و«عد جديد» في العد التنازلي."]}
@@ -7717,7 +7746,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="119255825296";
+const NV_ID="478349508497";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7767,7 +7796,7 @@ function renderInner(){
     const open=tasks.filter(isOpen);
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
     v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{let l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));if(areaFilter&&a==="work")l=wtFilter(l);return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
-  }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();
+  }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);
   }else if(view==="clients"){
     const names=clientNames();
     v.innerHTML=(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
@@ -7853,7 +7882,7 @@ async function qaStore(r,{area,kind,client,extra}){
   const mt=r.meet;
   if(mt){if(!calCfg)window.open(calUrl(mt),"_blank","noopener");askNotify();
     const id="m"+sid();try{await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()})}catch(_){return null}
-    if(calCfg){calSave(id);return {meet:mt,undo:null}}
+    if(calCfg){calSave(id,true);return {meet:mt,undo:null}}
     return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
   const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
   return {id:nid,undo:async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();
@@ -7949,9 +7978,8 @@ function cdnNum(it,n){const a=Math.abs(n);if(!n)return `<b class="cdn-now">ال�
   const w=Math.floor(a/7),d=a%7;return part(w,cdnWeekW(w))+(d?" "+part(d,cdnDayW(d)):"")}
 function cdnSorted(){const T=today();return cdnItems.map(it=>[it,cdnLeft(it,T)]).sort((a,b)=>(a[1]<0)-(b[1]<0)||Math.abs(a[1])-Math.abs(b[1])).map(x=>x[0])}
 const cdnUrl=()=>new URL("c/",location.origin+location.pathname).href;
-const cdnTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(_){return ""}};
-const cdnLink=it=>cdnUrl()+cdnHash({v:1,...cdnPack(it,cdnTz())});
-const cdnAllLink=()=>cdnUrl()+cdnHash({v:2,l:cdnSorted().slice(0,60).map(it=>cdnPack(it,cdnTz()))});
+const cdnLink=it=>cdnUrl()+cdnHash({v:1,...cdnPack(it,devTz())});
+const cdnAllLink=()=>cdnUrl()+cdnHash({v:2,l:cdnSorted().slice(0,60).map(it=>cdnPack(it,devTz()))});
 /* the poster opens as a full page; what you can do with it sits under it */
 function cdnCard(it){const a=cdnTile(it,"",cdnLink(it));a.target="_blank";a.rel="noopener";a.title="افتحه كبير";
   const weeks=!it.look&&Math.abs(cdnLeft(it,today()))>=7,tags=(it.rep?`<span class="cdn-tag">${CDN_REP.find(r=>r[0]===it.rep)[1]}</span>`:"")+(it.pin?`<span class="cdn-tag">في النهارده</span>`:"");
@@ -9147,7 +9175,10 @@ setTimeout(()=>{if(LS.getItem("welcomed")&&!LS.getItem("toured")&&typeof startTo
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
    The key below is the publishable one; what a user can read or change is decided by Row Level Security on the server. */
 const SB_URL="https://hgdyqlymivglrbmduaeq.supabase.co", SB_KEY="sb_publishable_9e8rzece_ICX6V9IfQ-S6w_Wi8HDk60", SB_SESS="daftar-beta-session";
-const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
+/* the account's data was taken off this browser (signed out, or deleted): from here until the reload nothing is stored or sent any more. A save
+   that waited, a poll on its way or the page being hidden would write the whole notebook back */
+let sbGone=false;
+const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{if(sbGone&&v!=null)return true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
 let sbSess=sbLS.get(SB_SESS);
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
 /* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body), so one that never
@@ -9184,7 +9215,9 @@ function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
   /* a logout clears the stored queue: put this tab's unsent edits back before the reload. Only then: a sign-in does not clear it, and
      storing it again could bring back an edit the other tab has already sent. */
-  if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d){d.sync();if(d.busy())d.savePending()}location.reload()}return}
+  if(!sbLS.get(SB_SESS)){if(sbSess){const d=sbDb();if(d)btPut();sbSess=null;if(d){d.sync();if(d.busy())d.savePending();
+      /* the first tab removed the offline copy, and putting the words in the queue stored it again. Then nothing more is written here, unless something is still unsent or unsaved: the browser asks before leaving, and after «stay» the page goes on */
+      sbLS.set(d.ck,null);d.noCache=true;if(!d.busy()&&!fDirty&&!fBusy&&!fSaving)btStop()}location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
 async function sbToken(){
@@ -9273,7 +9306,7 @@ class SupabaseDB{
     setInterval(()=>{if(!document.hidden)this.poll()},60000);   // 12 Dec (review 4.1): not in a hidden tab; the line below polls when it is shown again
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){this.resume();this.poll()}});
     addEventListener("beforeunload",e=>{if(this.busy()){e.preventDefault();e.returnValue=""}});}
-  busy(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length)}
+  busy(){return !sbGone&&(Object.values(this.files).some(f=>f.inflight||f.timer)||Object.values(this.pending).some(a=>a&&a.length))}
   /* edits that can still go out: not the ones on a row the server refused, until that row is edited again (f.bad[id].k = the keys of its edits then) */
   open(name){const f=this.files[name],l=this.pending[name]||[];if(!f)return l;const more=new Set(l.filter(o=>f.bad[o.id]&&!f.bad[o.id].k.includes(o.k)).map(o=>o.id));return l.filter(o=>!f.bad[o.id]||more.has(o.id))}
   sending(){return Object.values(this.files).some(f=>f.inflight||f.timer)||Object.keys(this.pending).some(n=>this.open(n).length)}
@@ -9422,7 +9455,7 @@ class SupabaseDB{
     if(s.docId){const d=f.docs[s.docId],sig=sbStable(d)||"-";if(s.sig===sig)return;s.sig=sig;s.fn({id:s.docId,exists:!!d,data:()=>d?clone(d):undefined});return}
     let ids=Object.keys(f.docs);if(s.where){const [k,op,v]=s.where;ids=ids.filter(id=>{const x=f.docs[id][k];return op===">="?x>=v:op==="=="?x===v:op==="<="?x<=v:true})}
     s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
-  write(name,op){const f=this.file(name);this.sync();op=sbClean(op);op.k=sbKey();(this.pending[name]=this.pending[name]||[]).push(op);f.w++;this.savePending();
+  write(name,op){if(sbGone)return Promise.resolve();const f=this.file(name);this.sync();op=sbClean(op);op.k=sbKey();(this.pending[name]=this.pending[name]||[]).push(op);f.w++;this.savePending();
     this.apply(f.docs,op,name);this.remember(name);this.emit(name);this.flushSoon(name,700);return Promise.resolve()}
   flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;clearTimeout(f.timer);f.timer=setTimeout(()=>{f.timer=null;this.flush(name)},ms);if(this.lsBad||this.left()>0)setSync("err",this.why());else setSync("busy","بيحفظ…")}
   flushAll(){Object.keys(this.files).forEach(n=>this.flushSoon(n,10))}
@@ -9513,7 +9546,7 @@ const sbDrop=paths=>sbStore("DELETE","notebook",JSON.stringify({prefixes:paths.m
 blobPut=async(path,blob)=>{await sbStore("POST",sbName(path),blob,blob.type||"application/octet-stream");blobCache.set(path,blob);return ""};
 /* the type is the one the page expects from the file's name, never the server's */
 blobGet=async(path,type)=>{if(blobCache.has(path))return blobCache.get(path);
-  const r=await sbStore("GET","authenticated/"+sbName(path)).catch(e=>{if(e.message==="missing")db.load("files");throw e}),b=new Blob([await r.arrayBuffer()],{type});blobCache.set(path,b);return b};
+  const r=await sbStore("GET","authenticated/"+sbName(path)).catch(e=>{if(e.message==="missing")db.load("files");throw e}),b=new Blob([await r.arrayBuffer()],{type});if(sbGone)throw new Error("auth");blobCache.set(path,b);return b};
 blobDel=async path=>{await sbDrop([path]);blobCache.delete(path)};
 fPath=id=>`files/${id}-${sid()}`;
 async function sbFileRow(id){const r=await sbRest("docs?select=data,updated_at&col=eq.files&id=in.("+sbIdParts([id])[0]+")");if(!r.ok)throw new Error("net");return (await r.json())[0]}
@@ -9521,12 +9554,12 @@ const sbUnsent=id=>(db.pending.files||[]).some(o=>o.id===id);
 /* an edit: the new text under a new name, then the row moves to it (only while it is the row that was read), then the old file goes */
 fWrite=async(f,b)=>{
   const row=await sbFileRow(f.id);
-  if(row&&f.tried&&row.data.path===f.tried){blobDel(f.path).catch(()=>{});f.path=f.tried}   // our last save arrived, its answer did not
+  if(row&&f.tried&&f.tried!==f.path&&row.data.path===f.tried){blobDel(f.path).catch(()=>{});f.path=f.tried}   // our last save arrived, its answer did not
   if(!row||row.data.path!==f.path){if(!row&&sbUnsent(f.id))throw new Error("net");db.load("files");throw new Error("moved")}
   const path=fPath(f.id),old=f.path;await blobPut(path,b);f.tried=path;
   const res=await sbReplace("files",f.id,{...row.data,path,size:b.size,at:Date.now()},row.updated_at);   // no answer: the new file stays, the row may name it
   if(res!=="ok"){await blobDel(path).catch(()=>{});db.load("files");throw new Error(res==="miss"?"moved":"net")}
-  f.path=path;f.size=b.size;{const m=lib.find(x=>x.id===f.id);if(m)Object.assign(m,{path,size:b.size})}db.load("files");blobDel(old).catch(()=>{})};
+  f.path=path;f.tried="";f.size=b.size;{const m=lib.find(x=>x.id===f.id);if(m)Object.assign(m,{path,size:b.size})}db.load("files");blobDel(old).catch(()=>{})};
 /* the file the row names now, which another device may have changed since this list was read */
 fRemove=async m=>{const row=await sbFileRow(m.id);await blobDel(row?row.data.path:m.path);await libCol.doc(m.id).delete()};
 /* every file of this account, for deleting it: SQL cannot delete a file's contents, so delete_my_account() refuses while there are any */
@@ -9560,12 +9593,16 @@ function sbLoginScreen(){return new Promise(res=>{
   document.getElementById("bt-show").addEventListener("change",e=>{document.getElementById("bt-pw").type=e.target.checked?"text":"password"});
   setTimeout(()=>{const n=document.getElementById("bt-email");if(n)n.focus()},50)})}
 let sbRelogin=false;
-async function sbNeedLogin(){if(sbRelogin)return;sbRelogin=true;setSync("err","سجّل دخول تاني");
+async function sbNeedLogin(){if(sbRelogin||sbGone)return;sbRelogin=true;setSync("err","سجّل دخول تاني");
   await sbLoginScreen();sbRelogin=false;
   const cur=typeof db!=="undefined"?db:null;
   if(cur&&cur.uid&&sbSess&&sbSess.user.id!==cur.uid){location.reload();return}
   if(cur&&cur.flushAll){cur.authBad=false;for(const n in cur.files)if(!cur.files[n].fresh)cur.load(n);cur.flushAll();cur.openWaiting();cur.poll()}}
+/* the last page of a deleted account. After a reload, so that nothing of the notebook is still running behind it */
+const BT_BYE="bt-deleted";
 async function bootBeta(){
+  let bye="";try{bye=sessionStorage.getItem(BT_BYE);sessionStorage.removeItem(BT_BYE)}catch(_){}
+  if(bye){btAsk("bt-bye",'<div class="wl-card"><p class="bt-sub" role="status">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</p></div>');return new Promise(()=>{})}
   if(!sbSess)await sbLoginScreen();
   const d=new SupabaseDB(sbSess.user.id);
   const ft=document.getElementById("foot");if(ft){ft.hidden=false;ft.innerHTML='<button type="button" data-bt="feedback">ابعت رأيك</button><button type="button" data-bt="account">حسابي</button>'}
@@ -9614,7 +9651,12 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
   return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out, with the unsent edits of every open tab in it. "" = all sent, else what to tell the user. */
-async function btUnsaved(){if(fBusy||fSaving)return"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.";db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
+/* a library file or a countdown picture on its way: it is not in the queue */
+const btSendingFile=()=>fBusy||fSaving||cdnSending?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
+/* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
+function btPut(){return Promise.allSettled([ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
+const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);
+async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   return!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
@@ -9662,23 +9704,25 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
-function btWipeLocal(){try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+const btStop=()=>{sbGone=true;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
+function btWipeLocal(){btStop();try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>localStorage.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
   syncSeen();const d=sbDb(),le=d&&d.lastErr;toast(d&&d.held()?d.why(true):d&&!d.sending()&&d.big()?d.big():le?"السبب: "+le:"مش متصل، وهيحاول تاني لوحده.")},true);
 /* 15 Dec (#90): the delete-account word. Hamza forms of alef, tatweel, short vowels, direction marks and the «» from the label
    do not count against the user. */
-const BT_DELW="امسح";let btDeleting=false;
+const BT_DELW="امسح";let btDeleting=false,btLeaving=false;const btBooks=new Set();   // btBooks: ids of this account's books, taken before the server deletes them: a second try finds none
 const btDelOk=v=>String(v||"").normalize("NFC").replace(/[\u064B-\u0652\u0640\u200B-\u200F\u061C\u2066-\u2069«»"']/g,"").replace(/[أإآٱ]/g,"ا").trim()===BT_DELW;
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b)return;const a=b.dataset.bt;
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]");if(!b||btLeaving)return;const a=b.dataset.bt;   // signing out: the box stays, what is typed behind it now would be lost
   if(a==="feedback"){btFeedback();return}
   if(a==="account"){btAccount();return}
   if(a==="close-fb"){btClose("bt-fb");return}
   if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
   if(a==="logout"){if(b.disabled)return;b.disabled=true;b.textContent="بيخرج…";
-    const w=await btUnsaved();if(w){b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
+    btLeaving=true;const w=await btUnsaved().catch(()=>"معرفتش أخرج. جرّب تاني.");if(w){btLeaving=false;b.disabled=false;b.textContent="اخرج";btMsg(w,true);return}
+    sbRelogin=true;   // the server ends the session before this page is left: a poll answered in between must not open the sign-in window over it
     /* 12 Dec (review 1.4): end this session on the server too, so its refresh token stops working (the other devices of the account stay signed in). With no network, or no answer in 4 seconds, we still sign out here. */
     try{await Promise.race([sbToken().then(t=>sbAuthReq("logout?scope=local",null,"POST",t)),new Promise(r=>setTimeout(r,4000))])}catch(_){}
     btWipeLocal();jForgetThen(()=>location.reload());return}
@@ -9701,8 +9745,11 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
     document.querySelector('[data-bt="del-go"]').disabled=true;document.getElementById("bt-dele").textContent="";w.focus();return}
   if(a==="del-no"){if(btDeleting)return;document.getElementById("bt-delbox").hidden=true;const d=document.querySelector('[data-bt="del"]');d.hidden=false;d.focus();return}
   if(a==="del-go"){const w=document.getElementById("bt-delw"),no=document.querySelector('[data-bt="del-no"]'),lbl=b.textContent;
-    if(btDeleting||!btDelOk(w.value))return;btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
-    try{await sbDeleteAccount();btWipeLocal();jForget();document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:inherit">الحساب واتمسحت داتاه. شكراً إنك جرّبت الدفتر.</div>'}
+    if(btDeleting||!btDelOk(w.value))return;
+    /* it would arrive after the account is gone, and nobody could delete it any more */
+    {const up=btSendingFile(),m=document.getElementById("bt-dele");m.textContent=up;if(up)return}[...tasks.map(t=>t.id),...trash.map(x=>x.oid)].forEach(x=>btBooks.add(x));btDeleting=true;b.disabled=true;no.disabled=true;w.readOnly=true;b.textContent="بيتمسح…";
+    try{await sbDeleteAccount();fClose();btWipeLocal();try{sessionStorage.setItem(BT_BYE,"1")}catch(_){}
+      await Promise.race([bkWipe(db.uid,btBooks).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);jForgetThen(()=>location.reload())}
     catch(err){btDeleting=false;b.textContent=lbl;b.disabled=false;no.disabled=false;w.readOnly=false;
       const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";if(m&&err&&err.message==="files-gone")m.textContent="اتمسحت الملفات، لكن الحساب لم يُمسح بعد. أعد المحاولة.";b.focus()}return}
 });
@@ -10047,7 +10094,7 @@ document.addEventListener("click",e=>{
   jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
     if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
-  libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));if(fOpen&&fOpen.src==="lib"){const m=lib.find(x=>x.id===fOpen.id);if(m&&m.sha!==fOpen.sha&&!fEdit){fOpen.sha=m.sha}}
+  libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));fFollow();
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});
@@ -10543,9 +10590,12 @@ async function bkUpload(id,file){
   if(file.size>BK_MAX){toast("الملف أكبر من 200 م.ب");return}
   let head="";try{head=await file.slice(0,5).text()}catch(_){}
   if(head!=="%PDF-"){toast("هذا ليس ملف PDF");return}
-  try{await bkStore("readwrite",(s,cs)=>{cs.delete(id);s.put({name:file.name,blob:file,at:Date.now()+"-"+sid()},id)})}catch(_){toast("لم يُحفظ الملف: المساحة على الجهاز لا تكفي أو المتصفح يمنع الحفظ");return}
+  try{await bkStore("readwrite",(s,cs)=>{cs.delete(id);s.put({name:file.name,blob:file,at:Date.now()+"-"+sid(),of:(db&&db.uid)||""},id)})}catch(_){toast("لم يُحفظ الملف: المساحة على الجهاز لا تكفي أو المتصفح يمنع الحفظ");return}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
   bkMeta[id]={name:file.name,size:file.size,cover:""};render();bkCover(id)}
+// the account is being deleted: its books' files go too. The store is shared by every account opened in this browser, so only the files this account added, or (kept before a file had an owner) whose book it has: ids
+const bkWipe=(uid,ids)=>bkStore("readwrite",(s,cs)=>{const q=s.openCursor();
+  q.onsuccess=()=>{const c=q.result;if(!c)return;if(c.value.of?c.value.of===uid:ids.has(c.key)){c.delete();cs.delete(c.key)}c.continue()}});
 // a second press confirms
 function bkSure(btn,ask){if(btn.dataset.sure==="1")return true;const was=btn.textContent;btn.dataset.sure="1";btn.textContent=ask;setTimeout(()=>{btn.dataset.sure="";btn.textContent=was},3000);return false}
 document.addEventListener("change",e=>{const el=e.target;if(!el.dataset)return;
