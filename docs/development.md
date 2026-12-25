@@ -589,7 +589,10 @@ Tests: `tests/t_sb_backup.py`, `tests/t_sb_import.py`, `tests/t_sb_files*.py` (a
 The database for shared projects. **Nothing here runs by itself:** the SQL is applied to the live Supabase project by hand, by Malek.
 
 **In the app** (`src/js/44_shared.js`, «العمل» ← «العملاء» ← «المشتركون», `#/shared`): sign in, make a space, invite with a link, see every shared
-client on one page and add one. A space is a project, a client is a project under it. Videos and agreements are not on the page yet.
+client on one page and add one. A space is a project, a client is a project under it. Agreements are not on the page yet.
+- **A client's page** (`src/js/45_shared_client.js`, `#/shared/<id>`): videos and tasks, open and done, rename, archive (the owner) and bring back. Only who a
+  thing is on can change it, or anybody when it is on nobody; the server decides (`share_private.item`), the page only hides the buttons. An edit keeps the `rev` it was
+  opened with, so it never writes over the partner's without saying so.
 - It needs an account (email and password, made by Malek in Supabase; sign-up is closed), not a notebook. A browser with no notebook that opens an
   invite (`#/invite/<token>`), or is signed in, shows only this section (`shAlone`). The connect screen has a button to it.
 - **Whose name a save goes out in:** when another account signs in from another tab, `shForget()` redraws the page at once, so no form of the last account is left to send.
@@ -597,7 +600,8 @@ client on one page and add one. A space is a project, a client is a project unde
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
 - **Which builds have it:** the live page and the beta. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
   published trial copy and previews are built without them on purpose: what is tried there must not reach the real shared clients.
-- Tests: `t_shared_clients.py`, two people in two browsers on the real schema (`tests/shared_mock.py`). `python3 t_shared_clients.py lost` runs one part.
+- Tests: `t_shared_clients.py` (the list) and `t_shared_work.py` (one client), two people in two browsers on the real schema (`tests/shared_world.py`, `tests/shared_mock.py`).
+  `python3 t_shared_clients.py lost` runs one part.
 
 - **To apply:** Supabase > SQL Editor, the beta's project: run `supabase/space/schema.sql` (after
   `supabase/beta/schema.sql`; safe to run again), then `supabase/space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.
