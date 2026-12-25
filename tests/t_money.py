@@ -53,7 +53,7 @@ with page(1280,800,build=B) as pg:
     ok(pg.evaluate("mnyDoc(mnyMonth).exp.length")==1,"row removed")
     pg.evaluate("mnyMonth=''; render()"); pg.wait_for_timeout(200)
     pg.screenshot(path=S+"/money_laptop.png")
-    pg.add_script_tag(content=AX)
+    pg.evaluate(AX)
     r=pg.evaluate("axe.run({include:[['#view']]},{runOnly:['wcag2a','wcag2aa','wcag21aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))")
     ok(r==[],"axe: no violations %s"%r)
     if r: print(pg.evaluate("axe.run({include:[['#view']]},{runOnly:['wcag2aa','wcag2a']}).then(r=>r.violations.flatMap(v=>v.nodes.map(n=>v.id+' '+n.html.slice(0,100))))"))

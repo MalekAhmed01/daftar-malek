@@ -19,7 +19,7 @@ with page(1280,800) as pg:
     ok(got=={"v":1,"t":"رحلة & <b>","d":day(5),"time":"18:30","tz":testclock.TZ,"rep":"year","bg":"blue","look":"clock"},"only the card's own details are in it %s"%got)
     pg.context.grant_permissions(["clipboard-read","clipboard-write"]); pg.click("[data-cdn-copy]")
     ok(until(pg,"document.querySelector('#toast').textContent.includes('اتنسخ')") and pg.evaluate("navigator.clipboard.readText()")==link,"copied")
-    pg.add_script_tag(content=AX); r=pg.evaluate("axe.run({include:[['#view']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: share box %s"%r)
+    pg.evaluate(AX); r=pg.evaluate("axe.run({include:[['#view']]}).then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: share box %s"%r)
     pg.keyboard.press("Escape"); ok(pg.locator("#cdn-share").count()==0 and pg.evaluate("document.activeElement.matches('[data-cdn-share]')"),"Escape closes it and focus goes back")
     shared=link.split("#")[1]
 with sync_playwright() as p:
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         pg=view(f); ok(pg.locator("#bad").is_visible() and not pg.locator("#card").is_visible(),"broken link (%s) shows a message"%name); shut(pg,name)
     pg=view(mk(t="<img src=x onerror=window.pwn=1>",bg='x" onclick="',tz="Nope/Zone",time="10:00")); ok(pg.evaluate("window.pwn===undefined") and pg.locator("img").count()==0 and pg.locator("#card").is_visible(),"hostile values stay harmless"); shut(pg,"hostile")
     ok("unsafe-eval" not in PAGE and "script-src 'sha256-" in PAGE and "default-src 'none'" in PAGE,"locked down: this page shares an origin with the notebook and its key")
-    pg=view(mk()); r=pg.evaluate("""()=>new Promise(r=>{const s=document.createElement('script');s.textContent='window.inj=1';document.body.append(s);setTimeout(()=>r(window.inj),50)})"""); ok(r is None,"an injected script does not run"); pg.context.close()
+    pg=view(mk()); pg.csp_expected=True; r=pg.evaluate("""()=>new Promise(r=>{const s=document.createElement('script');s.textContent='window.inj=1';document.body.append(s);setTimeout(()=>r(window.inj),50)})"""); ok(r is None,"an injected script does not run"); pg.context.close()
     for scheme in ("light","dark"):
         for bg,W,H in (("",320,640),("red",1440,800),("orange",740,340),("black",1024,1366)):
             pg=view(mk(t="اسم طويل جدًا لحاجة مستنيها من زمان ومحتاجة أكتر من سطر",d=day(12345),bg=bg,time="20:00",tz=testclock.TZ),w=W,h=H,scheme=scheme)
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     pg=view(mk()); ok(not pg.locator("#back").is_visible(),"a single link has no way to others"); shut(pg,"single")
     pg=view(enc({"v":2,"l":[]})); ok(pg.locator("#bad").is_visible(),"an empty list shows the message"); shut(pg,"empty list")
     pg=view(mk(look="nope")); ok(pg.locator(".big").count()==1,"an unknown look falls back to the big number"); shut(pg,"unknown look")
-    ctx=b.new_context(viewport={"width":400,"height":850},bypass_csp=True); testclock.install(ctx); ctx.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE)); pg=ctx.new_page(); pg.goto(URL+"#"+mk()); pg.add_script_tag(content=AX)
+    ctx=b.new_context(viewport={"width":400,"height":850},bypass_csp=True); testclock.install(ctx); ctx.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=PAGE)); pg=ctx.new_page(); pg.goto(URL+"#"+mk()); pg.evaluate(AX)
     r=pg.evaluate("axe.run().then(r=>r.violations.map(v=>v.id))"); ok(r==[],"axe: shared page %s"%r)
     b.close()
 done()
