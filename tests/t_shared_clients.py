@@ -130,8 +130,7 @@ def lost(p):
 def sessions(p):
     w = World(p); w.client("عميل أول"); ctx = w.browser(notebook=True); nour = w.tab(ctx, "#/shared"); login(nour, "nour"); sees(nour, "عميل أول"); two = w.tab(ctx, "#/shared")
     ok(sees(two, "عميل أول"), "a second tab is signed in too")
-    nour.evaluate("window.same=1"); w.sb.access.clear(); ok(sees(nour, "عميل أول") and until(nour, "()=>sbSess&&!document.querySelector('#sh-email')"), "an access token that ran out is renewed")
-    w.client("بعد التجديد"); ok(sees(nour, "بعد التجديد"), "and the page goes on")
+    nour.evaluate("window.same=1"); w.sb.access.clear(); w.client("بعد التجديد"); ok(sees(nour, "بعد التجديد") and nour.locator("#sh-email").count() == 0, "an access token that ran out is renewed, and the page goes on")
     btn(two, "تسجيل الخروج").click(); two.wait_for_selector("#sh-email"); nour.wait_for_selector("#sh-email")
     ok("عميل أول" not in nour.inner_text("#view"), "signing out in one tab signs the other out, and nothing of it stays on the screen")
     nour.evaluate("goView('today')"); ok(sees(nour, "مهمة خاصة") and nour.evaluate("window.same") == 1 and nour.evaluate("!!localStorage.getItem('gh-cfg')"), "the notebook goes on as it was: not reloaded, not disconnected")
@@ -168,6 +167,68 @@ def in_beta(p):
     pg.evaluate("goView('today')"); pg.reload(); ok(until(pg, "loaded&&!document.querySelector('#bt-login')"), "a reload stays signed in")
     w.end("beta")
 
+RPC = "/rest/v1/rpc/"
+def accounts(p):
+    """what the review of the first version found: whose name a save goes out in, and signing out"""
+    w = World(p); w.client("عميل أول"); ctx = w.browser(); nour = w.tab(ctx, "#/shared"); login(nour, "nour"); sees(nour, "عميل أول"); two = w.tab(ctx, "#/shared"); sees(two, "عميل أول")
+    # Tarek, who is in the same space, signs in from the second tab, and the server is slow to say what he sees
+    w.sb.hold = lambda m, path, q: path == RPC + "project_list"; w.sb.calls.clear()
+    until(two, "!!shNow"); two.evaluate("s=>sbLS.set(SB_SESS,{...s,user:{id:s.user.id,email:s.user.email}})", w.sb._session(w.tarek, mail("tarek"))); nour.wait_for_timeout(700)
+    ok(nour.locator("[data-shadd]").count() == 0 and "nour@" not in nour.inner_text("#view"), "another account signed in from another tab: her forms go at once, before the server answers")
+    w.sb.release(); ok(sees(nour, "عميل أول") and sees(nour, "tarek@"), "then it is his page"); ok(not any(c[0] == "project_save" for c in w.sb.calls), "and nothing was saved")
+    # signing out while an answer is on its way, with a token that ran out and a server that does not answer
+    w.sb.hold = lambda m, path, q: path == RPC + "project_list"; until(nour, "!!shNow"); nour.wait_for_timeout(600)
+    w.sb.access.clear(); nour.evaluate("sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)"); btn(nour, "تسجيل الخروج").click()
+    ok(until(nour, "!!document.querySelector('#sh-email')", ms=1500) and nour.evaluate("sbLS.get(SB_SESS)") is None, "signing out is at once, whatever the server does")
+    w.sb.release(); nour.wait_for_timeout(1200); ok("انتهت الجلسة" not in nour.inner_text("#view"), "and does not say that the session ended")
+    login(nour, "tarek"); sees(nour, "عميل أول"); w.sb.log.clear(); btn(nour, "تسجيل الخروج").click(); ok(until(nour, "!!document.querySelector('#sh-email')") and any(x[1] == "/auth/v1/logout" for x in (nour.wait_for_timeout(500), w.sb.log)[1]), "the server is told too")
+    # the browser's storage is full: the renewed session cannot be kept, and the old one must not come back
+    full = w.tab(w.browser(), "#/shared"); full.evaluate("()=>{const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.endsWith('daftar-share-session')&&window.full)throw new Error('quota');return s.call(this,k,v)}}")
+    login(full, "nour"); sees(full, "عميل أول"); full.evaluate("window.full=1"); w.sb.access.clear(); w.client("بعد الامتلاء"); ok(sees(full, "بعد الامتلاء"), "with full storage a renewed session goes on")
+    w.sb.access.clear(); full.evaluate("sbSess.expires_at=0"); w.client("وبعده"); ok(sees(full, "وبعده") and full.locator("#sh-email").count() == 0, "more than once")
+    btn(full, "تسجيل الخروج").click(); full.evaluate("localStorage.clear()"); login(full, "nour"); ok(sees(full, "ذاكرة المتصفح ممتلئة"), "signed in with full storage: it says that it will not be remembered")
+    # disconnecting the notebook on a borrowed computer
+    own = w.open("nour", notebook=True); sees(own, "عميل أول"); own.evaluate("window.dispatchEvent(new Event('x'));ghConnectView('')"); own.click("#gh-forget"); own.click("#gh-forget"); own.wait_for_timeout(800)
+    ok(own.evaluate("sbLS.get(SB_SESS)") is None, "disconnecting this browser signs the shared clients out too")
+    w.end("accounts")
+
+def invites(p):
+    w = World(p, joined=False); w.client("عميل أول"); link = lambda: "#/invite/" + w.token()
+    pg = w.tab(w.browser()); pg.wait_for_selector("#gh-form"); at = link(); pg.evaluate("h=>{location.hash=h}", at)
+    ok(sees(pg, "دعوة من نور") and pg.locator("#gh-form").count() == 0, "an invite opened in a tab that showed the connect screen")
+    w.sb.limit = (503, {}); login(pg, "tarek"); ok(sees(pg, "الخادم لا يستجيب") and "تحقق من الشبكة" not in pg.inner_text("#view"), "a server that is down is not blamed on the network"); w.sb.limit = None
+    w.sb.hold = lambda m, path, q: path == "/auth/v1/token"; login(pg, "tarek"); ok(until(pg, "document.querySelector('#sh-login button').innerText.includes('جارٍ')&&document.querySelector('#sh-login button').getAttribute('aria-disabled')==='true'"), "while it is signing in the button says so")
+    w.sb.release(); pg.wait_for_selector("#sh-join"); w.db.rpc(w.nour, "project_invite_revoke", p_project=w.sp); pg.fill("#sh-me", "طارق"); btn(pg, "قبول الدعوة").click()
+    ok(sees(pg, "لم يعد صالحاً"), "a link cancelled while it was open")
+    at = link(); pg.evaluate("h=>{location.hash=h}", at); pg.wait_for_selector("#sh-join"); pg.fill("#sh-me", "طارق"); btn(pg, "قبول الدعوة").click(); ok(sees(pg, "عميل أول"), "the next one works")
+    pg.evaluate("h=>{location.hash=h}", at); pg.wait_for_timeout(700); ok("عميل أول" in pg.inner_text("#view") and pg.evaluate("location.hash") == "#/shared", "going back to a link that was accepted shows the space")
+    nour = w.open("nour", notebook=True); sees(nour, "عميل أول"); nour.evaluate("h=>{location.hash=h}", link()); ok(sees(nour, "هذا رابطك") and nour.locator("#sh-join").count() == 0, "her own link tells her that it is for her partner")
+    btn(nour, "متابعة").click(); sees(nour, "عميل أول")
+    # half a name is there after a look at the private clients
+    nour.fill("[data-shadd] input", "نصف اسم"); btn(nour, "عملائي").click(); sees(nour, "عميل خاص"); btn(nour, "المشتركون").click(); ok(until(nour, "document.querySelector('[data-shadd] input')?.value==='نصف اسم'"), "half a name is kept while looking at the private clients")
+    # an answer that got lost, for something other than adding
+    btn(nour, "الأعضاء والرابط").click(); btn(nour, "إزالة").click(); w.sb.fail["project_member_remove"] = "lost"; btn(nour, "تأكيد الإزالة").click()
+    ok(sees(nour, "أنت فقط حتى الآن") and gone(nour, "لا يوجد رد"), "removed with the answer lost: the page sees that it happened, and does not go on warning")
+    ok(sees(pg, "لم تعد مساحة «عملاء الفيديو» متاحة لك"), "who was removed is told, not shown an empty page")
+    pg.keyboard.press("Control+k"); ok(not pg.locator("#search-ov").is_visible(), "no search of a notebook that is not there")
+    w.end("invites")
+
+def quiet(p):
+    """what it asks the server for"""
+    w = World(p); w.client("عميل أول"); pg = w.open("tarek"); sees(pg, "عميل أول"); pg.wait_for_timeout(700); n = lambda fn: sum(c[0] == fn for c in w.sb.calls)
+    w.sb.calls.clear(); pg.wait_for_timeout(2500); ok(n("project_list") >= 2 and n("project_state") == 0, "nothing changed: only the list is asked for %s" % w.sb.calls[:4])
+    pg.evaluate("Object.defineProperty(document,'hidden',{get:()=>window.away,configurable:true});window.away=true"); pg.wait_for_timeout(1000); w.sb.calls.clear(); pg.wait_for_timeout(1800); ok(w.sb.calls == [], "a hidden tab asks for nothing")
+    w.client("وهو غائب"); pg.evaluate("window.away=false;document.dispatchEvent(new Event('visibilitychange'))"); ok(sees(pg, "وهو غائب", ms=3000), "and catches up when it is looked at")
+    w.sb.fail["project_list"] = 500; pg.wait_for_timeout(1200); w.sb.calls.clear(); pg.wait_for_timeout(3000); ok(1 <= n("project_list") <= 2, "a server in trouble is asked less and less: %d" % n("project_list")); w.sb.fail.clear()
+    w.sb.fail["project_list"] = 429; pg.evaluate("shPull()"); pg.wait_for_timeout(1000); ok(pg.evaluate("shWait") >= 60000, "«too many requests» waits a minute")
+    w.end("quiet")
+
+def beta_first_time(p):
+    w = World(p, joined=False); w.client("عميل أول"); pg = w.tab(w.browser(site=BETA, html=BETA_HTML), "#/invite/" + w.token())
+    ok(until(pg, "!!document.querySelector('#bt-email')") and pg.locator("#sh-email").count() == 0, "one sign-in form in the beta, not two")
+    pg.fill("#bt-email", mail("tarek")); pg.fill("#bt-pw", PW); pg.click("#bt-go"); pg.wait_for_selector("#wl-form"); pg.click("#wl-form button[type=submit]"); pg.locator(".tour-skip").click()
+    ok(sees(pg, "دعوة من نور"), "after the welcome and the tour of a new account the invite is there"); w.end("beta, first time")
+
 def looks(p):
     w = World(p); long = "شركة طويلة الاسم جداً للإنتاج الإعلامي والتسويق الرقمي وصناعة المحتوى المرئي والمسموع"
     for n in (long, "x" * 110, "Café 24"): w.client(n)
@@ -176,7 +237,7 @@ def looks(p):
         pg = w.open("nour", notebook=True, w=width, scheme=scheme); sees(pg, "Café 24"); btn(pg, "الأعضاء والرابط").click(); btn(pg, "إنشاء رابط دعوة").or_(btn(pg, "رابط جديد")).first.click(); pg.wait_for_selector("#sh-link"); btn(pg, "إزالة").click()
         tag = "%s-%s" % (width, scheme)
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#sh *')].every(e=>{const r=e.getBoundingClientRect();return !r.width||(r.left>=-1&&r.right<=innerWidth+1)})"), tag + ": nothing is wider than the screen")
-        small = pg.evaluate("[...document.querySelectorAll('#sh button,#sh input')].filter(e=>e.getBoundingClientRect().height<36).map(e=>e.outerHTML.slice(0,80))"); ok(small == [], tag + ": everything is big enough to press %s" % small[:2])
+        small = pg.evaluate("[...document.querySelectorAll('#sh button,#sh input')].filter(e=>e.getBoundingClientRect().height<(e.closest('.segs')?40:44)).map(e=>e.outerHTML.slice(0,80))"); ok(small == [], tag + ": everything is big enough to press %s" % small[:2])
         pg.evaluate(axe); bad = pg.evaluate("axe.run('#view',{resultTypes:['violations']}).then(r=>r.violations.map(v=>v.id+': '+v.nodes[0].html.slice(0,120)))"); ok(bad == [], tag + ": accessibility %s" % bad[:3])
         if "--shots" in sys.argv: pg.screenshot(path="../build/shared-%s.png" % tag, full_page=True)
     for name, at in (("invite", "#/invite/" + w.token()), ("login", "#/shared")):
@@ -187,7 +248,7 @@ def looks(p):
 
 only = [a for a in sys.argv[1:] if not a.startswith("--")]
 with sync_playwright() as p:
-    for fn in (whole_way, leaving, lost, sessions, no_notebook, in_beta, looks):
+    for fn in (whole_way, leaving, lost, sessions, no_notebook, in_beta, beta_first_time, invites, accounts, quiet, looks):
         if only and fn.__name__ not in only: continue
         try: fn(p)
         except Exception as e: ok(False, "%s: crashed: %s" % (fn.__name__, str(e)[:1500]))

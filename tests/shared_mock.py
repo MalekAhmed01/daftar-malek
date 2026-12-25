@@ -15,6 +15,7 @@ class FakeShared(FakeSupabase):
         req = route.request; path = urlsplit(req.url).path
         if self.offline or req.method == "OPTIONS" or not path.startswith("/rest/v1/rpc/project_"): return super().handle(route)
         def out(status, body): route.fulfill(status=status, headers={**CORS, "content-type": "application/json"}, body=json.dumps(body))
+        if self.hold and self.hold(req.method, path, ""): self.held.append(route); return   # as in sb_mock: no answer until release()
         fn = path.rsplit("/", 1)[1]; bearer = (req.headers.get("authorization") or "").replace("Bearer ", ""); self.calls.append((fn, self.access.get(bearer)))
         if req.headers.get("apikey") != self.key: return out(401, {"message": "No API key"})
         if bearer and bearer not in self.access: return out(401, {"message": "JWT expired"})

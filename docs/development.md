@@ -513,8 +513,9 @@ The database for shared projects. **Nothing here runs by itself:** the SQL is ap
 client on one page and add one. A space is a project, a client is a project under it. Videos and agreements are not on the page yet.
 - It needs an account (email and password, made by Malek in Supabase; sign-up is closed), not a notebook. A browser with no notebook that opens an
   invite (`#/invite/<token>`), or is signed in, shows only this section (`shAlone`). The connect screen has a button to it.
-- Its session (`src/js/40_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook. In the beta it is the notebook's own session.
-- The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer), and `project_state` only for a space whose `rev` changed.
+- **Whose name a save goes out in:** when another account signs in from another tab, `shForget()` redraws the page at once, so no form of the last account is left to send.
+- Its session (`src/js/40_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
+- The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
 - **Which builds have it:** the live page and the beta. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
   published trial copy and previews are built without them on purpose: what is tried there must not reach the real shared clients.
 - Tests: `t_shared_clients.py`, two people in two browsers on the real schema (`tests/shared_mock.py`). `python3 t_shared_clients.py lost` runs one part.

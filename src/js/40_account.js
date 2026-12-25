@@ -17,7 +17,11 @@ async function sbAuthReq(path,body,method,token){
   const r=await sbFetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
   let j=null;try{j=await r.json()}catch(_){}
   return {ok:r.ok,status:r.status,j,wait:sbWait(r)}}
-function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};sbLS.set(SB_SESS,sbSess);return sbSess}
+/* full browser storage: the session is only in this page, and the older one still stored (its refresh token is used up) must not be taken back */
+let sbStale="";
+const sbStored=()=>{const s=sbLS.get(SB_SESS);return s&&s.access_token!==sbStale?s:null};
+function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};
+  sbStale="";if(!sbLS.set(SB_SESS,sbSess)){const s=sbLS.get(SB_SESS);sbStale=s?s.access_token:""}return sbSess}
 async function sbSignIn(email,pw){
   let r;try{r=await sbAuthReq("token?grant_type=password",{email,password:pw})}catch(_){throw new Error("net")}
   if(!r.ok)throw new Error(r.status===400||r.status===401||r.status===422?"bad":r.status===429?"rate":"other");
@@ -33,7 +37,7 @@ let sbOther=false;
 const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
 /* whose rows the page shows: the account's own notebook, or the shared section's (41_shared.js) */
 const sbWho=()=>{const d=sbDb();return d?d.uid:shS&&shS.uid};
-function sbAdopt(){const s=sbLS.get(SB_SESS),who=sbWho();
+function sbAdopt(){const s=sbStored(),who=sbWho();
   sbOther=!!(s&&s.user&&who&&s.user.id!==who);if(sbOther)return false;
   /* compared by the token itself: after a 401 this tab sets expires_at=0, and the same token must not be taken back from storage */
   if(s&&s.user&&(!sbSess||s.access_token!==sbSess.access_token)){sbSess=s;return true}return false}

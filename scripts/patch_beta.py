@@ -11,7 +11,7 @@ def rep(old, new, count=1):
     src = src.replace(old, new)
 
 import os
-SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co").strip().rstrip("/")  # your own Supabase project (optional; only for the friends-beta build)
+SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co").strip().rstrip("/")  # your own Supabase project (also in the live page, for the shared clients: build.py)
 SB_KEY = os.environ.get("DAFTAR_SB_KEY","sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")   # publishable key: meant to be public, RLS protects the data
 
 if not (SB_URL and SB_KEY): sys.exit("patch_beta.py: DAFTAR_SB_URL or DAFTAR_SB_KEY is empty: nobody could sign in")
@@ -450,7 +450,7 @@ async function bootBeta(){
 
 
 /* ----- first run: the guided tour (startTour is in the shared parts), shown once per account ----- */
-function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()})}})}
+function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()});if(shInvite)goView("shared")}})}   // someone who came with an invite gets back to it
 
 /* ----- feedback and account ----- */
 const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
