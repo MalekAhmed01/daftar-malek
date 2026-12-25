@@ -1,7 +1,7 @@
 /* ---- trash ---- */
 let trash=[], trashCol=null;
 async function toTrash(kind,item,subs){if(!trashCol||!item)return;const {id,...data}=item;
-  try{await trashCol.doc("x"+sid()).set({kind,id,data,subs:(subs||[]).map(({id,...d})=>({id,data:d})),title:kind==="note"?item.text:item.title,deletedAt:Date.now()})}catch(_){}}
+  try{await trashCol.doc("x"+sid()).set({kind,id,data,subs:(subs||[]).map(({id,...d})=>({id,data:d})),title:kind==="note"?item.text:item.title,deletedAt:Date.now()+siteOff})}catch(_){}}
 async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
   try{if(x.kind==="note")await notesCol.doc(x.oid).set(x.data);
     else if(x.kind==="video"){await ctRestoreVideo(x)}
@@ -71,7 +71,7 @@ function settingsGroups(){
       ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="set-add"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
   const rtHtml=d.routine.map((it,i)=>`<div class="set-row set-ed"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="عنصر الروتين" maxlength="40">
       <button type="button" class="x" data-srtup="${i}" aria-label="حرّك «${esc(it.t)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيل «${esc(it.t)}»">×</button></div>`).join("");
-  const now=Date.now();
+  const now=Date.now()+siteOff;
   const tr=trash.slice().sort((a,b)=>b.deletedAt-a.deletedAt);
   const trHtml=tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));
     return `<div class="set-row trash-row"><span class="set-t"><span dir="auto">${esc(clip(x.title||"",70))}</span><small>${x.kind==="note"?"نوت":x.kind==="video"?"فيديو":"تاسك"}${(x.subs||[]).length?` ومعاه ${x.subs.length} فرعي`:""} · هيتمسح خالص بعد ${left===1?"يوم":left+" أيام"}</small></span><button class="mini" type="button" data-restore="${esc(x.id)}">رجّعه</button></div>`}).join(""):`<div class="set-empty">مفيش حاجة ممسوحة.</div>`;

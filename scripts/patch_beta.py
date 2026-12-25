@@ -82,7 +82,7 @@ addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
      storing it again could bring back an edit the other tab has already sent. */
   if(!sbLS.get(SB_SESS)){if(sbSess){const d=sbDb();if(d)btPut();sbSess=null;if(d){d.sync();if(d.busy())d.savePending();
       /* the first tab removed the offline copy, and putting the words in the queue stored it again. Then nothing more is written here, unless something is still unsent or unsaved: the browser asks before leaving, and after «stay» the page goes on */
-      sbLS.set(d.ck,null);d.noCache=true;if(!d.busy()&&!fDirty&&!fBusy&&!fSaving)btStop()}location.reload()}return}
+      sbLS.set(d.ck,null);d.noCache=true;if(!d.busy()&&!fDirty&&!fBusy&&!fSaving&&!calBusy)btStop()}location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
 async function sbUser(body){
@@ -344,7 +344,7 @@ class SupabaseDB{
        Not for a script: it goes with its video, and bringing it back alone would show nothing */
     const lost=name==="videoscripts"?[]:[...done].filter(id=>fresh[id]===undefined&&!(id in remote)&&!ops.some(o=>o.id===id&&o.t==="delete")).map(id=>[id,f.docs[id]||f.gone[id]]).filter(x=>x[1]);done.forEach(id=>{delete f.gone[id]});
     if(lost.length){const t=lost.length>1?lost.length+" حاجات اتمسحوا":"«"+String(lost[0][1].title||lost[0][1].name||lost[0][1].text||{deals:"اتفاق عميل",dealpays:"دفعة من عميل",dealedits:"تعديل اتفاق",daysheet:"الشيت اليومي"}[name]||"").slice(0,30)+"» اتمسح";
-      toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>this.write(name,{t:"set",id,d})))}
+      toast(t+" من جهاز أو تاب تاني، فتعديلك ماتحفظش",()=>lost.forEach(([id,d])=>{this.write(name,{t:"set",id,d});if(name==="meetings"&&calCfg)calSave(id)}))}   // its event went with it: it gets another
     /* a refused row keeps its edits in the queue of this browser, and is named in the pill */
     ids.forEach(id=>{if(no[id]){const d=fresh[id]||{};f.bad[id]={why:no[id],k:ops.filter(o=>o.id===id).map(o=>o.k),t:String(d.title||d.name||d.text||id).slice(0,30)}}else if(done.has(id))delete f.bad[id]});
     const sent=new Set(ops.filter(o=>done.has(o.id)).map(o=>o.k));this.sync();
@@ -498,8 +498,8 @@ const btSendingFile=()=>fBusy||fSaving||cdnSending?"فيه ملف لسه بيت�
 /* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
 function btPut(){return Promise.allSettled([ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
 const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);
-async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&db.busy()&&!db.held();i++){if(db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
-  return!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
+async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&(calBusy||db.busy()&&!db.held());i++){if(!calBusy&&db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
+  return calBusy?"لم يرد التقويم بعد. انتظر لحظة ثم حاول من جديد.":!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
 /* 26 Nov: «رجّع داتا من ملف»: takes a file from «نزّل داتاي» (or one Claude prepared) and ADDS its rows; an id that already exists is left as it is */
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
    sheets and money months were dropped without a word). «files» stays out: a file's contents are not in the JSON, and its row alone would point at nothing. A new db.collection("…") in the
@@ -546,7 +546,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   catch(_){btMsg("معرفتش أضيف الداتا. جرّب تاني.",true)}});
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
-const btStop=()=>{sbGone=true;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
+const btStop=()=>{sbGone=true;calBusy=0;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
 function btWipeLocal(){btStop();try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>localStorage.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
