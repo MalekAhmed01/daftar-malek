@@ -73,7 +73,7 @@ function capClick(e){
   else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.date="";cap.opts=""}
   capPaint();$("#cap-title").focus()}
 /* #92: never a plain «saved» while the words are only on this device. GitHub's store tells it in held(), an account in onlyHere(). */
-function capHeld(){if(!db)return "";if(db.moved)return " (لم يُحفظ: انتقل الدفتر إلى حسابك)";if(db.lsBad)return " (لم يُحفظ على الجهاز: لا تغلق الصفحة)";
+function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على الجهاز: لا تغلق الصفحة)";
   if(!(db.onlyHere?db.onlyHere():db.held&&db.held()))return "";
   return db.authBad||(db.fatal&&db.fatal())?" (على هذا الجهاز فقط، راجع التنبيه أعلى الصفحة)":" (على هذا الجهاز، ويُرسل لاحقاً)"}
 async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!text)return;

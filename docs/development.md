@@ -570,10 +570,12 @@ cd <data repo> && git pull && git rm data/moved.json && git commit -m "Open the 
 - The code has to be on every device before that day: publish it some days earlier, and open the notebook once on each device.
 - It is seen when the page opens, every minute, and before a save when the last look is older than a minute (`look`, `mark` in `35_github_store.js`), from the list of files that is
   asked for anyway. A device remembers it (`gh-moved`), so it holds with no network. A device that is offline that day does not know, and still takes edits.
-- What was typed before it was seen is still sent (`movedLastWords`). Edits that reach GitHub from then on, or in the minute before, are named in the bar until they are
-  ticked off (`gh-late`, on that device only).
-- After that nothing is written: `write()` and file uploads are refused, a pressed one says so, boxes take no words (`readOnly`), and the calendar is not changed.
+- What was typed before it was seen is still sent, and a file on its way up is waited for (`movedLastWords`). Edits that reach GitHub from then on, or in the minute
+  before, are named in the bar until they are ticked off (`gh-late`, on that device only). A deletion is named too.
+- After that nothing is written: `write()` rejects (`e.closed`), file uploads and the calendar are refused, and an action of the user says so. Boxes and the script editor take
+  no words, and a form that was open stays open with its words. The journal's Obsidian file is left to the new notebook.
   Searching, the assistant and the shared clients go on. An account and the trial copy (its own branch) are not touched.
+- A list of files that fails (GitHub down for that one request) does not hold a save back. What is saved meanwhile is named when the list works again, if the page is still open.
 - `tests/t_moved_notebook.py`.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,

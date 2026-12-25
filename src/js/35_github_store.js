@@ -130,7 +130,9 @@ class GitHubDB{
       if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
       docs=d;sha=j.sha}
     /* take in the other tabs' edits first, then put all that waits on the new copy in order: a later patch put on it first would make replay skip the earlier ones */
-    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
+    this.sync();f.docs=docs;f.sha=sha;
+    const old=(this.pending[name]||[]).filter(o=>o.t==="delete"&&o.n===undefined);if(old.length){old.forEach(o=>{o.n=movedTitle(name,o.id,docs[o.id])});this.savePending()}   // from an older version, see write
+    this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
     if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -197,7 +199,8 @@ class GitHubDB{
       s.fn({id:s.docId,exists:!!d,fromCache:!f.fresh,data:()=>d?clone(d):undefined});return}
     let ids=Object.keys(f.docs);if(s.where){const [k,op,v]=s.where;ids=ids.filter(id=>{const x=f.docs[id][k];return op===">="?x>=v:op==="=="?x===v:op==="<="?x<=v:true})}
     s.fn({docs:ids.map(id=>({id,exists:true,data:()=>clone(f.docs[id])}))})}
-  write(name,op){if(this.moved){this.refuse(name,op);return Promise.resolve()}const f=this.file(name);this.sync();op.k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);this.own.add(op.k);
+  /* n: the name of what is deleted, for the list of late edits (46_moved.js) */
+  write(name,op){if(this.moved)return this.refuse(name,op);const f=this.file(name);this.sync();if(op.t==="delete")op.n=movedTitle(name,op.id,f.docs[op.id]);op.k=Date.now().toString(36)+Math.random().toString(36).slice(2,8);this.own.add(op.k);
     (this.pending[name]=this.pending[name]||[]).push(op);this.savePending();
     this.apply(f.docs,op,name);this.remember(name);this.emit(name);f.retry=0;this.flushSoon(name,700);return Promise.resolve()}
   flushSoon(name,ms){const f=this.files[name];if(!f||!(this.pending[name]||[]).length)return;
@@ -207,10 +210,9 @@ class GitHubDB{
     const f=this.files[name];if(!f.loaded||this.authBad||this.gone())return;
     if(f.inflight){f.again=true;return}
     if(this.hold(name))return;
-    /* never saved without knowing whether the notebook moved: what is sent after that is named (movedLate) */
-    if(Date.now()-this.looked>60000&&(this.pending[name]||[]).length){f.inflight=true;
-      try{await this.look()}catch(e){f.inflight=false;this.fail(name,e);return}
-      f.inflight=false;if(this.authBad||this.gone())return}
+    /* did the notebook move? What is sent after that is named (movedLate). A list that fails does not hold the save back: it is named when the list works again */
+    if(Date.now()-this.looked>60000&&(this.pending[name]||[]).length){f.inflight=true;await this.look().catch(e=>this.waitFor(e));
+      f.inflight=false;if(this.authBad||this.gone()||this.hold(name))return}
     this.sync();
     const ops=(this.pending[name]||[]).slice();if(!ops.length){if(f.fresh){f.why="";f.stuck=f.fatal=false}if(!this.busy())this.note();return}
     f.inflight=true;clearTimeout(f.retryT);f.retryT=null;this.note();
@@ -240,9 +242,11 @@ class GitHubDB{
     if(this.moved||this.closing)return;
     /* what is being typed goes into the queue first; the queue is still sent */
     this.closing=true;movedLastWords().finally(()=>{this.closing=false;this.moved=true;ghSave(GH_MOVED_KEY,this.cfg.repo.toLowerCase());movedLate(this.recent);this.recent=[];movedPaint()})}
-  /* an edit that is not taken: the screen goes back to what is stored, and it is said when somebody pressed for it */
-  refuse(name,op){this.refused=Date.now();if(!movedPressed()||name==="config"&&op.id==="app")return;movedSay();
-    const f=name&&this.files[name];if(f)setTimeout(()=>{f.subs.forEach(s=>{if(s.docId)s.sig=null});this.emit(name)},50)}
+  /* an edit that is not taken is an error for the one who asked, so a form keeps its words. The screen goes back to what is stored (for what the page tries
+     by itself at most every 10 s: a redraw must not start the next try at once), and it is said when somebody did it */
+  refuse(name,op){const now=this.refused=Date.now(),f=name&&this.files[name],did=movedPressed()&&!(name==="config"&&op.id==="app");if(did)movedSay();
+    if(f&&(did||!(now-f.back<10000))){f.back=now;setTimeout(()=>{f.subs.forEach(s=>{if(s.docId)s.sig=null});this.emit(name)},50)}
+    const p=Promise.reject(Object.assign(new Error("closed"),{closed:true}));p.catch(()=>{});return p}
   /* 24 Dec: asked before the page writes something by itself. true = GitHub answered just now that these files are the ones in memory
      (a newer one is read first). fresh alone is not enough: a page a phone kept in memory for days is still "fresh". */
   async current(names){

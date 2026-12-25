@@ -80,7 +80,7 @@ function paintPomo(){
   const inn=$("#pomo-in");
   if(showBar){
     const [tag,to]=mnHidden("focus")?["div",""]:["button",' type="button" data-nav="focus"'];
-    if(pomo.doneAt)inn.innerHTML=`<${tag} class="pomo-what"${to}>خلصت جلسة ${esc(onWhat(pomo.title))}<small>${pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></${tag}>
+    if(pomo.doneAt)inn.innerHTML=`<${tag} class="pomo-what"${to}>خلصت جلسة ${esc(onWhat(pomo.title))}<small>${movedOn()&&!pomo.sesId?"لم تُسجل":pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></${tag}>
       <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
     else{const brk=pomo.kind==="break";
       inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><${tag} class="pomo-what"${to}>${brk?(pomo.long?"استراحة طويلة":"استراحة"):esc(pomo.title||NOTASK)}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></${tag}>

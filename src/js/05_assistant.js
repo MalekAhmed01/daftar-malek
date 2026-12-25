@@ -128,7 +128,7 @@ function aiActText(a){const t=id=>{const x=tasks.find(y=>y.id===id);return x?"«
     case "add":return `تاسك جديد: «${clip(a.title,60)}»${AREA[a.area]?" في "+AREA[a.area]:""}${a.today?" للنهارده":""}`;
     case "sub":return `فرعي تحت ${t(a.parent)}: «${clip(a.title,60)}»`;case "note":return `نوت: «${clip(a.text,70)}»`}return ""}
 async function aiApply(mi){
-  const m=aiMsgs[mi];if(!m)return;let n=0;
+  const m=aiMsgs[mi];if(!m)return;if(movedOn()){movedSay();return}let n=0;
   for(const a of m.actions.filter(x=>x.on&&!x.applied)){
     try{
       if(a.type==="plan"){const t=tasks.find(x=>x.id===a.id);if(t)await write(t.id,t.repeat?{skip:"",planDate:today()}:{planDate:today()})}

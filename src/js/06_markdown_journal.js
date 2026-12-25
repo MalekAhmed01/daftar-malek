@@ -134,7 +134,8 @@ async function jFileTurn(d){if(!(vault&&vaultOk))return;
   const seen=jFileSeen,path=jPath(d),r=await vaultRead(path,true),rec=(await idbGet(J_FILES))||{},f=db.files&&db.files.journal;
   const ft=r?jStrip(r.text.replace(/\r\n?/g,"\n")).trimEnd():"";
   const old=jMem[path]||rec[path],back=!!(r&&old&&old.m&&r.mod<old.m-2000&&ft!==old.t);   // an older copy of the file came back
-  const had=typeof seen[d]==="string"?seen[d]:back||!old?undefined:old.t===undefined?old:old.t,now=jStored(d),write=jWait.has(d);
+  const had=typeof seen[d]==="string"?seen[d]:back||!old?undefined:old.t===undefined?old:old.t,now=jStored(d),write=jWait.has(d)&&!movedOn();   // after the move the file belongs to the new notebook
+ 
   if(seen!==jFileSeen)return;   // another folder was chosen meanwhile
   if(f&&!f.fresh)return;   // the journal has not answered in this visit: what is here may be an old copy, or only the new words
   seen[d]=1;
@@ -165,7 +166,7 @@ async function jSave(){jSaveT=null;const ta=$("#j-text");if(!ta)return;const d=t
   if(jFile[d])jFileSeen[d]=jFile[d].file;   // the box has what the file had
   jBase=text;delete jFile[d];   // the box is now made from «text»
   const say=t=>{if(jDay===d){jState=t;jPaint()}};
-  try{await jPut(d,text,was)}catch(_){say("ماتحفظش، هيجرّب تاني");return}
+  try{await jPut(d,text,was)}catch(_){say(movedOn()?"لم يُحفظ":"ماتحفظش، هيجرّب تاني");return}
   jWaits(d,true);
   try{await jFileSync(d);say("اتحفظ")}
   catch(e){if(e&&e.name==="NotAllowedError"){vaultOk=false;say("اتحفظ هنا. اسمح بمجلد Obsidian من «الملفات»")}else say("اتحفظ هنا، وملف Obsidian لم يُكتب بعد")}}
