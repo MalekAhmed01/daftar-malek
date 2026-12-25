@@ -1903,7 +1903,7 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 .sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel small{font-size:13px;color:var(--muted)}
 #sh .sh-link{font-size:13px}
 /* one client's page (42_shared_client.js) */
-#sh .sh-back{align-self:flex-start;padding-inline:0}#sh .sh-switch{margin:0}
+#sh .sh-back{align-self:flex-start;padding-inline:0}#sh .sh-switch{margin:0}#sh .sh-client>form+h3{margin-top:16px}
 #sh .sh-list li:has(>.sh-open){display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0}
 .sh-open{flex:1 1 200px;min-width:0;min-height:44px;display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:start;font:inherit;color:inherit;background:none;border:0;padding:4px 0}button.sh-open{cursor:pointer}
 @media(hover:hover){button.sh-open:hover .sh-n{color:var(--accent)}}.sh-open small,.sh-stage{font-size:13px;font-weight:400;color:var(--muted)}.sh-items .sh-n{font-size:15px}
