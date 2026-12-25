@@ -2,6 +2,8 @@
 # longest first. Need not be exact; a test that is not here counts as 30.
 95 t_beta_queue_import
 20 t_offline
+85 t_shared_clients
+50 t_shared_work
 81 t_sync_errors
 78 t_beta
 75 t_content

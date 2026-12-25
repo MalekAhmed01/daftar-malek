@@ -23,6 +23,7 @@ if os.path.exists(os.path.join(base_dir, "sw.js")):
     open(os.path.join(base_dir, "sw.js"), "a").write("self.addEventListener('message',e=>{caches.open=()=>e.data==='hang-cache'?new Promise(()=>{}):Promise.reject(new Error('broken'))});\n")
 
 mode = {"v": "up"}
+late = []   # one entry for each slow answer not sent yet
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -36,9 +37,12 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body[:len(body) // 2]); self.wfile.flush()
             if mode["v"] == "stall": time.sleep(9)
             self.close_connection = True; return
-        if mode["v"] == "slow": time.sleep(9)
+        slow = mode["v"] == "slow"
+        if slow: late.append(1); time.sleep(9)
         try: super().do_GET()
         except (BrokenPipeError, ConnectionResetError): pass
+        finally:
+            if slow: late.pop()
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), lambda *a: H(*a, directory=site))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f"http://localhost:{srv.server_address[1]}/daftar-malek/"
@@ -131,7 +135,13 @@ with sync_playwright() as p:
         ok(r and nv() == "333333333333" and shows_tasks() and took < 8, f"{what}: the kept notebook opens ({took:.1f}s)")
 
     net("gone"); ok(open_() and nv() == "333333333333", "a bad publish answers 404: the kept notebook opens, not GitHub's error page")
-    # a slow answer that arrives in the end is the page kept for next time
+    # a slow answer that arrives in the end is the page kept for next time.
+    # A slow answer reads the file when it wakes, so the ones asked above must be gone before the file changes:
+    # one that woke later sent the new page, and the worker had kept it before the reload below.
+    for _ in range(150):
+        if not late: break
+        pg.wait_for_timeout(100)
+    ok(not late, "test setup: no slow answer from the steps above is still on its way")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="444444444444"')))
     net("slow"); open_(); ok(nv() == "333333333333", "slow server: the kept page opens")
     for _ in range(60):

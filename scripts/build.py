@@ -13,6 +13,7 @@
 # "@@" anywhere else stops the build (write "@"+"@" in code that really needs it).
 # A line that is only @@news@@ (26_news.js) becomes one release per file in changes/: see changes/README.md.
 # Owner and trial builds also get the sleep script link from appscript/sleep_url.txt (git-ignored; optional).
+# DAFTAR_SB_URL and DAFTAR_SB_KEY (optional, together): the Supabase project of the shared clients.
 import os, re, sys, json, glob, datetime, subprocess
 D = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(D)
@@ -105,6 +106,14 @@ if owner:
     url = rd(p).strip() if os.path.exists(p) else ""
     if page.count('const SL_URL="";') != 1: fail('owner build: expected const SL_URL=""; once in src/js')
     page = page.replace('const SL_URL="";', "const SL_URL=" + json.dumps(url).replace("</", "<\\/") + ";")
+
+# the Supabase project of the shared clients (43_account.js). Without it the page has no shared section
+SB = 'const SB_URL="", SB_KEY="",'
+sb = [os.environ.get(k, "").strip() for k in ("DAFTAR_SB_URL", "DAFTAR_SB_KEY")]
+if any(sb):
+    if page.count(SB) != 1: fail("expected %s once in src/js" % SB)
+    if not all(sb): fail("DAFTAR_SB_URL and DAFTAR_SB_KEY go together: one of them is empty")
+    page = page.replace(SB, "const SB_URL=%s, SB_KEY=%s," % tuple(json.dumps(x).replace("</", "<\\/") for x in (sb[0].rstrip("/"), sb[1])))
 
 if not test:
     with open(out, "w", encoding="utf8") as f: f.write(page)

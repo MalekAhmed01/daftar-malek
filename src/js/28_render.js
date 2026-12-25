@@ -8,7 +8,10 @@ let drawnDay="",lastAct=0;["pointerdown","pointermove","keydown"].forEach(n=>doc
 function dayTurn(back){if(!drawnDay||drawnDay===today()||document.hidden)return;const a=focusEl();
   if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(back!==true&&Date.now()-lastAct<60000))return;render()}
 setInterval(dayTurn,30000);document.addEventListener("visibilitychange",()=>dayTurn(true));
-function render(){drawnDay=today();
+function render(){
+  if(arriving){if(!drawWait)drawWait=setTimeout(()=>{drawWait=0;render()},16);return}   // see onArrival
+  if(drawWait){clearTimeout(drawWait);drawWait=0}   // drawn now for another reason: that has everything in it
+  drawnDay=today();
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
@@ -26,6 +29,7 @@ function renderInner(){
      $("#counts").innerHTML+=`<div class="ts-act">${pr?`<button type="button" class="hint-chip" data-goto="notes">نوتس (${pr})</button>`:""}<button type="button" class="h-link paper-l" data-paper="1">انسخ للورقة</button></div>`}}
   $("#chips").hidden=view!=="all";const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=ghScreen||view!=="all";
   const v=$("#view");
+  if(view==="shared"&&(shAlone||!ghScreen)){shPaint(v);return}   // needs no notebook
   if(!loaded||ghScreen){return}
   if(view==="today"){
     v.innerHTML=todayView(todayList,doneToday);
@@ -36,7 +40,7 @@ function renderInner(){
   }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);
   }else if(view==="clients"){
     const names=clientNames();
-    v.innerHTML=(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
+    v.innerHTML=shSwitch("clients")+(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
       `<form class="proj" id="new-client"><div class="proj-head"><h2>عميل جديد</h2></div>
         <div class="cl-form"><label style="flex:1 1 160px">الاسم<input id="nc-name" maxlength="60" required></label>
         <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-ncmode="single" aria-pressed="true">بالقطعة</button><button type="button" class="chip" data-ncmode="package" aria-pressed="false">باكدج</button></div>

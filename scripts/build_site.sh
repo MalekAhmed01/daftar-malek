@@ -4,7 +4,7 @@
 #   sh scripts/build_site.sh OUT preview    one trial build only (for a pull-request preview)
 # Private inputs, all optional (a missing one only turns that feature off):
 #   appscript/demo_url.txt, appscript/sleep_url.txt   Apps Script links (written from CI secrets in the pipeline)
-#   DAFTAR_SB_URL, DAFTAR_SB_KEY                     the beta's Supabase project
+#   DAFTAR_SB_URL, DAFTAR_SB_KEY                     the Supabase project of the beta and of the live page's shared clients
 # The live page is built with DAFTAR_OWN=1 (the owner's own notebook gets the sleep calendar); beta never is.
 # This script uses fixed temporary names (_live.html, _site.html, ...), so never run two at the same time in one checkout.
 set -e
@@ -20,7 +20,8 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 assets() { cp "$A"/sw.js "$A/$1"/icon-180.png "$A/$1"/icon-192.png "$A/$1"/icon-512.png "$A/$1"/manifest.webmanifest "$2"/; cp -R ../src/vendor "$2"/; }
 
 # trial copy: data from the "test" branch of the data repo, its own browser storage (patch_stage.py)
-sh $S/build.sh stage.html test >/dev/null
+# no Supabase project: what is tried there must not reach the real shared clients
+env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY sh $S/build.sh stage.html test >/dev/null
 if [ "$MODE" = preview ]; then
   python3 $S/wrap.py stage.html "$OUT/index.html"; assets test "$OUT"; python3 $S/build_share.py "$OUT/c/index.html"; touch "$OUT/.nojekyll"
   echo "built preview into $OUT"; exit 0
@@ -36,7 +37,7 @@ python3 $S/wrap.py _live.html "$OUT/index.html"; assets live "$OUT"
 for d in "$OUT" "$OUT/test" "$OUT/beta"; do python3 $S/build_share.py "$d/c/index.html"; done
 
 # friends' beta = live build (without the owner's extras) + demo + beta (Supabase)
-env -u DAFTAR_OWN sh $S/build.sh _site.html >/dev/null
+env -u DAFTAR_OWN -u DAFTAR_SB_URL -u DAFTAR_SB_KEY sh $S/build.sh _site.html >/dev/null
 python3 $S/patch_demo.py _site.html _demo.html >/dev/null
 python3 $S/patch_beta.py _demo.html _beta.html >/dev/null
 python3 $S/wrap.py _beta.html "$OUT/beta/index.html"; assets beta "$OUT/beta"

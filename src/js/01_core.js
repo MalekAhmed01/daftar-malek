@@ -27,6 +27,10 @@ function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "ا
   const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
 const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
+/* data that arrives by itself (opening the notebook, an answer from the server): a redraw it asks for waits a moment, so what comes together is drawn once (#12).
+   What you write here is still drawn at once. render() in 28_render.js does the waiting. */
+let arriving=0,drawWait=0;
+function onArrival(f){arriving++;try{f()}finally{arriving--}}
 let projects=[], projCol=null, pendingRender=false;
 let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}, routCol=null;
 let notes=[], notesCol=null;

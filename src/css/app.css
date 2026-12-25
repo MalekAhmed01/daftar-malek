@@ -2043,3 +2043,31 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 #dl-why input{box-sizing:border-box;width:100%;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .dl-hist{list-style:none;margin:0;padding:0}.dl-hist li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.dl-hist span{font-size:13px;color:var(--muted)}
 .dl-hist b{display:block;font-weight:500;font-size:15px}.dl-hist p{margin:2px 0 0;font-size:15px;color:var(--muted)}
+/* the shared clients (44_shared.js, #115) */
+.sh-switch{margin-bottom:12px;max-width:360px}
+#sh{overflow-wrap:anywhere}#sh p{margin:0}#sh h2,#sh h3{margin:0;font-weight:600}#sh h3{font-size:15px}
+#sh .section{display:flex;flex-direction:column;gap:12px;padding:16px 0}html body #view #sh .section h2{padding:0;border:0;display:block;font-size:20px}
+#sh .sh-card{max-width:480px;margin-inline:auto}
+#sh .btn{min-height:44px}#sh .mini{min-height:44px;padding:0 14px}#sh[aria-busy="true"] .btn{opacity:.6;cursor:progress}#sh .btn.danger{color:var(--red);border-color:var(--red)}
+.sh-form{display:flex;flex-direction:column;gap:12px}.sh-form label{display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:500}
+#sh input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+#sh input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}#sh input[dir="ltr"]{text-align:left}
+.sh-by{color:var(--muted)}#sh dl{margin:0;border-block:1px solid var(--line)}#sh dt{font-weight:500;padding-top:10px}#sh dd{margin:0;padding-bottom:10px;color:var(--muted)}#sh dd+dt{border-top:1px solid var(--line)}
+.sh-warn{color:var(--red);font-size:15px;font-weight:500}#sh>.sh-warn{padding:0 0 12px}
+.sh-row,.sh-ask,.sh-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sh-ask>span{flex:0 1 auto}
+.sh-head{justify-content:space-between;align-items:flex-start}.sh-head>div{flex:1 1 180px;min-width:0}
+.sh-list,.sh-panel ul{list-style:none;margin:0;padding:0}.sh-list li{padding:14px 0;border-top:1px solid var(--line);font-size:17px;font-weight:500}
+.sh-add{display:flex;gap:8px;max-width:480px}.sh-add input{flex:1}.sh-add .btn{flex:none}
+.sh-panel{display:flex;flex-direction:column;gap:10px;padding:12px 0 0;border-top:1px solid var(--line)}
+.sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel small{font-size:13px;color:var(--muted)}
+#sh .sh-link{font-size:13px}
+/* one client's page (45_shared_client.js) */
+#sh .sh-back{align-self:flex-start;padding-inline:0}#sh .sh-switch{margin:0}#sh .sh-client>form+h3{margin-top:16px}
+#sh .sh-list li:has(>.sh-open){display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0}
+.sh-open{flex:1 1 200px;min-width:0;min-height:44px;display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:start;font:inherit;color:inherit;background:none;border:0;padding:4px 0}button.sh-open{cursor:pointer}
+@media(hover:hover){button.sh-open:hover .sh-n{color:var(--accent)}}.sh-open small,.sh-stage{font-size:13px;font-weight:400;color:var(--muted)}.sh-items .sh-n{font-size:15px}
+.sh-acts{display:flex;gap:8px;align-items:center}#sh[aria-busy=true] :is(.sh-acts,.sh-items .mini){opacity:.55;transition:opacity .2s .3s}.sh-late{color:var(--red);font-weight:500}
+#sh select{box-sizing:border-box;min-height:44px;max-width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 12px}#sh select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sh-ed{max-width:480px;width:100%}.sh-two{display:flex;flex-wrap:wrap;gap:12px}.sh-two>label{flex:1 1 180px;min-width:0}
+.sh-acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}#sh .sh-acc{padding:12px 0}
+body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [data-search]){display:none!important}
