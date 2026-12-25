@@ -5,11 +5,11 @@
 const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";
 const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
 let sbSess=sbLS.get(SB_SESS);
-/* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body), so one that never
+/* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body, or `body` ms), so one that never
    settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
    Not a call to ghFetch: an account needs no GitHub store. */
-const sbFetch=async(url,opt)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
-  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,60000)}};
+const sbFetch=async(url,opt,body)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
+  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,body||60000)}};
 /* ms the server asks to wait before the next request (Retry-After), 0 = it does not ask.
    Supabase does not let the browser read that header (checked 23 Dec 2026), so a 429 is a minute and a 503 gets the normal back-off, unless that changes */
 const sbWait=r=>{const ra=(+r.headers.get("retry-after")||0)*1000;return r.status===429||(ra&&r.status===503)?Math.min(ra>0?ra:60000,3600000):0};

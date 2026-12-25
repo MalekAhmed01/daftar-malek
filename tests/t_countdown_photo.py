@@ -96,5 +96,5 @@ with page(1280,800,build=B) as pg:
     pg.click("[data-cdn-edit]"); pg.evaluate("cdnBoot({exists:true,data:()=>({on:true,items:[{...cdnItems[0],bg:'red',img:undefined}]})})"); save(pg); until(pg,"!cdnDraft")
     ok(item(pg)["bg"]=="red","a colour chosen there, untouched here, stays: %s"%item(pg)["bg"])
 if B=="stage_full.html":
-    beta=open("../build/beta_full.html",encoding="utf8").read(); ok('id="cdn-file"' not in beta,"not in the friends' beta, which keeps no files")
+    beta=open("../build/beta_full.html",encoding="utf8").read(); ok('id="cdn-file"' in beta,"accounts have it too (25 Dec, #45): t_library_supabase saves one")
 done(); sys.exit(bool(fails))
