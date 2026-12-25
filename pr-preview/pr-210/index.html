@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Z6WqTrF82CcUMOWkyMgigLOGaf5iNpkz8oRtDpcSRXg=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-abdI68q9CqfvuvPL2gqzL5BgV5SiFZkyJgdQiZmlf9w=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2128,22 +2128,22 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 /* the shared clients (41_shared.js, #115) */
 .sh-switch{margin-bottom:12px;max-width:360px}
 #sh{overflow-wrap:anywhere}#sh p{margin:0}#sh h2,#sh h3{margin:0;font-weight:600}#sh h3{font-size:15px}
-#sh .section{display:flex;flex-direction:column;gap:12px;padding:16px}html body #view #sh .section h2{padding:0;border:0;display:block;font-size:20px}
+#sh .section{display:flex;flex-direction:column;gap:12px;padding:16px 0}html body #view #sh .section h2{padding:0;border:0;display:block;font-size:20px}
 #sh .sh-card{max-width:480px;margin-inline:auto}
 #sh .btn{min-height:44px}#sh .mini{min-height:44px;padding:0 14px}#sh[aria-busy="true"] .btn{opacity:.6;cursor:progress}#sh .btn.danger{color:var(--red);border-color:var(--red)}
 .sh-form{display:flex;flex-direction:column;gap:12px}.sh-form label{display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:500}
 #sh input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
 #sh input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}#sh input[dir="ltr"]{text-align:left}
 .sh-by{color:var(--muted)}#sh dl{margin:0;border-block:1px solid var(--line)}#sh dt{font-weight:500;padding-top:10px}#sh dd{margin:0;padding-bottom:10px;color:var(--muted)}#sh dd+dt{border-top:1px solid var(--line)}
-.sh-warn{color:var(--red);font-size:15px;font-weight:500}#sh>.sh-warn{padding:0 16px 12px}
-.sh-row,.sh-ask,.sh-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sh-ask>span{flex:1 1 200px}
+.sh-warn{color:var(--red);font-size:15px;font-weight:500}#sh>.sh-warn{padding:0 0 12px}
+.sh-row,.sh-ask,.sh-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sh-ask>span{flex:0 1 auto}
 .sh-head{justify-content:space-between;align-items:flex-start}.sh-head>div{flex:1 1 180px;min-width:0}
 .sh-list,.sh-panel ul{list-style:none;margin:0;padding:0}.sh-list li{padding:14px 0;border-top:1px solid var(--line);font-size:17px;font-weight:500}
-.sh-add{display:flex;gap:8px}.sh-add input{flex:1}.sh-add .btn{flex:none}
+.sh-add{display:flex;gap:8px;max-width:480px}.sh-add input{flex:1}.sh-add .btn{flex:none}
 .sh-panel{display:flex;flex-direction:column;gap:10px;padding:12px 0 0;border-top:1px solid var(--line)}
 .sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel small{font-size:13px;color:var(--muted)}
 #sh .sh-link{font-size:13px}
-.sh-acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}#sh .sh-acc{padding:12px 16px}
+.sh-acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}#sh .sh-acc{padding:12px 0}
 body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [data-search]){display:none!important}
 </style>
 
@@ -7410,7 +7410,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="958732030033";
+const NV_ID="758917183761";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9648,7 +9648,7 @@ function shNew(key,input,name,args){name=name.trim();
 
 /* ---------- drawing ---------- */
 const shBtn=(act,label,id="",cls="btn")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}">${label}</button>`;
-const shGo=(what,label,busy)=>`<button class="btn primary" type="submit" id="sh-go-${esc(what)}" aria-disabled="${shS.busy===what}">${shS.busy===what?busy:label}</button>`;
+const shGo=(what,label,busy,cls="btn primary")=>`<button class="${cls}" type="submit" id="sh-go-${esc(what)}" aria-disabled="${shS.busy===what}">${shS.busy===what?busy:label}</button>`;
 /* «sure?» in place, before anything that takes something from somebody */
 const shAsk=(key,label,q,yes)=>shS.ask===key?`<span class="sh-ask"><span>${q}</span>${shBtn("yes",yes,key,"btn danger")}${shBtn("no","إلغاء",key)}</span>`:shBtn("ask",label,key,"mini");
 /* the switch at the top of the two clients pages */
@@ -9667,7 +9667,7 @@ const shCard=x=>`<section class="section sh-card">${x}</section>`;
 function shView(){
   const body=!SB_URL?shCard(`<p>العملاء المشتركون غير متاحين في هذه النسخة.</p>`):
     shInvite?shInviteView():
-    !sbSess?shCard(`<h2>العملاء المشتركون</h2><p>عملاء تعمل عليهم مع شريكك، ويراهم كلاكما. سجّل الدخول بحسابك.</p>${shNote()}${shLogin("دخول")}<p class="note">ليس لديك حساب؟ اطلبه ممن دعاك.</p>`):
+    !sbSess?shCard(`<h2>${shAlone?"تسجيل الدخول":"العملاء المشتركون"}</h2><p>عملاء تعمل عليهم مع شريكك، ويراهم كلاكما. الدخول بحسابك.</p>${shNote()}${shLogin("دخول")}<p class="note">ليس لديك حساب؟ اطلبه ممن دعاك.</p>`):
     !shS.list?shCard(shNote()||`<p>جارٍ التحميل…</p>`)+shAccount():
     !shSpaces().length?shCard(`<h2>مساحة مشتركة جديدة</h2><p>مكان واحد لعملاء تعمل عليهم مع شريكك. بعدها ترسل إليه رابط الدعوة.</p>${shNote()}
       <form class="sh-form" id="sh-create"><label>اسم المساحة<input id="sh-name" maxlength="120" placeholder="مثال: عملاء الفيديو" required></label>${shMe}
@@ -9691,7 +9691,7 @@ function shSpace(p){
       <button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div>
     ${open?shPanel(p,st,on):""}
     ${cl.length?`<ul class="sh-list">${cl.map(c=>`<li>${shBdi(c.name)}</li>`).join("")}</ul>`:""}
-    ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…")}</form>
+    ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…",shS.panel||shSpaces().length>1?"btn":"btn primary")}</form>
       <p class="note">يراه كل من في المساحة.${shAlone?"":" العميل الخاص بك أضفه في «عملائي»."}</p>`:`<p class="note">يضيف صاحب المساحة أول عميل، وبعدها يمكنك الإضافة.</p>`}</section>`}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
