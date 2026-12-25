@@ -35,8 +35,8 @@ def seed(i, **d): sb.put(A, "tasks", i, {"title": "تاسك " + i, "area": "work
 try:
     code, log = tool("list")
     ok(code == 2 and "login" in log, "before login: says to log in")
-    code, log = tool("login", stdin="owner@example.com\nwrong\n")
-    ok(code == 2 and not os.path.exists(chain) and "wrong" not in log, "wrong password: nothing is kept")
+    code, log = tool("login", stdin="owner@example.com\nzz-typed-9\n")
+    ok(code == 2 and not os.path.exists(chain) and "zz-typed-9" not in log, "wrong password: nothing is kept")
     code, log = tool("login", stdin="owner@example.com\n" + PW + "\n")
     ok(code == 0, "login (%s)" % log[-300:])
     kept = base64.b64decode(open(chain).read()).decode()
@@ -114,6 +114,79 @@ try:
 
     code, log = tool("logout")
     ok(code == 0 and not os.path.exists(chain), "logout: the session is removed")
+    # ---------- from the full review
+    sb.docs.pop((A, "config", "areas"))
+    code, log = tool("login", stdin="owner@example.com\n" + PW + "\n"); ok(code == 0, "login again")
+    code, log = tool("login", stdin="owner@example.com\nwrong\n")
+    ok(code == 2 and "wrong email or password" in log and "DAFTAR_SB_EMAIL" not in log, "wrong password: says so in the tool's own words")
+    seed("m", area="personal", kind="family", client="عميل", pri="red", status="done", doneAt=1, doneDate=T)
+    code, log = tool("add", "فرعي", "--parent", "m", "--area", "work")
+    sub = [v for v in mine().values() if v.get("title") == "فرعي"]
+    ok(code == 0 and sub and sub[0]["parentId"] == "m" and (sub[0]["area"], sub[0]["kind"], sub[0]["client"], sub[0]["pri"]) == ("personal", "family", "عميل", "red"),
+       "add --parent: takes the main task's area, kind, client and priority (%s)" % log[-200:])
+    ok(task("m")["status"] == "open", "add --parent: a done main task opens again")
+    sid_ = [i for i, v in mine().items() if v.get("title") == "فرعي"][0]
+    for what, extra in (("a sub-task", {"parentId": "m"}), ("a repeating task", {"repeat": {"days": [1]}}), ("a repeat copy", {"repeatOf": "r"}),
+                        ("a course", {"course": {"chapters": []}}), ("a book", {"book": {"total": 1}})):
+        seed("par", **extra); n = len(mine()); code, log = tool("add", "x", "--parent", "par")
+        ok(code == 2 and len(mine()) == n, "no sub-task under " + what); sb.docs.pop((A, "tasks", "par"))
+    for f in ("area", "client"):
+        code, log = tool("edit", sid_, "--" + f, "work")
+        ok(code == 2 and task(sid_)[f] != "work", "a sub-task keeps its main task's " + f)
+    sb.put(A, "tasks", "m", {**task("m"), "stage": "x"})
+    code, log = tool("edit", "m", "--area", "work")
+    ok(code == 0 and (task("m")["area"], task("m")["kind"], task("m")["stage"]) == ("work", "", ""), "area change: the old kind and stage are dropped")
+    ok((task(sid_)["area"], task(sid_)["kind"]) == ("work", ""), "area change: the sub-tasks follow")
+    tool("edit", "m", "--client", " آخر "); ok(task("m")["client"] == "آخر" and task(sid_)["client"] == "آخر", "client change: trimmed, and the sub-tasks follow")
+
+    seed("pk", park={"at": 1}); code, log = tool("edit", "pk", "--day", "today")
+    ok(code == 0 and task("pk")["park"] is None, "a day unparks the task")
+    seed("dl", client="عميل", status="done", doneAt=1, doneDate=T, deliveredOn=T, closedAt=1)
+    tool("reopen", "dl"); ok(task("dl")["deliveredOn"] is None, "reopen: not delivered any more")
+    tool("done", "dl"); ok(task("dl")["closedAt"] > 1, "done: a client's task gets closedAt now")
+
+    seed("q"); seed("q1", parentId="q")
+    seen.clear(); net["fail"] = lambda m, p: "500" if m == "PATCH" and "id=eq.q&" in p else None
+    code, log = tool("done", "q1"); net["fail"] = None
+    ok(code == 2 and task("q1")["status"] == "done" and task("q")["status"] == "open" and "q1 was saved" in log, "main task fails to save: says what was saved")
+    code, log = tool("done", "q1"); ok(code == 0 and task("q")["status"] == "done", "running it again finishes the main task")
+    seed("lp", projectId="x"); seed("lp1", parentId="lp")
+    code, log = tool("done", "lp1"); ok(code == 0 and "in the app" in log and task("lp")["status"] == "open", "a linked main task: says to close it in the app")
+    seed("z"); seed("z1", parentId="z")
+    def late(m, p):
+        if m == "PATCH" and "id=eq.z1&" in p: net["after"] = None; seed("z2", parentId="z")
+    net["after"] = late; tool("done", "z1"); net["after"] = None
+    ok(task("z")["status"] == "open", "a sub-task added meanwhile keeps the main task open")
+
+    net["fail"] = lambda m, p: "500" if m == "POST" and "/rest/" in p else None
+    code, log = tool("add", "ضايعة"); net["fail"] = None
+    ok(code == 2 and re.search(r"id t[0-9a-f]+", log) and "before adding it again" in log, "add fails: gives the id to look for")
+
+    seed("n1", notes="من الموبايل", repeat={"days": [1]})
+    code, log = tool("show", "n1"); ok(code == 0 and "من الموبايل" in log, "show: the notes")
+    tool("edit", "n1", "--append-notes", "سطر جديد"); ok(task("n1")["notes"] == "من الموبايل\nسطر جديد", "--append-notes keeps what was there")
+    code, log = tool("edit", "n1", "--notes", "غيره"); ok(code == 2 and task("n1")["notes"].startswith("من"), "--notes does not replace notes without --replace-notes")
+    code, log = tool("edit", "n1", "--notes", "غيره", "--replace-notes"); ok(code == 0 and task("n1")["notes"] == "غيره", "--replace-notes")
+    for f, n in (("title", 161), ("client", 61), ("notes", 1001)):
+        code, log = tool("add", *(["x" * n] if f == "title" else ["y", "--" + f, "x" * n]))
+        ok(code == 2 and "too long" in log, "a %s that is too long is refused" % f)
+
+    seed("sr", title="أرسل Report\nfake [x] line")
+    code, log = tool("list", "--search", "ارسل report")
+    ok(code == 0 and "sr " in log and "\nfake" not in log, "search folds case and hamza; a title cannot add a line")
+    ok("repeats" in tool("list", "--search", "n1")[1] + tool("list")[1], "list marks a repeating task")
+
+    net["cap"] = 2; code, log = tool("list"); net["cap"] = None
+    ok(code == 0 and "sr " in log and "p" in log and len(log.splitlines()) > 5, "list reads every page")
+    create_before = dict(task("tr-r1-" + T)); seed("r1", repeat={"t": "day"}, title="تغيّر"); tool("done", "r1")
+    ok(task("tr-r1-" + T) == create_before, "a repeat copy that is there is not overwritten")
+
+    sb.revoke_refresh(); code, log = tool("list"); ok(code == 2 and "login" in log and "Traceback" not in log, "ended sign-in: says to log in")
+    code, log = tool("logout"); ok(code == 0 and not os.path.exists(chain) and "could not" in log, "logout with an ended session still forgets it")
+    open(chain, "w").write("not-a-session"); code, log = tool("list"); ok(code == 2 and "Traceback" not in log, "a broken Keychain item: no traceback")
+    os.remove(chain)
+    env_url = URL; URL = "http://localhost:x@example.invalid"; code, log = tool("login", stdin="a@b.c\npw\n"); URL = env_url
+    ok(code == 2 and "https://" in log, "plain http to another host is refused")
 finally:
     httpd.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
 

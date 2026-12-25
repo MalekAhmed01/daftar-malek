@@ -549,6 +549,7 @@ the two script links it left out are listed as «only in github».
 ```sh
 python3 scripts/daftar_tasks.py login                          # once: you type the email and password
 python3 scripts/daftar_tasks.py list --search report
+python3 scripts/daftar_tasks.py show <id>                      # with its notes
 python3 scripts/daftar_tasks.py add "Call the client" --area work --pri red --day today
 python3 scripts/daftar_tasks.py edit <id> --due 2026-12-31
 python3 scripts/daftar_tasks.py done <id>                      # or: reopen <id>
@@ -556,7 +557,9 @@ python3 scripts/daftar_tasks.py logout
 ```
 
 Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the password. It changes only the fields asked for, on
-the row as it is now. It deletes nothing and writes no event log. A task tied to a project, note, video, book or lesson is finished in
+the row as it is now. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
+postponement. Any program running as you can read the Keychain item, and the session in it can do everything the account can,
+not only what this tool does. A task tied to a project, note, video, book or lesson is finished in
 the app, which updates the other side too. The open page shows a change after its next check. Tests: `tests/t_sb_tasks.py`.
 
 **Nightly backup.** `scripts/templates/supabase-backup.yml` is a workflow for the owner's **private** data repo (it does nothing in a public
