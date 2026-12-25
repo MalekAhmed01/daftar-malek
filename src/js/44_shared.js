@@ -10,7 +10,7 @@ var shS={uid:null,      // whose rows are on the screen
   typed:{},              // what was being typed when another page was opened
   check:null,            // after a save with no answer: {yes, note}: did it happen after all? note: what it said, to take back
   edit:null, tab:"", arch:null,   // of one client's page (45_shared_client.js), and the archived ones
-  off:"", note:"", at:"", seen:"",   // note: what went wrong, at: the line or row it is about ("" = the top), seen: the last one that was brought into sight
+  off:"", note:"", at:"", seen:"", told:"",   // note: what went wrong, at: the line or row it is about ("" = the top), seen: the last one that was in sight, told: the last one a message said
   busy:"", panel:"", ask:"", link:{}, ids:{}, focus:"", html:""};
 const SH_POLL=4000, SH_POLL_MAX=30000;
 const SH_ERR={
@@ -100,20 +100,23 @@ function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(
   if(d.note&&shS.note===d.note&&shS.at===k)shS.note="";toast(`تمت إضافة «${d.name}»`)}}   // the note may be about something pressed since
 /* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
 async function shSave(what,fn,args,ok,check,at){
-  if(shS.busy)return;shS.busy=what;shS.note="";shS.at=at||"";shRepaint();
+  at=at||"";if(shS.busy)return;shS.busy=what;
+  if(shS.note===shS.seen||shS.at===at){shS.note="";shS.at=at}   // an error about something else that was not seen yet stays
+  shRepaint();
   try{const r=await shRpc(fn,args);if(ok)ok(r);await shPull(true)}
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
-      if(e.message!=="other"){shS.note=SH_ERR[e.message];if(e.message==="net")shS.check=check?{yes:check,note:shS.note}:null;if(shS.ids[what])shS.ids[what].note=shS.note}
+      if(e.message!=="other"){shS.note=SH_ERR[e.message];shS.at=at;if(e.message==="net")shS.check=check?{yes:check,note:shS.note}:null;if(shS.ids[what])shS.ids[what].note=shS.note}
       if(e.message==="changed"){const old=shS.st[args.p_project||args.p_id];if(old)old.rev=null}   // our copy is old, whatever the list says: read it again
       await shPull(true);if(e.message==="other")shSay(SH_ERR.other)}}
   shS.busy="";shEditGone();shRepaint()}
 /* sent again with the same words it keeps its id, so a save whose answer was lost never makes two */
 function shNew(key,input,name,args,fn,make){name=name.trim();
   const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,input};
-  return shSave(key,fn||"project_save",make?make(id,name):{p_id:id,p_name:name,...args},null,null,key)}
-const shWaitSay=()=>toast("انتظر حتى يكتمل الحفظ، ثم اضغط مرة أخرى");
+  return shSave(key,fn||"project_save",make?make(id,name):{p_id:id,p_name:name,...args},null,()=>!shS.ids[key],key)}
+const shWaitSay=()=>{if(window.toastUndo&&!$("#toast").hidden)return;   // the undo of a delete is the only way back
+  toast("انتظر حتى يكتمل الحفظ، ثم اضغط مرة أخرى")};
 
 /* ---------- drawing ---------- */
 const shBtn=(act,label,id="",cls="btn")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}">${label}</button>`;
@@ -168,8 +171,8 @@ function shSpace(p){
       <p class="note">يراه كل من في المساحة.${shAlone?"":" العميل الخاص بك أضفه في «عملائي»."}</p>`:`<p class="note">يضيف صاحب المساحة أول عميل، وبعدها يمكنك الإضافة.</p>`}${shSpaces().find(x=>x.role==="owner")===p?shArchive(p):""}</section>`}
 /* the open work that is only on this person: whoever goes leaves it on nobody (#115) */
 function shLeft(p,who){const n=shS.list.filter(c=>c.parent_id===p.id&&shS.st[c.id]).reduce((n,c)=>n+shOpenItems(shS.st[c.id]).filter(i=>shHolders(shS.st[c.id],i).join()===who).length,0);
-  const more=shS.list.some(c=>c.parent_id===p.id&&!shS.st[c.id])?" ولم يصل عمل بعض العملاء بعد، فقد يكون العدد أكبر.":"";
-  return (n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}.`:"")+more}
+  const more=shS.list.some(c=>c.parent_id===p.id&&!shS.st[c.id]);
+  return n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}${more?"، وربما أكثر، فلم يصل عمل بعض العملاء بعد":""}.`:more?" وقد يبقى عمل بلا مسؤول، فلم يصل عمل بعض العملاء بعد.":""}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
   return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>
@@ -192,11 +195,12 @@ function shPaint(v){
     for(const [id,x] of vals){const e=document.getElementById(id);if(!e)continue;
       if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x))toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.");else e.value=x}
     const f=at&&v.querySelector(at);if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
-  if(shS.note!==shS.seen){shS.seen=shS.note;const n=shS.note&&v.querySelector(".sh-warn[role=alert]"),r=n&&n.getBoundingClientRect();
-    if(r&&(r.top<60||r.bottom>innerHeight-90)){
-      const a=document.activeElement,typing=v.contains(a)&&a.matches("input,select"),own=typing&&[n.previousElementSibling,n.closest("form")].some(x=>x&&x.contains(a));
-      if(typing&&!own)toast(n.textContent);else n.scrollIntoView({block:"center"})}}   // not away from a box that is being typed in, unless it is about that box
-  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f)f.focus({preventScroll:f.dataset.sh==="tab"})}}
+  const typing=v.contains(document.activeElement)&&document.activeElement.matches("input,select")?document.activeElement:null;
+  if(shS.note!==shS.seen){const n=shS.note&&v.querySelector(".sh-warn[role=alert]"),r=n&&n.getBoundingClientRect();
+    /* off the screen: brought into sight, but not away from a box that is being typed in, unless it is about that box. Then a message says it, and it comes when the typing ends */
+    if(r&&(r.top<60||r.bottom>innerHeight-90)&&typing&&![n.previousElementSibling,n.closest("form")].some(x=>x&&x.contains(typing))){if(shS.told!==shS.note)toast(n.textContent);shS.told=shS.note}
+    else{if(r&&(r.top<60||r.bottom>innerHeight-90))n.scrollIntoView({block:"center"});shS.seen=shS.told=shS.note}}
+  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f&&(!typing||f===typing))f.focus({preventScroll:f.dataset.sh==="tab"})}}   // the end of a save does not take the keyboard from another box
 const shRepaint=()=>{if(view==="shared"&&(shAlone||!ghScreen))shPaint($("#view"))};
 
 /* ---------- doing ---------- */
@@ -234,7 +238,8 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.closest("#sh
       if(!sbStored()&&sbSess===s)shSay("ذاكرة المتصفح ممتلئة، فستحتاج إلى الدخول مرة أخرى عند فتح الصفحة.")}
     catch(x){shSay(x.message==="bad"?"البريد أو كلمة المرور غير صحيحة.":x.message==="rate"?"محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.":x.message==="other"?"الخادم لا يستجيب الآن. أعد المحاولة بعد قليل.":"تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة.")}
     shS.busy="";shRepaint()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&view==="shared"&&(shS.ask||shS.edit)&&!document.getElementById("pk")){shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&view==="shared"&&(shS.ask||shS.edit)&&!document.getElementById("pk")){if(shS.busy){shWaitSay();return}shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
+document.addEventListener("focusout",()=>{if(view==="shared"&&shS.note!==shS.seen)setTimeout(shRepaint,0)});   // an error that waited for the typing to end
 document.addEventListener("visibilitychange",()=>{if(shOn())shPull()});
 addEventListener("online",()=>{if(shOn())shPull()});
 /* signed in or out from another tab. The notebook on GitHub has nothing to do with the account, so it is not touched; the beta has its own (patch_beta.py) */
@@ -247,6 +252,7 @@ function shConnectLine(){const f=$("#gh-form");if(SB_URL&&f&&!$("#gh-back"))f.in
 /* the address changed to the shared clients, or an invite, in a tab that shows the connect screen; and what was being typed is kept when leaving */
 {const _g=goView;goView=function(k){
   if(shAlone&&k!=="shared")return;   // there is no other page: no notebook here
+  if(k==="shared"&&view==="shared"&&shS.busy&&!routeLock){shWaitSay();return}
   if(k==="shared"&&!routeLock){shClient="";shS.edit=null}   // «المشتركون» is always the list, also from a client's page
   if(k==="shared"&&SB_URL&&ghScreen&&!shAlone&&!$("#gh-back")){shStandAlone();return}
   if(k!=="shared"&&view==="shared"){const o=$("#sh");shS.note="";if(o)shS.typed=Object.fromEntries(shTyped(o).filter(([id])=>id!=="sh-pw"))}
