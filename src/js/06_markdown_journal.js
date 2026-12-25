@@ -51,7 +51,7 @@ const jForgetThen=f=>Promise.race([jForget(),new Promise(r=>setTimeout(r,1000))]
 const jPath=d=>jFolder()+"/"+d+".md";
 const jFolder=()=>{try{return (localStorage.getItem("jFolder")||"يوميات").replace(/^\/+|\/+$/g,"")}catch(_){return "يوميات"}};
 const J_MARK="<!-- دفتر: أرقام اليوم -->";
-const J_HEAD="## أرقام اليوم", J_ONE=/^\s*[-*+] (الروتين|التركيز|ميتنجات|خلص(?= \d+:)):? ?(\d+)?/, J_SUB=/^\s+[-*+] \[.\] /;
+const J_HEAD="## أرقام اليوم", J_ONE=/^\s*[-*+] (الروتين(?=: )|التركيز(?=: \d)|ميتنجات(?=: .*\d\d:\d\d)|خلص(?= \d+:)):? ?(\d+)?/, J_SUB=/^\s+[-*+] \[.\] /;
 /* the text without the numbers daySummaryMd wrote: the hidden line, the heading, each kind of line it writes once, and under «خلص N:» N tasks at
    most. Whatever else is there, after them or between them, is the user's and stays. Empty lines a formatter put between them are skipped.
    Without the hidden line it is ours only when such a line follows the heading. */
@@ -64,8 +64,8 @@ function jStrip(t){t=String(t||"");if(!t.includes(J_MARK)&&!t.includes(J_HEAD))r
     if(head)for(let k=skip(end),m;k<L.length;k=skip(k+1)){
       if(m=kind(L[k])){seen.add(m[1]);left=m[1]==="خلص"?+m[2]||0:0}
       else if(left&&J_SUB.test(L[k]))left--;
-      else{let n=k+1;while(n<L.length&&!/^#|<!--/.test(L[n])&&!kind(L[n]))n++;   // the user's own, if one of ours still follows
-        if(!kind(L[n]||""))break;own.push(...L.slice(k,n).filter(x=>x.trim()));k=n-1;end=n;continue}
+      else{let n=k;while(n<L.length&&L[n].trim()&&!/^#|<!--/.test(L[n])&&!kind(L[n]))n++;   // the user's own, when one of ours follows right after
+        if(n===k||!kind(L[n]||""))break;own.push(...L.slice(k,n));k=n-1;end=n;continue}
       end=k+1}
     if(!mark&&!seen.size){out.push(L[i]);continue}
     found=true;while(out.length&&!out[out.length-1].trim())out.pop();

@@ -64,6 +64,10 @@ with page(1280, 900) as pg:
 with page(1280, 900) as pg:
     done2 = "أ\n\n<!-- دفتر: أرقام اليوم -->\n## أرقام اليوم\n- خلص 2:\n  - [x] مهمة أولى\n  - [x] مهمة ثانية"
     ok(pg.evaluate("t=>jStrip(t)", done2 + "\n  - [ ] اتصل بالبنك\n  - [x] دفعت الإيجار") == "أ\n  - [ ] اتصل بالبنك\n  - [x] دفعت الإيجار", "a checklist that goes on under the finished tasks is the user's")
+    for own in ("- ميتنجات كتير بكره", "- التركيز كان ضعيف", "- التركيز: سيئ", "- ميتنجات: كتير", "## ملاحظات\n- ميتنجات كتير بكره\n\nفقرة\n\n- التركيز كان ضعيف", "فقرة\n\nوأخرى\n\n- خلصت بدري"):
+        ok(pg.evaluate("t=>jStrip(t)", done2 + "\n" + own) == "أ\n" + own, f"the user's own lines under the numbers stay, also when they begin like ours: {own!r}")
+    mine = "أ\n\n## أرقام اليوم\nكلام عنها\n\n- ميتنجات كتير"
+    ok(pg.evaluate("t=>jStrip(t)", mine) == mine, "and a heading like ours that the user wrote")
     ok(pg.evaluate("t=>jStrip(t)", "أ\n\n" + NUMBERS.replace("\n- خلص", "\n- شعرت بتحسن\n- خلص")) == "أ\n- شعرت بتحسن", "and so is a line between the numbers")
     ok("\n" not in pg.evaluate("(()=>{tasks.push({id:'nl',title:'سطر\\nوسطر',status:'done',doneDate:today(),area:'work'});return daySummaryMd(today()).split('\\n').find(l=>/وسطر/.test(l))})()") and pg.evaluate("daySummaryMd(today()).split('\\n').some(l=>l.includes('سطر وسطر'))"), "a title with a line break is written on one line")
     r = pg.evaluate("t=>[jStrip('أ\\n\\n'+t),jStrip('أ\\n\\n'+t+'\\nب'),jStrip('أ\\n## أرقام اليوم\\nكتبتها بنفسي'),jStrip('أ  \\n')]", NUMBERS)
@@ -122,6 +126,26 @@ for name, js in (("its clock is behind", "h.createWritable=async()=>{const w=awa
             saved(pg); until(pg, "!jWait.size", 9000)
         saved(pg)
         ok(stored(pg) == FILE + "\nكلمة طوي" == in_file(pg), f"{name}: {stored(pg)!r}")
+
+# 18c. the folder has to be allowed again while a line shown from the file is being changed: the line is there once
+with page(1280, 900) as pg:
+    start(pg)
+    folder(pg)
+    until(pg, "/من الملف/.test(document.querySelector('#j-text').value)", 5000)
+    pg.evaluate("vaultOk=false")
+    typ(pg, "+")
+    saved(pg)
+    pg.evaluate("vaultAllow()")
+    until(pg, "!jWait.size", 5000)
+    saved(pg)
+    ok(stored(pg) == FILE + "+" == in_file(pg), f"allowed again: {stored(pg)!r}")
+    # the notebook is left while its file is being written: nothing is remembered afterwards
+    pg.evaluate("(()=>{const w=vaultWrite;vaultWrite=async(...a)=>{const m=await w(...a);window.writing=1;await new Promise(r=>setTimeout(r,1200));return m}})()")
+    typ(pg, "!")
+    until(pg, "window.writing===1", 6000)
+    pg.evaluate("jForget()")
+    pg.wait_for_timeout(1800)
+    ok(pg.evaluate("idbGet(J_FILES)") is None, "left during a write: the file's text is not remembered again")
 
 # 19. another data repo in the same browser: the folder and what is remembered of its files go with the first one
 with page(1280, 900) as pg:
