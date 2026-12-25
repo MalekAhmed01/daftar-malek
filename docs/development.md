@@ -33,6 +33,8 @@ In more detail:
     variables (`--accent`, `--accent-soft`, `--red`…), never a colour code, and never let a colour be the only sign of something. The look is
     kept in `localStorage` (`daftar-look`), like light/dark (`daftar-theme`). Dark is black, or «جرافيت» (`data-dark="graphite"`, `daftar-dark`): surfaces and text only, checked by `tests/t_dark_graphite.py`. Text sizes are 12, 13, 15, 17, 20 and 26px; larger is for big
     numbers only. The countdown posters keep their own pens. `tests/t_colors.py` checks the colours, their contrast and the sizes.
+    **One filled button in a page:** `.btn.primary` (`.ct-btn.pri` in content) is for the page's main action only; when a form or a bar opens with its
+    own, the other turns plain (`tests/t_main_action.py`). Nothing floats over the page on a computer: the assistant is in the header.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
     `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
     numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
