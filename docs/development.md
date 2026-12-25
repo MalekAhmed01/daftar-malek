@@ -229,6 +229,11 @@ what bookmarks use: do not rename them with the visible names.
 - The saved line says when the words are only on this device (`capHeld`), for both stores.
 - The box on «اليوم» stays until the sheet has been tried on a real iPhone and a real Android phone.
 
+## Redraws while data arrives (#12)
+
+A store hands over data that arrives by itself (opening, an answer from the server) inside `onArrival`; `render()` then waits 16 ms, so what comes together is drawn once
+(the wait is at the top of `render()` in `28_render.js`). A handler must not read the page right after its own `render()`. Tests: `t_open_draws.py`.
+
 ## Data
 
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is
