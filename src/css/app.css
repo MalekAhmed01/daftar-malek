@@ -78,7 +78,7 @@ html body .mny-top{display:flex;flex-direction:column;gap:8px;margin-bottom:12px
 .mny-sec{margin:0 0 22px}.mny-sec h2{font-size:17px;margin:0 0 8px}.mny-rate{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
 .mny-rate input{font:inherit;width:120px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
 html body .mny-sum5{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
-.mny-in .mny-i{font:inherit;font-size:13px;min-height:36px;width:100%;min-width:70px;padding:2px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink)}
+.mny-in .mny-i{text-align:right;font:inherit;font-size:13px;min-height:36px;width:100%;min-width:70px;padding:2px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink)}
 .mny-in .mny-i:hover{border-color:var(--line)}.mny-in .mny-i:focus-visible{border-color:var(--ink);background:var(--paper);outline:2px solid var(--accent)}
 .mny-in td{vertical-align:middle}.mny-in .hb-n .mny-i{min-width:130px;font-weight:600}.mny-ck{width:22px;height:22px}
 .mny-over{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}.mny-over .mny-sec{margin:0}
@@ -99,7 +99,7 @@ html body .mny-over li>button,.mny-due li{display:grid;grid-template-columns:min
 @media (max-width:600px){
   html body .mny-in,html body .mny-in tbody{display:block;width:100%;min-width:0}html body .mny-in thead{display:none}
   html body .mny-in tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:0 10px;border-bottom:1px solid var(--line)}
-  html body .mny-in tbody tr:last-child{border-bottom:0}
+  html body .mny-in tbody tr:last-child{border-bottom:0}html body .mny-in tr:not([data-row]){padding:12px 10px}
   html body .mny-in tr.open{padding-bottom:12px}html body .mny-in tr[data-row]:not(.open)>td:not(.mny-linetd){display:none!important}
   html body .mny-in td.mny-linetd{display:block;grid-column:1/-1;padding:0!important}
   html body .mny-top>.mny-mn{display:grid}html body .mny-top>.mny-yr,html body .mny-top>.mny-tabs{display:none}

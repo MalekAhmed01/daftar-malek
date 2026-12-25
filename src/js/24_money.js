@@ -1,6 +1,6 @@
 /* ===== money: a page per month, like the owner's two sheets ===== */
 let mnyOn=false,mnyCfg={charity:15},mnyM={},mnyMonth="",mnyOpen=new Set();   // mnyOpen: on a phone, the rows whose form is open ("job|id")
-const mnyBusy=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest("#mny"))};
+const mnyBusy=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest("#mny")&&!a.closest(".mny-mn,.mny-open"))};   // typing is not interrupted; a pressed arrow or row is not typing
 const mnyDoc=m=>{const x=mnyM[m]||{};return {m,upd:+x.upd||0,avail:+x.avail||0,exp:Array.isArray(x.exp)?x.exp:[],jobs:Array.isArray(x.jobs)?x.jobs:[]}};
 const mnyN=n=>String(Math.round((+n||0)*100)/100);
 const mnyFmt=n=>(Math.round((+n||0)*100)/100).toLocaleString("ar-EG-u-nu-latn");
@@ -16,12 +16,12 @@ function mnyYearTable(y){
   const rows=mnyMonths(y).map(m=>{const i=mnyIncome(m),e=mnyExpense(m);if(!i.n&&!e.n)return `<tr><th scope="row" class="hb-n">${esc(mnyMName(m,"long"))}</th><td class="hb-s" colspan="6">–</td></tr>`;
     return `<tr><th scope="row" class="hb-n">${esc(mnyMName(m,"long"))}</th><td>${mnyFmt(i.work)}</td><td>${mnyFmt(i.paid)}</td><td>${mnyFmt(i.left)}</td><td>${mnyFmt(i.ch)}</td><td>${mnyFmt(i.after)}</td><td>${mnyFmt(e.paid)}</td></tr>`}).join("");
   return `<div class="hb-wrap" role="region" aria-label="ملخص السنة" tabindex="0"><table class="hb-t mny-t"><caption class="sr-only">ملخص سنة ${esc(y)} شهر بشهر (بالجنيه)</caption><thead><tr><th scope="col" class="hb-n">الشهر</th><th scope="col">إجمالي الشغل</th><th scope="col">المدفوع</th><th scope="col">باقي الفلوس</th><th scope="col">الصدقة</th><th scope="col">بعد الصدقة</th><th scope="col">مصاريف مدفوعة</th></tr></thead><tbody>${rows}</tbody></table></div>`}
-const mnyIn=(kind,id,f,v,t,lab,extra)=>`<input class="mny-i" type="${t||"text"}" ${t==="number"?'step="0.01" min="0" inputmode="decimal"':""} data-mf="${kind}|${esc(id)}|${f}" value="${esc(v==null?"":v)}" aria-label="${esc(lab)}" ${extra||""}>`;
+const mnyIn=(kind,id,f,v,t,lab,extra)=>`<input class="mny-i" type="${t||"text"}" ${t!=="number"?'dir="auto"':'step="0.01" min="0" inputmode="decimal"'} data-mf="${kind}|${esc(id)}|${f}" value="${esc(v==null?"":v)}" aria-label="${esc(lab)}" ${extra||""}>`;
 // a name, and the client under it: each keeps its own direction, so a long English one is cut at its end
 const mnyWho=(name,client)=>`<span class="mny-who"><span dir="auto">${esc(name||"بدون اسم")}</span>${client?`<small dir="auto">${esc(client)}</small>`:""}</span>`;
 // on a phone a row is this one line (the name, and what is left or due); pressing it opens the row's form under it
 function mnyLine(kind,x){
-  const [n,l]=kind==="job"?((+x.price||0)>(+x.paid||0)?[mnyFmt(x.price-(+x.paid||0)),"الباقي"]:+x.price?[mnyFmt(x.price),"مدفوع"]:["–","بدون سعر"])
+  const [n,l]=kind==="job"?((+x.price||0)>(+x.paid||0)?[mnyFmt(x.price-(+x.paid||0)),"الباقي"]:+x.price?[mnyFmt(x.price),"مدفوع"]:+x.paid?[mnyFmt(x.paid),"مدفوع، بدون سعر"]:["–","بدون سعر"])
     :+x.amount?[mnyFmt(x.amount),x.done?"مدفوع":+x.day?"يوم "+(+x.day):"لم يُدفع"]:["–","بدون قيمة"];
   return `${mnyWho(x.name,x.client)}<span class="mny-amt"><b>${n}</b><small>${l}</small></span><i class="mny-chev" aria-hidden="true"></i>`}
 const mnyLineTd=(kind,x)=>{const k=kind+"|"+x.id;return `<td class="mny-linetd"><button type="button" class="mny-open" data-mnyopen="${esc(k)}" aria-expanded="${mnyOpen.has(k)}">${mnyLine(kind,x)}</button></td>`};
@@ -32,7 +32,7 @@ function mnyOverview(m){
   const due=mnyDoc(m).exp.filter(e=>!e.done&&(+e.amount||0)>0).sort((a,b)=>(+a.day||32)-(+b.day||32));
   const T=today(),past=e=>+e.day&&(m<T.slice(0,7)||(m===T.slice(0,7)&&+e.day<+T.slice(8)));
   const box=(cls,title,total,rows,none)=>`<section class="mny-sec ${cls}"><h2>${title}${rows.length?` · <b>${mnyFmt(total)}</b>`:""}</h2>${rows.length?`<ul tabindex="0" aria-label="${title}">${rows.join("")}</ul>`:`<p class="note">${none}</p>`}</section>`;
-  return `<div class="mny-over">${box("mny-owed","فلوس لك عند الآخرين",owed.reduce((a,x)=>a+x.r,0),owed.map(x=>`<li><button type="button" data-mnym="${esc(x.mm)}">${mnyWho(x.j.name,x.j.client)}<small>${esc(mnyMName(x.mm,"long"))}</small><b>${mnyFmt(x.r)}</b></button></li>`),"لا يوجد مبلغ متبقٍ لك.")}
+  return `<div class="mny-over">${box("mny-owed","فلوس لك عند الآخرين",owed.reduce((a,x)=>a+x.r,0),owed.map(x=>`<li><button type="button" data-mnym="${esc(x.mm)}" data-mnyrow="job|${esc(x.j.id)}">${mnyWho(x.j.name,x.j.client)}<small>${esc(mnyMName(x.mm,"long"))}</small><b>${mnyFmt(x.r)}</b></button></li>`),"لا يوجد مبلغ متبقٍ لك.")}
     ${box("mny-due","مصاريف لم تُدفع هذا الشهر",due.reduce((a,e)=>a+(+e.amount||0),0),due.map(e=>`<li class="${past(e)?"late":""}">${mnyWho(e.name)}<small>${+e.day?"يوم "+(+e.day)+(past(e)?" · فات موعدها":""):""}</small><b>${mnyFmt(e.amount)}</b></li>`),"كل المصاريف مدفوعة.")}</div>`}
 function mnyJobsTable(d){
   const rows=d.jobs.map(j=>`${mnyTr("job",j)}<td class="hb-n" data-label="الشغلانة">${mnyIn("job",j.id,"name",j.name,"text","اسم الشغلانة","maxlength=80")}</td><td data-label="العميل">${mnyIn("job",j.id,"client",j.client,"text","العميل","maxlength=60")}</td>
@@ -52,7 +52,8 @@ function moneyView(){
   // a phone has one line for the month: the one before, a list to pick from, the one after
   const ys=[...new Set([...Object.keys(mnyM).map(k=>k.slice(0,4)),y0,T.slice(0,4),String(+T.slice(0,4)-1)])].filter(y=>/^\d{4}$/.test(y)).sort(),last=ys[ys.length-1]+"-12";
   const all=[];for(let y=+ys[0];y<=+ys[ys.length-1];y++)all.unshift(String(y));
-  const one=`<div class="mny-mn"><button type="button" class="btn" data-mnymv="-1" aria-label="الشهر السابق">‹</button><select id="mny-ms" aria-label="الشهر">${all.map(y=>`<optgroup label="${esc(y)}">${mnyMonths(y).map(mm=>`<option value="${esc(mm)}"${mm===m?" selected":""}>${esc(mnyMName(mm,"long"))} ${esc(y)}</option>`).join("")}</optgroup>`).join("")}</select><button type="button" class="btn" data-mnymv="1" aria-label="الشهر التالي" ${m>=last?"disabled":""}>›</button></div>`;
+  const name=mm=>mnyMName(mm,"long")+" "+mm.slice(0,4);
+  const one=`<div class="mny-mn"><button type="button" class="btn" data-mnymv="-1" aria-label="الشهر السابق: ${esc(name(mnyShift(m,-1)))}">‹</button><select id="mny-ms" aria-label="الشهر">${all.map(y=>`<optgroup label="${esc(y)}">${mnyMonths(y).map(mm=>`<option value="${esc(mm)}"${mm===m?" selected":""}>${esc(name(mm))}</option>`).join("")}</optgroup>`).join("")}</select><button type="button" class="btn" data-mnymv="1" aria-label="الشهر التالي: ${esc(name(mnyShift(m,1)))}" ${m>=last?"disabled":""}>›</button></div>`;
   const yr=`<div class="hb-nav mny-yr"><button type="button" class="btn" data-mnyy="-1" aria-label="السنة اللي قبلها">‹</button><b aria-live="polite">${esc(y0)}</b><button type="button" class="btn" data-mnyy="1" aria-label="السنة اللي بعدها" ${+y0>=+T.slice(0,4)?"disabled":""}>›</button></div>`;
   const doneTasks=tasks.filter(t=>t.status==="done"&&t.area==="work"&&t.client&&!parentOf(t)&&(t.doneDate||"").slice(0,7)===m&&!d.jobs.some(j=>j.taskId===t.id));
   const pick=doneTasks.length?`<details class="mny-pick"><summary>+ من تاسك عميل خلص الشهر ده (${doneTasks.length})</summary><div class="ds-chips">${doneTasks.slice(0,20).map(t=>`<button type="button" class="ds-c" data-mnytask="${esc(t.id)}">${esc(clip(t.title,40))} · ${esc(t.client)}</button>`).join("")}</div></details>`:"";
@@ -94,9 +95,10 @@ document.addEventListener("change",async e=>{
   await mnySave(m,kind==="doc"?{[field]:val}:{[MNY_LIST[kind]]:[{id,[field]:val}]});mnyRefresh()});
 document.addEventListener("click",async e=>{
   if(view!=="money")return;let b;const m=mnyMonth||today().slice(0,7);
-  if((b=e.target.closest("[data-mnym]"))){mnyMonth=b.dataset.mnym;render();return}
+  if((b=e.target.closest("[data-mnym]"))){const k=b.dataset.mnyrow;mnyMonth=b.dataset.mnym;if(k)mnyOpen=new Set([k]);render();
+    const r=k&&document.querySelector('[data-mnyopen="'+CSS.escape(k)+'"]');if(r){(r.offsetParent?r:r.closest("tr")).scrollIntoView({block:"center"});r.focus({preventScroll:true})}return}
   if((b=e.target.closest("[data-mnyopen]"))){const k=b.dataset.mnyopen,on=!mnyOpen.has(k);if(on)mnyOpen.add(k);else mnyOpen.delete(k);b.setAttribute("aria-expanded",on);b.closest("tr").classList.toggle("open",on);return}
-  if((b=e.target.closest("[data-mnymv]"))){const v=b.dataset.mnymv;mnyMonth=mnyShift(m,+v);render();const n=document.querySelector('[data-mnymv="'+(v==="1"?1:-1)+'"]');if(n)n.focus();return}
+  if((b=e.target.closest("[data-mnymv]"))){const v=b.dataset.mnymv;mnyMonth=mnyShift(m,+v);render();const n=document.querySelector('[data-mnymv="'+(v==="1"?1:-1)+'"]');if(n)(n.disabled?$("#mny-ms"):n).focus();return}
   if((b=e.target.closest("[data-mnyy]"))){const y=+m.slice(0,4)+ +b.dataset.mnyy;mnyMonth=y+"-"+m.slice(5);render();return}
   const d=mnyDoc(m);
   if((b=e.target.closest("[data-mnyadd]"))){const k=b.dataset.mnyadd,id="r"+sid();
