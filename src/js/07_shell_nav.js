@@ -11,7 +11,9 @@ const NI={ // nav icons, 18px strokes
   add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
-function goView(k){if(k==="more"){openSide();return}if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
+function goView(k){if(k==="more"){openSide();return}if(kmId)kClose();   // an open note is saved and closed before the page changes
+  if(k==="habits")hbBack=0;   // the card opens on today
+  if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
   if(k==="work")k=workKeys()[0]||"today";closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
   if(k.startsWith("project:")){projId=k.slice(8);k="project"}
   if(k.startsWith("area:")){view="all";areaFilter=k.slice(5)}else if(k==="all"){view="all";areaFilter=""}
@@ -116,7 +118,7 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
       <button type="button" class="qa-t" id="qa-areabtn" aria-haspopup="menu" aria-expanded="false" title="القسم"><span class="qa-hash">#</span><span id="qa-arealbl">${esc(AREA[qaAreaSel]||"")}</span></button>${qaKindAdding?`<input id="qa-kindnew" class="qa-kindnew" maxlength="24" placeholder="اسم النوع" aria-label="اسم النوع الجديد">`:`<button type="button" class="qa-t" id="qa-kindbtn" aria-haspopup="menu" aria-expanded="false" title="النوع"><span id="qa-kindlbl">${esc(qaKindName()||"النوع")}</span></button>`}
       <button type="button" class="qa-t ${day?"on":""}" id="qa-daybtn" aria-haspopup="menu" aria-expanded="false" title="اليوم"><span id="qa-daylbl">${esc(dayLabel(day))}</span></button>
       <button type="button" class="qa-t qa-more" data-qamore="1" aria-label="افتحه بكل التفاصيل" title="بكل التفاصيل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
-      <button class="btn primary qa-go" type="submit">أضف</button></div>
+      <button class="btn${meetEdit?"":" primary"} qa-go" type="submit">أضف</button></div>
   </form><div class="qa-meet" id="qa-meet" ${parseMeet(qaState.t)?"":"hidden"}>${meetPreview()}</div>`}
 function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;const [pd]=qaParseDay(s);const day=pd||qaDaySel;const pri=qaBang(s)?"red":qaPick;
   const pb=$("#qa-pri");if(pb){pb.className="qa-t qa-pri p-"+pri;pb.innerHTML=`<i class="pdot p-${pri}"></i>`;pb.setAttribute("aria-label","اللون: "+PRI_N[pri]);pb.title="اللون: "+PRI_N[pri]}

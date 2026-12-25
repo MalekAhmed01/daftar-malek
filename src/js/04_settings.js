@@ -91,6 +91,7 @@ function settingsGroups(){
     ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
     goalsSetHtml(),
     setSec("timer","التايمر","التايمر",pomoSetHtml()),
+    setSec("assistant","المساعد","المساعد",aiAboutHtml()),
     setSec("links","الربط","الربط بخدمات تانية",links),
     setSec("news","الجديد","الجديد في الدفتر",newsSetHtml()),
     setSec("trash","المحذوفات","المحذوفات",trHtml,{small:tr.length||"",note:"أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها."}),

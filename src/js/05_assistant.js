@@ -63,10 +63,18 @@ const AI_SYS=`انت «المساعد» جوه دفتر مالك. مالك في�
 {"type":"note","text":"..."} نوت يرجعلها بعدين
 استخدم الـ ids زي ما هي في القايمة بالظبط. لو مفيش تغيير، "actions":[]`;
 
+/* what the owner says about their work and day (config/assistant), added to the instructions of every question */
+let aiAbout="";
+const AI_ABOUT_MAX=1000;
+const aiAboutText=v=>typeof v==="string"?v.trim().slice(0,AI_ABOUT_MAX):"";
+function aiAboutHtml(){return `<div class="set-row set-wide"><label class="set-t" for="ai-about"><span>عرّف المساعد بنفسك</span><small>عملك ومواعيدك وما يهمك. يُرسل هذا النص مع كل رسالة إلى خدمة المساعد، فلا تكتب فيه شيئاً سرياً.</small></label><div class="set-c"><textarea id="ai-about" rows="4" maxlength="${AI_ABOUT_MAX}" dir="auto" placeholder="مثال: أعمل في التصميم، وأبدأ يومي بعد الظهر.">${esc(aiAbout)}</textarea></div></div>`}
+document.addEventListener("change",async e=>{if(e.target.id!=="ai-about")return;aiAbout=aiAboutText(e.target.value);
+  try{await db.collection("config").doc("assistant").set({about:aiAbout});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
+
 async function aiCall(userText){
   const ctx=aiContext();
   const hist=aiMsgs.slice(-8).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.role==="ai"?JSON.stringify({reply:m.text,actions:[]}):m.text}));
-  const msgs=[{role:"system",content:AI_SYS+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
+  const msgs=[{role:"system",content:AI_SYS+(aiAbout?"\n\nعن صاحب الدفتر (بكلامه):\n"+aiAbout:"")+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
   let raw="";
   const tryModels=[aiCfg.model,...(aiCfg.models||[]).filter(m=>m!==aiCfg.model&&/flash/i.test(m)).sort((a,b)=>aiRank(a)-aiRank(b)).slice(0,2)];
   for(let k=0;k<tryModels.length;k++){try{raw=await aiOnce(msgs,tryModels[k]);break}catch(e){if(!(e.message==="limit"||e.message==="busy"||e.message==="model"||(e.message==="net"&&/^400/.test(e.detail||"")))||k===tryModels.length-1)throw e}}
@@ -290,7 +298,7 @@ function goalStats(g){const w=weekFrom();const m=sumMin(sessions.filter(s=>s.dat
 let goalDraft=null;
 const goalForm=()=>`<form id="goal-new" class="hint goal-hint"><label>على إيه <select id="gn-on">${goalOptions(goalDraft.on)}</select></label>
   <label>ساعات في الأسبوع <input id="gn-h" type="number" required min="0.5" max="80" step="0.5" value="${esc(goalDraft.h)}"></label>
-  <button type="submit" class="btn primary">احفظ الهدف</button><button type="button" class="btn" data-goalcancel="1">إلغاء</button></form>`;
+  <button type="submit" class="btn">احفظ الهدف</button><button type="button" class="btn" data-goalcancel="1">إلغاء</button></form>`;
 const goalHours=v=>Math.min(80,Math.max(.5,Math.round((parseFloat(v)||0)*2)/2));
 function goalsBox(where){
   if(!goals.length)return where==="focus"?(goalDraft?goalForm():`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات سايبر.</span><button type="button" class="mini" data-goalnew="1">+ هدف</button></div>`):"";
