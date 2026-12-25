@@ -105,7 +105,7 @@ deployed `/` and `/test/` pages) carry that Apps Script link; the script itself 
   not on the Apps Script hosts. The deploy also stops when `DAFTAR_SB_KEY` is empty.
 - **What protects the key is that no other script runs, not the list of places.** Anyone can have a script on `script.google.com` or a repo on
   `api.github.com`, so a script that did run could send the key there. Do not loosen `script-src` because of `connect-src`.
-- Every page under `malekahmed01.github.io` can read the browser storage of the others. `/demo/`, and previews built before 25 Dec 2026, have no policy.
+- Every page under `malekahmed01.github.io` can read the browser storage of the others. Previews built before 25 Dec 2026 have no policy.
 - A `<meta>` policy does not stop a link or a redirect from leaving the page, and cannot forbid being put in a frame (`frame-ancestors`); GitHub Pages sends no headers of ours.
 
 ## Tests
@@ -172,12 +172,17 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
 
 - **`/`** is the page with accounts (Supabase), for everyone. In the source and the tests it is still called the beta (`patch_beta.py`, `beta_full.html`).
 - **`/old/`** is the owner's notebook with its data in GitHub, as it was at `/`. It uses the same browser storage (`gh-cfg`, `gh-pending`, ...), so an edit
-  still waiting on a device from before is sent when `/old/` is opened there. Nothing links to it. What is written there does not reach the account.
-  Its Obsidian folder has to be chosen again (that setting is kept per address). Remove it from `build_site.sh` 30 days after the move.
+  still waiting on a device from before is sent when `/old/` is opened there. The main page shows a card with a link to it only while such edits are waiting (`btOldEdits()`). What is written there does not reach the account.
+  Its Obsidian folder has to be chosen again (that setting is kept per address; `btFolder()` brings an account's folder from `/beta/` to `/`).
+  To retire it 30 days after the move, publish `sw-off.js` as `/old/sw.js` and `moved.html` as `/old/index.html`, and keep `/old/c/` for countdown links already
+  shared. Deleting the folder is not enough: a device that opened it keeps opening its own copy.
 - **`/beta/` and `/demo/`** are `src/pwa/moved.html`: they send to `/` with what follows `?` and `#`. The sign-in is kept, because the browser's storage belongs to
   the whole site and its names did not change. `/beta/` keeps `sw.js`, because devices that opened it have its worker. After changing the script in `moved.html`, correct its hash in the policy (`t_one_link`
-  fails with the page not moving). An iPhone that has the beta on its home screen should add `/` again: the icon opens the old address.
-- **What someone wrote in the retired trial page** is still in their browser (`demo:db:*`). After signing in, `btDemoOffer()` offers once to add it to the account, without the examples.
+  fails with the page not moving). Its worker never keeps `moved.html` (it looks for the
+  `daftar-moved` mark), so a device with no network still opens the notebook it has; the `NV_ID` in the page makes tabs that are still open show «نسخة جديدة».
+  **`sw.js` with that rule must be published before the redirect**, so devices have it by then. A phone or computer with the beta installed should add `/` again: its icon opens the old address.
+- **What someone wrote in the retired trial page** is still in their browser (`demo:db:*`). After signing in, `btDemoOffer()` offers to add it to the account: without the examples that were not changed,
+  the bin and the settings. Tasks from a section the account does not have go to «شخصي».
 - Do not merge this before the owner's data is in the account and compared: `/` would look empty to him.
 
 ## Journal and the Obsidian folder

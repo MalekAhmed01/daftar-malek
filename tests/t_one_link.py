@@ -45,9 +45,8 @@ with sync_playwright() as p:
         c.close()
         c = ctx(java_script_enabled=False); pg = c.new_page(); pg.goto(SITE + old); pg.wait_for_timeout(1200)
         ok(pg.url == SITE, "/%s goes there without scripts too: %s" % (old, pg.url)); c.close()
-    # the sign-in of someone who used /beta/ is kept in this browser under the same names, so nobody signs in again
-    names = lambda h: sorted(set(re.findall(r'SB_SESS="([^"]+)"|"(sbdb:)"|const k=x=>"([a-z]+:)"\+x', h)))
-    ok(names(read("index.html")) == names(open(os.path.join(ROOT, "build/beta_full.html"), encoding="utf8").read()) != [], "the names in the browser's storage did not change")
+    # the sign-in and the unsent edits of someone who used /beta/ are in this browser under these names: another name signs everybody out
+    for n in ('SB_SESS="daftar-beta-session"', '"sbdb:"+uid+":pending"', 'const k=x=>"beta:"+x'): ok(n in read("index.html"), "still the same name in the browser's storage: " + n)
     b.close()
 shutil.rmtree(tmp, ignore_errors=True)
 print(len(fails), "failures")

@@ -7,7 +7,7 @@ Rules for AI coding agents (Claude Code and others) working in this repo. Humans
 Daftar (دفتر) is a single-page Arabic (RTL) tasks and notes app that ships as **one static HTML file**. There is no framework
 and no bundler: the source is plain files in `src/` (`index.html`, `css/*.css`, `js/NN_<feature>.js`), and `scripts/build.py`
 joins them into one page. `scripts/patch_stage.py`, `patch_demo.py` and `patch_beta.py` then make the trial, demo and beta copies.
-Data lives in the user's own private GitHub repo (owner) or in Supabase (friends' beta).
+Data lives in Supabase, one account per user (`/`, called the beta in the source), or in the owner's private GitHub repo (`/old/`).
 Full guide: `docs/development.md`.
 
 ## Hard rules

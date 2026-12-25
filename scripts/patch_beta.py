@@ -64,6 +64,7 @@ src = src.replace('</style>', '.meet .meet-cal{display:inline-grid;place-items:c
 # a new account has no personal routine: the three defaults (الورد، أذكار الصباح والمساء) are Malek's; each person adds their own in Settings
 rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}', 'let routineItems=[], routineDays={}')
 
+rep("vaultBooted=true;const h=await idbGet(VKEY);", "vaultBooted=true;while(!db)await new Promise(r=>setTimeout(r,200));await btFolder();const h=await idbGet(VKEY);")
 # ---------- accounts, storage, feedback ----------
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
@@ -494,13 +495,13 @@ async function bootBeta(){
   const ft=document.getElementById("foot");if(ft){ft.hidden=false;ft.innerHTML='<button type="button" data-bt="feedback">ابعت رأيك</button><button type="button" data-bt="account">حسابي</button>'}
   setSync("busy","بيحمّل…");
   setTimeout(()=>{let seen=false;const off=d.doc("config/app").onSnapshot(s=>{if(seen)return;seen=true;setTimeout(()=>{try{off&&off()}catch(_){}},0);
-    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro();else btDemoOffer()});
+    const x=s.exists?s.data():{};if(!x.welcomed){if(!document.getElementById("wl-form"))demoWelcome()}else if(!x.introDone)betaIntro();else btAfter()});
     d.doc("config/app").onSnapshot(s=>{const x=s.exists?s.data():{};if(x.welcomed&&x.introDone)newsBoot(s)})},0);
   return d}
 
 
 /* ----- first run: the guided tour (startTour is in the shared parts), shown once per account ----- */
-function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()})}})}
+function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()});setTimeout(btAfter,300)}})}
 
 /* ----- feedback and account ----- */
 const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
@@ -569,7 +570,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.targe
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   const d=j&&j.data;if(!d||typeof d!=="object"){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
   await btAddRows(d,btMsg)});
-/* adds {collection:{id:row}} to the account; say(text,bad) shows how it went. True when nothing is left to try again */
+/* adds {collection:{id:row}} to the account; say(text,bad) shows how it went. The counts, or null when it can be tried again */
 async function btAddRows(d,say){
   /* the event history goes in last and has its own limit: it must not take the place of tasks and notes */
   const rows=[],logs=[],left=[];let skipped=0;for(const [col,docs] of Object.entries(d)){if(!BT_COLS.has(col)&&!/^events-\d{4}-\d\d-[a-z0-9]{1,8}$/.test(col)){left.push(String(col).slice(0,40));continue}if(!docs||typeof docs!=="object"||Array.isArray(docs))continue;
@@ -577,32 +578,64 @@ async function btAddRows(d,say){
       const to=sbLog(col)?logs:rows;if(to.length<(to===logs?BT_MAXLOGS:BT_MAXROWS)&&BT_ID.test(id)&&v&&typeof v==="object"&&!Array.isArray(v)&&btIds(v,0)&&(!BT_ROW[col]||BT_ROW[col](v,id)))to.push({user_id:db.uid,col,id,data:v});else skipped++}}
   const btSkip=()=>skipped?" اتساب "+skipped+" صف: شكلهم غلط، أو أكبر من المسموح"+(rows.length-logs.length>=BT_MAXROWS?"، أو زيادة عن "+BT_MAXROWS+" صف":logs.length>=BT_MAXLOGS?"، أو السجل أطول من المسموح":"")+".":"";
   const btLeft=left.length?" فيه حاجات في الملف الدفتر مش عارفها فاتسابت: "+left.slice(0,6).join("، ")+(left.length>6?" و"+(left.length-6)+" كمان":"")+".":"";
-  rows.push(...logs);if(!rows.length){say("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return true}
-  {const w=await btSending();if(w){say(w,true);return false}}
+  rows.push(...logs);if(!rows.length){say("مفيش حاجة في الملف تتضاف."+btSkip()+btLeft,true);return{added:0,there:0,skipped}}
+  {const w=await btSending();if(w){say(w,true);return null}}
   say("بيتضاف "+rows.length+"…");
   /* no page reload: every open collection is read again, so the message about what was left out stays on screen */
-  try{for(let i=0;i<rows.length;i+=300)skipped+=(await sbInsert(rows.slice(i,i+300))).length;
+  let added=0,refused=0;
+  try{for(let i=0;i<rows.length;i+=300)refused+=(await sbInsert(rows.slice(i,i+300),ids=>{added+=ids.length})).length;
+    skipped+=refused;
     say("اتضافوا."+btSkip()+btLeft,!!(skipped||left.length));
     await Promise.all(Object.keys(db.files).filter(n=>!sbLog(n)).map(n=>db.load(n)));
     setDraft=null;render()}   // Settings left open holds a draft of the sections and routine from before the import; its next edit would save that over them
-  catch(_){say("معرفتش أضيف الداتا. جرّب تاني.",true);return false}
-  return true}
-/* 25 Dec (#45): what someone wrote in the retired trial page (/demo/) is still in this browser, under demo:db:*. Offered once, after the welcome:
-   the examples are left out, the account is named (the browser may be shared), and the old copy stays where it is. */
+  catch(_){say("معرفتش أضيف الداتا. جرّب تاني.",true);return null}
+  return{added,there:rows.length-added-refused,skipped}}
+/* 25 Dec (#45): what someone wrote in the retired trial page (/demo/) is still in this browser, under demo:db:*. Offered after the welcome. The browser may be
+   shared: the card names the account and some titles, and «no» is this account's only. The old copy stays where it is. Left out: the examples while their
+   words are the same (their dates follow the day) with what was made from them, the bin, and the settings. */
 const BT_DEMO="daftar-demo-asked";
-function btDemoRows(){const ex=[DEMO_SEED(),DEMO_EXTRA()],out={};let n=0;
-  for(const c of BT_COLS){let d;try{d=JSON.parse(localStorage.getItem("demo:db:"+c)||"null")}catch(_){}
-    if(!d||typeof d!=="object"||c==="config"||c==="settings")continue;
-    for(const [id,v] of Object.entries(d))if(!ex.some(x=>x[c]&&id in x[c])){(out[c]=out[c]||{})[id]=v;n++}}
-  return{n,out}}
-function btDemoOffer(){if(sbLS.get(BT_DEMO)||document.querySelector(".welcome"))return;const {n}=btDemoRows();if(!n)return;
-  btAsk("bt-demo",`<div class="wl-card"><h2>بيانات من النسخة التجريبية</h2><p class="bt-sub">في هذا المتصفح بيانات كتبتها في النسخة التجريبية (العدد: ${n}). هل تريد إضافتها إلى حسابك <bdi dir="ltr">${esc(sbSess.user.email)}</bdi>؟</p>
+function btDemoRows(){const all={},ex={},out={},txt=v=>JSON.stringify([v.title,v.text,v.name,v.notes].map(x=>x||""));
+  [DEMO_SEED(),DEMO_EXTRA()].forEach(s=>Object.entries(s).forEach(([c,d])=>Object.entries(d).forEach(([id,v])=>{(ex[c]=ex[c]||{})[id]=txt(v)})));
+  for(const c of BT_COLS){if(c==="config"||c==="settings"||c==="trash")continue;
+    try{const d=JSON.parse(localStorage.getItem("demo:db:"+c)||"null");if(d&&typeof d==="object"&&!Array.isArray(d))all[c]=d}catch(_){}}
+  const isEx=(c,id,v)=>!!(ex[c]&&id in ex[c]&&(!v||ex[c][id]===txt(v))),task=id=>id!=null&&isEx("tasks",id,(all.tasks||{})[id]);
+  const known=new Set(AREAS.map(a=>a[0])),home=known.has("personal")?"personal":AREAS[0][0],titles=[];let n=0;
+  for(const [c,d] of Object.entries(all))for(const [id,v] of Object.entries(d)){
+    if(!v||typeof v!=="object"||isEx(c,id,v)||task(v.repeatOf)||(c==="focus"&&task(v.taskId)))continue;
+    const r={...v};if(typeof r.area==="string"&&r.area&&!known.has(r.area))r.area=home;   // a section made there: a task in a section the account lacks shows nowhere
+    (out[c]=out[c]||{})[id]=r;n++;const t=r.title||r.text||r.name;if(titles.length<3&&typeof t==="string")titles.push(t.slice(0,40))}
+  for(const r of Object.values(out.tasks||{}))if(r.parentId&&!out.tasks[r.parentId])delete r.parentId;   // its project was an example
+  return{n,out,titles}}
+/* a card over the page that the keyboard starts in and Escape closes */
+function btCard(id,html){const w=btAsk(id,`<div class="wl-card">${html}</div>`);w.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();w.remove()}});const f=w.querySelector("a,button");if(f)f.focus();return w}
+function btDemoOffer(){const seen=sbLS.get(BT_DEMO)||{};if(seen.done||seen[db.uid]||document.querySelector(".welcome"))return;const {n,titles}=btDemoRows();if(!n)return;
+  btCard("bt-demo",`<h2>بيانات من النسخة التجريبية</h2><p class="bt-sub">في هذا المتصفح بيانات كُتبت في النسخة التجريبية (العدد: ${n})${titles.length?"، منها: "+titles.map(t=>"«"+esc(t)+"»").join("، "):""}. هل تريد إضافتها إلى حسابك <bdi dir="ltr">${esc(sbSess.user.email)}</bdi>؟</p>
     <p class="bt-err" id="bt-demo-m" role="status"></p>
-    <div class="bt-row"><button class="btn primary" type="button" data-bt="demo-yes">إضافة إلى حسابي</button><button class="btn" type="button" data-bt="demo-no">لا، شكراً</button></div></div>`)}
-async function btDemoAdd(b){b.disabled=true;const no=b.nextElementSibling;no.disabled=true;
-  const done=await btAddRows(btDemoRows().out,(t,bad)=>{const e=document.getElementById("bt-demo-m");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}});
-  no.disabled=false;if(!done){b.disabled=false;return}
-  sbLS.set(BT_DEMO,1);b.remove();no.textContent="إغلاق";no.dataset.bt="demo-close"}
+    <div class="bt-row"><button class="btn primary" type="button" data-bt="demo-yes">إضافة إلى حسابي</button><button class="btn" type="button" data-bt="demo-no">لا، شكراً</button></div>`)}
+const btDemoSeen=k=>sbLS.set(BT_DEMO,{...(sbLS.get(BT_DEMO)||{}),[k]:1});
+async function btDemoAdd(b){const no=b.nextElementSibling,say=(t,bad)=>{const e=document.getElementById("bt-demo-m");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
+  b.disabled=no.disabled=true;say("جارٍ الإضافة…");const r=await btAddRows(btDemoRows().out,()=>{});b.disabled=no.disabled=false;
+  if(!r){say("تعذّرت الإضافة. تحقق من الاتصال ثم حاول مرة أخرى.",true);b.focus();return}
+  btDemoSeen("done");say("أُضيف: "+r.added+"."+(r.there?" موجود في حسابك من قبل: "+r.there+"، وبقي كما هو.":"")+(r.skipped?" لم يُضف: "+r.skipped+"، لأن شكله غير صحيح أو حجمه كبير.":""),!!r.skipped);
+  b.remove();no.textContent="إغلاق";no.dataset.bt="demo-close";no.focus()}
+/* edits that the notebook with its data in GitHub (it was at this address, now /old/) did not send from this device: they are not in the account */
+function btOldEdits(){let n=0;try{if(sessionStorage.getItem("daftar-old-later"))return false}catch(_){}
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k==="gh-pending"||k.startsWith("gh-patches:"))n+=Object.values(sbLS.get(k)||{}).reduce((s,l)=>s+(Array.isArray(l)?l.length:0),0)}
+  if(!n||!sbLS.get("gh-cfg")||document.querySelector(".welcome"))return false;
+  btCard("bt-old",`<h2>تعديلات لم تُرسل</h2><p class="bt-sub">على هذا الجهاز تعديلات من الدفتر القديم لم تُرسل بعد (العدد: ${n})، وهي غير موجودة في حسابك. افتح الدفتر القديم وانتظر حتى يتم الحفظ.</p>
+    <div class="bt-row"><a class="btn primary" href="old/">فتح الدفتر القديم</a><button class="btn" type="button" data-bt="old-later">لاحقاً</button></div>`);return true}
+/* what is asked after signing in, one card at a time */
+const btAfter=()=>{if(!btOldEdits())btDemoOffer()};
+/* the Obsidian folder and the days waiting for it are kept by address (06_markdown_journal.js): they follow this account from /beta/. A folder at this address
+   with no owner was linked by the GitHub notebook, so it is not this account's */
+async function btFolder(){const p=location.pathname,o=new URL("beta/",location.href).pathname;if(/\/beta\/[^/]*$/.test(p))return;
+  const mine=vOwner(),h=await idbGet("vault:"+o),of=await idbGet("vaultof:"+o);
+  if(h&&(!of||of===mine)&&await idbGet(V_OF)!==mine){
+    await idbSet(J_FILES,await idbGet("jfiles:"+o));await idbSet(VKEY,h);
+    let days=[];try{days=JSON.parse(localStorage.getItem("jwait:"+o)||"[]")}catch(_){}
+    jWait=new Set(days);try{localStorage.setItem(J_WAIT,JSON.stringify(days))}catch(_){}
+    if(await idbSet(V_OF,mine))for(const k of ["vault:","vaultof:","jfiles:"])await idbSet(k+o,null)}
+  else if(await idbGet(VKEY)&&!await idbGet(V_OF))await jForget()}
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
 function btWipeLocal(){try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
@@ -618,7 +651,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="feedback"){btFeedback();return}
   if(a==="account"){btAccount();return}
   if(a==="demo-yes"){btDemoAdd(b);return}
-  if(a==="demo-no"||a==="demo-close"){sbLS.set(BT_DEMO,1);btClose("bt-demo");return}
+  if(a==="demo-no"){btDemoSeen(db.uid);btClose("bt-demo");return}
+  if(a==="demo-close"){btClose("bt-demo");return}
+  if(a==="old-later"){try{sessionStorage.setItem("daftar-old-later","1")}catch(_){}btClose("bt-old");btDemoOffer();return}
   if(a==="close-fb"){btClose("bt-fb");return}
   if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}
