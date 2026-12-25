@@ -577,7 +577,7 @@ cd <data repo> && git pull && git rm data/moved.json && git commit -m "Open the 
   Searching, the assistant and the shared clients go on. An account and the trial copy (its own branch) are not touched.
 - A list of files that fails or does not answer holds a save back 5 seconds at most, once a minute. What is saved meanwhile, or in the minute before the mark is seen, is named only
   if the page is still open when it is seen. `compare --github` lists every such edit.
-- `tests/t_moved_notebook.py`.
+- `tests/t_moved_notebook.py`, `tests/t_moved_words.py`.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».

@@ -166,9 +166,11 @@ def new_and_other_notebooks():
     with page(420, 900, build=SB_BUILD) as pg:
         until(pg, "loaded&&!db.busy()"); ok(pg.locator("#moved").is_hidden(), "an account has no such bar"); quick(pg, "مهمة في الحساب"); ok(wait(pg, lambda: "مهمة في الحساب" in json.dumps(pg.gh.load_json("tasks"), ensure_ascii=False)), "and saves")
 
+PARTS = (open_when_it_moves, late_edits, files_and_calendar, by_itself, before_the_mark, slow_actions, new_and_other_notebooks)
+WORDS = (forms_keep_their_words, last_words, names_of_late_edits, script_and_journal, windows_can_be_closed, while_it_closes)   # t_moved_words.py runs these
 only = sys.argv[1:]
-for f in (open_when_it_moves, late_edits, files_and_calendar, by_itself, before_the_mark, slow_actions, forms_keep_their_words, last_words, names_of_late_edits, script_and_journal, windows_can_be_closed, while_it_closes, new_and_other_notebooks):
-    if only and f.__name__ not in only: continue
+for f in WORDS if only == ["WORDS"] else PARTS + WORDS if only else PARTS:
+    if only and only != ["WORDS"] and f.__name__ not in only: continue
     try: f()
     except Exception as e: ok(False, "%s: crashed: %s" % (f.__name__, str(e)[:500]))
 done()
