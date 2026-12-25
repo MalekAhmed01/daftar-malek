@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/NbfraMNiIHmBFnRPa+cX3gqthYZEn8pr70AiWvncwU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZCPOGZ0yxcgRLH62W7/EIibikVdEs+RVzJ7h0Zfuur0=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -439,7 +439,7 @@ html body .ct-clearf{color:var(--muted)}
 html body .ct-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--ct-sp-2);border:var(--ct-bw) solid var(--line);background:var(--sheet);border-radius:var(--ct-r-md);padding:var(--ct-sp-2) var(--ct-sp-4);min-height:var(--ct-ctl);font-size:var(--ct-fs-md);color:var(--ink);white-space:nowrap}
 html body .ct-btn:hover{background:var(--grid)}
 html body .ct-btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
-html body .ct-btn.pri:hover{border-color:var(--accent)}
+html body .ct-btn.pri:not(:disabled):hover{filter:brightness(1.08)}
 html body .ct-btn.wide{width:100%}
 html body .ct-btn.ct-icbtn{padding:var(--ct-sp-2);min-width:var(--ct-ctl)}
 html body .ct-btn.ct-delbtn{padding:var(--ct-sp-2);min-width:var(--ct-ctl);color:var(--muted)}
@@ -518,7 +518,6 @@ html body .ct-modal.ct-full .ct-detail .ct-dtop{top:calc(var(--ct-sp-4) * -1)}
 html body .ct-tbl tr.ct-picked td{background:var(--accent-soft)}
 html body .ct-pickbar{position:sticky;bottom:calc(var(--ct-sp-4) + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:var(--ct-sp-2);background:var(--sheet);border:var(--ct-bw) solid var(--accent);border-radius:var(--ct-r-md);padding:var(--ct-sp-2) var(--ct-sp-3)}
 @media (max-width:959px){html body .ct-pickbar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}/* above the bottom bar, like the toast */
-@media (min-width:960px){html body .ct-pickbar{padding-inline-end:72px}}/* its end is under the assistant's round button */
 html body .ct-pickbar .ct-sp,html body .ct-head>.ct-sp{flex:1}
 html body .ct-btn:disabled{opacity:.5;cursor:default}
 html body #ct-arch{z-index:55}
@@ -986,6 +985,7 @@ html body .ai-in textarea{border-radius:12px}
   html body header :is(#ai-fab,#sync){align-self:flex-start;min-height:36px}
   html body .ai-ov{padding-bottom:22px}
   html body.has-pomo:not(.lists-on) .ai-ov{padding-bottom:84px}
+  html body.has-pomo:not(.lists-on) .ai-ov .ai-panel{max-height:calc(100vh - 150px)}
   html body .ai-ov .ai-panel{margin-inline-end:22px}
 }
 /* nothing can push the page sideways (an iPhone then shows it cut on one side) */
@@ -1989,6 +1989,7 @@ html body #view .set-card .mini:hover{background:var(--grid)}
 .set-ed{padding-block:7px;gap:6px}
 .set-card .x[disabled]{opacity:.35;background:none;cursor:default}
 .set-wide{flex-wrap:wrap}.set-wide .set-t{flex-basis:100%}.set-wide .set-c{flex:1 1 100%;flex-wrap:wrap}.set-wide input[type=text]{flex:1 1 200px}
+.set-wide textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;line-height:1.6;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .set-seg{display:flex;padding:3px;border-radius:11px;background:var(--grid)}
 .set-seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:8px;font-size:15px;color:var(--ink)}
 .set-seg button[aria-pressed=true]{background:var(--sheet);box-shadow:0 0 0 1px var(--line);color:var(--accent);font-weight:600}
@@ -2660,6 +2661,7 @@ function settingsGroups(){
     ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
     goalsSetHtml(),
     setSec("timer","التايمر","التايمر",pomoSetHtml()),
+    setSec("assistant","المساعد","المساعد",aiAboutHtml()),
     setSec("links","الربط","الربط بخدمات تانية",links),
     setSec("news","الجديد","الجديد في الدفتر",newsSetHtml()),
     setSec("trash","المحذوفات","المحذوفات",trHtml,{small:tr.length||"",note:"أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها."}),
@@ -2759,10 +2761,18 @@ const AI_SYS=`انت «المساعد» جوه دفتر مالك. مالك في�
 {"type":"note","text":"..."} نوت يرجعلها بعدين
 استخدم الـ ids زي ما هي في القايمة بالظبط. لو مفيش تغيير، "actions":[]`;
 
+/* what the owner says about their work and day (config/assistant), added to the instructions of every question */
+let aiAbout="";
+const AI_ABOUT_MAX=1000;
+const aiAboutText=v=>typeof v==="string"?v.trim().slice(0,AI_ABOUT_MAX):"";
+function aiAboutHtml(){return `<div class="set-row set-wide"><label class="set-t" for="ai-about"><span>عرّف المساعد بنفسك</span><small>عملك ومواعيدك وما يهمك. يُرسل هذا النص مع كل رسالة إلى خدمة المساعد، فلا تكتب فيه شيئاً سرياً.</small></label><div class="set-c"><textarea id="ai-about" rows="4" maxlength="${AI_ABOUT_MAX}" dir="auto" placeholder="مثال: أعمل في التصميم، وأبدأ يومي بعد الظهر.">${esc(aiAbout)}</textarea></div></div>`}
+document.addEventListener("change",async e=>{if(e.target.id!=="ai-about")return;aiAbout=aiAboutText(e.target.value);
+  try{await db.collection("config").doc("assistant").set({about:aiAbout});toast("اتحفظ ✓")}catch(_){toast("ماتحفظش، جرّب تاني")}});
+
 async function aiCall(userText){
   const ctx=aiContext();
   const hist=aiMsgs.slice(-8).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.role==="ai"?JSON.stringify({reply:m.text,actions:[]}):m.text}));
-  const msgs=[{role:"system",content:AI_SYS+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
+  const msgs=[{role:"system",content:AI_SYS+(aiAbout?"\n\nعن صاحب الدفتر (بكلامه):\n"+aiAbout:"")+"\n\nحالة الدفتر دلوقتي:\n"+ctx},...hist,{role:"user",content:userText}];
   let raw="";
   const tryModels=[aiCfg.model,...(aiCfg.models||[]).filter(m=>m!==aiCfg.model&&/flash/i.test(m)).sort((a,b)=>aiRank(a)-aiRank(b)).slice(0,2)];
   for(let k=0;k<tryModels.length;k++){try{raw=await aiOnce(msgs,tryModels[k]);break}catch(e){if(!(e.message==="limit"||e.message==="busy"||e.message==="model"||(e.message==="net"&&/^400/.test(e.detail||"")))||k===tryModels.length-1)throw e}}
@@ -3551,7 +3561,7 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
       <button type="button" class="qa-t" id="qa-areabtn" aria-haspopup="menu" aria-expanded="false" title="القسم"><span class="qa-hash">#</span><span id="qa-arealbl">${esc(AREA[qaAreaSel]||"")}</span></button>${qaKindAdding?`<input id="qa-kindnew" class="qa-kindnew" maxlength="24" placeholder="اسم النوع" aria-label="اسم النوع الجديد">`:`<button type="button" class="qa-t" id="qa-kindbtn" aria-haspopup="menu" aria-expanded="false" title="النوع"><span id="qa-kindlbl">${esc(qaKindName()||"النوع")}</span></button>`}
       <button type="button" class="qa-t ${day?"on":""}" id="qa-daybtn" aria-haspopup="menu" aria-expanded="false" title="اليوم"><span id="qa-daylbl">${esc(dayLabel(day))}</span></button>
       <button type="button" class="qa-t qa-more" data-qamore="1" aria-label="افتحه بكل التفاصيل" title="بكل التفاصيل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
-      <button class="btn primary qa-go" type="submit">أضف</button></div>
+      <button class="btn${meetEdit?"":" primary"} qa-go" type="submit">أضف</button></div>
   </form><div class="qa-meet" id="qa-meet" ${parseMeet(qaState.t)?"":"hidden"}>${meetPreview()}</div>`}
 function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;const [pd]=qaParseDay(s);const day=pd||qaDaySel;const pri=qaBang(s)?"red":qaPick;
   const pb=$("#qa-pri");if(pb){pb.className="qa-t qa-pri p-"+pri;pb.innerHTML=`<i class="pdot p-${pri}"></i>`;pb.setAttribute("aria-label","اللون: "+PRI_N[pri]);pb.title="اللون: "+PRI_N[pri]}
@@ -7328,6 +7338,7 @@ const NEWS=[
 ,{id:"2026-12-24-sheet-nerves-spend",items:["في الشيت اليومي زر «شعرت بعصبية» تحت «المود».","لو «الفلوس» مفتوحة، يسألك الشيت اليومي كم صرفت."]}
 ,{id:"2026-12-24-stale-copy-autoclose",items:["لو فتحت الدفتر على موبايل نسخته قديمة، مش هيكتب فوق الشيت اليومي اللي مليته على اللابتوب.","الشيت اليومي بقى يفتح لوحده بعد ما الدفتر يتأكد من GitHub. من غير نت هتلاقي شريط التذكير وتفتحه منه."]}
 ,{id:"2026-12-24-stale-copy-entries",items:["لو كتبت على جهازين، تعديلك من جهاز لا يمسح ما أضفته من الجهاز الآخر: الروتين والصلوات، وصفحة الفلوس، واليوميات."]}
+,{id:"2026-12-25-assistant-about",items:["يمكنك الآن تعريف المساعد بنفسك من «الإعدادات»، في قسم «المساعد»."]}
 ,{id:"2026-12-25-calendar-in-accounts",items:["يمكنك ربط تقويم Google من الإعدادات، فتضاف الاجتماعات إليه تلقائيا."]}
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-journal-obsidian-file",items:["في «اليوميات» مع Obsidian: ما تكتبه في ملف اليوم داخل Obsidian يبقى، حتى إذا كان الدفتر مفتوحاً أو لم تسمح بالمجلد بعد."]}
@@ -7372,7 +7383,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="790988946501";
+const NV_ID="618559469569";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7430,7 +7441,7 @@ function renderInner(){
         <div class="cl-form"><label style="flex:1 1 160px">الاسم<input id="nc-name" maxlength="60" required></label>
         <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-ncmode="single" aria-pressed="true">بالقطعة</button><button type="button" class="chip" data-ncmode="package" aria-pressed="false">باكدج</button></div>
         <label id="nc-target-wrap" hidden>عدد الفيديوهات<input id="nc-target" type="number" min="1" max="999"></label>
-        <button class="btn primary" type="submit">أضف</button></div></form>`;
+        <button class="btn${clEdit||dlForm||dlPay?"":" primary"}" type="submit">أضف</button></div></form>`;
   }else if(view==="team"){
     v.innerHTML=teamView();
   }else if(view==="proj"){
@@ -8434,7 +8445,7 @@ function clientCard2(name){
       ${dl.length?"":`<div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-clmode="single" aria-pressed="${mode==="single"}">بالقطعة</button><button type="button" class="chip" data-clmode="package" aria-pressed="${mode==="package"}">باكدج</button></div>`}
       ${mode==="package"?`<label>عدد الفيديوهات<input id="cl-target" type="number" min="1" max="999" value="${esc(pkg?pkg.target:"")}" required></label>
       <label>من يوم<input id="cl-since" type="date" value="${esc(pkg&&pkg.since?pkg.since:today().slice(0,8)+"01")}"></label>`:""}
-      <button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
+      <button class="btn${dlForm||dlPay?"":" primary"}" type="submit">احفظ</button><button class="btn" type="button" data-clcancel="1">إلغاء</button></form>`:"";
   return `<article class="proj">
     <div class="proj-head"><h2><button type="button" class="fold" data-fold="cl:${esc(name)}" aria-expanded="${!shutC}">${ARR}${esc(name)}</button></h2><span class="cl-tools">${clEdit===name?"":`<button class="mini" type="button" data-cladd="${esc(name)}">+ تاسك</button><button class="mini" type="button" data-cledit="${esc(name)}">تعديل</button>`}</span></div>
     <div class="note">${sub}${pkg||dl.length?"":" · بالقطعة"}</div>
@@ -9073,6 +9084,7 @@ document.addEventListener("click",e=>{
   db.doc("config/app").onSnapshot(newsBoot,()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
   db.doc("config/notelabels").onSnapshot(d=>{const l=d.exists&&d.data().list;kLabStore=Array.isArray(l)?l.filter(x=>typeof x==="string"&&x):[];if(view==="notes"&&$("#klab").hidden)render()},()=>{});
+  db.doc("config/assistant").onSnapshot(d=>{const v=aiAboutText(d.exists&&d.data().about);if(v===aiAbout)return;aiAbout=v;if(view==="settings")render()},()=>{});
   db.doc("config/menu").onSnapshot(mnApply);db.doc("config/team").onSnapshot(d=>{const p=d.exists&&d.data().people;team=Array.isArray(p)?p.filter(x=>x&&x.id&&x.name):[];if(!(view==="team"&&document.activeElement&&document.activeElement.closest("form")))render()},()=>{});
   db.doc("config/goals").onSnapshot(d=>{const it=d.exists&&d.data().items;goals=Array.isArray(it)?it.filter(g=>g&&g.on):[];if(!(view==="settings"&&document.activeElement&&document.activeElement.closest("#goals-set")))render()},()=>{});
   db.doc("config/routine").onSnapshot(d=>{const items=d.exists&&d.data().items;if(Array.isArray(items)&&items.length){routineItems=items;render()}},()=>{});
