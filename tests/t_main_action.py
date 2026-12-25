@@ -10,6 +10,9 @@ FILLED = """()=>{const probe=document.createElement('i');probe.style.background=
 STATES = [("focus", "", "ابدأ"), ("countdown", "", "عد جديد"), ("content", "", "فيديو جديد"), ("files", "", "ضيف ملف"),
           ("countdown", "document.querySelector('[data-cdn-add]').click()", "احفظ"),
           ("focus", "document.querySelector('[data-goalnew]').click()", "ابدأ"),
+          ("clients", "", "أضف"), ("clients", "document.querySelector('[data-cledit]').click()", "احفظ"),
+          ("clients", "document.querySelector('[data-cledit]').click();dlForm={client:clEdit,id:'',row:null,odd:{},v:{count:'',start:today(),end:'',price:'',cur:'EGP',bdone:'',bpaid:''}};folded.delete('cl:'+clEdit);clOpen=clEdit;render()", "حفظ"),
+          ("today", "meetings=[{id:'mm',title:'Sample call',date:today(),time:'23:50'}];qaState.t='x';meetEdit='mm';render()", "احفظ"),
           ("content", "document.querySelector('[data-ctpick]').click();document.querySelector('.ct-board [data-vid]').click()", "أرشفة"),
           ("team", "team=[{id:'p1',name:'Sample'}];teamEdit='p1';tmNewOpen=true;render()", "احفظ")]
 for look, mode, dark in (("sage", "light", ""), ("sage", "dark", ""), ("sand", "light", ""), ("sand", "dark", ""), ("sage", "dark", "graphite")):
@@ -24,5 +27,5 @@ for look, mode, dark in (("sage", "light", ""), ("sage", "dark", ""), ("sand", "
             got = pg.evaluate(FILLED)
             ok(len(got) == 1 and text in got[0]["t"], f"{name}: {v}{' (open)' if js else ''}: one filled button, «{text}» {[g['t'] for g in got]}")
             ok(all(cr(g["bg"], g["ink"]) >= 4.5 for g in got), f"{name}: {v}: its words can be read {[round(cr(g['bg'], g['ink']), 1) for g in got]}")
-            pg.evaluate("()=>{if(typeof cdnDraft!=='undefined')cdnDraft=null}")
+            pg.evaluate("()=>{cdnDraft=null;clEdit=dlForm=dlPay=meetEdit=null;qaState.t=''}")
 done()

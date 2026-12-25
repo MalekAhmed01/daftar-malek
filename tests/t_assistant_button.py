@@ -24,4 +24,9 @@ for w, h in ((1280, 800), (1000, 700), (1600, 900)):
         pg.evaluate("openEditor(tasks.find(t=>isOpen(t)))"); pg.wait_for_timeout(300)
         if pg.evaluate("document.body.classList.contains('dock-on')"):
             ok(pg.evaluate("(()=>{const f=document.querySelector('#ai-fab').getBoundingClientRect(),e=document.querySelector('#overlay .editor').getBoundingClientRect();return f.left>=e.right})()") and not pg.evaluate(COVER), f"{w}: side panel open: the button stays in the page's column")
+# a timer running with the side list hidden: the panel stands above the bar and still leaves its button free, on a short window too
+with page(1280, 640) as pg:
+    pg.evaluate("startPomo(tasks.find(t=>isOpen(t)).id)"); pg.click("header .s-menu"); pg.wait_for_timeout(150); pg.click("#ai-fab"); pg.wait_for_timeout(100)
+    r = pg.evaluate("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return [q('#ai-fab').bottom,q('.ai-panel').top,q('.ai-panel').bottom,q('#pomo').top]})()")
+    ok(r[1] >= r[0] and r[2] <= r[3], f"short window, timer bar: the assistant is between its button and the bar {r}")
 done()
