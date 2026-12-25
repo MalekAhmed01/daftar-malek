@@ -53,7 +53,7 @@ with page(400,900,build=B) as pg:
     for typed,want in [("1,000",1000),("١٬٠٠٠",1000),("1،000",1000),("12,5",12.5),("١،٥",1.5),("0,500",0.5),("۱۲",12),("\u200f1500",1500),("\u2067250\u2069",250)]:
         pg.fill(SPENT,typed); ok(becomes("spent",want),"«%s» is %s: %s"%(typed,want,stored().get("spent")))
     for bad in ["75 ج","abc","-5","1 500",".0004","15,0000","1234567890"]:
-        pg.fill(SPENT,"40"); becomes("spent",40); pg.fill(SPENT,bad); d=saved()
+        pg.fill(SPENT,"40"); becomes("spent",40); pg.evaluate("document.activeElement.blur()"); pg.fill(SPENT,bad); d=saved()   # 40 was there before the box was entered
         ok(d.get("spent")==40,"«%s» does not wipe the stored number: %s"%(bad,d.get("spent")))
         ok(pg.get_attribute(SPENT,"aria-invalid")=="true" and pg.is_visible("#ds-spent-err"),"«%s» is said to be unreadable"%bad)
     pg.click("[data-dsset='energy|3']")
@@ -65,7 +65,14 @@ with page(400,900,build=B) as pg:
 
     print("- text that is not a number is never dropped without a word")
     red=lambda sel,css:pg.evaluate("([s,c])=>{const x=document.createElement('i');x.style.color='var(--red)';document.body.append(x);const r=getComputedStyle(x).color;x.remove();return getComputedStyle(document.querySelector(s))[c]===r}",[sel,css])
-    pg.fill(SPENT,"40"); becomes("spent",40); pg.fill(SPENT,"40+25")
+    pg.fill(SPENT,"75"); becomes("spent",75); pg.evaluate("document.activeElement.blur()")
+    for bad in ("1 500","40+25","15,0000","1234567890","abc"):   # key by key: the beginning of the first four is a number
+        pg.click(SPENT); pg.keyboard.press("Control+A"); pg.keyboard.type(bad,delay=20); d=saved(); ok(d.get("spent")==75 and pg.is_visible("#ds-spent-err"),"«%s» typed: the number from before stays, not its beginning: %s"%(bad,d.get("spent")))
+        ok("ds-spent-err" in pg.get_attribute(SPENT,"aria-describedby"),"and a screen reader gets the message")
+        for _ in bad: pg.keyboard.press("Backspace")
+        ok(pg.input_value(SPENT)==("75" if bad=="abc" else "") and "ds-spent-err" not in pg.get_attribute(SPENT,"aria-describedby"),"rubbed out: the message is gone; only text that was never a number brings the stored one back: %r"%pg.input_value(SPENT))
+        pg.keyboard.type("60"); ok(pg.input_value(SPENT)=="60","the next key replaces it, it is not joined to it: "+pg.input_value(SPENT)); becomes("spent",60); pg.keyboard.press("Control+A"); pg.keyboard.type("75"); becomes("spent",75); pg.evaluate("document.activeElement.blur()")
+    pg.fill(SPENT,"40"); becomes("spent",40); pg.evaluate("document.activeElement.blur()"); pg.fill(SPENT,"40+25")
     ok(red("#ds-spent-err","color") and red(SPENT,"borderTopColor"),"the message and the box are red, not grey like the hint")
     pg.click("[data-dsfin]"); pg.wait_for_timeout(300)
     ok(pg.locator("#dsheet").count()==1 and pg.evaluate("document.activeElement.id")=="ds-spent","«خلّصت» does not close the sheet: the box is shown instead")
