@@ -4,6 +4,14 @@
 
 Closes #
 
+## By hand
+
+<!-- Who has to do what, before or after merging (SQL, a secret, a setting), and how to know it worked. Or: none. -->
+
+## Try this
+
+<!-- Up to 3 steps to see it work, and where (preview, account, real phone). -->
+
 ## How I checked
 
 <!-- Tests added (each fails without the fix), what you ran, what you tried on the preview. -->
