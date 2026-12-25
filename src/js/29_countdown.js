@@ -76,9 +76,8 @@ function cdnNum(it,n){const a=Math.abs(n);if(!n)return `<b class="cdn-now">ال�
   const w=Math.floor(a/7),d=a%7;return part(w,cdnWeekW(w))+(d?" "+part(d,cdnDayW(d)):"")}
 function cdnSorted(){const T=today();return cdnItems.map(it=>[it,cdnLeft(it,T)]).sort((a,b)=>(a[1]<0)-(b[1]<0)||Math.abs(a[1])-Math.abs(b[1])).map(x=>x[0])}
 const cdnUrl=()=>new URL("c/",location.origin+location.pathname).href;
-const cdnTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(_){return ""}};
-const cdnLink=it=>cdnUrl()+cdnHash({v:1,...cdnPack(it,cdnTz())});
-const cdnAllLink=()=>cdnUrl()+cdnHash({v:2,l:cdnSorted().slice(0,60).map(it=>cdnPack(it,cdnTz()))});
+const cdnLink=it=>cdnUrl()+cdnHash({v:1,...cdnPack(it,devTz())});
+const cdnAllLink=()=>cdnUrl()+cdnHash({v:2,l:cdnSorted().slice(0,60).map(it=>cdnPack(it,devTz()))});
 /* the poster opens as a full page; what you can do with it sits under it */
 function cdnCard(it){const a=cdnTile(it,"",cdnLink(it));a.target="_blank";a.rel="noopener";a.title="افتحه كبير";
   const weeks=!it.look&&Math.abs(cdnLeft(it,today()))>=7,tags=(it.rep?`<span class="cdn-tag">${CDN_REP.find(r=>r[0]===it.rep)[1]}</span>`:"")+(it.pin?`<span class="cdn-tag">في النهارده</span>`:"");

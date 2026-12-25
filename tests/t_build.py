@@ -128,7 +128,7 @@ nh = dict(BASE); nh["js/03_three.js"] = "let three=3;\n"
 refused(nh, (), ["node hook"], "the meet.js node hook missing")
 refused(nh, (), ["node hook"], "a failed build removes the old output, so no stale page is used", old_out=True)
 refused(BASE, ("test",), ["patch_stage.py"], "a failed trial build removes the old output too", old_out=True)
-# the shared clients' Supabase project (40_account.js) comes from the environment, both parts or none
+# the shared clients' Supabase project (43_account.js) comes from the environment, both parts or none
 ACC = {**BASE, "js/04_account.js": 'const SB_URL="", SB_KEY="", SB_SESS="s";\n'}; PROJ = {"DAFTAR_SB_URL": "https://x.supabase.co/", "DAFTAR_SB_KEY": "k"}
 code, msg, out, _ = fake(ACC); ok(code == 0 and 'SB_URL="", SB_KEY=""' in out, "no project given: the page has none " + msg[-100:])
 code, msg, out, _ = fake(ACC, env=PROJ); ok(code == 0 and 'const SB_URL="https://x.supabase.co", SB_KEY="k", SB_SESS' in out, "a project given: it is in the page " + msg[-100:])

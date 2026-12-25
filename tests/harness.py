@@ -7,6 +7,9 @@ import testclock
 S=os.path.dirname(os.path.abspath(__file__))
 SITE="https://malekahmed01.github.io/daftar-malek/test/"
 fails=[]
+# editing keys differ on a Mac: Ctrl+A and Ctrl+End do nothing in a box there. (The app's own shortcuts, like Ctrl+K, work with Control everywhere.)
+import sys
+SELECT_ALL="ControlOrMeta+a"; TO_END="Meta+ArrowDown" if sys.platform=="darwin" else "Control+End"
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
 SB_BUILD="beta_full.html"   # page(build=SB_BUILD) opens the same notebook in an account (Supabase) instead of the GitHub store
 class SbNotebook:
@@ -74,6 +77,7 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build=os.environ.g
         if init: ctx.add_init_script(init)
         ctx.route("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/**",lambda r:r.fulfill(status=200,content_type="application/javascript",headers={"access-control-allow-origin":"*"},body=open(f"{S}/npmm/node_modules/mammoth/mammoth.browser.min.js","rb").read()))
         ctx.route(SITE_+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
+        ctx.route(SITE_+"vendor/**",lambda r:r.fulfill(status=200,content_type="application/javascript",body=open("../src/"+r.request.url[len(SITE_):],"rb").read()))
         fontmock.install(ctx)
         pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e)))
         pg.goto(SITE_); pg.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token'}))")

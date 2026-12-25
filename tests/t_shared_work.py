@@ -1,4 +1,4 @@
-# One shared client (#115, 42_shared_client.js): its videos and tasks, for two people in two browsers on the real schema (shared_world.py).
+# One shared client (#115, 45_shared_client.js): its videos and tasks, for two people in two browsers on the real schema (shared_world.py).
 from shared_world import *
 import datetime
 DAY = lambda n: (testclock.today() + datetime.timedelta(days=n)).isoformat()

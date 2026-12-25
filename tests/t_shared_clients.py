@@ -1,4 +1,4 @@
-# The shared clients (#115, 41_shared.js): sign in, a space, an invite link, every client on one page, for two people with an account each.
+# The shared clients (#115, 44_shared.js): sign in, a space, an invite link, every client on one page, for two people with an account each.
 # The database is the real schema (shared_mock.py). Everybody here is invented.
 from shared_world import *
 
@@ -92,6 +92,56 @@ def sessions(p):
     btn(two, "تسجيل الخروج").click() if btn(two, "تسجيل الخروج").count() else None
     w.sb.refresh.clear(); w.sb.access.clear(); ok(until(nour, "!!document.querySelector('#sh-email')"), "a session the server ended asks to sign in again")
     w.end("sessions")
+
+def two_tabs_renew(p):
+    """two tabs renew at once: the server takes the token once, and refuses the second tab before the first one has its answer"""
+    w = World(p); w.client("عميل أول"); real, kept = w.sb.handle, []
+    class Later:   # the first renewal is done on the server at once, its answer is kept back
+        def __init__(self, route): self.route, self.request = route, route.request
+        def fulfill(self, **k): kept.append((self.route, k))
+    w.sb.handle = lambda route: real(Later(route) if "grant_type=refresh_token" in route.request.url and route.request.method == "POST" and not kept else route)
+    ctx = w.browser(); nour = w.tab(ctx, "#/shared"); login(nour, "nour"); sees(nour, "عميل أول"); two = w.tab(ctx, "#/shared"); sees(two, "عميل أول")
+    w.sb.access.clear(); w.client("بعد التجديد")
+    for _ in range(100):
+        if w.sb.refresh_calls >= 2: break
+        nour.wait_for_timeout(100)
+    ok(w.sb.refresh_calls >= 2 and len(kept) == 1, "both tabs asked with the same token: %s" % w.sb.refresh_calls)
+    nour.wait_for_timeout(500); kept[0][0].fulfill(**kept[0][1])
+    for pg in (nour, two): ok(sees(pg, "بعد التجديد") and pg.locator("#sh-email").count() == 0, "and neither is signed out")
+    w.end("two tabs renew")
+
+def late_refusal(p):
+    """a tab that has not yet seen the session another tab just stored is refused with the old token: it must not write the old one over the new"""
+    w = World(p); w.client("عميل أول"); pg = w.open("nour"); sees(pg, "عميل أول")
+    stored = pg.evaluate("""()=>{const old=sbLS.get(SB_SESS),real=sbLS.get;sbLS.set(SB_SESS,{...old,access_token:"newer",refresh_token:"newer-rt"});
+        sbLS.get=k=>k===SB_SESS?old:real(k);try{sbRefused(old.access_token)}catch(_){}sbLS.get=real;return real(SB_SESS).access_token}""")
+    ok(stored == "newer", "the newer session stays in storage: %s" % stored[:12])
+    w.end("late refusal")
+
+def two_tabs_renew(p):
+    """two tabs renew at once: the server takes the token once, and refuses the second tab before the first one has its answer"""
+    w = World(p); w.client("عميل أول"); real, kept = w.sb.handle, []
+    class Later:   # the first renewal is done on the server at once, its answer is kept back
+        def __init__(self, route): self.route, self.request = route, route.request
+        def fulfill(self, **k): kept.append((self.route, k))
+    w.sb.handle = lambda route: real(Later(route) if "grant_type=refresh_token" in route.request.url and route.request.method == "POST" and not kept else route)
+    ctx = w.browser(); nour = w.tab(ctx, "#/shared"); login(nour, "nour"); sees(nour, "عميل أول"); two = w.tab(ctx, "#/shared"); sees(two, "عميل أول")
+    w.sb.access.clear(); w.client("بعد التجديد")
+    for _ in range(100):
+        if w.sb.refresh_calls >= 2: break
+        nour.wait_for_timeout(100)
+    ok(w.sb.refresh_calls >= 2 and len(kept) == 1, "both tabs asked with the same token: %s" % w.sb.refresh_calls)
+    nour.wait_for_timeout(500); kept[0][0].fulfill(**kept[0][1])
+    for pg in (nour, two): ok(sees(pg, "بعد التجديد") and pg.locator("#sh-email").count() == 0, "and neither is signed out")
+    w.end("two tabs renew")
+
+def late_refusal(p):
+    """a tab that has not yet seen the session another tab just stored is refused with the old token: it must not write the old one over the new"""
+    w = World(p); w.client("عميل أول"); pg = w.open("nour"); sees(pg, "عميل أول")
+    stored = pg.evaluate("""()=>{const old=sbLS.get(SB_SESS),real=sbLS.get;sbLS.set(SB_SESS,{...old,access_token:"newer",refresh_token:"newer-rt"});
+        sbLS.get=k=>k===SB_SESS?old:real(k);try{sbRefused(old.access_token)}catch(_){}sbLS.get=real;return real(SB_SESS).access_token}""")
+    ok(stored == "newer", "the newer session stays in storage: %s" % stored[:12])
+    w.end("late refusal")
 
 def no_notebook(p):
     w = World(p); w.client("عميل أول"); ctx = w.browser(); pg = w.tab(ctx)
@@ -200,4 +250,4 @@ def looks(p):
         h = pg.locator("h1:visible,h2:visible").all_inner_texts(); ok(len(h) == len(set(h)), name + ": no heading twice %s" % h)
     w.end("looks")
 
-run(whole_way, leaving, lost, sessions, no_notebook, in_beta, beta_first_time, invites, accounts, quiet, looks)
+run(whole_way, leaving, lost, sessions, two_tabs_renew, late_refusal, no_notebook, in_beta, beta_first_time, invites, accounts, quiet, looks)

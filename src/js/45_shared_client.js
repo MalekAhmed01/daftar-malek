@@ -1,7 +1,7 @@
 /* ===== one shared client: its videos and tasks (#115) =====
-   The page of one client under the shared clients (41_shared.js), at #/shared/<id>. A video has one owner, a due date and a stage, and counts only when it
+   The page of one client under the shared clients (44_shared.js), at #/shared/<id>. A video has one owner, a due date and a stage, and counts only when it
    is delivered. The server lets a person change what is on them, or on nobody (share_private.item), so the others' rows are to read.
-   Function declarations only: 41_shared.js may draw before this file has run. */
+   Function declarations only: 44_shared.js may draw before this file has run. */
 function shItem(id){for(const [p,s] of Object.entries(shS.st))for(const i of s.items||[])if(i.id===id)return {p,s,i};return null}
 function shStages(){return {todo:"لم يبدأ",doing:"قيد العمل",draft:"مسودة",changes:"تعديلات",delivered:"تم تسليمه",done:"تمت"}}
 /* the owner first, then by who joined first (in a client the owner's row is the newest) */

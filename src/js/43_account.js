@@ -1,9 +1,12 @@
 /* ===== signed in with an account (Supabase) =====
-   The session the shared clients use (41_shared.js, #115), and in the friends' beta the whole notebook too (scripts/patch_beta.py fills in its project and
+   The session the shared clients use (44_shared.js, #115), and in the friends' beta the whole notebook too (scripts/patch_beta.py fills in its project and
    its own SB_SESS). build.py fills the address and the key from DAFTAR_SB_URL and DAFTAR_SB_KEY; without them there is no shared section.
    The key is the publishable one: what an account may read or change is decided on the server (Row Level Security). */
 const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";
-const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
+/* the account's data was taken off this browser (signed out, or deleted): from here until the reload nothing is stored or sent any more. A save
+   that waited, a poll on its way or the page being hidden would write the whole notebook back */
+let sbGone=false;
+const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{if(sbGone&&v!=null)return true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
 let sbSess=sbLS.get(SB_SESS);
 /* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body, or `body` ms), so one that never
    settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
@@ -35,7 +38,7 @@ let sbRefreshing=null;
 let sbOther=false;
 /* the notebook, when it is the account's own (the beta); null in the notebook on GitHub, where only the shared section is signed in */
 const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
-/* whose rows the page shows: the account's own notebook, or the shared section's (41_shared.js) */
+/* whose rows the page shows: the account's own notebook, or the shared section's (44_shared.js) */
 const sbWho=()=>{const d=sbDb();return d?d.uid:shS&&shS.uid};
 function sbAdopt(){const s=sbStored(),who=sbWho();
   sbOther=!!(s&&s.user&&who&&s.user.id!==who);if(sbOther)return false;
@@ -50,16 +53,23 @@ async function sbToken(){
       const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
       if(r.ok){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");sbKeep(r.j);return}
       /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
-      if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
+      /* it may have been sent a moment before this one, with its answer not stored yet: removing the session now would sign that tab out too */
+      for(let i=0;;i++){
+        if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
+        if(i>=10||sbOther||!sbSess||![400,401,403].includes(r.status))break;
+        await new Promise(done=>setTimeout(done,100))}
+      if(!sbSess)throw new Error("auth");
       if(sbOther)throw new Error("net");   // the stored session is someone else's sign-in, not ours to remove
       if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
       throw Object.assign(new Error("net"),{wait:r.wait})}
     catch(e){throw e.message==="auth"||e.wait?e:new Error("net")}
     finally{sbRefreshing=null}})();
   await sbRefreshing;return sbSess.access_token}
-/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
-   token back; a newer one from another tab is used as it is */
-function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
+/* the server refused token t before its time (a phone with a slow clock): this tab must not take the same dead token back from storage. It is not
+   written there: another tab may have stored a newer session that this one does not see yet, and writing the old one over it would sign both out */
+function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");
+  if(sbSess.access_token!==t)return;
+  sbSess.expires_at=0;const s=sbLS.get(SB_SESS);if(s&&s.access_token===t)sbStale=t}
 async function sbRest(path,opt,again){
   const t=await sbToken();
   const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});

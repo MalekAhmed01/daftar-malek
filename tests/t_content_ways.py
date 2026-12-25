@@ -1,5 +1,6 @@
 # Content section, the ways people really move in it (24 Dec 2026, review of #178): a drop beside a short column, a still finger near the edge,
 # Back with a menu open, keyboard above the card, an honest saved label, search order.
+from harness import SELECT_ALL, TO_END  # noqa: F401
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, ok, done, until
@@ -83,7 +84,7 @@ with page(390, 844) as pg:
     pg.click("[data-vid=v0] .ct-t")
     pg.wait_for_selector("#ct-title")
     pg.click("#ct-title")
-    pg.keyboard.press("Control+End")
+    pg.keyboard.press(TO_END)
     pg.evaluate("ctPaintDetail()")
     pg.keyboard.type("Z")
     ok(pg.input_value("#ct-title").endswith("Z"), f"a repaint keeps the caret in the title: {pg.input_value('#ct-title')}")

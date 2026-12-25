@@ -9,7 +9,7 @@ var shS={uid:null,      // whose rows are on the screen
   used:"", left:"",      // the invite that was accepted, and the space I left myself
   typed:{},              // what was being typed when another page was opened
   check:null,            // after a save with no answer: did it happen after all?
-  edit:null, tab:"", arch:null,   // of one client's page (42_shared_client.js), and the archived ones
+  edit:null, tab:"", arch:null,   // of one client's page (45_shared_client.js), and the archived ones
   off:"", note:"", busy:"", panel:"", ask:"", link:{}, ids:{}, focus:"", html:""};
 const SH_POLL=4000, SH_POLL_MAX=30000;
 const SH_ERR={

@@ -12,6 +12,7 @@ HTML, BETA_HTML = built("stage_full.html"), built("beta_full.html")
 LAST = re.findall(r'\{id:"([0-9a-z-]+)",items:\[', HTML)[-1]   # the «what is new» card counts as read
 PW = "synthetic-pass-1"
 fails = []
+TRACE = []   # "tab:status:request" of the scenario that runs
 def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
 def until(pg, js, arg=None, ms=12000):
     try: pg.wait_for_function(js, arg=arg, timeout=ms); return True
@@ -43,7 +44,7 @@ class World:
             ctx.add_init_script("if(!localStorage.getItem('gh-cfg'))localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token'}))")
         return ctx
     def tab(self, ctx, at=""):
-        pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e))); self.pages.append(pg)
+        pg = ctx.new_page(); n = len(self.pages); pg.on("response", lambda r: TRACE.append("%d:%s:%s" % (n, r.status, r.url.split("/")[-1][:22])) if ("/auth/" in r.url or "/rpc/" in r.url) else None); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e))); self.pages.append(pg)
         pg.goto(ctx.site + at); return pg
     def open(self, who, at="#/shared", **k):
         """someone who is signed in, on the shared clients"""
@@ -58,6 +59,8 @@ def run(*fns):
     with sync_playwright() as p:
         for fn in fns:
             if only and fn.__name__ not in only: continue
+            TRACE.clear(); before = len(fails)
             try: fn(p)
             except Exception as e: ok(False, "%s: crashed: %s" % (fn.__name__, str(e)[:1500]))
+            if len(fails) > before: ok(False, "%s: asked %s" % (fn.__name__, " ".join(x for x in TRACE if "project_state" not in x)[-600:]))
     print(len(fails), "failures")
