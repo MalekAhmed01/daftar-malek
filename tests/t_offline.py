@@ -60,7 +60,12 @@ with sync_playwright() as p:
     def open_(url=None):
         """Reload (or go to url); False when the browser could not load the page at all."""
         try: pg.goto(url, timeout=20000) if url else pg.reload(timeout=20000); return True
-        except Exception as e: print("   load failed:", str(e).split("\n")[0]); return False
+        except Exception as e:
+            print("   load failed:", str(e).split("\n")[0])
+            for _ in range(30):   # the browser's own error page arrives a moment later, and would interrupt the next load
+                if pg.url.startswith("chrome-error:"): break
+                pg.wait_for_timeout(100)
+            return False
     def nv():
         try: return pg.evaluate("typeof NV_ID==='string'?NV_ID:''")
         except Exception: return ""
