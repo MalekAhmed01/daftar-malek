@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RdFCcoxzVUOFfOjfnd3QlhM5Zm6pCvUr+C4T3tUXd8E=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xR5fkMXq3wBqpVTuk2lt0o9bbfwS7WN9pqH4IhfImsI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2317,6 +2317,26 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 #dl-why input{box-sizing:border-box;width:100%;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .dl-hist{list-style:none;margin:0;padding:0}.dl-hist li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.dl-hist span{font-size:13px;color:var(--muted)}
 .dl-hist b{display:block;font-weight:500;font-size:15px}.dl-hist p{margin:2px 0 0;font-size:15px;color:var(--muted)}
+/* the shared clients (44_shared.js, #115) */
+.sh-switch{margin-bottom:12px;max-width:360px}
+#sh{overflow-wrap:anywhere}#sh p{margin:0}#sh h2,#sh h3{margin:0;font-weight:600}#sh h3{font-size:15px}
+#sh .section{display:flex;flex-direction:column;gap:12px;padding:16px 0}html body #view #sh .section h2{padding:0;border:0;display:block;font-size:20px}
+#sh .sh-card{max-width:480px;margin-inline:auto}
+#sh .btn{min-height:44px}#sh .mini{min-height:44px;padding:0 14px}#sh[aria-busy="true"] .btn{opacity:.6;cursor:progress}#sh .btn.danger{color:var(--red);border-color:var(--red)}
+.sh-form{display:flex;flex-direction:column;gap:12px}.sh-form label{display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:500}
+#sh input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+#sh input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}#sh input[dir="ltr"]{text-align:left}
+.sh-by{color:var(--muted)}#sh dl{margin:0;border-block:1px solid var(--line)}#sh dt{font-weight:500;padding-top:10px}#sh dd{margin:0;padding-bottom:10px;color:var(--muted)}#sh dd+dt{border-top:1px solid var(--line)}
+.sh-warn{color:var(--red);font-size:15px;font-weight:500}#sh>.sh-warn{padding:0 0 12px}
+.sh-row,.sh-ask,.sh-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sh-ask>span{flex:0 1 auto}
+.sh-head{justify-content:space-between;align-items:flex-start}.sh-head>div{flex:1 1 180px;min-width:0}
+.sh-list,.sh-panel ul{list-style:none;margin:0;padding:0}.sh-list li{padding:14px 0;border-top:1px solid var(--line);font-size:17px;font-weight:500}
+.sh-add{display:flex;gap:8px;max-width:480px}.sh-add input{flex:1}.sh-add .btn{flex:none}
+.sh-panel{display:flex;flex-direction:column;gap:10px;padding:12px 0 0;border-top:1px solid var(--line)}
+.sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel small{font-size:13px;color:var(--muted)}
+#sh .sh-link{font-size:13px}
+.sh-acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}#sh .sh-acc{padding:12px 0}
+body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [data-search]){display:none!important}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -3718,10 +3738,10 @@ const NV_NAME={today:"اليوم",upcoming:"القادم",all:"الكل",work:"�
   focus:"التركيز",week:"الأسبوع",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
 const workKeys=()=>["clients","proj",...(team.length||view==="team"?["team"]:[])].filter(k=>!mnHidden(k));
 const noteKeys=()=>NV_NOTES.filter(k=>!mnHidden(k));
-const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","proj","team"].includes(k)?"work":"more";
+const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","shared","proj","team"].includes(k)?"work":"more";
 function paintSegs(cur){const box=$("#segs"),g=navGroup(cur);
   const keys=ghScreen?[]:g==="today"?NV_DAY:g==="work"&&view!=="project"?workKeys():NV_NOTES.includes(cur)?noteKeys():[];
-  const on=cur.startsWith("area:")?"all":cur;
+  const on=cur.startsWith("area:")?"all":cur==="shared"?"clients":cur;
   const html=keys.map(k=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${NV_NAME[k]}</button>`).join("");
   const had=box.contains(document.activeElement)&&document.activeElement.dataset.nav;
   box.hidden=keys.length<2;
@@ -3737,7 +3757,7 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
   paintSegs(cur);
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
-    vt.textContent=pt?pt.title:g==="today"?NV_NAME.today:g==="work"?NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
+    vt.textContent=pt?pt.title:g==="today"?NV_NAME.today:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
   const tl=document.getElementById("today-label");if(tl)tl.textContent=view==="today"?fmtDay(today()):view==="all"?`${areaFilter?c.areas[areaFilter]||0:c.all} مفتوح`:"";
   const cn=document.getElementById("counts");if(cn)cn.hidden=view!=="today";
   document.querySelectorAll("#tabs [data-view]").forEach(b=>{const v=b.dataset.view;if(v===g)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(v==="work")b.hidden=!work.length});
@@ -3949,7 +3969,7 @@ document.addEventListener("click",async e=>{
 });
 const sNorm=s=>String(s||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
 let sLast=null;
-function openSearch(){try{ctEnsureScripts()}catch(_){}sLast=document.activeElement;closeSide();$("#search-ov").hidden=false;const q=$("#s-q");q.value="";paintSearch();q.focus()}
+function openSearch(){if(ghScreen)return;try{ctEnsureScripts()}catch(_){}sLast=document.activeElement;closeSide();$("#search-ov").hidden=false;const q=$("#s-q");q.value="";paintSearch();q.focus()}
 function closeSearch(){$("#search-ov").hidden=true;if(sLast&&sLast.focus)sLast.focus()}
 function sSnip(text,q){const t=String(text||"").replace(/\s+/g," ");const i=sNorm(t).indexOf(q);if(i<0)return esc(clip(t,90));
   const a=Math.max(0,i-30),b=Math.min(t.length,i+q.length+50);
@@ -4398,10 +4418,13 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
-const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings"};
-function routeKey(){if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
+const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
+/* the shared clients (44_shared.js): the token of an invite link that was opened (#/invite/…), and whether the page shows only them, with no notebook */
+let shInvite="",shAlone=false;
+function routeKey(){if(view==="shared"&&shInvite)return "invite/"+shInvite;if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
   if(view==="notes")return notesMode==="notes"?"notes":notesMode;return ROUTES[view]||view}
 function keyFromHash(h){const p=(h||"").replace(/^#\/?/,"").split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(_){return x}});if(!p.length)return null;
+  if(p[0]==="invite"&&p[1]){const t=p[1].slice(0,100);if(!shS||shS.used!==t)shInvite=t;return "shared"}if(shAlone)return "shared";
   if(p[0]==="area"&&p[1])return AREA[p[1]]?"area:"+p[1]:null;if(p[0]==="project"&&p[1])return "project:"+p[1];if(p[0]==="projects")return "proj";
   return ROUTES[p[0]]&&p[0]!=="proj"?p[0]:null}
 let routeLock=false;
@@ -7715,6 +7738,7 @@ const NEWS=[
 ,{id:"2026-12-25-notes-drag-smooth",items:["سحب الملاحظات أصبح أسلس: البطاقة لا تميل، والباقي يتحرك بهدوء، والصفحة تنزل معك أثناء السحب."]}
 ,{id:"2026-12-25-notes-reading-list",items:["الملاحظات الآن قائمة هادئة للقراءة، والشبكة متاحة بضغطة.","الملاحظة تفتح بجانب القائمة على الكمبيوتر، وتملأ الشاشة على الموبايل.","بحث داخل صفحة الملاحظات، وعرض منسّق للعناوين والقوائم والروابط.","الملاحظة الملونة تفتح بخلفية هادئة، ولونها خط على الجانب.","على الموبايل البحث زر بجانب التصنيفات، فتظهر الملاحظات أقرب لأعلى الشاشة."]}
 ,{id:"2026-12-25-phone-pages",items:["المحتوى على الموبايل: عمود أعرض، والعناوين تظهر كاملة، والأدوات في صف واحد.","رسائل التأكيد لا تمنع الضغط على ما تحتها."]}
+,{id:"2026-12-25-shared-clients",items:["في «العمل» ثم «العملاء» صفحة جديدة: «المشتركون». عملاء تعمل عليهم مع شريكك، ويراهم كلاكما.","من زر «الأعضاء والرابط» ترسل إلى شريكك رابط دعوة. يحتاج كل منكما إلى حساب."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -7754,7 +7778,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="248176890584";
+const NV_ID="157708045369";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7803,6 +7827,7 @@ function renderInner(){
      $("#counts").innerHTML+=`<div class="ts-act">${pr?`<button type="button" class="hint-chip" data-goto="notes">نوتس (${pr})</button>`:""}<button type="button" class="h-link paper-l" data-paper="1">انسخ للورقة</button></div>`}}
   $("#chips").hidden=view!=="all";const tb=document.querySelector(".wrap>.bar");if(tb)tb.hidden=ghScreen||view!=="all";
   const v=$("#view");
+  if(view==="shared"&&(shAlone||!ghScreen)){shPaint(v);return}   // needs no notebook
   if(!loaded||ghScreen){return}
   if(view==="today"){
     v.innerHTML=todayView(todayList,doneToday);
@@ -7813,7 +7838,7 @@ function renderInner(){
   }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);
   }else if(view==="clients"){
     const names=clientNames();
-    v.innerHTML=(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
+    v.innerHTML=shSwitch("clients")+(team.length?"":`<div class="hint tm-hint"><span>بتقسّم الشغل على ناس معاك؟</span><button type="button" class="mini" data-nav="team">اعمل الفريق</button></div>`)+(names.length?clientsList(names):`<div class="empty" style="padding-top:16px">لسه مفيش عملاء. أي تاسك في «شغل» عليه اسم عميل هيظهر هنا، أو ضيف عميل من تحت.</div>`)+
       `<form class="proj" id="new-client"><div class="proj-head"><h2>عميل جديد</h2></div>
         <div class="cl-form"><label style="flex:1 1 160px">الاسم<input id="nc-name" maxlength="60" required></label>
         <div class="chips" role="group" aria-label="نوع الشغل"><button type="button" class="chip" data-ncmode="single" aria-pressed="true">بالقطعة</button><button type="button" class="chip" data-ncmode="package" aria-pressed="false">باكدج</button></div>
@@ -9194,43 +9219,8 @@ setTimeout(()=>{if(LS.getItem("welcomed")&&!LS.getItem("toured")&&typeof startTo
 /* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
-   The key below is the publishable one; what a user can read or change is decided by Row Level Security on the server. */
-const SB_URL="https://hgdyqlymivglrbmduaeq.supabase.co", SB_KEY="sb_publishable_9e8rzece_ICX6V9IfQ-S6w_Wi8HDk60", SB_SESS="daftar-beta-session";
-/* the account's data was taken off this browser (signed out, or deleted): from here until the reload nothing is stored or sent any more. A save
-   that waited, a poll on its way or the page being hidden would write the whole notebook back */
-let sbGone=false;
-const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{if(sbGone&&v!=null)return true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
-let sbSess=sbLS.get(SB_SESS);
+   The session itself (sbSess, sbToken, sbRest) is src/js/43_account.js. What a user can read or change is decided by Row Level Security on the server. */
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
-/* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body), so one that never
-   settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
-   Not a call to ghFetch: the shared space's page (#123) takes this part without the GitHub store. */
-const sbFetch=async(url,opt,body)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
-  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,body||60000)}};
-/* ms the server asks to wait before the next request (Retry-After), 0 = it does not ask.
-   Supabase does not let the browser read that header (checked 23 Dec 2026), so a 429 is a minute and a 503 gets the normal back-off, unless that changes */
-const sbWait=r=>{const ra=(+r.headers.get("retry-after")||0)*1000;return r.status===429||(ra&&r.status===503)?Math.min(ra>0?ra:60000,3600000):0};
-async function sbAuthReq(path,body,method,token){
-  const r=await sbFetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
-  let j=null;try{j=await r.json()}catch(_){}
-  return {ok:r.ok,status:r.status,j,wait:sbWait(r)}}
-function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};sbLS.set(SB_SESS,sbSess);return sbSess}
-async function sbSignIn(email,pw){
-  let r;try{r=await sbAuthReq("token?grant_type=password",{email,password:pw})}catch(_){throw new Error("net")}
-  if(!r.ok)throw new Error(r.status===400||r.status===401||r.status===422?"bad":r.status===429?"rate":"other");
-  return sbKeep(r.j)}
-let sbRefreshing=null;
-/* another tab may have refreshed already (refresh tokens are single-use): adopt its newer session instead of signing out */
-/* 12 Dec (review 3.9): if the stored session belongs to ANOTHER account (someone signed in from another tab), this tab still shows
-   the first account and writes with its id, so it starts again as the new account instead of taking the token (same rule as sbNeedLogin). */
-/* sbOther = the stored session is another account's. Seen in the storage event: this tab starts again. If the user answers Stay to
-   «leave page?» (unsent changes) nothing is sent or refreshed while it lasts: the queue is kept and the pill says why. */
-let sbOther=false;
-const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
-function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
-  sbOther=!!(s&&s.user&&d&&s.user.id!==d.uid);if(sbOther)return false;
-  /* compared by the token itself: after a 401 this tab sets expires_at=0, and the same token must not be taken back from storage */
-  if(s&&s.user&&(!sbSess||s.access_token!==sbSess.access_token)){sbSess=s;return true}return false}
 /* another tab logged out, or the browser data was cleared (key null): drop the session here too and go to the login screen.
    Another tab signed in: a tab waiting on the login screen, or running as another account, starts again. */
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
@@ -9241,35 +9231,10 @@ addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
       sbLS.set(d.ck,null);d.noCache=true;if(!d.busy()&&!fDirty&&!fBusy&&!fSaving)btStop()}location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
-async function sbToken(){
-  if(!sbSess)throw new Error("auth");
-  sbAdopt();if(sbOther){const d=sbDb();if(d&&!d.busy())location.reload();throw new Error("net")}
-  if(sbSess.expires_at-60>Date.now()/1000)return sbSess.access_token;
-  if(!sbRefreshing)sbRefreshing=(async()=>{
-    try{const used=sbSess.refresh_token;
-      const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
-      if(r.ok){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");sbKeep(r.j);return}
-      /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
-      if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
-      if(sbOther)throw new Error("net");   // the stored session is someone else's sign-in, not ours to remove
-      if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
-      throw Object.assign(new Error("net"),{wait:r.wait})}
-    catch(e){throw e.message==="auth"||e.wait?e:new Error("net")}
-    finally{sbRefreshing=null}})();
-  await sbRefreshing;return sbSess.access_token}
-/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
-   token back; a newer one from another tab is used as it is */
-function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
 async function sbUser(body){
   const t=await sbToken(),r=await sbAuthReq("user",body,"PUT",t);
   if(r.status!==401&&r.status!==403)return r;
   sbRefused(t);return sbAuthReq("user",body,"PUT",await sbToken())}
-async function sbRest(path,opt,again){
-  const t=await sbToken();
-  const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false){throw new Error("auth")}
-    sbRefused(t);return sbRest(path,opt,false)}
-  return r}
 /* why the server refused a row for what is in it: "big" = over the size limit in schema.sql (check violation 23514, or 413), "text" = a character
    Postgres cannot store. "" = anything else (network, 5xx, another 400): not about one row, thrown and tried again later. */
 const sbBad=(status,t)=>status===413||(status===400&&/"23514"/.test(t))?"big":status===400&&/"(22P02|22P05|PGRST102)"/.test(t)?"text":"";
@@ -9635,7 +9600,7 @@ async function bootBeta(){
 
 
 /* ----- first run: the guided tour (startTour is in the shared parts), shown once per account ----- */
-function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()})}})}
+function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()});if(shInvite)goView("shared")}})}   // someone who came with an invite gets back to it
 
 /* ----- feedback and account ----- */
 const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
@@ -10089,13 +10054,13 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
-    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);
+    const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
     jForgetThen(()=>ghReload(true))}   // the Obsidian folder, and the journal text kept for its files
 });
 
 (async()=>{
   if(window.claude?.use){db=await window.claude.use("db")}
-  else{db=await bootBeta();}
+  else{await 0;db=await bootBeta();}
   if(!db){loaded=true;$("#view").innerHTML=`<div class="empty">التسكات مش متاحة في العرض ده. افتح الصفحة من حسابك على claude.ai.</div>`;return}
   col=db.collection("tasks");
   col.onSnapshot(snap=>{
@@ -10676,7 +10641,7 @@ let lwId="",lwWas="",lwDone=false;   // lwId: the draft this tab keeps; lwWas: w
 const lwRead=()=>{try{return JSON.parse(LS.getItem(LW_KEY)||"null")}catch(_){return null}};
 function lwDrop(){lwId=lwWas="";try{LS.removeItem(LW_KEY)}catch(_){}}
 // signed out here or in another tab: nothing of this notebook may be written on the device any more
-function lwGone(){try{return !db||!!(db.gone&&db.gone())||(typeof sbSess!=="undefined"&&(!sbSess||sbOther))}catch(_){return true}}
+function lwGone(){try{return !db||!!(db.gone&&db.gone())||(!!db.uid&&(!sbSess||sbOther))}catch(_){return true}}
 function lwKeep(){if(!kc.open)return;const add=document.querySelector('#kc [data-klnew="kc"]'),t=add?add.value.trim():"";   // an item still being typed counts
   const d={...kc,items:kc.items.filter(i=>i.t.trim()).concat(t?[{t,done:false}]:[])},had=lwRead();
   if(!(d.title.trim()||d.text.trim()||d.items.length)){if(had&&had.id===lwId)lwDrop();return}
@@ -10697,6 +10662,301 @@ function lwBack(){if(lwDone||kc.open||lwGone()||["__arch","__trash"].includes(nF
 {const _c=kcClose;kcClose=async function(){await _c.apply(this,arguments);if(!kc.open)lwDrop()}}   // still open: it was not saved, the draft stays
 {const _f=jForget;jForget=function(){kc={...kc,open:false};lwDrop();return _f.apply(this,arguments)}}   // signed out, or another notebook: the reload that follows must not keep it again
 setTimeout(()=>{if(view==="notes"&&notesMode==="notes"&&!lwDone&&loaded){lwBack();if(kc.open)render()}},0);   // the notebook may have been drawn from its copy before this file ran
+/* ===== signed in with an account (Supabase) =====
+   The session the shared clients use (44_shared.js, #115), and in the friends' beta the whole notebook too (scripts/patch_beta.py fills in its project and
+   its own SB_SESS). build.py fills the address and the key from DAFTAR_SB_URL and DAFTAR_SB_KEY; without them there is no shared section.
+   The key is the publishable one: what an account may read or change is decided on the server (Row Level Security). */
+const SB_URL="https://hgdyqlymivglrbmduaeq.supabase.co", SB_KEY="sb_publishable_9e8rzece_ICX6V9IfQ-S6w_Wi8HDk60", SB_SESS="daftar-beta-session";
+/* the account's data was taken off this browser (signed out, or deleted): from here until the reload nothing is stored or sent any more. A save
+   that waited, a poll on its way or the page being hidden would write the whole notebook back */
+let sbGone=false;
+const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{if(sbGone&&v!=null)return true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
+let sbSess=sbLS.get(SB_SESS);
+/* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body, or `body` ms), so one that never
+   settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
+   Not a call to ghFetch: an account needs no GitHub store. */
+const sbFetch=async(url,opt,body)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
+  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,body||60000)}};
+/* ms the server asks to wait before the next request (Retry-After), 0 = it does not ask.
+   Supabase does not let the browser read that header (checked 23 Dec 2026), so a 429 is a minute and a 503 gets the normal back-off, unless that changes */
+const sbWait=r=>{const ra=(+r.headers.get("retry-after")||0)*1000;return r.status===429||(ra&&r.status===503)?Math.min(ra>0?ra:60000,3600000):0};
+async function sbAuthReq(path,body,method,token){
+  const r=await sbFetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(_){}
+  return {ok:r.ok,status:r.status,j,wait:sbWait(r)}}
+/* full browser storage: the session is only in this page, and the older one still stored (its refresh token is used up) must not be taken back */
+let sbStale="";
+const sbStored=()=>{const s=sbLS.get(SB_SESS);return s&&s.access_token!==sbStale?s:null};
+function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};
+  sbStale="";if(!sbLS.set(SB_SESS,sbSess)){const s=sbLS.get(SB_SESS);sbStale=s?s.access_token:""}return sbSess}
+async function sbSignIn(email,pw){
+  let r;try{r=await sbAuthReq("token?grant_type=password",{email,password:pw})}catch(_){throw new Error("net")}
+  if(!r.ok)throw new Error(r.status===400||r.status===401||r.status===422?"bad":r.status===429?"rate":"other");
+  return sbKeep(r.j)}
+let sbRefreshing=null;
+/* another tab may have refreshed already (refresh tokens are single-use): adopt its newer session instead of signing out */
+/* 12 Dec (review 3.9): if the stored session belongs to ANOTHER account (someone signed in from another tab), this tab still shows
+   the first account and writes with its id, so it starts again as the new account instead of taking the token (same rule as sbNeedLogin). */
+/* sbOther = the stored session is another account's. Seen in the storage event: this tab starts again. If the user answers Stay to
+   «leave page?» (unsent changes) nothing is sent or refreshed while it lasts: the queue is kept and the pill says why. */
+let sbOther=false;
+/* the notebook, when it is the account's own (the beta); null in the notebook on GitHub, where only the shared section is signed in */
+const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
+/* whose rows the page shows: the account's own notebook, or the shared section's (44_shared.js) */
+const sbWho=()=>{const d=sbDb();return d?d.uid:shS&&shS.uid};
+function sbAdopt(){const s=sbStored(),who=sbWho();
+  sbOther=!!(s&&s.user&&who&&s.user.id!==who);if(sbOther)return false;
+  /* compared by the token itself: after a 401 this tab sets expires_at=0, and the same token must not be taken back from storage */
+  if(s&&s.user&&(!sbSess||s.access_token!==sbSess.access_token)){sbSess=s;return true}return false}
+async function sbToken(){
+  if(!sbSess)throw new Error("auth");
+  sbAdopt();if(sbOther){const d=sbDb();if(d&&!d.busy())location.reload();throw new Error("net")}
+  if(sbSess.expires_at-60>Date.now()/1000)return sbSess.access_token;
+  if(!sbRefreshing)sbRefreshing=(async()=>{
+    try{const used=sbSess.refresh_token;
+      const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
+      if(r.ok){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");sbKeep(r.j);return}
+      /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
+      /* it may have been sent a moment before this one, with its answer not stored yet: removing the session now would sign that tab out too */
+      for(let i=0;;i++){
+        if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
+        if(i>=10||sbOther||!sbSess||![400,401,403].includes(r.status))break;
+        await new Promise(done=>setTimeout(done,100))}
+      if(!sbSess)throw new Error("auth");
+      if(sbOther)throw new Error("net");   // the stored session is someone else's sign-in, not ours to remove
+      if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
+      throw Object.assign(new Error("net"),{wait:r.wait})}
+    catch(e){throw e.message==="auth"||e.wait?e:new Error("net")}
+    finally{sbRefreshing=null}})();
+  await sbRefreshing;return sbSess.access_token}
+/* the server refused token t before its time (a phone with a slow clock): this tab must not take the same dead token back from storage. It is not
+   written there: another tab may have stored a newer session that this one does not see yet, and writing the old one over it would sign both out */
+function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");
+  if(sbSess.access_token!==t)return;
+  sbSess.expires_at=0;const s=sbLS.get(SB_SESS);if(s&&s.access_token===t)sbStale=t}
+async function sbRest(path,opt,again){
+  const t=await sbToken();
+  const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
+  if(r.status===401){if(again===false){throw new Error("auth")}
+    sbRefused(t);return sbRest(path,opt,false)}
+  return r}
+/* ===== the shared clients (#115) =====
+   Projects shared between accounts, in Supabase (supabase/space/schema.sql): a space is a project, and each client in it is a project under it.
+   Whoever is in the space sees every client in it. The section needs an account but no notebook: someone who was invited opens the same page and sees
+   only this (shAlone). Nothing here reads or writes the notebook, and the private clients (34_clients.js) never come here.
+   What the others wrote goes through esc() like everything else. */
+var shS={uid:null,      // whose rows are on the screen
+  list:null, st:{},      // project_list, and project_state of each space
+  inv:null,              // {token, info}: the opened invite; info null = the link is dead
+  used:"", left:"",      // the invite that was accepted, and the space I left myself
+  typed:{},              // what was being typed when another page was opened
+  check:null,            // after a save with no answer: did it happen after all?
+  off:"", note:"", busy:"", panel:"", ask:"", link:{}, ids:{}, focus:"", html:""};
+const SH_POLL=4000, SH_POLL_MAX=30000;
+const SH_ERR={
+  net:"لا يوجد رد، ولا نعرف هل تم الحفظ. أعد المحاولة، ولن يتكرر.",
+  server:"تعذّر الحفظ بسبب مشكلة في الخادم. أعد المحاولة بعد قليل.",
+  other:"دخل حساب آخر من تبويب آخر، فلم يُحفظ شيء.",
+  auth:"انتهت الجلسة. سجّل الدخول للمتابعة.",
+  not_signed_in:"انتهت الجلسة. سجّل الدخول للمتابعة.",
+  changed:"تغيّر هذا قبل لحظات، فلم يتم الحفظ. راجع الجديد ثم أعد المحاولة.",
+  gone:"هذا لم يعد موجوداً.",
+  not_yours:"هذا التعديل ليس متاحاً لك.",
+  not_owner:"هذا لصاحب المساحة فقط. وأول عميل يضيفه صاحب المساحة.",
+  not_member:"لم تعد عضواً في هذه المساحة.",
+  name_taken:"هذا الاسم مستخدم في المساحة. اكتب اسماً مختلفاً.",
+  bad_text:"الاسم فارغ أو طويل جداً.",
+  invite_dead:"لم تعد الدعوة صالحة. اطلب رابطاً جديداً.",
+  full:"اكتملت المساحة: 10 أعضاء.",
+  too_many:"وصلت إلى أكبر عدد مسموح.",
+  owner_stays:"صاحب المساحة لا يخرج منها."};
+const shBdi=s=>`<bdi>${esc(s)}</bdi>`;
+const shDay=s=>esc(fmtShort(ymd(new Date(s))));
+const shCount=n=>n===0?"لا عملاء بعد":n===1?"عميل واحد":n===2?"عميلان":n%100>=3&&n%100<=10?n+" عملاء":n+" عميلاً";
+const shSpaces=()=>shS.list.filter(p=>!p.parent_id);
+const shOpenInvite=st=>st.invite&&new Date(st.invite.expires_at)>new Date()?st.invite:null;
+
+/* ---------- asking the server ---------- */
+async function shAnswer(r){
+  if(r.ok){if(r.status===204)return null;try{return await r.json()}catch(_){throw new Error("net")}}
+  const j=await r.json().catch(()=>null);throw Object.assign(new Error(r.status!==429&&r.status<500&&j&&SH_ERR[j.message]?j.message:"server"),{wait:sbWait(r)})}
+async function shRpc(fn,args){let r;
+  try{r=await sbRest("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})})}catch(e){throw Object.assign(new Error(e.message==="auth"?"auth":sbOther?"other":"net"),{wait:e.wait})}
+  return shAnswer(r)}
+/* what an invite says; the only call that works before signing in */
+async function shPeek(token){let r;
+  try{r=await sbFetch(SB_URL+"/rest/v1/rpc/project_invite_peek",{method:"POST",cache:"no-store",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token})})}catch(_){throw new Error("net")}
+  return shAnswer(r)}
+/* drawn at once: a form of the last account must not be there to send in the name of the next */
+const shForget=()=>{Object.assign(shS,{uid:null,list:null,st:{},panel:"",ask:"",link:{},ids:{},typed:{},check:null});shRepaint()};
+/* the session ended. In the beta the notebook's own sign-in opens over the page */
+function shOver(){if(sbDb()){sbNeedLogin();return}
+  sbSess=null;sbLS.set(SB_SESS,null);shForget();shS.note=SH_ERR.auth}
+async function shPullOnce(){
+  try{
+    if(shInvite&&(!shS.inv||shS.inv.token!==shInvite)){const token=shInvite,info=await shPeek(token);if(token===shInvite)shS.inv={token,info}}
+    sbAdopt();if(sbOther&&!sbDb()){shForget();sbAdopt()}   // someone else signed in from another tab: their spaces, not a mix
+    if(sbSess){
+      const uid=shS.uid=sbSess.user.id,list=await shRpc("project_list"),st={};
+      for(const p of list.filter(p=>!p.parent_id)){if(shS.uid!==uid)return;const old=shS.st[p.id];st[p.id]=old&&old.rev===p.rev?old:await shRpc("project_state",{p_project:p.id})}
+      if(!sbSess||sbSess.user.id!==uid||shS.uid!==uid)return;   // signed out while this was on its way
+      const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
+      shS.list=list;shS.st=st;shLanded();if(shS.check){if(shS.check())shS.note="";shS.check=null}
+      if(lost)shS.note=`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.`}
+    else if(shS.uid)shForget();
+    shS.off="";shWait=SH_POLL}
+  catch(e){
+    if(e.message==="auth"){if(shS.uid)shOver()}   // else they signed out themselves while it was on its way
+    else if(e.message!=="not_member"&&e.message!=="other"){shS.off=e.message==="net"?"net":"server";shWait=Math.max(Math.min(shWait*2,SH_POLL_MAX),e.wait||0)}}}   // not_member: removed between the two calls, the next list says so
+let shT=null,shNow=null,shWait=SH_POLL;
+const shOn=()=>SB_URL&&view==="shared"&&(shAlone||!ghScreen)&&!document.hidden;
+/* fresh: after a save, an answer that was already on its way may be from before it, so ask again */
+async function shPull(fresh){
+  while(shNow){await shNow;if(!fresh)return}
+  clearTimeout(shT);shT=null;shNow=shPullOnce();await shNow;shNow=null;
+  clearTimeout(shT);shT=shOn()?setTimeout(()=>{shT=null;shPull()},shWait):null;
+  shRepaint()}
+/* a new client or space whose save arrived, also when its answer was lost: its line is emptied, unless other words were typed meanwhile */
+function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)){
+  delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";if(shS.typed[d.input]===d.name)delete shS.typed[d.input];
+  shS.note="";toast(`تمت إضافة «${d.name}»`)}}
+/* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
+async function shSave(what,fn,args,ok,check){
+  if(shS.busy)return;shS.busy=what;shS.note="";shRepaint();
+  try{const r=await shRpc(fn,args);if(ok)ok(r);await shPull(true)}
+  catch(e){
+    if(e.message==="auth"){if(shS.uid)shOver()}
+    else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
+      if(e.message!=="other"){shS.note=SH_ERR[e.message];if(e.message==="net")shS.check=check||null}
+      await shPull(true);if(e.message==="other")shS.note=SH_ERR.other}}
+  shS.busy="";shRepaint()}
+/* sent again with the same words it keeps its id, so a save whose answer was lost never makes two */
+function shNew(key,input,name,args){name=name.trim();
+  const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,input};
+  return shSave(key,"project_save",{p_id:id,p_name:name,...args})}
+
+/* ---------- drawing ---------- */
+const shBtn=(act,label,id="",cls="btn")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}">${label}</button>`;
+const shGo=(what,label,busy,cls="btn primary")=>`<button class="${cls}" type="submit" id="sh-go-${esc(what)}" aria-disabled="${shS.busy===what}">${shS.busy===what?busy:label}</button>`;
+/* «sure?» in place, before anything that takes something from somebody */
+const shAsk=(key,label,q,yes)=>shS.ask===key?`<span class="sh-ask"><span>${q}</span>${shBtn("yes",yes,key,"btn danger")}${shBtn("no","إلغاء",key)}</span>`:shBtn("ask",label,key,"mini");
+/* the switch at the top of the two clients pages */
+function shSwitch(on){if(!shS||!SB_URL||shAlone)return "";
+  return `<div class="segs sh-switch" role="group" aria-label="أي عملاء">${[["clients","عملائي"],["shared","المشتركون"]].map(([k,n])=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${n}</button>`).join("")}</div>`}
+const shNote=()=>(shS.note?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
+  (shS.off?`<p class="sh-warn" role="status">${shS.off==="net"?"لا يوجد اتصال.":"الخادم لا يستجيب الآن."} ${shS.list?"المعروض آخر نسخة وصلت، وسيظهر الجديد تلقائياً.":"تتكرر المحاولة تلقائياً."}</p>`:"");
+/* the beta signs in with its own window, over this page */
+const shLogin=label=>document.getElementById("bt-login")?"":`<form class="sh-form" id="sh-login">
+  <label>البريد الإلكتروني<input id="sh-email" type="email" dir="ltr" autocomplete="username" required></label>
+  <label>كلمة المرور<input id="sh-pw" type="password" dir="ltr" autocomplete="current-password" required></label>
+  ${shGo("login",label,"جارٍ الدخول…")}</form>`;
+const shMe=`<label>اسمك كما يعرفه شريكك<input id="sh-me" maxlength="40" autocomplete="given-name" required></label>`;
+const shAccount=()=>sbSess&&!sbDb()?`<p class="note sh-acc"><span>الحساب: <bdi dir="ltr">${esc(sbSess.user.email)}</bdi></span>${shBtn("logout","تسجيل الخروج","","mini")}</p>`:"";
+const shCard=x=>`<section class="section sh-card">${x}</section>`;
+function shView(){
+  const body=!SB_URL?shCard(`<p>العملاء المشتركون غير متاحين في هذه النسخة.</p>`):
+    shInvite?shInviteView():
+    !sbSess?shCard(`<h2>${shAlone?"تسجيل الدخول":"العملاء المشتركون"}</h2><p>عملاء تعمل عليهم مع شريكك، ويراهم كلاكما. الدخول بحسابك.</p>${shNote()}${shLogin("دخول")}<p class="note">ليس لديك حساب؟ اطلبه ممن دعاك.</p>`):
+    !shS.list?shCard(shNote()||`<p>جارٍ التحميل…</p>`)+shAccount():
+    !shSpaces().length?shCard(`<h2>مساحة مشتركة جديدة</h2><p>مكان واحد لعملاء تعمل عليهم مع شريكك. بعدها ترسل إليه رابط الدعوة.</p>${shNote()}
+      <form class="sh-form" id="sh-create"><label>اسم المساحة<input id="sh-name" maxlength="120" placeholder="مثال: عملاء الفيديو" required></label>${shMe}
+      ${shGo("space","إنشاء المساحة","جارٍ الحفظ…")}</form><p class="note">دعاك شخص؟ افتح الرابط الذي أرسله إليك.</p>`)+shAccount():
+    shNote()+shSpaces().map(shSpace).join("")+shAccount();
+  return `<div id="sh" aria-busy="${!!shS.busy}">${shSwitch("shared")}${body}${shAlone?`<p class="note sh-acc"><span>لديك دفتر على GitHub؟</span>${shBtn("notebook","توصيل الدفتر","","mini")}</p>`:""}</div>`}
+function shInviteView(){
+  const v=shS.inv&&shS.inv.token===shInvite?shS.inv:null;
+  if(!v)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);
+  if(!v.info)return shCard(`<h2>هذا الرابط لم يعد صالحاً</h2><p>استُخدم أو أُلغي أو انتهت مدته. اطلب رابطاً جديداً ممن أرسله.</p>${shBtn("home","متابعة","","btn primary")}`);
+  const {by,project,expires_at}=v.info,mine=shS.list&&shSpaces().find(p=>p.role==="owner"&&shS.st[p.id].invite&&+new Date(shS.st[p.id].invite.expires_at)===+new Date(expires_at));
+  if(mine)return shCard(`<h2>هذا رابطك إلى ${shBdi(project)}</h2><p>أرسله إلى شريكك ليفتحه بحسابه. ما زال صالحاً حتى ${shDay(expires_at)}.</p>${shBtn("home","متابعة","","btn primary")}`);
+  return shCard(`<p class="sh-by">دعوة من ${shBdi(by)} إلى مساحة</p><h2>${shBdi(project)}</h2>
+    <dl><dt>سترى وتكتب في</dt><dd>عملاء هذه المساحة، واتفاقاتها، وعملها</dd><dt>لن ترى</dt><dd>أي شيء آخر من دفتر ${shBdi(by)}، ولن يرى أحد دفترك</dd></dl>${shNote()}
+    ${sbSess?`<form class="sh-form" id="sh-join">${shMe}<div class="sh-row">${shGo("join","قبول الدعوة","جارٍ الحفظ…")}${shBtn("home","ليس الآن")}</div></form>`
+      :`${shLogin("متابعة")}<p class="note">الحساب ليعرف كل منكما من كتب ماذا. ليس لديك حساب؟ اطلبه من ${shBdi(by)}.</p>`}
+    <p class="note">الدعوة لشخص واحد، وصالحة حتى ${shDay(expires_at)}.</p>`)+shAccount()}
+function shSpace(p){
+  const st=shS.st[p.id],cl=shS.list.filter(c=>c.parent_id===p.id),on=st.members.filter(m=>!m.removed),others=on.filter(m=>m.id!==st.me),open=shS.panel===p.id;
+  return `<section class="section sh-space" data-space="${esc(p.id)}"><div class="sh-head"><div><h2>${shBdi(p.name)}</h2><p class="note">${shCount(cl.length)} · ${others.length?"أنت و"+others.map(m=>shBdi(m.name)).join(" و"):"أنت فقط حتى الآن"}</p></div>
+      <button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div>
+    ${open?shPanel(p,st,on):""}
+    ${cl.length?`<ul class="sh-list">${cl.map(c=>`<li>${shBdi(c.name)}</li>`).join("")}</ul>`:""}
+    ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…",shS.panel||shSpaces().length>1?"btn":"btn primary")}</form>
+      <p class="note">يراه كل من في المساحة.${shAlone?"":" العميل الخاص بك أضفه في «عملائي»."}</p>`:`<p class="note">يضيف صاحب المساحة أول عميل، وبعدها يمكنك الإضافة.</p>`}</section>`}
+function shPanel(p,st,on){
+  const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
+  return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>
+      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.`,"تأكيد الإزالة"):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة","لن ترى هذه المساحة بعدها.","تأكيد المغادرة"):""}</li>`).join("")}</ul>
+    ${own?`<h3>رابط الدعوة</h3>${link?`<p>لشخص واحد، وصالح حتى ${shDay(inv.expires_at)}. الدخول بحساب.</p><input class="sh-link" id="sh-link" dir="ltr" readonly aria-label="رابط الدعوة" value="${esc(link)}">
+        <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
+      :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
+      :`<p>لشخص واحد، وصالح لمدة 7 أيام. الدخول بحساب.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,"btn primary")}`}`:""}</div>`}
+const shTyped=el=>[...el.querySelectorAll("input:not([readonly])")].map(e=>[e.id,e.value]);
+/* draws only what changed, and keeps what is being typed and where the keyboard is */
+function shPaint(v){
+  if(!shS)return;   // the first render runs before this file
+  if(shOn()&&!shT&&!shNow)shPull();
+  const html=shView(),old=v.querySelector("#sh");
+  if(!old||shS.html!==html){
+    const vals=old?shTyped(old):Object.entries(shS.typed),a=old&&old.contains(document.activeElement)?document.activeElement:null;
+    const at=a?a.id?"#"+CSS.escape(a.id):a.dataset.sh?`[data-sh="${a.dataset.sh}"][data-id="${CSS.escape(a.dataset.id)}"]`:"":"";
+    let sel=null;try{sel=a&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null}catch(_){}
+    v.innerHTML=shS.html=html;
+    for(const [id,x] of vals){const e=document.getElementById(id);if(e)e.value=x}
+    const f=at&&v.querySelector(at);if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
+  if(shS.focus){const f=v.querySelector(shS.focus);shS.focus="";if(f)f.focus()}}
+const shRepaint=()=>{if(view==="shared"&&(shAlone||!ghScreen))shPaint($("#view"))};
+
+/* ---------- doing ---------- */
+const shKey=k=>`[data-id="${CSS.escape(k)}"]`;
+const SH_YES={
+  remove:(p,m)=>{const on=()=>shS.st[p]&&shS.st[p].members.find(y=>y.id===m&&!y.removed),x=on();
+    return shSave("remove","project_member_remove",{p_project:p,p_person:m},()=>toast(`تمت إزالة ${x?x.name:"العضو"} من المساحة`),()=>!on())},
+  leave:p=>{shS.left=p;return shSave("leave","project_leave",{p_project:p},()=>toast("غادرت المساحة"),()=>!shS.st[p])},
+  unlink:p=>shSave("unlink","project_invite_revoke",{p_project:p},()=>{delete shS.link[p];toast("تم إلغاء الرابط")},()=>!shS.st[p]||!shOpenInvite(shS.st[p]))};
+const SH_DO={
+  panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask=""},
+  ask:id=>{shS.ask=id;shS.focus='[data-sh="no"]'},
+  no:id=>{shS.ask="";shS.focus='[data-sh="ask"]'+shKey(id)},
+  yes:id=>{const [k,...a]=id.split("|");shS.ask="";shS.focus='[data-sh="panel"]'+shKey(a[0]);return SH_YES[k](...a)},
+  invite:id=>shSave("invite","project_invite_create",{p_project:id},r=>{shS.link[id]={url:location.origin+location.pathname+"#/invite/"+r.token,until:r.expires_at};shS.focus='[data-sh="copy"]'}),
+  copy:async id=>{try{await navigator.clipboard.writeText(shS.link[id].url);toast("تم نسخ الرابط. أرسله إلى شريكك")}catch(_){const i=$("#sh-link");i.focus();i.select();toast("الرابط محدد، انسخه من جهازك")}},
+  home:()=>{shInvite="";shS.inv=null;shS.note="";routeSync(false)},
+  notebook:()=>ghConnectView(""),
+  alone:()=>shStandAlone(),
+  logout:()=>shLogout()};
+/* this session only: the account's other devices, and its beta, stay signed in. Gone from the screen and the browser at once; the server is told after */
+function shLogout(){const s=sbSess;sbSess=null;sbLS.set(SB_SESS,null);shS.note="";shForget();
+  if(s)(async()=>{let t=s.access_token;
+    if(s.expires_at-60<Date.now()/1000){const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:s.refresh_token});if(!r.ok)return;t=r.j.access_token}
+    await sbAuthReq("logout?scope=local",null,"POST",t)})().catch(()=>{})}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-sh]");if(!b||shS.busy)return;await SH_DO[b.dataset.sh](b.dataset.id);shRepaint()});
+document.addEventListener("submit",async e=>{const f=e.target;if(!f.closest("#sh"))return;e.preventDefault();if(shS.busy)return;
+  if(f.dataset.shadd){const p=f.dataset.shadd,i=f.querySelector("input");shS.focus="#"+i.id;return shNew("c"+p,i.id,i.value,{p_parent:p})}
+  if(f.id==="sh-create")return shNew("space","sh-name",$("#sh-name").value,{p_my_name:$("#sh-me").value});
+  if(f.id==="sh-join")return shSave("join","project_invite_accept",{p_token:shInvite,p_name:$("#sh-me").value},()=>{shS.used=shInvite;SH_DO.home();toast("تم الدخول إلى المساحة")});
+  if(f.id==="sh-login"){shS.busy="login";shS.note="";shRepaint();
+    try{const s=await sbSignIn($("#sh-email").value.trim(),$("#sh-pw").value);shForget();await shPull(true);
+      if(!sbStored()&&sbSess===s)shS.note="ذاكرة المتصفح ممتلئة، فستحتاج إلى الدخول مرة أخرى عند فتح الصفحة."}
+    catch(x){shS.note=x.message==="bad"?"البريد أو كلمة المرور غير صحيحة.":x.message==="rate"?"محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.":x.message==="other"?"الخادم لا يستجيب الآن. أعد المحاولة بعد قليل.":"تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة."}
+    shS.busy="";shRepaint()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&shS.ask&&view==="shared"){SH_DO.no(shS.ask);shRepaint()}});
+document.addEventListener("visibilitychange",()=>{if(shOn())shPull()});
+addEventListener("online",()=>{if(shOn())shPull()});
+/* signed in or out from another tab. The notebook on GitHub has nothing to do with the account, so it is not touched; the beta has its own (patch_beta.py) */
+addEventListener("storage",e=>{if(sbDb()||(e.key!==null&&!e.key.endsWith(SB_SESS)))return;
+  const s=sbStored();if(!s||s.user.id!==shS.uid){sbSess=s;shForget()}if(shOn())shPull(true)});
+
+/* ---------- with no notebook in this browser ---------- */
+function shStandAlone(){shAlone=ghScreen=true;view="shared";document.body.classList.add("sh-alone");$("#tabs").hidden=$("#foot").hidden=true;$("#view").innerHTML="";render();routeSync(false)}
+function shConnectLine(){const f=$("#gh-form");if(SB_URL&&f&&!$("#gh-back"))f.insertAdjacentHTML("beforeend",`<p class="note sh-acc"><span>لديك حساب، أو دعاك شخص؟</span>${shBtn("alone","العملاء المشتركون","","mini")}</p>`)}
+/* the address changed to the shared clients, or an invite, in a tab that shows the connect screen; and what was being typed is kept when leaving */
+{const _g=goView;goView=function(k){
+  if(k==="shared"&&SB_URL&&ghScreen&&!shAlone&&!$("#gh-back")){shStandAlone();return}
+  if(k!=="shared"&&view==="shared"){const o=$("#sh");shS.note="";if(o)shS.typed=Object.fromEntries(shTyped(o).filter(([id])=>id!=="sh-pw"))}
+  return _g.apply(this,arguments)}}
+{const _g=ghConnectView;ghConnectView=function(m){shAlone=false;document.body.classList.remove("sh-alone");_g(m);shConnectLine()}}
+if(ghScreen){if(SB_URL&&(view==="shared"||sbSess))shStandAlone();else shConnectLine()}
+else if(view==="shared")render();
 </script>
 </body>
 </html>
