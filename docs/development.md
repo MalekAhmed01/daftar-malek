@@ -305,7 +305,7 @@ the row security.
 
 ## Money page
 
-Above the month's tables: what is still owed (from every month) and the month's unpaid expenses; on a phone each table row is a card (`src/js/24_money.js`). Tests: `t_money_overview.py`.
+Above the month's tables: what is still owed (from every month) and the month's unpaid expenses; on a phone each table row is one short line that opens its form (`mnyOpen`, `mnyLine`), and the month is a single line (`#mny-ms`) (`src/js/24_money.js`). Tests: `t_money_overview.py`.
 
 ## Client agreements (#167)
 
