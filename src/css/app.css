@@ -1100,6 +1100,7 @@ body .bk-item>small{font-size:12px;color:var(--muted)}
 body .bk-hero{display:flex;gap:20px;align-items:flex-start;padding:12px 16px}body .bk-hero .bk-cover{width:132px;flex:none}
 body .bk-hinfo{display:flex;flex-direction:column;gap:10px;align-items:flex-start;min-width:0}body .bk-go{min-height:48px;padding:0 24px}
 @media (max-width:600px){body .bk-hero{gap:14px}body .bk-hero .bk-cover{width:96px}}
+body .insights ul{margin:0;padding:0 16px 12px;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.8}body .insights small{display:block;font-size:12px;color:var(--muted)}
 /* books */
 body .bk-add input[type=number]{flex:0 0 7em;width:7em}
 body .bk input{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
