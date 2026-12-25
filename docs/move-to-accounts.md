@@ -85,13 +85,23 @@ The job you have runs an older script (`a6c0cf4`) that does not know about files
 Write down every script or assistant on your computer that reads or writes the data repo. After the move it would read old data. For tasks use `scripts/daftar_tasks.py`
 ([how](development.md#backup-restore-and-compare-one-account-scriptssb_backuppy-45), under «Tasks from the Mac»).
 
+### 1.5 The old notebook must know how to close
+
+> **Needs the read-only pull request first** (branch `feat/old-notebook-read-only`). Do not choose the day before it is merged and published.
+
+On the day you put a small file in the data repo, and the old notebook then takes no more edits, on every device. A device can only do that if it has the new code.
+
+1. Some days before, after that pull request is published, open the old notebook **once on every device**, online. If a bar says that there is a new version («فيه نسخة جديدة من الدفتر»),
+   press its button.
+2. Write the list of these devices down. You need it on the day.
+
 ## 2. The rehearsal
 
-This is the whole move, into the test account. Do it some days before the real one. It copies your real data, so it is cleaned at the end.
+This is the whole move, into the test account. Do it some days before the real one. It copies your real data, so it is cleaned at the end. The old notebook stays open: do not close it for a rehearsal.
 
 Use one Terminal window for all of it.
 
-1. Say where the folders are. Change the two paths to yours. Nothing is printed.
+1. Say where the folders are. Change the two paths to yours. Nothing is printed. If you have no copy of the data repo on this computer, clone it first.
 
    ```sh
    APP=~/daftar-malek
@@ -131,6 +141,7 @@ Use one Terminal window for all of it.
    |---|---|
    | `completed, cleaned or left out` | nothing: these rows are copied, and it says what was added or left out |
    | `NOTE: the link to Google Calendar is copied too` | nothing: this is why the next step has `--rehearsal` |
+   | `NOTE: the old notebook still takes edits` | nothing in the rehearsal. On the day it means that 3.1 was not done |
    | `CANNOT BE STORED`, `too big` | search for that id in the file it names, shorten that note or script in the old notebook, then go back to step 4 |
    | `CANNOT BE STORED`, anything else | stop, and send the line to Mohamed |
    | `in files/, but no row names them` | nothing: files whose library entry you deleted |
@@ -204,18 +215,30 @@ If all of this went well, choose the day. If one step did not, tell Mohamed whic
 
 ## 3. The day
 
+The order matters: close, open every device, copy, compare, publish #204, compare once more.
+
 ### 3.1 Close the old notebook
 
+> **Needs the read-only pull request first** (1.5).
+
 1. Turn off everything from your list in 1.4.
-2. Open the old notebook on **every** device: each phone, each computer, each browser, the installed app too. Stay online until it says «اتحفظ» (saved), then close it. A phone has no room for the
-   word: wait until the dot beside the title is gone. A red `!` means that something was not sent. An edit still waiting on a device is not on GitHub, and no tool can see it.
-3. Make its key read-only, so nothing changes during the copy or after it. If you made more than one key for the data repo, do it for each.
-   On GitHub: **Settings > Developer settings > Personal access tokens > Fine-grained tokens**, open the key, **Edit**, **Contents: Read-only**, **Update**.
-   - The old notebook still opens and shows everything. An edit in it stays on that device, and a red message
-     says that the key is not allowed to write («المفتاح مش مسموحله يكتب في الريبو»).
-   - The trial copy (`/test/`) stops saving too, if it uses the same key.
-   - A classic key (it starts with `ghp_`) has no read-only. Then only be careful not to open the old notebook.
-   - From here, if you stop, do [Going back](#going-back), «On the day», before you use the old notebook again.
+2. Close it. Write the path of your data repo. The last line must end with `main -> main`.
+
+   ```sh
+   cd ~/YOUR-DATA-REPO && git pull && echo '{}' > data/moved.json && git add data/moved.json && git commit -m "The notebook moved" && git push
+   ```
+
+3. Open the old notebook on **every** device of your list, online. Wait until you see both:
+   - the bar «انتقل دفترك إلى حسابك» (your notebook moved to your account). It can take a minute;
+   - «اتحفظ» (saved). A phone has no room for the word: the dot beside the title must be gone. A red `!` means that something was not sent.
+
+   | If you see | Do this |
+   |---|---|
+   | no bar after two minutes | reload the page, and press the button of the new version if it is there. Still no bar: stop. This device would go on saving in the old notebook |
+   | the bar names some edits | they reached GitHub after you closed it. You did not copy yet, so they will be in the copy. Leave the list. After 3.3 look for each one in the account, then press its button |
+   | an edit is not sent | stay online until it is. No tool can see an edit that is only on a device |
+
+   From here, if you stop, do [Going back](#going-back), «On the day», or the old notebook takes no edits.
 
 ### 3.2 Copy
 
@@ -248,7 +271,7 @@ Open a **new** Terminal window, so nothing is left from the rehearsal.
    git -C "$DATA_REPO" pull
    ```
 
-5. The dry run. The number of rows must be the one from the rehearsal, or a little more. **All** of them must be «to add». If not, or if it
+5. The dry run. It must not say `the old notebook still takes edits`. The number of rows must be the one from the rehearsal, or a little more. **All** of them must be «to add». If not, or if it
    says that the account is not empty: stop, unless step 13 of the rehearsal said the same and you decided then.
 
    ```sh
@@ -275,7 +298,7 @@ Open a **new** Terminal window, so nothing is left from the rehearsal.
    python3 "$APP/scripts/sb_backup.py" compare ~/daftar-first-backup --github "$DATA_REPO/data"
    ```
 
-3. Open `/beta/`, sign in with the real account, and go through [What to look at](#what-to-look-at), beside the old notebook. The old one may show its red message now: that is the read-only key.
+3. Open `/beta/`, sign in with the real account, and go through [What to look at](#what-to-look-at), beside the old notebook. You can read and search in the old one, but not edit.
 4. Add a task and edit a note. Wait for «اتحفظ», reload, and see that they are still there.
 5. In the account, add a meeting and look for it in Google Calendar. Then delete the meeting. Now it is the real calendar.
 
@@ -291,7 +314,34 @@ Open a **new** Terminal window, so nothing is left from the rehearsal.
 2. **Actions > supabase backup > Run workflow.** It must be green, and the step **Back up the account** must say the number of rows from 3.3 or a little more (the page adds
    some by itself), and a line `files: …`. A green job with a small number is saving the wrong account.
 3. Sign in at `/beta/` on every device. Do not use the old address any more.
-4. Tell Mohamed that the check passed. Then #204 can be finished and merged: the main address opens the account, and the old notebook moves to `/old/`. Not before.
+4. Tell Mohamed that the check passed. Then #204 can be merged: the main address opens the account, and the old notebook moves to `/old/`. Not before.
+5. When #204 is published, open the main address on every device, online, and see that it is the account.
+
+### 3.5 Compare once more
+
+An old tab, or a device without the new code, can still save in the old notebook, also after #204 is published. This finds those edits. It compares GitHub with `~/daftar-first-backup`, so do
+**not** write a new backup in that folder.
+
+1. In the Terminal window of 3.2, or in a new one with its step 1:
+
+   ```sh
+   git -C "$DATA_REPO" pull
+   ```
+
+2. The last line must be `PASS: no difference`: nothing arrived after the copy.
+
+   ```sh
+   python3 "$APP/scripts/sb_backup.py" compare ~/daftar-first-backup --github "$DATA_REPO/data"
+   ```
+
+   | If you see | Do this |
+   |---|---|
+   | `NOTE: it is not what is on GitHub now` at the end | step 1 was not done. Do it, and compare again |
+   | `FAIL`, and only `events-…` | nothing. The old page wrote them by itself |
+   | `FAIL`, with other names | each one is an edit that is not in the account. On GitHub, **Commits** of the data repo shows them, after «The notebook moved». Make them again in the account |
+   | `only in backup` | it was deleted in the old notebook after the copy. Delete it in the account too, if you still want that |
+
+   Never copy again with `--replace` for this: it deletes what you wrote in the account.
 
 ## What to look at
 
@@ -321,10 +371,10 @@ These differences are right:
 
 ## When to stop
 
-Stop, and send Mohamed the last lines of the Terminal. They hold names, ids and counts, never the contents of a row. If the key is read-only already (3.1), first do
-[Going back](#going-back), «On the day»: until then, what you write in the old notebook stays on that device only.
+Stop, and send Mohamed the last lines of the Terminal. They hold names, ids and counts, never the contents of a row. If the old notebook is closed already (3.1), first do
+[Going back](#going-back), «On the day»: until then it takes no edits.
 
-- The last line of a copy or a compare is not `PASS: no difference`.
+- The last line of a copy or a compare is not `PASS: no difference` (for the compare in 3.5, its own table says what to do).
 - One section shows another number or other contents.
 - A device still has edits that were not sent, or you cannot reach a device.
 - The nightly backup is not green, or saves far fewer rows.
@@ -347,10 +397,15 @@ What the tool says when something goes wrong. We tried each one. Running the sam
 
 ## Going back
 
-**On the day, before you worked in the account.** Nothing has to be undone.
+**On the day, before you worked in the account.** The old notebook only has to be opened again.
 
-1. On GitHub, set the key to **Contents: Read and write** again.
-2. Use the old address. Everything is there, and edits that waited on a device are sent when it opens.
+1. Take the file away. The last line must end with `main -> main`.
+
+   ```sh
+   cd ~/YOUR-DATA-REPO && git pull && git rm data/moved.json && git commit -m "Open the old notebook again" && git push
+   ```
+
+2. Use the old notebook: at the main address, or at `/old/` if #204 is published already. The bar goes away within a minute, everything is there, and it saves again.
 3. The copy in the account can stay. The next time, the same command needs `--replace`.
 
 **After some days of work in the account.** What you wrote there is not in the old notebook. It can be put there, because a backup has the same shape as the data repo. We did it once on invented
@@ -386,33 +441,22 @@ data: rows, new files and edited files were all there. **Do this together with M
    git add -A data files && git commit -m "back from the account" && git push
    ```
 
-5. Set the key to **Read and write**, and open the old notebook.
+5. Open the old notebook. It takes edits again by itself: `moved.json` was one of the files that step 2 took away.
 
 ## After the move
 
 **The first week.** Each morning open the backups repo. `backup-last-check.txt` must have last night's date. GitHub sends an email when a run fails, not when runs stop.
 
-**Once, after a week:** did an edit still reach the old notebook? With the lines of 3.2, steps 1 to 4:
+**After a week, and again before the 30 days end:** do 3.5 once more. It must still say `PASS: no difference`.
 
-```sh
-python3 "$APP/scripts/sb_backup.py" backup ~/daftar-check
-```
-
-```sh
-python3 "$APP/scripts/sb_backup.py" compare ~/daftar-check --github "$DATA_REPO/data"
-```
-
-It now ends with `FAIL`, and that is right: it lists everything you did in the account since the move. Look only for «only in github», and for «different» rows that you did not touch in the account.
-Leave out `trash` (it empties itself after a week) and what you deleted in the account. Type the others again by hand. If a line ends with `and … more`, ask Mohamed: only 40 ids are shown.
-
-**A device you forgot** opens the old notebook with a red message and a number of waiting edits. Set the key to **Read and write**, open the old notebook on that device,
-wait for «اتحفظ», set the key to **Read-only** again. Then do 3.2, steps 1 to 4, and the two commands above. Without step 4 (`git pull`) the edits are not in the list.
+**A device you forgot.** With the new code it closes by itself when it gets network: it sends what was waiting, and its bar names those edits. They are not in the account: make them again there, then
+press the button under the list. A device that never got the new code says nothing. Only 3.5 finds what it saved.
 
 ### 30 days after
 
 Do these only when all of this is true:
 
-- [ ] Nobody opened the old notebook for some weeks.
+- [ ] 3.5 says `PASS: no difference`, or everything it named is in the account.
 - [ ] Last night's backup is green, and has the rows and the files.
 - [ ] One restore was tried from a **nightly** backup into an empty test account (below).
 - [ ] Nothing on your computer reads the data repo any more (1.4).
@@ -446,4 +490,4 @@ When all of the list is true, in this order:
 1. Mohamed opens the pull request that removes the key screen and `/old/`.
 2. On GitHub, delete the key of the old notebook.
 3. Only if the nightly backup runs in another repo: in the data repo, **Settings > Archive this repository**. It can be read, and brought back. Do not delete it: that cannot be undone.
-4. Delete the copies on your computer: `~/daftar-first-backup`, `~/daftar-check`, and every folder beside the data repo with `.before-` in its name. They hold real data.
+4. Delete the copies on your computer: `~/daftar-first-backup`, and every folder beside the data repo with `.before-` in its name. They hold real data.
