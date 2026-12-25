@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sb_backup import Account, Stop
 
 SERVICE = ["-s", "daftar-tasks", "-a", "session"]
-PAGE_URL = "https://malekahmed01.github.io/daftar-malek/beta/"
+PAGE_URL = "https://malekahmed01.github.io/daftar-malek/"
 AREAS = [["work", "شغل"], ["content", "محتوى"], ["study", "مذاكرة"], ["side", "مشاريع جانبية"], ["personal", "شخصي"]]
 LINKS = ("projectId", "noteId", "videoId", "lessonOf", "book", "course")
 

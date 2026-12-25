@@ -30,8 +30,9 @@ fi
 mkdir -p "$OUT/test" "$OUT/old" "$OUT/beta" "$OUT/demo"
 python3 $S/wrap.py stage.html "$OUT/test/index.html"; assets test "$OUT/test"
 
-# the notebook that keeps its data in GitHub (#45): the same browser storage as when it was at /, so edits still waiting on a device are sent from here
-DAFTAR_OWN=1 sh $S/build.sh _live.html >/dev/null
+# the notebook that keeps its data in GitHub (#45): the same browser storage as when it was at /, so edits still waiting on a device are sent from here.
+# No Supabase project: the shared clients are at / only
+env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY DAFTAR_OWN=1 sh $S/build.sh _live.html >/dev/null
 python3 $S/wrap.py _live.html "$OUT/old/index.html"; assets live "$OUT/old"
 
 # the shared-countdown page, next to each copy: its links are relative to the notebook that made them

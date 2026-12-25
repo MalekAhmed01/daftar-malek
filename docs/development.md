@@ -177,8 +177,14 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
 
 - **`/`** is the page with accounts (Supabase), for everyone. In the source and the tests it is still called the beta (`patch_beta.py`, `beta_full.html`).
 - **`/old/`** is the owner's notebook with its data in GitHub, as it was at `/`. It uses the same browser storage (`gh-cfg`, `gh-pending`, ...), so an edit
-  still waiting on a device from before is sent when `/old/` is opened there. The main page shows a card with a link to it only while such edits are waiting (`btOldEdits()`). What is written there does not reach the account.
-  Its Obsidian folder has to be chosen again (that setting is kept per address; `btFolder()` brings an account's folder from `/beta/` to `/`).
+  still waiting on a device from before is sent when `/old/` is opened there. It is closed by `data/moved.json` (see «Closing the old notebook»), so it takes no new edits.
+  It is built without the Supabase project: the shared clients are at `/` only.
+- **Edits that are not in the account.** The main page shows a card with a link to `/old/` while a device has edits that were not sent (`btOldEdits()`), and names those that reached GitHub after the
+  old notebook was closed (`gh-late`, `btLate()`), until they are ticked off.
+- **What a device keeps by address** (the Obsidian folder, the books' PDFs, the reader's look, a note not finished) is named by `AT` (`01_core.js`), not by `location.pathname`: `/` keeps the names it had
+  at `/beta/`, and `/old/` those it had at `/`. Nothing has to be copied, and undoing the move brings each back to its own. New storage named by address uses `AT` too. Copied once from the GitHub
+  notebook on the same device: the owner's look and journal folder name, and the PDFs of the books his account has (`btOldBooks()`; the originals stay).
+- **Someone who had only the shared clients at `/`** keeps the sign-in: `daftar-share-session` becomes the notebook's session at the first open. After the welcome they are at their shared clients.
   To retire it 30 days after the move, publish `sw-off.js` as `/old/sw.js` and `moved.html` as `/old/index.html`, and keep `/old/c/` for countdown links already
   shared. Deleting the folder is not enough: a device that opened it keeps opening its own copy.
 - **`/beta/` and `/demo/`** are `src/pwa/moved.html`: they send to `/` with what follows `?` and `#`. The sign-in is kept, because the browser's storage belongs to
@@ -188,7 +194,11 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   **`sw.js` with that rule must be published before the redirect**, so devices have it by then. A phone or computer with the beta installed should add `/` again: its icon opens the old address.
 - **What someone wrote in the retired trial page** is still in their browser (`demo:db:*`). After signing in, `btDemoOffer()` offers to add it to the account: without the examples that were not changed,
   the bin and the settings. Tasks from a section the account does not have go to «شخصي».
-- Do not merge this before the owner's data is in the account and compared: `/` would look empty to him.
+- **Before publishing it:** the owner's data is in the account and compared (`docs/move-to-accounts.md`, 3.4), or `/` would look empty to him. On that day rename `changes/2026-12-25-one-address.md` to
+  the day's date: a release older than the last 40 somebody read is not shown, and this news tells people to add the new address. Write down the last commit of `gh-pages`.
+- **To undo it:** a revert pull request. `/` is the GitHub notebook again and `/beta/` the accounts, with everything the devices keep. Then take `data/moved.json` away, put `demo/index.html` back
+  on `gh-pages` from the commit you wrote down (the deploy keeps the page it finds there, which is the redirect by then), and tell people to open `/beta/`: who added `/` to a screen gets the GitHub
+  connect screen. Those who had only the shared clients sign in once more.
 
 ## Days and midnight (#13)
 

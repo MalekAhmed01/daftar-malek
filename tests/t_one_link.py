@@ -10,7 +10,8 @@ def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
 # build_site.sh writes into build/ with fixed names, and the other tests read build/: so it runs in a copy
 tmp = tempfile.mkdtemp(); out = os.path.join(tmp, "site")
 for d in ("src", "scripts", "changes"): shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, "repo", d))
-env = {k: v for k, v in os.environ.items() if k not in ("DAFTAR_SB_URL", "DAFTAR_SB_KEY", "DAFTAR_OWN")}
+# with a project (invented), as the deploy has it: without one, a build step that breaks on it would only be seen on the day it is published
+env = {**{k: v for k, v in os.environ.items() if k != "DAFTAR_OWN"}, "DAFTAR_SB_URL": "https://inventedproject.supabase.co", "DAFTAR_SB_KEY": "sb_publishable_INVENTED"}
 r = subprocess.run(["sh", os.path.join(tmp, "repo/scripts/build_site.sh"), out], capture_output=True, text=True, env=env)
 ok(r.returncode == 0, "the site builds " + r.stderr[-300:])
 def read(p):
@@ -20,6 +21,9 @@ has = lambda p: os.path.exists(os.path.join(out, p))
 ok("bt-email" in read("index.html") and "class SupabaseDB" in read("index.html"), "/ is the accounts page")
 ok("class GitHubDB" in read("old/index.html") and "class SupabaseDB" not in read("old/index.html"), "/old/ is the notebook that keeps its data in GitHub")
 ok("class GitHubDB" in read("test/index.html"), "/test/ is as it was")
+ok([p for p in ("", "old/", "test/") if "inventedproject.supabase.co" in read(p + "index.html")] == [""], "only / has the accounts' project: the shared clients of /old/ would be a second place to sign in")
+tool = re.search(r'PAGE_URL = "https://malekahmed01.github.io/daftar-malek/([^"]*)"', open(os.path.join(ROOT, "scripts/daftar_tasks.py"), encoding="utf8").read()).group(1)
+ok("sb_publishable_INVENTED" in read(tool + "index.html"), "the Mac's task tool reads the server's address from a page that has it: /" + tool)
 for p in ("", "old/", "test/"): ok(has(p + "sw.js") and has(p + "manifest.webmanifest") and has(p + "c/index.html"), "/%s has its worker, manifest and shared countdown" % p)
 ok(has("beta/c/index.html"), "countdown links shared from /beta/ still open")
 ok(has("beta/sw.js"), "/beta/ keeps a worker, so the one already on people's devices is not left alone")
