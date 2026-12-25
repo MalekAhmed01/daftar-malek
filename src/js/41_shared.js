@@ -100,7 +100,7 @@ const shGo=(what,label,busy)=>`<button class="btn primary" type="submit" id="sh-
 const shAsk=(key,label,q,yes)=>shS.ask===key?`<span class="sh-ask"><span>${q}</span>${shBtn("yes",yes,key,"btn danger")}${shBtn("no","إلغاء",key)}</span>`:shBtn("ask",label,key,"mini");
 /* the switch at the top of the two clients pages */
 function shSwitch(on){if(!shS||!SB_URL||shAlone)return "";
-  return `<div class="segs sh-switch" role="group" aria-label="أي عملاء">${[["clients","عملائي"],["shared","المشتركون"]].map(([k,n])=>`<button type="button" data-nav="${k}" aria-pressed="${k===on}">${n}</button>`).join("")}</div>`}
+  return `<div class="segs sh-switch" role="group" aria-label="أي عملاء">${[["clients","عملائي"],["shared","المشتركون"]].map(([k,n])=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${n}</button>`).join("")}</div>`}
 const shNote=()=>(shS.note?`<p class="sh-warn" role="alert">${shS.note}</p>`:"")+
   (shS.off?`<p class="sh-warn" role="status">${shS.off==="net"?"لا يوجد اتصال.":"الخادم لا يستجيب الآن."} ${shS.list?"المعروض آخر نسخة وصلت، وسيظهر الجديد تلقائياً.":"تتكرر المحاولة تلقائياً."}</p>`:"");
 /* the beta signs in with its own window, over this page */
