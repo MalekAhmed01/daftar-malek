@@ -33,4 +33,16 @@ for w in (1280,390):
         N=pg.evaluate(NAMES); ok(len(N)==7 and all(abs(n["right"])<=2 for n in N if not n["cut"]),f"{w}: every name starts at the right {N}")
         ok(any(n["cut"] for n in N) and all(abs(n["left"])<=2 for n in N if n["cut"]),f"{w}: a long English name shows its start {[n for n in N if n['cut']]}")
         if w==390: ok(pg.evaluate("(()=>{const w=document.querySelector('.hb-wrap'),R=()=>[...w.querySelectorAll('tbody th.hb-n')].map(e=>Math.round(w.getBoundingClientRect().right-e.getBoundingClientRect().right));w.scrollLeft=0;const a=R();w.scrollLeft=-1e4;return [...a,...R()].every(x=>Math.abs(x)<=2)})()"),"390: the names column stays at the right while the days scroll, English names too")
+# 25 Dec, six-section review: the month arrows belong to the month's grid, names are read whole on a phone, days are finger size there
+from playwright.sync_api import Browser
+_new=Browser.new_context; Browser.new_context=lambda self,**k:_new(self,**{**k,"has_touch":True,"is_mobile":True})
+with page(390,844) as pg:
+    pg.wait_for_timeout(500); pg.evaluate("()=>{hbOn=true;routineItems=[{id:'a',t:'رياضة'},{id:'b',t:'قراءة عشر صفحات من الكتاب قبل النوم'}];goView('habits')}"); pg.wait_for_timeout(300)
+    y=lambda s:pg.locator(s).first.bounding_box()["y"]; ok(y(".hb-today")<y(".hb-head")<y(".hb-wrap"),"today first, then the month's arrows above its grid")
+    ok(pg.evaluate("[...document.querySelectorAll('.hb-nm')].every(e=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1)"),"a habit's name is read whole")
+    c=pg.evaluate("[...document.querySelectorAll('.hb-c')].map(e=>{const r=e.getBoundingClientRect();return Math.min(r.width,r.height)})"); ok(min(c)>=44,f"a day is finger size {min(c)}")
+    con=pg.evaluate("""()=>{const v=c=>{c=c.match(/[\\d.]+/g).slice(0,3).map(x=>x/255);if(/srgb/.test(c))c=c.map(x=>x*255);c=c.map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+      const cv=document.createElement('canvas').getContext('2d'),rgb=s=>{cv.fillStyle=s;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return `${d[0]},${d[1]},${d[2]}`},e=document.querySelector('.hb-c:not([disabled]):not([data-today])')||document.querySelector('.hb-c'),a=v(rgb(getComputedStyle(e).borderTopColor)),b=v(rgb(getComputedStyle(document.querySelector('.hb-wrap')).backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}"""); ok(con>=3,f"a day that passed unmarked can be seen {con:.1f}")
+    ok("آخر 7 أيام" in pg.inner_text(".hb-today"),"says what the dots are")
+    pg.evaluate("()=>{routineItems=[];goView('habits')}"); pg.click("#view [data-goto='settings']"); pg.wait_for_timeout(200); ok(pg.evaluate("view")=="settings","no habits yet: a button to where they are added")
 done()
