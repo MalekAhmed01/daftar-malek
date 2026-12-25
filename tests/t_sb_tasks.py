@@ -173,6 +173,36 @@ try:
     tool("edit", "n1", "--append-notes", "سطر جديد"); ok(task("n1")["notes"] == "من الموبايل\nسطر جديد", "--append-notes keeps what was there")
     code, log = tool("edit", "n1", "--notes", "غيره"); ok(code == 2 and task("n1")["notes"].startswith("من"), "--notes does not replace notes without --replace-notes")
     code, log = tool("edit", "n1", "--notes", "غيره", "--replace-notes"); ok(code == 0 and task("n1")["notes"] == "غيره", "--replace-notes")
+    # ---------- from the review of #220: notes written on another device while the tool runs
+    def phone(i, text, where):
+        """the phone saves its notes right after the tool read: the list, or the row itself"""
+        def go(m, p):
+            if m == "GET" and ("id=in." in p if where == "row" else "offset=0" in p and "col=eq.tasks" in p): net["after"] = None; sb.put(A, "tasks", i, {**task(i), "notes": text})
+        net["after"] = go
+    for w in ("list", "row"):
+        seed("nr", notes="سطر 1"); phone("nr", "سطر 1\nمن الموبايل", w); code, log = tool("edit", "nr", "--append-notes", "من الأداة"); net["after"] = None
+        ok(code == 0 and task("nr")["notes"] == "سطر 1\nمن الموبايل\nمن الأداة", "--append-notes, the phone wrote after the %s was read: both stay: %r" % (w, task("nr")["notes"]))
+        seed("ne"); phone("ne", "من الموبايل", w); code, log = tool("edit", "ne", "--notes", "من الأداة", "--title", "اسم"); net["after"] = None
+        ok(code == 2 and task("ne")["notes"] == "من الموبايل" and task("ne")["title"] != "اسم" and "--replace-notes" in log, "--notes, the phone wrote after the %s was read: refused, nothing changed" % w)
+        seed("nl", notes="سطر"); phone("nl", "x" * 990, w); code, log = tool("edit", "nl", "--append-notes", "y" * 20); net["after"] = None
+        ok(code == 2 and "too long" in log and task("nl")["notes"] == "x" * 990, "the length is checked on the notes as they are when it saves (%s)" % w)
+    # the answer to a save is lost: saved or not is looked up, so a line is not added twice
+    seed("nc", notes="سطر 1"); net["fail"] = lambda m, p: "cut" if m == "PATCH" else None; code, log = tool("edit", "nc", "--append-notes", "اتصل الساعة 5"); net["fail"] = None
+    ok(code == 0 and task("nc")["notes"] == "سطر 1\nاتصل الساعة 5", "--append-notes, saved but its answer lost: it says saved (%s)" % log[-200:])
+    cut = []
+    def dark(m, p): m == "PATCH" and cut.append(1); return "cut" if m == "PATCH" else "500" if cut else None   # and nothing can be read after it
+    net["fail"] = dark; code, log = tool("edit", "nc", "--append-notes", "سطر أخير"); net["fail"] = None
+    ok(code == 2 and "may or may not be saved" in log and "show nc" in log, "and when it cannot be looked up, it says to look before running it again (%s)" % log[-250:])
+    net["fail"] = lambda m, p: "500" if m == "PATCH" else None; code, log = tool("edit", "nc", "--append-notes", "لم يصل"); net["fail"] = None
+    ok(code == 2 and "لم يصل" not in task("nc")["notes"] and "may or may not" not in log, "not saved: the plain error (%s)" % log[-200:])
+    # a second write of the same command fails
+    seed("dm", status="done", doneAt=1, doneDate=T); net["fail"] = lambda m, p: "500" if m == "PATCH" and "id=eq.dm&" in p else None; code, log = tool("add", "شراء ورق", "--parent", "dm"); net["fail"] = None
+    ok(code == 2 and not re.search("run (it|the command) again", log, re.I) and "reopen dm" in log, "add --parent, the main task did not reopen: it does not say to add it again (%s)" % log[-250:])
+    code, log = tool("reopen", "dm"); ok(code == 0 and task("dm")["status"] == "open" and sum(v.get("title") == "شراء ورق" for v in mine().values()) == 1, "and what it says to run finishes it, with one sub-task")
+    seed("ap", kind="k"); [seed(i, parentId="ap", kind="k") for i in ("ap1", "ap2")]; net["fail"] = lambda m, p: "500" if m == "PATCH" and "id=eq.ap1&" in p else None; code, log = tool("edit", "ap", "--area", "personal"); net["fail"] = None
+    ok(code == 2 and task("ap")["area"] == "personal" and "Run the command again" in log, "setup: a new area, and the first sub-task fails"); code, log = tool("edit", "ap", "--area", "personal")
+    ok(code == 0 and all((task(i)["area"], task(i)["kind"]) == ("personal", "") for i in ("ap", "ap1", "ap2")), "run again as it says: the sub-tasks follow: %s" % [(task(i)["area"], task(i)["kind"]) for i in ("ap", "ap1", "ap2")])
+    n = len([x for x in seen if x[0] == "PATCH"]); tool("edit", "ap", "--title", "اسم"); ok(len([x for x in seen if x[0] == "PATCH"]) == n + 1, "another edit does not touch the sub-tasks")
     for f, n in (("title", 161), ("client", 61), ("notes", 1001)):
         code, log = tool("add", *(["x" * n] if f == "title" else ["y", "--" + f, "x" * n]))
         ok(code == 2 and "too long" in log, "a %s that is too long is refused" % f)
