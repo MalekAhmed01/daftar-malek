@@ -482,7 +482,7 @@ function sbLoginScreen(){return new Promise(res=>{
     try{await sbSignIn(document.getElementById("bt-email").value.trim(),document.getElementById("bt-pw").value);w.remove();res()}
     catch(e){er.textContent=e.message==="bad"?"الإيميل أو الباسورد غلط.":e.message==="rate"?"محاولات كتير. استنى دقيقة وجرّب تاني.":"مفيش نت أو فيه مشكلة. جرّب تاني.";go.disabled=false;go.textContent="ادخل"}});
   document.getElementById("bt-show").addEventListener("change",e=>{document.getElementById("bt-pw").type=e.target.checked?"text":"password"});
-  setTimeout(()=>{const n=document.getElementById("bt-email");if(n)n.focus()},50)})}
+  setTimeout(()=>{const n=document.getElementById("bt-email");if(n&&!w.contains(document.activeElement))n.focus()},50)})}   // not away from a field someone is already typing in
 let sbRelogin=false;
 async function sbNeedLogin(){if(sbRelogin)return;sbRelogin=true;setSync("err","سجّل دخول تاني");
   await sbLoginScreen();sbRelogin=false;
