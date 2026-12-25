@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t7s26e6vyOqSg4ekUmc/PA7mAvbpg7ibMMa/GkpBplM=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eCDJN8mUfiXyT03Twni3nFIVNTO0tDubeRnzXUm+ASI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2490,6 +2490,10 @@ function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "ا
   const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
 const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
+/* data that arrives by itself (opening the notebook, an answer from the server): a redraw it asks for waits a moment, so what comes together is drawn once (#12).
+   What you write here is still drawn at once. render() in 28_render.js does the waiting. */
+let arriving=0,drawWait=0;
+function onArrival(f){arriving++;try{f()}finally{arriving--}}
 let projects=[], projCol=null, pendingRender=false;
 let routineItems=[], routineDays={}, routCol=null;
 let notes=[], notesCol=null;
@@ -7735,6 +7739,7 @@ const NEWS=[
 ,{id:"2026-12-25-calendar-in-accounts",items:["يمكنك ربط تقويم Google من الإعدادات، فتضاف الاجتماعات إليه تلقائيا."]}
 ,{id:"2026-12-25-content-drag-smooth",items:["سحب بطاقات المحتوى أصبح أسلس: البطاقة لا تميل، والباقي يفسح لها المكان بهدوء."]}
 ,{id:"2026-12-25-dates-and-repeat",items:["الصفحة المفتوحة تنتقل إلى اليوم الجديد وحدها بعد منتصف الليل.","الضغط مرتين على مهمة متكررة لا يسجلها مرتين.","«ميتنج مع حد» أو «مع جمعة» لا تُفهم الآن على أنها يوم في الأسبوع."]}
+,{id:"2026-12-25-draw-once",items:["الدفتر يفتح أسرع، خاصة على الموبايل."]}
 ,{id:"2026-12-25-files-and-signout-safe",items:["ما تكتبه في ملف داخل صفحة «الملفات» يبقى مكانه إذا انتقلت إلى صفحة أخرى قبل الحفظ.","عند إضافة اجتماع، يفتح تقويم Google الموعد بتوقيت بلدك."]}
 ,{id:"2026-12-25-files-in-accounts",items:["مكتبة الملفات ظهرت في حسابك: من الملاحظات، ثم الملفات.","يمكنك الآن وضع صورة من عندك خلف العد التنازلي."]}
 ,{id:"2026-12-25-habits-today",items:["صفحة العادات تبدأ الآن بعادات اليوم: ضغطة واحدة للتسجيل، ويمكن تسجيل أمس.","عدد الأيام المتتالية لم يعد يبدأ من جديد مع أول الشهر.","اسم العادة بالإنجليزية أصبح بجانب مربعه مثل بقية العادات."]}
@@ -7787,7 +7792,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="700996195153";
+const NV_ID="642205716740";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7818,7 +7823,10 @@ let drawnDay="",lastAct=0;["pointerdown","pointermove","keydown"].forEach(n=>doc
 function dayTurn(back){if(!drawnDay||drawnDay===today()||document.hidden)return;const a=focusEl();
   if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(back!==true&&Date.now()-lastAct<60000))return;render()}
 setInterval(dayTurn,30000);document.addEventListener("visibilitychange",()=>dayTurn(true));
-function render(){drawnDay=today();
+function render(){
+  if(arriving){if(!drawWait)drawWait=setTimeout(()=>{drawWait=0;render()},16);return}   // see onArrival
+  if(drawWait){clearTimeout(drawWait);drawWait=0}   // drawn now for another reason: that has everything in it
+  drawnDay=today();
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
@@ -9314,6 +9322,8 @@ class SupabaseDB{
     :left>0?"السيرفر طالب نستنى"+(tap?". هيحاول لوحده بعد "+fmtMin(Math.ceil(left/60000)):""):"مش متصل، هيحاول تاني"}
   /* true when waiting a few seconds cannot help (logout, export and import wait for the queue) */
   held(){return sbOther||(this.lsBad&&this.busy())||this.left()>0}
+  /* true when what is saved now stays on this device for a while: no message may say only «saved». Wider than held(): the network may come back in a second */
+  onlyHere(){return this.authBad||this.held()||navigator.onLine===false||Object.values(this.files).some(f=>(f.retry||f.down)&&(this.pending[f.name]||[]).length)}
   /* the stored queue, null when there is none. An edit stored by the version before 23 Dec has no key: it gets one here, and is marked
      (old) because a page of that version keeps no list of what it sent */
   stored(){const x=sbLS.get(this.xk),r=sbLS.get(this.nk),st=queueJoin(queueJoin(sbLS.get(this.pk),x),r);let put=false;if(!st)return null;
@@ -9358,7 +9368,7 @@ class SupabaseDB{
     if(put)this.savePending()}
   file(name){if(!this.files[name]){const c=this.cache[name];
       this.files[name]={name,docs:c?c.docs:{},subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0,w:0,bad:{},gone:{},down:false};
-      if(c)setTimeout(()=>this.emit(name),0);
+      if(c)setTimeout(()=>onArrival(()=>this.emit(name)),0);
       /* the event history is only added to: what is there is not read, a month of it for one line */
       if(sbLog(name)){Object.assign(this.files[name],{loaded:true,fresh:true,st:{}});setTimeout(()=>this.flushSoon(name,10),0)}
       else this.load(name);}
@@ -9400,14 +9410,14 @@ class SupabaseDB{
       if(f.w!==w||f.st!==old)return;   // something was written here while we were reading, or another read finished first: this answer is older than the screen, the next poll looks again
       ch.forEach(id=>{if(id in got)f.docs[id]=got[id];else if(id in old)st[id]=old[id];else delete st[id]});const left={...f.docs};gone.forEach(id=>{delete left[id]});this.keepGone(name,left);f.docs=left;
       f.st=st;this.replay(name);
-      if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);this.emit(name)}}
+      if(sbStable(ids.map(id=>f.docs[id]))!==was){this.remember(name);onArrival(()=>this.emit(name))}}
     this.saved();return true}
   async fetch(name){const f=this.files[name];let docs;
     for(let i=0;i<3;i++){const w=f.w;docs=await this.rows(name);if(f.w===w)break}   // written here meanwhile: this answer is older than the screen, read again
     const before=f.loaded?sbStable(f.docs):null;this.keepGone(name,docs);f.docs=docs;f.down=false;this.replay(name);
     const first=!f.loaded,answered=!f.fresh;f.loaded=f.fresh=true;
-    if(first||sbStable(f.docs)!==before){this.remember(name);this.emit(name)}
-    else if(answered&&name==="journal")this.emit(name);   // nothing new, but the server has answered: days waiting for their Obsidian file go on (jFileTurn)
+    if(first||sbStable(f.docs)!==before){this.remember(name);onArrival(()=>this.emit(name))}
+    else if(answered&&name==="journal")onArrival(()=>this.emit(name));   // nothing new, but the server has answered: days waiting for their Obsidian file go on (jFileTurn)
     this.saved();return true}
   /* a row that is not on the server any more and has an edit waiting here: the copy we had is kept for «رجوع» (see send), also when the page was closed meanwhile */
   keepGone(name,docs){const f=this.files[name];for(const o of this.pending[name]||[])if((o.t==="update"||o.patch)&&!(o.id in docs)&&f.docs[o.id])f.gone[o.id]=f.docs[o.id]}
@@ -9520,12 +9530,12 @@ class SupabaseDB{
     for(const name of Object.keys(this.files)){const f=this.files[name];if(!f.fresh||f.inflight||f.timer||this.open(name).length||sbLog(name))continue;try{await this.fetchNew(name);silent=0}catch(e){if(e&&e.message==="auth"){this.authBad=true;sbNeedLogin();return}this.waitFor(e);if(e&&e.wait)return;if(e&&/^http /.test(e.message))silent=0;else if(++silent>1)return}}
   }
   collection(name){const self=this;
-    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
+    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}};
     return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(...a)=>self.write(name,{t:"update",id,d:a[0],...(a.length>1||name==="daysheet"||id==="eventlog"?{r:1,unless:a[1],merge:a[2]}:{})}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
-    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
+    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
 }
 
 /* ----- files (#45): the library and the pictures behind countdowns, in Supabase Storage (supabase/beta/storage.sql).
@@ -9641,7 +9651,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <button class="btn" type="button" data-bt="close-acc">قفل</button></div>`)}
 /* "saved" must not be said while the edit can only stay in this browser (as in the GitHub store) */
 {const _toast=toast;toast=function(m,...rest){const d=sbDb();
-  if(d&&typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&(d.authBad||d.held()||navigator.onLine===false||Object.values(d.files).some(f=>(f.retry||f.down)&&(d.pending[f.name]||[]).length)))
+  if(d&&typeof m==="string"&&/^(النوت |الشيت )?اتحفظ|^اتقفل، .*اتحفظ/.test(m)&&d.onlyHere())
     m=d.lsBad?"مساحة المتصفح مليانة: التعديل في الصفحة دي بس، ماتقفلهاش":"اتسجّل هنا، هيتبعت لما "+(d.authBad||sbOther?"تدخل بحسابك تاني":d.left()>0?"السيرفر يرد":"الاتصال يرجع");
   return _toast(m,...rest)}}
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
@@ -9847,7 +9857,7 @@ class GitHubDB{
   held(){return this.authBad||navigator.onLine===false||(this.until>Date.now()&&Object.values(this.pending).some(l=>l&&l.length))||Object.values(this.files).some(f=>f.why&&(this.pending[f.name]||[]).length)}
   file(name){if(!this.files[name]){const c=this.cache[name];
       this.files[name]={name,docs:c?c.docs:{},sha:c?c.sha:null,subs:[],loaded:!!c,inflight:false,timer:null,again:false,retry:0};
-      if(c)setTimeout(()=>this.emit(name),0);
+      if(c)setTimeout(()=>onArrival(()=>this.emit(name)),0);
       this.load(name);}
     return this.files[name]}
   load(name){if(this.hold(name))return Promise.resolve();return this.fetch(name).then(()=>{this.files[name].retry=0;this.flushSoon(name,10)}).catch(e=>this.fail(name,e))}
@@ -9872,7 +9882,7 @@ class GitHubDB{
       if(!d||typeof d!=="object"||Array.isArray(d))throw Object.assign(new Error("json"),{m:"ملف "+name+".json بايظ، صلّحه على GitHub",wait:0});
       docs=d;sha=j.sha}
     /* take in the other tabs' edits first, then put all that waits on the new copy in order: a later patch put on it first would make replay skip the earlier ones */
-    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);this.emit(name);
+    this.sync();f.docs=docs;f.sha=sha;this.replay(name);f.loaded=f.fresh=true;f.why="";f.stuck=f.fatal=false;this.remember(name);onArrival(()=>this.emit(name));
     if(Object.values(this.files).every(x=>x.loaded)&&!this.busy())this.note();
   }
   waitFor(e){if(e&&e.wait)this.until=Math.max(this.until,Date.now()+e.wait)}
@@ -9989,12 +9999,12 @@ class GitHubDB{
     }catch(e){this.waitFor(e)}
   }
   collection(name){const self=this;
-    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}};
+    const sub=(fn,err,where)=>{const f=self.file(name);const s={fn,err,where};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}};
     return{doc:id=>({set:d=>self.write(name,{t:"set",id,d}),create:d=>self.write(name,{t:"create",id,d}),update:(d,unless,merge)=>self.write(name,{t:"update",id,d,unless,merge}),patch:(d,how,empty)=>self.write(name,{t:"patch",id,patch:docPatchOp(d,how,empty)}),delete:()=>self.write(name,{t:"delete",id})}),
       onSnapshot:(fn,err)=>sub(fn,err),
       where:(k,op,v)=>({onSnapshot:(fn,err)=>sub(fn,err,[k,op,v])})}}
   doc(path){const [c,id]=path.split("/");const self=this;
-    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)self.deliver(f,s);return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
+    return{onSnapshot:(fn,err)=>{const f=self.file(c);const s={fn,err,docId:id};f.subs.push(s);if(f.loaded)onArrival(()=>self.deliver(f,s));return()=>{f.subs=f.subs.filter(x=>x!==s)}}}}
 }
 /* "saved" must not be said while the edit can only stay in this browser (no network, dead key, GitHub refusing) */
 {const _toast=toast;toast=function(m,...rest){   /* pass every argument on: toast(m,undo,tid) since #104 */
@@ -10196,9 +10206,9 @@ function capClick(e){
   else if(b.dataset.caparea){cap.area=b.dataset.caparea;cap.opts="";try{LS.setItem("qaArea",cap.area)}catch(_){}}
   else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.date="";cap.opts=""}
   capPaint();$("#cap-title").focus()}
-/* #92: never a plain «saved» while the words are only on this device. Both stores (GitHub and the beta's) have held(). */
+/* #92: never a plain «saved» while the words are only on this device. GitHub's store tells it in held(), an account in onlyHere(). */
 function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على الجهاز: لا تغلق الصفحة)";
-  if(!db.held||!db.held())return "";
+  if(!(db.onlyHere?db.onlyHere():db.held&&db.held()))return "";
   return db.authBad||(db.fatal&&db.fatal())?" (على هذا الجهاز فقط، راجع التنبيه أعلى الصفحة)":" (على هذا الجهاز، ويُرسل لاحقاً)"}
 async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!text)return;
   const idea=cap.kind==="idea";let r=null,p=null,read=null;
