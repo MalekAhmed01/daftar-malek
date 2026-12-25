@@ -21,7 +21,8 @@ const ymd=d=>d.toLocaleDateString("en-CA");
 const today=()=>ymd(new Date());
 const fmtDay=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(e){return s}};
 const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
-const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
+/* counted from noon: a day is 23 or 25 hours long when the clock changes, so «now + 24 hours» can skip a day or stay on the same one (#13) */
+const plusDays=n=>ymd(new Date(new Date(today()+"T12:00").getTime()+n*864e5));
 function dayLabel(d){if(!d)return "من غير يوم";if(d===today())return "النهارده";if(d===plusDays(1))return "بكره";if(d===plusDays(2))return "بعد بكره";
   const diff=Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);return diff>0&&diff<7?fmtDay(d).split("،")[0]:fmtShort(d)}
 const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);

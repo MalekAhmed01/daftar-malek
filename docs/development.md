@@ -173,6 +173,11 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
 
+## Days and midnight (#13)
+
+Move between days with `plusDays(n)` (from today) or from noon of a date, never with `Date.now()+n*864e5`: the days the clock changes have 23 or 25 hours.
+A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). Tests: `t_dates.py`.
+
 ## Weekly review: the 30-day look (#56)
 
 `src/js/41_insights.js`: plain sentences from tasks and routine days, computed in the page. A comparison is shown only with at least 3 days on each side. Tests: `t_insights.py`.
