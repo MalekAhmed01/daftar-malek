@@ -79,7 +79,7 @@ function settingsGroups(){
   const links=[
     setRow("المساعد",link(aiCfg&&aiCfg.key,`${esc(AI_PROV[aiCfg&&aiCfg.prov]?.name||"")} · ${esc(aiCfg&&aiCfg.model||"")}`,"محتاج مفتاح مجاني مرة واحدة."),`<button class="mini" type="button" data-aisetopen="1">${aiCfg&&aiCfg.key?"عدّل":"اربط"}</button>`),
     setRow("الكالندر",link(calCfg,"الميتنجات بتتضاف لوحدها.","الميتنجات بتفتح الكالندر متكتبة."),`<button class="mini" type="button" data-calsetup="1">${calCfg?"عدّل":"اربط"}</button>`),
-@@owner@@    slSettingsRow(),
+    slSettingsRow(),
     setRow("GitHub","الداتا بتتحفظ في ريبو daftar-malek-data.",`<button class="mini" type="button" data-ghset="1">الاتصال بـ GitHub</button>`),
   ].join("");
   const ds=dsSettingsRow();
@@ -91,6 +91,7 @@ function settingsGroups(){
     ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
     goalsSetHtml(),
     setSec("timer","التايمر","التايمر",pomoSetHtml()),
+    setSec("assistant","المساعد","المساعد",aiAboutHtml()),
     setSec("links","الربط","الربط بخدمات تانية",links),
     setSec("news","الجديد","الجديد في الدفتر",newsSetHtml()),
     setSec("trash","المحذوفات","المحذوفات",trHtml,{small:tr.length||"",note:"أي حاجة بتمسحها بتفضل هنا أسبوع، وبعدها بتتمسح لوحدها."}),
