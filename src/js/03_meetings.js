@@ -40,8 +40,13 @@ async function calCall(body){
   const r=await fetch(calCfg.url,{method:"POST",body:JSON.stringify({...body,key:calCfg.key})});
   const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j}
 function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.split(":").map(Number);const st=new Date(y,mo-1,d,h,mi);return {start:st.toISOString(),end:new Date(st.getTime()+3600e3).toISOString()}}
-async function calSave(id){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;const isNew=!t.calId;
+// one save at a time for a meeting: a second one that starts before the calendar gave the event's id would add another event
+const calQ={},calIds={};
+function calSave(id){return calQ[id]=(calQ[id]||Promise.resolve()).then(()=>calSaveNow(id))}
+async function calSaveNow(id){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};const isNew=!t.calId;
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
+    if(j.id)calIds[id]=j.id;
+    if(!meetings.some(x=>x.id===id)){await calDelete(j.id);return}   // deleted meanwhile
     if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(isNew?"الميتنج اتسجل واتضاف على الكالندر ✓":"اتعدل على الكالندر ✓",isNew?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
   catch(e){toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
 async function calDelete(calId){if(!calId||!calCfg)return;try{await calCall({action:"delete",id:calId})}catch(_){}}

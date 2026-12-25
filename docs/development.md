@@ -245,6 +245,9 @@ The daily sheet, the postponement counter and the event history (`events-YYYY-MM
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
 
+The trash is emptied for good after a week only when the site's clock agrees with the device (`siteTime()` in `35_github_store.js`: the `Date` header of
+the page itself). With no network, or a host that sends no `Date`, it waits for a later visit. The test harness sends the header too.
+
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
