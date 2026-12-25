@@ -229,6 +229,11 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   Routine ticks have no time, so they stay on the calendar date.
 - A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
 - `energy` or `mood` 0, or missing, means "not recorded" (a sheet that closed by itself), never a low score. Treat every other field as optional too.
+- `angry` is true or false, set by the «شعرت بعصبية» button. `av: 1` marks a sheet that had the button (written with a mood or a tap), so
+  `av` with a mood and no `angry` means «not angry»; without `av`, nerves were not recorded.
+- `spent` is the day's spending as a number, asked only with «الفلوس» on. 0 is «nothing spent»; missing or null is «not recorded».
+  The Money page does not add it up. It has no currency: it is in whatever money the user counts in, so do not compare it between users.
+- Nerves and spending are asked wherever the daily sheet is on: the owner's notebook, the trial copy, and accounts whose switch is on.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
   `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
@@ -304,7 +309,7 @@ the row security.
   because they are printed as they are.
 - Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`. A test written for the GitHub store can run on an
   account too: `page(build=SB_BUILD)` in `tests/harness.py`, with `pg.gh` standing for the account's rows (`t_dailysheet_supabase.py`, `t_eventlog_supabase.py`,
-  `t_stale_sheet_supabase.py`).
+  `t_stale_sheet_supabase.py`, `t_sheet_nerves_spend_supabase.py`).
 
 ## Client agreements (#167)
 
