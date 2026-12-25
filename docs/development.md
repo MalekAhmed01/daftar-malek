@@ -36,10 +36,10 @@ In more detail:
     **One filled button in a page:** `.btn.primary` (`.ct-btn.pri` in content) is for the page's main action only; when a form or a bar opens with its
     own, the other turns plain (`tests/t_main_action.py`). The side panel and windows over the page count on their own. Nothing floats over the page on a computer: the assistant is in the header.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
-    `<script>`. A new feature goes in the file it belongs to, or in a new file numbered where it should run; between two used
-    numbers, renumber the later files rather than reuse a number. Every file must end with a newline.
+    `<script>`. A new feature goes in the file it belongs to, or in a new file with a free number (see
+    `code-rules.md`); do not renumber files. Every file must end with a newline.
   - **The files share one global scope, and the order matters.** Much of the code came from the old patch chain, which added
-    features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Some wrappers sit in
+    features by wrapping an earlier function: `{const _o=openEditor;openEditor=function(...){...;_o(...)}}`. Do not add new wrappers. Some wrappers sit in
     a file before the function they wrap (for example `openEditor` lives in `33_tasks_editor.js` and is wrapped in
     `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
     `function` into a `const`, and re-run the whole test list after moving code between files.
