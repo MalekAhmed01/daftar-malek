@@ -202,6 +202,17 @@ try:
     seed("ap", kind="k"); [seed(i, parentId="ap", kind="k") for i in ("ap1", "ap2")]; net["fail"] = lambda m, p: "500" if m == "PATCH" and "id=eq.ap1&" in p else None; code, log = tool("edit", "ap", "--area", "personal"); net["fail"] = None
     ok(code == 2 and task("ap")["area"] == "personal" and "Run the command again" in log, "setup: a new area, and the first sub-task fails"); code, log = tool("edit", "ap", "--area", "personal")
     ok(code == 0 and all((task(i)["area"], task(i)["kind"]) == ("personal", "") for i in ("ap", "ap1", "ap2")), "run again as it says: the sub-tasks follow: %s" % [(task(i)["area"], task(i)["kind"]) for i in ("ap", "ap1", "ap2")])
+    # with notes in the same command, the same command again would add them twice, or be refused
+    stop = lambda m, p: "500" if m == "PATCH" and "id=eq.ap1&" in p else None
+    for extra in (("--append-notes", "سطر"), ("--notes", "سطر")):
+        seed("ap", kind="k"); [seed(i, parentId="ap", kind="k") for i in ("ap1", "ap2")]; net["fail"] = stop; code, log = tool("edit", "ap", "--area", "personal", *extra); net["fail"] = None
+        ok(code == 2 and "Run the command again without the notes" in log, "%s with it: it says to leave the notes out (%s)" % (extra[0], log[-120:])); code, log = tool("edit", "ap", "--area", "personal"); ok(code == 0 and task("ap2")["area"] == "personal" and task("ap")["notes"] == "سطر", "and that finishes it, with the notes once")
+    # saved, its answer lost, and another device saves before it is looked up: not known, so it does not say to run it again
+    seed("nd", notes="سطر 1"); net["fail"] = lambda m, p: "cut" if m == "PATCH" else None
+    def then(m, p):
+        if m == "PATCH": net["after"] = None; sb.put(A, "tasks", "nd", {**task("nd"), "title": "من الموبايل"})
+    net["after"] = then; code, log = tool("edit", "nd", "--append-notes", "سطر 2"); net["fail"] = net["after"] = None
+    ok(code == 2 and task("nd")["notes"] == "سطر 1\nسطر 2" and "may or may not be saved" in log, "saved, and changed again before it was looked up: it says to look first (%s)" % log[-160:])
     n = len([x for x in seen if x[0] == "PATCH"]); tool("edit", "ap", "--title", "اسم"); ok(len([x for x in seen if x[0] == "PATCH"]) == n + 1, "another edit does not touch the sub-tasks")
     for f, n in (("title", 161), ("client", 61), ("notes", 1001)):
         code, log = tool("add", *(["x" * n] if f == "title" else ["y", "--" + f, "x" * n]))

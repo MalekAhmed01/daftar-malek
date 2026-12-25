@@ -142,9 +142,10 @@ def change(acc, rid, fields):
             if e.status and e.status < 500: raise
             # it may be saved, with only the answer lost: a line added to the notes would be there twice after another run
             try: now = read(acc, "tasks", rid)
-            except Stop: raise Stop("%s. It may or may not be saved: look with show %s before running it again" % (e, rid)) from None
+            except Stop: now = None
             if now and now[0] == new: return new
-            raise
+            if now and now[1] == row[1]: raise      # as it was: not saved
+            raise Stop("%s. It may or may not be saved: look with show %s before running it again" % (e, rid)) from None
     raise Stop("the task kept changing on another device. Try again")
 
 def create(acc, rid, data):
@@ -238,8 +239,10 @@ def edit(acc, a):
     if a.area is not None or a.client is not None:
         # every sub-task that differs from it, not only when this run changed it: an earlier run may have stopped half way
         shared = {k: saved.get(k) or "" for k in ("area", "kind", "client")}
+        # the notes are saved by now: again they would be added twice, or refused
+        then = "Run the command again" + (" without the notes" if a.append_notes or a.notes is not None else "")
         for i, s in all_.items():
-            if s.get("parentId") == a.id and any((s.get(k) or "") != v for k, v in shared.items()): after(a.id, lambda: change(acc, i, shared))
+            if s.get("parentId") == a.id and any((s.get(k) or "") != v for k, v in shared.items()): after(a.id, lambda: change(acc, i, shared), then)
     print("saved", a.id)
 
 def after(saved, job, then="Run the command again"):
