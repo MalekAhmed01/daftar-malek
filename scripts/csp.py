@@ -27,7 +27,7 @@ def supabase(page):
     url = value(page, "SB_URL")
     if url is None: return []
     u = urlsplit(url)
-    if url.rstrip("/") != "%s://%s" % (u.scheme, u.netloc) or not re.fullmatch(r"[A-Za-z0-9._:-]+", u.netloc) \
+    if url.rstrip("/").lower() != ("%s://%s" % (u.scheme, u.netloc)).lower() or not re.fullmatch(r"[A-Za-z0-9._:-]+", u.netloc) \
             or not (u.scheme == "https" or (u.scheme == "http" and u.hostname in ("localhost", "127.0.0.1"))):
         raise SystemExit("csp.py: DAFTAR_SB_URL must be the project's address alone, like https://name.supabase.co")
     return ["%s://%s" % (u.scheme, u.netloc)]

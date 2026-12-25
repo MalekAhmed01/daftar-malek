@@ -4,7 +4,6 @@ import json, glob, os, contextlib, collections.abc
 from playwright.sync_api import sync_playwright
 from gh_mock import FakeGitHub
 import testclock
-import testcsp
 S=os.path.dirname(os.path.abspath(__file__))
 SITE="https://malekahmed01.github.io/daftar-malek/test/"
 fails=[]
@@ -48,7 +47,7 @@ def sb_page(w,h,scheme,init,motion):
         # always signed in, also after a test empties the browser storage
         ctx.add_init_script("if(!localStorage.getItem('daftar-beta-session'))localStorage.setItem('daftar-beta-session',%s)"%json.dumps(json.dumps(sb._session(uid,"sara@example.com"))))
         if init: ctx.add_init_script(init)
-        pg=ctx.new_page(); testcsp.watch(pg); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e))); pg.on("dialog",lambda d:d.accept())
+        pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e))); pg.on("dialog",lambda d:d.accept())
         pg.goto(site); pg.wait_for_timeout(900)
         pg.tab=lambda v:(pg.evaluate(f"goView('{v}')"),pg.wait_for_timeout(150)); pg.gh=SbNotebook(sb,uid)
         yield pg
@@ -75,7 +74,6 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build=os.environ.g
         ctx.route(SITE_+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
         fontmock.install(ctx)
         pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e)))
-        testcsp.watch(pg)
         pg.goto(SITE_); pg.evaluate("localStorage.setItem('gh-cfg',JSON.stringify({repo:'MalekAhmed01/daftar-malek-data',token:'good-token'}))")
         pg.reload(); pg.wait_for_timeout(900)
         pg.tab=lambda v:(pg.evaluate(f"goView('{v}')"),pg.wait_for_timeout(150))
@@ -88,6 +86,4 @@ def until(pg,js,timeout=5000):
     (suite.sh JOBS), and under load a fixed sleep is too short."""
     try: pg.wait_for_function(js,timeout=timeout); return True
     except Exception: return False
-def done():
-    if testcsp.refused: ok(False,"the page's policy refused something (scripts/csp.py): %s"%testcsp.refused[:3])
-    print(len(fails),"failures")
+def done(): print(len(fails),"failures")

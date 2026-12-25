@@ -2,7 +2,6 @@
 # the built beta page served against the fake Supabase (sb_mock.py). All names and data here are invented.
 import fontmock
 import testclock  # fixed 12:00 Cairo clock, see testclock.py
-import testcsp
 import os, re, json
 from playwright.sync_api import sync_playwright
 from sb_mock import FakeSupabase
@@ -14,9 +13,7 @@ LAST = re.findall(r'\{id:"([0-9a-z-]+)",items:\[', HTML)[-1]     # newest «ال
 SESS = "daftar-beta-session"
 fails = []
 def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
-def done():
-    if testcsp.refused: ok(False, "the page's policy refused something (scripts/csp.py): %s" % testcsp.refused[:3])
-    print(len(fails), "failures")
+def done(): print(len(fails), "failures")
 
 sb = FakeSupabase(KEY)
 
@@ -39,7 +36,7 @@ def device(b, w=400, h=860):
     return ctx
 
 def open_page(ctx):
-    pg = ctx.new_page(); testcsp.watch(pg); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
+    pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
     pg.goto(SITE); pg.wait_for_timeout(700)
     return pg
 

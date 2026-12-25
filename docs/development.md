@@ -141,8 +141,8 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 
 Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the script's hash (not for the `c/` page), because some tests edit the
 script, and adds `'unsafe-eval'` (for `wait_for_function`) and the two font hosts in `connect-src` (for axe). A test with its own web
-server passes the page through `testcsp.serve()`. A refusal reported in the console fails the test, with `page()`, on an account page and with
-`beta_harness.py`, unless the test sets `pg.csp_expected`; a page opened any other way calls `testcsp.watch(pg)`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
+server passes the page through `testcsp.serve()`. A refusal reported in the console fails the test, on every page it opens (`testcsp.py` watches each new
+page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
 
 ## CI, previews and deploy (GitHub Actions)
 
