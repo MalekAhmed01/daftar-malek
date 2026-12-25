@@ -113,7 +113,7 @@ with page(1280,800,build=B) as pg:
     ok(pg.evaluate("[8,9,10].map(n=>cdnTile({t:'x',d:cdnDay(cdnMs(today())+n*864e5),time:'',rep:'',unit:'w',look:'',bg:''},'').querySelector('.cdn-n small').textContent)")==["أسبوع ويوم","أسبوع ويومين","أسبوع و3 أيام"],"weeks read like speech")
     # --- escape closes the form
     pg.click("[data-cdn-add]"); pg.keyboard.press("Escape"); ok(pg.locator("#cdn-form").count()==0,"Escape closes the form")
-    pg.click("[data-cdn-add]"); pg.add_script_tag(content=AX)
+    pg.click("[data-cdn-add]"); pg.evaluate(AX)
     r=pg.evaluate(AXE); ok(r==[],"axe: no violations %s"%r)
     pg.click("[data-cdn-cancel]")
     # --- off and on again keeps the cards
@@ -145,7 +145,7 @@ for scheme in ("light","dark"):
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),scheme+": no horizontal scroll on a phone")
         small=pg.evaluate("[...document.querySelectorAll('#view button')].filter(b=>b.offsetParent&&(b.offsetHeight<44||b.offsetWidth<44)).map(b=>b.outerHTML.slice(0,80))")
         ok(small==[],scheme+": buttons are at least 44px %s"%small)
-        pg.add_script_tag(content=AX); r=pg.evaluate(AXE); ok(r==[],scheme+": axe %s"%r)
+        pg.evaluate(AX); r=pg.evaluate(AXE); ok(r==[],scheme+": axe %s"%r)
         pg.screenshot(path=S+f"/countdown_{scheme}.png",full_page=True)
         pg.tab("today"); ok(pg.locator(".cdn-pin").count()==1,scheme+": pinned in Today"); ok(pg.evaluate("document.querySelector('#view .cdn-pin').getBoundingClientRect().top>=Math.max(...[...document.querySelectorAll('#view .task')].map(x=>x.getBoundingClientRect().bottom))"),scheme+": on a phone it is under the tasks"); r=pg.evaluate("(()=>{const b=document.querySelector('.cdn-pin'),t=b.querySelector('.cdn-pt b');return t?[b.scrollWidth<=b.clientWidth,Math.round(t.getBoundingClientRect().height/parseFloat(getComputedStyle(t).lineHeight))]:[]})()"); ok(r==[True,2],scheme+": on a phone a long name gets two lines %s"%r); r=pg.evaluate(AXE.replace("#view",".cdn-pin")); ok(r==[],scheme+": axe on it %s"%r); pg.screenshot(path=S+f"/countdown_today_{scheme}.png")
 done()

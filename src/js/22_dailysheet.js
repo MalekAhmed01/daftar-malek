@@ -104,18 +104,18 @@ function dsCards(){
     h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
-  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة، وعدد مرات تأجيل كل مهمة. المهمة التي تتأجل 3 مرات يسألك الدفتر ماذا تفعل بها. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
+  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة والعصبية، وعن مصروف اليوم إذا كانت «الفلوس» مفتوحة، وعدد مرات تأجيل كل مهمة. المهمة التي تتأجل 3 مرات يسألك الدفتر ماذا تفعل بها. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
   if(!dsOn())return sw;const h=dsHd();
   return sw+`<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
   +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
   +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
-  d=d||dsTarget()||evWd();dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
+  d=d||dsTarget()||evWd();dsSpentBad=null;dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 /* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
-function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true)}
+function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true);if(dsSpentBad!==null&&mnyOn)setTimeout(m=>toast(m),0,"المبلغ «"+clip(dsSpentBad,20)+"» لم يُحفظ، لأنه ليس مبلغاً صحيحاً.")}
 /* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
 function dsRefresh(){
   if(!dsDraft||(document.activeElement&&document.activeElement.matches("#dsheet input")))return;
@@ -123,6 +123,20 @@ function dsRefresh(){
   for(const k in n)if(k!=="upd"){dsBase[k]=clone(stored[k]??null);if(JSON.stringify(n[k])!==JSON.stringify(dsDraft[k])){dsDraft[k]=n[k];changed=true}}
   if(changed)dsPaint()}
 const dsScale=(k,v,max=10)=>`<div class="ds-scale" role="group" aria-label="${k==="energy"?"الطاقة":k==="mood"?"المود":"راحة العين"}">${Array.from({length:max},(_,i)=>`<button type="button" class="ds-c ds-n" data-dsset="${esc(k)}|${i+1}" data-k="s-${esc(k)}-${i+1}" aria-pressed="${dsDraft[k]===i+1}">${i+1}</button>`).join("")}</div>`;
+/* the day's spending as typed: Arabic digits count; a comma before exactly three digits separates thousands («1,000»), unless the number
+   starts with 0; any other single comma is the decimal mark, before three digits at most («15,0000» is a slip, not 15). The marks that copied Arabic
+   text carries for its direction are skipped. null: nothing readable, never 0. */
+let dsSpentBad=null;/* text in the box that is not a number: kept on screen with a message, and the number from before the typing stays the stored one */
+let dsSpentWas=null;/* that number: every key is read as it is typed, so «1 500» was a 1 first */
+document.addEventListener("focusin",e=>{if(e.target.id==="ds-spent"&&dsDraft)dsSpentWas=dsDraft.spent??null});
+const dsNum=s=>{const v=String(s).replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,"").trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/٫/g,".").replace(/[٬،]/g,",")
+    .replace(/^[1-9]\d{0,2}(,\d{3})+(?=\.|$)/,m=>m.replace(/,/g,"")).replace(/^(\d*),(\d{0,3})$/,"$1.$2");
+  if(!/^(\d{1,9}(\.\d*)?|\.\d+)$/.test(v))return null;
+  const n=Math.round(+v*1000)/1000;return n||!/[1-9]/.test(v)?n:null};
+/* shown only with «الفلوس» on. The Money page does not add it up, so nothing is counted twice */
+function dsSpend(){
+  if(!mnyOn)return "";const v=dsDraft.spent,n=typeof v==="number";
+  return `<section class="ds-sec"><h3><label for="ds-spent">كم صرفت؟</label></h3><div class="ds-spend"><input class="ds-in" id="ds-spent" data-k="spent" inputmode="decimal" autocomplete="off" maxlength="12" aria-describedby="ds-spent-h${dsSpentBad===null?"":" ds-spent-err"}" aria-invalid="${dsSpentBad!==null}" value="${esc(dsSpentBad??(n?v:""))}"><button type="button" class="ds-c" data-dsnospend="1" data-k="nospend" aria-pressed="${v===0&&dsSpentBad===null}">لم أصرف شيئاً</button></div><p class="ds-err" id="ds-spent-err"${dsSpentBad===null?" hidden":""}>اكتب مبلغاً صحيحاً بالأرقام، مثل 150.</p><p class="ds-dim" id="ds-spent-h">الصرف اليومي فقط، بدون الإيجار والأقساط. لا يُضاف إلى صفحة «المالية».</p></section>`}
 function dsSec(k,title,body){const sk=!!dsDraft.skip[k];
   return `<section class="ds-sec"><div class="ds-sh"><h3>${title}</h3><button type="button" class="ds-skip" data-dsskip="${esc(k)}" data-k="sk-${esc(k)}" aria-pressed="${sk}">${sk?"رجّعه":"تخطي"}</button></div>${sk?`<p class="ds-dim">اتخطّى</p>`:body}</section>`}
 function dsHtml(){
@@ -140,7 +154,8 @@ function dsHtml(){
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
       const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");
       return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
-    ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}`)}
+    ${dsSec("feel","الشعور",`<p class="ds-q">الطاقة</p>${dsScale("energy")}<p class="ds-q">المود</p>${dsScale("mood")}<div class="ds-chips"><button type="button" class="ds-c" data-dsangry="1" data-k="angry" aria-pressed="${dr.angry===true}">شعرت بعصبية</button></div>`)}
+    ${dsSpend()}
     ${dsSec("why","السبب",why)}
     ${dsSec("sum","ملخص اليوم",`<div class="ds-chips" role="group" aria-label="تقييم اليوم">${DS_SUM.map(([k,t])=>`<button type="button" class="ds-c" data-dssum="${esc(k)}" data-k="m-${esc(k)}" aria-pressed="${dr.sum.k===k}">${t}</button>`).join("")}</div><input class="ds-in" id="ds-why" maxlength="160" placeholder="سبب في سطر (اختياري)" value="${esc(dr.sum.why)}" aria-label="سبب التقييم">`)}
     <section class="ds-sec"><h3>نوتس بكرة</h3><input class="ds-in" id="ds-note" maxlength="200" placeholder="سطر يظهر أول النهارده بكرة" value="${esc(dr.note)}" aria-label="نوتس بكرة"></section>
@@ -153,7 +168,10 @@ function dsPaint(first){
   if(first){const f=el.querySelector("h2");if(f){f.setAttribute("tabindex","-1");f.focus()}}
   else if(ak){const n=el.querySelector('[data-k="'+CSS.escape(ak)+'"]');if(n)n.focus()}}
 async function dsFinish(){
-  const dr=dsDraft;if(!dr)return;const a=dsAnswers(dr);dr.status=Object.values(a).every(Boolean)?"done":"closed";dr.finAt=Date.now();
+  const dr=dsDraft;if(!dr)return;
+  /* a finished day is not opened again, so an amount that cannot be read is corrected first */
+  if(dsSpentBad!==null&&mnyOn){const x=document.getElementById("ds-spent");if(x){x.focus();return}}
+  const a=dsAnswers(dr);dr.status=Object.values(a).every(Boolean)?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
   dsEmit(dr);dsHard(dr.d);await dsSave(dr,true);
   dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
@@ -176,7 +194,10 @@ document.addEventListener("click",async e=>{
   if(e.target===sh){return}
   const dr=dsDraft;
   if((b=g("[data-dsx]"))){dsLeave();dsClose();return}
-  if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsset]"))){const [k,v]=b.dataset.dsset.split("|");dr[k]=dr[k]===+v?0:+v;if(k==="mood"&&dr[k])dr.av=1;dsSave(dr);dsPaint();return}
+  /* av: this sheet had the nerves button, so a mood without «angry» means «not angry»; older days are «not recorded» */
+  if((b=g("[data-dsangry]"))){dr.angry=dr.angry!==true;dr.av=1;dsSave(dr);dsPaint();return}
+  if((b=g("[data-dsnospend]"))){dr.spent=dr.spent===0&&dsSpentBad===null?null:0;dsSpentBad=null;dsSave(dr);dsPaint();return}
   if((b=g("[data-dsskip]"))){const k=b.dataset.dsskip;dr.skip[k]=!dr.skip[k];dsSave(dr);dsPaint();return}
   if((b=g("[data-dsrout]"))){dsRoutOpen=!dsRoutOpen;dsPaint();return}
   if((b=g("[data-dsr]"))){if(!routCol)return;const saving=rtToggle(dr.d,b.dataset.dsr);dsPaint();try{await saving}catch(_){toast("ماتحفظش، جرّب تاني")}return}
@@ -187,7 +208,14 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
 document.addEventListener("input",e=>{
   const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
-  if(t.dataset&&t.dataset.dsrt){const v=t.value.trim();if(v)dr.reasons[t.dataset.dsrt]=v;else delete dr.reasons[t.dataset.dsrt]}else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
+  if(t.dataset&&t.dataset.dsrt){const v=t.value.trim();if(v)dr.reasons[t.dataset.dsrt]=v;else delete dr.reasons[t.dataset.dsrt]}else if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else if(t.id==="ds-spent"){const n=dsNum(t.value),bad=n===null&&!!t.value.trim(),was=dsSpentBad!==null;dsSpentBad=bad?t.value:null;
+    const z=document.querySelector("#dsheet [data-dsnospend]");if(z)z.setAttribute("aria-pressed",!bad&&n===0);
+    const err=document.getElementById("ds-spent-err");t.setAttribute("aria-invalid",bad);t.setAttribute("aria-describedby","ds-spent-h"+(bad?" ds-spent-err":""));
+    if(bad&&!was)err.setAttribute("role","alert");err.hidden=!bad;   // read out once, not on every repaint
+    if(bad){if(was||(dr.spent??null)===dsSpentWas)return;dr.spent=dsSpentWas}
+    /* unreadable text rubbed out: the stored amount is shown again, selected, so the next key replaces it and one more Backspace empties it */
+    else if(was&&n===null&&typeof dr.spent==="number"){dsPaint();document.getElementById("ds-spent").select();return}
+    else dr.spent=n}else if(t.id==="ds-dtext"&&dr.dayReason)dr.dayReason.text=t.value;else return;
   dsSave(dr)});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;

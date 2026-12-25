@@ -93,6 +93,21 @@ DAFTAR_OWN=1 sh scripts/build.sh own.html       # Malek's own notebook (adds src
 Open `build/stage_full.html` in a browser. When `appscript/sleep_url.txt` exists, the owner and trial builds (`own.html`, `stage.html`, and the
 deployed `/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
+### The page's Content-Security-Policy (#47)
+
+`wrap.py` puts a `<meta http-equiv="Content-Security-Policy">` in every page, written by `scripts/csp.py`. Only the page's one `<script>`
+(named by its hash) and the pinned mammoth file run: no inline handlers (`onclick="..."`), no `javascript:` links, no `eval`.
+
+- **A new outside address** (an API, a script, a font, an image host) has to be added in `scripts/csp.py`, or the browser refuses it.
+  The beta's Supabase address is read from the built page, so `DAFTAR_SB_URL` needs nothing extra.
+- Images from other sites are not allowed (`img-src 'self' data: blob:`).
+- A build stops when `DAFTAR_SB_URL` is not the project's address alone (`https://name.supabase.co`, no path), or the sleep or demo script link is
+  not on the Apps Script hosts. The deploy also stops when `DAFTAR_SB_KEY` is empty.
+- **What protects the key is that no other script runs, not the list of places.** Anyone can have a script on `script.google.com` or a repo on
+  `api.github.com`, so a script that did run could send the key there. Do not loosen `script-src` because of `connect-src`.
+- Every page under `malekahmed01.github.io` can read the browser storage of the others. `/demo/`, and previews built before 25 Dec 2026, have no policy.
+- A `<meta>` policy does not stop a link or a redirect from leaving the page, and cannot forbid being put in a frame (`frame-ancestors`); GitHub Pages sends no headers of ours.
+
 ## Tests
 
 ```sh
@@ -124,6 +139,11 @@ JOBS=4 sh suite.sh              # 4 tests at once (about one per CPU core); line
 
 Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); nothing real is touched.
 
+Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the script's hash (not for the `c/` page), because some tests edit the
+script, and adds `'unsafe-eval'` (for `wait_for_function`) and the two font hosts in `connect-src` (for axe). A test with its own web
+server passes the page through `testcsp.serve()`. A refusal reported in the console fails the test, on every page it opens (`testcsp.py` watches each new
+page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
+
 ## CI, previews and deploy (GitHub Actions)
 
 - **CI** (`.github/workflows/ci.yml`): on every pull request and every push to `main`/`dev`, builds every page and runs the whole
@@ -153,11 +173,14 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 
 `src/js/06_markdown_journal.js`. A day is saved with `patch` (`{was}`), so typing on a page that did not load, or in an old offline copy, is merged
 with what is stored, in every store. The day's Obsidian file is read right before it is written (`jFileTurn`), and what is new in it is merged
-in. What is new is told by the text each file had when this browser last read or wrote it (`J_FILES`, in IndexedDB, the last 90 used,
-cleared when the notebook is disconnected). With no such text each line of both sides is kept. Nothing is written before the store has answered
+in. What is new is told by the text each file had when this browser last read or wrote it (`J_FILES`, in IndexedDB, the last 90 used, with the file's
+time). With no such text, or when an older copy of the file came back, each line of both sides is kept. Opening the journal only shows what is new in the
+file; it is saved with the next edit. The numbers the notebook writes are recognised by their hidden line, heading and known lines (`jStrip`), and what
+the user wrote under them or between them is kept. The folder belongs to the account or data repo it was linked in: it and `J_FILES` are dropped at logout, on
+disconnecting, and when another account or repo opens the notebook in the same browser (`jForget`, `vaultBoot`). Nothing is written before the store has answered
 in this visit, so an offline edit reaches the file when the network is back. A day whose file could not be written waits in `jWait`, also for
 the next visit: the browser may ask for the folder again each time. An empty,
-missing or unreadable file never empties a day. `tests/t_journal_file.py`, `t_journal_file2.py`, `t_beta_journal.py`.
+missing or unreadable file never empties a day. `tests/t_journal_file.py`, `t_journal_file2.py`, `t_journal_file3.py`, `t_beta_journal.py`, `t_beta_journal_folder.py`.
 
 ## Saving in «المحتوى»
 
@@ -226,6 +249,11 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   Routine ticks have no time, so they stay on the calendar date.
 - A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
 - `energy` or `mood` 0, or missing, means "not recorded" (a sheet that closed by itself), never a low score. Treat every other field as optional too.
+- `angry` is true or false, set by the «شعرت بعصبية» button. `av: 1` marks a sheet that had the button (written with a mood or a tap), so
+  `av` with a mood and no `angry` means «not angry»; without `av`, nerves were not recorded.
+- `spent` is the day's spending as a number, asked only with «الفلوس» on. 0 is «nothing spent»; missing or null is «not recorded».
+  The Money page does not add it up. It has no currency: it is in whatever money the user counts in, so do not compare it between users.
+- Nerves and spending are asked wherever the daily sheet is on: the owner's notebook, the trial copy, and accounts whose switch is on.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. In the owner and trial builds, `slFill()` in
   `src/js/25_sleepcal.owner.js` fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
@@ -301,7 +329,7 @@ the row security.
   because they are printed as they are.
 - Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`. A test written for the GitHub store can run on an
   account too: `page(build=SB_BUILD)` in `tests/harness.py`, with `pg.gh` standing for the account's rows (`t_dailysheet_supabase.py`, `t_eventlog_supabase.py`,
-  `t_stale_sheet_supabase.py`).
+  `t_stale_sheet_supabase.py`, `t_sheet_nerves_spend_supabase.py`).
 
 ## Client agreements (#167)
 
