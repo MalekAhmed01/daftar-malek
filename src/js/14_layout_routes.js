@@ -12,10 +12,13 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
-const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings"};
-function routeKey(){if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
+const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
+/* the shared clients (41_shared.js): the token of an invite link that was opened (#/invite/…), and whether the page shows only them, with no notebook */
+let shInvite="",shAlone=false;
+function routeKey(){if(view==="shared"&&shInvite)return "invite/"+shInvite;if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
   if(view==="notes")return notesMode==="notes"?"notes":notesMode;return ROUTES[view]||view}
 function keyFromHash(h){const p=(h||"").replace(/^#\/?/,"").split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(_){return x}});if(!p.length)return null;
+  if(p[0]==="invite"&&p[1]){shInvite=p[1].slice(0,100);return "shared"}if(shAlone)return "shared";
   if(p[0]==="area"&&p[1])return AREA[p[1]]?"area:"+p[1]:null;if(p[0]==="project"&&p[1])return "project:"+p[1];if(p[0]==="projects")return "proj";
   return ROUTES[p[0]]&&p[0]!=="proj"?p[0]:null}
 let routeLock=false;

@@ -14,6 +14,8 @@ import os
 SB_URL = os.environ.get("DAFTAR_SB_URL","https://example-project.supabase.co").strip().rstrip("/")  # your own Supabase project (optional; only for the friends-beta build)
 SB_KEY = os.environ.get("DAFTAR_SB_KEY","sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS")   # publishable key: meant to be public, RLS protects the data
 
+if not (SB_URL and SB_KEY): sys.exit("patch_beta.py: DAFTAR_SB_URL or DAFTAR_SB_KEY is empty: nobody could sign in")
+
 # ---------- identity ----------
 rep('"demo:"+x', '"beta:"+x')
 rep('<title>دفتري (تجربة)</title>', '<title>دفتري</title>')
@@ -67,43 +69,14 @@ src = src.replace('</style>', '.meet .meet-cal{display:inline-grid;place-items:c
 rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أذكار الصباح"},{id:"masaa",t:"أذكار المساء"}], routineDays={}', 'let routineItems=[], routineDays={}')
 
 # ---------- accounts, storage, feedback ----------
+# the session is the notebook's own (src/js/40_account.js): the beta's project, and the storage names friends' browsers already have, without «beta:»
+rep('const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";', "const SB_URL=%s, SB_KEY=%s, SB_SESS=\"daftar-beta-session\";" % (json.dumps(SB_URL), json.dumps(SB_KEY)))
+a = src.index("const sbLS={"); b = src.index("\n", a); src = src[:a] + src[a:b].replace("LS.getItem", "localStorage.getItem").replace("LS.removeItem", "localStorage.removeItem").replace("LS.setItem", "localStorage.setItem") + src[b:]
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
-   The key below is the publishable one; what a user can read or change is decided by Row Level Security on the server. */
-const SB_URL=__URL__, SB_KEY=__KEY__, SB_SESS="daftar-beta-session";
-const sbLS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
-let sbSess=sbLS.get(SB_SESS);
+   The session itself (sbSess, sbToken, sbRest) is src/js/40_account.js. What a user can read or change is decided by Row Level Security on the server. */
 const sbStable=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(sbStable).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+sbStable(o[k])).join(",")+"}":JSON.stringify(o);
-/* 23 Dec (#45 step 3, as ghFetch in the notebook): every request gives up after 20 s without an answer (then 60 s for the body), so one that never
-   settles cannot stop saving for good. The 20 s include sending, so a big save gets 1 s more per 50 KB over the first 100 KB (in bytes: an Arabic letter is two).
-   Not a call to ghFetch: the shared space's page (#123) takes this part without the GitHub store. */
-const sbFetch=async(url,opt)=>{const c=new AbortController(),stop=()=>c.abort(new Error("السيرفر مابيردش")),t=setTimeout(stop,20000+Math.max(0,(opt&&opt.body?new Blob([opt.body]).size:0)-100000)/50);
-  try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t);setTimeout(stop,60000)}};
-/* ms the server asks to wait before the next request (Retry-After), 0 = it does not ask.
-   Supabase does not let the browser read that header (checked 23 Dec 2026), so a 429 is a minute and a 503 gets the normal back-off, unless that changes */
-const sbWait=r=>{const ra=(+r.headers.get("retry-after")||0)*1000;return r.status===429||(ra&&r.status===503)?Math.min(ra>0?ra:60000,3600000):0};
-async function sbAuthReq(path,body,method,token){
-  const r=await sbFetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
-  let j=null;try{j=await r.json()}catch(_){}
-  return {ok:r.ok,status:r.status,j,wait:sbWait(r)}}
-function sbKeep(j){sbSess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};sbLS.set(SB_SESS,sbSess);return sbSess}
-async function sbSignIn(email,pw){
-  let r;try{r=await sbAuthReq("token?grant_type=password",{email,password:pw})}catch(_){throw new Error("net")}
-  if(!r.ok)throw new Error(r.status===400||r.status===401||r.status===422?"bad":r.status===429?"rate":"other");
-  return sbKeep(r.j)}
-let sbRefreshing=null;
-/* another tab may have refreshed already (refresh tokens are single-use): adopt its newer session instead of signing out */
-/* 12 Dec (review 3.9): if the stored session belongs to ANOTHER account (someone signed in from another tab), this tab still shows
-   the first account and writes with its id, so it starts again as the new account instead of taking the token (same rule as sbNeedLogin). */
-/* sbOther = the stored session is another account's. Seen in the storage event: this tab starts again. If the user answers Stay to
-   «leave page?» (unsent changes) nothing is sent or refreshed while it lasts: the queue is kept and the pill says why. */
-let sbOther=false;
-const sbDb=()=>typeof db!=="undefined"&&db&&db.uid?db:null;
-function sbAdopt(){const s=sbLS.get(SB_SESS),d=sbDb();
-  sbOther=!!(s&&s.user&&d&&s.user.id!==d.uid);if(sbOther)return false;
-  /* compared by the token itself: after a 401 this tab sets expires_at=0, and the same token must not be taken back from storage */
-  if(s&&s.user&&(!sbSess||s.access_token!==sbSess.access_token)){sbSess=s;return true}return false}
 /* another tab logged out, or the browser data was cleared (key null): drop the session here too and go to the login screen.
    Another tab signed in: a tab waiting on the login screen, or running as another account, starts again. */
 addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
@@ -112,35 +85,10 @@ addEventListener("storage",e=>{if(e.key!==null&&e.key!==SB_SESS)return;
   if(!sbLS.get(SB_SESS)){if(sbSess){sbSess=null;const d=sbDb();if(d){d.sync();if(d.busy())d.savePending()}location.reload()}return}
   if(document.getElementById("bt-login")){location.reload();return}
   sbAdopt();if(sbOther)location.reload()});
-async function sbToken(){
-  if(!sbSess)throw new Error("auth");
-  sbAdopt();if(sbOther){const d=sbDb();if(d&&!d.busy())location.reload();throw new Error("net")}
-  if(sbSess.expires_at-60>Date.now()/1000)return sbSess.access_token;
-  if(!sbRefreshing)sbRefreshing=(async()=>{
-    try{const used=sbSess.refresh_token;
-      const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
-      if(r.ok){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");sbKeep(r.j);return}
-      /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
-      if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
-      if(sbOther)throw new Error("net");   // the stored session is someone else's sign-in, not ours to remove
-      if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
-      throw Object.assign(new Error("net"),{wait:r.wait})}
-    catch(e){throw e.message==="auth"||e.wait?e:new Error("net")}
-    finally{sbRefreshing=null}})();
-  await sbRefreshing;return sbSess.access_token}
-/* the server refused token t before its time (a phone with a slow clock): mark it as over in storage too, or sbAdopt() takes the same dead
-   token back; a newer one from another tab is used as it is */
-function sbRefused(t){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");if(sbSess.access_token===t){sbSess.expires_at=0;sbLS.set(SB_SESS,sbSess)}}
 async function sbUser(body){
   const t=await sbToken(),r=await sbAuthReq("user",body,"PUT",t);
   if(r.status!==401&&r.status!==403)return r;
   sbRefused(t);return sbAuthReq("user",body,"PUT",await sbToken())}
-async function sbRest(path,opt,again){
-  const t=await sbToken();
-  const r=await sbFetch(SB_URL+"/rest/v1/"+path,{cache:"no-store",...(opt||{}),headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t,...((opt&&opt.body)?{"Content-Type":"application/json"}:{}),...((opt&&opt.headers)||{})}});
-  if(r.status===401){if(again===false){throw new Error("auth")}
-    sbRefused(t);return sbRest(path,opt,false)}
-  return r}
 /* why the server refused a row for what is in it: "big" = over the size limit in schema.sql (check violation 23514, or 413), "text" = a character
    Postgres cannot store. "" = anything else (network, 5xx, another 400): not about one row, thrown and tried again later. */
 const sbBad=(status,t)=>status===413||(status===400&&/"23514"/.test(t))?"big":status===400&&/"(22P02|22P05|PGRST102)"/.test(t)?"text":"";
@@ -594,9 +542,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
       const m=document.getElementById("bt-dele");if(m)m.textContent=err&&err.message==="auth"?"الجلسة خلصت. اخرج وادخل تاني، وبعدين جرّب تاني.":"معرفتش أمسح الحساب. جرّب تاني أو كلّم مالك.";b.focus()}return}
 });
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="bt-delw"){const g=document.querySelector('[data-bt="del-go"]');if(g)g.disabled=btDeleting||!btDelOk(e.target.value)}});
-'''.replace("__URL__", json.dumps(SB_URL)).replace("__KEY__", json.dumps(SB_KEY))
+'''
 rep("/* ===== storage on GitHub =====", beta + "/* ===== storage on GitHub =====")
-rep("else{db=new LocalDB();}", "else{db=await bootBeta();}")
+rep("else{db=new LocalDB();}", "else{await 0;db=await bootBeta();}")   # after the whole script: 40_account.js comes later
 
 # ---------- styles ----------
 css = """

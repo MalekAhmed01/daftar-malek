@@ -22,10 +22,10 @@ def value(page, name):
     return json.loads(m[1]).strip() if m else None
 
 def supabase(page):
-    """The friends' beta's own project. The address is typed into a secret by hand, and the page adds /auth/v1/... to it: with anything but the plain
+    """The project of the beta and of the shared clients. The address is typed into a secret by hand, and the page adds /auth/v1/... to it: with anything but the plain
     address the site would be published and nobody could sign in."""
     url = value(page, "SB_URL")
-    if url is None: return []
+    if not url: return []   # a page without the shared clients (build.py)
     u = urlsplit(url)
     if url.rstrip("/").lower() != ("%s://%s" % (u.scheme, u.netloc)).lower() or not re.fullmatch(r"[A-Za-z0-9._:-]+", u.netloc) \
             or not (u.scheme == "https" or (u.scheme == "http" and u.hostname in ("localhost", "127.0.0.1"))):
