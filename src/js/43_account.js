@@ -53,7 +53,12 @@ async function sbToken(){
       const r=await sbAuthReq("token?grant_type=refresh_token",{refresh_token:used});
       if(r.ok){sbAdopt();if(sbOther)throw new Error("net");if(!sbSess)throw new Error("auth");sbKeep(r.j);return}
       /* the token was rejected: if another tab already rotated it, use that one; only a real rejection (400/401/403) signs out, never rate limits or server errors */
-      if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
+      /* it may have been sent a moment before this one, with its answer not stored yet: removing the session now would sign that tab out too */
+      for(let i=0;;i++){
+        if(sbAdopt()&&sbSess.refresh_token!==used&&sbSess.expires_at-60>Date.now()/1000)return;
+        if(i>=10||sbOther||!sbSess||![400,401,403].includes(r.status))break;
+        await new Promise(done=>setTimeout(done,100))}
+      if(!sbSess)throw new Error("auth");
       if(sbOther)throw new Error("net");   // the stored session is someone else's sign-in, not ours to remove
       if(r.status===400||r.status===401||r.status===403){sbSess=null;sbLS.set(SB_SESS,null);throw new Error("auth")}
       throw Object.assign(new Error("net"),{wait:r.wait})}

@@ -144,6 +144,23 @@ def sessions(p):
     w.sb.refresh.clear(); w.sb.access.clear(); ok(until(nour, "!!document.querySelector('#sh-email')"), "a session the server ended asks to sign in again")
     w.end("sessions")
 
+def two_tabs_renew(p):
+    """two tabs renew at once: the server takes the token once, and refuses the second tab before the first one has its answer"""
+    w = World(p); w.client("عميل أول"); real, kept = w.sb.handle, []
+    class Later:   # the first renewal is done on the server at once, its answer is kept back
+        def __init__(self, route): self.route, self.request = route, route.request
+        def fulfill(self, **k): kept.append((self.route, k))
+    w.sb.handle = lambda route: real(Later(route) if "grant_type=refresh_token" in route.request.url and route.request.method == "POST" and not kept else route)
+    ctx = w.browser(); nour = w.tab(ctx, "#/shared"); login(nour, "nour"); sees(nour, "عميل أول"); two = w.tab(ctx, "#/shared"); sees(two, "عميل أول")
+    w.sb.access.clear(); w.client("بعد التجديد")
+    for _ in range(100):
+        if w.sb.refresh_calls >= 2: break
+        nour.wait_for_timeout(100)
+    ok(w.sb.refresh_calls >= 2 and len(kept) == 1, "both tabs asked with the same token: %s" % w.sb.refresh_calls)
+    nour.wait_for_timeout(500); kept[0][0].fulfill(**kept[0][1])
+    for pg in (nour, two): ok(sees(pg, "بعد التجديد") and pg.locator("#sh-email").count() == 0, "and neither is signed out")
+    w.end("two tabs renew")
+
 def no_notebook(p):
     w = World(p); w.client("عميل أول"); ctx = w.browser(); pg = w.tab(ctx)
     ok(pg.locator("#gh-form").count() == 1, "a browser with nothing: the connect screen, as before")
@@ -253,7 +270,7 @@ def looks(p):
 
 only = [a for a in sys.argv[1:] if not a.startswith("--")]
 with sync_playwright() as p:
-    for fn in (whole_way, leaving, lost, sessions, no_notebook, in_beta, beta_first_time, invites, accounts, quiet, looks):
+    for fn in (whole_way, leaving, lost, sessions, two_tabs_renew, no_notebook, in_beta, beta_first_time, invites, accounts, quiet, looks):
         if only and fn.__name__ not in only: continue
         try: fn(p)
         except Exception as e: ok(False, "%s: crashed: %s" % (fn.__name__, str(e)[:1500]))
