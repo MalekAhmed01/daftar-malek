@@ -4,7 +4,7 @@ from harness import *
 with page(1440,900) as pg:
     ok(pg.locator("#rail").count()==0 and pg.is_visible('#side [data-nav="settings"]'),"one side list, with the settings at its foot")
     ok(not pg.is_visible("#dock-tgl"),"the pop-up/panel button is gone from the header")
-    ok(pg.locator('#side [data-aiopen]').count()==0 and pg.is_visible("#ai-fab"),"assistant: only the floating star")
+    ok(pg.locator('#side [data-aiopen]').count()==0 and pg.is_visible("#ai-fab"),"assistant: only the star in the header")
     pg.click('header .s-menu >> nth=0'); pg.wait_for_timeout(200)
     ok(pg.is_hidden("#side"),"☰ hides the side list")
     pg.click('header .s-menu >> nth=0'); pg.wait_for_timeout(200)

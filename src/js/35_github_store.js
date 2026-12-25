@@ -331,7 +331,7 @@ document.addEventListener("click",e=>{
   },err=>{if(loaded)return;loaded=true;$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
   const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="notes"||view==="content")};
   routCol=db.collection("routine");
-  routCol.where("d",">=",ymd(new Date(Date.now()-99*864e5))).onSnapshot(snap=>{
+  routCol.onSnapshot(snap=>{
     routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});render();
   },()=>{});
   trashCol=db.collection("trash");const purged=new Set();

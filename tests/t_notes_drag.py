@@ -7,6 +7,7 @@ def seed(pg):
 order=lambda pg:pg.evaluate("[...document.querySelector('[data-kgrid=rest]')._ids]")
 with page(1100,900) as pg:
     seed(pg)
+    pg.click("[data-klayout]"); pg.wait_for_timeout(200)   # 25 Dec: the list is the default; this checks the grid
     ok(order(pg)==["ك1","ك2","ك3","ك4","ك5"],"newest first: "+str(order(pg)))
     nc=pg.locator("[data-kgrid=rest] .kcol").count(); ok(nc>=2,f"columns on a wide screen: {nc}")
     ok(pg.evaluate("[...document.querySelectorAll('[data-kgrid=rest] .kcol')].map(c=>[...c.children].map(x=>x.dataset.nid))")==[["ك1","ك3","ك5"][:3],["ك2","ك4"]] if nc==2 else True,"cards go round the columns (row by row)")
@@ -35,7 +36,8 @@ with page(1100,900) as pg:
     pg.screenshot(path=S+"/kdrag_pin.png")
 with page(390,844) as pg:
     seed(pg)
-    ok(pg.locator("[data-kgrid=rest] .kcol").count()==2,"phone: two columns like Keep")
+    pg.click("[data-klayout]"); pg.wait_for_timeout(200)   # 25 Dec: the list is the default; this checks the grid
+    ok(pg.locator("[data-kgrid=rest] .kcol").count()==2,"phone grid: two columns")
     # long press then drag (touch pointer events)
     pg.evaluate("""async()=>{const c=document.querySelector('.kcard[data-nid="ك1"] .k-text'),t=document.querySelector('.kcard[data-nid="ك3"]');
       const r=c.getBoundingClientRect(),q=t.getBoundingClientRect();const P=(type,x,y,el)=>(el||document).dispatchEvent(new PointerEvent(type,{pointerType:'touch',clientX:x,clientY:y,bubbles:true,button:0,isPrimary:true}));
