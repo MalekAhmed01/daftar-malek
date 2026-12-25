@@ -567,7 +567,7 @@ html body #hd-menu .hd-n{font-style:normal;min-width:22px;height:22px;padding:0 
   html body .late-all:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:8px}
   html body .late-all .la-i{display:grid!important}html body .late-all .la-t{display:none!important}
   html body .rt-strip:not(.rt-open) .rt{display:none!important}
-  html body .rt-strip{flex-wrap:wrap!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+  html body .rt-strip{flex-wrap:wrap!important;overflow:visible!important}
   html body .rt-strip .rt-l{display:inline-flex;align-items:center;gap:10px;box-sizing:border-box;height:40px;padding:0 16px;margin:0;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
   html body .rt-strip .rt-l:focus-visible{box-shadow:0 0 0 2px var(--accent)}
   html body .rt-strip .rt-l small{color:var(--muted);font-size:13px;font-weight:500}
@@ -825,7 +825,6 @@ body .rd-t .fbadge{font-size:12px}
 @media (min-width:2400px){html{zoom:1.15}}
 @media (max-width:600px){body .kcard .k-tools{display:none}body .kcard .k-pin:not([aria-pressed="true"]){display:none}body .kcard{padding-bottom:10px}}
 @media (max-width:360px){body header{column-gap:4px!important}body header #sync-t{display:none}body header .h-sub{min-width:0}}
-body .rt-strip{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 32px);mask-image:linear-gradient(to left,transparent 0,#000 32px)}
 /* projects page: what's inside each one, right there */
 body .pj-blk{border-top:1px solid var(--line);padding:10px 0 4px}
 body .pj-blk.shut{padding-bottom:10px}
@@ -1010,7 +1009,12 @@ body .kpage .k-find{display:none}
 @media (max-width:600px){
   body .kpage{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 4px}
   body .kpage>*{grid-column:1/-1}
-  body .kpage>.kbar{grid-column:1}
+  body .kpage>.kbar{grid-column:1;gap:4px}
+  body .kpage>.kbar .kb-chip{padding-inline:9px;gap:6px}
+  /* the three that every notebook has are drawings here, so the row fits beside the search; their words stay for a screen reader,
+     and the open one shows its word: the page says nowhere else that this is the archive */
+  body .kpage>.kbar :is([data-labfilter="__arch"],[data-labfilter="__trash"],[data-klabels]){position:relative;justify-content:center;min-width:40px}
+  body .kpage>.kbar :is([data-labfilter="__arch"],[data-labfilter="__trash"],[data-klabels]):not([aria-pressed="true"]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   body .kpage>.k-viewrow{display:contents}
   body .kpage .k-viewrow .k-ic{width:40px;height:40px}
   body .kpage .k-find{display:inline-grid}
@@ -1019,6 +1023,8 @@ body .kpage .k-find{display:none}
   body .kpage .kcomp:not(.on){padding-block:2px}
   body .kpage .k-h{padding-top:4px}body .kpage .kgrid{padding-block:6px 10px}
 }
+@media (max-width:600px) and (pointer:coarse){body .kpage>.kbar .kb-chip{min-width:var(--ct-ctl-touch);height:var(--ct-ctl-touch)}}
+@media (max-width:374px){body .kpage>.kbar{gap:2px}body .kpage>.kbar .kb-chip{padding-inline:8px}}
 /* the open note */
 body .k-back{flex:none}
 body .km-read{flex:1;min-height:120px;max-height:55vh;overflow-y:auto;font-size:17px;line-height:1.8;word-break:break-word;cursor:text}
@@ -1749,6 +1755,7 @@ select{-webkit-appearance:none;appearance:none;
 .pomo-t{font-weight:600;font-size:26px;font-variant-numeric:tabular-nums;line-height:1;min-width:76px}
 .pomo-what{flex:1 1 140px;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pomo-what small{display:block;color:var(--muted);font-size:12px}
+.pomo-nm{display:block;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .pomo .btn{background:transparent;color:var(--ink);border-color:var(--line);font-size:15px;padding:5px 12px}
 /* #142: the page ends above the bar, whatever its height (--pomo-h, 32_pomodoro.js), and a control reached by keyboard is
    not scrolled under it. On a computer the room goes in the main column: on body it would push the side menus up. On a phone
@@ -1984,7 +1991,9 @@ button.pomo-what{border:0;background:none;padding:0;font-family:inherit;color:in
 @media (min-width:960px){
   html body.dz.lists-on.has-pomo .pomo{left:auto!important;right:0;width:var(--side-w);box-sizing:border-box;padding:10px 12px}
   html body.dz.lists-on.has-pomo .pomo-in{gap:8px}
-  html body.dz.lists-on.has-pomo .pomo-what{flex:1 1 100%;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+  html body.dz.lists-on.has-pomo .pomo-what{flex:1 1 100%;white-space:normal}
+  /* the name is cut after three lines, not the whole text: the line under it always shows */
+  html body.dz.lists-on.has-pomo .pomo-nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
   html body.dz.lists-on.has-pomo #side{padding-bottom:calc(var(--pomo-h,64px) + 8px)!important}
 }
 
