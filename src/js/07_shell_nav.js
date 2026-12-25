@@ -46,10 +46,10 @@ const NV_NAME={today:"اليوم",upcoming:"القادم",all:"الكل",work:"�
   focus:"التركيز",week:"الأسبوع",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
 const workKeys=()=>["clients","proj",...(team.length||view==="team"?["team"]:[])].filter(k=>!mnHidden(k));
 const noteKeys=()=>NV_NOTES.filter(k=>!mnHidden(k));
-const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","proj","team"].includes(k)?"work":"more";
+const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","shared","proj","team"].includes(k)?"work":"more";
 function paintSegs(cur){const box=$("#segs"),g=navGroup(cur);
   const keys=ghScreen?[]:g==="today"?NV_DAY:g==="work"&&view!=="project"?workKeys():NV_NOTES.includes(cur)?noteKeys():[];
-  const on=cur.startsWith("area:")?"all":cur;
+  const on=cur.startsWith("area:")?"all":cur==="shared"?"clients":cur;
   const html=keys.map(k=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${NV_NAME[k]}</button>`).join("");
   const had=box.contains(document.activeElement)&&document.activeElement.dataset.nav;
   box.hidden=keys.length<2;
@@ -65,7 +65,7 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
   paintSegs(cur);
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
-    vt.textContent=pt?pt.title:g==="today"?NV_NAME.today:g==="work"?NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
+    vt.textContent=pt?pt.title:g==="today"?NV_NAME.today:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
   const tl=document.getElementById("today-label");if(tl)tl.textContent=view==="today"?fmtDay(today()):view==="all"?`${areaFilter?c.areas[areaFilter]||0:c.all} مفتوح`:"";
   const cn=document.getElementById("counts");if(cn)cn.hidden=view!=="today";
   document.querySelectorAll("#tabs [data-view]").forEach(b=>{const v=b.dataset.view;if(v===g)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(v==="work")b.hidden=!work.length});
