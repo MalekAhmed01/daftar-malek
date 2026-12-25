@@ -131,4 +131,3 @@
 30 t_dailysheet_supabase
 25 t_eventlog_supabase
 60 t_stale_sheet_supabase
-20 t_insights
