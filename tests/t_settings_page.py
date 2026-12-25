@@ -1,6 +1,6 @@
 # 22 Dec 2026: the settings page is split into named cards (one row per setting, the control on the far side), with an index.
 from harness import *
-KEYS=["app","menu","areas","routine","sheet","goals","timer","links","news","trash"]
+KEYS=["app","menu","areas","routine","sheet","goals","timer","assistant","links","news","trash"]
 for name,w,h in [("phone",400,860),("desk",1280,900)]:
     with page(w,h) as pg:
         pg.tab("settings"); pg.wait_for_timeout(300)
