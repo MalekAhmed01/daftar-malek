@@ -30,24 +30,41 @@ document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-meetedit]");if(ed){meetEdit=ed.dataset.meetedit;render();const i=$("#me-title");i&&i.focus();return}
   if(e.target.closest("[data-meetcancel]")){meetEdit=null;render();return}
   const dl=e.target.closest("[data-meetdel]");if(dl){if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="؟";setTimeout(()=>{dl.dataset.sure="";dl.textContent="×"},2500);return}
-    const m=meetings.find(x=>x.id===dl.dataset.meetdel);if(!m)return;calDelete(m.calId);try{await meetCol.doc(m.id).delete();toast("الميتنج اتشال")}catch(_){toast("ماتشالش")}return}
+    const m=meetings.find(x=>x.id===dl.dataset.meetdel);if(!m)return;calGone.add(m.id);calDelete(m.calId);try{await meetCol.doc(m.id).delete();toast("الميتنج اتشال")}catch(_){toast("ماتشالش")}return}
 });
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.dataset.meetsave)return;e.preventDefault();const id=f.dataset.meetsave;
   const d={title:$("#me-title").value.trim()||"ميتنج",date:$("#me-date").value,time:$("#me-time").value};if(!d.date||!d.time)return;d.time=pmFix(d.date,d.time);
-  meetEdit=null;try{await meetCol.doc(id).update(d);if(calCfg)calSave(id);else toast("اتعدل")}catch(_){toast("ماتعدلش")}render()});
+  meetEdit=null;
+  /* update() does nothing on a row that is gone */
+  if(!meetings.some(x=>x.id===id)){toast("حُذف هذا الاجتماع من جهاز آخر، ولم يُحفظ التعديل");render();return}
+  try{await meetCol.doc(id).update(d);toast("اتعدل"+capHeld());if(calCfg)calSave(id)}catch(_){toast("ماتعدلش")}render()});
 let calCfg=null;
 const calKey=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
 const meetLine=m=>`${esc(m.title)} · ${esc(dayName(m.date))}${m.date>nextDay(today())?"":""} · ${fmtTime(m.time)}`;
+let CAL_WAIT=20000;   // a calendar that does not answer must not hold the meeting's next save for ever
 async function calCall(body){
-  const r=await fetch(calCfg.url,{method:"POST",body:JSON.stringify({...body,key:calCfg.key})});
+  const r=await fetch(calCfg.url,{method:"POST",signal:inTime(CAL_WAIT),body:JSON.stringify({...body,key:calCfg.key})});
   const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j}
 function calTimes(t){const [y,mo,d]=t.date.split("-").map(Number),[h,mi]=t.time.split(":").map(Number);const st=new Date(y,mo-1,d,h,mi);return {start:st.toISOString(),end:new Date(st.getTime()+3600e3).toISOString()}}
+// one save at a time for a meeting: a second one that starts before the calendar gave the event's id would add another event
+const calQ={},calIds={},calWait={},calGone=new Set();   // calWait: saves of a meeting that are not finished; calGone: meetings deleted here
+let calBusy=0;   // all of them, and the events on their way out: they are only in this page. Nothing to stay for when the notebook was disconnected (gone)
+addEventListener("beforeunload",e=>{if(calBusy>0&&!(db&&db.gone&&db.gone())){e.preventDefault();e.returnValue=""}});
 /* made: the meeting was added just now, so «رجوع» takes it away. After an edit it must not, also when this is its first time in the calendar */
-async function calSave(id,made){const t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;
+function calSave(id,made){calBusy++;calWait[id]=(calWait[id]||0)+1;
+  return calQ[id]=(calQ[id]||Promise.resolve()).then(()=>calSaveNow(id,made)).finally(()=>{calBusy--;calWait[id]--})}
+/* not in the list is not yet deleted: a slow answer of the store can leave a new meeting out for a moment. So the store is asked (the demo's has nothing newer) */
+const calDeleted=async id=>calGone.has(id)||(!db.current||await db.current(["meetings"]))&&!meetings.some(x=>x.id===id);
+async function calSaveNow(id,made){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
-    if(j.id&&j.id!==t.calId)await meetCol.doc(id).update({calId:j.id});toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{await calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
-  catch(e){toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
-async function calDelete(calId){if(!calId||!calCfg)return;try{await calCall({action:"delete",id:calId})}catch(_){}}
+    if(j.id)calIds[id]=j.id;
+    if(!meetings.some(x=>x.id===id)&&await calDeleted(id)){await calDelete(j.id);return}   // deleted meanwhile
+    if(j.id&&j.id!==(meetings.find(x=>x.id===id)||{}).calId)await meetCol.doc(id).update({calId:j.id});
+    if(calWait[id]>1)return;   // the last one speaks: «رجوع» after a change would take the meeting away
+    toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{calGone.add(id);calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
+  catch(e){if(calWait[id]<2||e.message==="key")toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني"
+    :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
+async function calDelete(calId){if(!calId||!calCfg)return;calBusy++;try{await calCall({action:"delete",id:calId})}catch(_){}finally{calBusy--}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";
 function doPost(e) {

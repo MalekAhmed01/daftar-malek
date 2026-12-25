@@ -1,3 +1,4 @@
+import email.utils   # the site's Date header, as GitHub Pages sends it
 import fontmock
 import re
 import json, glob, os, contextlib, collections.abc
@@ -10,6 +11,8 @@ fails=[]
 # editing keys differ on a Mac: Ctrl+A and Ctrl+End do nothing in a box there. (The app's own shortcuts, like Ctrl+K, work with Control everywhere.)
 import sys
 SELECT_ALL="ControlOrMeta+a"; TO_END="Meta+ArrowDown" if sys.platform=="darwin" else "Control+End"
+# the site's clock is the tests' clock (12:00 Cairo), or every page would look hours wrong
+def site_date(): return email.utils.formatdate(testclock.noon().timestamp(),usegmt=True)
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
 SB_BUILD="beta_full.html"   # page(build=SB_BUILD) opens the same notebook in an account (Supabase) instead of the GitHub store
 class SbNotebook:
@@ -47,7 +50,7 @@ def sb_page(w,h,scheme,init,motion):
     sb.put(uid,"config","eventlog",{"since":testclock.today().isoformat(),"reasons":[],"hardDays":{}})   # as a moved notebook: the switch is on
     with sync_playwright() as p:
         b=p.chromium.launch(); ctx=b.new_context(viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion=motion,timezone_id=testclock.TZ); testclock.install(ctx)
-        ctx.route("https://*.supabase.co/**",sb.handle); ctx.route(site+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML)); fontmock.install(ctx)
+        ctx.route("https://*.supabase.co/**",sb.handle); ctx.route(site+"**",lambda r:r.fulfill(status=200,headers={"content-type":"text/html; charset=utf-8","date":site_date()},body=HTML)); fontmock.install(ctx)
         ctx.route("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/**",lambda r:r.fulfill(status=200,content_type="application/javascript",body=open(f"{S}/npmm/node_modules/mammoth/mammoth.browser.min.js","rb").read()))
         # always signed in, also after a test empties the browser storage
         ctx.add_init_script("if(!localStorage.getItem('daftar-beta-session'))localStorage.setItem('daftar-beta-session',%s)"%json.dumps(json.dumps(sb._session(uid,"sara@example.com"))))
@@ -76,7 +79,7 @@ def page(w=400,h=900,scheme="light",init=None,motion="reduce",build=os.environ.g
         ctx.route("https://api.github.com/**",gh.handle)
         if init: ctx.add_init_script(init)
         ctx.route("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/**",lambda r:r.fulfill(status=200,content_type="application/javascript",headers={"access-control-allow-origin":"*"},body=open(f"{S}/npmm/node_modules/mammoth/mammoth.browser.min.js","rb").read()))
-        ctx.route(SITE_+"**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=HTML))
+        ctx.route(SITE_+"**",lambda r:r.fulfill(status=200,headers={"content-type":"text/html; charset=utf-8","date":site_date()},body=HTML))
         ctx.route(SITE_+"vendor/**",lambda r:r.fulfill(status=200,content_type="application/javascript",body=open("../src/"+r.request.url[len(SITE_):],"rb").read()))
         fontmock.install(ctx)
         pg=ctx.new_page(); pg.errs=[]; pg.on("pageerror",lambda e:pg.errs.append(str(e)))

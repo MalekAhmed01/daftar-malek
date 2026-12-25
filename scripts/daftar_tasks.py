@@ -201,6 +201,11 @@ def add(acc, a):
     print("added", rid)
     if p and p.get("status") == "done": after(rid, lambda: sync(acc, a.parent))
 
+def in_today(t):
+    """a repeating task: is it in Today now? As the page's inToday (01_core.js); its days count from Sunday"""
+    due = (datetime.date.fromisoformat(today()).weekday() + 1) % 7 in ((t.get("repeat") or {}).get("days") or [])
+    return today() not in (t.get("lastDone"), t.get("skip")) and (due or bool(t.get("planDate")) and t["planDate"] <= today())
+
 def edit(acc, a):
     new = fields(acc, a); all_ = tasks(acc); t = one(all_, a.id)
     if a.append_notes:
@@ -208,6 +213,10 @@ def edit(acc, a):
         if len(new["notes"]) > 1000: raise Stop("the notes would be too long (at most 1000 characters)")
     elif a.notes is not None and t.get("notes") and not a.replace_notes: raise Stop("it has notes already: use --append-notes, or add --replace-notes")
     if not new: raise Stop("nothing to change")
+    if t.get("repeat") and "planDate" in new:
+        # `skip` keeps it out of today, whatever its day is: the page writes the two together
+        if new["planDate"] == today(): new["skip"] = ""
+        elif not new["planDate"] and in_today(t): new["skip"] = today()
     if t.get("parentId") and ("area" in new or "client" in new): raise Stop("a sub-task keeps its main task's area and client: edit the main task")
     if "area" in new and new["area"] != t.get("area"):
         new.update(kind="", stage="")       # both belong to the old area

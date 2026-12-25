@@ -296,6 +296,15 @@ The daily sheet, the postponement counter and the event history (`events-YYYY-MM
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
 
+The trash is emptied for good a week after deleting, by the site's clock (`siteNow()` in `35_github_store.js`: the `Date` header of the page itself).
+The same difference stamps what is deleted. It is measured when the page opens, and again only when something in the trash looks old: until the site has answered
+once, or if the device's clock is changed after that, a deletion can be stamped wrong and be emptied early or late. With no network, or a host that sends no `Date`, the emptying waits. The test harness sends the header from the
+tests' clock. A calendar request is given up after `CAL_WAIT` (20 s); an answer lost that way can still leave a second event on the next edit.
+
+The saves of one meeting wait for each other (`calSave`, `src/js/03_meetings.js`), and only the last one shows a message. An event is deleted with its meeting only
+when the meeting was deleted here or the store confirms it is gone (`calDeleted`). Closing the page asks while one is waiting, and signing out waits for it
+(`calBusy`, which counts deletions too). `tests/t_calendar_queue.py`, for both stores.
+
 Day data (daily sheet, `daysheet`, one document per day), for anything that reads it:
 
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
@@ -597,9 +606,11 @@ The database for shared projects. **Nothing here runs by itself:** the SQL is ap
 client on one page and add one. A space is a project, a client is a project under it. Agreements are not on the page yet.
 - **A client's page** (`src/js/45_shared_client.js`, `#/shared/<id>`): videos and tasks, open and done, rename, archive (the owner) and bring back. Only who a
   thing is on can change it, or anybody when it is on nobody; the server decides (`share_private.item`), the page only hides the buttons. An edit keeps the `rev` it was
-  opened with, so it never writes over the partner's without saying so.
+  opened with, so it never writes over the partner's without saying so. A form with nothing changed is not sent: the server would raise the item's `rev`
+  without raising the client's, and the page would refuse the next real edit. After «changed» the client is read again whatever its `rev` says.
+- **One change at a time** (`shSave`). While one runs, any press says to wait: nothing is queued and nothing is dropped in silence. What went wrong is said in the line or row it is about (`shS.at`, `shHere`), or at the top, and is brought into sight.
 - It needs an account (email and password, made by Malek in Supabase; sign-up is closed), not a notebook. A browser with no notebook that opens an
-  invite (`#/invite/<token>`), or is signed in, shows only this section (`shAlone`). The connect screen has a button to it.
+  invite (`#/invite/<token>`), or is signed in, shows only this section (`shAlone`): no menu, and `goView` leads nowhere else. A member who opens his used link again gets to the space (`shMyLink`). The connect screen has a button to it.
 - **Whose name a save goes out in:** when another account signs in from another tab, `shForget()` redraws the page at once, so no form of the last account is left to send.
 - Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.

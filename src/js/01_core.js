@@ -47,6 +47,9 @@ function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.n
   return {c,open,done,pkg,deals:list}}
 /* not while a library file is being edited: a redraw between the press and the release would take «احفظ» away from under the finger, and saving redraws anyway */
 document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{const a=focusEl();if(!(fEdit&&view==="notes"&&notesMode==="files")&&!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))){pendingRender=false;render()}},0)}});
+/* a time limit for a fetch that is not one of the stores': {signal:inTime(20000)}. AbortSignal.timeout does the same, but is not in browsers before
+   iOS 16 and Chrome 103, where calling it stops the script */
+function inTime(ms){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}

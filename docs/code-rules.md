@@ -15,7 +15,7 @@ does not follow these yet; new and changed lines do.
    enough to write. (#119, #166, #174, #190)
 3. **Replace in this order:** save the new thing, point the row to it, then delete the old one. If a step fails, the old one stays. (#216)
 4. **Any request can arrive and lose its answer.** Give every `fetch` a time limit: `ghFetch` for GitHub, `sbFetch` inside `patch_beta.py`,
-   `AbortSignal.timeout` elsewhere. The same change sent twice must do no harm. (#159, #175, #216)
+   `inTime(ms)` (`01_core.js`) elsewhere: `AbortSignal.timeout` is not in older browsers and stops the page there. The same change sent twice must do no harm. (#159, #175, #216)
 5. **Say "saved" only when it is true.** Add `capHeld()` (`36_capture.js`) to the message, so it says when the words are only on this device.
    If something was refused or left out, the same message says so.
 6. **Undo puts back only what this action changed,** to the values from before (`undoMove` in `01_core.js`). It deletes a row only if this same
