@@ -64,6 +64,14 @@ Steps in order (details in `CONTRIBUTING.md`):
 
 ## How to change the app
 
+- **Read first:** `docs/code-rules.md` before changing `src/js/` or `scripts/patch_*.py`, and `docs/design-rules.md` before anything the user sees.
+  Both are short lists of mistakes that kept coming back. The ones that lost work most often:
+  - never write a stored document whole (`update`, `patch` or `create`, not `.set()`);
+  - "not loaded" is not "does not exist";
+  - after an `await`, check that the same thing is still open;
+  - what is typed lives in a variable, not only in its box;
+  - save the new one before deleting the old one;
+  - it has to work, and be tested, in both stores (GitHub and Supabase).
 - **A new feature or fix in the page:** edit the files in `src/` directly: markup in `index.html`, styles in `css/`, script in
   the `js/NN_<feature>.js` file it belongs to (all script files share one global scope and are joined in name order). Code only
   for Malek's own copies goes in a `*.owner.js` file or on a line starting with `@@owner@@` (`docs/development.md` explains the markers).

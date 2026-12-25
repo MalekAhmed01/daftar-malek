@@ -8,6 +8,9 @@ import testclock
 S=os.path.dirname(os.path.abspath(__file__))
 SITE="https://malekahmed01.github.io/daftar-malek/test/"
 fails=[]
+# editing keys differ on a Mac: Ctrl+A and Ctrl+End do nothing in a box there. (The app's own shortcuts, like Ctrl+K, work with Control everywhere.)
+import sys
+SELECT_ALL="ControlOrMeta+a"; TO_END="Meta+ArrowDown" if sys.platform=="darwin" else "Control+End"
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
 SB_BUILD="beta_full.html"   # page(build=SB_BUILD) opens the same notebook in an account (Supabase) instead of the GitHub store
 class SbNotebook:

@@ -19,7 +19,7 @@ with page(1280,900) as pg:
       const before=document.querySelector('#j-text').value;await db.fetch('journal');await new Promise(r=>setTimeout(r,300));return [before,document.querySelector('#j-text').value]}""",Y)
     ok(r[1]=="A\nB2\nC",f"an old Obsidian file read before the journal does not double the day: {r}")
     # ---------- leaving the page right after typing
-    pg.evaluate("vaultOk=false"); pg.click("#j-text"); pg.keyboard.press("Control+End"); pg.keyboard.type(" آخر كلمة"); pg.evaluate("goView('today')"); pg.wait_for_timeout(900); until(pg,"!db.busy()",9000)
+    pg.evaluate("vaultOk=false"); pg.click("#j-text"); pg.keyboard.press(TO_END); pg.keyboard.type(" آخر كلمة"); pg.evaluate("goView('today')"); pg.wait_for_timeout(900); until(pg,"!db.busy()",9000)
     ok("آخر كلمة" in pg.gh.load_json("journal")[Y]["text"],"typing just before leaving the journal is saved: "+repr(pg.gh.load_json("journal")[Y]["text"]))
     # ---------- patches that wait belong to their repo
     pg.gh.offline=True; pg.evaluate("toggleRoutine('ward')"); pg.wait_for_timeout(300)

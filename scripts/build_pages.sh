@@ -7,10 +7,11 @@ mkdir -p build
 cd build
 S=../scripts
 # trial build (harness.py default)                       -> stage.html, stage_full.html
-sh $S/build.sh stage.html test >/dev/null
+# with the shared clients, on an invented Supabase project (sb_mock.py, shared_mock.py)
+DAFTAR_SB_URL=https://example-project.supabase.co DAFTAR_SB_KEY=sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS sh $S/build.sh stage.html test >/dev/null
 python3 $S/wrap.py stage.html stage_full.html
-# plain build, no owner parts (t_eventlog_live, t_eventlog_plain) -> site.html, site_full.html
-env -u DAFTAR_OWN sh $S/build.sh site.html >/dev/null
+# plain build, no owner parts and no Supabase project (t_eventlog_live, t_eventlog_plain) -> site.html, site_full.html
+env -u DAFTAR_OWN -u DAFTAR_SB_URL -u DAFTAR_SB_KEY sh $S/build.sh site.html >/dev/null
 python3 $S/wrap.py site.html site_full.html
 # plain build, unwrapped fragment (suite.sh "gh": gh_test.py ../build/site2.html wraps it itself)
 cp site.html site2.html

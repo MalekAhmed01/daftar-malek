@@ -5,7 +5,7 @@ let lwId="",lwWas="",lwDone=false;   // lwId: the draft this tab keeps; lwWas: w
 const lwRead=()=>{try{return JSON.parse(localStorage.getItem(LW_KEY)||"null")}catch(_){return null}};
 function lwDrop(){lwId=lwWas="";try{localStorage.removeItem(LW_KEY)}catch(_){}}
 // signed out here or in another tab: nothing of this notebook may be written on the device any more
-function lwGone(){try{return !db||!!(db.gone&&db.gone())||(typeof sbSess!=="undefined"&&(!sbSess||sbOther))}catch(_){return true}}
+function lwGone(){try{return !db||!!(db.gone&&db.gone())||(!!db.uid&&(!sbSess||sbOther))}catch(_){return true}}
 function lwKeep(){if(!kc.open)return;const add=document.querySelector('#kc [data-klnew="kc"]'),t=add?add.value.trim():"";   // an item still being typed counts
   const d={...kc,items:kc.items.filter(i=>i.t.trim()).concat(t?[{t,done:false}]:[])},had=lwRead();
   if(!(d.title.trim()||d.text.trim()||d.items.length)){if(had&&had.id===lwId)lwDrop();return}
