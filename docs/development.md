@@ -231,7 +231,15 @@ what bookmarks use: do not rename them with the visible names.
 
 ## A book's PDF (#54)
 
-`src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB) and shown by the browser's own PDF viewer; it is never uploaded. Page, reading log and page notes are in the task's `book` and sync. Tests: `t_book_reader.py`.
+`src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB); it is never uploaded. Page, reading log and page notes are in the task's `book` and sync.
+
+Pages are drawn with **pdf.js** (`pdfjs-dist` 6.5.438 from npm, legacy build for older Safari, Apache-2.0; tarball
+`sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==`). Its files are copied unchanged into
+`src/vendor/pdfjs-6.5.438/`; `build_site.sh` puts `vendor/` next to each copy and `sw.js` keeps what was loaded, for offline reading.
+WebAssembly is off (`useWasm:false`), so the two `*_nowasm_fallback.js` decoders read scanned books and the CSP needs no `wasm-unsafe-eval`.
+`scripts/csp.py` allows scripts from `https://malekahmed01.github.io/daftar-malek/`: a fork or another host must change it.
+If pdf.js cannot load, the browser's own viewer is used. To update: `npm pack pdfjs-dist@<v> --ignore-scripts`, check the integrity,
+copy the same files into a new versioned folder and change `BK_PDFJS`, the smoke check and this paragraph. Tests: `t_book_reader.py`.
 
 ## Data
 
