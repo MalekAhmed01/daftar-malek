@@ -532,14 +532,16 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
 ```
 
 0. Once: run `storage.sql` in Supabase (above). Without it `--apply` stops at the first file, before any row is written.
-1. Open the app on every device, online, wait until it says «اتحفظ», then close it. Edits still waiting on a device are not in GitHub.
+1. On the day, close the old notebook (next section), then open it on every device, online, and wait until the bar is there and nothing waits to be saved. Edits
+   still waiting on a device are not in GitHub. Not for a rehearsal.
 2. `git pull` the data repo, on `main`, and read what it answers. `--apply` asks GitHub if this is the newest copy, and refuses an old one, another
    branch or folder, and one with changed or missing files (in `files/` too, byte by byte). `--any-copy` skips that check.
 3. Set the four variables for the account to fill, and do not open the app with that account before the copy. For a rehearsal use a test account and
    `--rehearsal`: it leaves out `settings/calendar` and `settings/sleepcal`, the links to the owner's own Google scripts. **Without it, a meeting
    changed or deleted in the test account changes the owner's real calendar.** Afterwards empty the test account's folder (Storage > `notebook`): its copy counts in the same 1 GB.
 4. Dry run, then `--apply`. It must end with `PASS: no difference`. On `FAIL` the last line says what to do.
-5. After the real copy, use only the new address. An edit that still reaches the old notebook is not in the new one: `git pull`, `backup DIR`, then
+5. After the real copy, use only the new address. An edit that still reaches the old notebook (a device that was offline) is not in the new one. The old notebook names it on
+   that device, and for all of them: `git pull`, `backup DIR`, then
    `compare DIR --github <data repo>/data` lists it (with everything written in the new one since), to be typed again by hand.
 
 - Every collection is copied, with ids and values as they are. Not one row is written if any of them cannot be stored (over 256 KB, a name that is too
@@ -555,6 +557,24 @@ python3 scripts/sb_backup.py import <data repo>/data --apply                # th
   contents, which is written in the row's `path`; nothing else in the row changes. At the end every file is downloaded again and its SHA-256 compared: no `PASS` while one is missing
   or different. A row or a countdown card whose file is not in the data repo, or is over 20 MB, stops everything before anything is written, and is named. Files that no row
   names are listed and left out.
+
+### Closing the old notebook (`src/js/46_moved.js`, #45)
+
+A file `data/moved.json` in the data repo, on `main`, makes the notebook with its data in GitHub to read only, on every device. What is in it does not matter.
+
+```sh
+cd <data repo> && git pull && echo '{}' > data/moved.json && git add data/moved.json && git commit -m "The notebook moved" && git push       # close
+cd <data repo> && git pull && git rm data/moved.json && git commit -m "Open the old notebook again" && git push                               # open again
+```
+
+- The code has to be on every device before that day: publish it some days earlier, and open the notebook once on each device.
+- It is seen when the page opens, every minute, and before a save when the last look is older than a minute (`look`, `mark` in `35_github_store.js`), from the list of files that is
+  asked for anyway. A device remembers it (`gh-moved`), so it holds with no network. A device that is offline that day does not know, and still takes edits.
+- What was typed before it was seen is still sent (`movedLastWords`). Edits that reach GitHub from then on, or in the minute before, are named in the bar until they are
+  ticked off (`gh-late`, on that device only).
+- After that nothing is written: `write()` and file uploads are refused, a pressed one says so, boxes take no words (`readOnly`), and the calendar is not changed.
+  Searching, the assistant and the shared clients go on. An account and the trial copy (its own branch) are not touched.
+- `tests/t_moved_notebook.py`.
 
 To compare again later: `backup DIR`, then `compare DIR --github <data repo>/data`. The rows that `import` completed count as equal. After a `--rehearsal`,
 the two script links it left out are listed as «only in github».
