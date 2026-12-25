@@ -206,6 +206,10 @@ what bookmarks use: do not rename them with the visible names.
 - The saved line says when the words are only on this device (`capHeld`), for both stores.
 - The box on «اليوم» stays until the sheet has been tried on a real iPhone and a real Android phone.
 
+## A book's PDF (#54)
+
+`src/js/40_book_reader.js`: the file is kept in this browser only (IndexedDB `daftar-books:<path>`, up to 200 MB) and shown by the browser's own PDF viewer; it is never uploaded. Page, reading log and page notes are in the task's `book` and sync. Tests: `t_book_reader.py`.
+
 ## Data
 
 The app stores user data in a **separate private GitHub repo** through a token the user pastes in Settings. That data is

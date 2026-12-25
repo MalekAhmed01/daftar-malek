@@ -1,0 +1,42 @@
+# 25 Dec (#54): a PDF on the book's page, a reader, and notes tied to a page. The file stays on this device; place and notes sync.
+from harness import *
+PDF=b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+def book(pg):
+    pg.evaluate("write('tbook',{title:'كتاب التجربة',area:'study',kind:'',pri:'blue',client:'',stage:'',due:'',notes:'',status:'open',planDate:'',createdAt:Date.now(),doneAt:null,doneDate:null,book:{total:200,page:10,author:'',log:[]}},true)")
+    pg.wait_for_timeout(300); pg.tab("project:tbook"); pg.wait_for_timeout(400)
+saved=lambda pg:pg.gh.load_json("tasks")["tbook"]["book"]
+up=lambda pg,name,data:(pg.set_input_files("[data-bkfile]",{"name":name,"mimeType":"application/pdf","buffer":data}),pg.wait_for_timeout(700))
+with page(1280,850) as pg:
+    book(pg)
+    ok("على هذا الجهاز" in pg.inner_text("#view"),"says the file stays on this device")
+    pg.focus("[data-bkfile]"); ok(pg.evaluate("document.activeElement.matches('[data-bkfile]')"),"the upload can be reached by keyboard")
+    up(pg,"x.pdf",b"<html>not a pdf")
+    ok(pg.locator("[data-bkread]").count()==0,"a file that is not a PDF is refused")
+    up(pg,'كتابي "1".pdf',PDF)
+    ok(pg.locator("[data-bkread]").count()==1 and 'كتابي "1".pdf' in pg.inner_text(".bk-file"),"the file is on the book page")
+    pg.reload(); pg.wait_for_timeout(1200); pg.tab("project:tbook"); pg.wait_for_timeout(500)
+    ok(pg.locator("[data-bkread]").count()==1,"and still there after a reload")
+    pg.click("[data-bkread]"); pg.wait_for_timeout(400)
+    ok(pg.locator("#bkread").is_visible() and pg.locator("#bkread iframe").get_attribute("src").startswith("blob:") and pg.locator("#bkread iframe").get_attribute("src").endswith("#page=10"),"the reader opens at my page")
+    ok(pg.locator("#bkread a[data-bkout]").get_attribute("href").startswith("blob:"),"a way to open it outside, for phones")
+    pg.fill("#br-note","فكرة <b>مهمة</b>"); pg.fill("#br-page","25"); pg.click("[data-bknote]"); pg.wait_for_timeout(900)
+    n=saved(pg).get("notes",[]); ok(len(n)==1 and n[0]["p"]==25 and n[0]["text"]=="فكرة <b>مهمة</b>","a note tied to page 25")
+    ok(pg.input_value("#br-note")=="","the box is ready for the next")
+    pg.click("[data-bkplace]"); pg.wait_for_timeout(900)
+    b=saved(pg); ok(b["page"]==25 and b["log"][-1]["from"]==10 and b["log"][-1]["to"]==25,"saving my place feeds the reading log")
+    pg.fill("#br-note","لم أحفظها"); pg.keyboard.press("Escape"); pg.wait_for_timeout(900)
+    ok(pg.locator("#bkread").is_hidden() and len(saved(pg)["notes"])==2,"closing keeps a note still in the box")
+    ok(pg.locator(".bk-note").count()==2 and pg.locator(".bk-note b b").count()==0 and "<b>مهمة</b>" in pg.inner_text("#view"),"notes listed on the page, as text")
+    pg.click("[data-bkgo='25']>>nth=0"); pg.wait_for_timeout(400); ok(pg.locator("#bkread iframe").get_attribute("src").endswith("#page=25"),"a note opens its page")
+    pg.click("[data-bkclose]"); pg.wait_for_timeout(300)
+    with pg.expect_download() as d: pg.click("[data-bkexport]")
+    md=open(d.value.path(),encoding="utf8").read(); ok("كتاب التجربة" in md and "ص 25" in md and "لم أحفظها" in md,"export as .md")
+    pg.locator("[data-bknotedel]").first.click(); pg.locator("[data-bknotedel]").first.click(); pg.wait_for_timeout(900)
+    ok(len(saved(pg)["notes"])==1,"delete a note, on the second press")
+    pg.click("[data-bkfiledel]"); pg.click("[data-bkfiledel]"); pg.wait_for_timeout(700)
+    ok(pg.locator("[data-bkread]").count()==0 and len(saved(pg)["notes"])==1,"removing the file keeps the notes")
+with page(400,850) as pg:
+    book(pg); up(pg,"a.pdf",PDF); pg.click("[data-bkread]"); pg.wait_for_timeout(400)
+    box=pg.locator("#bkread .br").bounding_box(); ok(box["width"]>=398 and box["height"]>=840,"phone: full screen")
+    ok(pg.evaluate("document.documentElement.scrollWidth<=400"),"phone: nothing wider than the screen")
+done()
