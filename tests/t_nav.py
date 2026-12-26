@@ -89,7 +89,7 @@ with page(390, 844) as pg:
 
 with page(390, 844) as pg:
     pg.evaluate("menuHide=new Set(['content']);render()"); tab(pg, "more")
-    ok(len(pg.evaluate(ROWS)) == 4, "5 rows at the least: " + str(pg.evaluate(ROWS)))
+    ok(len(pg.evaluate(ROWS)) == 5, "5 rows at the least: " + str(pg.evaluate(ROWS)))
 
 with page(390, 844) as pg:
     pg.evaluate("ghConnectView('')"); pg.wait_for_timeout(120)
