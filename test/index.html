@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7dyb3PC71ue2r1PhZTZW53qE4VrLAGz8gHiDBg12gcM=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ss6+HC3SJ4yY9XPgNaqOfMOfdp+bkvLdwpVZadR+StE=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2321,8 +2321,8 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [data-search]){display:none!important}
 /* the old notebook after the move (46_moved.js) */
 .moved{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--accent-soft);color:var(--ink);border-radius:var(--ct-r-md);padding:12px 16px;font-size:15px;line-height:1.6}.moved[hidden]{display:none}
-.moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
-.moved ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li{overflow-wrap:anywhere}.moved small{font-size:13px;color:var(--muted)}
+.moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn,#bt-old a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.moved ul,#bt-late ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li,#bt-late li{overflow-wrap:anywhere}.moved small,#bt-late small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}
 </style>
 
@@ -2445,6 +2445,9 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
 
 <script>
 const LS=(()=>{const k=x=>x==="gh-cfg"?x:"test:"+x;return{getItem:x=>localStorage.getItem(k(x)),setItem:(x,v)=>localStorage.setItem(k(x),v),removeItem:x=>localStorage.removeItem(k(x))}})();
+/* the address that names what the device keeps for one copy of the notebook: its Obsidian folder, the books' files, a note not finished. A copy that moved keeps its
+   old names (#45): /old/ was at the main address, and the accounts page was at /beta/ (scripts/patch_beta.py) */
+const AT=location.pathname.replace(/\/old\/$/,"/");
 const AREAS=[["work","شغل"],["content","محتوى"],["study","مذاكرة"],["side","مشاريع جانبية"],["personal","شخصي"]];
 const KINDS={work:[],
   content:[["script","اسكريبت"],["shoot","تصوير"],["edit","إيديت"],["visual","تغذية بصرية"]],
@@ -3362,7 +3365,7 @@ let jBase="", jFile={}, jComposing=false;
    with the file's time then: an older copy that a sync program brings back takes nothing out.
    jFileSeen: days whose file was looked at in this visit (a text: what the file had, when the box was filled from it). jWait: days saved here whose file could not be written yet (only the dates, also kept for the next visit).
    jMem: what could not be kept in this browser (no room), for this visit. */
-const J_FILES="jfiles:"+location.pathname, J_WAIT="jwait:"+location.pathname;
+const J_FILES="jfiles:"+AT, J_WAIT="jwait:"+AT;
 let jMem={}, jWait=new Set(), jFileQ=Promise.resolve();try{jWait=new Set(JSON.parse(LS.getItem(J_WAIT)||"[]"))}catch(_){}
 /* the list is shared by the open tabs: only this day is put in or taken out */
 function jWaits(d,on){if(on)jWait.add(d);else jWait.delete(d);if(!vault)return;
@@ -3508,7 +3511,7 @@ document.addEventListener("keydown",e=>{if(e.target.id!=="j-text"||!(e.altKey))r
 // ---------- the Obsidian folder
 const FS_OK=typeof window.showDirectoryPicker==="function";
 let vault=null, vaultOk=false, vaultBooted=false, vFiles=[], vScanning=false, vQuery="", vOpen=null, vEdit=false, vDirty=false, vNew=false, roFiles=[];
-const VKEY="vault:"+location.pathname, V_OF="vaultof:"+location.pathname;   // the folder, and whose notebook it was linked to (an account or a data repo)
+const VKEY="vault:"+AT, V_OF="vaultof:"+AT;   // the folder, and whose notebook it was linked to (an account or a data repo)
 const vOwner=()=>String(db.uid||(db.cfg&&db.cfg.repo)||"").toLowerCase();
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idbGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(_){return null}}
@@ -3552,7 +3555,7 @@ const encPath=p=>p.split("/").map(encodeURIComponent).join("/");
 const toB64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;r.readAsDataURL(blob)});
 function b64Blob(b64,type){const s=atob(String(b64).replace(/\s/g,""));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
 function idb2(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-blobs",1);r.onupgradeneeded=()=>r.result.createObjectStore("b");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-const bKey=p=>location.pathname+"|"+p;
+const bKey=p=>AT+"|"+p;
 async function idbB(mode,k,v){const d=await idb2();return new Promise((res,rej)=>{const t=d.transaction("b",mode==="get"?"readonly":"readwrite");const s=t.objectStore("b");
   const q=mode==="get"?s.get(k):mode==="put"?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 const blobCache=new Map(),blobShas=new Map();   // the sha says which version of the file the kept copy is
@@ -7773,6 +7776,7 @@ const NEWS=[
 ,{id:"2026-12-25-shared-clients-review",items:["في «المشتركون» تظهر رسالة الخطأ بجانب السطر الذي تعدّله، لا في أعلى الصفحة.","رابط الدعوة الذي قبلته يفتح لك المساحة إذا ضغطته مرة أخرى.","قبل إزالة عضو أو المغادرة، ترى عدد الأعمال التي ستبقى بلا مسؤول."]}
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
+,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -7812,7 +7816,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="958473604463";
+const NV_ID="908620984235";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9971,7 +9975,7 @@ document.addEventListener("keydown",e=>{
 },true);
 // A PDF for a book (#54): the file is kept on this device only (IndexedDB, not in the notebook: GitHub is no place for big files, #53).
 // What syncs is what is in the book itself: my page, the reading log and the notes tied to a page.
-var BK_MAX=200*1024*1024, BK_DB="daftar-books:"+location.pathname;
+var BK_MAX=200*1024*1024, BK_DB="daftar-books:"+AT;
 var bkMeta=bkMeta||{}, bkOpen="", bkUrl="";   // var: the first render can run before this file is reached   // bkMeta: task id → {name,size} | null (no file) | undefined (not looked yet)
 function bkStore(mode,fn){return new Promise((res,rej)=>{const o=indexedDB.open(BK_DB,2);o.onupgradeneeded=()=>["files","covers"].forEach(n=>{if(!o.result.objectStoreNames.contains(n))o.result.createObjectStore(n)});o.onerror=()=>rej(o.error);
   o.onsuccess=()=>{const db=o.result,tx=db.transaction(["files","covers"],mode),r=fn(tx.objectStore("files"),tx.objectStore("covers"));db.onversionchange=()=>db.close();
@@ -10015,7 +10019,7 @@ const bkPageNow=()=>{const t=tasks.find(x=>x.id===bkOpen),max=bkDoc?bkDoc.numPag
 // pdf.js (#54) is a separate file next to the page, loaded the first time a book is opened. If it can't load, the browser's own viewer is used.
 const BK_PDFJS="vendor/pdfjs-6.5.438/";
 var bkLib=null,bkDoc=null,bkTask=null,bkSeq=0,bkRtl=true,bkStart=0,bkFromNote=false,bkZoom=1,bkToc=[],bkTab="notes",bkSess=0,bkLoading=false,bkWide=true;
-const BK_LOOK="daftar-reader:"+location.pathname;
+const BK_LOOK="daftar-reader:"+AT;
 const bkTheme=()=>{try{const v=LS.getItem(BK_LOOK);return v==="white"||v==="night"?v:"paper"}catch(_){return "paper"}};
 // where I am: the count, the slider and the side panel follow the page box
 function bkSync(){const box=$("#br-page"),t=tasks.find(x=>x.id===bkOpen);if(!box||!t)return;const max=bkDoc?bkDoc.numPages:(t.book.total||5000),p=Math.min(max,bkPageNow()),r=$("#br-range");
@@ -10143,7 +10147,7 @@ function insightsBox(){
     if(good.length>=3&&other.length>=3)lines.push(`متوسط المهام في أيام الروتين (نصفه على الأقل): <b>${avg(good)}</b>، وفي الأيام الأخرى: <b>${avg(other)}</b>. <small>هذا ارتباط فقط، ولا يعني أن أحدهما سبب الآخر.</small>`)}
   return `<section class="section insights"><h2>نظرة أوسع<small>آخر 30 يومًا</small></h2>${lines.length?`<ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul>`:`<div class="empty">تظهر الملاحظات بعد تسجيل أيام أكثر.</div>`}</section>`}
 // what was typed a moment before the page goes away is kept (#14). A phone may drop a page the second you leave it, with no other warning than «hidden».
-const LW_KEY="note-draft:"+location.pathname;
+const LW_KEY="note-draft:"+AT;
 // the note being written in «اكتب نوت…» is not a note yet: it is kept on this device, for this notebook only, and its box comes back with it
 let lwId="",lwWas="",lwDone=false;   // lwId: the draft this tab keeps; lwWas: what it had when it was kept
 const lwRead=()=>{try{return JSON.parse(LS.getItem(LW_KEY)||"null")}catch(_){return null}};
@@ -10705,6 +10709,7 @@ function movedNames(name,ops,docs){
   return [...new Map(ops.map(o=>[o.id,o])).values()].filter(o=>!(name==="config"&&["app","eventlog"].includes(o.id)))
     .map(o=>({c:name,id:o.id,t:o.t==="delete"&&o.n||movedTitle(name,o.id,docs[o.id]),del:o.t==="delete"}))}
 const movedKey=x=>x.c+"|"+x.id;
+const movedList=l=>`<ul>${l.map(x=>`<li><small>${x.del?"حذف ":""}${esc(MOVED_KIND[x.c]||"إعدادات")}</small> <bdi>${esc(x.t)}</bdi></li>`).join("")}</ul>`;   // the accounts page shows it too (btAfter)
 function movedLate(l){if(!l.length)return;
   ghSave(GH_LATE_KEY,[...new Map([...(ghLoad(GH_LATE_KEY)||[]),...l].map(x=>[movedKey(x),x])).values()].slice(-200));movedPaint()}
 
@@ -10717,7 +10722,7 @@ function movedPaint(){const b=$("#moved");if(!b)return;const on=movedOn();b.hidd
   const l=movedShown=ghLoad(GH_LATE_KEY)||[],to=/\/old\/$/.test(location.pathname)?"../":"beta/";
   b.innerHTML=`<div class="mv-top"><p><b>انتقل دفترك إلى حسابك.</b> هذه النسخة القديمة للقراءة فقط، ولا يُحفظ فيها أي تعديل.</p><a class="btn" href="${esc(to)}">فتح الدفتر الجديد</a></div>
     ${l.length?`<p>وصلت من هذا الجهاز تعديلات بعد إغلاق الدفتر القديم. إن لم تجدها في الدفتر الجديد، فأضفها هناك:</p>
-      <ul>${l.map(x=>`<li><small>${x.del?"حذف ":""}${esc(MOVED_KIND[x.c]||"إعدادات")}</small> <bdi>${esc(x.t)}</bdi></li>`).join("")}</ul><button type="button" class="btn" data-movedok="1">أضفتها، إخفاء القائمة</button>`:""}`}
+      ${movedList(l)}<button type="button" class="btn" data-movedok="1">أضفتها، إخفاء القائمة</button>`:""}`}
 document.addEventListener("click",e=>{if(!e.target.closest("[data-movedok]"))return;const seen=new Set(movedShown.map(movedKey)),l=(ghLoad(GH_LATE_KEY)||[]).filter(x=>!seen.has(movedKey(x)));
   ghSave(GH_LATE_KEY,l.length?l:null);movedPaint()});
 addEventListener("storage",e=>{if(e.key&&e.key.endsWith(GH_LATE_KEY))movedPaint()});   // another tab sent late edits
