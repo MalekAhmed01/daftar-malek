@@ -44,6 +44,7 @@ function movedNames(name,ops,docs){
   return [...new Map(ops.map(o=>[o.id,o])).values()].filter(o=>!(name==="config"&&["app","eventlog"].includes(o.id)))
     .map(o=>({c:name,id:o.id,t:o.t==="delete"&&o.n||movedTitle(name,o.id,docs[o.id]),del:o.t==="delete"}))}
 const movedKey=x=>x.c+"|"+x.id;
+const movedList=l=>`<ul>${l.map(x=>`<li><small>${x.del?"حذف ":""}${esc(MOVED_KIND[x.c]||"إعدادات")}</small> <bdi>${esc(x.t)}</bdi></li>`).join("")}</ul>`;   // the accounts page shows it too (btAfter)
 function movedLate(l){if(!l.length)return;
   ghSave(GH_LATE_KEY,[...new Map([...(ghLoad(GH_LATE_KEY)||[]),...l].map(x=>[movedKey(x),x])).values()].slice(-200));movedPaint()}
 
@@ -56,7 +57,7 @@ function movedPaint(){const b=$("#moved");if(!b)return;const on=movedOn();b.hidd
   const l=movedShown=ghLoad(GH_LATE_KEY)||[],to=/\/old\/$/.test(location.pathname)?"../":"beta/";
   b.innerHTML=`<div class="mv-top"><p><b>انتقل دفترك إلى حسابك.</b> هذه النسخة القديمة للقراءة فقط، ولا يُحفظ فيها أي تعديل.</p><a class="btn" href="${esc(to)}">فتح الدفتر الجديد</a></div>
     ${l.length?`<p>وصلت من هذا الجهاز تعديلات بعد إغلاق الدفتر القديم. إن لم تجدها في الدفتر الجديد، فأضفها هناك:</p>
-      <ul>${l.map(x=>`<li><small>${x.del?"حذف ":""}${esc(MOVED_KIND[x.c]||"إعدادات")}</small> <bdi>${esc(x.t)}</bdi></li>`).join("")}</ul><button type="button" class="btn" data-movedok="1">أضفتها، إخفاء القائمة</button>`:""}`}
+      ${movedList(l)}<button type="button" class="btn" data-movedok="1">أضفتها، إخفاء القائمة</button>`:""}`}
 document.addEventListener("click",e=>{if(!e.target.closest("[data-movedok]"))return;const seen=new Set(movedShown.map(movedKey)),l=(ghLoad(GH_LATE_KEY)||[]).filter(x=>!seen.has(movedKey(x)));
   ghSave(GH_LATE_KEY,l.length?l:null);movedPaint()});
 addEventListener("storage",e=>{if(e.key&&e.key.endsWith(GH_LATE_KEY))movedPaint()});   // another tab sent late edits

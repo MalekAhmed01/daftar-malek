@@ -7,7 +7,7 @@ Rules for AI coding agents (Claude Code and others) working in this repo. Humans
 Daftar (دفتر) is a single-page Arabic (RTL) tasks and notes app that ships as **one static HTML file**. There is no framework
 and no bundler: the source is plain files in `src/` (`index.html`, `css/*.css`, `js/NN_<feature>.js`), and `scripts/build.py`
 joins them into one page. `scripts/patch_stage.py`, `patch_demo.py` and `patch_beta.py` then make the trial, demo and beta copies.
-Data lives in the user's own private GitHub repo (owner) or in Supabase (friends' beta).
+Data lives in Supabase, one account per user (`/`, called the beta in the source), or in the owner's private GitHub repo (`/old/`).
 Full guide: `docs/development.md`.
 
 ## Hard rules
@@ -104,4 +104,4 @@ Steps in order (details in `CONTRIBUTING.md`):
   required check is `tests`.
 - `preview.yml`: every PR gets a trial build at `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (test data
   branch, never real data). Use it to try a change for real before merging.
-- `deploy.yml`: after CI passes on `main`, builds `/`, `/test/`, `/beta/` and publishes them to `gh-pages`.
+- `deploy.yml`: after CI passes on `main`, builds `/` (accounts), `/old/` (data in GitHub), `/test/` and the redirects at `/beta/` and `/demo/`, and publishes them to `gh-pages`.

@@ -59,7 +59,7 @@ In more detail:
   phone's own. After setting `.value` from code call `pkSync()`; to open it from a button use `if(pkOpen(input))return;` before `showPicker()`.
   Code that must not redraw while someone is in a field asks `focusEl()`, not `document.activeElement`: with the popup open the focus is in it.
   Tried in Chromium and WebKit, not in Firefox. A field where empty means nothing goes in `PK_KEEP`, so it has no «امسح».
-- `src/share/countdown.html` + `scripts/build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/test/c/`, `/beta/c/`,
+- `src/share/countdown.html` + `scripts/build_share.py` — the shared-countdown page, published as `c/` next to every copy (`/c/`, `/old/c/`, `/test/c/`, and `/beta/c/` for links already shared,
   and in previews). It shows the countdown written after `#` in its address, or all of someone's on one page (`v:2`); nothing is stored or sent. It takes its date code
   from `src/js/29_countdown.js` (between `share:start` and `share:end`) its colours and small cards from `app.css` (between the same two marks), and carries the font
   (`src/share/readex-pro.woff2`, Readex Pro, OFL 1.1, cut down) inside itself. It shares an origin with
@@ -75,11 +75,12 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
 - The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
   answers with an error (also 404, a bad publish), or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
   gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
-- It answers for its own `index.html` only. `/test/`, `/beta/` and previews under the live folder are left to their own workers, and data
+- It answers for its own `index.html` only. `/old/`, `/test/`, `/beta/` and previews under the main folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
 - A page with `<meta name="daftar-moved" ...>` near its top is shown but never kept: an address that only sends to another one must not replace the notebook a
-  device keeps. This has to be on people's devices before such a page is published (#45).
+  device keeps. This has to be on people's devices before such a page is published (#45). While a device keeps a
+  notebook, that page is shown only when the address above it (`../`, where it sends) has arrived too: on a weak line the kept notebook opens.
 - A pull request's preview registers no worker, so try this on `/test/`.
 - **To switch it off**, make `build_site.sh` publish `src/pwa/sw-off.js` under the name `sw.js` (one line in `assets()`), and skip `t_offline`. Deleting the file leaves it running on people's devices.
 - Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
@@ -96,7 +97,7 @@ DAFTAR_OWN=1 sh scripts/build.sh own.html       # Malek's own notebook (adds src
 ```
 
 Open `build/stage_full.html` in a browser. When `appscript/sleep_url.txt` exists, the owner and trial builds (`own.html`, `stage.html`, and the
-deployed `/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
+deployed `/old/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
 ### The page's Content-Security-Policy (#47)
 
@@ -110,7 +111,7 @@ deployed `/` and `/test/` pages) carry that Apps Script link; the script itself 
   not on the Apps Script hosts. The deploy also stops when `DAFTAR_SB_KEY` is empty.
 - **What protects the key is that no other script runs, not the list of places.** Anyone can have a script on `script.google.com` or a repo on
   `api.github.com`, so a script that did run could send the key there. Do not loosen `script-src` because of `connect-src`.
-- Every page under `malekahmed01.github.io` can read the browser storage of the others. `/demo/`, and previews built before 25 Dec 2026, have no policy.
+- Every page under `malekahmed01.github.io` can read the browser storage of the others. Previews built before 25 Dec 2026 have no policy.
 - A `<meta>` policy does not stop a link or a redirect from leaving the page, and cannot forbid being put in a frame (`frame-ancestors`); GitHub Pages sends no headers of ours.
 
 ## Tests
@@ -161,8 +162,7 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (data from the `test` branch of the data repo, its own browser
   storage). It is removed when the pull request closes. Pull requests from forks get no preview.
 - **Deploy** (`deploy.yml`): after CI passes on a push to `main`, builds the site with `sh scripts/build_site.sh site` and publishes it to the
-  `gh-pages` branch: `/` (live), `/test/` (trial copy), `/beta/` (friends' beta); `/demo/` is kept as it was and `/pr-preview/` is
-  left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
+  `gh-pages` branch (see «One address» below); `/pr-preview/` is left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the Supabase project of the beta and of the shared clients).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
@@ -173,6 +173,34 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
 - Build the deployable site locally: `sh scripts/build_site.sh /tmp/site` (add `preview` for one trial build), then
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
+
+### One address (#45)
+
+- **`/`** is the page with accounts (Supabase), for everyone. In the source and the tests it is still called the beta (`patch_beta.py`, `beta_full.html`).
+- **`/old/`** is the owner's notebook with its data in GitHub, as it was at `/`. It uses the same browser storage (`gh-cfg`, `gh-pending`, ...), so an edit
+  still waiting on a device from before is sent when `/old/` is opened there. It is closed by `data/moved.json` (see «Closing the old notebook»), so it takes no new edits.
+  It is built without the Supabase project: the shared clients are at `/` only.
+  To retire `/old/` 30 days after the move, publish `sw-off.js` as `/old/sw.js` and `moved.html` as `/old/index.html`, and keep `/old/c/` for countdown links already
+  shared. Deleting the folder is not enough: a device that opened it keeps opening its own copy.
+- **Edits that are not in the account.** The main page shows a card with a link to `/old/` while a device has edits that were not sent (`btOldEdits()`), and names those that reached GitHub after the
+  old notebook was closed (`gh-late`, `btLate()`), until they are ticked off (for that account; the bar at `/old/` has its own button).
+- **What a device keeps by address** (the Obsidian folder, the books' PDFs, the reader's look, a note not finished) is named by `AT` (`01_core.js`), not by `location.pathname`: `/` keeps the names it had
+  at `/beta/`, and `/old/` those it had at `/`. Nothing has to be copied, and undoing the move brings each back to its own. New storage named by address uses `AT` too. Copied once from the GitHub
+  notebook on the same device: the owner's look and journal folder name, and each PDF of a book his account has (`btOldBooks()`; the originals stay). The Obsidian folder is not: it is linked again in the
+  account, or two notebooks would write the same files.
+- **Someone who had only the shared clients at `/`** keeps the sign-in: `daftar-share-session` becomes the notebook's session at the first open. After the welcome they are at their shared clients.
+- **`/beta/` and `/demo/`** are `src/pwa/moved.html`: they send to `/` with what follows `?` and `#`. The sign-in is kept, because the browser's storage belongs to
+  the whole site and its names did not change. `/beta/` keeps `sw.js`, because devices that opened it have its worker. After changing the script in `moved.html`, correct its hash in the policy (`t_one_link`
+  fails with the page not moving). Its worker never keeps `moved.html` (it looks for the
+  `daftar-moved` mark), so a device with no network still opens the notebook it has; the `NV_ID` in the page makes tabs that are still open show «نسخة جديدة».
+  **`sw.js` with that rule must be published before the redirect**, so devices have it by then. A phone or computer with the beta installed should add `/` again: its icon opens the old address.
+- **What someone wrote in the retired trial page** is still in their browser (`demo:db:*`). After signing in, `btDemoOffer()` offers to add it to the account: without the examples that were not changed,
+  the bin and the settings. Tasks from a section the account does not have go to «شخصي».
+- **Before publishing it:** the owner's data is in the account and compared (`docs/move-to-accounts.md`, 3.4), or `/` would look empty to him. On that day rename `changes/2026-12-25-one-address.md` to
+  the day's date: a release older than the last 40 somebody read is not shown, and this news tells people to add the new address. Write down the last commit of `gh-pages`.
+- **To undo it:** a revert pull request. `/` is the GitHub notebook again and `/beta/` the accounts, with everything the devices keep. Then take `data/moved.json` away, put `demo/index.html` back
+  on `gh-pages` from the commit you wrote down (the deploy keeps the page it finds there, which is the redirect by then), and tell people to open `/beta/`: who added `/` to a screen gets the GitHub
+  connect screen. Those who had only the shared clients sign in once more.
 
 ## Days and midnight (#13)
 
@@ -648,7 +676,7 @@ client on one page and add one. A space is a project, a client is a project unde
 - **Deleting an account** in the beta leaves its shared clients (`account_gone`, below), and the downloaded copy does not have them: the account window says both when the account has any.
 - Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
-- **Which builds have it:** the live page and the beta. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
+- **Which builds have it:** the accounts page (`/`) only; `/old/` is built without the project. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
   published trial copy and previews are built without them on purpose: what is tried there must not reach the real shared clients.
 - Tests: `t_shared_clients.py` (the list) and `t_shared_work.py` (one client), two people in two browsers on the real schema (`tests/shared_world.py`, `tests/shared_mock.py`).
   `python3 t_shared_clients.py lost` runs one part.
@@ -703,7 +731,7 @@ client on one page and add one. A space is a project, a client is a project unde
 3. Build test-first: a failing test, the smallest fix, then clean up. Run the relevant tests locally.
 4. Before the PR: run the `full-review` skill and fix what it finds.
 5. Open a PR into `main` with the template. CI runs the whole list; the PR gets a preview link to try it for real.
-6. A human merges when `tests` is green. Merging deploys `/`, `/test/` and `/beta/` automatically.
+6. A human merges when `tests` is green. Merging deploys the whole site automatically.
 
 Rules (full list in `CLAUDE.md` and `CONTRIBUTING.md`): never push directly to `main`; never commit tokens, keys, real names or
 real user data; never commit a built page; update this guide in the same PR as any

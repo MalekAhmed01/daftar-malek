@@ -1,5 +1,5 @@
 // what was typed a moment before the page goes away is kept (#14). A phone may drop a page the second you leave it, with no other warning than «hidden».
-const LW_KEY="note-draft:"+location.pathname;
+const LW_KEY="note-draft:"+AT;
 // the note being written in «اكتب نوت…» is not a note yet: it is kept on this device, for this notebook only, and its box comes back with it
 let lwId="",lwWas="",lwDone=false;   // lwId: the draft this tab keeps; lwWas: what it had when it was kept
 const lwRead=()=>{try{return JSON.parse(localStorage.getItem(LW_KEY)||"null")}catch(_){return null}};
