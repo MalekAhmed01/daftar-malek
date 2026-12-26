@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T+QtoUY/6Z2dFT3/cTWseeWxA/gXj0J/4CAKON8btJc=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rg0Rvv9qjlnbrzhe9Dp5FezhP+hVmutEuxoWYYyj6Wo=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2444,6 +2444,29 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .cl-note{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:10px 16px;border-top:1px solid var(--line);font-size:15px;text-align:right;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .cl-note:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 @media (pointer:coarse){.k-client select,.cl-note{min-height:44px}}
+
+/* analytics page (49_analytics.js): plain bars, each with its number written beside it */
+.an{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.an-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.an-stat{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:10px 14px;display:flex;flex-direction:column}
+.an-stat b{font-size:26px}
+.an-stat span,.an-note{color:var(--muted);font-size:13px}
+.an-body{padding:4px 16px 16px}
+.an-row,.an-hab{display:flex;align-items:center;gap:10px;margin-block:6px;font-size:13px}
+.an-nm{flex:0 0 34%;min-width:0;overflow-wrap:anywhere;text-align:right}
+.an-track{flex:1;height:10px;background:var(--grid);border-radius:999px;overflow:hidden}
+.an-track i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.an-out .an-track i{background:var(--yellow)}
+.an-row b,.an-hab b{flex:0 0 5.5em;font-weight:600}
+.an-m{font-size:13px;margin:10px 0 0}
+.an-cols{display:flex;align-items:flex-end;gap:8px}
+.an-week{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;text-align:center}
+.an-week span{min-height:3em}
+.an-week i{width:24px;background:var(--accent);border-radius:var(--ct-r-xs) var(--ct-r-xs) 0 0}
+.an-dots{flex:1;display:flex;gap:3px}
+.an-dots i{flex:1;max-width:16px;height:14px;border-radius:var(--ct-r-xs);border:1px solid var(--line)}
+.an-dots i.on{background:var(--accent);border-color:var(--accent)}
+.an-note{display:block;margin-top:8px}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -3844,6 +3867,7 @@ const NI={ // nav icons, 18px strokes
   clients:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.6-3.4 3.2-5.5 6.2-5.5s5.6 2.1 6.2 5.5"/><path d="M15.5 5.3a3.3 3.3 0 0 1 0 6.4M17.6 14.8c2 .8 3.3 2.6 3.7 5.2"/></svg>',
   focus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4"/></svg>',
   week:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
+  analytics:'<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/></svg>',
   money:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
   countdown:'<svg viewBox="0 0 24 24"><path d="M6 3.5h12M6 20.5h12M7.5 3.5v3.2c0 2.2 4.5 3.6 4.5 5.3s-4.5 3.1-4.5 5.3v3.2M16.5 3.5v3.2c0 2.2-4.5 3.6-4.5 5.3s4.5 3.1 4.5 5.3v3.2"/></svg>',
   habits:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5l2.5 2.5 4.5-5"/></svg>',
@@ -3884,7 +3908,7 @@ function navCounts(){const open=tasks.filter(isOpen);
    places of a group are switched between at the top of the page (#segs). */
 const NV_DAY=["today","upcoming","all"],NV_NOTES=["notes","journal","files"];
 const NV_NAME={today:"اليوم",upcoming:"القادم",all:"الكل",work:"العمل",clients:"العملاء",proj:"المشاريع",team:"الفريق",notes:"الملاحظات",journal:"اليوميات",files:"الملفات",
-  focus:"التركيز",week:"الأسبوع",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
+  focus:"التركيز",week:"الأسبوع",analytics:"التحليلات",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
 const workKeys=()=>["clients","proj",...(team.length||view==="team"?["team"]:[])].filter(k=>!mnHidden(k));
 const noteKeys=()=>NV_NOTES.filter(k=>!mnHidden(k));
 const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","shared","proj","team"].includes(k)?"work":"more";
@@ -3899,7 +3923,7 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   const it=(key,nav,ic,on,extra="")=>`<button type="button" class="nv" data-nav="${esc(nav)}" ${on?'aria-current="page"':""}><span class="ni">${NI[ic]}</span><span class="nn">${NV_NAME[key]}</span>${extra}</button>`;
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
-    ["focus","week","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
+    ["focus","week","analytics","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
   const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
@@ -4589,7 +4613,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
-const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
+const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",analytics:"analytics",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
 /* the shared clients (44_shared.js): the token of an invite link that was opened (#/invite/…), and whether the page shows only them, with no notebook */
 let shInvite="",shAlone=false,shClient="";   // shClient: the shared client that is open (45_shared_client.js)
 function routeKey(){if(view==="shared"&&shInvite)return "invite/"+shInvite;if(view==="shared"&&shClient)return "shared/"+shClient;if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
@@ -7281,7 +7305,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeApply)
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set],[data-dark-set]");if(!b)return;
   try{if(b.dataset.darkSet)LS.setItem(DARK_KEY,b.dataset.darkSet);else if(b.dataset.lookSet)LS.setItem(LOOK_KEY,b.dataset.lookSet);else LS.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
-const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["journal", "اليوميات"], ["files", "الملفات"]];
+const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["analytics", "التحليلات"], ["journal", "اليوميات"], ["files", "الملفات"]];
 {const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
 document.addEventListener("change",async e=>{
   const k=e.target&&e.target.dataset&&e.target.dataset.mn;if(!k)return;
@@ -7369,7 +7393,7 @@ function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hard
 function dsListen(){
   if(dsListening||!dsOn())return;dsListening=true;
   db.collection("tasks").onSnapshot(()=>dsTick());/* the tasks may be the last file GitHub answers for */
-  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsRefresh();dsTick()},()=>{});
+  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});weekCame("daysheet");dsLoaded=true;dsRefresh();dsTick();if(view==="analytics")render()},()=>weekFail("daysheet"));
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
   if(y>=evCfg.since&&!evOff(y)&&!dsClosed(dsDoc(y)))o.push(y);
@@ -7866,6 +7890,7 @@ const NEWS=[
 ,{id:"2026-12-25-shared-clients-review",items:["في «المشتركون» تظهر رسالة الخطأ بجانب السطر الذي تعدّله، لا في أعلى الصفحة.","رابط الدعوة الذي قبلته يفتح لك المساحة إذا ضغطته مرة أخرى.","قبل إزالة عضو أو المغادرة، ترى عدد الأعمال التي ستبقى بلا مسؤول."]}
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
+,{id:"2026-12-26-analytics-page",items:["صفحة «التحليلات» الجديدة في القائمة: رسوم للمهام المنجزة ووقت التركيز والعادات، وكذلك المالية والنوم لو كنت تسجلها."]}
 ,{id:"2026-12-26-markdown-writing-box",items:["في الملاحظات واليوميات يظهر التنسيق أثناء الكتابة: العناوين والقوائم والخط العريض ومربعات الإنجاز، ولها أزرار فوق مكان الكتابة.","صفحة اليوميات أصبحت بدون خطوط بين السطور."]}
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
 ,{id:"2026-12-26-note-client",items:["يمكنك الآن ربط الملاحظة بعميل، وتظهر ملاحظاته كلها في بطاقته في صفحة العملاء."]}
@@ -7910,7 +7935,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="568168268568";
+const NV_ID="360690559514";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7997,6 +8022,8 @@ function renderInner(){
     v.innerHTML=settingsPage();setHere();
   }else if(view==="calendar"){
     v.innerHTML=calSetupView("");
+  }else if(view==="analytics"){
+    v.innerHTML=analyticsView();
   }else if(view==="money"){
     v.innerHTML=moneyView();
   }else if(view==="countdown"){
@@ -8035,7 +8062,7 @@ function anyDone(){return doneLeaves().length>0}
 // the first step of an empty part of the week page; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
 // a part of the week page whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
-const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين"};
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",daysheet:"الشيت اليومي"};
 function weekWait(col){
   if(arrived[col]===true)return "";
   if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
@@ -8044,7 +8071,7 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(view==="week")render()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(view==="week"||view==="analytics")render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   arrived[col]=false;render();
@@ -8992,7 +9019,7 @@ $("#paper-copy").addEventListener("click",()=>{
 document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
   const s=editing,p=parentOf(s);if(!p)return;closeEditor();
   if(await write(s.id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){toast("بقى تاسك أساسي");await syncParent(p.id);render()}});
-try{const v=LS.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","shared"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=LS.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
+try{const v=LS.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics","shared"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=LS.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
 setTimeout(()=>routeSync(false),0);
@@ -10353,7 +10380,7 @@ document.addEventListener("click",e=>{
   col.onSnapshot(snap=>{
     tasks=snap.docs.map(d=>{const x=safeDays(normArea({id:d.id,...d.data()}));if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;weekCame("tasks");render();if(first&&pomo)paintPomo();
   },()=>{const first=!loaded;loaded=true;weekFail("tasks");
-    if(first&&view!=="week")$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
+    if(first&&view!=="week"&&view!=="analytics")$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
   const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="notes"||view==="content")};
   routCol=db.collection("routine");
   routCol.onSnapshot(snap=>{
@@ -10377,7 +10404,7 @@ document.addEventListener("click",e=>{
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});
-  db.collection("moneymonths").onSnapshot(s=>{let ch=false;s.docs.forEach(x=>{const dd=x.data(),sig=y=>y&&JSON.stringify([y.avail,y.jobs,y.exp]);if(sig(dd)!==sig(mnyM[x.id]))ch=true;mnyM[x.id]=dd});if(ch&&view==="money"&&!mnyBusy())render()},()=>{});
+  db.collection("moneymonths").onSnapshot(s=>{const first=arrived.moneymonths!==true;weekCame("moneymonths");let ch=false;s.docs.forEach(x=>{const dd=x.data(),sig=y=>y&&JSON.stringify([y.avail,y.jobs,y.exp]);if(sig(dd)!==sig(mnyM[x.id]))ch=true;mnyM[x.id]=dd});if(ch&&view==="money"&&!mnyBusy()||(first||ch)&&view==="analytics")render()},()=>weekFail("moneymonths"));
   db.doc("config/countdowns").onSnapshot(d=>{cdnBoot(d)},()=>{});
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
@@ -11946,6 +11973,91 @@ document.addEventListener("click",e=>{
   if(f){ndOpenBox=!ndOpenBox;render();const n=document.querySelector("[data-ndfold]");if(n)n.focus({preventScroll:true});return}
   const b=e.target.closest("[data-nd]");if(b){ndGive(b.dataset.ndid,b.dataset.nd);return}
   if(e.target.closest("[data-noday]")){ndNoDay=!ndNoDay;renderChips();render();const n=document.querySelector("#chips [data-noday]");if(n)n.focus({preventScroll:true})}});
+// the analytics page (#56): charts from what is already in the notebook, worked out here, nothing sent anywhere
+// functions only: the first draw can come before this file has run
+function anDays(n){return [...Array(n)].map((_,i)=>plusDays(-i))}
+function anNum(n){return (Math.round(n*10)/10).toLocaleString("ar-EG-u-nu-latn")}
+function anCard(key,title,note,body){
+  return `<section class="section an-card" data-an="${esc(key)}"><h2>${esc(title)}${note?`<small>${esc(note)}</small>`:""}</h2><div class="an-body">${body}</div></section>`}
+function anStat(key,label,value){return `<div class="an-stat" data-an="${esc(key)}"><b>${value}</b><span>${esc(label)}</span></div>`}
+function anEmpty(text){return `<div class="empty">${esc(text)}</div>`}
+// one row of a sideways bar chart: the number is written beside the bar, so the bar is never the only sign
+function anBar(name,value,max,fmt=anNum){
+  return `<div class="an-row"><span class="an-nm" dir="auto">${esc(name)}</span><span class="an-track"><i style="width:${max?value/max*100:0}%"></i></span><b>${fmt(value)}</b></div>`}
+
+function anStats(days,per){
+  const cells=[];
+  if(arrived.tasks===true){
+    cells.push(anStat("done","مهام منجزة، آخر 30 يومًا",anNum(days.reduce((a,d)=>a+(per[d]||0),0))));
+    if(evOn()&&evCfg.since)cells.push(anStat("late","مؤجلة 3 مرات أو أكثر",anNum(tasks.filter(t=>isOpen(t)&&evCount(t)>=3).length)));
+  }
+  if(arrived.focus===true)cells.push(anStat("focus","ساعات التركيز، آخر 30 يومًا",anNum(sumMin(sessions.filter(s=>days.includes(s.date)))/60)));
+  if(arrived.routine===true&&routineItems.length){
+    const two=anDays(14),n=routineItems.reduce((a,it)=>a+two.filter(d=>hbDone(d,it.id)).length,0);
+    cells.push(anStat("adherence","التزام العادات (14 يومًا)",anNum(Math.round(n/(routineItems.length*14)*100))+"%"));
+  }
+  return cells.length?`<div class="an-stats">${cells.join("")}</div>`:""}
+
+function anWeeks(per){
+  if(arrived.tasks!==true)return weekWait("tasks");
+  // four weeks of seven days, the oldest first; the last one ends today
+  const weeks=[3,2,1,0].map(w=>({w,n:[...Array(7)].reduce((a,_,i)=>a+(per[plusDays(-(w*7+i))]||0),0)}));
+  const max=Math.max(...weeks.map(x=>x.n));
+  if(!max)return anEmpty("لا توجد مهام منجزة في آخر 4 أسابيع.");
+  return `<div class="an-cols">${weeks.map(x=>`<div class="an-week"><b>${anNum(x.n)}</b><i style="height:${x.n/max*90}px"></i>
+    <span>${x.w?"قبل "+(x.w===1?"أسبوع":x.w===2?"أسبوعين":x.w+" أسابيع"):"هذا الأسبوع"}</span></div>`).join("")}</div>`}
+
+function anAreas(days){
+  if(arrived.focus!==true)return weekWait("focus");
+  const list=sessions.filter(s=>days.includes(s.date)),known=new Set(AREAS.map(a=>a[0]));
+  const rows=AREAS.map(([k,n])=>[n,sumMin(list.filter(s=>s.area===k))/60]);
+  // a timer with no task, or a section that was removed: still part of the total above
+  rows.push(["بدون قسم",sumMin(list.filter(s=>!known.has(s.area)))/60]);
+  const shown=rows.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(!shown.length)return anEmpty("لا يوجد وقت تركيز مسجل في آخر 30 يومًا.");
+  return shown.map(r=>anBar(r[0],r[1],shown[0][1])).join("")}
+
+// minutes slept: the calendar's own count (broken nights), else from bed to waking
+function anSlept(d){const s=(dsDocs[d]||{}).sleep||{};return +s.min||slSpan(s.from,s.to)}
+// done tasks on days of short, middle and long sleep; a group is shown only from 3 days up.
+// A sheet's day starts at 06:00, so tasks are counted by dsDoneDay, and the day still running is left out
+function anSleep(){
+  if(!dsLoaded)return weekWait("daysheet");
+  if(arrived.tasks!==true)return weekWait("tasks");
+  const per={};doneLeaves().forEach(t=>{const d=dsDoneDay(t);per[d]=(per[d]||0)+1});
+  const now=evWd(),days=[...Array(30)].map((_,i)=>evAdd(now,-i-1));
+  const groups=[["أقل من 6 ساعات",0,360],["من 6 إلى 7 ساعات",360,420],["7 ساعات أو أكثر",420,1441]];
+  const rows=groups.map(([n,a,b])=>{const ds=days.filter(d=>{const m=anSlept(d);return m>0&&m>=a&&m<b});
+    return [n,ds.length,ds.reduce((x,d)=>x+(per[d]||0),0)/(ds.length||1)]}).filter(r=>r[1]>=3);
+  if(rows.length<2)return anEmpty("تظهر المقارنة بعد تسجيل النوم لأيام أكثر.");
+  const max=Math.max(...rows.map(r=>r[2]));
+  return rows.map(r=>anBar(r[0],r[2],max)).join("")+`<small class="an-note">متوسط المهام المنجزة في اليوم. هذا ارتباط فقط، وليس سببًا.</small>`}
+
+function anMoney(){
+  if(arrived.moneymonths!==true&&!Object.keys(mnyM).length)return weekWait("moneymonths");
+  const now=today().slice(0,7);
+  const rows=[2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:mnyIncome(m).paid,out:mnyExpense(m).paid}});
+  const max=Math.max(...rows.map(r=>Math.max(r.inc,r.out)));
+  if(!max)return anEmpty("لا توجد مبالغ مدفوعة في آخر 3 أشهر.");
+  return rows.map(r=>`<h3 class="an-m">${esc(mnyMName(r.m,"long"))}</h3>${anBar("الداخل",r.inc,max,mnyFmt)}<div class="an-out">${anBar("الخارج",r.out,max,mnyFmt)}</div>`).join("")}
+
+function anHabits(){
+  if(arrived.routine!==true)return weekWait("routine");
+  if(!routineItems.length)return anEmpty("لا توجد عادات. يمكنك إضافتها من الإعدادات.");
+  const two=anDays(14).reverse();
+  return routineItems.map(it=>{const n=two.filter(d=>hbDone(d,it.id)).length;
+    return `<div class="an-hab"><span class="an-nm" dir="auto">${esc(it.t)}</span>
+      <span class="an-dots" aria-hidden="true">${two.map(d=>`<i class="${hbDone(d,it.id)?"on":""}"></i>`).join("")}</span><b>${n} من 14</b></div>`}).join("")}
+
+function analyticsView(){
+  const days=anDays(30),per={};
+  doneLeaves().forEach(t=>{per[t.doneDate]=(per[t.doneDate]||0)+1});
+  return `<div class="an">${anStats(days,per)}
+    ${anCard("weeks","المهام المنجزة كل أسبوع","",anWeeks(per))}
+    ${anCard("areas","ساعات التركيز حسب القسم","آخر 30 يومًا",anAreas(days))}
+    ${dsOn()&&(!dsLoaded||Object.keys(dsDocs).some(d=>anSlept(d)>0))?anCard("sleep","النوم والإنجاز","آخر 30 يومًا",anSleep()):""}
+    ${mnyOn?anCard("money","المالية","المدفوع، بالجنيه",anMoney()):""}
+    ${anCard("habits","العادات","آخر 14 يومًا",anHabits())}</div>`}
 </script>
 </body>
 </html>
