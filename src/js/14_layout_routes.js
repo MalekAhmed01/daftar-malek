@@ -113,8 +113,8 @@ let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_)
 {const _c=closeEditor;closeEditor=function(){edFlush();_c()}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
-  await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
+  const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
   render()}
 document.addEventListener("input",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-notes")edGrow();if(editing)edSave(false)});
 document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="INPUT"||e.target.type!=="text")});

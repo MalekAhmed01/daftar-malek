@@ -20,7 +20,7 @@ does not follow these yet; new and changed lines do.
    If something was refused or left out, the same message says so.
 6. **Undo puts back only what this action changed,** to the values from before. It deletes a row only if this same action made it. For tasks, in
    `01_core.js`: `undoMove` for its day, `undoOf` for any other fields (also of its project), `undoAdd` for a task just added. An undo that fails must
-   throw or return through `write()`: `toast()` then says so. (#216, #94)
+   throw (`undone(await write(…))`): the message then says so and can be pressed again. (#216, #94)
 7. **New data has to be known everywhere.** A new collection goes in `BT_COLS` (`patch_beta.py`), or restoring a file drops it, and gets a check in
    `BT_ROW`, or a bad file is taken as it is. What is kept on the device has an owner (`vOwner()`) and is removed at sign-out, in both places:
    `btWipeLocal` (accounts) and `gh-forget` (`35_github_store.js`). The one exception is a file with no other copy (books). Keys never go in a

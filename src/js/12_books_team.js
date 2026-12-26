@@ -51,7 +51,7 @@ function teamCard(p){const m=today().slice(0,8)+"01";
         <label>لينك الشيت<input type="url" id="tm-sheet-${esc(p.id)}" maxlength="300" value="${esc(p.sheet||"")}" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
         <div class="tm-acts"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-tmedit="">إلغاء</button><span style="flex:1"></span><button class="mini danger" type="button" data-tmdel="${esc(p.id)}">شيله من الفريق</button></div></form>`:""}
     ${open.map(t=>row(t,{timer:true})).join("")||`<div class="empty">مفيش فيديوهات مفتوحة معاه.</div>`}
-    <form class="inline pj-add" data-tmadd="${esc(p.id)}"><input type="text" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
+    <form class="inline pj-add" data-tmadd="${esc(p.id)}"><input type="text" id="tmadd-${esc(p.id)}" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
     <div class="tm-foot">${p.sheet&&/^\s*https?:\/\//i.test(p.sheet)?`<a class="h-link" href="${esc(p.sheet.trim())}" target="_blank" rel="noopener">افتح الشيت ↗</a>`:`<span class="note">مفيش لينك شيت.</span>`}
       <button type="button" class="h-link" data-tmcopy="${esc(p.id)}">${teamCopyAt[p.id]&&Date.now()-teamCopyAt[p.id]<4000?"✓ اتنسخ":"انسخ فيديوهات الشهر للشيت"}</button>
       ${ed?"":`<button type="button" class="h-link" data-tmedit="${esc(p.id)}">تعديل</button>`}</div></section>`}
@@ -79,5 +79,6 @@ document.addEventListener("submit",async e=>{const f=e.target;
   if(f.dataset&&f.dataset.tmsave){e.preventDefault();const id=f.dataset.tmsave,name=document.getElementById("tm-name-"+id).value.trim().slice(0,40);if(!name)return;
     team=team.map(p=>p.id===id?{...p,name,sheet:document.getElementById("tm-sheet-"+id).value.trim()}:p);teamEdit="";await saveTeam();render();return}
   if(f.dataset&&f.dataset.tmadd){e.preventDefault();const inp=f.querySelector("input"),title=inp.value.trim();if(!title)return;const p=team.find(x=>x.id===f.dataset.tmadd);
-    const id="t"+sid();if(!await write(id,{title,area:"work",kind:"",pri:"blue",client:findClient(title)||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,assignee:f.dataset.tmadd},true))return;
+    inp.value="";   // the redraw keeps what is in a box that has the cursor
+    const id="t"+sid();if(!await write(id,{title,area:"work",kind:"",pri:"blue",client:findClient(title)||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,assignee:f.dataset.tmadd},true)){if(!inp.value)inp.value=title;return}
     toast(`اتضاف لـ${p?p.name:""}`,undoAdd(id),id);const n=document.querySelector(`[data-tmadd="${CSS.escape(f.dataset.tmadd)}"] input`);if(n)n.focus()}});

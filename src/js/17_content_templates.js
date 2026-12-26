@@ -743,6 +743,8 @@ function ctAsk(msg,buttons){
   ctAskBtns=buttons||[];
   el.innerHTML=`<span class="ct-ask-msg">${esc(msg)}</span><span class="ct-ask-acts">${ctAskBtns.map((b,i)=>`<button type="button" class="ct-ask-btn${b.primary?" pri":""}" data-ctask="${i}">${esc(b.label)}</button>`).join("")}</span>`;
   el.hidden=false;
+  /* a message with «رجوع» can come while this waits for an answer: it goes above it (.toast in app.css) */
+  document.body.style.setProperty("--ask-top",innerHeight-el.getBoundingClientRect().top+"px");
 }
 
 function ctOnTaskDone(t){

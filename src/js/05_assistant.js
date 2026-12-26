@@ -147,14 +147,14 @@ async function aiApply(mi){
       else if(a.type==="sub"){const p=tasks.find(x=>x.id===a.parent);if(!p)continue;
         if(!await write("t"+id,{title:a.title.trim().slice(0,160),area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true))continue;
         if(p.status==="done")await applyDone(p,false);expanded.add(p.id);saveExpanded();
-        const back=was();undo=async()=>{await undoAdd("t"+id)();await back()}}
+        undo=undoAdd("t"+id,was())}
       else if(a.type==="note"){if(!await writeNote("n"+id,{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true))continue;
         undo=()=>notesCol.doc("n"+id).delete()}
       a.applied=true;did.unshift([a,undo])}catch(_){}
   }
   const show=()=>{aiKeep();paintAi();render()};show();
-  /* last one first: two changes can be to the same task */
-  if(did.length)toast(`اتطبق ${did.length}`,async()=>{for(const [a,undo] of did){await undo();a.applied=false}show()});
+  /* last one first: two changes can be to the same task. A finished task of a video asks whether to move the video: that goes too */
+  if(did.length)toast(`اتطبق ${did.length}`,async()=>{ctAskClose();for(const [a,undo] of did){await undo();a.applied=false}show()});
   else toast("مفيش حاجة اتطبقت")}
 
 function aiSetupHtml(msg){const c=aiCfg||{prov:"gemini",key:"",model:""};const p=AI_PROV[c.prov]||AI_PROV.gemini;

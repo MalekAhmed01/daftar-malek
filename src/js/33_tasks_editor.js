@@ -14,8 +14,8 @@ document.addEventListener("submit",async e=>{
   const f=e.target;
   if(f.dataset&&f.dataset.addsub){e.preventDefault();const inp=f.querySelector("input");const title=inp.value.trim();if(!title)return;
     const p=tasks.find(x=>x.id===f.dataset.addsub);if(!p||p.parentId||p.course||p.book||p.repeat||p.repeatOf)return;inp.value="";
-    await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-    if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
+    const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+    if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
     render();return}
 });
 
@@ -109,7 +109,7 @@ async function afterResolveStep(undo){
   const left=subsOf(p.id).filter(s=>s.status!=="done");
   if(left.length){paintResolve();render();return}
   closeResolve();
-  if(p.status!=="done"&&await applyDone(p,true))toast(`«${clip(p.title,30)}» خلص`,undo&&undo(),p.id);
+  if(p.status!=="done"&&await applyDone(p,true))toast((undo?"بقى تاسك لوحده · ":"")+`«${clip(p.title,30)}» خلص`,undo&&undo(),p.id);
   render();
 }
 $("#resolve-ov").addEventListener("click",async e=>{
@@ -147,7 +147,7 @@ document.addEventListener("click",e=>{
     if(on&&!dueHolds(t)&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
       const {id,...data}=t,n=notes.find(x=>x.id===t.noteId),was={resolved:!!n.resolved,resolvedAt:n.resolvedAt||null},r=col.doc(id);
       /* the row was deleted, so «رجوع» makes it again */
-      const undo=async()=>{await (r.create||r.set)(data);await writeNote(n.id,was);render()};
+      const undo=async()=>{await (r.create||r.set)(data);undone(await writeNote(n.id,was));render()};
       (async()=>{try{await r.delete();tasks=tasks.filter(x=>x.id!==id);const back=await writeNote(n.id,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس",undo,id)}
         catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
     toast(on?(dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
@@ -230,6 +230,7 @@ $("#ed-delete").addEventListener("click",async()=>{
   const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);closeEditor();await toTrash("task",gone,subs);
   try{for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});if(pid)await syncParent(pid);else render()}catch(e){toast("ماتمسحش، جرّب تاني")}
 });
+let edAdding=false;   // a new task on its way: a second press must not add it twice
 $("#editor").addEventListener("submit",async e=>{
   e.preventDefault();const quiet=edQuiet;edQuiet=false;
   const title=$("#f-title").value.trim();if(!title)return;
@@ -258,11 +259,14 @@ $("#editor").addEventListener("submit",async e=>{
     Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
     const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const nid=fromNote,n=nid&&notes.find(x=>x.id===nid);if(nid){data.noteId=nid;data.noteKind="task"}
-    if(!await write(id,data,true))return;   // not saved: the window stays open with its words
-    closeEditor();
+    /* not saved: the window stays open with its words. Closed first and shown again, it would take one step back too many in the browser's history */
+    if(edAdding)return;edAdding=true;let saved=false;
+    try{saved=await write(id,data,true)}finally{edAdding=false}
+    if(!saved)return;
+    if(!editing)closeEditor();   // another task can be open by now
     const gone=undoAdd(id),was=n&&{review:!!n.review,resolved:!!n.resolved,resolvedAt:n.resolvedAt||null,taskId:n.taskId||null};
     if(nid)await writeNote(nid,{review:false,resolved:true,resolvedAt:Date.now(),taskId:id});
-    toast(`أُضيفت إلى «${data.planDate?"اليوم":AREA[area]||""}»`+capHeld(),was?async()=>{if(await writeNote(nid,was))await gone()}:gone,id);
+    toast(`تمت الإضافة إلى «${data.planDate?"اليوم":AREA[area]||""}»`+capHeld(),was?async()=>{undone(await writeNote(nid,was));await gone()}:gone,id);
   }
 });
 
