@@ -1,0 +1,13 @@
+/* ===== what the watch page (50_watch.js) its player (52_player.js) and its pages (53_watch_pages.js) remember =====
+   Read before every other script file, the stores (35) included: a store that already has the rows delivers them while the script is still running, and a var
+   set further down would then be read as undefined, or write an empty list over the rows. */
+var watchList=[],wvLists=[],wvAdd="",wvAddList="",wvErr="",wvText="",wvBase="",wvT=0;
+/* the page that is open (53_watch_pages.js): an item, a list ("none": what is in no list), its tab and its search */
+var wvId="",wvList="",wvTab="",wvTabAt="",wvQ="",wvFull=false,wvBig=false,wvInApp=false,wvLeaving=false,wvKept={},wvLost={},wvComposing=false,wvEsc=false,wvWin=null,wvMoving="",wvSeen={},wvLookT=0;
+var WV_HOST="https://www.youtube.com",WV_YT=/^[\w-]{11}$/;
+/* a playlist that can be embedded: a mix (RD…) and «watch later» or «liked» (WL, LL) cannot */
+var WV_LIST=/^(PL|UU|FL|OLAK5uy_)[\w-]{10,60}$/,WV_SP=/^(track|album|playlist|episode|show)\/[A-Za-z0-9]{22}$/;
+/* Spotify's picture: an address from a stored row is used only when it is one of theirs (scripts/csp.py allows the same) */
+var WV_THUMB=/^https:\/\/((i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image|mosaic\.scdn\.co\/\d+)\/[A-Za-z0-9]+$/;
+function wvKind(v){return v.kind||"video"}
+var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;

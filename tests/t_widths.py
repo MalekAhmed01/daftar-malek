@@ -1,6 +1,6 @@
 from harness import *
 # nothing sticks out sideways at any width, and big screens scale up
-VIEWS=["today","all","proj","notes","focus","week","analytics","clients","settings"]
+VIEWS=["today","all","proj","notes","focus","week","analytics","watch","clients","settings"]
 for w in [320,375,768,1024,1440,1920,2560]:
     with page(w,900) as pg:
         bad=[]
