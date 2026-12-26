@@ -53,8 +53,8 @@ for build in (None, SB_BUILD):
             return False
         ok(stored(lambda: rows("watch").get("w" + YT, {}).get("pos") == 90), "the address's time is where it starts")
         pg.click("#view .wv-card [data-wv-open]")
-        ok(until(pg, "document.querySelector('#view iframe.wv-frame')"), "the video plays in the page")
-        src = pg.get_attribute("#view iframe.wv-frame", "src")
+        ok(until(pg, "document.querySelector('#wv-player iframe.wv-frame')"), "the video plays in the page")
+        src = pg.get_attribute("#wv-player iframe.wv-frame", "src")
         ok(src.startswith(f"https://www.youtube-nocookie.com/embed/{YT}?") and "enablejsapi=1" in src and "start=90" in src, "from the address without cookies: " + src)
         ok(until(pg, "document.querySelector('.mdx-box[data-md=\"w-text\"] .cm-content')"), "the notes are the app's Markdown editor")
         # a note is plain words; an arrow on an empty line brings the minute

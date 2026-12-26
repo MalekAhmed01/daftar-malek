@@ -10,7 +10,7 @@ def outside(pg):
     c = pg.context
     c.route("https://www.youtube.com/oembed**", lambda r: r.fulfill(status=200, headers={"access-control-allow-origin": "*"}, content_type="application/json", body='{"title":"محاضرة","author_name":"c"}'))
     c.route("https://i.ytimg.com/**", lambda r: r.fulfill(status=200, content_type="image/png", body=base64.b64decode(PNG))); c.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body=FRAME))
-def say(pg, t, s): pg.evaluate("([t,s])=>document.querySelector('iframe').contentWindow.postMessage(JSON.stringify({event:'say',info:{currentTime:t,duration:3000,playerState:s}}),'*')", [t, s]); pg.wait_for_timeout(200)
+def say(pg, t, s): pg.evaluate("([t,s])=>document.querySelector('#wv-player iframe').contentWindow.postMessage(JSON.stringify({event:'say',info:{currentTime:t,duration:3000,playerState:s}}),'*')", [t, s]); pg.wait_for_timeout(200)
 def video(pg):
     outside(pg); pg.evaluate("goView('watch')"); pg.wait_for_selector("#wv-url"); pg.fill("#wv-url", "https://youtu.be/" + YT); pg.press("#wv-url", "Enter"); pg.click("#view .wv-card [data-wv-open]"); ready(pg, "w-text"); pg.wait_for_timeout(300)
 row = lambda pg, c: list(pg.gh.load_json(c).values())
@@ -32,7 +32,7 @@ def back_from_the_bin(pg):
     n = row(pg, "notes"); ok(any(x.get("title") == "قديمة" and x["text"] == "أ" for x in n) and any(x.get("title") == "جديدة" and x.get("items") for x in n), "a list and a text are two notes")
 
 def the_place(pg):
-    video(pg); say(pg, 1200, 1); pg.evaluate("goView('today')"); saved(pg); ok(row(pg, "watch")[0]["pos"] == 1200, "setup: watched to 20:00"); pg.evaluate("goView('watch')"); ready(pg, "w-text"); pg.wait_for_timeout(300); say(pg, 0, 5); pg.click("#view [data-wv-stamp]"); ok("[20:00]" in value(pg, "w-text"), "back on the page, not played yet: the minute is still 20:00: %r" % value(pg, "w-text")); pg.evaluate("goView('today')"); saved(pg); ok(row(pg, "watch")[0]["pos"] == 1200, "and the place is kept: %s" % row(pg, "watch")[0]["pos"])
+    video(pg); say(pg, 1200, 1); pg.evaluate("goView('today')"); pg.click("#wv-player [data-wv-shut]"); saved(pg); ok(row(pg, "watch")[0]["pos"] == 1200, "setup: watched to 20:00"); pg.evaluate("goView('watch')"); ready(pg, "w-text"); pg.wait_for_timeout(300); say(pg, 0, 5); pg.click("#view [data-wv-stamp]"); ok("[20:00]" in value(pg, "w-text"), "back on the page, not played yet: the minute is still 20:00: %r" % value(pg, "w-text")); pg.evaluate("goView('today')"); saved(pg); ok(row(pg, "watch")[0]["pos"] == 1200, "and the place is kept: %s" % row(pg, "watch")[0]["pos"])
 
 def undo(pg):
     video(pg); say(pg, 90, 1); K = pg.keyboard; pg.click(ED("w-text")); K.type("فكرة أولى"); pg.wait_for_timeout(700); K.press("Enter"); K.press("ArrowLeft"); ok("[1:30]" in value(pg, "w-text"), "setup: a minute by the arrow"); K.press("ControlOrMeta+z"); ok("[1:30]" not in value(pg, "w-text") and "فكرة أولى" in value(pg, "w-text"), "undo takes the minute away, not the words: %r" % value(pg, "w-text"))

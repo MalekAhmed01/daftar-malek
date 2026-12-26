@@ -434,6 +434,7 @@ function btAsk(id,html,onForm){const w=document.createElement("div");w.className
   const f=w.querySelector("form");if(f&&onForm)f.addEventListener("submit",e=>{e.preventDefault();onForm(w,e)});return w}
 function sbLoginScreen(){return new Promise(res=>{
   if(document.getElementById("bt-login"))return;
+  wvStop(false);   // nothing plays on behind the wall, where it could not be closed; the session cannot write the place
   const w=btAsk("bt-login",`<form class="wl-card" id="bt-form" autocomplete="on"><div class="wl-top"><span class="wl-logo" aria-hidden="true">${BT_LOGO}</span><h2>دفتري</h2><p class="bt-sub">ادخل بالإيميل والباسورد اللي اتبعتولك.</p></div>
     <label>الإيميل<input class="bt-in" id="bt-email" type="email" inputmode="email" autocomplete="username" required dir="ltr" autocapitalize="off" spellcheck="false"></label>
     <label>الباسورد<input class="bt-in" id="bt-pw" type="password" autocomplete="current-password" required dir="ltr"></label>
@@ -541,7 +542,7 @@ const BT_ROW={
   dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btNum(v.egp)&&btIs(v.day,BT_DAY),
   dealedits:v=>btStr(v.dealId)&&btNum(v.at)&&btStr(v.note),
   clients:v=>btStr(v.name),
-  watch:v=>btIs(v.ytId,/^[\w-]{11}$/)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.addedAt)&&btNum(v.openedAt)};
+  watch:v=>wvOk(v)&&btIs(v.ytId,WV_YT)&&btIs(v.thumb,WV_THUMB)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.idx)&&btNum(v.addedAt)&&btNum(v.openedAt)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من "+BT_MAXFILE/1048576+" ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
