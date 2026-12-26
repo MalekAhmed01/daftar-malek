@@ -211,6 +211,8 @@ A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). T
 
 `src/js/41_insights.js`: plain sentences from tasks and routine days, computed in the page. A comparison is shown only with at least 3 days on each side. Tests: `t_insights.py`.
 
+`src/js/49_analytics.js`: the analytics page (`#/analytics`). Plain CSS bars over tasks, focus sessions, routine days, the daily sheet's sleep and the money months; nothing is sent anywhere. Sleep and money appear only when those sections are on. Tests: `t_analytics.py`.
+
 ## The writing box of the notes and the journal
 
 `src/js/47_md_editor.js`. The text is Markdown and its look shows while typing; the signs (`**`, `##`) show only where the cursor is. The

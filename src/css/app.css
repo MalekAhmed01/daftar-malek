@@ -2170,3 +2170,26 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .cl-note{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:10px 16px;border-top:1px solid var(--line);font-size:15px;text-align:right;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .cl-note:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 @media (pointer:coarse){.k-client select,.cl-note{min-height:44px}}
+
+/* analytics page (49_analytics.js): plain bars, each with its number written beside it */
+.an{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.an-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.an-stat{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:10px 14px;display:flex;flex-direction:column}
+.an-stat b{font-size:26px}
+.an-stat span,.an-note{color:var(--muted);font-size:13px}
+.an-body{padding:4px 16px 16px}
+.an-row,.an-hab{display:flex;align-items:center;gap:10px;margin-block:6px;font-size:13px}
+.an-nm{flex:0 0 34%;min-width:0;overflow-wrap:anywhere;text-align:right}
+.an-track{flex:1;height:10px;background:var(--grid);border-radius:999px;overflow:hidden}
+.an-track i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.an-out .an-track i{background:var(--yellow)}
+.an-row b,.an-hab b{flex:0 0 5.5em;font-weight:600}
+.an-m{font-size:13px;margin:10px 0 0}
+.an-cols{display:flex;align-items:flex-end;gap:8px}
+.an-week{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;text-align:center}
+.an-week span{min-height:3em}
+.an-week i{width:24px;background:var(--accent);border-radius:var(--ct-r-xs) var(--ct-r-xs) 0 0}
+.an-dots{flex:1;display:flex;gap:3px}
+.an-dots i{flex:1;max-width:16px;height:14px;border-radius:var(--ct-r-xs);border:1px solid var(--line)}
+.an-dots i.on{background:var(--accent);border-color:var(--accent)}
+.an-note{display:block;margin-top:8px}
