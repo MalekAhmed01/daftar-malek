@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tTjAHRl5254g3IXLssbF7kPXbnUDduIOwWWpQo8ZMA8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ksxIDOdkEhes1ooKZYhlGHYd+8MJgWLrHoKhK6rnkUA=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2558,7 +2558,7 @@ html body.wv-full.wv-full #view{margin:0!important;padding:0!important;border:0;
 /* little height: the keyboard is open (less around the writing), or the phone is on its side (the two beside each other) */
 .wv-full.wv-low .wv-slot:not(.sp){height:200px}
 @media (orientation:portrait){.wv-full.wv-low .wv-ctl{display:none}.wv-full.wv-low .wv-notes{padding:6px 12px}.wv-full.wv-low .wv-bar{margin-block-end:0}}
-@media (orientation:landscape){.wv-full.wv-low .wv-cols{flex-direction:row}.wv-full.wv-low .wv-side{flex:1.2 1 0;overflow-y:auto}.wv-full.wv-low .wv-slot:not(.sp){height:max(200px,calc(var(--wv-vh,100dvh) - 126px))}
+@media (orientation:landscape){.wv-full.wv-low .wv-cols{flex-direction:row}.wv-full.wv-low .wv-side{flex:1.2 1 0;overflow-y:auto;display:flex;flex-direction:column}.wv-full.wv-low .wv-slot:not(.sp){flex:1 1 0;height:auto;min-height:200px}.wv-full.wv-low .wv-side>:not(.wv-slot){flex:none}
   .wv-full.wv-low .wv-notes{flex:1 1 0;width:auto;max-width:none;height:100%}}
 .wv-full .wv-notes{flex:1;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:960px;margin-inline:auto}
 .wv-full .wv-box{flex:1;min-height:0;overflow-y:auto}.wv-full .wv-box .cm-scroller{max-height:none}.wv-full .wv-box .cm-content,.wv-full .wv-box textarea{min-height:100%}
@@ -8253,7 +8253,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="904077052452";
+const NV_ID="141324621277";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
