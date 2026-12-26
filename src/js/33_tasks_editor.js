@@ -28,9 +28,10 @@ async function toggleRoutine(id){
   try{await rtToggle(today(),id)}catch(e){toast("ماتحفظش، جرّب تاني")}
 }
 /* true = saved. Say «اتحفظت» only then (#92) */
-async function writeNote(id,data,isNew){
+/* how: data is a change to be merged with what is stored (38_doc_merge.js); a note deleted elsewhere is not made again */
+async function writeNote(id,data,isNew,how){
   if(!notesCol){toast("الحفظ مش متاح هنا، والنوت ما اتحفظتش");return false}
-  try{isNew?await notesCol.doc(id).set(data):await notesCol.doc(id).update(data);return true}catch(e){toast("ماتحفظش، جرّب تاني");return false}
+  try{const r=notesCol.doc(id);await(isNew?r.set(data):how?r.patch(data,how,null):r.update(data));return true}catch(e){toast("ماتحفظش، جرّب تاني");return false}
 }
 document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-rt]");if(r){toggleRoutine(r.dataset.rt);return}

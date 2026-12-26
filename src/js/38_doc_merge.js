@@ -57,14 +57,18 @@ function lineHunks(a,b){
     if(j>=y.length||(i<x.length&&len[i+1][j]>=len[i][j+1])){i++;h[1]++}else h[2].push(y[j++])}
   return out}
 /* three-way merge of a text: «was» is what both sides started from, «ours» is this device's text, «theirs» what is stored now.
-   changes to different lines are all applied; where both changed the same lines, both versions are kept (theirs first) */
+   changes to different lines are all applied; where both changed the same lines, both versions are kept (theirs first).
+   Spaces at the end of a line are no change of it: a phone's keyboard puts one after every word, and the line would be kept twice. They stay where their line does */
 function textMerge(was,ours,theirs){
   if(ours===theirs||theirs===was)return ours;
   if(ours===was)return theirs;
-  const base=was.split("\n"),all=[...lineHunks(base,theirs.split("\n")).map(h=>[...h,0]),...lineHunks(base,ours.split("\n")).map(h=>[...h,1])]
+  const base=was.split("\n"),exact=new Set(base),near=new Map(base.map(l=>[l.trimEnd(),l]));
+  const plain=L=>L.map(l=>exact.has(l)||!near.has(l.trimEnd())?l:near.get(l.trimEnd()));
+  const T=theirs.split("\n"),O=ours.split("\n"),t0=plain(T),o0=plain(O);
+  const all=[...lineHunks(base,t0).map(h=>[...h,0]),...lineHunks(base,o0).map(h=>[...h,1])]
     .sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]);
   const clash=(s,e,h)=>(h[0]<e&&s<h[1])||(s===e&&h[0]===h[1]&&h[0]===s);
-  const has=(a,b)=>!b.length||a.some((_,i)=>b.every((l,j)=>a[i+j]===l));
+  const has=(a,b)=>!b.length||a.some((_,i)=>b.every((l,j)=>i+j<a.length&&a[i+j].trimEnd()===l.trimEnd()));
   const out=[];let at=0;
   for(let i=0;i<all.length;){
     const s=all[i][0];let e=all[i][1],j=i+1;
@@ -73,7 +77,18 @@ function textMerge(was,ours,theirs){
     const mine=all.slice(i,j).some(h=>h[3]===1),other=all.slice(i,j).some(h=>h[3]===0);
     let lines;
     if(!other)lines=side(1);else if(!mine)lines=side(0);
-    else{const t=side(0),o=side(1);lines=has(t,o)?t:has(o,t)?o:[...t,...o]}
+    else{
+      const t=side(0),o=side(1);
+      /* the lines that one side only put between others: they go after what the other side made of those, instead of the old ones a second time */
+      const put=n=>{const h=all.slice(i,j).filter(x=>x[3]===n);return h.every(x=>x[0]===x[1])?h.flatMap(x=>x[2]):null},pt=put(0),po=put(1);
+      const and=(a,b)=>has(a,b)?a:[...a,...b];
+      lines=pt&&!po?and(o,pt):po&&!pt?and(t,po):has(t,o)?t:has(o,t)?o:[...t,...o]}
     out.push(...base.slice(at,s),...lines);at=e;i=j}
   out.push(...base.slice(at));
-  return out.join("\n")}
+  const res=out.slice();
+  for(const [L,typed] of [[t0,T],[o0,O]]){
+    if(L.every((l,i)=>l===typed[i]))continue;
+    let i=0,j=0;const same=n=>{for(;i<n;i++,j++)if(L[i]!==typed[i])res[j]=typed[i]};
+    for(const [s,e,add] of lineHunks(L,out)){same(s);i=e;j+=add.length}
+    same(L.length)}
+  return res.join("\n")}

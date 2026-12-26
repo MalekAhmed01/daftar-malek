@@ -13,7 +13,7 @@ const KI={
   bulb:'<svg viewBox="0 0 24 24"><path d="M9 18.5h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
   check:'<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>'};
 let kc={open:false,title:"",text:"",list:false,items:[],color:"",pinned:false,area:""},kmId="",kmD=null,kMenu=null;
-let kmO=null,kmRead=false,kQ="",kFind=false;   // kmO: the note as the window opened it, so only what was typed is written; kmRead: shown formatted; kQ: the search box of the page; kFind: a phone shows that box
+let kmO=null,kmRead=false,kQ="",kFind=false;   // kmO: the stored note that kmD was made from, so only what was typed is written, and merged with what another device wrote; kmRead: shown formatted; kQ: the search box of the page; kFind: a phone shows that box
 const kDocked=()=>view==="notes"&&matchMedia("(min-width:900px)").matches;   // beside the list only where the list is
 const kHasMd=s=>!String(s||"").startsWith("---")&&/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```)|\*\*[^*\n]+\*\*|https?:\/\/|\[[^\]\n]+\]\(/m.test(String(s||""));
 /* words that will be stored, so unlike kPreview nothing is dropped but the pairs of marks around whole words: an address is written beside its words, and a sign
@@ -43,8 +43,8 @@ function kPop(n,scope){if(!kMenu||kMenu.scope!==scope||kMenu.id!==(n?n.id:"kc"))
       <button type="button" class="k-mi" data-ktoggle="${esc(id)}">${n.items?"شيل المربعات":"ورّي المربعات"}</button>`:""}
     <label class="k-mi k-area">القسم <select data-karea="${esc(id)}" aria-label="القسم">${areaOpts}</select></label></div>`}
 function kListEd(scope,items){const open=items.map((it,i)=>[it,i]).filter(([it])=>!it.done),done=items.map((it,i)=>[it,i]).filter(([it])=>it.done);
-  const row=([it,i])=>`<div class="kl-row ${it.done?"on":""}"><button type="button" class="k-cb" data-klcb="${scope}|${i}" aria-pressed="${!!it.done}" aria-label="${it.done?"شيل العلامة":"علّم"}">${it.done?KI.check:""}</button><input type="text" class="kl-in" dir="auto" data-kli="${scope}|${i}" value="${esc(it.t)}" maxlength="300" aria-label="عنصر"><button type="button" class="kl-x" data-klx="${scope}|${i}" aria-label="امسح العنصر">×</button></div>`;
-  return `<div class="k-list">${open.map(row).join("")}<div class="kl-row kl-add"><span class="kl-plus">+</span><input type="text" class="kl-in" dir="auto" data-klnew="${scope}" maxlength="300" placeholder="عنصر جديد" aria-label="عنصر جديد"></div>
+  const row=([it,i])=>`<div class="kl-row ${it.done?"on":""}"><button type="button" class="k-cb" data-klcb="${scope}|${i}" aria-pressed="${!!it.done}" aria-label="${it.done?"شيل العلامة":"علّم"}">${it.done?KI.check:""}</button><input type="text" class="kl-in" dir="auto" data-kli="${scope}|${i}" data-kid="${esc(it.id||"")}" value="${esc(it.t)}" maxlength="300" aria-label="عنصر"><button type="button" class="kl-x" data-klx="${scope}|${i}" aria-label="امسح العنصر">×</button></div>`;
+  return `<div class="k-list">${open.map(row).join("")}<div class="kl-row kl-add"><span class="kl-plus">+</span><input type="text" class="kl-in" dir="auto" data-klnew="${scope}" value="${esc(kOf(scope).add||"")}" maxlength="300" placeholder="عنصر جديد" aria-label="عنصر جديد"></div>
     ${done.length?`<div class="kl-done-h">${done.length} ${done.length===1?"عنصر متعلّم":"عناصر متعلّمة"}</div>${done.map(row).join("")}`:""}</div>`}
 function kComposer(){if(!kc.open)return `<div class="kcomp" id="kc"><button type="button" class="kc-open" data-kcopen="text">اكتب نوت…</button>${kIc("list",`data-kcopen="list"`,"لستة جديدة")}</div>`;
   return `<div class="kcomp on" id="kc" data-c="${esc(kc.color)}">
@@ -84,7 +84,7 @@ function kGrow(){document.querySelectorAll(".k-body-in").forEach(t=>{if(t.md)ret
 // composer
 function kcOpen(list){if(movedOn()){movedSay();return}kc={open:true,title:"",text:"",list:!!list,items:[],color:"",pinned:false,area:""};nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];kMenu=null;render();
   const f=list?document.querySelector('[data-klnew="kc"]'):$("#n-text");if(f)f.focus()}
-async function kcClose(done){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
+async function kcClose(done){if(!kc.open)return;lwItem("kc");const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
   if(has){kQ="";const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,...(d.client?{client:d.client}:{}),labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
     nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){if(!movedOn()){kc=d;nNewLabels=data.labels}render()}}   // not saved: open it again as it was
@@ -94,8 +94,12 @@ async function kcClose(done){if(!kc.open)return;const d=kc;kc={...kc,open:false}
 // a new note from a client's card
 /* a list has no place for headings and signs, and a text none for ticks: the way back is what was stored */
 const kBackTo=n=>{const was=JSON.parse(JSON.stringify({text:n.text||"",items:n.items||null}));return()=>toast(was.items?"تحوّلت إلى نص":"تحوّلت إلى قائمة",async()=>{
-  if(!await writeNote(n.id,was)||kmId!==n.id)return;
-  kmD={...kmD,...JSON.parse(JSON.stringify(was))};kmO={...kmO,...was};kmPaint()})};
+  if(kmId===n.id){lwItem("km");await kSave()}
+  const now=notes.find(x=>x.id===n.id);if(!now)return;
+  /* what was written since, here or on another device, comes along: it is what differs from the list (or the text) that was made */
+  const t=textMerge(kItemText(was),kAsText(was),kAsText(now)),to=was.items?{text:"",items:kToItems(t,was.items)}:{text:t,items:null};
+  undone(await writeNote(n.id,to));if(kmId!==n.id)return;
+  kmD={...kmD,...JSON.parse(JSON.stringify(to))};kmO={...kmO,...to};kmPaint()})};
 /* an empty new note is closed, and what the device kept of it before its words were deleted is dropped (42_last_words.js) */
 function kcShutEmpty(){if(!kc.open||!kcEmpty())return;lwKeep();kc={...kc,open:false}}
 const kcEmpty=()=>!(kc.title.trim()||kc.text.trim()||kc.items.some(i=>i.t.trim()));
@@ -103,7 +107,8 @@ function kNewFor(name){kcShutEmpty();goView("notes");nFilter="";render();
   if(kc.open){toast("لديك ملاحظة لم تُحفظ بعد");return}
   kcOpen(false);if(!kc.open)return;kc.client=name;kc.back="clients";render();const f=$("#n-text");if(f)f.focus()}
 // the note window: beside the list on a wide screen, the whole screen on a phone
-const kDraft=n=>({title:n.title||"",text:n.text||"",items:n.items?JSON.parse(JSON.stringify(n.items)):null});
+// the three fields of an item in one order: the database gives them back in its own, and that is not a change
+const kDraft=n=>({title:n.title||"",text:n.text||"",items:n.items?n.items.map(i=>({id:i.id,t:String(i.t||""),done:!!i.done})):null});
 function kMark(){document.querySelectorAll(".kcard[data-nid]").forEach(c=>c.dataset.nid===kmId?c.setAttribute("aria-current","true"):c.removeAttribute("aria-current"))}
 function kOpen(id){const n=notes.find(x=>x.id===id);if(!n)return;if(kmId&&kmId!==id)kClose();   // the open one is saved first
   else if(kmId===id){const f=$("#km-text")||$("#km-title");if(f)f.focus();return}   // already open: what was typed stays
@@ -115,7 +120,10 @@ function kOpen(id){const n=notes.find(x=>x.id===id);if(!n)return;if(kmId&&kmId!=
     const p=!n.items&&kHasMd(n.text)?0:f.value.length;f.setSelectionRange(p,p);if(p)mdShow(f)}}}   // a formatted note is read from its start
 function kEdited(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new Date(t),ds=ymd(d);
   return (n.editedAt?"اتعدلت ":"اتعملت ")+(ds===today()?"الساعة "+fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds))}
-function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const at=focusEl(),keep=at&&at.closest&&at.closest("#kmodal")?(at.id||at.dataset.kli||at.dataset.klnew):"";
+function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const at=focusEl(),was=at&&at.closest&&at.closest("#kmodal")?at.dataset:null;
+  /* the box in use, by its item and not by its place: another device may have put a row above it */
+  const keep=!was?"":at.id?"#"+at.id:was.kid?`[data-kid="${CSS.escape(was.kid)}"]`:was.kli?`[data-kli="${was.kli}"]`:was.klnew?"[data-klnew]":was.labnew?"[data-labnew]":"";
+  const lab=was&&was.labnew?at.value:"",list=$("#kmodal .k-list"),top=list?list.scrollTop:0,pos=keep&&!at.md&&typeof at.selectionStart==="number"?[at.selectionStart,at.selectionEnd]:null;kComposing=false;
   document.body.classList.toggle("k-docked",kDocked());const md=!mdCm&&!kmD.items&&kHasMd(kmD.text);
   $("#kmodal").innerHTML=`<div class="kmod" data-c="${esc(n.color||"")}" role="dialog" aria-modal="${!kDocked()}" aria-label="النوت">
     <div class="k-top"><button type="button" class="k-ic k-back" data-kmclose="1" aria-label="رجوع" title="رجوع">${KI.back}</button><input type="text" id="km-title" class="k-title-in" dir="auto" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
@@ -124,48 +132,119 @@ function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const a
     ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${esc(n.id)}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="km-meta">${esc(kEdited(n))}${n.area&&AREA[n.area]?` · ${esc(AREA[n.area])}`:""}</div>
     <div class="k-bar">${kTools(n,"km")}${md?`<button type="button" class="k-close" data-kmedit="1">${kmRead?"تعديل":"عرض"}</button>`:""}</div>${kPop(n,"km")}</div>`;
-  mdMount();kLinks($("#kmodal .km-read"));kGrow();if(keep){const el=document.getElementById(keep)||document.querySelector(`#kmodal [data-kli="${keep}"],#kmodal [data-klnew="${keep}"]`);if(el)el.focus()}}
+  mdMount();kLinks($("#kmodal .km-read"));kGrow();{const l=$("#kmodal .k-list");if(l)l.scrollTop=top}
+  if(!keep)return;let el=document.querySelector("#kmodal "+keep);if(el&&lab)el.value=lab;
+  /* its item is gone, or the text became a list: the next letters go in the box of a new item, not nowhere */
+  if(!el){el=document.querySelector("#kmodal [data-klnew],#kmodal #km-text");if(el)el.focus();return}
+  el.focus();if(pos&&!el.md)el.setSelectionRange(...pos)}
 // bare addresses in the formatted view become links (built as elements, never as markup)
 function kLinks(box){if(!box)return;const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),list=[];while(w.nextNode())if(!w.currentNode.parentElement.closest("a,code"))list.push(w.currentNode);
   list.forEach(t=>{const parts=t.data.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?()\[\]{}،؛؟])/);if(parts.length<2)return;t.replaceWith(...parts.map((p,i)=>{if(i%2===0)return p;const a=document.createElement("a");a.href=a.textContent=p;a.target="_blank";a.rel="noopener";return a}))})}
+// spaces and empty lines at the end of a text are not words: they are not saved, and what is stored keeps its own
+const kTail=s=>s.slice(s.trimEnd().length);
 // what was typed since the window opened (not what another device changed meanwhile)
 function kChanges(d,o){const ch={};if(d.title.trim()!==o.title.trim())ch.title=d.title.trim();
   if(d.items){const it=d.items.filter(i=>i.t.trim());if(JSON.stringify(it)!==JSON.stringify((o.items||[]).filter(i=>i.t.trim())))ch.items=it}
-  else if(d.text.trim()!==o.text.trim())ch.text=d.text.trim();
+  else if(d.text.trimEnd()!==o.text.trimEnd())ch.text=d.text.trim()?d.text.trimEnd()+kTail(o.text):"";
   if(Object.keys(ch).length)ch.editedAt=Date.now();return ch}
-// the app going to the background: save, and the window stays
-async function kSave(){clearTimeout(kTimer);if(!kmId||!kmD)return;const id=kmId,ch=kChanges(kmD,kmO),n=notes.find(x=>x.id===id);if(!ch.editedAt||!n)return;const sent=JSON.parse(JSON.stringify(kmD));
+/* 26 Dec: a note was written whole, so the last of two devices to save erased the words of the other. Now the text goes with the text it was made from and is
+   merged line by line, and a list goes as changes by item (38_doc_merge.js). The same item written on both keeps the last one. */
+const kIds=l=>l.every(i=>i.id)&&new Set(l.map(i=>i.id)).size===l.length;
+function kRowChanges(base,now){
+  const old=new Map(base.map(x=>[x.id,x])),left=new Set(now.map(x=>x.id)),out=base.filter(x=>!left.has(x.id)).map(x=>({id:x.id,_del:true}));
+  now.forEach((x,i)=>{
+    const was=old.get(x.id),_after=i?now[i-1].id:"",o={id:x.id};
+    if(!was){out.push({...x,_add:i,_after});return}
+    if(!!x.done!==!!was.done)o.done=!!x.done;
+    /* new words in an item that another device removed bring it back; a tick does not */
+    if(x.t!==was.t)Object.assign(o,{t:x.t,_back:{done:!!x.done},_after});
+    if(Object.keys(o).length>1)out.push(o)});
+  return out}
+// o: the note that the change was made from
+function kWrite(id,ch,o){
+  if(ch.text!==undefined)return writeNote(id,ch,false,{text:{was:o.text||""}});
+  if(!ch.items)return writeNote(id,ch);
+  /* a note stored as both (kOne): its lines go into the stored list as they are shown, then what was changed in them, and they leave the text */
+  const two=kBoth.get(id),was=o.items||[],d=two?{...ch,text:""}:ch,lines=two?two.lines.map(i=>({...i,_add:1e9})):[];
+  if(!kIds(was)||!kIds(ch.items))return writeNote(id,d);   // items without ids of their own cannot be told apart
+  return writeNote(id,{...d,items:[...lines,...kRowChanges(was,ch.items)]},false,{items:"rows",...(two?{text:{was:two.text}}:{})})}
+/* made a list on one device while another wrote in its text: what is stored has both, and only the list would show. The lines are shown as items, and the
+   next save of the list makes them so */
+const kBoth=new Map();   // by note: its text as it is stored, and its lines as items
+function kOne(x){
+  const l=Array.isArray(x.items)&&x.text?kLines(x.text).filter(l=>!x.items.some(i=>String(i.t||"").trim()===l.t)):[];
+  if(!l.length){kBoth.delete(x.id);return x}
+  /* the id comes from the words, so two devices give a line the same one, wherever it stands */
+  const all=new Set(x.items.map(i=>i.id)),text=String(x.text),lines=l.map(({t,done})=>{
+    let h=0;for(const c of t)h=(h*31+c.codePointAt(0))>>>0;
+    let id="t"+h.toString(36);while(all.has(id))id+="x";
+    all.add(id);return {id,t,done}});
+  kBoth.set(x.id,{text,lines});x.items=x.items.concat(lines);x.text="";
+  return x}
+// save, and the window stays
+async function kSave(){clearTimeout(kTimer);if(!kmId||!kmD)return;const id=kmId,o=kmO,ch=kChanges(kmD,o),n=notes.find(x=>x.id===id);if(!ch.editedAt||!n)return;
+  /* before the store answers: it shows the merged note at once, and kSync then takes in only what is not from here */
+  const {editedAt,...sent}=ch,now=kmO={...o,...JSON.parse(JSON.stringify(sent))};
   const before={};Object.keys(ch).forEach(k=>before[k]=n[k]);Object.assign(n,ch);   // whoever reads the note next (copy, task, trash) reads what was typed
-  if(await writeNote(id,ch)){if(kmId===id)kmO=sent}else Object.assign(n,before)}
+  if(!await kWrite(id,ch,o)){Object.assign(n,before);if(kmO===now)kmO=o}}
 let kTimer=0;const kLater=()=>{clearTimeout(kTimer);kTimer=setTimeout(kSave,5000)};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-nresolve],[data-ndel],[data-kcopy],[data-ntask]");if(b&&kmId&&[b.dataset.nresolve,b.dataset.ndel,b.dataset.kcopy,b.dataset.ntask].includes(kmId))kSave();
-  if(b&&kmId&&b.dataset.ntask!==undefined){kSave();kClose(false)}},true);   // the task window opens over the page, not under the note
-// the row changed the note (a tick, a label) or another device did: take what was not typed here
-function kSync(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const fresh=kDraft(n);let hit=false;
-  for(const k of ["title","text","items"]){if(JSON.stringify(kmD[k])!==JSON.stringify(kmO[k]))continue;
-    if(!kChanges({...kmD,[k]:fresh[k]},kmD).editedAt)continue;kmD[k]=fresh[k];kmO[k]=JSON.parse(JSON.stringify(fresh[k]));hit=true}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-nresolve],[data-ndel],[data-kcopy],[data-ntask]");if(b&&kmId&&[b.dataset.nresolve,b.dataset.ndel,b.dataset.kcopy,b.dataset.ntask].includes(kmId)){
+    if(b.dataset.ndel===undefined||b.dataset.sure==="1")lwItem("km");   // the first press only asks, on a button that must stay
+    kSave()}
+  if(b&&kmId&&b.dataset.ntask!==undefined){lwItem("km");kSave();kClose(false)}},true);   // the task window opens over the page, not under the note
+// the row changed the note (a tick, a label) or another device did: take it in beside what is typed here. Not into the middle of a word being composed
+let kComposing=false;
+document.addEventListener("compositionstart",e=>{if(kmId&&e.target.closest("#kmodal"))kComposing=true});
+document.addEventListener("compositionend",e=>{if(!kComposing||e.target.closest(".cm-content"))return;   // the editor tells it again, when it has read the word
+  kComposing=false;setTimeout(kSync)});   // Firefox gives the box its last letters after this event
+const kAsText=d=>d.items?d.items.map(i=>i.t).filter(t=>t.trim()).join("\n"):d.text||"";
+const kItemText=d=>d.items?kAsText(d):kLines(d.text).map(i=>i.t).join("\n");   // the same words when the text is made a list, without its signs
+// the lines of a text as items; a line that is one of these items already stays that one, with its tick
+function kToItems(t,known){
+  const left=known.slice();
+  return t.split("\n").filter(x=>x.trim()).map(x=>{const i=left.findIndex(y=>y.t.trim()===x.trim());return i<0?{id:"i"+sid(),t:x,done:false}:left.splice(i,1)[0]})}
+function kSync(){
+  const n=notes.find(x=>x.id===kmId);if(!n||!kmD||kComposing)return;
+  const now=kDraft(n),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);let hit=false;
+  if(kmD.title.trim()===kmO.title.trim()&&now.title.trim()!==kmO.title.trim()){kmD.title=kmO.title=now.title;hit=true}
+  if(!now.items!==!kmD.items){   // made a list, or a text, on another device: what is typed here goes along
+    if(kmD.items)lwItem("km");
+    const as=now.items?kItemText:kAsText,t=textMerge(as(kmO),as(kmD),as(now));
+    kmD.items=now.items&&kToItems(t,now.items);
+    kmD.text=now.items?now.text:t;Object.assign(kmO,{...kDraft(n),title:kmO.title});hit=true
+  }else if(now.items&&!same(now.items,kmO.items)){
+    const ids=[now,kmD,kmO].every(d=>kIds(d.items));
+    if(ids||same(kmD.items,kmO.items)){
+      const l=ids?rowsMerge(now.items,kRowChanges(kmO.items,kmD.items)):now.items;
+      if(!same(l,kmD.items)){kmD.items=JSON.parse(JSON.stringify(l));hit=true}
+      kmO.items=kDraft(n).items}
+  }else if(!now.items&&now.text!==kmO.text){
+    const v=textMerge(kmO.text,kmD.text,now.text),ta=$("#km-text");kmO.text=now.text;
+    if(v!==kmD.text){kmD.text=v;if(ta){boxTake(ta,v);kGrow()}else hit=true}}
   const sel=$("#kmodal select[data-kclient]");if(sel&&sel.value!==cname(n.client))hit=true;
   if(hit)kmPaint()}
 // over another page than the notes, every redraw looks: the note may have changed or gone on another device
 function kFollow(){if(!kmId||view==="notes")return;if(notes.some(n=>n.id===kmId))kSync();else kClose(false)}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")kSave()});
-async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD,o=kmO;kmId="";kmD=null;kMenu=null;$("#kmodal").hidden=true;$("#kmodal").innerHTML="";document.body.classList.remove("k-docked");kMark();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){lwItem("km");kSave()}});
+async function kClose(save=true){if(!kmId)return;if(save)lwItem("km");const id=kmId,d=kmD,o=kmO;kmId="";kmD=null;kMenu=null;$("#kmodal").hidden=true;$("#kmodal").innerHTML="";document.body.classList.remove("k-docked");kMark();
   const n=notes.find(x=>x.id===id);if(!save||!n){render();return}
   const ch=kChanges(d,o);
-  if(ch.editedAt){if(!await writeNote(id,ch)&&!movedOn()&&kmId!==id&&(view==="clients"||view==="notes"&&notesMode==="notes")){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
+  if(ch.editedAt){if(!await kWrite(id,ch,o)&&!movedOn()&&kmId!==id&&(view==="clients"||view==="notes"&&notesMode==="notes")){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
   const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"],[data-clnote="${CSS.escape(id)}"]`);if(c&&!kmId)c.focus()}
 addEventListener("resize",()=>{if(kmId)document.body.classList.toggle("k-docked",kDocked())});
 // list editing (composer or window)
-const kItems=s=>s==="kc"?kc.items:kmD&&kmD.items;
+const kOf=s=>s==="kc"?kc:kmD;   // its «add» is what is typed in the box of a new item
+const kItems=s=>(kOf(s)||{}).items;
 const kRepaint=s=>s==="kc"?kRender():(kLater(),kmPaint());
 function kItemFocus(s,i){const el=document.querySelector(`[data-kli="${s}|${i}"]`);if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}
 document.addEventListener("input",e=>{const el=e.target;
   if(el.id==="k-q"){kQ=el.value;const box=$("#k-res");if(box){box.innerHTML=kResults();kAfter()}return}
   if(el.id==="kc-title")kc.title=el.value;else if(el.id==="n-text"&&kc.open){kc.text=el.value;kGrow()}
   else if(el.id==="km-title"&&kmD){kmD.title=el.value;kLater()}else if(el.id==="km-text"&&kmD){kmD.text=el.value;kLater();kGrow()}
-  else if(el.dataset&&el.dataset.kli){const [s,i]=el.dataset.kli.split("|");const it=kItems(s);if(it&&it[+i]){it[+i].t=el.value;if(s==="km")kLater()}}});
+  else if(el.dataset&&el.dataset.kli){const [s,i]=el.dataset.kli.split("|");const it=kItems(s);if(it&&it[+i]){it[+i].t=el.value;if(s==="km")kLater()}}
+  else if(el.dataset&&el.dataset.klnew){const d=kOf(el.dataset.klnew);if(d)d.add=el.value}});
 document.addEventListener("keydown",e=>{const el=e.target;if(!el.dataset)return;
-  if(el.dataset.klnew&&e.key==="Enter"){e.preventDefault();const s=el.dataset.klnew,it=kItems(s);if(!it||!el.value.trim())return;it.push({id:"i"+sid(),t:el.value.trim(),done:false});kRepaint(s);const n=document.querySelector(`[data-klnew="${s}"]`);if(n)n.focus();return}
+  if(el.dataset.klnew&&e.key==="Enter"){e.preventDefault();const s=el.dataset.klnew,it=kItems(s);if(!it||!el.value.trim())return;it.push({id:"i"+sid(),t:el.value.trim(),done:false});kOf(s).add="";kRepaint(s);const n=document.querySelector(`[data-klnew="${s}"]`);if(n)n.focus();return}
   if(el.dataset.kli){const [s,i]=el.dataset.kli.split("|"),it=kItems(s);if(!it)return;
     if(e.key==="Enter"){e.preventDefault();it.splice(+i+1,0,{id:"i"+sid(),t:"",done:false});kRepaint(s);kItemFocus(s,+i+1);return}
     if(e.key==="Backspace"&&!el.value){e.preventDefault();it.splice(+i,1);kRepaint(s);if(+i>0)kItemFocus(s,+i-1);else{const n=document.querySelector(`[data-klnew="${s}"]`);if(n)n.focus()}return}}
@@ -186,20 +265,21 @@ document.addEventListener("click",async e=>{const t=e.target;
   if(t.closest("[data-kcclose]")){kcClose(true);return}
   if(t.closest("[data-kmclose]")){kClose();return}
   if(t.closest("[data-kcpin]")){kc.pinned=!kc.pinned;kRender();return}
-  if(t.closest("[data-kclist]")){kc.list=!kc.list;if(kc.list){kc.items=kLines(kc.text);kc.text=""}else{kc.text=kc.items.map(i=>i.t).join("\n");kc.items=[]}kRender();return}
+  if(t.closest("[data-kclist]")){lwItem("kc");kc.list=!kc.list;if(kc.list){kc.items=kLines(kc.text);kc.text=""}else{kc.text=kc.items.map(i=>i.t).join("\n");kc.items=[]}kRender();return}
   const m=t.closest("[data-kmenu]");if(m){const [kind,id,scope]=m.dataset.kmenu.split("|");kMenu=kMenu&&kMenu.kind===kind&&kMenu.id===id&&kMenu.scope===scope?null:{kind,id,scope};scope==="km"?kmPaint():kRender();
     const f=document.querySelector(`.k-pop [data-labnew]`);if(f&&kind==="label")f.focus();return}
   const sw=t.closest("[data-kcolor]");if(sw){const [id,c]=sw.dataset.kcolor.split("|");if(id==="kc"){kc.color=c;kRender();return}await writeNote(id,{color:c});kmId?kmPaint():null;return}
-  const cp=t.closest("[data-kcopy]");if(cp){const n=notes.find(x=>x.id===cp.dataset.kcopy);if(!n)return;const {id,...d}=n;kMenu=null;
+  const cp=t.closest("[data-kcopy]");if(cp){const n=notes.find(x=>x.id===cp.dataset.kcopy);if(!n)return;const {id,edits,...d}=n;kMenu=null;
     if(!await writeNote("n"+sid(),{...JSON.parse(JSON.stringify(d)),order:kOrd(n)-1,pinned:false,createdAt:Date.now(),editedAt:null,d:today()},true))return;if(kmId)kClose();toast("اتعملت نسخة");return}
   const tg=t.closest("[data-ktoggle]");if(tg){const id=tg.dataset.ktoggle,n=notes.find(x=>x.id===id);if(!n)return;kMenu=null;
-    if(kmId===id&&kmD){if(kmD.items){kmD.text=kmD.items.map(i=>i.t).join("\n");kmD.items=null}else{kmD.items=kLines(kmD.text);kmD.text=""}
-      const ch={...kChanges(kmD,kmO),...(kmD.items?{items:kmD.items,text:""}:{items:null,text:kmD.text})};kmO=JSON.parse(JSON.stringify(kmD));kmRead=false;const back=kBackTo(n);if(await writeNote(id,ch))back();kmPaint();return}
-    const back=kBackTo(n);if(await writeNote(id,n.items?{items:null,text:n.items.map(i=>i.t).join("\n")}:{items:kLines(n.text),text:""}))back();return}
+    /* a text that becomes a list: words that another device added to it meanwhile stay (kOne) */
+    if(kmId===id&&kmD){lwItem("km");const back=kBackTo({id,text:kmD.text,items:kmD.items}),how=kmD.items?undefined:{text:{was:kmO.text}};if(kmD.items){kmD.text=kmD.items.map(i=>i.t).join("\n");kmD.items=null}else{kmD.items=kLines(kmD.text);kmD.text=""}
+      const ch={...kChanges(kmD,kmO),...(kmD.items?{items:kmD.items,text:""}:{items:null,text:kmD.text})};const o=kmO,now=kmO=JSON.parse(JSON.stringify(kmD));kmRead=false;if(await writeNote(id,ch,false,how))back();else if(kmO===now)kmO=o;kmPaint();return}
+    const back=kBackTo(n);if(await writeNote(id,n.items?{items:null,text:n.items.map(i=>i.t).join("\n")}:{items:kLines(n.text),text:""},false,n.items?undefined:{text:{was:n.text||""}}))back();return}
   const ck=t.closest("[data-kcheck]");if(ck){const [id,iid]=ck.dataset.kcheck.split("|"),n=notes.find(x=>x.id===id);if(!n||!n.items)return;
     const done=!(n.items.find(i=>i.id===iid)||{}).done;
     if(kmId===id&&kmD&&kmD.items){[kmD.items,kmO.items].forEach(l=>(l||[]).forEach(i=>{if(i.id===iid)i.done=done}));kmPaint()}
-    await writeNote(id,{items:n.items.map(i=>i.id===iid?{...i,done}:i)});return}
+    await kWrite(id,{items:n.items.map(i=>i.id===iid?{...i,done}:i)},n);return}
   const cb=t.closest("[data-klcb]");if(cb){const [s,i]=cb.dataset.klcb.split("|"),it=kItems(s);if(it&&it[+i]){it[+i].done=!it[+i].done;kRepaint(s)}return}
   const kx=t.closest("[data-klx]");if(kx){const [s,i]=kx.dataset.klx.split("|"),it=kItems(s);if(it){it.splice(+i,1);kRepaint(s)}return}
   const card=t.closest(".kcard");if(card&&!t.closest("button,a,input,select,label,.k-pop")){kOpen(card.dataset.nid);return}
@@ -215,7 +295,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-labt
   const s=t.dataset.labtog,i=s.indexOf("|"),id=s.slice(0,i),l=s.slice(i+1),n=notes.find(x=>x.id===id);if(!n)return;const cur=nLabelsOf(n);
   await writeNote(id,{labels:cur.includes(l)?cur.filter(x=>x!==l):[...cur,l]});kmPaint()},true);
 document.addEventListener("keydown",async e=>{const el=e.target;if(!el.dataset||!el.dataset.labnew||e.key!=="Enter"||!el.closest("#kmodal"))return;e.preventDefault();e.stopPropagation();
-  const l=el.value.trim().replace(/\s+/g," ").slice(0,24),n=notes.find(x=>x.id===el.dataset.labnew);if(!l||!n)return;const cur=nLabelsOf(n);
+  const l=el.value.trim().replace(/\s+/g," ").slice(0,24),n=notes.find(x=>x.id===el.dataset.labnew);if(!l||!n)return;const cur=nLabelsOf(n);el.value="";
   if(!cur.includes(l))await writeNote(n.id,{labels:[...cur,l]});kmPaint();const f=document.querySelector('#kmodal [data-labnew]');if(f)f.focus()},true);
 let kLabStore=[],kListView=true;try{kListView=localStorage.getItem("keepList")!=="0"}catch(_){}
 KI.back='<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';

@@ -136,3 +136,8 @@
 60 t_stale_sheet_supabase
 70 t_moved_notebook
 50 t_moved_words
+95 t_notes_two_devices
+95 t_notes_two_devices_supabase
+65 t_notes_new_item
+10 t_beta_notes_two_devices
+12 t_text_merge
