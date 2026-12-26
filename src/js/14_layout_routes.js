@@ -23,8 +23,12 @@ function keyFromHash(h){const p=(h||"").replace(/^#\/?/,"").split("/").filter(Bo
   return ROUTES[p[0]]&&p[0]!=="proj"?p[0]:null}
 let routeLock=false;
 function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURIComponent).join("/");
-  if(location.hash!==h){try{push?history.pushState({v:1},"",h):history.replaceState({v:1},"",h)}catch(_){}}
-  const t=document.getElementById("view-title");if(t&&t.textContent)document.title=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك")}
+  if(location.hash!==h){try{push?history.pushState({v:1,from:location.hash},"",h):history.replaceState({v:1,from:(history.state||{}).from},"",h)}catch(_){}}
+  /* the watch page is drawn after the browser has put the scroll back, so it does that itself */
+  try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}
+  routeTitle()}
+function routeTitle(){
+  const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك");if(document.title!==n)document.title=n}}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
 const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov"];let ovDepth=0,ovIgnore=0;
@@ -38,7 +42,8 @@ addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
       /* only a menu inside the window closed: it still takes one «back» */
       if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
-  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")scrollTo(0,wvScroll[wvRoute()]||0)});
+  if(wvOutOfFull(k))return;
+  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")scrollTo(0,(wvKept[wvRoute()]||{}).y||0)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}
 document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.remove("v-enter"),900);
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");

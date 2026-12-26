@@ -76,7 +76,7 @@ for build in (None, SB_BUILD):
         ok(note.get("text") == v and note.get("title") == "Talk <b>one</b>" and note.get("editedAt"), "they are one ordinary note: " + repr(note)[:200])
         # pressing a minute goes there
         pg.evaluate("wvSeek(30)"); pg.locator(".mdx-box[data-md='w-text'] .md-a").first.click()
-        ok(until(pg, "Math.round(wvNow())===90"), "a press on the minute goes back to it")
+        ok(until(pg, "Math.round(wvTime)===90"), "a press on the minute goes back to it")
         # a picture dropped on the notes
         pg.evaluate(DROP, [".mdx-box[data-md='w-text'] .cm-content", base64.b64encode(PNG).decode(), "shot.png"])
         ok(until(pg, "/!\\[\\]\\(file:files\\/pics\\/[a-z0-9]+\\.jpg\\)/.test(document.querySelector('#w-text').value)", 8000), "a dropped picture is written into the notes")
@@ -85,7 +85,7 @@ for build in (None, SB_BUILD):
         ok(pg.evaluate("view") == "watch" and until(pg, "(document.querySelector('#w-text').value.match(/file:files/g)||[]).length===1"), "a picture dropped beside the notes stays in the page")
         # the player's word about the place
         say = lambda t, state: pg.evaluate("([t,s])=>wvHeard({currentTime:t,duration:600,playerState:s})", [t, state])
-        pg.evaluate("wvStarted=false"); say(0, 5); ok(pg.evaluate("wvNow()") != 0, "a player that has not started does not move the place to 0")
+        pg.evaluate("wvStarted=false"); say(0, 5); ok(pg.evaluate("wvTime") != 0, "a player that has not started does not move the place to 0")
         say(200, 1); say(200, 2); ok(stored(lambda: rows("watch")["w" + YT].get("pos") == 200), "the minute reached is kept")
         say(600, 0); ok(stored(lambda: rows("watch")["w" + YT].get("pos") == 0), "a video watched to the end starts over")
         # leaving saves, coming back finds it

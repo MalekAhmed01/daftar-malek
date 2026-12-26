@@ -23,14 +23,15 @@ function wvStart(v){
   box.querySelector(".wv-screen").innerHTML=`<iframe class="wv-frame" src="${esc(src)}" title="المشغل" referrerpolicy="strict-origin-when-cross-origin"
     sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation${sp?" allow-forms allow-storage-access-by-user-activation":""}"
     allow="autoplay; encrypted-media; picture-in-picture; fullscreen${sp?"; clipboard-write":""}" allowfullscreen></iframe>`;
-  if(!sp)wvFrame().addEventListener("load",wvHello);
+  clearTimeout(wvDeaf);wvQuiet(false);
+  if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvQuiet(true);wvCtl()},wvWait)}
   wvPlace()}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
-  clearInterval(wvHi);wvPid="";wvStarted=wvUsed=false;wvCue=null;
+  clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=null;
   document.querySelector("#wv-player .wv-screen").innerHTML="";
   wvPlace();
   if(write)write()}
@@ -60,6 +61,8 @@ function wvPlace(){
 /* a press inside the frame is all that is known of Spotify's player: it then follows to the other pages */
 addEventListener("blur",()=>setTimeout(()=>{if(wvPid&&document.activeElement===wvFrame())wvUsed=true},0));
 
+/* the player has said nothing since it was opened: no connection, or YouTube is blocked here */
+function wvQuiet(on){const p=document.querySelector("#view .wv-noans");if(p&&p.hidden===on)p.hidden=!on}
 function wvSay(msg){const f=wvFrame();if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify(msg),WV_HOST)}
 function wvDo(func,...args){wvSay({event:"command",func,args})}
 /* asked again until the player answers: one message can arrive before it listens */
@@ -67,7 +70,6 @@ function wvHello(){
   clearInterval(wvHi);let left=40;
   const ask=()=>{wvSay({event:"listening",id:1,channel:"widget"});if(--left<1)clearInterval(wvHi)};
   ask();wvHi=setInterval(ask,500)}
-function wvNow(){return wvTime}
 /* ytId: which video of a playlist the minute belongs to */
 function wvSeek(s,ytId){
   const v=wvItem();if(!v)return;
@@ -114,7 +116,7 @@ function wvHeard(i){
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{
   const f=wvFrame();if(e.origin!==WV_HOST||!f||e.source!==f.contentWindow)return;
-  clearInterval(wvHi);
+  clearInterval(wvHi);if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
   let m;try{m=JSON.parse(e.data)}catch(_){return}
   const v=wvItem();
   if(v&&wvKind(v)==="list"){

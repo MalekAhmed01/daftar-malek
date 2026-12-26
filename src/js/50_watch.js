@@ -57,24 +57,35 @@ function wvClock(s){
 async function wvAddLinks(){
   const words=wvAdd.split(/\s+/).filter(Boolean),found=new Map();
   let bad=[],why="";
-  for(const w of words){const p=wvParse(w);if(p)found.set(p.id,found.get(p.id)||p);else{bad.push(w);why=why||wvWhy(w)}}
+  for(const w of words){const p=wvParse(w);if(p)found.set(p.id,found.get(p.id)||{...p,word:w});else{bad.push(w);why=why||wvWhy(w)}}
   if(!found.size){wvSaid(why||"لم يتم العثور على رابط YouTube أو Spotify. الصق الرابط كاملًا.");return}
   if(!wvLoaded("watch")){toast("جارٍ التحميل…");return}
-  const list=wvAddList,fresh=[...found.values()].filter(p=>!watchList.some(v=>v.id===p.id));
-  /* what was not a link stays in the box, with the reason under it */
-  wvAdd=bad.join(" ");
-  if(bad.length){document.querySelector("#wv-url").value=wvAdd;wvLook();wvSaid(why||"ما بقي في الخانة ليس رابط YouTube أو Spotify، ولم تتم إضافته.")}
-  else wvShut();
-  if(!fresh.length)toast("الرابط موجود بالفعل");
-  /* an address copied while a list plays names one video of it */
-  else if(fresh.some(p=>p.list)&&![...found.values()].some(p=>p.kind==="list"))toast("تمت إضافة الفيديو وحده. لإضافة القائمة كاملة، الصق رابط صفحة القائمة.");
-  else toast(list?`تمت الإضافة إلى «${clip(wvListName(list),30)}»`:"تمت الإضافة");
+  const w=wvWin,list=wvAddList,to=list?` إلى «${clip(wvListName(list),30)}»`:"",there=[],fresh=[],failed=[];
+  for(const p of found.values()){const v=watchList.find(x=>x.id===p.id);if(v)there.push(v);else fresh.push(p)}
   let i=0;const at=Date.now();   // one moment for all: each save takes time, and the order they were pasted in is kept
   for(const p of fresh){
     const row={ytId:p.ytId||"",title:"",channel:"",list,done:false,pos:p.at,dur:0,addedAt:at-i++,openedAt:0};
     if(p.kind!=="video"){row.kind=p.kind;row.ref=p.ref}
-    try{const r=wvCol().doc(p.id);await (r.create||r.set)(row)}catch(_){toast("تعذّر الحفظ. الرابط باقٍ في نافذة الإضافة، فأعد المحاولة.");wvAdd=words.join(" ");const u=document.querySelector("#wv-url");if(u)u.value=wvAdd;return}
-    wvName(p.id,row)}}
+    try{const r=wvCol().doc(p.id);await (r.create||r.set)(row);wvName(p.id,row)}catch(_){failed.push(p.word)}}
+  /* what was not saved, or is not a link, stays in the box with the reason under it. What was typed there meanwhile stays too */
+  const still=wvAdd===words.join(" ")||wvAdd.trim()===words.join(" ")?[]:wvAdd.split(/\s+/).filter(x=>x&&!words.includes(x));
+  wvAdd=[...failed,...bad,...still].join(" ");
+  if(wvWin===w&&(failed.length||bad.length)){document.querySelector("#wv-url").value=wvAdd;wvLook();
+    wvSaid(failed.length?"تعذّر الحفظ. تحقق من الاتصال، ثم أعد المحاولة.":why||"ما بقي في الخانة ليس رابط YouTube أو Spotify، ولم تتم إضافته.")}
+  else if(failed.length)toast("تعذّر حفظ الرابط. تجده في نافذة الإضافة.");
+  else if(wvWin===w)wvShut();
+  const added=fresh.length-failed.length,v=there[0];
+  if(added){
+    /* an address copied while a list plays names one video of it */
+    if(fresh.some(p=>p.list)&&![...found.values()].some(p=>p.kind==="list"))toast("تمت إضافة الفيديو وحده. لإضافة القائمة كاملة، الصق رابط صفحة القائمة.");
+    else toast("تمت الإضافة"+to+capHeld())}
+  else if(v&&!failed.length){
+    /* there already: it goes to the list that was chosen, or is said where it is */
+    if(list&&wvListOf(v)!==list){
+      const was=v.list||"";
+      try{await wvCol().doc(v.id).update({list})}catch(_){toast("الرابط موجود بالفعل، وتعذّر نقله");return}
+      toast("الرابط موجود بالفعل، وتم نقله"+to,()=>wvCol().doc(v.id).update({list:was}))}
+    else toast(`الرابط موجود بالفعل في «${clip(wvListName(wvListOf(v)||"none"),30)}»`+(v.done?"، ضمن ما انتهيت منه":""))}}
 /* where it is on its own site */
 function wvPage(v){const k=wvKind(v);return k==="spotify"?"https://open.spotify.com/"+v.ref:k==="list"?"https://www.youtube.com/playlist?list="+v.ref:"https://www.youtube.com/watch?v="+v.ytId}
 /* the name (and, for a list or a Spotify link, the picture) as its own site gives it, or null. Asked once: the window that adds a link shows it first */
@@ -107,23 +118,25 @@ async function wvSetDone(id){
   if(!done)return;
   /* what is open may be another one by now */
   if(wvPid===id)wvStop();
-  if(view==="watch"&&wvId===id)wvGo(wvUp(v),true);
+  if(view==="watch"&&wvId===id)wvGoUp(v,true);
   toast("تم الإنهاء",()=>wvCol().doc(id).update({done:false}))}
 async function wvRemove(id){
   if(wvPid===id)wvStop();   // first: the undo row below then has the place just saved
   const v=watchList.find(x=>x.id===id);if(!v)return;
+  if(wvId===id)wvSave();
   const {id:_,...row}=v;
   try{await wvCol().doc(id).delete()}catch(_e){toast("تعذّر الحذف. أعد المحاولة.");return}
-  if(view==="watch"&&wvId===id)wvGo(wvUp(v),true);
+  if(view==="watch"&&wvId===id)wvGoUp(v,true);
   toast("تم الحذف، والملاحظات باقية في صفحة الملاحظات",()=>{const r=wvCol().doc(id);return (r.create||r.set)(row)})}
 
 /* ---------- the page */
 /* play: a press that asks for playing, not only for the page */
 function wvOpen(id,play){
   const v=watchList.find(x=>x.id===id);if(!v)return;
-  if(play&&wvPid!==id)wvAuto=true;
-  wvGo("item/"+id+(wvFull?"/full":""));
-  if(play&&!wvAuto)wvDo("playVideo");
+  wvAuto=!!play&&wvPid!==id;
+  /* on the full screen the next one takes the place of this one: one step back leaves it */
+  wvGo("item/"+id+(wvFull?"/full":""),wvFull);
+  if(play&&wvPid===id&&wvStarted)wvDo("playVideo");
   wvCol().doc(id).update({openedAt:Date.now()}).catch(()=>{});
   if(!v.title)wvName(id,v)}
 /* what must be kept when the video is left, by any way: the words and the place */
@@ -137,6 +150,7 @@ function wvBox(video){
   if(at.querySelector("#w-text")){wvSync();return}
   if(!wvLoaded("notes")){at.innerHTML=weekWait("notes")||`<div class="empty">جارٍ التحميل…</div>`;return}
   wvText=wvBase=(n&&n.text)||"";
+  if(wvLost[video.id]!==undefined)wvText=wvLost[video.id];
   at.innerHTML=`<textarea id="w-text" data-v="${esc(video.id)}" maxlength="20000" placeholder="فكرة خطرت لك؟ اكتبها هنا" aria-label="الملاحظات">${esc(wvText)}</textarea>`;
   mdMount()}
 /* words from another device, when nothing typed here is waiting */
@@ -187,7 +201,9 @@ function wvSave(){
   const before=wvBase;wvBase=text;
   /* a patch: it makes the note when there is none, and keeps the lines another device added */
   const sent=db.collection("notes").doc(id).patch({text,editedAt:Date.now()},{text:{was}},empty);
-  Promise.resolve(sent).catch(()=>{if(wvBase===text)wvBase=before;toast("تعذّر حفظ الملاحظة. أعد المحاولة.")})}
+  Promise.resolve(sent).then(()=>{if(wvLost[v.id]===text)delete wvLost[v.id]},()=>{
+    /* the page may be another one by now: the words wait for this item to be opened again */
+    wvLost[v.id]=text;if(wvId===v.id&&wvBase===text)wvBase=before;toast("تعذّر حفظ الملاحظة. أعد المحاولة.")})}
 
 /* ---------- presses and typing */
 /* a minute in the notes of the open video goes there; before the editor opens it as a link */
@@ -196,7 +212,8 @@ function wvMinute(e){
   const p=wvParse(a.dataset.href),k=wvKind(v);
   if(!p||p.kind!=="video"||k==="spotify"||(k==="list"?p.list!==v.ref:p.ytId!==v.ytId))return;
   e.preventDefault();e.stopPropagation();
-  if(e.type==="click")wvSeek(p.at,p.ytId)}
+  if(e.type!=="click")return;
+  if(wvPid)wvSeek(p.at,p.ytId);else{wvAuto=true;wvStart(k==="list"?v:{...v,pos:p.at})}}
 addEventListener("mousedown",wvMinute,true);
 document.addEventListener("mousedown",e=>{if(e.target.closest("[data-wv-stamp]"))e.preventDefault()});
 addEventListener("click",wvMinute,true);

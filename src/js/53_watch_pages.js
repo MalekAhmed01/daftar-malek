@@ -10,14 +10,21 @@ function wvGo(at,replace){
 function wvAt(at){
   const [a,b,c]=(at||"").split("/"),id=a==="item"&&b||"";
   if(id!==wvId){wvId=id;wvText=wvBase=""}
-  const list=a==="list"&&b||"";if(list!==wvList||at===null)wvTab="";
-  wvList=list;wvQ="";wvFull=!!id&&c==="full";
+  const list=a==="list"&&b||"";
+  wvList=list;wvQ="";wvTab="";wvFull=!!id&&c==="full";
+  /* Back, or the page above an item: as it was left */
+  const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab}
   if(at===null)wvFullPaint()}
+function wvKeep(){wvKept[wvRoute()]={y:scrollY,q:wvQ,tab:wvTab}}
 function wvRoute(){return wvId?"watch/item/"+wvId+(wvFull?"/full":""):wvList?"watch/list/"+wvList:"watch"}
 /* what the browser's tab and history call this page */
 function wvPageName(){const v=wvVideo(),l=wvLists.find(x=>x.id===wvList);return v?wvTitle(v):l?l.title:""}
 /* the page above an item: its list, or the first page */
 function wvUp(v){const l=v&&wvListOf(v);return l?"list/"+l:""}
+/* a step back when that page is the one before, so that it is not in the history twice */
+function wvGoUp(v,replace){
+  const up=wvUp(v),st=history.state||{};
+  if(st.v&&st.from==="#/watch"+(up?"/"+up:""))history.back();else wvGo(up,replace)}
 
 /* ---------- lists */
 function wvListOk(v){return v.kind==="shelf"&&typeof v.title==="string"&&!!v.title.trim()}
@@ -30,12 +37,16 @@ async function wvNewList(name){
   name=name.trim().replace(/\s+/g," ").slice(0,40);if(!name)return "";
   const same=wvLists.find(l=>l.title===name);if(same)return same.id;
   const id="c_"+sid(),row={kind:"shelf",title:name,order:Date.now(),addedAt:Date.now()};
-  try{const r=wvCol().doc(id);await (r.create||r.set)(row)}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return ""}
+  try{const r=wvCol().doc(id);await (r.create||r.set)(row)}catch(_){if(wvWin)wvSaid("تعذّر حفظ القائمة. تحقق من الاتصال، ثم أعد المحاولة.");else toast("تعذّر الحفظ. أعد المحاولة.");return ""}
   if(!wvLists.some(l=>l.id===id))wvLists.push({id,...row});
   return id}
 async function wvListMove(id,by){
-  const i=wvLists.findIndex(l=>l.id===id),a=wvLists[i],b=wvLists[i+by];if(!a||!b)return;
-  try{await Promise.all([wvCol().doc(a.id).update({order:b.order}),wvCol().doc(b.id).update({order:a.order})])}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}}
+  const i=wvLists.findIndex(l=>l.id===id),l=[...wvLists];if(i<0||!l[i+by])return;
+  l.splice(i+by,0,l.splice(i,1)[0]);
+  /* rising numbers, written only where one has to change: two devices, or a save that failed, can leave two lists with the same one */
+  let last=-Infinity;const writes=[];
+  for(const x of l){const o=x.order||0,n=o>last?o:last+1;if(n!==x.order)writes.push([x.id,n]);last=n}
+  try{await Promise.all(writes.map(([k,order])=>wvCol().doc(k).update({order})))}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}}
 async function wvListRemove(id){
   const l=wvLists.find(x=>x.id===id);if(!l)return;
   const {id:_,...row}=l;
@@ -56,36 +67,53 @@ function wvIcon(k){return wvSvg({plus:'<path d="M12 5v14M5 12h14"/>',more:'<circ
   prev:'<path d="M7 6v12M18 6l-8 6 8 6z"/>',next:'<path d="M17 6v12M6 6l8 6-8 6z"/>',
   sound:'<path d="M5 9.500v5h3l4.500 4v-13L8 9.500z"/><path d="M16 9.500a4 4 0 0 1 0 5M18.500 7a8 8 0 0 1 0 10"/>',muted:'<path d="M5 9.500v5h3l4.500 4v-13L8 9.500z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/>',
   loop:'<path d="M4 12V9.500a3 3 0 0 1 3-3h12M16 3.500l3 3-3 3M20 12v2.500a3 3 0 0 1-3 3H5M8 20.500l-3-3 3-3"/>',pin:'<path d="M9 4h6l-1 6 4 4H6l4-4zM12 14v6"/>',
-  beside:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 5v14"/>',under:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h18"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  beside:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 5v14"/>',under:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h18"/>',up:'<path d="M4 12h15M13 6l6 6-6 6"/>',small:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',spotify:'<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'}[k])}
+/* the button that stands in for one that was drawn again: the same data-wv-… with the same value */
+function wvTwin(b,el){
+  for(const k in b.dataset)if(k.startsWith("wv")){
+    const t=el.querySelector(`button[data-${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}="${CSS.escape(b.dataset[k])}"]`);if(t)return t}
+  return null}
 /* the same words again change nothing: pictures do not flash, and the cursor and the scroll place stay */
 function wvPut(el,html){
-  if(el.wvHtml===html&&el.firstChild)return;
+  /* another section draws over the whole of #view: then what was put here is not there any more */
+  if(el.wvHtml===html&&(el.id==="view"?el.querySelector(":scope>.wv"):el.firstChild))return;
   /* a menu that is open gives the focus back to its button: that button is drawn again too */
-  const hung=menuAnchor&&el.contains(menuAnchor),f=hung?menuAnchor:focusEl(),had=f&&el.contains(f),id=had&&f.id,at=had&&["wvOpen","wvMenu","wvGo","wvTab","wvLmenu"].find(k=>f.dataset[k]!==undefined);
-  const attr=at&&"data-"+at.replace(/[A-Z]/g,c=>"-"+c.toLowerCase()),val=at&&f.dataset[at];
-  const sel=id&&f.setSelectionRange?[f.selectionStart,f.selectionEnd]:null,tabs=el.querySelector(".wv-tabs"),x=tabs?tabs.scrollLeft:0;
+  const hung=menuAnchor&&el.contains(menuAnchor),f=hung?menuAnchor:focusEl(),had=f&&el.contains(f);
+  if(had&&!hung&&wvComposing)return;   // a phone's keyboard is putting a word together in the box: drawn when it is done
+  const val=had&&f.id&&f.setSelectionRange?[f.value,f.selectionStart,f.selectionEnd]:null,tabs=el.querySelector(".wv-tabs"),x=tabs?tabs.scrollLeft:0;
   el.innerHTML=html;el.wvHtml=html;
-  if(x)el.querySelector(".wv-tabs").scrollLeft=x;
-  const again=id?document.getElementById(id):at?el.querySelector(`[${attr}="${CSS.escape(val)}"]`):null;
+  if(x&&el.querySelector(".wv-tabs"))el.querySelector(".wv-tabs").scrollLeft=x;
+  const again=!had?null:f.id?document.getElementById(f.id):wvTwin(f,el);
   if(hung){if(again)menuAnchor=again}
-  else if(again){again.focus({preventScroll:true});if(sel&&again.setSelectionRange)again.setSelectionRange(...sel)}}
+  else if(again){again.focus({preventScroll:true});if(val){again.value=val[0];again.setSelectionRange(val[1],val[2])}}}
 function watchDraw(v){
   const wait=weekWait("watch"),one=wvVideo();
+  routeTitle();
   if(wvId&&one){v.wvHtml="";wvPlayerPage(v,one);wvFullPaint();return}
   wvFull=wvFull&&!!wait;wvFullPaint();
   if(wait){wvPut(v,`<div class="wv">${wait}</div>`);return}
   if(wvId||wvList&&wvList!=="none"&&!wvLists.some(l=>l.id===wvList)){
     wvPut(v,`<div class="wv"><div class="empty wv-gone">${wvId?"هذا الرابط لم يعد موجودًا في دفترك.":"هذه القائمة لم تعد موجودة."}<br><button type="button" class="btn" data-wv-go="">العودة إلى المشاهدة</button></div></div>`);return}
-  const loose=wvIn("none"),any=watchList.length||wvLists.length;
+  const loose=wvIn("none");
   const tab=(at,name,n)=>`<button type="button" class="chip" data-wv-go="${esc(at)}" aria-pressed="${at===(wvList?"list/"+wvList:"")}"><span dir="auto">${esc(name)}</span>${n===undefined?"":`<small>${n}</small>`}</button>`;
-  wvPut(v,`<div class="wv"><div class="wv-top">${watchList.length?`<input type="search" id="wv-q" dir="auto" value="${esc(wvQ)}" placeholder="${wvList?"بحث في القائمة":"بحث في كل القوائم"}" aria-label="بحث">`:""}
+  wvPut(v,`<div class="wv"><div class="wv-top">${watchList.length?`<input type="search" id="wv-q" dir="auto" placeholder="${wvList?"بحث في القائمة":"بحث في كل القوائم"}" aria-label="بحث">`:""}
       <button type="button" class="btn primary" data-wv-add="1">${wvIcon("plus")}إضافة رابط</button></div>
-    <div class="wv-tabs" role="group" aria-label="القوائم">${tab("","الكل")}${wvLists.map(l=>tab("list/"+l.id,l.title,wvIn(l.id).filter(x=>!x.done).length)).join("")}${wvLists.length&&loose.length||wvList==="none"?tab("list/none",wvListName("none"),loose.filter(x=>!x.done).length):""}
-      <button type="button" class="chip wv-new" data-wv-newlist="1">${wvIcon("plus")}قائمة جديدة</button></div>
-    ${wvList?wvListHead():""}<div class="wv-results">${any?wvResults():`<div class="empty wv-empty">لا يوجد شيء بعد.<br>اضغط «إضافة رابط» والصق رابطًا من YouTube أو Spotify، أو أنشئ قائمة أولًا، مثل: قرآن، تعليم، موسيقى.</div>`}</div></div>`)}
+    <div class="wv-lists"><div class="wv-tabs" role="group" aria-label="القوائم">${tab("","الكل")}${wvLists.map(l=>tab("list/"+l.id,l.title,wvIn(l.id).filter(x=>!x.done).length)).join("")}${wvLists.length&&loose.length||wvList==="none"?tab("list/none",wvListName("none"),loose.filter(x=>!x.done).length):""}</div>
+      <button type="button" class="chip wv-new" data-wv-newlist="1" aria-label="قائمة جديدة">${wvIcon("plus")}<span>قائمة جديدة</span></button></div>
+    ${wvList?wvListHead():""}<div class="wv-results"></div></div>`);
+  const q=v.querySelector("#wv-q");if(q&&q.value!==wvQ&&!wvComposing)q.value=wvQ;
+  wvFind();
+  /* the open list is in sight in the row of lists, when it is opened */
+  const row=v.querySelector(".wv-tabs"),on=row.querySelector('[aria-pressed="true"]');
+  if(on&&wvTabAt!==wvList){const a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.left<b.left||a.right>b.right)row.scrollLeft+=a.left+a.width/2-b.left-b.width/2}
+  wvTabAt=wvList}
+/* what the list and the search show. The search box is above it, and is not drawn again while it is typed in */
+function wvFind(){
+  const at=document.querySelector("#view .wv-results");if(!at)return;
+  wvPut(at,watchList.length||wvLists.length?wvResults():`<div class="empty wv-empty">لا يوجد شيء بعد.<br>اضغط «إضافة رابط» والصق رابطًا من YouTube أو Spotify، أو أنشئ قائمة أولًا، مثل: قرآن، تعليم، موسيقى.</div>`)}
 function wvListHead(){
-  const tab=(k,n)=>`<button type="button" data-wv-tab="${k}" aria-pressed="${wvTab===k}">${n}</button>`;
+  const tab=(k,n)=>`<button type="button" data-wv-tab="${esc(k)}" aria-pressed="${wvTab===k}">${n}</button>`;
   return `<div class="wv-head"><h2 dir="auto">${esc(wvListName(wvList))}</h2>${wvList==="none"?"":`<button type="button" class="btn wv-ic" data-wv-lmenu="${esc(wvList)}" aria-haspopup="menu" aria-label="خيارات القائمة">${wvIcon("more")}</button>`}
     <div class="wv-seg" role="group" aria-label="عرض">${tab("","للمشاهدة")}${tab("done","انتهيت منها")}</div></div>`}
 function wvResults(){
@@ -96,8 +124,8 @@ function wvResults(){
     return l.length?grid(l):none(q?"لا توجد نتيجة لهذا البحث.":wvTab==="done"?"لم تنتهِ من شيء في هذه القائمة بعد.":wvIn(wvList).length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة. اضغط «إضافة رابط» لتضيف إليها أول رابط.")}
   const open=watchList.filter(x=>!x.done),last=(a,b)=>(b.openedAt||0)-(a.openedAt||0);
   const pins=open.filter(x=>x.pin).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)),now=open.filter(x=>!x.pin&&x.openedAt).sort(last).slice(0,4);
-  const part=(key,name,body,more)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${esc(name)}</h2>${more?`<button type="button" class="wv-more" data-wv-go="list/${esc(key)}" aria-label="عرض كل ما في ${esc(name)}">عرض الكل <small>${more}</small>${wvIcon("left")}</button>`:""}</div>${body}</section>`;
-  const list=id=>{const l=wvIn(id),o=l.filter(x=>!x.done);return part(id,wvListName(id),o.length?grid(o.slice(0,4),true):none(l.length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة."),l.length)};
+  const part=(key,name,body,more)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${esc(name)}</h2>${more!==undefined?`<button type="button" class="wv-more" data-wv-go="list/${esc(key)}" aria-label="عرض كل ما في ${esc(name)}">عرض الكل <small>${more}</small>${wvIcon("left")}</button>`:""}</div>${body}</section>`;
+  const list=id=>{const l=wvIn(id),o=l.filter(x=>!x.done);return part(id,wvListName(id),o.length?grid(o.slice(0,4),true):none(l.length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة."),o.length)};
   return (pins.length?part("pin","المثبت",`<div class="wv-pins">${pins.map(x=>`<button type="button" class="wv-pin" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvThumb(x)}<b dir="auto">${esc(wvTitle(x))}</b>${wvIcon("play")}</button>`).join("")}</div>`):"")
     +(now.length?part("now","أكمل من حيث توقفت",grid(now,true)):"")
     +wvLists.map(l=>list(l.id)).join("")+(wvIn("none").length?list("none"):"")}
@@ -108,23 +136,23 @@ function wvThumb(x){
 function wvCard(x,noted){
   const sp=wvKind(x)==="spotify";
   return `<article class="wv-card"><button type="button" class="wv-go" data-wv-open="${esc(x.id)}">${wvThumb(x)}<b dir="auto" title="${esc(wvTitle(x))}">${esc(wvTitle(x))}</b></button>
-    <div class="wv-meta"><small dir="auto">${esc([x.channel||(sp?"Spotify":"YouTube"),noted?"فيها ملاحظات":""].filter(Boolean).join(" · "))}</small>
+    <div class="wv-meta"><small dir="auto">${esc([x.done?"انتهيت منه":"",x.channel||(sp?"Spotify":"YouTube"),noted?"فيها ملاحظات":""].filter(Boolean).join(" · "))}</small>
       <button type="button" class="wv-dots" data-wv-menu="${esc(x.id)}" aria-haspopup="menu" aria-label="خيارات: ${esc(wvTitle(x))}">${wvIcon("more")}</button></div></article>`}
 /* drawn once for an item: a redraw must not restart the player or take the cursor out of the notes */
 function wvPlayerPage(v,x){
   const k=wvKind(x),sp=k==="spotify";
   let root=v.querySelector("#wv-root");
   if(!root||root.dataset.v!==x.id){
-    const lay=(id,name)=>`<button type="button" data-wv-lay="${id}" aria-label="${name}" title="${name}">${wvIcon(id)}<span>${name}</span></button>`;
+    const lay=(id,name)=>`<button type="button" data-wv-lay="${esc(id)}" aria-label="${name}" title="${name}">${wvIcon(id)}<span>${name}</span></button>`;
     /* the player sits over .wv-slot: it lives outside #view, so that another page does not load it again (52_player.js) */
     v.innerHTML=`<div class="wv wv-one" id="wv-root" data-v="${esc(x.id)}">
-      <div class="wv-crumb"><button type="button" class="btn wv-ic" data-wv-back="1">${wvIcon("right")}</button><nav class="wv-path" aria-label="المكان"></nav>
-        <button type="button" class="btn wv-exit" data-wv-unfull="1">${wvIcon("right")}الخروج من ملء الشاشة</button><b class="wv-fullname" dir="auto"></b>
+      <div class="wv-crumb"><button type="button" class="btn wv-ic" data-wv-back="1">${wvIcon("up")}</button><nav class="wv-path" aria-label="المكان"></nav>
+        <button type="button" class="btn wv-exit" data-wv-unfull="1" aria-label="الخروج من ملء الشاشة" title="الخروج من ملء الشاشة">${wvIcon("small")}<span>الخروج من ملء الشاشة</span></button><b class="wv-fullname" dir="auto"></b>
         <span class="wv-sib"><button type="button" class="btn wv-ic" data-wv-prev aria-label="السابق في القائمة">${wvIcon("right")}</button><button type="button" class="btn wv-ic" data-wv-next aria-label="التالي في القائمة">${wvIcon("left")}</button></span>
         <div class="wv-seg wv-lays" role="group" aria-label="مكان الملاحظات">${lay("beside","بجانب الفيديو")}${lay("under","تحت الفيديو")}${lay("full","ملء الشاشة")}</div></div>
       <div class="wv-cols"><div class="wv-side">
         <div class="wv-slot${sp?/^(track|episode)\//.test(x.ref)?" sp low":" sp":""}"></div>
-        ${sp?"":wvControls(k)}
+        ${sp?"":wvControls(k)+`<div class="wv-noans" role="alert" hidden><span>لم يستجب مشغل YouTube. تحقق من الاتصال، أو من برنامج يمنعه.</span><button type="button" class="btn" data-wv-retry="1">إعادة المحاولة</button><button type="button" class="btn" data-wv-ext="${esc(x.id)}">الفتح في YouTube</button></div>`}
         <h2 class="wv-title" dir="auto"></h2>
         <div class="wv-tools"></div>
       </div><div class="wv-notes">
@@ -151,31 +179,39 @@ function wvPlayerPage(v,x){
 /* ---------- the layout: the notes beside the video or under it (remembered on this device), or the two on the whole screen */
 function wvLay(){try{return localStorage.getItem("wvLay")==="under"?"under":"beside"}catch(_){return "beside"}}
 function wvSetLay(k){
-  if(k==="full"){wvInApp=true;wvGo("item/"+wvId+"/full");
+  if(k==="full"){wvGo("item/"+wvId+"/full");wvInApp=true;   // after it: going there draws the page more than once
     /* the browser's own full screen too, where there is one (not on an iPhone) */
     const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().then(()=>{if(wvFull)wvBig=true;else document.exitFullscreen()}).catch(()=>{});
     return}
   try{localStorage.setItem("wvLay",k)}catch(_){}
   if(wvFull)wvUnfull();else{render();wvPlace()}}
-/* back to the page it was opened from, so that Back afterwards does not open it again */
-function wvUnfull(){if(!wvFull)return;if(wvInApp){wvInApp=false;history.back()}else wvGo("item/"+wvId,true)}
+/* a step back, so that Back afterwards does not open it again */
+function wvUnfull(){if(!wvFull)return;if(wvInApp)history.back();else wvGo("item/"+wvId,true)}
+/* that step lands on the page of the item it was opened from; what is open now may be the next one, and it stays */
+function wvOutOfFull(k){
+  if(!wvFull||!/^watch:item\/[^/]+$/.test(k))return false;
+  wvGo("item/"+wvId,true);return true}
 function wvFullPaint(){
   if(!wvFull){const big=wvBig;wvBig=wvInApp=false;if(big&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})}
   if(document.body.classList.contains("wv-full")===wvFull)return;
   document.body.classList.toggle("wv-full",wvFull);wvFit();wvPlace()}
 /* the phone's keyboard makes the screen shorter: the writing stays above it */
-function wvFit(){const v=window.visualViewport;if(wvFull&&v)document.documentElement.style.setProperty("--wv-vh",v.height+"px");else document.documentElement.style.removeProperty("--wv-vh")}
+function wvFit(){const v=window.visualViewport;if(wvFull&&v)document.documentElement.style.setProperty("--wv-vh",v.height+"px");else document.documentElement.style.removeProperty("--wv-vh");
+  /* a phone on its side, or with its keyboard open */
+  document.body.classList.toggle("wv-low",wvFull&&(v?v.height:innerHeight)<540)}
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(wvFull){wvFit();wvPlace()}});
 document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreenElement){wvBig=false;wvUnfull()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvFull&&!e.defaultPrevented&&!wvCovered()&&!menuEl)wvUnfull()});
+/* asked before any window has closed itself: the same Escape does not also leave the full screen */
+addEventListener("keydown",e=>{if(e.key==="Escape")wvEsc=wvFull&&!wvCovered()&&!menuEl},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvEsc&&wvFull&&!e.defaultPrevented)wvUnfull()});
 
 /* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
 function wvControls(k){
-  const b=(id,name,x="")=>`<button type="button" data-wv-do="${id}" aria-label="${name}" title="${name}" ${x}>${wvIcon(id)}</button>`;
+  const b=(id,name,x="")=>`<button type="button" data-wv-do="${esc(id)}" aria-label="${name}" title="${name}" ${x}>${wvIcon(id)}</button>`;
   return `<div class="wv-ctl" dir="ltr" role="group" aria-label="التحكم في المشغل">${k==="list"?b("prev","الفيديو السابق"):""}${b("back","ترجيع 10 ثوانٍ")}${b("play","تشغيل")}${b("fwd","تقديم 10 ثوانٍ")}${k==="list"?b("next","الفيديو التالي"):""}
-    <span class="wv-time" data-wv-time></span><span class="wv-gap"></span>${b("mute","كتم الصوت").replace(/<svg.*<\/svg>/,wvIcon("sound"))}<input type="range" id="wv-vol" min="0" max="100" step="5" value="100" aria-label="مستوى الصوت">
+    <span class="wv-time" data-wv-time></span><span class="wv-ctl2">${b("mute","كتم الصوت").replace(/<svg.*<\/svg>/,wvIcon("sound"))}<input type="range" id="wv-vol" min="0" max="100" step="5" value="100" aria-label="مستوى الصوت">
     <button type="button" class="wv-rate" data-wv-rates="1" aria-haspopup="menu" aria-label="سرعة التشغيل">1×</button>
-    <button type="button" data-wv-loop="1" aria-label="تكرار" title="تكرار" aria-pressed="false">${wvIcon("loop")}</button></div>`}
+    <button type="button" data-wv-loop="1" aria-label="تكرار" title="تكرار" aria-pressed="false">${wvIcon("loop")}</button></span></div>`}
 /* written only where something changed: each write is seen by the observer in 52_player.js */
 function wvCtl(){
   const v=wvItem();if(!v)return;
@@ -189,7 +225,9 @@ function wvCtl(){
   set(bar.querySelector("[data-wv-loop]"),"aria-pressed",String(!!v.loop))}
 /* the button changes at once; what the player then says corrects it */
 function wvPress(k){
-  if(!wvItem())return;
+  if(!wvItem()){   // closed while a window was over its page
+    if(wvVideo()){wvAuto=k==="play";wvStart(wvVideo())}
+    return}
   if(k==="play"){wvDo(wvOn?"pauseVideo":"playVideo");wvOn=!wvOn}
   else if(k==="mute"){wvDo(wvMute?"unMute":"mute");wvMute=!wvMute}
   else if(k==="prev")wvDo("previousVideo");
@@ -198,7 +236,7 @@ function wvPress(k){
   wvCtl()}
 
 /* ---------- menus */
-function wvLine(attr,name,on){return `<button type="button" role="${on===undefined?"menuitem":"menuitemradio"}" ${on===undefined?"":`aria-checked="${on}"`} ${attr}><span dir="auto">${esc(name)}</span>${on?'<b class="ck" aria-hidden="true">✓</b>':""}</button>`}
+function wvLine(attr,name,on){return `<button type="button" class="wv-line" role="${on===undefined?"menuitem":"menuitemradio"}" ${on===undefined?"":`aria-checked="${on}"`} ${attr}><span dir="auto">${esc(name)}</span>${on?'<b class="ck" aria-hidden="true">✓</b>':""}</button>`}
 function wvMenu(b){
   const x=watchList.find(v=>v.id===b.dataset.wvMenu);if(!x)return;
   const id=`="${esc(x.id)}"`;
@@ -230,8 +268,10 @@ function wvShow(win){
 function wvShut(then){
   const el=document.querySelector("#wv-ov");if(el.hidden){if(then)then();return}
   const o=wvWin&&wvWin.opener;wvWin=null;el.hidden=true;el.innerHTML="";
-  if(o&&document.contains(o)&&o.focus)o.focus({preventScroll:true});
-  if(!then)return;
+  const f=o&&(document.contains(o)?o:o.dataset&&wvTwin(o,document));if(f&&f.focus)f.focus({preventScroll:true});
+  if(then)wvBacked(then)}
+/* after the step back that is on its way, or soon when there is none */
+function wvBacked(then){
   let went=false;const go=()=>{if(went)return;went=true;removeEventListener("popstate",go);then()};
   addEventListener("popstate",go);setTimeout(go,400)}
 function wvSaid(t){wvErr=t;const p=document.querySelector("#wv-ov .wv-err");if(p){p.textContent=t;p.hidden=!t}}
@@ -284,8 +324,12 @@ document.addEventListener("click",e=>{
   const d=b.dataset,has=k=>d[k]!==undefined,v=wvVideo(),line=!!b.closest(".pop"),anchor=line&&menuAnchor||b;
   if(has("wvOpen"))wvOpen(d.wvOpen,has("wvPlay"));
   else if(has("wvGo"))wvGo(d.wvGo);
-  else if(has("wvBack"))wvGo(wvUp(v));
-  else if(has("wvPrev")||has("wvNext")){if(d.to)wvOpen(d.to)}
+  else if(has("wvBack"))wvGoUp(v);
+  else if(has("wvPrev")||has("wvNext")){
+    if(!d.to)return;
+    const at=has("wvNext")?["next","prev"]:["prev","next"];wvOpen(d.to);
+    const f=at.map(k=>document.querySelector(`#wv-root [data-wv-${k}]`)).find(x=>x&&!x.disabled);if(f)f.focus({preventScroll:true})}
+  else if(has("wvRetry")){wvStop();if(v)wvStart(v)}
   else if(has("wvMenu"))wvMenu(b);
   else if(has("wvMove"))wvMoveMenu(anchor,d.wvMove);
   else if(has("wvTo"))wvMoveTo(wvMoving,d.wvTo);
@@ -313,12 +357,17 @@ document.addEventListener("click",e=>{
   else if(has("wvRate")){wvRate=+d.wvRate;wvDo("setPlaybackRate",wvRate);wvCtl()}
   else if(has("wvStamp"))wvStampButton();
   else if(has("wvNote"))kOpen(d.wvNote);
-  else if(has("wvFull"))wvOpen(wvPid);
+  else if(has("wvFull")){
+    /* a window over the page closes first */
+    const id=wvPid,open=()=>{if(wvId!==id)wvOpen(id)};
+    if(wvCovered()){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));wvBacked(open)}else open()}
   else if(has("wvShut"))wvStop()});
 document.addEventListener("input",e=>{
   const id=e.target.id;
   if(id==="wv-url"){wvAdd=e.target.value;if(wvErr)wvSaid("");clearTimeout(wvLookT);wvLookT=setTimeout(wvLook,250)}
   else if(id==="wv-name"){if(wvErr)wvSaid("")}
-  else if(id==="wv-q"){wvQ=e.target.value;render()}
+  else if(id==="wv-q"){wvQ=e.target.value;wvFind()}
   else if(id==="wv-vol"){wvVol=+e.target.value;if(wvMute&&wvVol){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol);wvCtl()}
   else if(id==="w-text")wvTyped(e.target)});
+document.addEventListener("compositionstart",()=>{wvComposing=true});
+document.addEventListener("compositionend",()=>{wvComposing=false;if(view==="watch"&&!wvId)render()});
