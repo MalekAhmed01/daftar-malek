@@ -79,7 +79,8 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
 - A page with `<meta name="daftar-moved" ...>` near its top is shown but never kept: an address that only sends to another one must not replace the notebook a
-  device keeps. This has to be on people's devices before such a page is published (#45).
+  device keeps. This has to be on people's devices before such a page is published (#45). While a device keeps a
+  notebook, that page is shown only when the address above it (`../`, where it sends) has arrived too: on a weak line the kept notebook opens.
 - A pull request's preview registers no worker, so try this on `/test/`.
 - **To switch it off**, make `build_site.sh` publish `src/pwa/sw-off.js` under the name `sw.js` (one line in `assets()`), and skip `t_offline`. Deleting the file leaves it running on people's devices.
 - Tests: `t_offline.py`, against a local server. Other tests get no worker (`testclock.install` stubs `register`), because a worker's
