@@ -57,7 +57,7 @@ function evPrep(id,data,isNew,old){
   const evs=[];let d=data;const src=window.evSrc||"ui";
   if(src==="decision")return {data:d,evs};
   const mk=(type,x)=>evBase(type,{...(old||{}),...data,id},x);
-  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:data.planDate||""}));return {data:d,evs}}
+  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:("planDate" in data?data:old).planDate||""}));return {data:d,evs}}
   if(isNew){
     if(data.repeatOf){evs.push(mk("done",{task:data.repeatOf}));return {data:d,evs}}
     evs.push(mk("created",{}));if(data.planDate)evs.push(mk("planned",{from:"",to:data.planDate}));if(data.status==="done")evs.push(mk("done",{}));
@@ -76,8 +76,8 @@ function evPrep(id,data,isNew,old){
 async function write(id,data,isNew){
   // a task that is opened again was not delivered (#167): every way of opening it comes through here
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
-  // when it was marked finished, for a client with an agreement: doneAt can be an earlier day
-  if(data.status==="done"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
+  // when it was marked finished, for a client with an agreement: doneAt can be an earlier day. An undo gives it its old state back, so it keeps its old time
+  if(data.status==="done"&&window.evSrc!=="undo"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
   /* a parked task that gets a day is not parked any more (with the log on, evPrep does it) */
   if(!isNew&&data.planDate&&!("park" in data)&&!evActive()){const o=tasks.find(x=>x.id===id);if(o&&o.park)data={...data,park:null}}
   let d=data,evs=[];

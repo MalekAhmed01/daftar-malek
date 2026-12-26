@@ -113,8 +113,8 @@ let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_)
 {const _c=closeEditor;closeEditor=function(){edFlush();_c()}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
-  await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
+  const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
   render()}
 document.addEventListener("input",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-notes")edGrow();if(editing)edSave(false)});
 document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="INPUT"||e.target.type!=="text")});
@@ -314,6 +314,9 @@ document.addEventListener("click",e=>{
   const f=e.target.closest('[data-fold^="cl:"]');
   if(f&&clOpen&&f.dataset.fold==="cl:"+clOpen){e.preventDefault();e.stopImmediatePropagation();const n=clOpen;clOpen=null;render();
     const b=[...document.querySelectorAll("[data-clopen]")].find(x=>x.dataset.clopen===n);if(b)b.focus()}},true);
+/* a step that leaves or joins a project can leave it with nothing open, and then it closes (syncParent): called after that, this names it for the message */
+function shutBy(...ids){const by=id=>tasks.find(x=>x.id===id),open=ids.filter(id=>by(id)&&isOpen(by(id)));
+  return()=>open.map(by).filter(p=>p&&!isOpen(p)).map(p=>` · «${clip(p.title,20)}» خلص`).join("")}
 const projsIn=(area,selfId)=>tasks.filter(p=>isOpen(p)&&!p.parentId&&!p.course&&!p.book&&p.area===area&&p.id!==selfId&&(p.long||subsOf(p.id).length));
 function fillProj(){const f=$("#proj-field");if(!f)return;const t=editing&&tasks.find(x=>x.id===editing.id);
   if(!t||t.lessonOf||t.repeat||t.repeatOf||subsOf(t.id).length||isLong(t)){f.hidden=true;return}
@@ -327,10 +330,10 @@ document.addEventListener("change",async e=>{
   if(e.target.id!=="f-proj"||!editing)return;const t=tasks.find(x=>x.id===editing.id);if(!t)return;
   const old=t.parentId||"",nw=e.target.value;if(old===nw)return;
   try{edFlush()}catch(_){}
-  const p=nw?tasks.find(x=>x.id===nw):null;
+  const p=nw?tasks.find(x=>x.id===nw):null,undo=undoOf(t.id,old,nw),shut=shutBy(old,nw);
   const ok=await write(t.id,p?{parentId:nw,area:p.area,client:p.client||"",kind:p.kind||""}:{parentId:""},false);if(!ok)return;
   if(old)await syncParent(old);if(nw)await syncParent(nw);
-  toast(p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده");
+  toast((p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده")+shut(),undo(),t.id);
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay(t)?"":t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||!!(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
