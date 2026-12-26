@@ -2230,8 +2230,8 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .an-note{display:block;margin-top:8px}
 
 /* ---------- the watch page (50_watch.js) */
-.wv-add{display:flex;gap:8px;margin-block-end:8px}
-.wv-add input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:8px 12px;text-align:right}
+.wv-add{display:flex;flex-wrap:wrap;gap:8px;margin-block-end:8px}
+.wv-add input{flex:1 1 240px;min-width:0;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:8px 12px;text-align:right}
 .wv-err{margin:0 0 8px;font-size:13px;color:var(--ink)}
 .wv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .wv-card{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-lg);overflow:hidden;min-width:0}
@@ -2243,7 +2243,12 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .wv-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px 8px}
 .wv-meta small{color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}
 .wv-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start;margin-block-start:8px}
-.wv-player{aspect-ratio:16/9;background:#000;border-radius:var(--ct-r-lg);overflow:hidden}
+#wv-addlist{flex:0 1 170px}
+.wv-slot{aspect-ratio:16/9;min-height:200px;background:#000;border-radius:var(--ct-r-lg)}
+.wv-slot.sp{aspect-ratio:auto;height:352px;background:none}.wv-slot.sp.low{height:232px}
+.wv-th.sq img{object-fit:contain}
+.wv-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:none}
+.wv-acts [aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .wv-frame{width:100%;height:100%;border:0;display:block}
 .wv-title{font-size:17px;text-align:right;margin:12px 0 4px;overflow-wrap:anywhere}
 .wv-side .wv-meta{padding-inline:0}
@@ -2258,7 +2263,44 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .wv-drop{margin:8px 0 0;padding:10px;border:1px dashed var(--line);border-radius:var(--ct-r-md);text-align:center;font-size:12px;color:var(--muted)}
 .wv-touch{display:none}
 .wv-notes.over{outline:2px dashed var(--accent);outline-offset:-6px}
+/* the player (52_player.js): over its place on the video's page, or small in a corner on the others. Never under 200×200
+   and never hidden while it plays (YouTube's rules) */
+#wv-player{box-sizing:border-box;overflow:hidden;border-radius:var(--ct-r-lg)}
+#wv-player[hidden]{display:none}
+#wv-player.wv-inpage{position:absolute;z-index:2}
+#wv-player.wv-inpage .wv-mini{display:none}
+#wv-player.wv-inpage .wv-screen{height:100%}
+#wv-player .wv-frame{width:100%;height:100%;border:0;display:block;color-scheme:normal}   /* or a dark page puts a white sheet behind a frame shorter than its box */
+#wv-player.wv-float{position:fixed;z-index:38;left:16px;bottom:16px;width:356px;max-width:calc(100vw - 32px);background:var(--sheet);border:1px solid var(--line)}
+#wv-player.wv-float .wv-screen{height:200px;background:#000}
+.wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
+.wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
+.wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
+.wv-mini-shut{flex:none;width:44px}
+html body.dz.dock-on #wv-player.wv-float{left:calc(var(--dockw,440px) + 16px)}
+html body.k-docked #wv-player.wv-float{left:calc(var(--kpane) + 16px)}
+/* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
+body.has-wvmini{--wv-h:246px}
+@media (min-width:960px){
+  html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
+  html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}
+  body.has-pomo:not(.lists-on) #wv-player.wv-float{bottom:calc(var(--pomo-h,64px) + 16px)}
+  html body.dz.has-wvmini.has-pomo:not(.lists-on) .wrap>.maincol{padding-bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)!important}
+  body.has-wvmini .toast{bottom:calc(var(--wv-h) + 24px)}
+  body.has-wvmini.has-pomo:not(.lists-on) .toast{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}
+  html body.has-wvmini #news{bottom:calc(var(--wv-h) + 24px)}
+  html body.has-wvmini.has-pomo:not(.lists-on) #news{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}}
+@media (max-width:959px){
+  #wv-player.wv-float,html body.dz.dock-on #wv-player.wv-float,html body.k-docked #wv-player.wv-float{left:0;right:0;width:auto;max-width:none;border-radius:0;bottom:calc(77px + env(safe-area-inset-bottom,0px))}
+  body.has-pomo #wv-player.wv-float{bottom:calc(77px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  html:has(body.has-wvmini){scroll-padding-bottom:calc(84px + var(--wv-h,246px) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini{padding-bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini.has-pomo{padding-bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini .toast{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo .toast{bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini #news{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo #news{bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}.wv-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
 @media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
-  .wv-bar .btn,.wv-meta .h-link,.wv-add input,.wv-add .btn,.wv-list input,.wv-one>.h-link{min-height:44px}}
+  .wv-bar .btn,.wv-meta .btn,.wv-meta .h-link,.wv-add input,.wv-add .btn,.wv-list input,.wv-one>.h-link{min-height:44px}}
