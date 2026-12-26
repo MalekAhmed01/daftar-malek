@@ -13,6 +13,14 @@ import sys
 SELECT_ALL="ControlOrMeta+a"; TO_END="Meta+ArrowDown" if sys.platform=="darwin" else "Control+End"
 # the site's clock is the tests' clock (12:00 Cairo), or every page would look hours wrong
 def site_date(): return email.utils.formatdate(testclock.noon().timestamp(),usegmt=True)
+# the notes' and the journal's textareas lie under the editor drawn over them (47_md_editor.js): a click on one is a click on its editor.
+# fill() and input_value() need no help: the textarea still has the words, and hands its focus to the editor
+from playwright.sync_api import Page
+_click=Page.click
+def _on_box(pg,sel,**k):
+    over=f'.mdx-box[data-md="{sel[1:]}"] .cm-content' if sel in ("#j-text","#n-text","#km-text") else ""
+    return _click(pg,over if over and pg.locator(over).count() else sel,**k)
+Page.click=_on_box
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)
 SB_BUILD="beta_full.html"   # page(build=SB_BUILD) opens the same notebook in an account (Supabase) instead of the GitHub store
 class SbNotebook:
@@ -51,6 +59,7 @@ def sb_page(w,h,scheme,init,motion):
     with sync_playwright() as p:
         b=p.chromium.launch(); ctx=b.new_context(viewport={"width":w,"height":h},color_scheme=scheme,reduced_motion=motion,timezone_id=testclock.TZ); testclock.install(ctx)
         ctx.route("https://*.supabase.co/**",sb.handle); ctx.route(site+"**",lambda r:r.fulfill(status=200,headers={"content-type":"text/html; charset=utf-8","date":site_date()},body=HTML)); fontmock.install(ctx)
+        ctx.route(site+"vendor/**",lambda r:r.fulfill(status=200,content_type="application/javascript",body=open("../src/"+r.request.url[len(site):],"rb").read()))
         ctx.route("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/**",lambda r:r.fulfill(status=200,content_type="application/javascript",body=open(f"{S}/npmm/node_modules/mammoth/mammoth.browser.min.js","rb").read()))
         # always signed in, also after a test empties the browser storage
         ctx.add_init_script("if(!localStorage.getItem('daftar-beta-session'))localStorage.setItem('daftar-beta-session',%s)"%json.dumps(json.dumps(sb._session(uid,"sara@example.com"))))

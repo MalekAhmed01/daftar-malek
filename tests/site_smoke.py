@@ -28,7 +28,8 @@ with sync_playwright() as p:
         html = pg.content()
         sw = pg.request.get(f"http://127.0.0.1:{port}{path}sw.js")   # without it this copy does not open offline (#42)
         lib = pg.request.get(f"http://127.0.0.1:{port}{path}vendor/pdfjs-6.5.438/pdf.min.mjs")
-        ok = r.ok and lib.ok and not errs and (want in html) and mr is not None and mr.ok and sw.ok
+        ed = pg.request.get(f"http://127.0.0.1:{port}{path}vendor/codemirror-6.44.3/codemirror.min.mjs")
+        ok = r.ok and lib.ok and ed.ok and not errs and (want in html) and mr is not None and mr.ok and sw.ok
         bad += not ok
         print(("OK  " if ok else "BAD ") + path, "status", r.status, "errors", errs[:2], "manifest", mr.status if mr else None, "sw.js", sw.status, "screen-marker", want in html)
         ctx.close()

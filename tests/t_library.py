@@ -9,7 +9,7 @@ with page(1280,900,init=init) as pg:
     pg.click(".jp-prompts .chip >> nth=0"); pg.wait_for_timeout(100)
     pg.keyboard.type("خلصت فيديو العميل وكان يوم حلو. "*6); pg.wait_for_timeout(1200)
     ok(pg.evaluate("journal[today()]&&journal[today()].text.includes('خلصت فيديو العميل')"),"journal saved")
-    h=pg.evaluate("document.querySelector('#j-text').offsetHeight"); ok(h>=400,"page grows %d"%h)
+    h=pg.evaluate("document.querySelector('.mdx-box[data-md=j-text] .cm-content').offsetHeight"); ok(h>=400,"page grows %d"%h)
     pg.screenshot(path=S+"/j_page.png")
     pg.click('.jp-nav >> nth=0'); pg.wait_for_timeout(200)
     ok("ارجع للنهارده" in pg.inner_text("#view"),"went to yesterday"); pg.click('[data-jday]:has-text("ارجع للنهارده")'); pg.wait_for_timeout(200)

@@ -28,3 +28,5 @@ appscript/
 # the old folder, empty in git since 23 Dec 2026: what is left in it on a machine can hold private links and real data. Move
 # dev/appscript/ to appscript/, then delete dev/.
 /dev/
+# what npm puts beside scripts/codemirror (docs/development.md, "The writing box")
+node_modules/

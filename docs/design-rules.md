@@ -23,7 +23,7 @@ this repo", the css part). Where old screens do not follow a rule yet, new ones 
 
 ## Right to left, names and numbers
 
-8. **What the user typed gets `dir="auto"` and `text-align:right`,** and at 600px and under it has room to wrap to two lines before it is cut. Try one
+8. **What the user typed gets `dir="auto"` and `text-align:right`** (the writing box of notes and the journal is the exception: there each line follows its own words)**,** and at 600px and under it has room to wrap to two lines before it is cut. Try one
    long Arabic name and one English name. Copy `.hb-nm` (`dir` in `23_habits.js`, the look in `app.css`).
 9. **Arrows are drawn (SVG), not typed.** Back is on the right and points right (`pkArr` in `31_date_picker.js`). Spacing uses `margin-inline`,
    `padding-inline` and `inset-inline`.

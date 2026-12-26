@@ -66,9 +66,9 @@ addEventListener("storage",e=>{if(e.key&&e.key.endsWith(GH_LATE_KEY))movedPaint(
 const MOVED_FREE="#gh-form,#sh,#ai-ov,#bt-login";
 function movedBox(e){return !!(e&&e.matches&&e.matches("input,textarea")&&!/^(search|range)$/.test(e.type)&&!["br-page","dpick"].includes(e.id)&&!e.closest(MOVED_FREE))}   // the page of a book, a day to look at
 function movedShut(e){if(!movedBox(e))return false;if(!e.readOnly){e.readOnly=true;e.dataset.movedro="1"}return true}
-document.addEventListener("focusin",e=>{if(movedOn())movedShut(e.target)});
+document.addEventListener("focusin",e=>{if(movedOn())movedShut(mdOf(e.target))});
 /* said when somebody wants to write in it, not when the page itself puts the cursor there */
-for(const t of ["click","keydown"])addEventListener(t,e=>{if(!movedOn()||!movedShut(e.target)||/^(checkbox|radio|file|button|submit)$/.test(e.target.type))return;
+for(const t of ["click","keydown"])addEventListener(t,e=>{if(!movedOn()||!movedShut(mdOf(e.target))||/^(checkbox|radio|file|button|submit)$/.test(e.target.type))return;
   if(t==="click"||!e.ctrlKey&&!e.metaKey&&(e.key.length===1||e.key==="Backspace"))movedSay()},true);
 document.addEventListener("click",e=>{if(movedOn()&&e.target.closest("#ct-blocks"))movedSay()});
 /* a form that was open when the mark was seen stays open with its words, to be copied. The task window also saves by itself (edQuiet): that goes on to refuse() */
