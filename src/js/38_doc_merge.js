@@ -82,7 +82,7 @@ function textMerge(was,ours,theirs){
       /* the lines that one side only put between others: they go after what the other side made of those, instead of the old ones a second time */
       const put=n=>{const h=all.slice(i,j).filter(x=>x[3]===n);return h.every(x=>x[0]===x[1])?h.flatMap(x=>x[2]):null},pt=put(0),po=put(1);
       const and=(a,b)=>has(a,b)?a:[...a,...b];
-      lines=has(t,o)?t:has(o,t)?o:pt&&!po?and(o,pt):po&&!pt?and(t,po):[...t,...o]}
+      lines=pt&&!po?and(o,pt):po&&!pt?and(t,po):has(t,o)?t:has(o,t)?o:[...t,...o]}
     out.push(...base.slice(at,s),...lines);at=e;i=j}
   out.push(...base.slice(at));
   const res=out.slice();

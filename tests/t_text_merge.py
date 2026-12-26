@@ -6,6 +6,7 @@ CASES = [("same line on both", "a\nb", "a1\nb", "a2\nb", "a2\na1\nb"), ("a space
          ("the other's space too", "a\nb", "a\nb\nc", "a  \nb", "a  \nb\nc"), ("an empty line opened under a changed one", "foo", "foo\n", "foo bar", "foo bar\n"),
          ("under a removed one", "a\nfoo", "a\nfoo\n", "a", "a\n"), ("a line put there between two lines changed here", "b\na", "b1\na1", "b\nnew\na", "b1\na1\nnew"),
          ("and put here between two changed there", "b\na", "b\nnew\na", "b1\na1", "b1\na1\nnew"), ("the same between them on both", "b\na", "b1\nnew\na1", "b\nnew\na", "b1\nnew\na1"),
+         ("lines removed here, and one put between them there", "a\nb\nc", "c", "a\nnew\nb\nc", "new\nc"), ("and the other way", "a\nb\nc", "a\nnew\nb\nc", "c", "new\nc"),
          ("two new lines in one place", "b\na", "b\nx\na", "b\ny\na", "b\ny\nx\na"), ("the same new line, a space apart", "a", "a\nb ", "a\nb", "a\nb"), ("two lines that differ by a space only", "a\na ", "a\na \nb", "c\na\na ", "c\na\na \nb")]
 RANDOM = """()=>{let s=11,k=0;const R=n=>(s=(s*16807)%2147483647,Math.floor(s/2147483647*n)),words=t=>t.split(/\\s+/).filter(Boolean),out={spaces:0,lost:0,doubled:0,same:0};
   const edit=l=>{l=l.slice();for(let n=R(4);n>0;n--){const i=R(l.length+1),r=R(4);if(r===0||i>=l.length)l.splice(i,0,"n"+(++k));else if(r===1)l[i]=l[i].trimEnd()+" w"+(++k);else if(r===2)l[i]+=" ";else l.splice(i,0,"")}return l};
