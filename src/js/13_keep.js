@@ -14,13 +14,16 @@ const KI={
   check:'<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>'};
 let kc={open:false,title:"",text:"",list:false,items:[],color:"",pinned:false,area:""},kmId="",kmD=null,kMenu=null;
 let kmO=null,kmRead=false,kQ="",kFind=false;   // kmO: the note as the window opened it, so only what was typed is written; kmRead: shown formatted; kQ: the search box of the page; kFind: a phone shows that box
-const kDocked=()=>matchMedia("(min-width:900px)").matches;
+const kDocked=()=>view==="notes"&&matchMedia("(min-width:900px)").matches;   // beside the list only where the list is
 const kHasMd=s=>!String(s||"").startsWith("---")&&/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```)|\*\*[^*\n]+\*\*|https?:\/\/|\[[^\]\n]+\]\(/m.test(String(s||""));
 // a card shows the words, not the marks
 const kPreview=s=>String(s||"").replace(/^#{1,6}\s+/gm,"").replace(/^(\s*)[-*+]\s+\[[xX]\]\s*/gm,"$1☑ ").replace(/^(\s*)[-*+]\s+\[ \]\s*/gm,"$1☐ ").replace(/^(\s*)[-*+]\s+/gm,"$1• ").replace(/^>\s?/gm,"").replace(/\[\[(?:[^\]|\n]+\|)?([^\]\n]+)\]\]/g,"$1").replace(/\[([^\]\n]+)\]\(https?:[^)\s]+\)/g,"$1").replace(/\*\*|~~|==|`/g,"");
 function kDate(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new Date(t),ds=ymd(d);return ds===today()?fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds)}
 const kPlain=n=>[n.title||"",n.text||"",...(n.items||[]).map(i=>i.t)].filter(Boolean).join("\n");
 const kIc=(name,attrs,raw,pressed,label=esc(raw))=>`<button type="button" class="k-ic" ${attrs} aria-label="${label}" title="${label}"${pressed===undefined?"":` aria-pressed="${pressed}"`}>${KI[name]}</button>`;
+/* the client a note belongs to (one at most): chosen in the note, listed on the client's card (34_clients.js) */
+function kClientSel(id,cur){const names=clientNames().sort((a,b)=>a.localeCompare(b,"ar"));cur=cname(cur);if(cur&&!names.includes(cur))names.unshift(cur);
+  return names.length?`<label class="k-client">العميل <select data-kclient="${esc(id)}"><option value="">بدون عميل</option>${names.map(n=>`<option value="${esc(n)}" ${n===cur?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}
 function kTools(n,scope){const id=n?n.id:"kc",arch=n&&n.resolved;
   return `<div class="k-tools">${kIc("color",`data-kmenu="color|${esc(id)}|${scope}"`,"لون النوت")}${kIc("label",`data-kmenu="label|${esc(id)}|${scope}"`,"تصنيف")}
     ${n?kIc("task",`data-ntask="${esc(id)}"`,"اعملها تاسك")+(arch?kIc("unarch",`data-nreopen="${esc(id)}"`,"رجّعها من الأرشيف"):kIc("arch",`data-nresolve="${esc(id)}"`,"أرشفها")):kIc("list",`data-kclist="1"`,kc.list?"شيل المربعات":"لستة بمربعات",kc.list)}
@@ -40,6 +43,7 @@ function kComposer(){if(!kc.open)return `<div class="kcomp" id="kc"><button type
   return `<div class="kcomp on" id="kc" data-c="${esc(kc.color)}">
     <div class="k-top"><input type="text" id="kc-title" class="k-title-in" maxlength="120" dir="auto" placeholder="العنوان" value="${esc(kc.title)}" aria-label="العنوان">${kIc(kc.pinned?"pinOn":"pin",`data-kcpin="1"`,kc.pinned?"شيل التثبيت":"ثبّت",kc.pinned)}</div>
     ${kc.list?kListEd("kc",kc.items):`<textarea id="n-text" class="k-body-in" dir="auto" maxlength="20000" placeholder="اكتب نوت…" aria-label="النوت">${esc(kc.text)}</textarea>`}
+    ${kClientSel("kc",kc.client)}
     ${nNewLabels.length?`<div class="k-labs">${nNewLabels.map(l=>labChip(l,`data-labtog="new|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="k-bar">${kTools(null,"kc")}<button type="button" class="k-close" data-kcclose="1">قفل</button></div>${kPop(null,"kc")}</div>`}
 function noteCard3(n){const its=n.items||[],open=its.filter(i=>!i.done),done=its.length-open.length,ls=nLabelsOf(n),menu=kMenu&&kMenu.scope==="card"&&kMenu.id===n.id;
@@ -48,11 +52,11 @@ function noteCard3(n){const its=n.items||[],open=its.filter(i=>!i.done),done=its
     ${n.title?`<div class="k-title" dir="auto">${esc(n.title)}</div>`:""}
     ${n.items?`<div class="k-cl">${open.slice(0,10).map(i=>`<div class="k-it"><button type="button" class="k-cb" data-kcheck="${esc(n.id)}|${esc(i.id)}" aria-pressed="false" aria-label="علّم: ${esc(i.t)}"></button><span dir="auto">${esc(i.t)}</span></div>`).join("")}${open.length>10?`<div class="k-more">+ ${open.length-10}</div>`:""}${done?`<div class="k-more">+ ${done} ${done===1?"عنصر متعلّم":"عناصر متعلّمة"}</div>`:""}</div>`
       :n.text?`<div class="k-text" dir="auto">${esc(kPreview(n.text.slice(0,400)))}</div>`:(n.title?"":`<div class="k-text k-empty">نوت فاضية</div>`)}
-    ${(()=>{const tk=n.resolved&&(n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task"));const dt=kDate(n);return n.by==="claude"||ls.length||tk||dt?`<div class="k-labs">${dt?`<span class="k-date">${esc(dt)}</span>`:""}${tk?`<span class="k-by">اتعملت تاسك</span>`:""}${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${ls.map(l=>labChip(l,`data-labfilter="${esc(l)}" title="اعرض «${esc(l)}» بس"`)).join("")}</div>`:""})()}
+    ${(()=>{const tk=n.resolved&&(n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task"));const dt=kDate(n);return n.by==="claude"||n.client||ls.length||tk||dt?`<div class="k-labs">${dt?`<span class="k-date">${esc(dt)}</span>`:""}${n.client?`<span class="k-by">${esc(n.client)}</span>`:""}${tk?`<span class="k-by">اتعملت تاسك</span>`:""}${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${ls.map(l=>labChip(l,`data-labfilter="${esc(l)}" title="اعرض «${esc(l)}» بس"`)).join("")}</div>`:""})()}
     ${kTools(n,"card")}${menu?kPop(n,"card"):""}</article>`}
 function notesView3(){document.body.classList.add("v-keep");return `<div class="kwrap">${knav()}<div class="kmain">${notesView3in()}</div></div>`}
 function kResults(){const arch=nFilter==="__arch",pass=n=>!nFilter||arch||(nFilter==="__none"?!nLabelsOf(n).length:nLabelsOf(n).includes(nFilter));
-  const q=sNorm(kQ.trim()),hit=n=>!q||sNorm(kPlain(n)+"\n"+nLabelsOf(n).join("\n")).includes(q);
+  const q=sNorm(kQ.trim()),hit=n=>!q||sNorm(kPlain(n)+"\n"+(n.client||"")+"\n"+nLabelsOf(n).join("\n")).includes(q);
   const list=notes.filter(n=>(arch?!!n.resolved:!n.resolved)&&pass(n)&&hit(n)).sort(arch?(a,b)=>(b.resolvedAt||b.createdAt||0)-(a.resolvedAt||a.createdAt||0):(a,b)=>kOrd(a)-kOrd(b));
   const pin=arch?[]:list.filter(n=>n.pinned),rest=arch?list:list.filter(n=>!n.pinned);
   const grid=(key,arr)=>`<div class="kgrid${kListView?" klist":""}" data-kgrid="${esc(key)}">${arr.map(noteCard3).join("")}</div>`;
@@ -75,9 +79,15 @@ function kcOpen(list){if(movedOn()){movedSay();return}kc={open:true,title:"",tex
   const f=list?document.querySelector('[data-klnew="kc"]'):$("#n-text");if(f)f.focus()}
 async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
-  if(has){kQ="";const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
+  if(has){kQ="";const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,...(d.client?{client:d.client}:{}),labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
     nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){if(!movedOn()){kc=d;nNewLabels=data.labels}render()}}   // not saved: open it again as it was
-  else render()}
+  else render();
+  // opened from a client's card: back to it once saved, unless another note or page was chosen meanwhile
+  if(d.back&&!kc.open&&!kmId&&view==="notes")goView(d.back)}
+// a new note from a client's card
+function kNewFor(name){goView("notes");nFilter="";render();
+  if(kc.open){toast("لديك ملاحظة لم تُحفظ بعد");return}
+  kcOpen(false);if(!kc.open)return;kc.client=name;kc.back="clients";render();const f=$("#n-text");if(f)f.focus()}
 // the note window: beside the list on a wide screen, the whole screen on a phone
 const kDraft=n=>({title:n.title||"",text:n.text||"",items:n.items?JSON.parse(JSON.stringify(n.items)):null});
 function kMark(){document.querySelectorAll(".kcard[data-nid]").forEach(c=>c.dataset.nid===kmId?c.setAttribute("aria-current","true"):c.removeAttribute("aria-current"))}
@@ -96,6 +106,7 @@ function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const a
   $("#kmodal").innerHTML=`<div class="kmod" data-c="${esc(n.color||"")}" role="dialog" aria-modal="${!kDocked()}" aria-label="النوت">
     <div class="k-top"><button type="button" class="k-ic k-back" data-kmclose="1" aria-label="رجوع" title="رجوع">${KI.back}</button><input type="text" id="km-title" class="k-title-in" dir="auto" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
     ${kmD.items?kListEd("km",kmD.items):md&&kmRead?`<div class="md km-read" dir="auto">${mdToHtml(kmD.text)}</div>`:`<textarea id="km-text" class="k-body-in" dir="auto" maxlength="20000" placeholder="اكتب نوت…" aria-label="النوت">${esc(kmD.text)}</textarea>`}
+    ${kClientSel(n.id,n.client)}
     ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${esc(n.id)}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="km-meta">${esc(kEdited(n))}${n.area&&AREA[n.area]?` · ${esc(AREA[n.area])}`:""}</div>
     <div class="k-bar">${kTools(n,"km")}${md?`<button type="button" class="k-close" data-kmedit="1">${kmRead?"تعديل":"عرض"}</button>`:""}</div>${kPop(n,"km")}</div>`;
@@ -124,7 +135,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD,o=kmO;kmId="";kmD=null;kMenu=null;$("#kmodal").hidden=true;$("#kmodal").innerHTML="";document.body.classList.remove("k-docked");kMark();
   const n=notes.find(x=>x.id===id);if(!save||!n){render();return}
   const ch=kChanges(d,o);
-  if(ch.editedAt){if(!await writeNote(id,ch)&&!movedOn()&&kmId!==id&&view==="notes"&&notesMode==="notes"){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
+  if(ch.editedAt){if(!await writeNote(id,ch)&&!movedOn()&&kmId!==id&&(view==="clients"||view==="notes"&&notesMode==="notes")){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
   const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"]`);if(c&&!kmId)c.focus()}
 addEventListener("resize",()=>{if(kmId)document.body.classList.toggle("k-docked",kDocked())});
 // list editing (composer or window)
@@ -177,6 +188,9 @@ document.addEventListener("click",async e=>{const t=e.target;
   const card=t.closest(".kcard");if(card&&!t.closest("button,a,input,select,label,.k-pop")){kOpen(card.dataset.nid);return}
   if(kMenu&&!t.closest(".k-pop")){const s=kMenu.scope;kMenu=null;s==="km"?kmPaint():kRender()}});
 document.addEventListener("keydown",e=>{const c=e.target;if(c.classList&&c.classList.contains("kcard")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();kOpen(c.dataset.nid)}});
+document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset||el.dataset.kclient===undefined)return;const id=el.dataset.kclient;
+  if(id==="kc"){kc.client=el.value;return}
+  const n=notes.find(x=>x.id===id);if(!n)return;const was=n.client||"";n.client=el.value;if(!await writeNote(id,{client:el.value})){n.client=was;if(kmId===id)kmPaint()}});
 document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset||el.dataset.karea===undefined)return;const id=el.dataset.karea;
   if(id==="kc"){kc.area=el.value;return}await writeNote(id,{area:el.value});if(kmId===id)kmPaint()});
 // labels in the composer and the window repaint them in place

@@ -31,10 +31,17 @@ function clientCard2(name){
     <div class="note">${sub}${pkg||dl.length?"":" · بالقطعة"}</div>
     ${shutC?"":pkgHtml+form}${dealBlock(name,shutC)}
     ${open.length&&!shutC?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true,extra:dl.length&&dealFor(dl,today())?x=>canDeliver(x)?dlvBtn(x):"":null})).join("")}</div>`:""}
+    ${shutC?"":clNotes(name)}
   </article>`;
 }
+/* the notes tied to this client, all of them but the archived ones */
+function clNotes(name){const list=notes.filter(n=>!n.resolved&&cname(n.client)===name).sort((a,b)=>kOrd(a)-kOrd(b));
+  return `<div class="cl-notes"><div class="cl-notes-h"><b>ملاحظات العميل${list.length?` (${list.length})`:""}</b><button class="mini" type="button" data-clnew="${esc(name)}">+ ملاحظة</button></div>
+    ${list.map(n=>`<button type="button" class="cl-note" data-clnote="${esc(n.id)}" dir="auto">${esc(clip((n.title||kPreview(n.text||"")||(n.items||[]).map(i=>i.t).join("، ")||"ملاحظة فارغة").split("\n")[0],90))}</button>`).join("")}</div>`}
 let clMode="";
 document.addEventListener("click",async e=>{
+  const cn=e.target.closest("[data-clnote]");if(cn){kOpen(cn.dataset.clnote);return}
+  const nw=e.target.closest("[data-clnew]");if(nw){kNewFor(nw.dataset.clnew);return}
   const o=e.target.closest("[data-clopen]");if(o){clOpen=o.dataset.clopen;render();return}
   const ed=e.target.closest("[data-cledit]");if(ed){clEdit=ed.dataset.cledit;clMode="";render();const el=$("#cl-name");el&&el.focus();return}
   const md=e.target.closest("[data-clmode]");if(md){clMode=md.dataset.clmode;const keep=$("#cl-name").value;render();$("#cl-name").value=keep;return}
@@ -51,6 +58,7 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.
     if(nc&&hasDeal&&dealsOf(nw).length){toast("لكل من العميلين اتفاق، فلا يمكن دمجهما.");return}
     for(const t of tasks.filter(x=>cname(x.client)===old))await write(t.id,{client:nw});
     for(const x of sessions.filter(x=>cname(x.client)===old))try{await sesCol.doc(x.id).update({client:nw})}catch(_){}
+    for(const x of notes.filter(x=>cname(x.client)===old))if(await writeNote(x.id,{client:nw}))x.client=nw;
     for(const oc of rows)if(!nc){try{await clientsCol.doc(oc.id).update({name:nw})}catch(_){}}else{try{for(const d of deals.filter(x=>x.clientId===oc.id))await dealsCol.doc(d.id).update({clientId:nc.id});await clientsCol.doc(oc.id).delete()}catch(_){}}
     if(dlForm&&dlForm.client===old)dlForm.client=nw;
   }
