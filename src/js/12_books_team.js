@@ -79,5 +79,5 @@ document.addEventListener("submit",async e=>{const f=e.target;
   if(f.dataset&&f.dataset.tmsave){e.preventDefault();const id=f.dataset.tmsave,name=document.getElementById("tm-name-"+id).value.trim().slice(0,40);if(!name)return;
     team=team.map(p=>p.id===id?{...p,name,sheet:document.getElementById("tm-sheet-"+id).value.trim()}:p);teamEdit="";await saveTeam();render();return}
   if(f.dataset&&f.dataset.tmadd){e.preventDefault();const inp=f.querySelector("input"),title=inp.value.trim();if(!title)return;const p=team.find(x=>x.id===f.dataset.tmadd);
-    await write("t"+sid(),{title,area:"work",kind:"",pri:"blue",client:findClient(title)||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,assignee:f.dataset.tmadd},true);
-    toast(`اتضاف لـ${p?p.name:""}`);const n=document.querySelector(`[data-tmadd="${CSS.escape(f.dataset.tmadd)}"] input`);if(n)n.focus()}});
+    const id="t"+sid();if(!await write(id,{title,area:"work",kind:"",pri:"blue",client:findClient(title)||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,assignee:f.dataset.tmadd},true))return;
+    toast(`اتضاف لـ${p?p.name:""}`,undoAdd(id),id);const n=document.querySelector(`[data-tmadd="${CSS.escape(f.dataset.tmadd)}"] input`);if(n)n.focus()}});

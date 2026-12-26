@@ -60,8 +60,11 @@ function inTime(ms){const c=new AbortController();setTimeout(()=>c.abort(),ms);r
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
-function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>{window.toastUndo=null;t.hidden=true;undo()};b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
+function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>toastBack(undo,tid);b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
   t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+/* «رجوع» was pressed. An undo that could not be saved is said, and can be pressed again */
+async function toastBack(undo,tid){window.toastUndo=null;$("#toast").hidden=true;
+  try{await undo()}catch(_){toast("تعذّر التراجع",undo,tid)}}
 
 const subsOf=id=>tasks.filter(t=>t.parentId===id).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 const parentOf=t=>t&&t.parentId?tasks.find(p=>p.id===t.parentId)||null:null;
@@ -71,6 +74,25 @@ const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;
 const lTo=x=>/^ال/.test(x)?"لل"+x.slice(2):/^[0-9٠-٩]/.test(x)?"لـ"+x:"ل"+x;
 function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])],ppFrom:t.ppFrom||"",park:t.park||null};
   return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;await p;render()}}
+/* «رجوع» for any other change of tasks (#94): undoOf(ids) before the action, and what it gives is called after it, for the undo. Every field the action
+   changed in them goes back to its value from before, unless it was changed again since: what was typed meanwhile stays */
+function undoOf(...ids){
+  const same=(a,b)=>JSON.stringify(a||null)===JSON.stringify(b||null),copy=()=>ids.map(id=>({...tasks.find(x=>x.id===id)})),was=copy();
+  const inEd=()=>!!editing&&ids.includes(editing.id)&&!$("#overlay").hidden;
+  return()=>{const now=copy();return async()=>{
+    if(inEd())edFlush();
+    for(let i=0;i<ids.length;i++){
+      const w=was[i],n=now[i],c=tasks.find(x=>x.id===ids[i]),back={};if(!c||!w.id)continue;
+      for(const k of Object.keys({...w,...n}))if(!same(w[k],n[k])&&same(c[k],n[k]))back[k]=w[k]??null;
+      if(!Object.keys(back).length)continue;
+      window.evSrc="undo";const p=write(c.id,back);window.evSrc=null;if(!await p)return}
+    render();
+    /* the task window fills its boxes when it opens */
+    if(inEd())openEditor(tasks.find(x=>x.id===editing.id))}}}
+/* «رجوع» for a task this action added: it goes away */
+function undoAdd(id){return async()=>{const t=tasks.find(x=>x.id===id);if(!t)return;if(editing&&editing.id===id)closeEditor();
+  await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id);
+  try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}render()}}
 let expanded=new Set();try{localStorage.removeItem("expanded")}catch(_){}
 
 const saveExpanded=()=>{};
@@ -175,4 +197,5 @@ function nightFix(t){
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday]");if(!b)return;const t=tasks.find(x=>x.id===b.dataset.nday);
   /* dayAt = the doneAt this choice was made for: tells the daily sheet the day was picked by hand (dsDoneDay) */
-  if(await write(b.dataset.nday,{doneDate:b.dataset.to,...(evOn()&&t?{dayAt:t.doneAt}:{})}))toast("اتحسب على "+dayName(b.dataset.to))});
+  const undo=undoOf(b.dataset.nday);
+  if(await write(b.dataset.nday,{doneDate:b.dataset.to,...(evOn()&&t?{dayAt:t.doneAt}:{})}))toast("اتحسب على "+dayName(b.dataset.to),undo(),b.dataset.nday)});

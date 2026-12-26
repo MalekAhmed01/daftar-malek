@@ -698,11 +698,13 @@ async function ctAddToToday(id){
   const verb=(cfg.taskVerbs||{})[v.status];
   if(!verb)return;
   const existing=ctFindOpenTask(v,cfg);
+  const paint=()=>{if(view==="content")ctPaintDetail()},back=undo=>async()=>{ctFlushVideo();await undo();paint()};
   if(existing){
+    const undo=back(undoMove(existing)),id=existing.id;
     // same button, both ways: in today -> take it out; postponed or never planned -> put it back (no duplicate task)
-    if(inToday(existing)){await write(existing.id,{planDate:""});toast(dueHolds(existing)?"تبقى ظاهرة في «اليوم» لأن موعدها النهائي قريب":"اتشال من النهارده")}
-    else{await write(existing.id,{planDate:today()});toast("اتحط في النهارده")}
-    if(view==="content")ctPaintDetail();
+    if(inToday(existing)){if(await write(id,{planDate:""}))toast(dueHolds(existing)?"تبقى ظاهرة في «اليوم» لأن موعدها النهائي قريب":"اتشال من النهارده",undo,id)}
+    else if(await write(id,{planDate:today()}))toast("اتحط في النهارده",undo,id);
+    paint();
     return;
   }
   const kind=(cfg.taskKinds||{})[v.status]||"";
@@ -725,7 +727,7 @@ async function ctAddToToday(id){
     videoStatus:v.status
   };
   const okWrite=await write(tid,tdoc,true);
-  if(okWrite){toast("اتحط في النهارده");if(view==="content")ctPaintDetail()}
+  if(okWrite){toast("اتحط في النهارده",back(undoAdd(tid)),tid);paint()}
 }
 
 let ctAskBtns=[];

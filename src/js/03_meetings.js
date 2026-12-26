@@ -57,14 +57,17 @@ function calSave(id,made){calBusy++;calWait[id]=(calWait[id]||0)+1;
 /* not in the list is not yet deleted: a slow answer of the store can leave a new meeting out for a moment. So the store is asked (the demo's has nothing newer) */
 const calDeleted=async id=>calGone.has(id)||(!db.current||await db.current(["meetings"]))&&!meetings.some(x=>x.id===id);
 async function calSaveNow(id,made){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
+  /* the calendar can have the event though its answer did not arrive: then there is no id to delete it by */
+  const undo=made?async()=>{const c=calIds[id];calGone.add(id);calDelete(c);await meetCol.doc(id).delete();
+    toast(c?"الميتنج اتشال":"حُذف الاجتماع. إن وجدته في التقويم فاحذفه من هناك أيضاً")}:null;
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
     if(j.id)calIds[id]=j.id;
     if(!meetings.some(x=>x.id===id)&&await calDeleted(id)){await calDelete(j.id);return}   // deleted meanwhile
     if(j.id&&j.id!==(meetings.find(x=>x.id===id)||{}).calId)await meetCol.doc(id).update({calId:j.id});
     if(calWait[id]>1)return;   // the last one speaks: «رجوع» after a change would take the meeting away
-    toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{calGone.add(id);calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
-  catch(e){if(calWait[id]<2||e.message==="key")toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني"
-    :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
+    toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",undo)}
+  catch(e){if(calWait[id]<2||e.message==="key")toast(e.message==="key"?made?"سُجّل الاجتماع، لكن مفتاح التقويم غير صحيح. اربطه من جديد":"مفتاح الكالندر مش مظبوط، اربطه تاني"
+    :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر",calWait[id]<2?undo:null)}}
 async function calDelete(calId){if(!calId||!calCfg)return;calBusy++;try{await calCall({action:"delete",id:calId})}catch(_){}finally{calBusy--}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";

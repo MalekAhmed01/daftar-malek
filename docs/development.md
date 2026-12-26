@@ -306,6 +306,14 @@ A note may carry `client` (one name, the same as on tasks; 26 Dec, #26). It is c
 - The saved line says when the words are only on this device (`capHeld`), for both stores.
 - The box on «اليوم» stays until the sheet has been tried on a real iPhone and a real Android phone.
 
+## «رجوع» after a move or an add (#94)
+
+Every message that says a task was moved or added says where it went and has «رجوع» (Ctrl+Z while it is on screen): its day, its project, a step made into
+its own task, back to the notes, a lesson or a video's task put in «اليوم», a new task from any place, and what the assistant applied, all of it at once.
+It puts back only the fields that action changed, and leaves one that was changed again since. A project that closed because its last open step left it opens
+again. A failed undo says «تعذّر التراجع» and can be pressed again. The helpers are in `01_core.js` (rule 6 of `code-rules.md`), the tests are
+`t_postpone.py` and `t_undo_moves.py`. Without «رجوع»: saving an open task's window (#147), and deleting a section in Settings, which asks first where its tasks go.
+
 ## Redraws while data arrives (#12)
 
 A store hands over data that arrives by itself (opening, an answer from the server) inside `onArrival`; `render()` then waits 16 ms, so what comes together is drawn once
