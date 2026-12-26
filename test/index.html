@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ss6+HC3SJ4yY9XPgNaqOfMOfdp+bkvLdwpVZadR+StE=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VKUdgeJzHbz99jQN95VyQpP+CkDa7teVp7sNXdbuBUI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -309,7 +309,7 @@ html body header #sync-t{display:inline-block;position:absolute;width:1px;height
 html body header #sync.err{min-width:32px;min-height:32px;justify-content:center}
 html body header #sync.err i{width:18px;height:18px;display:grid;place-items:center}
 html body header #sync.err i::after{content:"!";color:var(--ct-on-accent);font:700 12px/1 system-ui,sans-serif}}
-@media (pointer:coarse){.kbd-hint{display:none}}
+@media (pointer:coarse){.kbd-hint,.drag-hint{display:none}}
 .big-empty.all-done{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 #newver{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:15px}
 #newver .btn{min-height:44px}
@@ -494,7 +494,7 @@ html body .ct-dash{color:var(--muted)}
 html body .ct-muted{color:var(--muted)}
 
 /* Focus rings */
-html body .ct-btn:focus-visible,html body .ct-chip:focus-visible,html body .ct-vw:focus-visible,html body .ct-card:focus-visible,html body .ct-add:focus-visible,html body .ct-card-mv:focus-visible,html body .ct-more:focus-visible,html body .ct-th-btn:focus-visible,html body .ct-opt:focus-visible,html body .ct-mi-btn:focus-visible,html body .ct-act:focus-visible,html body .ct-ask-btn:focus-visible{outline:var(--ct-bw-strong) solid var(--accent);outline-offset:var(--ct-sp-0)}
+html body .ct-btn:focus-visible,html body .ct-chip:focus-visible,html body .ct-vw:focus-visible,html body .ct-card button.ct-t:focus-visible,html body .ct-add:focus-visible,html body .ct-card-mv:focus-visible,html body .ct-more:focus-visible,html body .ct-th-btn:focus-visible,html body .ct-opt:focus-visible,html body .ct-mi-btn:focus-visible,html body .ct-act:focus-visible,html body .ct-ask-btn:focus-visible{outline:var(--ct-bw-strong) solid var(--accent);outline-offset:var(--ct-sp-0)}
 
 /* Board */
 html body .ct-stage{width:100%;min-width:0}
@@ -510,7 +510,8 @@ html body .ct-card{background:var(--sheet);border:var(--ct-bw) solid var(--line)
 html body .ct-card:hover{border-color:var(--muted)}
 html body .ct-card.sel{border-color:var(--accent);box-shadow:0 0 0 var(--ct-bw) var(--accent)}
 html body .ct-card-top{display:flex;align-items:flex-start;gap:var(--ct-sp-1)}
-html body .ct-card .ct-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;overflow-wrap:anywhere}
+html body .ct-card .ct-t{flex:1;min-width:0}
+html body .ct-card .ct-tx{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;overflow-wrap:anywhere}
 html body .ct-card-mv{all:unset;box-sizing:border-box;cursor:pointer;color:var(--muted);width:var(--ct-add);height:var(--ct-add);border-radius:var(--ct-r-xs);display:grid;place-items:center;flex:none;margin-top:calc(var(--ct-sp-0) * -1);margin-inline-end:calc(var(--ct-sp-1) * -1)}
 html body .ct-card-mv:hover{background:var(--grid);color:var(--ink)}
 html body .ct-meta{display:flex;align-items:center;gap:var(--ct-sp-2);flex-wrap:wrap;font-size:var(--ct-fs-xs);color:var(--muted)}
@@ -802,9 +803,9 @@ html body #hd-menu .hd-n{font-style:normal;min-width:22px;height:22px;padding:0 
   html body .counts .ts-act{display:none!important}
   html body .dprog .dp-t,html body .dprog .dp-bar{display:none!important}
   html body #counts .dprog .dp-ring{display:inline-flex!important;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
-  html body .late-all{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:40px;display:grid;place-items:center;color:var(--accent)}
+  html body .late-all,html body .section h2 .late-all{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:44px;display:inline-flex!important;flex-direction:row;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
   html body .late-all:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:8px}
-  html body .late-all .la-i{display:grid!important}html body .late-all .la-t{display:none!important}
+  html body .late-all .la-i{display:grid!important}
   html body .rt-strip:not(.rt-open) .rt{display:none!important}
   html body .rt-strip{flex-wrap:wrap!important;overflow:visible!important}
   html body .rt-strip .rt-l{display:inline-flex;align-items:center;gap:10px;box-sizing:border-box;height:40px;padding:0 16px;margin:0;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
@@ -1078,7 +1079,7 @@ body .pj-blk .pj-add input{font-size:15px}
 body .pj-in.bk-log{padding:6px 16px 10px}
 body .pj-in.bk-log input{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
 body .pj-les{padding:2px 16px 4px}
-body .pj-more{display:inline-block;margin:0 16px 6px;font-size:13px}
+body .pj-more{display:inline-flex;align-items:center;margin:0 16px 6px;font-size:13px}
 body .pj-blk>.empty{padding:6px 16px 8px}
 /* Keep round two */
 body .kcard:not([data-c]),body .kcard[data-c=""]{background:var(--paper)}
@@ -2324,6 +2325,23 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
 .moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn,#bt-old a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .moved ul,#bt-late ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li,#bt-late li{overflow-wrap:anywhere}.moved small,#bt-late small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}
+
+/* the arrows of the habits and money months are drawn, like the date picker's */
+.hb-nav .btn svg,.mny-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+/* a content card's title is its button */
+html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:500;color:inherit;text-align:right;cursor:pointer}
+/* fingers: tabs, filters, group titles and small buttons are 44px */
+@media (pointer:coarse){
+  html body #segs button,html body .chip,html body .lab-chip,html body .kb-chip,html body .hint-chip,html body .fold,html body .h-link,html body .mini,
+  html body .c-today,html body .rt,html body .rt-done,html body .sub-tg,html body .dnav button,html body .sw,html body .jp-nav,html body .hb-seg button,
+  html body .rt-strip .rt-l,html body .qa-t,html body .ai-fab,html body .kc.add,html body #kc .k-ic,html body header .s-open,html body header #hd-more,
+  html body .late-all,html body #view summary,html body .set-page .set-card button:not(.kx),html body #set-news button{min-height:44px!important;box-sizing:border-box}
+  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .qa-t.qa-pri,html body header .s-open,html body header #hd-more{min-width:44px}
+  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .rt-strip .rt-l,html body header .s-open,html body header #hd-more{height:44px!important}
+  html body #view .ar-btns .x{width:44px!important;height:44px!important}
+}
+/* room under the last countdown card, so it can be scrolled clear of the message */
+@media (max-width:959px){#cdn{padding-bottom:72px}}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -3661,7 +3679,7 @@ function filesView(){if(fOpen)return readerView();
     ${L.length?`<section class="section"><h2><span class="h-t">ملفاتك</span><small>${L.length}</small></h2><div class="flist">${L.map(row).join("")}</div></section>`
       :q?`<div class="empty">مفيش ملف بالاسم ده.</div>`
       :`<label class="lib-empty" for="f-up2"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h17l9 9v27H12z"/><path d="M28 6v10h10M24 23v12M18 29l6-6 6 6"/></svg>
-          <b>ضيف أول ملف</b><span>اسحب ملف هنا أو دوس عشان تختار. md أو PDF أو Word أو صورة، لحد 20 ميجا.<br>بيتحفظ مع داتا الدفتر، فتلاقيه على أي جهاز.</span><input type="file" id="f-up2" multiple accept="${F_ACCEPT}" hidden></label>`}
+          <b>ضيف أول ملف</b><span><span class="drag-hint">اسحب ملف هنا أو </span>دوس عشان تختار. md أو PDF أو Word أو صورة، لحد 20 ميجا.<br>بيتحفظ مع داتا الدفتر، فتلاقيه على أي جهاز.</span><input type="file" id="f-up2" multiple accept="${F_ACCEPT}" hidden></label>`}
     ${vaultHtml}
     <div class="lib-drop" id="lib-drop" hidden><span>سيب الملفات هنا</span></div></div>`}
 function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt")&&!f.loading&&!f.err;
@@ -3781,7 +3799,7 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
   paintSegs(cur);
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
-    vt.textContent=pt?pt.title:g==="today"?NV_NAME.today:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
+    vt.textContent=pt?pt.title:g==="today"?NV_NAME[NV_DAY.includes(cur)?cur:"all"]:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.tabIndex=-1}
   const tl=document.getElementById("today-label");if(tl)tl.textContent=view==="today"?fmtDay(today()):view==="all"?`${areaFilter?c.areas[areaFilter]||0:c.all} مفتوح`:"";
   const cn=document.getElementById("counts");if(cn)cn.hidden=view!=="today";
   document.querySelectorAll("#tabs [data-view]").forEach(b=>{const v=b.dataset.view;if(v===g)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(v==="work")b.hidden=!work.length});
@@ -5781,8 +5799,8 @@ function ctCardHtml(v,cfg){
   if(selVal)m+=`<span class="ct-tag">${esc(selVal)}</span>`;
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
-  return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1" tabindex="0" role="button" aria-label="${esc(v.title||"بدون عنوان")}">
-    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
+  return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1">
+    <div class="ct-card-top"><button type="button" class="ct-t"><span class="ct-tx" dir="auto">${esc(v.title||"بدون عنوان")}</span></button><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }
@@ -5798,7 +5816,7 @@ function ctBoardHtml(cfg){
     return `<section class="ct-col" data-ctcol="${esc(s.id)}" aria-label="${esc(s.name)}">
       <div class="ct-ch"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span class="ct-cname">${esc(s.name)}</span><span class="ct-cnt">${all.length}</span>
         <button type="button" class="ct-add" data-ctnew="${esc(s.id)}" aria-label="فيديو جديد في ${esc(s.name)}" title="فيديو جديد في ${esc(s.name)}">${ctIc("plus")}</button></div>
-      <div class="ct-col-list">${all.length?shown.map(v=>ctCardHtml(v,cfg)).join(""):`<div class="ct-empty">اسحب فيديو هنا أو دوس +</div>`}</div>
+      <div class="ct-col-list">${all.length?shown.map(v=>ctCardHtml(v,cfg)).join(""):`<div class="ct-empty"><span class="drag-hint">اسحب فيديو هنا أو </span>دوس +</div>`}</div>
       ${rest>0?`<button type="button" class="ct-more" data-ctmore="${esc(s.id)}">+ ${rest} كمان</button>`:""}
     </section>`;
   }).join("")}</div>`;
@@ -6040,6 +6058,8 @@ function ctOpen(id){
   if(x)x.focus({preventScroll:true});
 }
 
+// a card takes the focus on its title, a table row on itself
+function ctVidFocus(el){(el.querySelector("button.ct-t")||el).focus({preventScroll:true})}
 function ctClose(flush=true){
   if(flush)ctFlush();
   const back=ctOpenId,inModal=!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".ct-modal"));
@@ -6047,7 +6067,7 @@ function ctClose(flush=true){
   ctOpenId="";ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctTplDraft=null;ctDirtyT=false;ctSlashClose();
   const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}
   if(view==="content")render();
-  if(inModal&&back){const c=document.querySelector(`#view [data-vid="${CSS.escape(back)}"]`);if(c)c.focus({preventScroll:true})}
+  if(inModal&&back){const c=document.querySelector(`#view [data-vid="${CSS.escape(back)}"]`);if(c)ctVidFocus(c)}
 }
 // Tab stays inside the full card
 document.addEventListener("keydown",e=>{
@@ -6401,7 +6421,7 @@ function ctDragEnd(save){
 document.addEventListener("pointerdown",e=>{
   if(view!=="content"||e.button!==0||(ctd&&ctd.on))return;   // a second finger does not take over a drag
   const c=!ctPick&&e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
-  if(!c||e.target.closest("button,input,select,textarea,a"))return;
+  if(!c||e.target.closest("button:not(.ct-t),input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
   ctd={id:c.dataset.vid,card:c,fromStatus:colEl.dataset.ctcol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",slot:null};
   if(ctd.touch)ctd.timer=setTimeout(()=>{if(ctd&&!ctd.on)ctDragStart()},280);
@@ -6662,7 +6682,7 @@ document.addEventListener("click",async e=>{
   // Open card from board card or table row
   if(t.closest("[data-ctext]"))return;
   const openEl=t.closest(".ct-card[data-vid],.ct-tbl tr[data-vid]");
-  if(openEl&&!t.closest("button,a,input,select,textarea")){ctOpen(openEl.dataset.vid);return}
+  if(openEl&&!t.closest("button:not(.ct-t),a,input,select,textarea")){ctOpen(openEl.dataset.vid);return}
 });
 
 document.addEventListener("input",e=>{
@@ -6722,7 +6742,7 @@ document.addEventListener("keydown",e=>{
   if(e.target&&e.target.id==="ct-tplname"&&e.key==="Enter"){e.preventDefault();ctFlushTpl();e.target.blur();return}
   if(e.target&&e.target.id==="ct-blocks"){ctBlockKey(e);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.ctgrip){e.preventDefault();ctBlockMenu(e.target,e.target.dataset.ctgrip);return}
-  if((e.key==="Enter"||e.key===" ")&&e.target&&(e.target.matches(".ct-card[data-vid]")||e.target.matches(".ct-tbl tr[data-vid]"))){
+  if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.matches(".ct-tbl tr[data-vid]")){
     e.preventDefault();
     if(ctPick)ctPickToggle(e.target.dataset.vid);else ctOpen(e.target.dataset.vid);
     return;
@@ -7466,7 +7486,7 @@ function hbCard(items){const k=hbDay(hbBack),done=items.filter(it=>hbDone(k,it.i
       return `<button type="button" class="hb-row" data-hbt="${esc(it.id)}|${esc(k)}" aria-pressed="${on}"><span class="hb-ck">${on?"✓":""}</span><span class="hb-nm" dir="auto">${esc(it.t)}</span><span class="hb-st">${s?"متتالية: "+hbDays(s):""}</span><span class="hb-dots" aria-hidden="true">${[6,5,4,3,2,1,0].map(b=>`<i class="${hbDone(hbDay(b),it.id)?"on":""}"></i>`).join("")}</span></button>`}).join("")}</section>`}
 function habitsView(){
   const T=today();if(!hbMonth)hbMonth=T.slice(0,7);const m=hbMonth,n=hbDim(m),items=routineItems;
-  const head=`<div class="hb-head"><div class="hb-nav"><button type="button" class="btn" data-hbm="-1" aria-label="الشهر اللي قبله">‹</button><b aria-live="polite">${esc(hbMonthName(m))}</b><button type="button" class="btn" data-hbm="1" aria-label="الشهر اللي بعده" ${m>=T.slice(0,7)?"disabled":""}>›</button>${m!==T.slice(0,7)?`<button type="button" class="btn" data-hbm="0">الشهر ده</button>`:""}</div></div>`;
+  const head=`<div class="hb-head"><div class="hb-nav"><button type="button" class="btn" data-hbm="-1" aria-label="الشهر اللي قبله">${pkArr(-1)}</button><b aria-live="polite">${esc(hbMonthName(m))}</b><button type="button" class="btn" data-hbm="1" aria-label="الشهر اللي بعده" ${m>=T.slice(0,7)?"disabled":""}>${pkArr(1)}</button>${m!==T.slice(0,7)?`<button type="button" class="btn" data-hbm="0">الشهر ده</button>`:""}</div></div>`;
   if(!items.length)return head+`<div class="empty">مفيش عناصر في الروتين لسه. ضيفها من الإعدادات ← الروتين الثابت (وفيه زرار «الصلوات الخمس»).<div><button type="button" class="btn" data-goto="settings">فتح الإعدادات</button></div></div>`;
   const dayN=Array.from({length:n},(_,i)=>i+1),dk=i=>m+"-"+String(i).padStart(2,"0");
   const stats=items.map(it=>hbStats(it,m));
@@ -7551,8 +7571,8 @@ function moneyView(){
   const ys=[...new Set([...Object.keys(mnyM).map(k=>k.slice(0,4)),y0,T.slice(0,4),String(+T.slice(0,4)-1)])].filter(y=>/^\d{4}$/.test(y)).sort(),last=ys[ys.length-1]+"-12";
   const all=[];for(let y=+ys[0];y<=+ys[ys.length-1];y++)all.unshift(String(y));
   const name=mm=>mnyMName(mm,"long")+" "+mm.slice(0,4);
-  const one=`<div class="mny-mn"><button type="button" class="btn" data-mnymv="-1" aria-label="الشهر السابق: ${esc(name(mnyShift(m,-1)))}">‹</button><select id="mny-ms" aria-label="الشهر">${all.map(y=>`<optgroup label="${esc(y)}">${mnyMonths(y).map(mm=>`<option value="${esc(mm)}"${mm===m?" selected":""}>${esc(name(mm))}</option>`).join("")}</optgroup>`).join("")}</select><button type="button" class="btn" data-mnymv="1" aria-label="الشهر التالي: ${esc(name(mnyShift(m,1)))}" ${m>=last?"disabled":""}>›</button></div>`;
-  const yr=`<div class="hb-nav mny-yr"><button type="button" class="btn" data-mnyy="-1" aria-label="السنة اللي قبلها">‹</button><b aria-live="polite">${esc(y0)}</b><button type="button" class="btn" data-mnyy="1" aria-label="السنة اللي بعدها" ${+y0>=+T.slice(0,4)?"disabled":""}>›</button></div>`;
+  const one=`<div class="mny-mn"><button type="button" class="btn" data-mnymv="-1" aria-label="الشهر السابق: ${esc(name(mnyShift(m,-1)))}">${pkArr(-1)}</button><select id="mny-ms" aria-label="الشهر">${all.map(y=>`<optgroup label="${esc(y)}">${mnyMonths(y).map(mm=>`<option value="${esc(mm)}"${mm===m?" selected":""}>${esc(name(mm))}</option>`).join("")}</optgroup>`).join("")}</select><button type="button" class="btn" data-mnymv="1" aria-label="الشهر التالي: ${esc(name(mnyShift(m,1)))}" ${m>=last?"disabled":""}>${pkArr(1)}</button></div>`;
+  const yr=`<div class="hb-nav mny-yr"><button type="button" class="btn" data-mnyy="-1" aria-label="السنة اللي قبلها">${pkArr(-1)}</button><b aria-live="polite">${esc(y0)}</b><button type="button" class="btn" data-mnyy="1" aria-label="السنة اللي بعدها" ${+y0>=+T.slice(0,4)?"disabled":""}>${pkArr(1)}</button></div>`;
   const doneTasks=tasks.filter(t=>t.status==="done"&&t.area==="work"&&t.client&&!parentOf(t)&&(t.doneDate||"").slice(0,7)===m&&!d.jobs.some(j=>j.taskId===t.id));
   const pick=doneTasks.length?`<details class="mny-pick"><summary>+ من تاسك عميل خلص الشهر ده (${doneTasks.length})</summary><div class="ds-chips">${doneTasks.slice(0,20).map(t=>`<button type="button" class="ds-c" data-mnytask="${esc(t.id)}">${esc(clip(t.title,40))} · ${esc(t.client)}</button>`).join("")}</div></details>`:"";
   return `<div id="mny"><div class="mny-top">${one}${yr}${tabs}</div>
@@ -7777,6 +7797,7 @@ const NEWS=[
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
 ,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
+,{id:"2026-12-26-ux-review-p3",items:["العنوان أعلى الصفحة يوضح الآن أي قائمة مفتوحة: اليوم أو القادم أو الكل.","على الهاتف: الأزرار أكبر.","على الهاتف: زر نقل المهام المتأخرة إلى اليوم يعرض اسمه."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -7816,7 +7837,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="908620984235";
+const NV_ID="952070862721";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9830,7 +9851,7 @@ function ctPickToggle(id){
   if(ctPick.has(id))ctPick.delete(id);else ctPick.add(id);
   render();
   const el=[...document.querySelectorAll(".ct-board [data-vid],.ct-tbl tr[data-vid]")].find(x=>x.dataset.vid===id);
-  if(el)el.focus({preventScroll:true});
+  if(el)ctVidFocus(el);
 }
 const ctArchMenuItem=v=>`<div class="ct-sep"></div>`+(v.arch
   ?`<button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctunarch="${esc(v.id)}">${ctIc("archive")}<span>استعادة</span></button>`
@@ -9924,7 +9945,7 @@ function ctArchList(){
       add.classList.remove("pri");   // the bar's «أرشفة» is the main button now
       /* a video that a filter hides, or that is gone, is not archived with the ones on screen */
       const seen=new Set(ctFilteredVideos(ctCfg()).map(v=>v.id));ctPick.forEach(id=>{if(!seen.has(id))ctPick.delete(id)});
-      box.querySelectorAll("[data-vid]").forEach(el=>{const on=ctPick.has(el.dataset.vid);el.classList.toggle("ct-picked",on);el.setAttribute("aria-pressed",on)});
+      box.querySelectorAll("[data-vid]").forEach(el=>{const on=ctPick.has(el.dataset.vid);el.classList.toggle("ct-picked",on);(el.querySelector("button.ct-t")||el).setAttribute("aria-pressed",on)});
       main.insertAdjacentHTML("beforeend",`<div class="ct-pickbar" role="group" aria-label="المحدد"><span>المحدد: ${ctPick.size}</span><span class="ct-sp"></span><button type="button" class="ct-btn pri" data-ctpickarch="1"${ctPick.size?"":" disabled"}>${ctIc("archive")}أرشفة</button><button type="button" class="ct-btn" data-ctpick="1">إلغاء</button></div>`);
     }
   }
