@@ -21,7 +21,7 @@ with page(390, 844) as pg:
     ok(pg.evaluate(SEGS) == ["اليوم", "القادم", "الكل"], "inside «اليوم»: " + str(pg.evaluate(SEGS)))
     seg(pg, "upcoming")
     ok(pg.evaluate("view") == "upcoming" and pg.evaluate("location.hash") == "#/upcoming", "«القادم» opens, with its old address")
-    ok(pg.evaluate(CUR) == ["today"] and pg.inner_text("#view-title") == "اليوم", "still under «اليوم»")
+    ok(pg.evaluate(CUR) == ["today"] and pg.inner_text("#view-title") == "القادم", "still under «اليوم», the title names the open page")
     seg(pg, "all")
     ok(pg.is_visible("#chips"), "«الكل» has the section filters")
     pg.click('#chips [data-area="study"]'); pg.wait_for_timeout(150)

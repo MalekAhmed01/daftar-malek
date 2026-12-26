@@ -5,8 +5,8 @@ with page(390,844,"light") as pg:
     ok(pg.locator(".counts .ts-act").evaluate("e=>getComputedStyle(e).display")=="none","phone: the two text links left the top")
     ok(pg.locator(".dprog .dp-ring").is_visible() and "/" in pg.locator(".dp-ring b").inner_text(),"phone: the progress is a ring with n/m")
     ok(not pg.locator("#open-settings").is_visible(),"phone: the gear is replaced by ⋯")
-    # icons instead of words
-    ok(pg.locator(".late-all .la-i").first.is_visible() and not pg.locator(".late-all .la-t").first.is_visible(),"«كلهم للنهارده» is an icon, with its aria-label: "+str(pg.locator(".late-all").first.get_attribute("aria-label")))
+    # icons beside or instead of words
+    ok(pg.locator(".late-all .la-i").first.is_visible() and pg.locator(".late-all .la-t").first.is_visible(),"«كلهم للنهارده» is an icon with its words (#32)")
     ok(pg.locator("#view .task .tag-i svg").count()>0,"meta uses icons (clock / calendar)")
     pg.click("#hd-more"); pg.wait_for_timeout(150)
     items=pg.locator("#hd-menu button").all_inner_texts()

@@ -73,7 +73,7 @@ with page(1000, 800) as pg:
 with page(1440, 900) as pg:
     setup(pg)
     pg.click("[data-ctpick]")
-    pg.focus(".ct-board [data-vid=v0]")
+    pg.focus(".ct-board [data-vid=v0] .ct-t")
     pg.keyboard.press("Enter")
     ok(pg.evaluate("!ctOpenId&&ctPick.has('v0')"), "Enter selects")
     pg.keyboard.press(" ")

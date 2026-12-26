@@ -70,7 +70,7 @@ html body header #sync-t{display:inline-block;position:absolute;width:1px;height
 html body header #sync.err{min-width:32px;min-height:32px;justify-content:center}
 html body header #sync.err i{width:18px;height:18px;display:grid;place-items:center}
 html body header #sync.err i::after{content:"!";color:var(--ct-on-accent);font:700 12px/1 system-ui,sans-serif}}
-@media (pointer:coarse){.kbd-hint{display:none}}
+@media (pointer:coarse){.kbd-hint,.drag-hint{display:none}}
 .big-empty.all-done{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 #newver{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:15px}
 #newver .btn{min-height:44px}
@@ -251,7 +251,7 @@ html body .ct-dash{color:var(--muted)}
 html body .ct-muted{color:var(--muted)}
 
 /* Focus rings */
-html body .ct-btn:focus-visible,html body .ct-chip:focus-visible,html body .ct-vw:focus-visible,html body .ct-card:focus-visible,html body .ct-add:focus-visible,html body .ct-card-mv:focus-visible,html body .ct-more:focus-visible,html body .ct-th-btn:focus-visible,html body .ct-opt:focus-visible,html body .ct-mi-btn:focus-visible,html body .ct-act:focus-visible,html body .ct-ask-btn:focus-visible{outline:var(--ct-bw-strong) solid var(--accent);outline-offset:var(--ct-sp-0)}
+html body .ct-btn:focus-visible,html body .ct-chip:focus-visible,html body .ct-vw:focus-visible,html body .ct-card button.ct-t:focus-visible,html body .ct-add:focus-visible,html body .ct-card-mv:focus-visible,html body .ct-more:focus-visible,html body .ct-th-btn:focus-visible,html body .ct-opt:focus-visible,html body .ct-mi-btn:focus-visible,html body .ct-act:focus-visible,html body .ct-ask-btn:focus-visible{outline:var(--ct-bw-strong) solid var(--accent);outline-offset:var(--ct-sp-0)}
 
 /* Board */
 html body .ct-stage{width:100%;min-width:0}
@@ -267,7 +267,8 @@ html body .ct-card{background:var(--sheet);border:var(--ct-bw) solid var(--line)
 html body .ct-card:hover{border-color:var(--muted)}
 html body .ct-card.sel{border-color:var(--accent);box-shadow:0 0 0 var(--ct-bw) var(--accent)}
 html body .ct-card-top{display:flex;align-items:flex-start;gap:var(--ct-sp-1)}
-html body .ct-card .ct-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;overflow-wrap:anywhere}
+html body .ct-card .ct-t{flex:1;min-width:0}
+html body .ct-card .ct-tx{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;overflow-wrap:anywhere}
 html body .ct-card-mv{all:unset;box-sizing:border-box;cursor:pointer;color:var(--muted);width:var(--ct-add);height:var(--ct-add);border-radius:var(--ct-r-xs);display:grid;place-items:center;flex:none;margin-top:calc(var(--ct-sp-0) * -1);margin-inline-end:calc(var(--ct-sp-1) * -1)}
 html body .ct-card-mv:hover{background:var(--grid);color:var(--ink)}
 html body .ct-meta{display:flex;align-items:center;gap:var(--ct-sp-2);flex-wrap:wrap;font-size:var(--ct-fs-xs);color:var(--muted)}
@@ -559,9 +560,9 @@ html body #hd-menu .hd-n{font-style:normal;min-width:22px;height:22px;padding:0 
   html body .counts .ts-act{display:none!important}
   html body .dprog .dp-t,html body .dprog .dp-bar{display:none!important}
   html body #counts .dprog .dp-ring{display:inline-flex!important;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
-  html body .late-all{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:40px;display:grid;place-items:center;color:var(--accent)}
+  html body .late-all,html body .section h2 .late-all{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:44px;display:inline-flex!important;flex-direction:row;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
   html body .late-all:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:8px}
-  html body .late-all .la-i{display:grid!important}html body .late-all .la-t{display:none!important}
+  html body .late-all .la-i{display:grid!important}
   html body .rt-strip:not(.rt-open) .rt{display:none!important}
   html body .rt-strip{flex-wrap:wrap!important;overflow:visible!important}
   html body .rt-strip .rt-l{display:inline-flex;align-items:center;gap:10px;box-sizing:border-box;height:40px;padding:0 16px;margin:0;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
@@ -835,7 +836,7 @@ body .pj-blk .pj-add input{font-size:15px}
 body .pj-in.bk-log{padding:6px 16px 10px}
 body .pj-in.bk-log input{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
 body .pj-les{padding:2px 16px 4px}
-body .pj-more{display:inline-block;margin:0 16px 6px;font-size:13px}
+body .pj-more{display:inline-flex;align-items:center;margin:0 16px 6px;font-size:13px}
 body .pj-blk>.empty{padding:6px 16px 8px}
 /* Keep round two */
 body .kcard:not([data-c]),body .kcard[data-c=""]{background:var(--paper)}
@@ -2097,3 +2098,19 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
   /* the finger rule above gives .fold 40px with !important */
   html body #view .nd .fold{min-height:44px!important}
 }
+/* the arrows of the habits and money months are drawn, like the date picker's */
+.hb-nav .btn svg,.mny-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+/* a content card's title is its button */
+html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:500;color:inherit;text-align:right;cursor:pointer}
+/* fingers: tabs, filters, group titles and small buttons are 44px */
+@media (pointer:coarse){
+  html body #segs button,html body .chip,html body .lab-chip,html body .kb-chip,html body .hint-chip,html body .fold,html body .h-link,html body .mini,
+  html body .c-today,html body .rt,html body .rt-done,html body .sub-tg,html body .dnav button,html body .sw,html body .jp-nav,html body .hb-seg button,
+  html body .rt-strip .rt-l,html body .qa-t,html body .ai-fab,html body .kc.add,html body #kc .k-ic,html body header .s-open,html body header #hd-more,
+  html body .late-all,html body #view summary,html body .set-page .set-card button:not(.kx),html body #set-news button{min-height:44px!important;box-sizing:border-box}
+  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .qa-t.qa-pri,html body header .s-open,html body header #hd-more{min-width:44px}
+  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .rt-strip .rt-l,html body header .s-open,html body header #hd-more{height:44px!important}
+  html body #view .ar-btns .x{width:44px!important;height:44px!important}
+}
+/* room under the last countdown card, so it can be scrolled clear of the message */
+@media (max-width:959px){#cdn{padding-bottom:72px}}
