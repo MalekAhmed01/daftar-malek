@@ -698,7 +698,7 @@ async function ctAddToToday(id){
   const existing=ctFindOpenTask(v,cfg);
   if(existing){
     // same button, both ways: in today -> take it out; postponed or never planned -> put it back (no duplicate task)
-    if(inToday(existing)){await write(existing.id,{planDate:""});toast("اتشال من النهارده")}
+    if(inToday(existing)){await write(existing.id,{planDate:""});toast(dueHolds(existing)?"تبقى ظاهرة في «اليوم» لأن موعدها النهائي قريب":"اتشال من النهارده")}
     else{await write(existing.id,{planDate:today()});toast("اتحط في النهارده")}
     if(view==="content")ctPaintDetail();
     return;

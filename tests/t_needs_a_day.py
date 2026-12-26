@@ -105,6 +105,76 @@ def by_hand(build):
         pg.evaluate("setDay('picked',plusDays(5),true)")
         ok(until(pg, "tasks.find(x=>x.id==='picked').planDate===plusDays(5)") and pg.evaluate("evCount(tasks.find(x=>x.id==='picked'))") == 0, "a day chosen from the calendar starts the count again")
 
+def menu(pg, id):
+    pg.evaluate("document.querySelector('#view [data-edit=\"%s\"]').closest('.task').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:400,clientY:300}))" % id)
+    pg.wait_for_selector("[role=menuitem]")
+
+def review_fixes():
+    """found by the full review"""
+    with page(1280, 900) as pg:
+        pg.wait_for_timeout(500); clean(pg)
+        put(pg, "dueNow", due="@0"); put(pg, "dueNext", due="@1"); put(pg, "held", due="@0", planDate="@1"); put(pg, "realDay", planDate="@0", pp=["@-3", "@-2", "@-1"])
+        put(pg, "twoDays", planDate="@-2", title="يومان"); put(pg, "noonTask", planDate="@0")
+        until(pg, "tasks.some(x=>x.id==='noonTask')"); pg.tab("today"); pg.evaluate("render()")
+        ok(today_has(pg, "realDay"), "given today on purpose: in today, whatever was missed before")
+        menu(pg, "dueNow")
+        ok(pg.locator('[role=menuitem][data-plan="dueNow"]').count() == 0, "held by its deadline: the menu has no «remove from today»")
+        pg.keyboard.press("Escape")
+        row = lambda i: pg.locator('#view .task:has([data-edit="%s"])' % i).first
+        ok(row("held").locator("[data-plan],[data-tomorrow]").count() == 0, "a later day and a deadline today: the row has no button that would do nothing")
+        ok(row("dueNext").locator('[data-tomorrow="dueNext"]').count() == 1, "due tomorrow with no day: its button is «أجّل»")
+        row("dueNext").hover(); pg.click('[data-tomorrow="dueNext"]')
+        ok(until(pg, "tasks.find(x=>x.id==='dueNext').planDate===plusDays(1)") and not today_has(pg, "dueNext"), "and it moves it to tomorrow")
+        # a deadline is an appointment: it takes «لاحقاً» off
+        put(pg, "parkedDue", park={"at": 1, "why": ""}); until(pg, "tasks.some(x=>x.id==='parkedDue')")
+        pg.evaluate("write('parkedDue',{due:plusDays(4)})")
+        ok(until(pg, "tasks.find(x=>x.id==='parkedDue').due===plusDays(4)") and not t(pg, "parkedDue").get("park"), "a deadline takes «لاحقاً» off")
+        # «بدون يوم» lists sub-tasks and lessons too
+        put(pg, "parent", planDate="@5"); put(pg, "stepLater", parentId="parent", park={"at": 1, "why": ""}); put(pg, "lesson", lessonOf="parent", park={"at": 1, "why": ""})
+        until(pg, "tasks.some(x=>x.id==='lesson')"); pg.tab("all"); pg.click("#chips [data-noday]")
+        ok(pg.locator('#view [data-edit="stepLater"]').count() == 1 and pg.locator('#view [data-edit="lesson"]').count() == 1, "«بدون يوم»: a sub-task and a lesson marked «لاحقاً» are there")
+        pg.click("#chips [data-noday]"); pg.tab("today")
+        # a removed future day is a decision too
+        put(pg, "ahead", createdAt=NEW, planDate="@3"); until(pg, "tasks.some(x=>x.id==='ahead')"); pg.evaluate("setDay('ahead','')")
+        ok(until(pg, "tasks.find(x=>x.id==='ahead').planDate===''") and not pg.evaluate("needsDay(tasks.find(x=>x.id==='ahead'))"), "a new task whose later day was removed by hand does not come to the box")
+        # the box: sub rows, the day menu, priority, focus
+        put(pg, "bigOne", planDate="@0"); put(pg, "oldStep", parentId="bigOne", planDate="@-5"); put(pg, "red", planDate="@-4", pri="red"); put(pg, "red2", planDate="@-4")
+        until(pg, "tasks.some(x=>x.id==='red2')"); pg.evaluate("expanded.add('bigOne');render()")
+        sb = pg.locator('#view .sub:has([data-edit="oldStep"])')
+        ok(sb.locator("[data-tomorrow]").count() == 0 and "النهارده" in sb.locator("[data-plan]").inner_text(), "a boxed step offers «+ النهارده», not «أجّل»: " + sb.inner_text())
+        ok(pg.evaluate("(()=>{const d=document.createElement('div');d.innerHTML=dayMenuHtml('red');return d.querySelector('[data-setday$=\"|'+today()+'\"]').getAttribute('aria-checked')})()") == "false", "the day menu does not tick «النهارده» for a boxed task")
+        open_box(pg)
+        ok("مهم جداً" in pg.locator('[data-ndrow="red"] .check').get_attribute("aria-label"), "the priority is in the words, not only the colour")
+        first = pg.evaluate("document.querySelector('#view .nd [data-ndrow]').dataset.ndrow")
+        pg.focus('[data-ndrow="%s"] [data-nd="later"]' % first); pg.keyboard.press("Enter")
+        ok(until(pg, "!!(document.activeElement&&document.activeElement.closest('#view .nd'))"), "after a choice the keyboard stays in the box")
+
+def only_the_box():
+    with page(1280, 900) as pg:
+        pg.wait_for_timeout(500); clean(pg)
+        pg.evaluate("Promise.all(tasks.map(t=>writeRaw(t.id,{doneDate:'2026-01-01'})))")
+        put(pg, "waiting", planDate="@-4"); until(pg, "tasks.some(x=>x.id==='waiting')"); pg.tab("today"); pg.evaluate("render()")
+        v = pg.inner_text("#view"); ok("أول تاسك" not in v and "تحتاج إلى موعد" in v, "with tasks waiting, the empty day does not say to write the first task")
+
+def midnight_in_the_editor():
+    with page(1280, 900) as pg:
+        pg.wait_for_timeout(500); clean(pg)
+        put(pg, "two", planDate="@-2"); until(pg, "tasks.some(x=>x.id==='two')"); pg.tab("today"); pg.evaluate("render()")
+        was = t(pg, "two")["planDate"]; pg.evaluate("openEditor(tasks.find(x=>x.id==='two'))"); pg.wait_for_timeout(300)
+        pg.context.clock.set_system_time(testclock.noon() + __import__("datetime").timedelta(days=1))
+        pg.fill("#f-title", "اسم جديد"); pg.evaluate("document.querySelector('#editor').requestSubmit()")
+        ok(until(pg, "tasks.find(x=>x.id==='two').title==='اسم جديد'") and t(pg, "two")["planDate"] == was, "renaming it after midnight does not give it a day")
+
+def third_is_logged_as_it_is():
+    with page(1280, 900) as pg:
+        pg.wait_for_timeout(500); clean(pg)
+        pg.evaluate("db.collection('config').doc('eventlog').set({since:plusDays(-10),reasons:EV_DEF,hardDays:{}})"); pg.wait_for_timeout(300)
+        put(pg, "third", planDate="@0", pp=["@-2", "@-1"]); until(pg, "tasks.some(x=>x.id==='third')"); pg.tab("today"); pg.evaluate("render()")
+        pg.evaluate("try{dsClose()}catch(e){}"); pg.click('[data-tomorrow="third"]')
+        ev = "Object.values(db.files).filter(f=>f.name.startsWith('events-')).flatMap(f=>Object.values(f.docs)).filter(e=>e.task==='third'&&e.type==='rescheduled'&&e.src!=='auto')"
+        ok(until(pg, ev + ".length===1"), "one event"); e = pg.evaluate(ev)[0]
+        ok(e["to"] == "" and e.get("boxed") is True, "the event says it has no day now: %s" % {k: e.get(k) for k in ("to", "boxed")})
+
 def with_the_log_off():
     with page(1280, 900, build=SB_BUILD) as pg:
         pg.wait_for_timeout(500); clean(pg)
@@ -136,8 +206,10 @@ def phone():
         pg.wait_for_timeout(500); clean(pg)
         put(pg, "long", planDate="@-3", title="عنوان طويل جداً لمهمة فيها تفاصيل كثيرة عن العميل والتسليم والمراجعة قبل نهاية الأسبوع")
         until(pg, "tasks.some(x=>x.id==='long')"); pg.tab("today"); pg.evaluate("render()"); open_box(pg)
-        small = pg.evaluate("[...document.querySelectorAll('#view .nd button')].map(b=>b.getBoundingClientRect()).filter(r=>r.height<39.5||r.width<39.5).length")
+        small = pg.evaluate("[...document.querySelectorAll('#view .nd button:not(.check)')].map(b=>b.getBoundingClientRect()).filter(r=>r.height<43.5||r.width<43.5).length")
         ok(small == 0, "every control of the box is big enough to press: %d too small" % small)
+        c = pg.evaluate("(()=>{const e=document.querySelector('#view .nd .check'),b=e.getBoundingClientRect(),a=getComputedStyle(e,'::before');return [b.width,b.width-2*parseFloat(a.left)]})()")
+        ok(c[0] < 30 and c[1] >= 43.5, "the tick looks as on other rows and takes 44px of finger: %s" % c)
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "no sideways scroll at 360px")
 
 def no_day_filter():
@@ -162,5 +234,6 @@ def count_in_details():
 a = box_and_today(None); b = box_and_today(SB_BUILD)
 ok(a == b, "both stores show the same «اليوم»: %s %s" % (a, b))
 for build in (None, SB_BUILD): actions(build); by_hand(build)
+review_fixes(); only_the_box(); midnight_in_the_editor(); third_is_logged_as_it_is()
 with_the_log_off(); the_day_passes(); no_day_filter(); count_in_details(); phone()   # last: touch() stays on
 done()

@@ -224,6 +224,8 @@ def edit(acc, a):
         day_ = new["planDate"]
         before = (datetime.date.fromisoformat(day_) - datetime.timedelta(days=1)).isoformat() if day_ else today()
         new["ppFrom"] = min(before, today())
+    # a deadline is an appointment too: it takes «later» off, as in the page
+    if new.get("due") and new["due"] != (t.get("due") or "") and t.get("park"): new["park"] = None
     if t.get("repeat") and "planDate" in new:
         # `skip` keeps it out of today, whatever its day is: the page writes the two together
         if new["planDate"] == today(): new["skip"] = ""

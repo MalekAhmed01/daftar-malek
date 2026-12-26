@@ -36,7 +36,9 @@ function renderInner(){
   }else if(view==="all"){
     const open=tasks.filter(t=>isOpen(t)&&(!ndNoDay||(!t.planDate&&!t.due&&!t.repeat)));
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
-    v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{let l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));if(areaFilter&&a==="work")l=wtFilter(l);return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
+    v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{/* «بدون يوم» lists sub-tasks and lessons too: «لاحقاً» can be put on them */
+      let l=sortTasks(open.filter(t=>t.area===a&&(ndNoDay||isTop(t))));if(areaFilter&&a==="work")l=wtFilter(l);const none=ndNoDay?"لا مهام بدون يوم هنا.":"مفيش تسكات مفتوحة هنا.";
+      return areaFilter?section(esc(AREA[a]),l,{noArea:true},none):foldSection(a,esc(AREA[a]),l,{noArea:true},none)}).join("");
   }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);
   }else if(view==="clients"){
     const names=clientNames();

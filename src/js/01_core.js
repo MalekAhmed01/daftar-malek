@@ -112,7 +112,9 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const planned=t.planDate&&t.planDate>=today();
   /* in the box it is not «today» whatever its old day says; with a deadline at hand it is, with no day at all */
   const onT=t.repeat?inToday(t):!needsDay(t)&&(planned||late||(view==="today"&&dueSoon(t)));
-  const planBtn=(!done&&showPlan)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task")?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
+  /* shown by its deadline while given a later day: nothing to press would change the page */
+  const held=view==="today"&&!t.repeat&&t.planDate>today()&&dueSoon(t);
+  const planBtn=(!done&&showPlan&&!held)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
     ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
@@ -120,7 +122,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
 }
 function subRow(s){
   const done=s.status==="done";
-  const planned=!done&&s.planDate&&s.planDate>=today(), late=!done&&s.planDate&&s.planDate<today();
+  const planned=!done&&s.planDate&&s.planDate>=today(), late=!done&&s.planDate&&s.planDate<today(), onS=(planned||late)&&!needsDay(s);
   const meta=[];
   if(s.due)meta.push(`<span class="tag ${!done&&s.due<today()?"late":""}">ديدلاين ${esc(fmtDay(s.due))}</span>`);
   if(late)meta.push(`<span class="tag late">متأجل من ${esc(fmtDay(s.planDate))}</span>`);
@@ -128,7 +130,7 @@ function subRow(s){
   return `<div class="sub p-${esc(s.pri||"black")} ${done?"is-done":""}">
     <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(s.id)}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
-    ${done?"<span></span>":`<button class="mini ${planned||late?"on":""}" ${(planned||late)&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}"`} type="button">${planned||late?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
+    ${done?"<span></span>":`<button class="mini ${onS?"on":""}" ${onS&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}"`} type="button">${onS?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
 }
 function subsBlock(t,subs){
   return `<div class="subs">${subs.map(subRow).join("")}

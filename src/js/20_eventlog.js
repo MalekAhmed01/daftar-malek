@@ -55,25 +55,24 @@ function evCountFrom(t){
 const evCount=t=>evOn()&&evCfg.since?evCountFrom(t):0;
 function evPrep(id,data,isNew,old){
   const evs=[];let d=data;const src=window.evSrc||"ui";
-  if(src==="decision")return {data:d,evs,push:false};
+  if(src==="decision")return {data:d,evs};
   const mk=(type,x)=>evBase(type,{...(old||{}),...data,id},x);
-  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:data.planDate||""}));return {data:d,evs,push:false}}
+  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:data.planDate||""}));return {data:d,evs}}
   if(isNew){
-    if(data.repeatOf){evs.push(mk("done",{task:data.repeatOf}));return {data:d,evs,push:false}}
+    if(data.repeatOf){evs.push(mk("done",{task:data.repeatOf}));return {data:d,evs}}
     evs.push(mk("created",{}));if(data.planDate)evs.push(mk("planned",{from:"",to:data.planDate}));if(data.status==="done")evs.push(mk("done",{}));
-    return {data:d,evs,push:false}}
-  if(!old)return {data:d,evs,push:false};
-  let push=false;
-  if(old.repeat){if("skip" in data&&data.skip&&data.skip!==(old.skip||""))evs.push(mk("skipped",{}));return {data:d,evs,push}}
+    return {data:d,evs}}
+  if(!old)return {data:d,evs};
+  if(old.repeat){if("skip" in data&&data.skip&&data.skip!==(old.skip||""))evs.push(mk("skipped",{}));return {data:d,evs}}
   const from=old.planDate||"";
   if("planDate" in data&&(data.planDate||"")!==from){
-    const to=data.planDate||"",missed=ndMissed(from,to);push=!!missed.length;
-    if(push){const pp=[...new Set([...(old.pp||[]),...missed])].sort().slice(-60);d={...d,pp};
+    const to=data.planDate||"",missed=ndMissed(from,to);
+    if(missed.length){const pp=[...new Set([...(old.pp||[]),...missed])].sort().slice(-60);d={...d,pp};
       evs.push(mk("rescheduled",{from,to,n:evCountFrom({...old,planDate:to,pp,status:"open"}),reasonText:""}))}
     else evs.push(mk("planned",{from,to}));
     if(to&&old.park)d={...d,park:null}}
   if("status" in data&&data.status!==old.status){if(data.status==="done")evs.push(mk(data.closeNote?"dropped":"done",{}));else evs.push(mk("reopened",{}))}
-  return {data:d,evs,push}}
+  return {data:d,evs}}
 async function write(id,data,isNew){
   // a task that is opened again was not delivered (#167): every way of opening it comes through here
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
@@ -90,7 +89,10 @@ async function write(id,data,isNew){
     const missed=ndMissed(old.planDate||"",data.planDate||"");
     if(missed.length)d={...data,pp:[...new Set([...(old.pp||[]),...missed])].sort().slice(-60)}}
   const before=d.planDate;d=ndAfter(id,d,old);
-  if(before&&!d.planDate){const u=window.toastUndo&&window.toastUndo.tid===id?window.toastUndo:null;
+  if(before&&!d.planDate){
+    /* the log says what is stored: no day, and why */
+    evs.forEach(e=>{if(e.type==="rescheduled"){e.to="";e.boxed=true}});
+    const u=window.toastUndo&&window.toastUndo.tid===id?window.toastUndo:null;
     toast("تأجلت 3 مرات، فانتقلت إلى «تحتاج إلى موعد»",u&&u.fn,id)}
   const okk=await writeRaw(id,d,isNew);
   if(okk)evs.forEach(evSave);
