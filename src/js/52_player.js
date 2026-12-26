@@ -13,7 +13,7 @@ function wvStart(v){
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
-  wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvWait=null;
+  wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
@@ -25,7 +25,8 @@ function wvStart(v){
   box.querySelector(".wv-screen").innerHTML=`<iframe class="wv-frame" src="${esc(src)}" title="المشغل" referrerpolicy="strict-origin-when-cross-origin"
     sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation${sp?" allow-forms allow-storage-access-by-user-activation":""}"
     allow="autoplay; encrypted-media; picture-in-picture; fullscreen${sp?"; clipboard-write":""}" allowfullscreen></iframe>`;
-  if(!sp)wvFrame().addEventListener("load",wvHello);
+  clearTimeout(wvDeaf);wvQuiet(false);
+  if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvQuiet(true);wvCtl()},wvWait)}
   wvPlace()}
 function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
@@ -33,7 +34,7 @@ function wvStop(keep=true){
   if(!wvPid)return;
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
-  clearInterval(wvHi);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvWait=null;
+  clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvTo=null;
   document.querySelector("#wv-player .wv-screen").innerHTML="";
   wvPlace();
   if(write)write()}
@@ -80,6 +81,8 @@ function wvPlace(){
 /* a press inside the frame is all that is known of Spotify's player: it then follows to the other pages */
 addEventListener("blur",()=>setTimeout(()=>{if(wvPid&&document.activeElement===wvFrame())wvUsed=true},0));
 
+/* the player has said nothing since it was opened: no connection, or YouTube is blocked here */
+function wvQuiet(on){const p=document.querySelector("#view .wv-noans");if(p&&p.hidden===on)p.hidden=!on}
 function wvSay(msg){const f=wvFrame();if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify(msg),WV_HOST)}
 function wvDo(func,...args){wvSay({event:"command",func,args})}
 /* asked again until the player answers: one message can arrive before it listens */
@@ -87,14 +90,13 @@ function wvHello(){
   clearInterval(wvHi);let left=40;
   const ask=()=>{wvSay({event:"listening",id:1,channel:"widget"});if(--left<1)clearInterval(wvHi)};
   ask();wvHi=setInterval(ask,500)}
-function wvNow(){return wvTime}
 /* ytId: which video of a playlist the minute belongs to */
 function wvSeek(s,ytId){
   const v=wvItem();if(!v)return;
   const other=wvKind(v)==="list"&&ytId&&ytId!==wvVid,i=other?wvIds.indexOf(ytId):0;
   if(other&&!wvIds.length){toast("جارٍ تحميل القائمة. أعد المحاولة بعد قليل.");return}
   if(i<0){toast("هذا الفيديو لم يعد في القائمة");return}
-  wvCue=wvWant=wvWait=null;   // a minute that was asked for comes before the place kept from last time
+  wvCue=wvWant=wvTo=null;   // a minute that was asked for comes before the place kept from last time
   if(other){wvTime=s;wvIdx=i;wvVid=ytId;wvStarted=true;wvDo("loadPlaylist",wvListAt(v,i,s));return}
   wvTime=s;wvStarted=true;wvDo("seekTo",s,true);wvDo("playVideo")}
 /* a video repeats by being started again at its end; a list is told to go round */
@@ -120,14 +122,14 @@ function wvNewer(){
   if(wvKind(v)==="list"){
     /* not played yet at the new place, but it was here: it stays on the other pages */
     wvUsed=wvUsed||wvStarted;wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
-    if(wvIds.length){wvDo("cuePlaylist",wvListAt(v,idx,pos));wvFind(v)}else wvCue=wvListAt(v,idx,pos)}
-  else if(wvStarted){wvWait=pos;wvDo("seekTo",pos,true);wvDo("pauseVideo")}
+    if(wvIds.length){wvDo("cuePlaylist",wvListAt(v,idx,pos));wvListFix(v)}else wvCue=wvListAt(v,idx,pos)}
+  else if(wvStarted){wvTo=pos;wvDo("seekTo",pos,true);wvDo("pauseVideo")}
   else{
     const cue={videoId:v.ytId,startSeconds:Math.floor(pos)};
     if(wvLive)wvDo("cueVideoById",cue);else wvCue=cue}}   // it does not listen yet: told with its first answer
 /* the player gave the list as it is now: the video of the place is found in it. When it was taken out, the one that has its number starts from its beginning.
    YouTube gives the first 200 at most, so in a long list one that is not seen may still be there */
-function wvFind(v){
+function wvListFix(v){
   const w=wvWant;wvWant=null;if(!w||wvStarted&&!w.play)return;
   const at=wvIds.indexOf(w.vid);
   if(at===w.idx||at<0&&wvIds.length>=200)return;
@@ -145,12 +147,12 @@ function wvHeard(i){
   if(Number.isFinite(i.volume))wvVol=i.volume;
   if(Number.isFinite(i.playbackRate))wvRate=i.playbackRate;
   if(Number.isFinite(i.duration)&&i.duration>0)wvDur=i.duration;
-  if(Array.isArray(i.playlist)){wvIds=i.playlist;if(list&&wvIds.length)wvFind(v)}
+  if(Array.isArray(i.playlist)){wvIds=i.playlist;if(list&&wvIds.length)wvListFix(v)}
   if(list&&i.videoData&&WV_YT.test(i.videoData.video_id||""))wvVid=i.videoData.video_id;
   if(!wvStarted)return;
   /* told to go to the place from another device: what it says until it is there is the old place */
-  if(wvWait!==null&&i.playerState!==1&&!(Math.abs(i.currentTime-wvWait)<5))return;
-  wvWait=null;
+  if(wvTo!==null&&i.playerState!==1&&!(Math.abs(i.currentTime-wvTo)<5))return;
+  wvTo=null;
   if(list&&Number.isInteger(i.playlistIndex)&&i.playlistIndex>=0)wvIdx=i.playlistIndex;
   if(Number.isFinite(i.currentTime))wvTime=i.currentTime;
   /* played to the end: next time it starts over. A list goes on to its next video by itself */
@@ -162,7 +164,7 @@ function wvHeard(i){
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{
   const f=wvFrame();if(e.origin!==WV_HOST||!f||e.source!==f.contentWindow)return;
-  clearInterval(wvHi);
+  clearInterval(wvHi);if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
   let m;try{m=JSON.parse(e.data)}catch(_){return}
   const v=wvItem();wvLive=true;
   if(v&&wvKind(v)==="list"){

@@ -38,7 +38,7 @@ def other_device():
     with page(1280, 800, build=SB_BUILD) as pg:
         play(pg, at=300); player(pg).evaluate("say({playerState:2})"); stored(pg, lambda: row(pg, WID).get("pos") == 300); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')")
         pg.gh.sb.put(pg.gh.uid, "watch", WID, {**row(pg, WID), "pos": 2400}); pg.evaluate("db.load('watch')"); ok(until(pg, "wvTime===2400"), "paused here, watched on the phone: the player takes the newer place: %s" % pg.evaluate("wvTime")); got = [n for n, a in player(pg).evaluate("got")]; ok("seekTo" in got and got[-1] == "pauseVideo", "and stays paused: %s" % got)
-        player(pg).evaluate("()=>{s.currentTime=2400}"); pg.evaluate("()=>{wvWait=2400;wvHeard({currentTime:300,playerState:2})}"); ok(pg.evaluate("wvTime") == 2400, "an old message that was on its way changes nothing: %s" % pg.evaluate("wvTime"))
+        player(pg).evaluate("()=>{s.currentTime=2400}"); pg.evaluate("()=>{wvTo=2400;wvHeard({currentTime:300,playerState:2})}"); ok(pg.evaluate("wvTime") == 2400, "an old message that was on its way changes nothing: %s" % pg.evaluate("wvTime"))
         player(pg).evaluate("say({playerState:1,currentTime:2431})"); player(pg).evaluate("say({playerState:2})"); ok(stored(pg, lambda: row(pg, WID).get("pos") == 2431), "the old place is not stored over it: %s" % row(pg, WID)["pos"])
         player(pg).evaluate("say({playerState:1,currentTime:2440})"); until(pg, "wvTime===2440"); pg.gh.sb.put(pg.gh.uid, "watch", WID, {**row(pg, WID), "pos": 5}); pg.evaluate("db.load('watch')"); pg.wait_for_timeout(700); ok(pg.evaluate("wvTime") == 2440, "while it plays, nothing jumps")
 

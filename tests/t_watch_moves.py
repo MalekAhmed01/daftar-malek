@@ -15,7 +15,8 @@ def early_place(pg):
 
 def full_screen(pg):
     seed(pg); item(pg, 0); pg.click("#view [data-wv-lay=full]"); until(pg, "document.body.classList.contains('wv-full')"); pg.click("#view [data-wv-next]"); until(pg, f"wvId==='{W[1]}'"); player(pg).evaluate("say({playerState:1,currentTime:7})"); n = len(loads)
-    pg.click("#view [data-wv-unfull]"); pg.wait_for_timeout(500); ok(pg.evaluate("[wvId,document.body.classList.contains('wv-full'),location.hash]") == [W[1], False, "#/watch/item/" + W[1]] and len(loads) == n, "full, next, out: the video being watched goes on: %s" % pg.evaluate("[wvId,wvFull,location.hash]")); pg.go_back(); pg.wait_for_timeout(300); ok(hash_(pg) == "#/watch/item/" + W[0], "Back goes to the one before: " + hash_(pg))
+    pg.click("#view [data-wv-unfull]"); pg.wait_for_timeout(500); ok(pg.evaluate("[wvId,document.body.classList.contains('wv-full'),location.hash]") == [W[1], False, "#/watch/item/" + W[1]] and len(loads) == n, "full, next, out: the video being watched goes on: %s" % pg.evaluate("[wvId,wvFull,location.hash]")); pg.go_back(); pg.wait_for_timeout(300); ok("/item/" not in hash_(pg), "one Back leaves it: " + hash_(pg))
+    go(pg, ""); go(pg, "item/" + W[0]); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.wait_for_timeout(200); pg.evaluate("()=>{wvUnfull();wvUnfull()}"); pg.wait_for_timeout(600); ok(hash_(pg) == "#/watch/item/" + W[0], "out twice at once is one step: " + hash_(pg))
     # full, reload, out, Back
     go(pg, ""); go(pg, "item/" + W[0]); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.reload(); until(pg, "typeof wvFull!=='undefined'&&wvFull&&document.querySelector('#wv-root')", 9000); pg.click("#view [data-wv-unfull]"); pg.wait_for_timeout(500); ok(hash_(pg) == "#/watch/item/" + W[0], "setup: out after a reload"); pg.go_back(); pg.wait_for_timeout(300); ok(hash_(pg) == "#/watch", "one Back is enough after it: " + hash_(pg))
     # a task's window over the full screen
