@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-Ytyw52aOY3rTS0RDV6nR255s0ZhEjue5sxoLlvVwI4I=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-zwQwNmRxSMw7sBqDsXTqmotzSkYdaDpMF19E0FTGHTU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2791,6 +2791,17 @@ body.has-wvmini .ld-fab{margin-bottom:calc(var(--wv-h) + 8px)}
 .ld-form .cap-kinds{justify-content:center;flex-wrap:wrap}.ld-cats{display:flex;flex-wrap:wrap;gap:6px}.ld-cats[hidden]{display:none}
 .ld-acts .btn{min-height:52px}.ld-acts .primary{flex:1}
 .ld-same label{justify-content:flex-start;min-height:44px}.ld-same input{width:22px;height:22px}.ld-same b{margin-inline-start:auto}
+
+/* the timer's window over other programs (54_float_timer.js): the page's styles are in it too, so body is put back to plain */
+html body.fl{margin:0!important;padding:10px!important;min-height:0;background:var(--sheet)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100vh;box-sizing:border-box;text-align:center}
+.fl-t{font-weight:600;font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
+.fl-what{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-note{font-size:12px;color:var(--muted)}.fl-note:empty{display:none}
+.fl-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+html body.fl .btn{font-size:13px;padding:6px 10px;display:inline-flex;align-items:center;gap:5px}
+html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px 3px}
+/* a narrow window has no room for it on the bar (one row, t_pomo_bar_room): the focus page has the button */
+@media (max-width:959px){html body .pomo .btn.fl-small{display:none}}
 </style>
 <!-- after the styles: what follows this link waits for the font, and the page would stay white meanwhile -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2940,6 +2951,15 @@ function wvSeatRead(){
   return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0,moved:!!(b&&(b.moved||b.fx||b.up))}}
 var wvSeat=wvSeatRead(),wvHold=null;
 var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvDead=false,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
+/* what the player held when the page was left, for a reload: this browser tab only, so a tab that was closed starts clean */
+function wvOpenRead(){
+  let b=null;try{b=JSON.parse(sessionStorage.getItem("wvOpen"))}catch(_){}
+  if(!b||typeof b.id!=="string")return null;
+  const n=x=>Number.isFinite(x)&&x>0?Math.floor(x):0;
+  return {id:b.id,pos:n(b.pos),idx:n(b.idx),vid:typeof b.vid==="string"&&WV_YT.test(b.vid)?b.vid:"",of:String(b.of||""),was:Array.isArray(b.was)?b.was.map(String):[]}}
+/* wvKnown: the places («second:number») this player found or wrote in the store. Another one there later is another device's */
+var wvKeptOpen=wvOpenRead(),wvKnown=[];
+if(wvKeptOpen)setTimeout(()=>{wvKeptOpen=null},60000);   // a row that did not come by then: the player must not appear out of nowhere later
 /* the address that names what the device keeps for one copy of the notebook: its Obsidian folder, the books' files, a note not finished. A copy that moved keeps its
    old names (#45): /old/ was at the main address, and the accounts page was at /beta/ (scripts/patch_beta.py) */
 /* AT is in the first script here: scripts/patch_trial.py */
@@ -3001,7 +3021,7 @@ let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", edit
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
 /* a press on «رجوع» leaves the cursor in the box being written in, or the redraw after it would empty that box */
 function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>toastBack(undo,tid);b.onmousedown=e=>e.preventDefault();b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
-  t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+  t.hidden=false;flSay(m);clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
 /* «رجوع» was pressed. An undo that could not be saved throws: it is said, and can be pressed again */
 async function toastBack(undo,tid){window.toastUndo=null;$("#toast").hidden=true;
   try{await undo()}catch(_){toast("تعذّر التراجع",undo,tid)}}
@@ -4611,7 +4631,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{if(e.target.id==="s-q")paintSearch()});
 document.addEventListener("keydown",e=>{const open=!$("#search-ov").hidden;
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==="k"||e.key==="K"||e.code==="KeyK")){e.preventDefault();open?closeSearch():openSearch();return}
-  if(!open){if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable&&$("#overlay").hidden){e.preventDefault();openSearch()}return}
+  if(!open){if((e.key==="/"||e.code==="Slash"&&!e.shiftKey)&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable&&$("#overlay").hidden){e.preventDefault();openSearch()}return}
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeSearch();return}
   const items=[...document.querySelectorAll("#s-res [data-sr]")];if(!items.length)return;const at=items.indexOf(document.activeElement);
   if(e.key==="Enter"&&e.target.id==="s-q"){e.preventDefault();goSearch(items[0].dataset.sr);return}
@@ -5147,28 +5167,54 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   /* from: the page this one was opened from. A window's own step (below) is taken by the page that was opened from it: closing it then has no step to take back */
   const st={v:1,from:push?location.hash:(history.state||{}).from};
   if(location.hash!==h){try{push&&!ovStep()?history.pushState(st,"",h):history.replaceState(st,"",h)}catch(_){}}
-  /* the watch page is drawn after the browser has put the scroll back, so it does that itself */
-  try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}
-  routeTitle()}
+  /* a page is drawn after the browser would have put the scroll back, so the app does that itself */
+  try{history.scrollRestoration="manual"}catch(_){}
+  routeLast=routeKey();routeTitle()}
 function routeTitle(){
   const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
-{const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+/* where each page was left, for «back» (the watch page keeps its own, wvKept). routeLast: the page on screen, as last written in the address:
+   on «back» the address has already changed things by the time the page is left (keyFromHash) */
+const routeY={};let routeLast="";
+function routeLeft(){routeY[routeLast||routeKey()]=scrollY}
+/* a reload keeps the place by the browser's own doing, as it did */
+addEventListener("pagehide",()=>{try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}});
+addEventListener("pageshow",()=>{try{history.scrollRestoration="manual"}catch(_){}});
+{const _go=goView;goView=function(k){routeLeft();_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+/* a menu and the phone's sections sheet take a step of «back» too, so that it closes them and nothing else */
+const ovSmall=()=>!!(menuEl||hdMenuEl||document.body.classList.contains("side-open"));
+/* after a window closes, the cursor goes back to what had it. ovLast is followed outside windows and menus; a press on plain text forgets it */
+let ovLast=null,ovFrom=null;
+const ovOut=el=>el&&el.closest&&!el.closest(OVS.join()+",.pop,#hd-menu");
+addEventListener("focusin",e=>{if(ovOut(e.target))ovLast=e.target},true);
+addEventListener("pointerdown",e=>{if(ovOut(e.target))ovLast=e.target.closest("button,a,input,textarea,select,[tabindex]")},true);
+function ovReturn(from){
+  if(!from||from.key!==routeKey()||document.activeElement!==document.body)return;
+  let el=from.el;
+  if(!el.isConnected){   // drawn again: the same id, or the same data-… with the same value
+    const d=el.id?"#"+CSS.escape(el.id):[...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
+    el=d&&document.querySelector(el.tagName+d)}
+  if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
 const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
 /* the windows that «Escape» left open */
 function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose()}
 new MutationObserver(()=>{const o=ovOpen();
-  if(o&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
-  else if(!o&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+  if(o&&!ovFrom&&ovLast)ovFrom={el:ovLast,key:routeKey()};
+  else if(!o&&ovFrom){const from=ovFrom;ovFrom=null;setTimeout(()=>{if(!ovOpen())ovReturn(from)},60)}
+  const any=o||ovSmall();
+  if(any&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
+  else if(!any&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"],childList:true});   // childList: menus are added and removed
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
+  /* a menu or the sheet closes alone. A window under it stays, and the watcher above gives it its step again */
+  if(ovDepth&&ovSmall()){ovDepth=0;closeMenu();closeHdMenu();closeSide();return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
     setTimeout(()=>{ovShut();
       /* only a menu inside the window closed: it still takes one «back» */
       if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
   if(wvOutOfFull(k))return;
-  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")scrollTo(0,(wvKept[wvRoute()]||{}).y||0)});
+  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);scrollTo(0,(view==="watch"?(wvKept[wvRoute()]||{}).y:routeY[routeKey()])||0)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}
 document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.remove("v-enter"),900);
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");
@@ -8445,12 +8491,15 @@ const NEWS=[
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
 ,{id:"2026-12-26-analytics-charts",items:["صفحة «التحليلات» أصبحت أوضح: رسوم بيانية للمهام ووقت التركيز والمالية، ومقارنة بالشهر السابق."]}
 ,{id:"2026-12-26-analytics-page",items:["صفحة «التحليلات» الجديدة في القائمة: رسوم للمهام المنجزة ووقت التركيز والعادات، وكذلك المالية والنوم لو كنت تسجلها."]}
+,{id:"2026-12-26-float-timer",items:["التايمر يقدر يفضل ظاهراً فوق كل البرامج: اضغط «نافذة عائمة» على شريط التايمر (في Chrome أو Edge على الكمبيوتر)."]}
+,{id:"2026-12-26-keyboard",items:["في صفحة الفيديو: المسافة للتشغيل والإيقاف، وسهما اليمين واليسار للترجيع والتقديم، وسهما فوق وتحت لرفع الصوت وخفضه، وحرف M لكتم الصوت، وحرف F لملء الشاشة.","حرف K يشغّل الفيديو ويوقفه من أي صفحة فيها المشغل الصغير.","أثناء كتابة الملاحظات، اضغط Ctrl أو ⌘ مع Enter للتشغيل والإيقاف.","لتسجيل دقيقة الفيديو من لوحة المفاتيح، اضغط الآن Ctrl أو ⌘ مع السهم على سطر فارغ.","زر الرجوع يغلق القائمة المفتوحة أولًا، ويعيدك إلى موضعك في الصفحة."]}
 ,{id:"2026-12-26-markdown-writing-box",items:["في الملاحظات واليوميات يظهر التنسيق أثناء الكتابة: العناوين والقوائم والخط العريض ومربعات الإنجاز، ولها أزرار فوق مكان الكتابة.","صفحة اليوميات أصبحت بدون خطوط بين السطور."]}
 ,{id:"2026-12-26-money-ledger",items:["في صفحة المالية سجّل مصاريفك ودخلك يومًا بيوم بالزر «+ معاملة»، ووزّعها على محافظك.","يمكنك استيراد ملف CSV من تطبيق خازن أمين، ولن تتكرر المعاملة نفسها.","جدولا الشغل والمصاريف انتقلا إلى تبويب «الشغل والمصاريف» في الصفحة نفسها."]}
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
 ,{id:"2026-12-26-note-client",items:["يمكنك الآن ربط الملاحظة بعميل، وتظهر ملاحظاته كلها في بطاقته في صفحة العملاء."]}
 ,{id:"2026-12-26-note-two-devices",items:["إذا كتبت في ملاحظة واحدة من جهازين، يبقى كلام الجهازين، ويظهر الجديد في الملاحظة المفتوحة ومكان الكتابة ثابت.","ما تكتبه في خانة «عنصر جديد» يُحفظ مع القائمة عند إغلاق الملاحظة، حتى قبل إضافته."]}
 ,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
+,{id:"2026-12-26-player-after-reload",items:["بعد إعادة تحميل الصفحة يعود المشغل الصغير، وفيديو YouTube من نفس المكان، وتضغط تشغيل للمتابعة."]}
 ,{id:"2026-12-26-review-236-241",items:["عند تحويل ملاحظة منسّقة إلى قائمة أو مهمة، تنتقل الكلمات من دون علامات التنسيق، ويبقى ما أنجزته منجزاً، ويمكنك الرجوع.","في الملاحظات واليوميات، الضغط على Enter في أول بند يفتح بنداً جديداً فوقه.","المشروع الذي له موعد نهائي يظهر في «تحتاج إلى موعد» إذا فات يومه، ولا يختفي.","المهام التي وضعتها في «لاحقاً» لا تعود إلى «اليوم» بسبب موعد فات.","دمج اسمين لعميل واحد لا يمسح الباكدج.","في «التحليلات»، مرّر إصبعك على الخط لتقرأ رقم كل يوم."]}
 ,{id:"2026-12-26-theme-switch",items:["زر جديد أعلى كل صفحة ينقلك بين المظهر الفاتح والغامق بضغطة واحدة، على الهاتف والكمبيوتر.","يبقى اختيارك بعد إغلاق الدفتر، ويفتح الدفتر مباشرة بالمظهر الذي اخترته. و«تلقائي» ولون الغامق كما هما في الإعدادات."]}
 ,{id:"2026-12-26-undo-moves",items:["زر «رجوع» يظهر الآن بعد كل إضافة أو نقل لمهمة: من نافذة المهمة، أو من ملاحظة، أو من صفحة الفريق، أو من درس أو فيديو، أو بعد تغيير المشروع.","بعد تطبيق اقتراحات المساعد، يعيد زر «رجوع» كل ما تغيّر مرة واحدة.","رسالة إضافة المهمة تخبرك أين ذهبت: إلى «اليوم» أو إلى قسمها."]}
@@ -8497,7 +8546,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="615509087651";
+const NV_ID="661532086404";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9090,7 +9139,7 @@ async function addSession(taskId,min,date){
 }
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume&&audioCtx.resume()}catch(_){}}
 async function startPomo(id){
-  const t=id?tasks.find(x=>x.id===id):null;if(id&&!t)return;unlockAudio();
+  const t=id?tasks.find(x=>x.id===id):null;if(id&&!t)return;unlockAudio();flAuto();
   if(pomo&&pomo.kind==="focus"&&!pomo.doneAt){if(pomo.id===id){pomo.pausedAt?resumePomo():pausePomo();return}
     const m=doneMin(),old=pomo.title;await stopPomo(true);if(m>=1)toast(`اتسجل ${fmtMin(m)} ${onWhat(clip(old,30))}`)}
   pomo={id:t?id:"",title:t?t.title:"",kind:"focus",start:Date.now(),len:pset.focus*60000};savePomo();paintPomo();render();if(t)evStarted(t);
@@ -9104,6 +9153,17 @@ function cancelPomo(){pomo=null;savePomo();paintPomo();render();toast("اتلغ�
 function pausePomo(){if(!pomo||pomo.pausedAt)return;pomo.pausedAt=Date.now();savePomo();paintPomo();render()}
 function resumePomo(){if(!pomo||!pomo.pausedAt)return;pomo.pausedMs=(pomo.pausedMs||0)+Date.now()-pomo.pausedAt;pomo.pausedAt=null;savePomo();paintPomo();render()}
 function plusFive(){if(!pomo)return;pomo.len+=5*60000;savePomo();paintPomo();render()}
+// a session is being logged: a second press (the window and the bar are both in reach) must not log it again
+let pomoBusy=false;
+function keepPomo(){if(pomo){pomo.keep=true;savePomo();paintPomo();render()}}
+function againPomo(){const id=pomo&&tasks.some(t=>t.id===pomo.id)?pomo.id:"";pomo=null;startPomo(id)}
+async function stopAtEnd(){
+  if(!pomo||!pomo.over||pomo.doneAt||pomoBusy)return;
+  const p=pomo,m=p.endMin;window.lastSesId=null;pomoBusy=true;await addSession(p.id,m);pomoBusy=false;
+  if(pomo!==p)return;
+  pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
+  if(pset.auto){startBreak();return}paintPomo();render()
+}
 async function switchTask(id){
   const t=tasks.find(x=>x.id===id);if(!pomo||!t||pomo.id===id)return;
   if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin(),left=leftMs(),from=pomo.id?"على التاسك القديم":NOTASK;if(m>=1)await addSession(pomo.id,m);
@@ -9111,9 +9171,9 @@ async function switchTask(id){
     savePomo();toast(m>=1?`اتسجل ${fmtMin(m)} ${from}`:"اتغير التاسك");paintPomo();render()}
 }
 async function skipPomo(){
-  if(!pomo){return}
+  if(!pomo||pomoBusy){return}
   if(pomo.kind==="focus"&&!pomo.doneAt&&doneMin()<1){pomo=null;savePomo();paintPomo();render();toast("أقل من دقيقة، متسجلش");return}
-  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin();window.lastSesId=null;if(m>=1)await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
+  if(pomo.kind==="focus"&&!pomo.doneAt){const p=pomo,m=doneMin();window.lastSesId=null;if(m>=1){pomoBusy=true;await addSession(p.id,m);pomoBusy=false;if(pomo!==p)return}pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
     toast(m>=1?`اتسجل ${fmtMin(m)}`:"اتخطت من غير تسجيل");if(pset.auto){startBreak();return}paintPomo();render();return}
   if(pomo.doneAt){startBreak();return}
   if(pomo.kind==="break"){const next=afterBreak();pomo=null;savePomo();if(next!==null){startPomo(next);return}paintPomo();render()}
@@ -9121,8 +9181,8 @@ async function skipPomo(){
 // what «التركيز يبدأ لوحده» starts after this break: a task id, "" for the taskless session it followed, null for nothing
 function afterBreak(){const {id,free}=pomo;if(!pset.autoFocus)return null;
   if(free)return "";return id&&tasks.some(t=>t.id===id&&t.status!=="done")?id:null}
-function startIdleBreak(){unlockAudio();const long=fmode==="long";pomo={id:"",title:"",kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
-function startBreak(){const long=cycle>0&&cycle%pset.every===0;
+function startIdleBreak(){unlockAudio();flAuto();const long=fmode==="long";pomo={id:"",title:"",kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
+function startBreak(){flAuto();const long=cycle>0&&cycle%pset.every===0;
   pomo={id:pomo?pomo.id:"",title:pomo?pomo.title:"",free:!!pomo&&pomo.kind==="focus"&&!pomo.id,kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
 async function finishPomo(){
   if(!pomo||pomo.doneAt)return;
@@ -9135,22 +9195,28 @@ function paintPomo(){
   const bar=$("#pomo");clearInterval(pomoTick);
   const showBar=!!pomo&&view!=="focus";
   bar.hidden=!showBar;document.body.classList.toggle("has-pomo",showBar);
+  paintFloat();
   if(!pomo)return;
   const inn=$("#pomo-in");
   if(showBar){
     const [tag,to]=mnHidden("focus")?["div",""]:["button",' type="button" data-nav="focus"'];
     if(pomo.doneAt)inn.innerHTML=`<${tag} class="pomo-what"${to}>${pomo.title?`خلصت جلسة على<span class="pomo-nm" dir="auto">${esc(pomo.title)}</span>`:`خلصت جلسة ${NOTASK}`}<small>${movedOn()&&!pomo.sesId?"لم تُسجل":pomo.id?"اتسجلت على التاسك":"اتسجلت"}</small></${tag}>
-      <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>`;
+      <button class="btn primary" type="button" data-pomo-break="1">استراحة</button><button class="btn" type="button" data-pomo-again="1">جلسة كمان</button><button class="btn" type="button" data-pomo-retask="1">غيّر التاسك</button><button class="btn" type="button" data-pomo-close="1">قفل</button>${floatBtn(true)}`;
     else{const brk=pomo.kind==="break";
       inn.innerHTML=`<div class="pomo-t" id="pomo-t"></div><${tag} class="pomo-what"${to}>${brk?(pomo.long?"استراحة طويلة":"استراحة"):`<span class="pomo-nm" dir="auto">${esc(pomo.title||NOTASK)}</span>`}<small>${pomo.pausedAt?"واقف مؤقتاً":(brk?"قوم اتحرك شوية":pomo.over?`التايمر خلص عند ${fmtMin(pomo.endMin)}`:"تركيز")}</small></${tag}>
-        ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}`}
+        ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}${floatBtn(true)}`}
   }
   if(pomo.doneAt)return;
-  const tick=()=>{if(!pomo||pomo.doneAt)return;const left=leftMs();let txt;
-    if(pomo.kind==="focus"){if(left<=0&&!pomo.over&&!pomo.pausedAt){pomo.over=true;pomo.endMin=Math.round(pomo.len/60000);savePomo();beep();paintPomo();render();return}
-      txt=pomo.over?overClock():clock(left)}
-    else{if(left<=0&&!pomo.pausedAt){finishPomo();return}txt=clock(left)}const a=$("#pomo-t");if(a)a.textContent=txt;const b=$("#f-big");if(b)b.textContent=txt;};
-  tick();if(!pomo.pausedAt)pomoTick=setInterval(tick,1000);
+  pomoTickNow();if(!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
+}
+// the running time, written where it shows: the bar, the focus card and the floating window (54_float_timer.js)
+function pomoTickNow(){
+  if(!pomo||pomo.doneAt)return;
+  const left=leftMs();let txt;
+  if(pomo.kind==="focus"){if(left<=0&&!pomo.over&&!pomo.pausedAt){pomo.over=true;pomo.endMin=Math.round(pomo.len/60000);savePomo();beep();paintPomo();render();return}
+    txt=pomo.over?overClock():clock(left)}
+  else{if(left<=0&&!pomo.pausedAt){finishPomo();return}txt=clock(left)}
+  for(const el of [$("#pomo-t"),$("#f-big"),flWin&&flWin.document.getElementById("fl-t")])if(el)el.textContent=txt;
 }
 // #142: the page keeps this much room under its last line while the bar shows (app.css)
 new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.documentElement.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
@@ -9217,7 +9283,7 @@ function focusView(){
     ${maTask?`<form class="fman" id="f-manual"><span class="note">سجّل وقت بإيدك:</span><select id="ma-task" aria-label="التاسك">${taskOptions(maTask)}</select>
       <input id="ma-min" type="number" min="1" max="600" placeholder="دقايق" aria-label="الدقايق"><button class="btn" type="submit">سجّل</button></form>`:""}</section>`;
   const mode=pomo?(pomo.kind==="break"?"break":"focus"):(fmode==="focus"?"focus":"break");
-  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart(false)+focusBySection();
+  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}${flCan()?`<div class="frow-btns">${floatBtn()}</div>`:""}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart(false)+focusBySection();
 }
 function pomoSetHtml(){
   return setNum("التركيز","",`id="ps-focus" min="1" max="600" value="${esc(pset.focus)}"`,"دقيقة")
@@ -9257,15 +9323,14 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-fbreak]")){startIdleBreak();return}
   if(e.target.closest("[data-ptest]")){unlockAudio();beep();return}
   if(e.target.closest("[data-pomo-cancel]")){cancelPomo();return}
-  if(e.target.closest("[data-pomo-keep]")){if(pomo){pomo.keep=true;savePomo();paintPomo();render()}return}
-  if(e.target.closest("[data-pomo-stopat]")){if(pomo&&pomo.over){const m=pomo.endMin;window.lastSesId=null;await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
-    if(pset.auto){startBreak();return}paintPomo();render()}return}
+  if(e.target.closest("[data-pomo-keep]")){keepPomo();return}
+  if(e.target.closest("[data-pomo-stopat]")){stopAtEnd();return}
   if(e.target.closest("[data-pomo-pause]")){pausePomo();return}
   if(e.target.closest("[data-pomo-resume]")){resumePomo();return}
   if(e.target.closest("[data-pomo-plus]")){plusFive();return}
   if(e.target.closest("[data-pomo-break]")){startBreak();return}
   if(e.target.closest("[data-pomo-endbreak]")){pomo=null;savePomo();paintPomo();render();return}
-  if(e.target.closest("[data-pomo-again]")){const id=pomo.id;pomo=null;startPomo(id);return}
+  if(e.target.closest("[data-pomo-again]")){againPomo();return}
   if(e.target.closest("[data-pomo-close]")){pomo=null;savePomo();paintPomo();render();return}
   const tr=e.target.closest("[data-trend]");if(tr){trendMode=tr.dataset.trend;try{LS.setItem("trendMode",trendMode)}catch(_){}render();return}
   const sd=e.target.closest("[data-sesdel]");if(sd){if(sd.dataset.sure!=="1"){sd.dataset.sure="1";sd.textContent="؟";setTimeout(()=>{sd.dataset.sure="";sd.textContent="×"},2500);return}
@@ -9284,7 +9349,7 @@ document.addEventListener("change",async e=>{
     const bad=["focus","brk","long","every"].find(k=>{const v=parseInt($("#ps-"+k).value,10);return !(v>=+$("#ps-"+k).min&&v<=+$("#ps-"+k).max)});
     if(bad&&e.type==="change"){toast("الرقم ده مش مقبول، بين "+$("#ps-"+bad).min+" و"+$("#ps-"+bad).max)}
     const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100)};
-    pset=next;
+    pset=next;paintFloat();
     if(setCol){try{await setCol.doc("pomo").set(next)}catch(_){toast("الإعدادات ماتحفظتش")}}
     render();return}
 });
@@ -10365,6 +10430,7 @@ function btAsk(id,html,onForm){const w=document.createElement("div");w.className
 function sbLoginScreen(){return new Promise(res=>{
   if(document.getElementById("bt-login"))return;
   wvStop(false);   // nothing plays on behind the wall, where it could not be closed; the session cannot write the place
+  flShut();   // nor does the timer stay over other programs, with the task's name and buttons that save
   const w=btAsk("bt-login",`<form class="wl-card" id="bt-form" autocomplete="on"><div class="wl-top"><span class="wl-logo" aria-hidden="true">${BT_LOGO}</span><h2>دفتري</h2><p class="bt-sub">ادخل بالإيميل والباسورد اللي اتبعتولك.</p></div>
     <label>الإيميل<input class="bt-in" id="bt-email" type="email" inputmode="email" autocomplete="username" required dir="ltr" autocapitalize="off" spellcheck="false"></label>
     <label>الباسورد<input class="bt-in" id="bt-pw" type="password" autocomplete="current-password" required dir="ltr"></label>
@@ -10559,7 +10625,7 @@ async function btOldBooks(){if(!sbLS.get("gh-cfg"))return;const name="daftar-boo
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
 const btStop=()=>{sbGone=true;calBusy=0;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
-function btWipeLocal(){btStop();try{trDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+function btWipeLocal(){btStop();try{wvStop(false);sessionStorage.removeItem("wvOpen")}catch(_){}try{trDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(trLS).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>trLS.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
@@ -10959,6 +11025,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{trDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
+    try{wvStop(false);sessionStorage.removeItem("wvOpen")}catch(_){}
     const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_MOVED_KEY,null);ghSave(GH_LATE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
     jForgetThen(()=>ghReload(true))}   // the Obsidian folder, and the journal text kept for its files
 });
@@ -11123,6 +11190,10 @@ async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!t
   $("#cap-done-t").textContent="✓ تم الحفظ: "+r.label+capHeld();
   $("#cap-undo").hidden=!r.undo;$("#cap-done").hidden=false;
   render();capPaint()}
+/* a window or a menu is over the page, so its letter keys are not the page's (also 56_keys.js). A panel beside the page is not over it */
+function pageCovered(){
+  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
+  return [...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,.ct-pop,.k-pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el))}
 document.addEventListener("keydown",e=>{
   if(capIsOpen()){e.stopPropagation();   // no shortcut of the page behind (N, S, space) from inside the sheet
     if(e.key==="Escape"){e.preventDefault();capClose()}
@@ -11132,8 +11203,7 @@ document.addEventListener("keydown",e=>{
   // e.code, not e.key: the Arabic keyboard sends «ى» for the same key
   if(e.code!=="KeyN"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||e.defaultPrevented)return;
   const t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
-  if([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el)))return;
+  if(pageCovered())return;
   e.preventDefault();capOpen()},true);
 addEventListener("hashchange",capClose);
 /* ===== opens with no network (#42) ===== */
@@ -12081,7 +12151,7 @@ function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage
   /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
   const ok=()=>{if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
-function shGoTo(id){shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
+function shGoTo(id){routeLeft();shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
 /* the undo of a delete: waits for the change that is running, and can be pressed again when it did not arrive */
 async function shRestore(p,id,uid){while(shS.busy)await new Promise(r=>setTimeout(r,100));
@@ -12865,6 +12935,7 @@ function watchCame(snap){
   if(wvId&&!list.some(v=>v.id===wvId))wvSave();
   watchList=list;
   if(wvPid&&!list.some(v=>v.id===wvPid))wvStop(false);else{wvNewer();wvPlace()}
+  if(wvKeptOpen)setTimeout(wvResume);   // later: a store can deliver while the script is still running
   if(view!=="watch")return;
   /* its place is stored while it plays: only what changed is written. A redraw would move the page and the cursor */
   if(wvVideo()&&document.querySelector("#wv-root")){wvPlayerPage($("#view"),wvVideo());routeTitle()}else render()}
@@ -12992,7 +13063,7 @@ function wvOpen(id,play){
   wvCol().doc(id).update({openedAt:Date.now()}).catch(()=>{});
   if(!v.title)wvName(id,v)}
 /* what must be kept when the video is left, by any way: the words and the place */
-function wvLeave(){wvSave();wvKeepPos(true)}
+function wvLeave(){wvSave();wvKeepPos(true);wvRemember()}
 /* the notes' box appears when the notes are here: an empty box over a note that is still on its way would be written over it */
 function wvBox(video){
   const at=document.querySelector("#view .wv-box");if(!at||!video.id)return;
@@ -13011,7 +13082,8 @@ function wvSync(){
   const n=notes.find(x=>x.id==="n"+wvId),text=(n&&n.text)||"";
   if(n&&text!==wvBase){wvText=wvBase=text;ta.value=text}}
 
-/* ---------- the notes: plain words. An arrow on an empty line, or the button, writes the video's minute there */
+/* ---------- the notes: plain words. ⌘ or Ctrl with an arrow on an empty line, or the button, writes the video's minute there.
+   The arrow alone only moves: it wrote a minute nobody asked for while the cursor passed an empty line */
 /* "" when there is no minute to write: a Spotify link, or a list whose video is not known yet */
 function wvLink(){
   const v=wvVideo();if(!v||wvKind(v)==="spotify")return "";
@@ -13034,7 +13106,7 @@ function wvStampButton(){
   if(!at){const v=ta.value,eol=v.indexOf("\n",ta.selectionStart),end=eol<0?v.length:eol;at={from:end,to:end,under:true}}
   wvStampAt(ta,at)}
 addEventListener("keydown",e=>{
-  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.isComposing)return;
   const box=e.target.closest&&e.target.closest("#view .wv-box");if(!box||e.target.closest(".md-bar"))return;
   const v=wvVideo();if(!v||wvKind(v)==="spotify")return;
   const ta=box.querySelector("#w-text"),at=ta&&!ta.readOnly&&wvEmptyLine(ta);if(!at)return;
@@ -13206,11 +13278,20 @@ function wvStart(v,keep){
   if(v.id===wvPid&&wvFrame())return;
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
+  /* back after a reload: the place this tab had may not have reached the store. Its own page asks for it too, and it stays used */
+  const back=wvKeptOpen&&wvKeptOpen.id===v.id&&wvKeptOpen.of===vOwner()?wvKeptOpen:null,stored=v,at=wvKey(v.pos,v.idx);wvKeptOpen=null;
+  /* the store has a place this tab knew: its own last one is as new or newer. Any other was written elsewhere, and wins */
+  const mine=!!back&&back.was.includes(at);
+  if(back)keep=true;
+  if(mine)v={...v,pos:back.pos,idx:back.idx,vid:back.vid||v.vid};
+  wvKnown=mine?back.was.slice():[at];
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
+  /* what the store has, not what is shown: else wvNewer takes it for another device's place */
+  if(mine){wvPosSaved=stored.pos||0;wvIdxSaved=stored.idx||0}
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
@@ -13226,10 +13307,24 @@ function wvStart(v,keep){
   if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvDead=true;wvQuiet(true);wvCtl();
     if(!document.querySelector("#view .wv-noans"))toast("لم يستجب مشغل YouTube. تحقق من الاتصال، ثم اضغط عليه مرة أخرى.")},wvWait)}
   wvPlace()}
+/* the page is being left, maybe for a reload: only a player that would follow to another page is kept */
+function wvRemember(){
+  const v=wvPid&&wvItem();if(!v||!wvStarted&&!wvUsed)return;
+  const list=wvKind(v)==="list",over=wvState===0&&(!list||wvIds.length>0&&wvIdx>=wvIds.length-1);   // played to the end: it starts over
+  const vid=list&&!over?wvListVid()||(wvWant&&wvWant.vid)||v.vid||"":"";
+  try{sessionStorage.setItem("wvOpen",JSON.stringify({id:v.id,pos:over?0:Math.floor(wvTime),idx:over?0:wvIdx,vid,of:vOwner(),was:wvKnown}))}
+  catch(_){try{sessionStorage.removeItem("wvOpen")}catch(_e){}}}
+function wvKey(pos,idx){return Math.floor(pos||0)+":"+(idx||0)}
+function wvKnow(pos,idx){const k=wvKey(pos,idx);if(!wvKnown.includes(k))wvKnown=[...wvKnown,k].slice(-20)}
+/* the rows are here: what was open before the reload opens again, without playing */
+function wvResume(){
+  const v=wvKeptOpen&&!wvPid&&wvKeptOpen.of===vOwner()&&watchList.find(x=>x.id===wvKeptOpen.id);
+  if(v&&!document.querySelector("#bt-login"))wvStart(v,true)}
 function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
+  try{sessionStorage.removeItem("wvOpen")}catch(_){}
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
   clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvTo=null;
@@ -13366,7 +13461,7 @@ async function wvLoop(){
 function wvPlaceToKeep(now){
   const v=wvItem();if(!v||wvKind(v)==="spotify"||!wvStarted)return null;
   if(Math.abs(wvTime-wvPosSaved)<5&&wvIdx===wvIdxSaved||!now&&Date.now()-wvPosAt<30000)return null;
-  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();
+  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();wvKnow(wvTime,wvIdx);
   const id=v.id,place={pos:Math.floor(wvTime),dur:Math.floor(wvDur),...wvKind(v)==="list"?{idx:wvIdx,vid:wvListVid()}:{}};
   return ()=>wvCol().doc(id).update(place).catch(()=>{})}
 function wvListVid(){const id=wvIds[wvIdx]||wvVid;return WV_YT.test(id||"")?id:""}
@@ -13376,7 +13471,7 @@ function wvNewer(){
   const v=wvItem();if(!v||!wvFrame()||wvKind(v)==="spotify"||[0,1,3].includes(wvState))return;
   const pos=v.pos||0,idx=v.idx||0;
   if(Math.floor(pos)===Math.floor(wvPosSaved)&&idx===wvIdxSaved)return;
-  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
+  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();wvKnow(pos,idx);
   if(wvKind(v)==="list"){
     /* not played yet at the new place, but it was here: it stays on the other pages */
     wvUsed=wvUsed||wvStarted;wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
@@ -13417,7 +13512,7 @@ function wvHeard(i){
   if(i.playerState===0){
     if(!list&&v.loop){wvDo("seekTo",0,true);wvDo("playVideo")}
     if((!list||wvIds.length&&wvIdx>=wvIds.length-1)&&(wvPosSaved!==wvTime||wvIdxSaved!==wvIdx)){
-      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
+      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvKnow(0,0);wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
     return}
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{
@@ -13610,7 +13705,7 @@ function wvPlayerPage(v,x){
         <h2 class="wv-title" dir="auto"></h2>
         <div class="wv-tools"></div>
       </div><div class="wv-notes">
-        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">سهم يمين أو يسار على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
+        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
         <div class="wv-box"></div>
         <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
       </div></div></div>`;
@@ -13690,6 +13785,8 @@ function wvPress(k){
     return}
   if(k==="play"){wvDo(wvOn?"pauseVideo":"playVideo");wvOn=!wvOn}
   else if(k==="mute"){wvDo(wvMute?"unMute":"mute");wvMute=!wvMute}
+  else if(k==="up"||k==="down"){   // the arrows of the keyboard, by 5 as the slider goes. Only «up» brings a muted sound back
+    wvVol=Math.max(0,Math.min(100,wvVol+(k==="up"?5:-5)));if(k==="up"&&wvMute){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol)}
   else if(k==="prev"||k==="next"){wvWant=null;wvDo(k==="prev"?"previousVideo":"nextVideo")}
   else{
     wvTime=Math.max(0,wvTime+(k==="back"?-10:10));if(wvDur)wvTime=Math.min(wvTime,wvDur);
@@ -13842,6 +13939,138 @@ document.addEventListener("input",e=>{
   else if(id==="w-text")wvTyped(e.target)});
 document.addEventListener("compositionstart",()=>{wvComposing=true});
 document.addEventListener("compositionend",()=>{wvComposing=false;if(view==="watch"&&!wvId)render()});
+/* ===== the timer in a window of its own, over every other program (documentPictureInPicture: Chrome and Edge on a computer) =====
+   Opened with a button, never where the browser cannot. It takes the page's styles and its look, and is drawn again with the bar (paintPomo).
+   It lives only while this page is open. «pomoFloat» on this device: it was left open, so the next timer started by hand opens it again. */
+var flWin=null, flBusy=false, flLeaving=false, flMsg="", flMsgT=0;
+function flCan(){return !!window.documentPictureInPicture}
+function flKept(){try{return LS.getItem("pomoFloat")==="1"}catch(_){return false}}
+function flKeep(on){try{on?LS.setItem("pomoFloat","1"):LS.removeItem("pomoFloat")}catch(_){}}
+// on the bar it is a small picture, so the bar stays as high as it was; the focus page says it in words
+function floatBtn(small){
+  if(!flCan())return "";
+  const pip='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">'
+    +'<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6.5" height="4.5" rx="1" fill="currentColor"/></svg>';
+  return `<button class="btn${small?" fl-small":""}" type="button" data-float="1" aria-pressed="${!!flWin}" ${small?'aria-label="نافذة عائمة" ':""}title="نافذة عائمة: التايمر فوق كل البرامج">${small?pip:"نافذة عائمة"}</button>`;
+}
+// the browser allows it only right after a press, so this is called before anything is awaited
+async function flOpen(){
+  if(flWin||flBusy||!flCan())return;
+  flBusy=true;
+  let w=null;
+  try{
+    w=await documentPictureInPicture.requestWindow({width:300,height:190});
+    const d=w.document;
+    document.querySelectorAll('style,link[rel="stylesheet"]').forEach(x=>d.head.appendChild(d.importNode(x,true)));
+    d.title="دفتر · التايمر";d.body.className="fl";
+    d.addEventListener("click",flPress);
+    w.addEventListener("pagehide",()=>{if(flWin!==w)return;w.clearInterval(w.flTick);flWin=null;if(!flLeaving){flKeep(false);paintPomo();render()}});
+    flWin=w;
+    // the window's own clock: a page that is behind other windows is slowed down by the browser
+    w.flTick=w.setInterval(pomoTickNow,1000);
+    flKeep(true);paintPomo();render();
+  }catch(err){
+    console.warn("float window",err);if(w&&flWin!==w)w.close();
+    toast("تعذر فتح النافذة العائمة");
+  }
+  flBusy=false;
+}
+// a start that nobody pressed (the focus after a break) may not open a window: the browser would refuse it
+function flAuto(){if(flKept()&&navigator.userActivation&&navigator.userActivation.isActive)flOpen()}
+function flToggle(){if(!flWin){flOpen();return}const w=flWin;flShut();flKeep(false);paintPomo();render()}
+// closed by the page itself: the choice that was kept stays
+function flShut(){const w=flWin;if(!w)return;flWin=null;w.clearInterval(w.flTick);w.close()}
+// a message of the page is said in the window too: the page is behind other programs
+function flSay(m){if(!flWin)return;flMsg=m;clearTimeout(flMsgT);flMsgT=setTimeout(()=>{flMsg="";paintFloat()},4000);paintFloat()}
+function flPress(e){
+  const b=e.target.closest("[data-fl]");if(!b)return;
+  const act={pause:pausePomo,resume:resumePomo,skip:skipPomo,plus:plusFive,stopat:stopAtEnd,break:startBreak,
+    keep:keepPomo,again:againPomo,
+    start:()=>startPomo("")}[b.dataset.fl];
+  if(act)act();
+}
+function paintFloat(){
+  if(!flWin)return;
+  const d=flWin.document, root=d.documentElement;
+  // the same theme and look as the page, also when they are changed while the window is open
+  const own=document.documentElement;
+  ["data-theme","data-look","data-dark"].forEach(n=>own.hasAttribute(n)?root.setAttribute(n,own.getAttribute(n)):root.removeAttribute(n));
+  const had=d.activeElement&&d.activeElement.dataset?d.activeElement.dataset.fl:"";
+  root.dir="rtl";
+  const btn=(k,t,main)=>`<button class="btn${main?" primary":""}" type="button" data-fl="${esc(k)}">${t}</button>`;
+  let time="",what="",note="",btns="";
+  if(!pomo){time=clock(pset.focus*60000);note="لا يوجد تايمر الآن";btns=btn("start",IC.play+"ابدأ التايمر",1)}
+  else if(pomo.doneAt){time="✓";what=pomo.title||NOTASK;
+    note=movedOn()&&!pomo.sesId?"لم تُسجل":"انتهت الجلسة";btns=btn("break","استراحة",1)+btn("again","جلسة كمان")}
+  else{const brk=pomo.kind==="break", over=pomo.over&&!pomo.keep;
+    what=brk?(pomo.long?"استراحة طويلة":"استراحة"):(pomo.title||NOTASK);
+    note=pomo.pausedAt?"واقف مؤقتاً":pomo.over?`انتهى الوقت عند ${fmtMin(pomo.endMin)}`:brk?"":"تركيز";
+    time=pomo.over?overClock():clock(leftMs());
+    btns=brk?btn("skip","خلّص الاستراحة",1)
+      :over?btn("stopat",`✓ اقف عند ${fmtMin(pomo.endMin)}`,1)+btn("keep",IC.play+"كمّل")
+      :btn(pomo.pausedAt?"resume":"pause",pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة",1)+btn("skip","✓ خلّصت")+(pomo.over?"":btn("plus","+5 دقايق"))}
+  d.body.innerHTML=`<div class="fl-t" id="fl-t">${esc(time)}</div>${what?`<div class="fl-what" dir="auto" title="${esc(what)}">${esc(what)}</div>`:""}
+    <div class="fl-note">${esc(flMsg||note)}</div><div class="fl-btns">${btns}</div>`;
+  // the body was drawn again: the cursor goes back to the same button, or to the one that took its place
+  if(had){const again=d.querySelector(`[data-fl="${CSS.escape(had)}"]`)||d.querySelector("[data-fl]");if(again)again.focus()}
+}
+document.addEventListener("click",e=>{if(e.target.closest("[data-float]"))flToggle()});
+addEventListener("pagehide",()=>{flLeaving=true});
+addEventListener("pageshow",()=>{flLeaving=false});
+// theme and look are attributes of <html> (21_theme.js): a change reaches the window at once
+new MutationObserver(paintFloat).observe(document.documentElement,{attributeFilter:["data-theme","data-look","data-dark"]});
+/* ===== the keyboard: the video's keys, and «Escape» on the page of a video =====
+   A key is known by its place (e.code), so an Arabic keyboard and an English one do the same.
+   On the video's page: space or K plays and pauses, the left and right arrows go 10 seconds back or on, up and down are the sound, M mutes, F is the full screen.
+   On the other pages only K, for the small player: the other keys stay the page's (space starts the focus timer there). */
+let keysTab=false,keysDown=0,keysEsc=false,keysSpace=false;   // keysTab: what has the cursor was reached with Tab, and space is its own
+addEventListener("pointerdown",()=>{keysTab=false},true);
+addEventListener("keydown",e=>{if(e.key==="Tab"||e.key==="Enter")keysDown=Date.now();if(e.key==="Tab")keysTab=true},true);
+function keysWriting(t){return !!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=="range")}
+/* something is open over the page: the keys are its own */
+function keysBusy(){return !!(menuEl||aiOpen||wvCovered()||document.body.classList.contains("side-open")||pageCovered())}
+/* the key's work, or null when it is not one here */
+function keysDo(e){
+  const page=view==="watch"&&!!wvId&&!!wvVideo(),v=page?wvVideo():wvPid&&wvFrame()&&wvItem();
+  if(!v)return null;
+  const t=e.target,el=t&&t.closest?t:document.body,takes=wvKind(v)!=="spotify",play=()=>wvPress("play");
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey)return e.key==="Enter"&&page&&takes&&el.closest("#view .wv-box")?e.repeat?()=>{}:play:null;
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||keysWriting(t)||keysBusy())return null;
+  if(e.code==="KeyK")return takes&&!e.repeat?play:null;
+  if(!page)return null;
+  if(e.code==="KeyF")return e.repeat?null:()=>wvFull?wvUnfull():wvSetLay("full");
+  if(!takes)return null;
+  if(e.code==="KeyM")return e.repeat?null:()=>wvPress("mute");
+  if(e.code==="Space"){
+    if(keysTab&&el.closest("button,a,input,summary,[role=button],[role=link],[role=checkbox]"))return null;
+    return e.repeat?()=>{}:play}
+  /* the arrows move inside a row of choices, the volume, and the small player's bar. Up and down are the sound, as on YouTube */
+  const arrow={ArrowLeft:"back",ArrowRight:"fwd",ArrowUp:"up",ArrowDown:"down"}[e.key];
+  if(arrow&&!el.closest("input,.md-bar,.wv-mini,[role=toolbar],[role=radiogroup],[role=slider]"))return ()=>wvPress(arrow);
+  return null}
+addEventListener("keydown",e=>{
+  if(e.defaultPrevented)return;
+  const run=keysDo(e);if(!run)return;
+  if(e.code==="Space")keysSpace=true;
+  e.preventDefault();e.stopPropagation();run()},true);
+/* a button is pressed when space is let go, in some browsers: not the one that was last clicked */
+addEventListener("keyup",e=>{if(e.code==="Space"&&keysSpace){keysSpace=false;e.preventDefault()}},true);
+
+/* «Escape» with nothing open: out of the writing box first, then back from the video. Asked before anything has closed itself */
+addEventListener("keydown",e=>{if(e.key==="Escape")keysEsc=view==="watch"&&!!wvId&&!wvFull&&!keysBusy()&&!(e.target.closest&&e.target.closest("#news"))},true);
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||!keysEsc||e.defaultPrevented||e.repeat)return;
+  keysEsc=false;
+  if(keysWriting(e.target)){document.activeElement.blur();return}
+  wvGoUp(wvVideo())});
+
+/* a press on the video takes the keyboard into YouTube's frame, where none of these keys arrive: it is taken back.
+   Not from a keyboard's way in («skip to the player»), from Spotify, which takes no orders, or from the player's own full screen */
+addEventListener("blur",()=>setTimeout(()=>{
+  const f=wvFrame(),v=f&&wvItem();
+  if(!v||wvKind(v)==="spotify"||document.activeElement!==f||document.fullscreenElement===f||Date.now()-keysDown<1000)return;
+  if(!document.querySelector("#wv-player:hover")||!matchMedia("(pointer:fine)").matches)return;
+  keysTab=false;f.blur();window.focus()},300));
 /* ===== money ledger: what was spent and earned, day by day, in wallets =====
    One document per month (ledger/YYYY-MM: {m, tx:[rows]}) changed row by row (docPatch), and the wallets in config/wallets.
    A row: {id, d, k: exp|inc|move|lend|borrow, a, w, to, a2, fee, cat, note, who, at}. «a» is always positive, the kind says the
