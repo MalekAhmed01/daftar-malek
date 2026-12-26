@@ -213,6 +213,24 @@ def focus_stays(kw):
         z = pg.evaluate("document.querySelector('#kmodal .k-list').scrollTop"); ok(y > 0 and z == y, f"does not jump: {y} {z}")
 
 
+def back_from_list(kw):
+    """a text made a list and taken back: what was typed right before, right after, or on the other device meanwhile stays"""
+    TO = "document.querySelector('#toast:not([hidden]) .toast-undo')"
+    def turn(pg): pg.click('#kmodal [data-kmenu^="more|"]'); pg.click('[data-ktoggle="k1"]'); until(pg, TO); saved(pg)
+    MD = "## خطة\n- أول\n- ثان"
+    with page(*LAPTOP, **kw) as pg:
+        start(pg, text=MD); cursor(pg, len(MD)); pg.keyboard.type(" وزيادة"); turn(pg); ok(rows(pg) == ["خطة", "أول", "ثان وزيادة"], f"the list: {rows(pg)}")
+        pg.click('[data-klnew="km"]'); pg.keyboard.type("كلمة"); other(pg, items=[*notes(pg)["k1"]["items"], {"id": "x9", "t": "من هناك", "done": False}]); asks(pg); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===4", "an item comes from the other device")
+        pg.click("#toast .toast-undo"); takes(pg, "!!document.getElementById('km-text')", "back to a text"); saved(pg); t = notes(pg)["k1"]["text"]
+        ok(t.startswith(MD + " وزيادة") and "من هناك" in t and "كلمة" in t and not notes(pg)["k1"]["items"], f"with its signs, and nothing typed is gone: {t!r}"); ok(value(pg, "km-text") == t, "the open note shows the same")
+    with page(*LAPTOP, **kw) as pg:   # a list made a text and taken back
+        start(pg, text="", items=[ITEMS[0], {**ITEMS[1], "done": True}]); turn(pg); cursor(pg, 0); pg.keyboard.type("شاي\n"); pg.click("#toast .toast-undo"); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===3", "back to a list"); saved(pg)
+        k = {x["t"]: x for x in notes(pg)["k1"]["items"]}; ok(set(k) == {"شاي", "لبن", "عيش"} and k["عيش"]["done"] and k["لبن"]["id"] == "i1" and notes(pg)["k1"]["text"] == "", f"with its ticks and the line typed since: {notes(pg)['k1']['items']}")
+    with page(*LAPTOP, **kw) as pg:   # made a list on the other device, with signs in the text here
+        start(pg, text=MD); cursor(pg, len(MD)); pg.keyboard.press("Enter"); pg.keyboard.type("هنا"); other(pg, text="", items=[{"id": "z%d" % i, "t": x, "done": False} for i, x in enumerate(["خطة", "أول", "ثان"])]); asks(pg)
+        takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===4", "a list made there takes the line typed here"); ok(rows(pg) == ["خطة", "أول", "ثان", "هنا"], f"without its sign, nothing twice: {rows(pg)}")
+
+
 def refused(kw):
     """a save that is not taken: the words stay in the window, and the next save sends them"""
     with page(*LAPTOP, **kw) as pg:
@@ -231,7 +249,7 @@ def deleted(kw):
 
 
 kw = {"build": SB_BUILD} if "ACCOUNT" in sys.argv else {}
-for part in (both_sides, same_line, open_window, plain_box, composing, list_items, other_kind, both_kinds, spaces, focus_stays, refused, deleted):
+for part in (both_sides, same_line, open_window, plain_box, composing, list_items, other_kind, both_kinds, spaces, focus_stays, back_from_list, refused, deleted):
     print("--", part.__name__)
     try: part(kw)
     except Exception as e: ok(False, f"{part.__name__} stopped: {str(e)[:300]}")

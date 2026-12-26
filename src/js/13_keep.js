@@ -94,8 +94,12 @@ async function kcClose(done){if(!kc.open)return;lwItem("kc");const d=kc;kc={...k
 // a new note from a client's card
 /* a list has no place for headings and signs, and a text none for ticks: the way back is what was stored */
 const kBackTo=n=>{const was=JSON.parse(JSON.stringify({text:n.text||"",items:n.items||null}));return()=>toast(was.items?"تحوّلت إلى نص":"تحوّلت إلى قائمة",async()=>{
-  if(!await writeNote(n.id,was)||kmId!==n.id)return;
-  kmD={...kmD,...JSON.parse(JSON.stringify(was))};kmO={...kmO,...was};kmPaint()})};
+  if(kmId===n.id){lwItem("km");await kSave()}
+  const now=notes.find(x=>x.id===n.id);if(!now)return;
+  /* what was written since, here or on another device, comes along: it is what differs from the list (or the text) that was made */
+  const t=textMerge(kItemText(was),kAsText(was),kAsText(now)),to=was.items?{text:"",items:kToItems(t,was.items)}:{text:t,items:null};
+  undone(await writeNote(n.id,to));if(kmId!==n.id)return;
+  kmD={...kmD,...JSON.parse(JSON.stringify(to))};kmO={...kmO,...to};kmPaint()})};
 /* an empty new note is closed, and what the device kept of it before its words were deleted is dropped (42_last_words.js) */
 function kcShutEmpty(){if(!kc.open||!kcEmpty())return;lwKeep();kc={...kc,open:false}}
 const kcEmpty=()=>!(kc.title.trim()||kc.text.trim()||kc.items.some(i=>i.t.trim()));
@@ -193,15 +197,20 @@ let kComposing=false;
 document.addEventListener("compositionstart",e=>{if(kmId&&e.target.closest("#kmodal"))kComposing=true});
 document.addEventListener("compositionend",e=>{if(!kComposing||e.target.closest(".cm-content"))return;   // the editor tells it again, when it has read the word
   kComposing=false;setTimeout(kSync)});   // Firefox gives the box its last letters after this event
-const kAsText=d=>d.items?d.items.map(i=>i.t).filter(t=>t.trim()).join("\n"):d.text;
+const kAsText=d=>d.items?d.items.map(i=>i.t).filter(t=>t.trim()).join("\n"):d.text||"";
+const kItemText=d=>d.items?kAsText(d):kLines(d.text).map(i=>i.t).join("\n");   // the same words when the text is made a list, without its signs
+// the lines of a text as items; a line that is one of these items already stays that one, with its tick
+function kToItems(t,known){
+  const left=known.slice();
+  return t.split("\n").filter(x=>x.trim()).map(x=>{const i=left.findIndex(y=>y.t.trim()===x.trim());return i<0?{id:"i"+sid(),t:x,done:false}:left.splice(i,1)[0]})}
 function kSync(){
   const n=notes.find(x=>x.id===kmId);if(!n||!kmD||kComposing)return;
   const now=kDraft(n),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);let hit=false;
   if(kmD.title.trim()===kmO.title.trim()&&now.title.trim()!==kmO.title.trim()){kmD.title=kmO.title=now.title;hit=true}
   if(!now.items!==!kmD.items){   // made a list, or a text, on another device: what is typed here goes along
     if(kmD.items)lwItem("km");
-    const t=textMerge(kAsText(kmO),kAsText(kmD),kAsText(now)),left=now.items||[];
-    kmD.items=now.items&&t.split("\n").filter(x=>x.trim()).map(x=>{const i=left.findIndex(y=>y.t.trim()===x.trim());return i<0?{id:"i"+sid(),t:x,done:false}:left.splice(i,1)[0]});
+    const as=now.items?kItemText:kAsText,t=textMerge(as(kmO),as(kmD),as(now));
+    kmD.items=now.items&&kToItems(t,now.items);
     kmD.text=now.items?now.text:t;Object.assign(kmO,{...kDraft(n),title:kmO.title});hit=true
   }else if(now.items&&!same(now.items,kmO.items)){
     const ids=[now,kmD,kmO].every(d=>kIds(d.items));
