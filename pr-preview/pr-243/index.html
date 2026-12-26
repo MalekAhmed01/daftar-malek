@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RRCZVrNnNpNlVZlaIKNtiQd2v+/TjwHnNVkrr25h/ek=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube-nocookie.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4Mg0xlIEMGv3QrtpXUiROiM1SLq4wazje4zpGBy4W/w=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube-nocookie.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2482,7 +2482,9 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .wv-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px 8px}
 .wv-meta small{color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}
 .wv-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start;margin-block-start:8px}
+.wv-add input:placeholder-shown{direction:rtl}
 #wv-addlist{flex:0 1 170px}
+.wv-th svg{position:absolute;inset:0;margin:auto;width:40px;height:40px;fill:none;stroke:var(--muted);stroke-width:1.5}
 .wv-slot{width:100%;aspect-ratio:16/9;min-height:200px;background:#000;border-radius:var(--ct-r-lg)}
 .wv-slot.sp{aspect-ratio:auto;height:352px;background:none}.wv-slot.sp.low{height:232px}
 .wv-th.sq img{object-fit:contain}
@@ -2523,6 +2525,8 @@ html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(var(--wv
 html body.has-wvmini :is(.overlay,.ct-scrim)>*{max-height:100%}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
 body.has-wvmini{--wv-h:246px}
+/* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
+body.wv-short{--wv-h:198px}body.wv-short #wv-player.wv-float .wv-screen{height:152px}
 @media (min-width:960px){
   html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
   html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}
@@ -8045,7 +8049,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="416435540992";
+const NV_ID="967374434271";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -11635,11 +11639,13 @@ async function wvName(id,row){
   const page=sp?"https://open.spotify.com/"+row.ref:k==="list"?"https://www.youtube.com/playlist?list="+row.ref:"https://www.youtube.com/watch?v="+row.ytId;
   try{
     const r=await fetch((sp?"https://open.spotify.com/oembed?url=":"https://www.youtube.com/oembed?format=json&url=")+encodeURIComponent(page),{signal:inTime(15000)});
+    if(!r.ok)return;   // a private Spotify playlist: it plays for its owner, but has no name here. The page has a box to write one
     const j=await r.json(),got={title:String(j.title||"").slice(0,200),channel:String(j.author_name||"").slice(0,100)};
     const pic=String(j.thumbnail_url||"");
     if(sp&&WV_THUMB.test(pic))got.thumb=pic;
     const first=k==="list"&&/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\//.exec(pic);
     if(first)got.ytId=first[1];
+    const now=watchList.find(x=>x.id===id);if(now&&now.title)delete got.title;   // written by hand meanwhile
     await wvCol().doc(id).update(got);
   }catch(_){}}   // no title: the card says so, and the next opening asks again
 function wvTitle(v){return v.title||{video:"فيديو بدون عنوان",list:"قائمة تشغيل",spotify:"من Spotify"}[wvKind(v)]}
@@ -11707,7 +11713,7 @@ function wvCard(x){
   const has=notes.some(n=>n.id==="n"+x.id&&(n.text||"").trim());
   const what={video:"",list:"قائمة تشغيل",spotify:"Spotify"}[k];
   return `<article class="wv-card"><button type="button" class="wv-go" data-wv-open="${esc(x.id)}">
-      <span class="wv-th${k==="spotify"?" sq":""}">${pic?`<img src="${esc(pic)}" alt="" loading="lazy">`:""}${part?`<i style="width:${part}%"></i>`:""}</span>
+      <span class="wv-th${k==="spotify"?" sq":""}">${pic?`<img src="${esc(pic)}" alt="" loading="lazy">`:NI.watch}${part?`<i style="width:${part}%"></i>`:""}</span>
       <b dir="auto">${esc(wvTitle(x))}</b></button>
     <div class="wv-meta"><small dir="auto">${esc([what,x.list,x.channel,has?"فيها ملاحظات":""].filter(Boolean).join(" · "))}</small>
       <span class="wv-acts">${wvPinButton(x)}
@@ -11729,6 +11735,7 @@ function wvPlayerPage(v,video){
           <span class="wv-acts"><span class="wv-pinned"></span>
           ${sp?"":`<button type="button" class="btn" data-wv-loop="1">تكرار</button>`}
           <button type="button" class="btn" data-wv-done="1"></button></span></div>
+        <label class="wv-list">الاسم<input id="wv-name" maxlength="200" dir="auto" placeholder="اكتب اسمًا"></label>
         <label class="wv-list">القائمة<input id="wv-listname" list="wv-lists" maxlength="40" dir="auto"></label><datalist id="wv-lists"></datalist>
       </div><div class="wv-notes">
         ${sp?"":`<div class="wv-bar"><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>
@@ -11746,7 +11753,8 @@ function wvPlayerPage(v,video){
     pinned.painted=pin;pinned.innerHTML=pin;
     if(had)pinned.firstChild.focus()}
   root.querySelector("#wv-lists").innerHTML=[...new Set(watchList.map(x=>x.list).filter(Boolean))].map(l=>`<option value="${esc(l)}"></option>`).join("");
-  const name=root.querySelector("#wv-listname");if(focusEl()!==name)name.value=video.list||"";
+  const list=root.querySelector("#wv-listname");if(focusEl()!==list)list.value=video.list||"";
+  const name=root.querySelector("#wv-name");if(focusEl()!==name)name.value=video.title||"";
   wvStart(video);
   wvBox(video)}
 /* the notes' box appears when the notes are here: an empty box over a note that is still on its way would be written over it */
@@ -11840,8 +11848,8 @@ document.addEventListener("input",e=>{
   else if(e.target.id==="wv-addlist")wvAddList=e.target.value;
   else if(e.target.id==="w-text")wvTyped(e.target)});
 document.addEventListener("change",async e=>{
-  if(e.target.id!=="wv-listname")return;
-  const v=wvVideo();if(v)try{await wvCol().doc(v.id).update({list:e.target.value.trim().slice(0,40)})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}});
+  const id=e.target.id,said=(e.target.value||"").trim();if(id!=="wv-listname"&&id!=="wv-name")return;
+  const v=wvVideo();if(v)try{await wvCol().doc(v.id).update(id==="wv-name"?{title:said.slice(0,200)}:{list:said.slice(0,40)})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}});
 /* ---------- pictures in any note: dropped or pasted on a writing box, kept as a file, written as ![](file:files/pics/<name>.jpg) */
 var picBusy=0,PIC_RE=/^file:(files\/pics\/[a-z0-9]+\.jpg)$/,picUrls=new Map();
 function picUrl(path){
@@ -11956,7 +11964,7 @@ function wvPlace(){
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
   const mini=!!wvPid&&(!slot||over);
   box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
-  document.body.classList.toggle("has-wvmini",mini);
+  document.body.classList.toggle("has-wvmini",mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
   /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
   const r=slot&&!over&&slot.getBoundingClientRect();
