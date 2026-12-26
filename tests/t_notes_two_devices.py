@@ -129,6 +129,7 @@ def other_kind(kw):
 
 def both_kinds(kw):
     """the same, but this page saves before it hears of it: what is stored is a list and a text at once, and nothing of it may be out of sight"""
+    JOINED = "t=>kOne({id:'q',items:[],text:t}).items[0].id"   # the id that every device gives this line
     LINES = [{"id": "z%d" % i, "t": x, "done": False} for i, x in enumerate(OLD.split("\n"))]
     with page(*LAPTOP, **kw) as pg:   # words typed here, a list there
         start(pg); cursor(pg, len(OLD)); pg.keyboard.type("\nكلام هنا"); other(pg, text="", items=LINES); pg.evaluate("kSave()"); saved(pg)
@@ -140,8 +141,16 @@ def both_kinds(kw):
         t = pg.inner_text('.kcard[data-nid="k1"]'); ok(all(x in t for x in ("كلام هنا", "لبن", "عيش", "جبنة", "من هناك")), f"a list here, a text there: the card shows all of it: {t!r}")
     with page(*LAPTOP, **kw) as pg:   # both devices show the joined list, and each adds an item to it
         start(pg, text="", items=ITEMS); other(pg, text="سطر هناك"); asks(pg); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===4", "a list with a line beside it: both show")
-        pg.fill('[data-klnew="km"]', "من هنا"); other(pg, text="", items=[*ITEMS, {"id": "t0", "t": "سطر هناك", "done": False}, {"id": "x9", "t": "من هناك", "done": False}]); close(pg)
+        pg.fill('[data-klnew="km"]', "من هنا"); other(pg, text="", items=[*ITEMS, {"id": pg.evaluate(JOINED, "سطر هناك"), "t": "سطر هناك", "done": False}, {"id": "x9", "t": "من هناك", "done": False}]); close(pg)
         ok(sorted(items(pg)) == sorted(["لبن", "عيش", "جبنة", "سطر هناك", "من هنا", "من هناك"]), f"both items stay, nothing twice: {items(pg)}")
+    with page(*LAPTOP, **kw) as pg:   # the joined line is edited here, and saved as it was there
+        start(pg, text="", items=ITEMS); other(pg, text="سطر هناك"); asks(pg); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===4", "a joined list again")
+        pg.fill('[data-kli="km|3"]', "سطر هناك وزيادة"); other(pg, text="", items=[*ITEMS, {"id": pg.evaluate(JOINED, "سطر هناك"), "t": "سطر هناك", "done": False}]); close(pg)
+        ok(items(pg) == ["لبن", "عيش", "جبنة", "سطر هناك وزيادة"], f"the words added to it stay: {items(pg)}")
+    with page(*LAPTOP, **kw) as pg:   # the same line stands at another place on the other device
+        start(pg, text="", items=ITEMS); other(pg, text="بيض\nحليب"); asks(pg); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===5", "two joined lines")
+        pg.fill('[data-klnew="km"]', "خبز"); other(pg, text="", items=[*ITEMS, {"id": pg.evaluate(JOINED, "حليب"), "t": "حليب", "done": False}]); close(pg)
+        ok(sorted(items(pg)) == sorted(["لبن", "عيش", "جبنة", "بيض", "حليب", "خبز"]), f"each is there once: {items(pg)}")
     with page(*LAPTOP, **kw) as pg:   # turned into a list here, while the other added a line
         start(pg); other(pg, text=OLD + "\nمن هناك"); pg.click('#kmodal [data-kmenu^="more|"]'); pg.click('[data-ktoggle="k1"]'); saved(pg)
         takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===4", "a text turned into a list keeps the line the other added"); ok(rows(pg) == [*OLD.split("\n"), "من هناك"], f"as an item: {rows(pg)}")
@@ -164,6 +173,22 @@ def spaces(kw):
     with page(*LAPTOP, **kw) as pg:   # stored with empty lines at its end, and with spaces at its start
         start(pg, text="  - أول\nآخر\n\n"); cursor(pg, len("  - أول")); pg.keyboard.type("!"); other(pg, text="  - أول\nآخر سطر\n\n"); close(pg)
         ok(notes(pg)["k1"]["text"].rstrip() == "  - أول!\nآخر سطر", f"a stored empty end doubles nothing, a list keeps its indent: {notes(pg)['k1']['text']!r}")
+
+    with page(*LAPTOP, **kw) as pg:   # the space stands inside the text by now: Enter came after it
+        start(pg, text="حليب"); cursor(pg, 4); pg.keyboard.type(" "); pg.keyboard.press("Enter"); pg.keyboard.type("خبز "); other(pg, text="حليب وجبن"); close(pg)
+        ok(notes(pg)["k1"]["text"] == "حليب وجبن\nخبز", f"a space before Enter does not double the line: {notes(pg)['k1']['text']!r}")
+    with page(*LAPTOP, **kw) as pg:   # or the other device left it there
+        start(pg, text="حليب"); cursor(pg, 4); pg.keyboard.type(" وجبن"); other(pg, text="حليب \nخبز"); close(pg)
+        ok(notes(pg)["k1"]["text"] == "حليب وجبن\nخبز", f"nor does one that the other device left: {notes(pg)['k1']['text']!r}")
+    with page(*LAPTOP, **kw) as pg:   # the next word after the space is not glued to the one before it
+        start(pg); cursor(pg, len("سطر أول")); pg.keyboard.type(" "); other(pg, text=OLD + "\nتحت"); asks(pg); takes(pg, "/تحت/.test(document.getElementById('km-text').value)", "the other's line comes between two words")
+        pg.keyboard.type("هنا"); ok(value(pg, "km-text") == OLD.replace("أول", "أول هنا") + "\nتحت", f"the space under the cursor stays: {value(pg, 'km-text')!r}")
+    with page(*LAPTOP, **kw) as pg:   # an empty line opened here while the line above it changes there
+        start(pg, text="حليب"); cursor(pg, 4); pg.keyboard.press("Enter"); other(pg, text="حليب وجبن"); asks(pg); takes(pg, "/وجبن/.test(document.getElementById('km-text').value)", "the line above the cursor changes")
+        pg.keyboard.type("خبز"); ok(value(pg, "km-text") == "حليب وجبن\nخبز", f"the words go in their own line: {value(pg, 'km-text')!r}")
+    with page(*LAPTOP, **kw) as pg:   # nothing is typed here
+        start(pg, text="أول\n\n"); other(pg, text="أول\n\nثان"); asks(pg); takes(pg, "/ثان/.test(document.getElementById('km-text').value)", "a note that is only read takes the other's line")
+        ok(value(pg, "km-text") == "أول\n\nثان", f"as it is, with no more empty lines: {value(pg, 'km-text')!r}")
 
 
 def focus_stays(kw):

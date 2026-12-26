@@ -122,13 +122,8 @@ function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const a
 // bare addresses in the formatted view become links (built as elements, never as markup)
 function kLinks(box){if(!box)return;const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),list=[];while(w.nextNode())if(!w.currentNode.parentElement.closest("a,code"))list.push(w.currentNode);
   list.forEach(t=>{const parts=t.data.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?()\[\]{}،؛؟])/);if(parts.length<2)return;t.replaceWith(...parts.map((p,i)=>{if(i%2===0)return p;const a=document.createElement("a");a.href=a.textContent=p;a.target="_blank";a.rel="noopener";return a}))})}
-/* spaces and empty lines at the end of a text are not words: a phone's keyboard puts a space after each one. They are not saved, what is stored keeps its own, and
-   they do not make the last line «changed here», or it would be kept twice when another device changed it */
+// spaces and empty lines at the end of a text are not words: they are not saved, and what is stored keeps its own
 const kTail=s=>s.slice(s.trimEnd().length);
-function kMerge(was,mine,theirs){
-  const m=mine.trimEnd(),v=textMerge(was.trimEnd(),m,theirs.trimEnd()),p=jCaret(m,v,m.length),last=s=>s.split("\n").pop();
-  /* back after the line they were typed on, if it is still the same */
-  return last(v.slice(0,p))===last(m)&&(p===v.length||v[p]==="\n")?v.slice(0,p)+kTail(mine)+v.slice(p):v}
 // what was typed since the window opened (not what another device changed meanwhile)
 function kChanges(d,o){const ch={};if(d.title.trim()!==o.title.trim())ch.title=d.title.trim();
   if(d.items){const it=d.items.filter(i=>i.t.trim());if(JSON.stringify(it)!==JSON.stringify((o.items||[]).filter(i=>i.t.trim())))ch.items=it}
@@ -151,18 +146,23 @@ function kRowChanges(base,now){
 function kWrite(id,ch,o){
   if(ch.text!==undefined)return writeNote(id,ch,false,{text:{was:o.text||""}});
   if(!ch.items)return writeNote(id,ch);
-  /* a note stored as both (kOne): the lines shown as items are new to the stored list, and leave the text */
-  const two=kBoth.get(id),was=(o.items||[]).filter(i=>!two||two.items.some(x=>x.id===i.id)),d=two?{...ch,text:""}:ch;
+  /* a note stored as both (kOne): its lines go into the stored list as they are shown, then what was changed in them, and they leave the text */
+  const two=kBoth.get(id),was=o.items||[],d=two?{...ch,text:""}:ch,lines=two?was.filter(i=>two.ids.has(i.id)).map(i=>({...i,_add:1e9})):[];
   if(!kIds(was)||!kIds(ch.items))return writeNote(id,d);   // items without ids of their own cannot be told apart
-  return writeNote(id,{...d,items:kRowChanges(was,ch.items)},false,{items:"rows",...(two?{text:{was:two.text}}:{})})}
+  return writeNote(id,{...d,items:[...lines,...kRowChanges(was,ch.items)]},false,{items:"rows",...(two?{text:{was:two.text}}:{})})}
 /* made a list on one device while another wrote in its text: what is stored has both, and only the list would show. The lines are shown as items, and the
    next save of the list makes them so */
-const kBoth=new Map();   // by note: its list and its text as they are stored
+const kBoth=new Map();   // by note: its text as it is stored, and the ids of its lines
 function kOne(x){
   const l=Array.isArray(x.items)&&x.text?String(x.text).split("\n").map(t=>t.trim()).filter(t=>t&&!x.items.some(i=>i.t===t)):[];
   if(!l.length){kBoth.delete(x.id);return x}
-  kBoth.set(x.id,{items:x.items,text:String(x.text)});const ids=new Set(x.items.map(i=>i.id));let k=0;
-  x.items=x.items.concat(l.map(t=>{while(ids.has("t"+k))k++;return {id:"t"+k++,t,done:false}}));x.text="";
+  /* the id comes from the words, so two devices give a line the same one, wherever it stands */
+  const all=new Set(x.items.map(i=>i.id)),ids=new Set(),text=String(x.text);
+  x.items=x.items.concat(l.map(t=>{
+    let h=0;for(const c of t)h=(h*31+c.codePointAt(0))>>>0;
+    let id="t"+h.toString(36);while(all.has(id))id+="x";
+    all.add(id);ids.add(id);return {id,t,done:false}}));
+  kBoth.set(x.id,{text,ids});x.text="";
   return x}
 // save, and the window stays
 async function kSave(){clearTimeout(kTimer);if(!kmId||!kmD)return;const id=kmId,o=kmO,ch=kChanges(kmD,o),n=notes.find(x=>x.id===id);if(!ch.editedAt||!n)return;
@@ -187,7 +187,7 @@ function kSync(){
   if(kmD.title.trim()===kmO.title.trim()&&now.title.trim()!==kmO.title.trim()){kmD.title=kmO.title=now.title;hit=true}
   if(!now.items!==!kmD.items){   // made a list, or a text, on another device: what is typed here goes along
     if(kmD.items)lwItem("km");
-    const t=kMerge(kAsText(kmO),kAsText(kmD),kAsText(now)),left=now.items||[];
+    const t=textMerge(kAsText(kmO),kAsText(kmD),kAsText(now)),left=now.items||[];
     kmD.items=now.items&&t.split("\n").filter(x=>x.trim()).map(x=>{const i=left.findIndex(y=>y.t.trim()===x.trim());return i<0?{id:"i"+sid(),t:x,done:false}:left.splice(i,1)[0]});
     kmD.text=now.items?now.text:t;Object.assign(kmO,{...kDraft(n),title:kmO.title});hit=true
   }else if(now.items&&!same(now.items,kmO.items)){
@@ -197,7 +197,7 @@ function kSync(){
       if(!same(l,kmD.items)){kmD.items=JSON.parse(JSON.stringify(l));hit=true}
       kmO.items=kDraft(n).items}
   }else if(!now.items&&now.text!==kmO.text){
-    const v=kMerge(kmO.text,kmD.text,now.text),ta=$("#km-text");kmO.text=now.text;
+    const v=textMerge(kmO.text,kmD.text,now.text),ta=$("#km-text");kmO.text=now.text;
     if(v!==kmD.text){kmD.text=v;if(ta){boxTake(ta,v);kGrow()}else hit=true}}
   const sel=$("#kmodal select[data-kclient]");if(sel&&sel.value!==cname(n.client))hit=true;
   if(hit)kmPaint()}

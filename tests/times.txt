@@ -139,3 +139,4 @@
 95 t_notes_two_devices_supabase
 65 t_notes_new_item
 10 t_beta_notes_two_devices
+12 t_text_merge
