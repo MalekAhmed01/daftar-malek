@@ -2288,6 +2288,7 @@ html body .chip.wv-new{background:none;border:1px dashed var(--line);color:var(-
 .wv-crumb{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:12px}
 .wv-path{display:flex;align-items:center;gap:6px;flex:1;min-width:0;color:var(--muted);font-size:15px}.wv-path i{font-style:normal}
 .wv-path button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:6px 4px;border-radius:var(--ct-r-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.wv-path button:first-child{flex:none}.wv-path button:hover{color:var(--ink)}
+.wv-kind{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.wv-kinds{margin-top:12px;align-self:start;width:max-content}.wv-kinds button{display:inline-flex;align-items:center;gap:6px}.wv-lists .chip svg{width:16px;height:16px}.wv-parth h2 svg{width:18px;height:18px;margin-inline-end:6px;vertical-align:-3px}
 .wv-sib{display:flex;gap:4px;flex:none}.wv-exit,.wv-fullname{display:none!important}
 .wv-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
 .wv-side{min-width:0}
