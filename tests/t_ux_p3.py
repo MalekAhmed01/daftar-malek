@@ -33,7 +33,7 @@ for phone,w in ((True,390),(False,1280)):
 PHONE[0]=True
 with page(390,844) as pg:
     for v,sel in (("habits","[data-hbm='-1'],[data-hbm='1']"),("money","[data-mnymv],[data-mnyy]")):
-        go(pg,v); pg.wait_for_selector(sel.split(",")[0],state="attached")
+        pg.evaluate("ldTab='sheets'"); go(pg,v); pg.wait_for_selector(sel.split(",")[0],state="attached")
         r=pg.evaluate("s=>[...document.querySelectorAll(s)].map(e=>[e.textContent.trim(),!!e.querySelector('svg'),e.getAttribute('aria-label')])",sel)
         ok(r and all(t=="" and s and l for t,s,l in r),f"{v}: arrows are drawings with names: {r}")
 
