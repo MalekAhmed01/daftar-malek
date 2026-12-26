@@ -120,8 +120,11 @@ function anSleep(){
 
 function anMoney(){
   if(arrived.moneymonths!==true)return weekWait("moneymonths");
+  if(arrived.ledger!==true||arrived.config!==true)return ldWait();
   const now=today().slice(0,7);
-  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:Math.max(0,mnyIncome(m).paid),out:Math.max(0,mnyExpense(m).paid)}});
+  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);// a month with daily transactions is counted from them alone: adding the sheets would count the same money twice
+    const l=ldSum(m),d=l.inc||l.out?l:{inc:mnyIncome(m).paid,out:mnyExpense(m).paid};
+    return {m,inc:Math.max(0,d.inc),out:Math.max(0,d.out)}});
   const max=Math.max(...rows.map(r=>Math.max(r.inc,r.out)));
   if(!max)return anEmpty("لا توجد مبالغ مدفوعة في آخر 6 أشهر.");
   const at=rows.findIndex(r=>r.m===anPick.month),r=rows[at<0?5:at];
