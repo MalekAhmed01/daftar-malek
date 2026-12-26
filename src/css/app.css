@@ -2082,6 +2082,6 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [data-search]){display:none!important}
 /* the old notebook after the move (46_moved.js) */
 .moved{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--accent-soft);color:var(--ink);border-radius:var(--ct-r-md);padding:12px 16px;font-size:15px;line-height:1.6}.moved[hidden]{display:none}
-.moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn,#bt-old a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .moved ul,#bt-late ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li,#bt-late li{overflow-wrap:anywhere}.moved small,#bt-late small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}

@@ -96,7 +96,7 @@ DAFTAR_OWN=1 sh scripts/build.sh own.html       # Malek's own notebook (adds src
 ```
 
 Open `build/stage_full.html` in a browser. When `appscript/sleep_url.txt` exists, the owner and trial builds (`own.html`, `stage.html`, and the
-deployed `/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
+deployed `/old/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
 ### The page's Content-Security-Policy (#47)
 
@@ -179,14 +179,15 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
 - **`/old/`** is the owner's notebook with its data in GitHub, as it was at `/`. It uses the same browser storage (`gh-cfg`, `gh-pending`, ...), so an edit
   still waiting on a device from before is sent when `/old/` is opened there. It is closed by `data/moved.json` (see «Closing the old notebook»), so it takes no new edits.
   It is built without the Supabase project: the shared clients are at `/` only.
+  To retire `/old/` 30 days after the move, publish `sw-off.js` as `/old/sw.js` and `moved.html` as `/old/index.html`, and keep `/old/c/` for countdown links already
+  shared. Deleting the folder is not enough: a device that opened it keeps opening its own copy.
 - **Edits that are not in the account.** The main page shows a card with a link to `/old/` while a device has edits that were not sent (`btOldEdits()`), and names those that reached GitHub after the
-  old notebook was closed (`gh-late`, `btLate()`), until they are ticked off.
+  old notebook was closed (`gh-late`, `btLate()`), until they are ticked off (for that account; the bar at `/old/` has its own button).
 - **What a device keeps by address** (the Obsidian folder, the books' PDFs, the reader's look, a note not finished) is named by `AT` (`01_core.js`), not by `location.pathname`: `/` keeps the names it had
   at `/beta/`, and `/old/` those it had at `/`. Nothing has to be copied, and undoing the move brings each back to its own. New storage named by address uses `AT` too. Copied once from the GitHub
-  notebook on the same device: the owner's look and journal folder name, and the PDFs of the books his account has (`btOldBooks()`; the originals stay).
+  notebook on the same device: the owner's look and journal folder name, and each PDF of a book his account has (`btOldBooks()`; the originals stay). The Obsidian folder is not: it is linked again in the
+  account, or two notebooks would write the same files.
 - **Someone who had only the shared clients at `/`** keeps the sign-in: `daftar-share-session` becomes the notebook's session at the first open. After the welcome they are at their shared clients.
-  To retire it 30 days after the move, publish `sw-off.js` as `/old/sw.js` and `moved.html` as `/old/index.html`, and keep `/old/c/` for countdown links already
-  shared. Deleting the folder is not enough: a device that opened it keeps opening its own copy.
 - **`/beta/` and `/demo/`** are `src/pwa/moved.html`: they send to `/` with what follows `?` and `#`. The sign-in is kept, because the browser's storage belongs to
   the whole site and its names did not change. `/beta/` keeps `sw.js`, because devices that opened it have its worker. After changing the script in `moved.html`, correct its hash in the policy (`t_one_link`
   fails with the page not moving). Its worker never keeps `moved.html` (it looks for the
@@ -674,7 +675,7 @@ client on one page and add one. A space is a project, a client is a project unde
 - **Deleting an account** in the beta leaves its shared clients (`account_gone`, below), and the downloaded copy does not have them: the account window says both when the account has any.
 - Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
-- **Which builds have it:** the live page and the beta. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
+- **Which builds have it:** the accounts page (`/`) only; `/old/` is built without the project. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
   published trial copy and previews are built without them on purpose: what is tried there must not reach the real shared clients.
 - Tests: `t_shared_clients.py` (the list) and `t_shared_work.py` (one client), two people in two browsers on the real schema (`tests/shared_world.py`, `tests/shared_mock.py`).
   `python3 t_shared_clients.py lost` runs one part.

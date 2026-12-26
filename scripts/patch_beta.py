@@ -68,17 +68,20 @@ rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أ
 
 # this page was at /beta/ until it became the main address (#45): what the device keeps for it by address keeps those names, so nothing has to be copied
 rep('const AT=location.pathname.replace(/\\/old\\/$/,"/");', 'const AT=/\\/beta\\/[^/]*$/.test(location.pathname)?location.pathname:new URL("beta/",location.href).pathname;')
-# the owner's look and the name of his journal folder, from the GitHub notebook that was at this address: once
+# the owner's look and the name of his journal folder, from the GitHub notebook that was at this address: once, and not again after
+# signing out (the mark has no «beta:»), or the next person would get them
 rep('/* ---- settings ---- */', '''/* ---- settings ---- */
-try{if(localStorage.getItem("gh-cfg")&&!LS.getItem("from-gh")){for(const k of ["daftar-theme","daftar-dark","daftar-look","jFolder"]){const v=localStorage.getItem(k);if(v!==null&&LS.getItem(k)===null)LS.setItem(k,v)}LS.setItem("from-gh","1")}}catch(_){}''')
+try{if(localStorage.getItem("gh-cfg")&&!localStorage.getItem("daftar-look-from-gh")){for(const k of ["daftar-theme","daftar-dark","daftar-look","jFolder"]){const v=localStorage.getItem(k);if(v!==null&&LS.getItem(k)===null)LS.setItem(k,v)}localStorage.setItem("daftar-look-from-gh","1")}}catch(_){}''')
 # ---------- accounts, storage, feedback ----------
 # the session is the notebook's own (src/js/43_account.js): the beta's project, and the storage names friends' browsers already have, without «beta:»
 rep('const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";', "const SB_URL=%s, SB_KEY=%s, SB_SESS=\"daftar-beta-session\";" % (json.dumps(SB_URL), json.dumps(SB_KEY)))
 a = src.index("const sbLS={"); b = src.index("\n", a); src = src[:a] + src[a:b].replace("LS.getItem", "localStorage.getItem").replace("LS.removeItem", "localStorage.removeItem").replace("LS.setItem", "localStorage.setItem") + src[b:]
 # someone who had only the shared clients, signed in at the main address before the accounts came there: that session is this one now. Moved, never copied: a refresh
 # token works once. Another account's does not stay behind on the device
-rep('let sbSess=sbLS.get(SB_SESS);', '''let sbSess=sbLS.get(SB_SESS),btShared=/^#\\/shared/.test(location.hash);   // btShared: they came for the shared clients
-{const k="daftar-share-session",s=sbLS.get(k);if(s){if(!sbSess&&sbLS.set(SB_SESS,s)){sbSess=s;btShared=true}sbLS.set(k,null)}}''')
+rep('let sbSess=sbLS.get(SB_SESS);', '''let sbSess=sbLS.get(SB_SESS),btShared=/^#\\/shared/.test(location.hash)||!!LS.getItem("shared-first");   // btShared: they came for the shared clients. Kept until the tour is done
+{const k="daftar-share-session",s=sbLS.get(k);if(s){if(!sbSess&&sbLS.set(SB_SESS,s)){sbSess=s;btShared=true}sbLS.set(k,null)}if(btShared)try{LS.setItem("shared-first","1")}catch(_){}}''')
+# the page opens where it was left, also at the shared clients: for a partner they are all there is
+rep('["today","upcoming","focus","all","clients","notes","content","week"].includes(v)', '["today","upcoming","focus","all","clients","notes","content","week","shared"].includes(v)')
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
@@ -465,7 +468,7 @@ async function bootBeta(){
 
 
 /* ----- first run: the guided tour (startTour is in the shared parts), shown once per account ----- */
-function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()});if(shInvite||btShared)goView("shared");else setTimeout(btAfter,300)}})}   // someone who came for the shared clients gets back to them
+function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()});const sh=shInvite||btShared;btShared=false;LS.removeItem("shared-first");if(sh)goView("shared");else setTimeout(btAfter,300)}})}   // someone who came for the shared clients gets back to them
 
 /* ----- feedback and account ----- */
 const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
@@ -592,27 +595,34 @@ async function btDemoAdd(b){const no=b.nextElementSibling,say=(t,bad)=>{const e=
   btDemoSeen("done");say("أُضيف: "+r.added+"."+(r.there?" موجود في حسابك من قبل: "+r.there+"، وبقي كما هو.":"")+(r.skipped?" لم يُضف: "+r.skipped+"، لأن شكله غير صحيح أو حجمه كبير.":""),!!r.skipped);
   b.remove();no.textContent="إغلاق";no.dataset.bt="demo-close";no.focus()}
 /* edits that the notebook with its data in GitHub (it was at this address, now /old/) did not send from this device: they are not in the account */
-function btOldEdits(){let n=0;try{if(sessionStorage.getItem("daftar-old-later"))return false}catch(_){}
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k==="gh-pending"||k.startsWith("gh-patches:"))n+=Object.values(sbLS.get(k)||{}).reduce((s,l)=>s+(Array.isArray(l)?l.length:0),0)}
-  if(!n||!sbLS.get("gh-cfg")||document.querySelector(".welcome"))return false;
-  btCard("bt-old",`<h2>تعديلات لم تُرسل</h2><p class="bt-sub">على هذا الجهاز تعديلات من الدفتر القديم لم تُرسل بعد (العدد: ${n})، وهي غير موجودة في حسابك. افتح الدفتر القديم وانتظر حتى يتم الحفظ، ثم أضفها هنا بنفسك: ستجد أسماءها أعلى الصفحة هناك.</p>
+function btOldEdits(){const all=new Set();try{if(sessionStorage.getItem("daftar-old-later"))return false}catch(_){}
+  /* counted as /old/ will name them (movedNames), without the rows that page writes by itself */
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k==="gh-pending"||k.startsWith("gh-patches:"))for(const [c,l] of Object.entries(sbLS.get(k)||{}))if(Array.isArray(l))movedNames(c,l,{}).forEach(x=>all.add(movedKey(x)))}
+  if(!all.size||!sbLS.get("gh-cfg")||document.querySelector(".welcome"))return false;
+  btCard("bt-old",`<h2>تعديلات لم تُرسل</h2><p class="bt-sub">على هذا الجهاز تعديلات من الدفتر القديم (على GitHub) لم تُرسل بعد (العدد: ${all.size})، وهي غير موجودة في حسابك ${btMe()}. افتح الدفتر القديم وانتظر حتى يتم الحفظ، ثم أضفها هنا بنفسك: ستجد أسماءها أعلى الصفحة هناك.</p>
     <div class="bt-row"><a class="btn primary" href="old/">فتح الدفتر القديم</a><button class="btn" type="button" data-bt="old-later">لاحقاً</button></div>`);return true}
-/* edits that reached the GitHub notebook after it was closed (46_moved.js), from this device: not in the account either, so they are named here too */
+const btMe=()=>`<bdi dir="ltr">${esc(sbSess.user.email)}</bdi>`;   // the browser may be shared
+/* edits that reached the GitHub notebook after it was closed (46_moved.js), from this device: they are named here too. «Added» is this account's answer only (until it
+   signs out): the list itself stays for its owner */
 let btLateShown=[];
-function btLate(){const l=sbLS.get("gh-late");if(!Array.isArray(l)||!l.length||document.querySelector(".welcome"))return false;btLateShown=l;
-  btCard("bt-late",`<h2>تعديلات غير موجودة في حسابك</h2><p class="bt-sub">وصلت هذه التعديلات من هذا الجهاز إلى الدفتر القديم بعد إغلاقه. إن لم تجدها هنا، فأضفها بنفسك:</p>${movedList(l)}
+function btLate(){const seen=new Set(btLateSeen()),l=(sbLS.get("gh-late")||[]);if(!Array.isArray(l))return false;btLateShown=l.filter(x=>x&&!seen.has(movedKey(x)));if(!btLateShown.length||document.querySelector(".welcome"))return false;
+  btCard("bt-late",`<h2>تعديلات وصلت متأخرة إلى الدفتر القديم</h2><p class="bt-sub">أُرسلت من هذا الجهاز إلى الدفتر القديم (على GitHub) بعد إغلاقه. ابحث عنها في حسابك ${btMe()}، وأضف ما لا تجده:</p>${movedList(btLateShown)}
     <div class="bt-row"><button class="btn primary" type="button" data-bt="late-done">أضفتها، إخفاء القائمة</button><button class="btn" type="button" data-bt="late-later">لاحقاً</button></div>`);return true}
+const btLateSeen=()=>{try{const l=JSON.parse(LS.getItem("late-seen")||"[]");return Array.isArray(l)?l:[]}catch(_){return []}};
 /* what is asked after signing in, one card at a time */
 const btAfter=()=>{btOldBooks();if(!btOldEdits()&&!btLate())btDemoOffer()};
-/* the PDFs the owner added to his books in the GitHub notebook, which was at this address: they are only on the device. Copied once, for the books this account has;
-   the originals stay, for /old/ */
-async function btOldBooks(){if(!sbLS.get("gh-cfg")||LS.getItem("books-from-gh"))return;const name="daftar-books:"+new URL("./",location.href).pathname;
+/* the PDFs the owner added to his books in the GitHub notebook, which was at this address: they are only on the device. Each is copied once for an account that has the
+   book, also after it signed out, so one that was deleted here stays deleted. The originals stay, for /old/ */
+const BT_BOOKS="daftar-books-from-gh";   // {account: [ids]}
+async function btOldBooks(){if(!sbLS.get("gh-cfg"))return;const name="daftar-books:"+new URL("./",location.href).pathname,me=db.uid;
   try{if(name===BK_DB||!(await indexedDB.databases()).some(d=>d.name===name))return;
-    while(!(db.files.tasks&&db.files.tasks.fresh)){if(sbGone)return;await new Promise(r=>setTimeout(r,500))}   // which books this account has
-    const old=await new Promise((res,rej)=>{const o=indexedDB.open(name);o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)}),all=(store,m)=>new Promise((res,rej)=>{const q=old.transaction(store).objectStore(store)[m]();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
-    const ids=await all("files","getAllKeys"),files=await all("files","getAll");old.close();
-    for(let i=0;i<ids.length;i++){const id=ids[i],f=files[i];if(f.of||!tasks.some(t=>t.id===id&&t.book)||await bkGet(id))continue;await bkStore("readwrite",s=>s.put({...f,of:db.uid},id));delete bkMeta[id];bkLook(id)}
-    LS.setItem("books-from-gh","1")}catch(_){}}   // no room, or the browser refuses: tried again next time
+    while(!(db.files.tasks&&db.files.tasks.fresh)){if(sbGone)return;await movedSleep(500)}   // which books this account has
+    const old=await new Promise((res,rej)=>{const o=indexedDB.open(name);o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)}),ask=(m,k)=>new Promise((res,rej)=>{const q=old.transaction("files").objectStore("files")[m](k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+    try{for(const id of await ask("getAllKeys")){const had=(sbLS.get(BT_BOOKS)||{})[me]||[];if(had.includes(id)||!tasks.some(t=>t.id===id&&t.book))continue;
+      const f=await ask("get",id);if(!f||f.of)continue;if(sbGone)return;
+      if(!await bkGet(id)){await bkStore("readwrite",s=>s.put({...f,of:me},id));delete bkMeta[id];bkLook(id)}
+      sbLS.set(BT_BOOKS,{...(sbLS.get(BT_BOOKS)||{}),[me]:[...had,id]})}}
+    finally{old.close()}}catch(_){}}   // no room, or the browser refuses: tried again next time
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
 const btStop=()=>{sbGone=true;calBusy=0;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
@@ -631,9 +641,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-bt]"
   if(a==="demo-yes"){btDemoAdd(b);return}
   if(a==="demo-no"){btDemoSeen(db.uid);btClose("bt-demo");return}
   if(a==="demo-close"){btClose("bt-demo");return}
-  if(a==="late-done"){const seen=new Set(btLateShown.map(movedKey)),l=(sbLS.get("gh-late")||[]).filter(x=>!seen.has(movedKey(x)));sbLS.set("gh-late",l.length?l:null);btClose("bt-late");btDemoOffer();return}
+  if(a==="late-done"){try{LS.setItem("late-seen",JSON.stringify([...new Set([...btLateSeen(),...btLateShown.map(movedKey)])].slice(-400)))}catch(_){}btClose("bt-late");btDemoOffer();return}
   if(a==="late-later"){btClose("bt-late");btDemoOffer();return}
-  if(a==="old-later"){try{sessionStorage.setItem("daftar-old-later","1")}catch(_){}btClose("bt-old");btDemoOffer();return}
+  if(a==="old-later"){try{sessionStorage.setItem("daftar-old-later","1")}catch(_){}btClose("bt-old");if(!btLate())btDemoOffer();return}
   if(a==="close-fb"){btClose("bt-fb");return}
   if(a==="close-acc"){if(btDeleting)return;btClose("bt-acc");return}
   if(a==="tour"){btClose("bt-acc");startTour({feedback:true});return}

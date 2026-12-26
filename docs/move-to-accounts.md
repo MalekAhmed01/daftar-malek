@@ -313,7 +313,15 @@ Open a **new** Terminal window, so nothing is left from the rehearsal.
 3. Sign in at `/beta/` on every device. Do not use the old address any more.
 4. Tell Mohamed that the check passed. Then #234 can be merged: the main address opens the account, and the old notebook moves to `/old/`. Not before.
 5. When #234 is published, open the main address on every device, online, and see that it is the account. On the computer where you added PDFs to your books, open one: the files come over by
-   themselves. A card «تعديلات غير موجودة في حسابك» names edits of that device that are not in the account: make them again, then press its button.
+   themselves. If a device still shows the old notebook, its network was slow: reload. A card can come up after signing in:
+
+   | Card | Do this |
+   |---|---|
+   | «تعديلات لم تُرسل» | press its button, and wait in the old notebook until they are sent. Its bar then names them: make them again in the account |
+   | «تعديلات وصلت متأخرة إلى الدفتر القديم» | look for each one in the account first, because those from the day itself were copied. Make again only what is missing, then press its button |
+
+6. If your journal goes to Obsidian: on that computer, open **الملفات** (Files) in the account and link the same folder, before you write in the journal there. Until then no file is written, and
+   days written before it get none by themselves.
 
 ### 3.5 Compare once more
 
@@ -447,8 +455,8 @@ data: rows, new files and edited files were all there. **Do this together with M
 
 **After a week, and again before the 30 days end:** do 3.5 once more. It must still say `PASS: no difference`.
 
-**A device you forgot.** With the new code it closes by itself when it gets network: it sends what was waiting, and its bar names those edits. They are not in the account: make them again there, then
-press the button under the list. A device that never got the new code says nothing. Only 3.5 finds what it saved.
+**A device you forgot.** Open the main address on it, online, and sign in. If the card «تعديلات لم تُرسل» comes up, it has edits that no tool can see: do what the table in 3.4 says. A device that
+went on saving in the old notebook without the new code says nothing. Only 3.5 finds what it saved.
 
 ### 30 days after
 
