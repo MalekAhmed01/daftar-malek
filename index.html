@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mSFajRv1S+/8Epg73cjkGe0GSNQrtuY5k+ZkY3c2Xxg=' 'sha256-hSi+TPLIFblXfj0JmDr8hiGmXbeW7uZi0Zx6TA79bCw=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mSFajRv1S+/8Epg73cjkGe0GSNQrtuY5k+ZkY3c2Xxg=' 'sha256-8P/1MGAQcpP/oJImqKAdytmCEjItZCxQuuw9aR3CaIA=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -4578,7 +4578,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{if(e.target.id==="s-q")paintSearch()});
 document.addEventListener("keydown",e=>{const open=!$("#search-ov").hidden;
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==="k"||e.key==="K"||e.code==="KeyK")){e.preventDefault();open?closeSearch():openSearch();return}
-  if(!open){if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable&&$("#overlay").hidden){e.preventDefault();openSearch()}return}
+  if(!open){if((e.key==="/"||e.code==="Slash"&&!e.shiftKey)&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable&&$("#overlay").hidden){e.preventDefault();openSearch()}return}
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeSearch();return}
   const items=[...document.querySelectorAll("#s-res [data-sr]")];if(!items.length)return;const at=items.indexOf(document.activeElement);
   if(e.key==="Enter"&&e.target.id==="s-q"){e.preventDefault();goSearch(items[0].dataset.sr);return}
@@ -5114,28 +5114,54 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   /* from: the page this one was opened from. A window's own step (below) is taken by the page that was opened from it: closing it then has no step to take back */
   const st={v:1,from:push?location.hash:(history.state||{}).from};
   if(location.hash!==h){try{push&&!ovStep()?history.pushState(st,"",h):history.replaceState(st,"",h)}catch(_){}}
-  /* the watch page is drawn after the browser has put the scroll back, so it does that itself */
-  try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}
-  routeTitle()}
+  /* a page is drawn after the browser would have put the scroll back, so the app does that itself */
+  try{history.scrollRestoration="manual"}catch(_){}
+  routeLast=routeKey();routeTitle()}
 function routeTitle(){
   const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
-{const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+/* where each page was left, for «back» (the watch page keeps its own, wvKept). routeLast: the page on screen, as last written in the address:
+   on «back» the address has already changed things by the time the page is left (keyFromHash) */
+const routeY={};let routeLast="";
+function routeLeft(){routeY[routeLast||routeKey()]=scrollY}
+/* a reload keeps the place by the browser's own doing, as it did */
+addEventListener("pagehide",()=>{try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}});
+addEventListener("pageshow",()=>{try{history.scrollRestoration="manual"}catch(_){}});
+{const _go=goView;goView=function(k){routeLeft();_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+/* a menu and the phone's sections sheet take a step of «back» too, so that it closes them and nothing else */
+const ovSmall=()=>!!(menuEl||hdMenuEl||document.body.classList.contains("side-open"));
+/* after a window closes, the cursor goes back to what had it. ovLast is followed outside windows and menus; a press on plain text forgets it */
+let ovLast=null,ovFrom=null;
+const ovOut=el=>el&&el.closest&&!el.closest(OVS.join()+",.pop,#hd-menu");
+addEventListener("focusin",e=>{if(ovOut(e.target))ovLast=e.target},true);
+addEventListener("pointerdown",e=>{if(ovOut(e.target))ovLast=e.target.closest("button,a,input,textarea,select,[tabindex]")},true);
+function ovReturn(from){
+  if(!from||from.key!==routeKey()||document.activeElement!==document.body)return;
+  let el=from.el;
+  if(!el.isConnected){   // drawn again: the same id, or the same data-… with the same value
+    const d=el.id?"#"+CSS.escape(el.id):[...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
+    el=d&&document.querySelector(el.tagName+d)}
+  if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
 const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
 /* the windows that «Escape» left open */
 function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose()}
 new MutationObserver(()=>{const o=ovOpen();
-  if(o&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
-  else if(!o&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+  if(o&&!ovFrom&&ovLast)ovFrom={el:ovLast,key:routeKey()};
+  else if(!o&&ovFrom){const from=ovFrom;ovFrom=null;setTimeout(()=>{if(!ovOpen())ovReturn(from)},60)}
+  const any=o||ovSmall();
+  if(any&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
+  else if(!any&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"],childList:true});   // childList: menus are added and removed
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
+  /* a menu or the sheet closes alone. A window under it stays, and the watcher above gives it its step again */
+  if(ovDepth&&ovSmall()){ovDepth=0;closeMenu();closeHdMenu();closeSide();return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
     setTimeout(()=>{ovShut();
       /* only a menu inside the window closed: it still takes one «back» */
       if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
   if(wvOutOfFull(k))return;
-  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")scrollTo(0,(wvKept[wvRoute()]||{}).y||0)});
+  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);scrollTo(0,(view==="watch"?(wvKept[wvRoute()]||{}).y:routeY[routeKey()])||0)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}
 document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.remove("v-enter"),900);
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");
@@ -8412,6 +8438,7 @@ const NEWS=[
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
 ,{id:"2026-12-26-analytics-charts",items:["صفحة «التحليلات» أصبحت أوضح: رسوم بيانية للمهام ووقت التركيز والمالية، ومقارنة بالشهر السابق."]}
 ,{id:"2026-12-26-analytics-page",items:["صفحة «التحليلات» الجديدة في القائمة: رسوم للمهام المنجزة ووقت التركيز والعادات، وكذلك المالية والنوم لو كنت تسجلها."]}
+,{id:"2026-12-26-keyboard",items:["في صفحة الفيديو: المسافة للتشغيل والإيقاف، وسهما اليمين واليسار للترجيع والتقديم، وسهما فوق وتحت لرفع الصوت وخفضه، وحرف M لكتم الصوت، وحرف F لملء الشاشة.","حرف K يشغّل الفيديو ويوقفه من أي صفحة فيها المشغل الصغير.","أثناء كتابة الملاحظات، اضغط Ctrl أو ⌘ مع Enter للتشغيل والإيقاف.","لتسجيل دقيقة الفيديو من لوحة المفاتيح، اضغط الآن Ctrl أو ⌘ مع السهم على سطر فارغ.","زر الرجوع يغلق القائمة المفتوحة أولًا، ويعيدك إلى موضعك في الصفحة."]}
 ,{id:"2026-12-26-markdown-writing-box",items:["في الملاحظات واليوميات يظهر التنسيق أثناء الكتابة: العناوين والقوائم والخط العريض ومربعات الإنجاز، ولها أزرار فوق مكان الكتابة.","صفحة اليوميات أصبحت بدون خطوط بين السطور."]}
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
 ,{id:"2026-12-26-note-client",items:["يمكنك الآن ربط الملاحظة بعميل، وتظهر ملاحظاته كلها في بطاقته في صفحة العملاء."]}
@@ -8464,7 +8491,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="526950066230";
+const NV_ID="501596369131";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -11090,6 +11117,10 @@ async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!t
   $("#cap-done-t").textContent="✓ تم الحفظ: "+r.label+capHeld();
   $("#cap-undo").hidden=!r.undo;$("#cap-done").hidden=false;
   render();capPaint()}
+/* a window or a menu is over the page, so its letter keys are not the page's (also 56_keys.js). A panel beside the page is not over it */
+function pageCovered(){
+  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
+  return [...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,.ct-pop,.k-pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el))}
 document.addEventListener("keydown",e=>{
   if(capIsOpen()){e.stopPropagation();   // no shortcut of the page behind (N, S, space) from inside the sheet
     if(e.key==="Escape"){e.preventDefault();capClose()}
@@ -11099,8 +11130,7 @@ document.addEventListener("keydown",e=>{
   // e.code, not e.key: the Arabic keyboard sends «ى» for the same key
   if(e.code!=="KeyN"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||e.defaultPrevented)return;
   const t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
-  if([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el)))return;
+  if(pageCovered())return;
   e.preventDefault();capOpen()},true);
 addEventListener("hashchange",capClose);
 /* ===== opens with no network (#42) ===== */
@@ -12007,7 +12037,7 @@ function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage
   /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
   const ok=()=>{if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
-function shGoTo(id){shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
+function shGoTo(id){routeLeft();shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
 /* the undo of a delete: waits for the change that is running, and can be pressed again when it did not arrive */
 async function shRestore(p,id,uid){while(shS.busy)await new Promise(r=>setTimeout(r,100));
@@ -12938,7 +12968,8 @@ function wvSync(){
   const n=notes.find(x=>x.id==="n"+wvId),text=(n&&n.text)||"";
   if(n&&text!==wvBase){wvText=wvBase=text;ta.value=text}}
 
-/* ---------- the notes: plain words. An arrow on an empty line, or the button, writes the video's minute there */
+/* ---------- the notes: plain words. ⌘ or Ctrl with an arrow on an empty line, or the button, writes the video's minute there.
+   The arrow alone only moves: it wrote a minute nobody asked for while the cursor passed an empty line */
 /* "" when there is no minute to write: a Spotify link, or a list whose video is not known yet */
 function wvLink(){
   const v=wvVideo();if(!v||wvKind(v)==="spotify")return "";
@@ -12961,7 +12992,7 @@ function wvStampButton(){
   if(!at){const v=ta.value,eol=v.indexOf("\n",ta.selectionStart),end=eol<0?v.length:eol;at={from:end,to:end,under:true}}
   wvStampAt(ta,at)}
 addEventListener("keydown",e=>{
-  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.isComposing)return;
   const box=e.target.closest&&e.target.closest("#view .wv-box");if(!box||e.target.closest(".md-bar"))return;
   const v=wvVideo();if(!v||wvKind(v)==="spotify")return;
   const ta=box.querySelector("#w-text"),at=ta&&!ta.readOnly&&wvEmptyLine(ta);if(!at)return;
@@ -13560,7 +13591,7 @@ function wvPlayerPage(v,x){
         <h2 class="wv-title" dir="auto"></h2>
         <div class="wv-tools"></div>
       </div><div class="wv-notes">
-        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">سهم يمين أو يسار على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
+        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
         <div class="wv-box"></div>
         <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
       </div></div></div>`;
@@ -13640,6 +13671,8 @@ function wvPress(k){
     return}
   if(k==="play"){wvDo(wvOn?"pauseVideo":"playVideo");wvOn=!wvOn}
   else if(k==="mute"){wvDo(wvMute?"unMute":"mute");wvMute=!wvMute}
+  else if(k==="up"||k==="down"){   // the arrows of the keyboard, by 5 as the slider goes. Only «up» brings a muted sound back
+    wvVol=Math.max(0,Math.min(100,wvVol+(k==="up"?5:-5)));if(k==="up"&&wvMute){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol)}
   else if(k==="prev"||k==="next"){wvWant=null;wvDo(k==="prev"?"previousVideo":"nextVideo")}
   else{
     wvTime=Math.max(0,wvTime+(k==="back"?-10:10));if(wvDur)wvTime=Math.min(wvTime,wvDur);
@@ -13792,6 +13825,58 @@ document.addEventListener("input",e=>{
   else if(id==="w-text")wvTyped(e.target)});
 document.addEventListener("compositionstart",()=>{wvComposing=true});
 document.addEventListener("compositionend",()=>{wvComposing=false;if(view==="watch"&&!wvId)render()});
+/* ===== the keyboard: the video's keys, and «Escape» on the page of a video =====
+   A key is known by its place (e.code), so an Arabic keyboard and an English one do the same.
+   On the video's page: space or K plays and pauses, the left and right arrows go 10 seconds back or on, up and down are the sound, M mutes, F is the full screen.
+   On the other pages only K, for the small player: the other keys stay the page's (space starts the focus timer there). */
+let keysTab=false,keysDown=0,keysEsc=false,keysSpace=false;   // keysTab: what has the cursor was reached with Tab, and space is its own
+addEventListener("pointerdown",()=>{keysTab=false},true);
+addEventListener("keydown",e=>{if(e.key==="Tab"||e.key==="Enter")keysDown=Date.now();if(e.key==="Tab")keysTab=true},true);
+function keysWriting(t){return !!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=="range")}
+/* something is open over the page: the keys are its own */
+function keysBusy(){return !!(menuEl||aiOpen||wvCovered()||document.body.classList.contains("side-open")||pageCovered())}
+/* the key's work, or null when it is not one here */
+function keysDo(e){
+  const page=view==="watch"&&!!wvId&&!!wvVideo(),v=page?wvVideo():wvPid&&wvFrame()&&wvItem();
+  if(!v)return null;
+  const t=e.target,el=t&&t.closest?t:document.body,takes=wvKind(v)!=="spotify",play=()=>wvPress("play");
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey)return e.key==="Enter"&&page&&takes&&el.closest("#view .wv-box")?e.repeat?()=>{}:play:null;
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||keysWriting(t)||keysBusy())return null;
+  if(e.code==="KeyK")return takes&&!e.repeat?play:null;
+  if(!page)return null;
+  if(e.code==="KeyF")return e.repeat?null:()=>wvFull?wvUnfull():wvSetLay("full");
+  if(!takes)return null;
+  if(e.code==="KeyM")return e.repeat?null:()=>wvPress("mute");
+  if(e.code==="Space"){
+    if(keysTab&&el.closest("button,a,input,summary,[role=button],[role=link],[role=checkbox]"))return null;
+    return e.repeat?()=>{}:play}
+  /* the arrows move inside a row of choices, the volume, and the small player's bar. Up and down are the sound, as on YouTube */
+  const arrow={ArrowLeft:"back",ArrowRight:"fwd",ArrowUp:"up",ArrowDown:"down"}[e.key];
+  if(arrow&&!el.closest("input,.md-bar,.wv-mini,[role=toolbar],[role=radiogroup],[role=slider]"))return ()=>wvPress(arrow);
+  return null}
+addEventListener("keydown",e=>{
+  if(e.defaultPrevented)return;
+  const run=keysDo(e);if(!run)return;
+  if(e.code==="Space")keysSpace=true;
+  e.preventDefault();e.stopPropagation();run()},true);
+/* a button is pressed when space is let go, in some browsers: not the one that was last clicked */
+addEventListener("keyup",e=>{if(e.code==="Space"&&keysSpace){keysSpace=false;e.preventDefault()}},true);
+
+/* «Escape» with nothing open: out of the writing box first, then back from the video. Asked before anything has closed itself */
+addEventListener("keydown",e=>{if(e.key==="Escape")keysEsc=view==="watch"&&!!wvId&&!wvFull&&!keysBusy()&&!(e.target.closest&&e.target.closest("#news"))},true);
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||!keysEsc||e.defaultPrevented||e.repeat)return;
+  keysEsc=false;
+  if(keysWriting(e.target)){document.activeElement.blur();return}
+  wvGoUp(wvVideo())});
+
+/* a press on the video takes the keyboard into YouTube's frame, where none of these keys arrive: it is taken back.
+   Not from a keyboard's way in («skip to the player»), from Spotify, which takes no orders, or from the player's own full screen */
+addEventListener("blur",()=>setTimeout(()=>{
+  const f=wvFrame(),v=f&&wvItem();
+  if(!v||wvKind(v)==="spotify"||document.activeElement!==f||document.fullscreenElement===f||Date.now()-keysDown<1000)return;
+  if(!document.querySelector("#wv-player:hover")||!matchMedia("(pointer:fine)").matches)return;
+  keysTab=false;f.blur();window.focus()},300));
 </script>
 </body>
 </html>
