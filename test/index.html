@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ewLXvyzTTOZ2f6qewczblDrA7WGqkEGsOD6tVqmFRgs=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mACXhcc+rgXpzAxsQsP12Io4nkMTukQBOb2szaB4Srs=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2410,27 +2410,62 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .cl-note:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 @media (pointer:coarse){.k-client select,.cl-note{min-height:44px}}
 
-/* analytics page (49_analytics.js): plain bars, each with its number written beside it */
-.an{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
-.an-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.an-stat{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:10px 14px;display:flex;flex-direction:column}
-.an-stat b{font-size:26px}
-.an-stat span,.an-note{color:var(--muted);font-size:13px}
-.an-body{padding:4px 16px 16px}
-.an-row,.an-hab{display:flex;align-items:center;gap:10px;margin-block:6px;font-size:13px}
+/* analytics page (49_analytics.js): cards of its own, charts drawn here. A day or a month writes its numbers when pressed */
+.an{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
+.an>*{grid-column:1/-1;min-width:0}
+@media (min-width:1100px){.an>.an-days{grid-column:span 8}.an>.an-areas{grid-column:span 4}.an>.an-money,.an>.an-habits{grid-column:span 6}}
+.an-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.an-stat,.an-card{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-lg)}
+.an-stat{padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.an-stat>span{color:var(--muted);font-size:13px}
+.an-stat b{font-size:26px;line-height:1.3}
+.an-delta{color:var(--muted);font-size:12px}
+.an-spark{width:100%;height:28px;margin-top:auto}
+.an-spark polyline,.an-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.an-meter{margin-top:auto;height:8px;border-radius:var(--ct-r-pill);background:var(--accent-soft);overflow:hidden}
+.an-meter i{display:block;height:100%;background:var(--accent)}
+.an-card{padding:16px}
+.an-card h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;margin:0 0 12px}
+.an-card h2 small,.an-lead,.an-note{color:var(--muted);font-size:13px;font-weight:400}
+.an-lead{margin:0 0 10px}
+.an-lead b{color:var(--ink)}
+.an-plot{position:relative;height:160px}
+.an-plot svg{width:100%;height:100%;display:block}
+.an-grid{stroke:var(--grid);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
+.an-area{fill:var(--accent);opacity:.14}
+.an-hits{position:absolute;inset:0;display:flex}
+html body #view .an-hits button{all:unset;flex:1;cursor:pointer}
+html body #view .an-hits button:is(:hover,[aria-pressed=true],:focus-visible){background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.an-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+.an-donut{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
+.an-ring{position:relative;width:150px;height:150px;flex:none}
+.an-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.an-arc{fill:none;stroke-width:16}
+.an-ring span{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--muted);font-size:12px}
+.an-ring b{color:var(--ink);font-size:26px;line-height:1.1}
+.an-donut ul{list-style:none;margin:0;padding:0;flex:1 1 140px;font-size:13px}
+.an-donut li{display:flex;align-items:center;gap:8px;padding-block:4px}
+.an-donut li span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:right}
+.an-donut li i,.an-key{display:inline-block;width:10px;height:10px;border-radius:var(--ct-r-pill);flex:none}
+.an-key{background:var(--accent);margin-inline:6px 4px}
+.an-money-cols{display:flex;gap:8px;text-align:center;font-size:12px;color:var(--muted)}
+html body #view .an-money-cols button{all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;border-radius:var(--ct-r-sm)}
+html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.an-pair{height:140px;display:flex;justify-content:center;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
+.an-col{width:min(18px,40%);background:var(--accent);border-radius:var(--ct-r-xs) var(--ct-r-xs) 0 0}
+/* striped, so money out is told apart without its colour */
+.an-col.out,.an-key.out{background:repeating-linear-gradient(45deg,var(--yellow) 0 3px,var(--sheet) 3px 5px)}
+.an-row,.an-hab{display:flex;align-items:center;gap:10px;margin-block:8px;font-size:13px}
+.an-hab{flex-wrap:wrap;gap:4px 10px}
 .an-nm{flex:0 0 34%;min-width:0;overflow-wrap:anywhere;text-align:right}
-.an-track{flex:1;height:10px;background:var(--grid);border-radius:999px;overflow:hidden}
-.an-track i{display:block;height:100%;background:var(--accent);border-radius:999px}
-.an-out .an-track i{background:var(--yellow)}
-.an-row b,.an-hab b{flex:0 0 5.5em;font-weight:600}
-.an-m{font-size:13px;margin:10px 0 0}
-.an-cols{display:flex;align-items:flex-end;gap:8px}
-.an-week{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;text-align:center}
-.an-week span{min-height:3em}
-.an-week i{width:24px;background:var(--accent);border-radius:var(--ct-r-xs) var(--ct-r-xs) 0 0}
-.an-dots{flex:1;display:flex;gap:3px}
-.an-dots i{flex:1;max-width:16px;height:14px;border-radius:var(--ct-r-xs);border:1px solid var(--line)}
+.an-hab .an-nm{flex:1}
+.an-track{flex:1;height:12px;background:var(--grid);border-radius:var(--ct-r-pill);overflow:hidden}
+.an-track i{display:block;height:100%;background:var(--accent);border-radius:var(--ct-r-pill)}
+.an-row b{flex:0 0 5.5em;font-weight:600}
+.an-dots{flex:0 0 100%;display:flex;gap:4px}
+.an-dots i{flex:1;height:22px;box-sizing:border-box;border:1px solid var(--muted);border-radius:var(--ct-r-xs)}
 .an-dots i.on{background:var(--accent);border-color:var(--accent)}
+.an:not(:has(.an-money))>.an-habits{grid-column:1/-1}
 .an-note{display:block;margin-top:8px}
 </style>
 
@@ -7863,6 +7898,7 @@ const NEWS=[
 ,{id:"2026-12-25-shared-clients-review",items:["في «المشتركون» تظهر رسالة الخطأ بجانب السطر الذي تعدّله، لا في أعلى الصفحة.","رابط الدعوة الذي قبلته يفتح لك المساحة إذا ضغطته مرة أخرى.","قبل إزالة عضو أو المغادرة، ترى عدد الأعمال التي ستبقى بلا مسؤول."]}
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
+,{id:"2026-12-26-analytics-charts",items:["صفحة «التحليلات» أصبحت أوضح: رسوم بيانية للمهام ووقت التركيز والمالية، ومقارنة بالشهر السابق."]}
 ,{id:"2026-12-26-analytics-page",items:["صفحة «التحليلات» الجديدة في القائمة: رسوم للمهام المنجزة ووقت التركيز والعادات، وكذلك المالية والنوم لو كنت تسجلها."]}
 ,{id:"2026-12-26-markdown-writing-box",items:["في الملاحظات واليوميات يظهر التنسيق أثناء الكتابة: العناوين والقوائم والخط العريض ومربعات الإنجاز، ولها أزرار فوق مكان الكتابة.","صفحة اليوميات أصبحت بدون خطوط بين السطور."]}
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
@@ -7908,7 +7944,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="491464928947";
+const NV_ID="258808442582";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -11278,44 +11314,85 @@ document.addEventListener("click",e=>{
 function anDays(n){return [...Array(n)].map((_,i)=>plusDays(-i))}
 function anNum(n){return (Math.round(n*10)/10).toLocaleString("ar-EG-u-nu-latn")}
 function anCard(key,title,note,body){
-  return `<section class="section an-card" data-an="${esc(key)}"><h2>${esc(title)}${note?`<small>${esc(note)}</small>`:""}</h2><div class="an-body">${body}</div></section>`}
-function anStat(key,label,value){return `<div class="an-stat" data-an="${esc(key)}"><b>${value}</b><span>${esc(label)}</span></div>`}
+  return `<section class="an-card an-${esc(key)}" data-an="${esc(key)}"><h2>${esc(title)}${note?`<small>${esc(note)}</small>`:""}</h2><div class="an-body">${body}</div></section>`}
+// prev: the same count in the 30 days before. Said only when the records go back over all of those days
+function anStat(key,label,value,now,prev,since,spark=""){
+  const d=prev&&since&&since<=plusDays(-59)?Math.round((now-prev)/prev*100)||0:null;
+  const delta=d===null?"":`<small class="an-delta">${d?(d>0?"أكثر":"أقل")+" بنسبة "+anNum(Math.abs(d))+"% من":"مثل"} الـ30 يومًا السابقة</small>`;
+  return `<div class="an-stat" data-an="${esc(key)}"><span>${esc(label)}</span><b>${value}</b>${delta}${spark}</div>`}
+function anFirst(dates){return dates.filter(Boolean).sort()[0]||""}
+// a small line with no axis. list[0] is today and is drawn on the left, as the page reads: SVG does not turn by itself
+function anPoints(list,w,h){
+  const max=Math.max(1,...list),n=list.length-1;
+  return list.map((v,i)=>`${(i*w/n).toFixed(1)},${(h-3-v/max*(h-8)).toFixed(1)}`).reverse().join(" ")}
+function anSpark(list){
+  return `<svg class="an-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${anPoints(list,100,28)}"/></svg>`}
 function anEmpty(text){return `<div class="empty">${esc(text)}</div>`}
 // one row of a sideways bar chart: the number is written beside the bar, so the bar is never the only sign
 function anBar(name,value,max,fmt=anNum){
   return `<div class="an-row"><span class="an-nm" dir="auto">${esc(name)}</span><span class="an-track"><i style="width:${max?value/max*100:0}%"></i></span><b>${fmt(value)}</b></div>`}
 
 function anStats(days,per){
-  const cells=[];
+  const cells=[],before=days.map((_,i)=>plusDays(-(i+30))),sum=(list,map)=>list.reduce((a,d)=>a+(map[d]||0),0);
   if(arrived.tasks===true){
-    cells.push(anStat("done","مهام منجزة، آخر 30 يومًا",anNum(days.reduce((a,d)=>a+(per[d]||0),0))));
+    const now=sum(days,per);
+    cells.push(anStat("done","مهام منجزة، آخر 30 يومًا",anNum(now),now,sum(before,per),anFirst(Object.keys(per)),anSpark(days.map(d=>per[d]||0))));
     if(evOn()&&evCfg.since)cells.push(anStat("late","مؤجلة 3 مرات أو أكثر",anNum(tasks.filter(t=>isOpen(t)&&evCount(t)>=3).length)));
   }
-  if(arrived.focus===true)cells.push(anStat("focus","ساعات التركيز، آخر 30 يومًا",anNum(sumMin(sessions.filter(s=>days.includes(s.date)))/60)));
+  if(arrived.focus===true){
+    const min={};sessions.forEach(s=>{min[s.date]=(min[s.date]||0)+(s.min||0)});
+    const now=sum(days,min);
+    cells.push(anStat("focus","ساعات التركيز، آخر 30 يومًا",anNum(now/60),now,sum(before,min),anFirst(Object.keys(min)),anSpark(days.map(d=>min[d]||0))));
+  }
   if(arrived.routine===true&&routineItems.length){
-    const two=anDays(14),n=routineItems.reduce((a,it)=>a+two.filter(d=>hbDone(d,it.id)).length,0);
-    cells.push(anStat("adherence","التزام العادات (14 يومًا)",anNum(Math.round(n/(routineItems.length*14)*100))+"%"));
+    const two=anDays(14),n=routineItems.reduce((a,it)=>a+two.filter(d=>hbDone(d,it.id)).length,0),p=Math.round(n/(routineItems.length*14)*100);
+    cells.push(anStat("adherence","التزام العادات (14 يومًا)",anNum(p)+"%",0,0,"",`<span class="an-meter"><i style="width:${p}%"></i></span>`));
   }
   return cells.length?`<div class="an-stats">${cells.join("")}</div>`:""}
 
-function anWeeks(per){
+// the day and the month that were pressed: a phone has no hover, so their numbers are written above the chart
+var anPick={};
+function anChoose(el){
+  const key=el.dataset.anpick,[kind,value]=key.split(":");anPick[kind]=value;render();
+  const again=[...document.querySelectorAll("#view [data-anpick]")].find(b=>b.dataset.anpick===key);if(again)again.focus({preventScroll:true})}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-anpick]");if(el)anChoose(el)});
+// one Tab stop in each chart; the arrows walk it, the newer one is to the left
+document.addEventListener("keydown",e=>{
+  const el=e.target.closest&&e.target.closest("[data-anpick]");if(!el||(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"))return;
+  const next=e.key==="ArrowLeft"?el.nextElementSibling||null:el.previousElementSibling||null;
+  e.preventDefault();if(next)anChoose(next.closest("[data-anpick]"))});
+
+// done tasks, day by day: the area under the line, the busiest day named, and each day says its number on hover
+function anTrend(days,per){
   if(arrived.tasks!==true)return weekWait("tasks");
-  // four weeks of seven days, the oldest first; the last one ends today
-  const weeks=[3,2,1,0].map(w=>({w,n:[...Array(7)].reduce((a,_,i)=>a+(per[plusDays(-(w*7+i))]||0),0)}));
-  const max=Math.max(...weeks.map(x=>x.n));
-  if(!max)return anEmpty("لا توجد مهام منجزة في آخر 4 أسابيع.");
-  return `<div class="an-cols">${weeks.map(x=>`<div class="an-week"><b>${anNum(x.n)}</b><i style="height:${x.n/max*90}px"></i>
-    <span>${x.w?"قبل "+(x.w===1?"أسبوع":x.w===2?"أسبوعين":x.w+" أسابيع"):"هذا الأسبوع"}</span></div>`).join("")}</div>`}
+  const list=days.map(d=>per[d]||0),max=Math.max(...list);
+  if(!max)return anEmpty("لا توجد مهام منجزة في آخر 30 يومًا.");
+  const pts=anPoints(list,600,160),best=days[list.indexOf(max)],at=days.indexOf(anPick.day),pick=at<0?0:at;
+  const lead=at<0?`أفضل يوم: <b>${esc(fmtShort(best))}</b> (${anNum(max)})، والمتوسط ${anNum(list.reduce((a,v)=>a+v,0)/30)} في اليوم.`
+    :`<b>${esc(fmtShort(days[at]))}</b>: المهام المنجزة <b>${anNum(list[at])}</b>`;
+  // oldest first: the page reads from the right, so the last button, today, is on the left
+  const hits=days.map((d,i)=>`<button type="button" class="an-day" data-anpick="day:${esc(d)}" tabindex="${i===pick?0:-1}" aria-pressed="${i===at}"
+    title="${esc(fmtShort(d))}: ${anNum(list[i])}" aria-label="${esc(fmtShort(d))}: ${anNum(list[i])}"></button>`).reverse().join("");
+  return `<p class="an-lead" aria-live="polite">${lead}</p>
+    <div class="an-plot"><svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+      <path class="an-grid" d="M0 5H600M0 81H600M0 157H600"/><polygon class="an-area" points="600,160 ${pts} 0,160"/><polyline class="an-line" points="${pts}"/></svg>
+    <div class="an-hits">${hits}</div></div>
+    <div class="an-axis"><span>${esc(fmtShort(days[29]))}</span><span>${esc(fmtShort(days[15]))}</span><span>اليوم</span></div>`}
 
 function anAreas(days){
   if(arrived.focus!==true)return weekWait("focus");
-  const list=sessions.filter(s=>days.includes(s.date)),known=new Set(AREAS.map(a=>a[0]));
-  const rows=AREAS.map(([k,n])=>[n,sumMin(list.filter(s=>s.area===k))/60]);
-  // a timer with no task, or a section that was removed: still part of the total above
-  rows.push(["بدون قسم",sumMin(list.filter(s=>!known.has(s.area)))/60]);
-  const shown=rows.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
-  if(!shown.length)return anEmpty("لا يوجد وقت تركيز مسجل في آخر 30 يومًا.");
-  return shown.map(r=>anBar(r[0],r[1],shown[0][1])).join("")}
+  const list=sessions.filter(s=>days.includes(s.date));
+  const main=AREAS.slice(0,5),known=new Set(main.map(a=>a[0]));
+  const rows=main.map(([k,n],i)=>[n,sumMin(list.filter(s=>s.area===k))/60,`var(--ct-s-${i+1})`]);
+  // a timer with no task, a removed section, or a sixth one and later: still part of the total above
+  rows.push([AREAS.length>5?"أقسام أخرى":"بدون قسم",sumMin(list.filter(s=>!known.has(s.area)))/60,"var(--ct-s-0)"]);
+  const shown=rows.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]),total=shown.reduce((a,r)=>a+r[1],0);
+  if(!total)return anEmpty("لا يوجد وقت تركيز مسجل في آخر 30 يومًا.");
+  let at=0;
+  const arcs=shown.map(r=>{const len=r[1]/total*100,gap=shown.length>1?Math.min(1,len/2):0,off=-at;at+=len;
+    return `<circle class="an-arc" r="42" cx="60" cy="60" pathLength="100" style="stroke:${r[2]}" stroke-dasharray="${len-gap} ${100-len+gap}" stroke-dashoffset="${off}"/>`}).join("");
+  return `<div class="an-donut"><div class="an-ring"><svg viewBox="0 0 120 120" aria-hidden="true">${arcs}</svg><span><b>${anNum(total)}</b>ساعة</span></div>
+    <ul>${shown.map(r=>`<li><i style="background:${r[2]}"></i><span dir="auto">${esc(r[0])}</span><b>${r[1]<0.05?"أقل من 0.1":anNum(r[1])}</b></li>`).join("")}</ul></div>`}
 
 // minutes slept: the calendar's own count (broken nights), else from bed to waking
 function anSlept(d){const s=(dsDocs[d]||{}).sleep||{};return +s.min||slSpan(s.from,s.to)}
@@ -11336,27 +11413,34 @@ function anSleep(){
 function anMoney(){
   if(arrived.moneymonths!==true&&!Object.keys(mnyM).length)return weekWait("moneymonths");
   const now=today().slice(0,7);
-  const rows=[2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:mnyIncome(m).paid,out:mnyExpense(m).paid}});
+  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:Math.max(0,mnyIncome(m).paid),out:Math.max(0,mnyExpense(m).paid)}});
   const max=Math.max(...rows.map(r=>Math.max(r.inc,r.out)));
-  if(!max)return anEmpty("لا توجد مبالغ مدفوعة في آخر 3 أشهر.");
-  return rows.map(r=>`<h3 class="an-m">${esc(mnyMName(r.m,"long"))}</h3>${anBar("الداخل",r.inc,max,mnyFmt)}<div class="an-out">${anBar("الخارج",r.out,max,mnyFmt)}</div>`).join("")}
+  if(!max)return anEmpty("لا توجد مبالغ مدفوعة في آخر 6 أشهر.");
+  const at=rows.findIndex(r=>r.m===anPick.month),r=rows[at<0?5:at];
+  const col=(v,cls)=>`<i class="an-col ${cls}" style="height:${v/max*100}%;min-height:${v?2:0}px"></i>`;
+  const said=x=>`${mnyMName(x.m,"long")}: الداخل ${mnyFmt(x.inc)}، الخارج ${mnyFmt(x.out)}`;
+  const cols=rows.map((x,i)=>`<button type="button" data-anpick="month:${esc(x.m)}" tabindex="${x===r?0:-1}" aria-pressed="${i===at}" title="${esc(said(x))}" aria-label="${esc(said(x))}">
+    <span class="an-pair">${col(x.inc,"")}${col(x.out,"out")}</span><span>${esc(mnyMName(x.m))}</span></button>`).join("");
+  return `<p class="an-lead" aria-live="polite">${at<0?"هذا الشهر":esc(mnyMName(r.m,"long"))}: <i class="an-key"></i>الداخل <b>${mnyFmt(r.inc)}</b>
+    <i class="an-key out"></i>الخارج <b>${mnyFmt(r.out)}</b></p><div class="an-money-cols">${cols}</div>`}
 
 function anHabits(){
   if(arrived.routine!==true)return weekWait("routine");
   if(!routineItems.length)return anEmpty("لا توجد عادات. يمكنك إضافتها من الإعدادات.");
   const two=anDays(14).reverse();
   return routineItems.map(it=>{const n=two.filter(d=>hbDone(d,it.id)).length;
-    return `<div class="an-hab"><span class="an-nm" dir="auto">${esc(it.t)}</span>
-      <span class="an-dots" aria-hidden="true">${two.map(d=>`<i class="${hbDone(d,it.id)?"on":""}"></i>`).join("")}</span><b>${n} من 14</b></div>`}).join("")}
+    return `<div class="an-hab"><span class="an-nm" dir="auto">${esc(it.t)}</span><b>${n} من 14</b>
+      <span class="an-dots" aria-hidden="true">${two.map(d=>`<i class="${hbDone(d,it.id)?"on":""}" title="${esc(fmtShort(d))}: ${hbDone(d,it.id)?"تم":"لم يتم"}"></i>`).join("")}</span></div>`}).join("")+
+    `<div class="an-axis"><span>${esc(fmtShort(two[0]))}</span><span>اليوم</span></div>`}
 
 function analyticsView(){
   const days=anDays(30),per={};
   doneLeaves().forEach(t=>{per[t.doneDate]=(per[t.doneDate]||0)+1});
   return `<div class="an">${anStats(days,per)}
-    ${anCard("weeks","المهام المنجزة كل أسبوع","",anWeeks(per))}
+    ${anCard("days","المهام المنجزة يومًا بيوم","آخر 30 يومًا",anTrend(days,per))}
     ${anCard("areas","ساعات التركيز حسب القسم","آخر 30 يومًا",anAreas(days))}
     ${dsOn()&&(!dsLoaded||Object.keys(dsDocs).some(d=>anSlept(d)>0))?anCard("sleep","النوم والإنجاز","آخر 30 يومًا",anSleep()):""}
-    ${mnyOn?anCard("money","المالية","المدفوع، بالجنيه",anMoney()):""}
+    ${mnyOn?anCard("money","المالية","آخر 6 أشهر، بالجنيه",anMoney()):""}
     ${anCard("habits","العادات","آخر 14 يومًا",anHabits())}</div>`}
 </script>
 </body>
