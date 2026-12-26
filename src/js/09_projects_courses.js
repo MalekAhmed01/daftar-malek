@@ -4,10 +4,12 @@ function lesTodayBtn(t,ch,l){const lt=lessonTask(t.id,ch.id,l.id);const on=!!lt&
 async function lessonToToday(tid,cid,lid){const c=tasks.find(x=>x.id===tid);if(!c||!c.course)return;
   const ch=c.course.chapters.find(h=>h.id===cid),l=ch&&ch.lessons.find(y=>y.id===lid);if(!l)return;
   const lt=lessonTask(tid,cid,lid);
-  if(lt&&lt.status!=="done"){const on=onDay(lt);await write(lt.id,{planDate:on?"":today()});render();toast(on?"اتشال من النهارده":"اتحط في النهارده");return}
-  if(lt){await applyDone(lt,false,{closeNote:""});await write(lt.id,{planDate:today()});render();toast("اتحط في النهارده");return}
-  await write("t"+sid(),{title:l.t,area:c.area,kind:c.kind||"",pri:c.pri||"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,lessonOf:tid,lesson:cid+"|"+lid},true);
-  render();toast("اتحط في النهارده")}
+  if(lt&&lt.status!=="done"){const on=onDay(lt),undo=undoMove(lt);if(!await write(lt.id,{planDate:on?"":today()}))return;
+    render();toast(on?"اتشال من النهارده":"اتحط في النهارده",undo,lt.id);return}
+  if(lt){const undo=undoOf(lt.id);if(!await applyDone(lt,false,{closeNote:""})||!await write(lt.id,{planDate:today()}))return;
+    render();toast("اتحط في النهارده",undo(),lt.id);return}
+  const id="t"+sid();if(!await write(id,{title:l.t,area:c.area,kind:c.kind||"",pri:c.pri||"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,lessonOf:tid,lesson:cid+"|"+lid},true))return;
+  render();toast("اتحط في النهارده",undoAdd(id),id)}
 async function lessonSync(t,done){const c=tasks.find(x=>x.id===t.lessonOf);if(!c||!c.course||!t.lesson)return;const [cid,lid]=t.lesson.split("|");
   const cc=JSON.parse(JSON.stringify(c.course));const l=((cc.chapters.find(h=>h.id===cid)||{}).lessons||[]).find(y=>y.id===lid);if(!l||l.done===done)return;
   l.done=done;l.doneDate=done?today():null;await write(c.id,{course:cc})}

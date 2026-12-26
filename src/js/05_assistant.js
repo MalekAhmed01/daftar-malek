@@ -128,21 +128,34 @@ function aiActText(a){const t=id=>{const x=tasks.find(y=>y.id===id);return x?"«
     case "add":return `تاسك جديد: «${clip(a.title,60)}»${AREA[a.area]?" في "+AREA[a.area]:""}${a.today?" للنهارده":""}`;
     case "sub":return `فرعي تحت ${t(a.parent)}: «${clip(a.title,60)}»`;case "note":return `نوت: «${clip(a.text,70)}»`}return ""}
 async function aiApply(mi){
-  const m=aiMsgs[mi];if(!m)return;if(movedOn()){movedSay();return}let n=0;
+  const m=aiMsgs[mi];if(!m)return;if(movedOn()){movedSay();return}
+  const did=[];   // [action, its undo]
   for(const a of m.actions.filter(x=>x.on&&!x.applied)){
+    const t=tasks.find(x=>x.id===a.id),id=sid(),was=undoOf(a.type==="sub"?a.parent:a.id,t&&t.parentId,t&&t.lessonOf);
+    let undo=()=>{};   // there is nothing to take back when the task is already so, or gone
+    const put=async d=>{if(!t)return true;if(!await write(t.id,d))return false;undo=was();return true};
     try{
-      if(a.type==="plan"){const t=tasks.find(x=>x.id===a.id);if(t)await write(t.id,t.repeat?{skip:"",planDate:today()}:{planDate:today()})}
-      else if(a.type==="unplan"){const t=tasks.find(x=>x.id===a.id);if(t)await write(t.id,t.repeat?{skip:today(),planDate:""}:{planDate:""})}
-      else if(a.type==="pri")await write(a.id,{pri:a.pri});
-      else if(a.type==="done"){const t=tasks.find(x=>x.id===a.id);if(t&&t.status!=="done"&&!subsOf(t.id).some(s=>s.status!=="done"))await toggleTask(t);else if(t&&t.status!=="done"){toast("فيه فرعيين مفتوحين، علّمهم الأول");continue}}
-      else if(a.type==="add"){const area=AREA[a.area]?a.area:"work";await write("t"+sid(),{title:a.title.trim().slice(0,160),area,kind:"",pri:["red","blue","black"].includes(a.pri)?a.pri:"blue",client:area==="work"?(a.client||findClient(a.title)||""):"",stage:"",due:"",notes:"",status:"open",planDate:a.today?today():"",createdAt:Date.now(),doneAt:null,doneDate:null},true)}
+      if(a.type==="plan"){if(!await put(t&&t.repeat?{skip:"",planDate:today()}:{planDate:today()}))continue}
+      else if(a.type==="unplan"){if(!await put(t&&t.repeat?{skip:today(),planDate:""}:{planDate:""}))continue}
+      else if(a.type==="pri"){if(!await put({pri:a.pri}))continue}
+      else if(a.type==="done"&&t&&t.status!=="done"){
+        if(subsOf(t.id).some(s=>s.status!=="done")){toast("فيه فرعيين مفتوحين، علّمهم الأول");continue}
+        /* a repeating task that is finished leaves a copy for today */
+        const copy="tr-"+t.id+"-"+today();
+        if(await toggleTask(t)!==false){const back=was();undo=async()=>{await back();if(t.repeat)await undoAdd(copy)()}}}
+      else if(a.type==="add"){const area=AREA[a.area]?a.area:"work";if(!await write("t"+id,{title:a.title.trim().slice(0,160),area,kind:"",pri:["red","blue","black"].includes(a.pri)?a.pri:"blue",client:area==="work"?(a.client||findClient(a.title)||""):"",stage:"",due:"",notes:"",status:"open",planDate:a.today?today():"",createdAt:Date.now(),doneAt:null,doneDate:null},true))continue;undo=undoAdd("t"+id)}
       else if(a.type==="sub"){const p=tasks.find(x=>x.id===a.parent);if(!p)continue;
-        await write("t"+sid(),{title:a.title.trim().slice(0,160),area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-        if(p.status==="done")await applyDone(p,false);expanded.add(p.id);saveExpanded()}
-      else if(a.type==="note"){if(!await writeNote("n"+sid(),{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true))continue}
-      a.applied=true;n++}catch(_){}
+        if(!await write("t"+id,{title:a.title.trim().slice(0,160),area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true))continue;
+        if(p.status==="done")await applyDone(p,false);expanded.add(p.id);saveExpanded();
+        undo=undoAdd("t"+id,was())}
+      else if(a.type==="note"){if(!await writeNote("n"+id,{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true))continue;
+        undo=()=>notesCol.doc("n"+id).delete()}
+      a.applied=true;did.unshift([a,undo])}catch(_){}
   }
-  aiKeep();paintAi();render();toast(n?`اتطبق ${n}`:"مفيش حاجة اتطبقت")}
+  const show=()=>{aiKeep();paintAi();render()};show();
+  /* last one first: two changes can be to the same task. A finished task of a video asks whether to move the video: that goes too */
+  if(did.length)toast(`اتطبق ${did.length}`,async()=>{ctAskClose();for(const [a,undo] of did){await undo();a.applied=false}show()});
+  else toast("مفيش حاجة اتطبقت")}
 
 function aiSetupHtml(msg){const c=aiCfg||{prov:"gemini",key:"",model:""};const p=AI_PROV[c.prov]||AI_PROV.gemini;
   return `<form class="ai-setup" id="ai-form" autocomplete="off">
