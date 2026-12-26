@@ -135,5 +135,6 @@
 60 t_stale_sheet_supabase
 70 t_moved_notebook
 50 t_moved_words
-60 t_watch_keeps
+30 t_watch_keeps
+45 t_watch_keeps_supabase
 60 t_watch_player

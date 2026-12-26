@@ -68,13 +68,12 @@ def unused_picture(pg):
         pg.evaluate("()=>{notesMode='notes';goView('notes')}"); line = put("pc"); pg.evaluate("kClose()"); saved(pg); pg.evaluate("picSweep()"); pg.evaluate(js, line); pg.wait_for_timeout(350); pg.evaluate("db.collection('notes').doc('pc').update({text:''})"); saved(pg); pg.evaluate("picSweep()"); pg.evaluate(old); pg.evaluate("picSweep()"); pg.wait_for_timeout(200); ok(len(files(pg)) == 1, "%s has it: it stays" % where)
         pg.evaluate("p=>{delete jFile[daysAgo(9)];fOpen=null;return blobDel(p,blobShas.get(p)).catch(()=>{})}", line.split("(file:")[1].split(")")[0]); pg.evaluate("(typeof LS!=='undefined'?LS:localStorage).removeItem('pics')"); pg.evaluate("db.collection('tasks').doc('tp').delete()"); saved(pg)
 
-only = sys.argv[1:]
-for build in (None, SB_BUILD):
-    print("==", "account" if build else "GitHub")
-    # what is only on the page is the same with both stores
-    for f in (journal_picture, back_from_the_bin, the_place, unused_picture) + ((undo, keyboard, standing_still) if build else ()):
-        if only and f.__name__ not in only: continue
-        try:
-            with page(1280, 850, **({"build": build} if build else {})) as pg: until(pg, "loaded&&!!notesCol&&!!trashCol&&!db.busy()", 15000); f(pg)
-        except Exception as e: ok(False, "%s: crashed: %s" % (f.__name__, str(e)[:260]))
+# the GitHub store; t_watch_keeps_supabase.py runs it on an account. A name of a part runs only that one
+build = SB_BUILD if SB_BUILD in sys.argv else None; only = [a for a in sys.argv[1:] if a != SB_BUILD]
+# what is only on the page is the same with both stores
+for f in (journal_picture, back_from_the_bin, the_place, unused_picture) + ((undo, keyboard, standing_still) if build else ()):
+    if only and f.__name__ not in only: continue
+    try:
+        with page(1280, 850, **({"build": build} if build else {})) as pg: until(pg, "loaded&&!!notesCol&&!!trashCol&&!db.busy()", 15000); f(pg)
+    except Exception as e: ok(False, "%s: crashed: %s" % (f.__name__, str(e)[:260]))
 done()
