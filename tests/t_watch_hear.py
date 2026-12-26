@@ -13,7 +13,7 @@ for build in (None, SB_BUILD):
         pg.click("#view [data-wv-newlist]"); pg.fill("#wv-name", Q); pg.click("#wv-ov [data-wv-kind=listen]"); pg.click("#wv-ov [type=submit]")
         ok(stored(pg, lambda: shelf(pg, Q).get("listen") is True), "a new list can be for listening")
         add(pg, f"https://youtu.be/{V[0]} https://youtu.be/{V[1]}", Q); add(pg, f"https://youtu.be/{V[2]}", "Study")
-        ok(shelf(pg, "Study").get("listen") is None or stored(pg, lambda: not shelf(pg, "Study").get("listen")), "a list is for watching unless said")
+        ok(stored(pg, lambda: shelf(pg, "Study")) and not shelf(pg, "Study").get("listen"), "a list is for watching unless said")
         a, b, c, L = "w" + V[0], "w" + V[1], "w" + V[2], lid(pg, Q)
         until(pg, "watchList.length===3")
         # as if all three had been opened before
@@ -35,8 +35,7 @@ for build in (None, SB_BUILD):
         ok(pg.locator(".pop [data-wv-done]").count() == 0 and pg.locator(".pop [data-wv-page]").count() == 1, "its menu: no «done», and a way to its page")
         pg.click(".pop [data-wv-page]"); ok(over_slot(pg) and until(pg, "document.querySelector('#w-text')") and pg.locator("#view [data-wv-done]").count() == 0, "the page with the notes, without «done»")
         # kind changed from the list's menu: what had been finished is finished again
-        pg.evaluate(f"wvCol().doc('{a}').update({{done:true}})"); pg.evaluate(f"goView('watch:list/{L}')"); until(pg, "document.querySelectorAll('#view .wv-card').length===2")
-        ok(True, "a finished one is still there to listen to")
+        pg.evaluate(f"wvCol().doc('{a}').update({{done:true}})"); pg.evaluate(f"goView('watch:list/{L}')"); ok(until(pg, "document.querySelectorAll('#view .wv-card').length===2"), "a finished one is still there to listen to")
         pg.click("#view [data-wv-lmenu]"); pg.click(".pop [data-wv-lkind]")
         ok(stored(pg, lambda: not shelf(pg, Q).get("listen")) and until(pg, "document.querySelector('#view [data-wv-tab=done]')&&document.querySelectorAll('#view .wv-card').length===1"), "made a watching list, from its menu")
         pg.click("#toast button"); ok(stored(pg, lambda: shelf(pg, Q).get("listen") is True), "with undo")

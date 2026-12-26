@@ -2382,15 +2382,16 @@ html body.has-wvmini .ct-pop{z-index:80}
 .wv-skip{position:absolute;z-index:3;inset-inline-start:52px;background:var(--sheet)}
 .wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
-body{--wv-wide:min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9);--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9));--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
 body.wv-afloat{--wv-def:520px}
 .wv-afloat.wv-full .wv-side{order:1}.wv-afloat.wv-full .wv-slot{display:none}.wv-afloat.wv-full .wv-notes{max-width:none}.wv-afloat.wv-full .wv-ctl{margin-top:0}
-html body.wv-afloat.wv-afloat #wv-player.wv-float{--wv-l:16px;--wv-b:calc(72px + env(safe-area-inset-bottom,0px))}
-html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + 72px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat.wv-afloat #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
 .wv-afloat #wv-player .wv-mini-shut{display:none}
+.wv-afloat.wv-full .wv-box .cm-content{padding-bottom:60vh}   /* or the last lines cannot be scrolled out from under the video */
 @media (min-width:960px){
   html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
   html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}
@@ -2432,7 +2433,12 @@ html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pom
   html body.has-wvmini{padding-left:372px!important}
   html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov,#overlay,#kmodal,#bkread){padding-left:372px!important;padding-bottom:0!important}
   html body.has-wvmini #pomo.pomo,html body.has-wvmini #news{left:372px;right:0;width:auto}
-  html body.has-wvmini.side-open #side{left:372px;bottom:0;max-height:calc(100dvh - 12px)}}
+  html body.has-wvmini.side-open #side{left:372px;bottom:0;max-height:calc(100dvh - 12px)}
+  /* no bar here, so no height is taken from the page: the video itself keeps its size (never under 200×200) */
+  html body #wv-player.wv-float .wv-screen{height:200px}html body.wv-short #wv-player.wv-float .wv-screen{height:152px}
+  html body.has-wvmini .toast{left:calc(50% + 186px);max-width:calc(100vw - 396px);bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+/* messages keep off the video wherever it is (52_player.js measures it) */
+html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-msg)!important}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:1180px){.wv-row{grid-template-columns:repeat(3,minmax(0,1fr))}.wv-row>:nth-child(4){display:none}.wv-lays span,.wv-hint{display:none}}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}

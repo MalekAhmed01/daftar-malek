@@ -54,7 +54,7 @@ async function wvListKind(id){
   const l=wvLists.find(x=>x.id===id);if(!l)return;
   const to=l.listen!==true,set=listen=>wvCol().doc(id).update({listen});
   try{await set(to)}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return}
-  toast(to?"صارت قائمة استماع":"صارت قائمة مشاهدة",()=>set(!to))}
+  toast((to?"أصبحت قائمة استماع":"أصبحت قائمة مشاهدة")+capHeld(),()=>set(!to))}
 async function wvListRemove(id){
   const l=wvLists.find(x=>x.id===id);if(!l)return;
   const {id:_,...row}=l;
@@ -323,7 +323,10 @@ async function wvSubmit(){
     if(w.kind==="add"){if(await wvPickNew()&&wvWin===w)await wvAddLinks();return}
     const name=document.querySelector("#wv-name").value.trim();
     if(!name){wvSaid("اكتب اسمًا أولًا.");return}
-    if(w.kind==="list"){const id=await wvNewList(name,!!document.querySelector('#wv-ov [data-wv-kind="listen"][aria-pressed="true"]'));if(id&&wvWin===w)wvShut(()=>{if(w.item)wvMoveTo(w.item,id);else wvGo("list/"+id)});return}
+    if(w.kind==="list"){
+      const hear=!!document.querySelector('#wv-ov [data-wv-kind="listen"][aria-pressed="true"]');
+      if(hear&&wvLists.some(l=>l.title===name.replace(/\s+/g," ").slice(0,40)&&l.listen!==true)){wvSaid("توجد قائمة مشاهدة بهذا الاسم. غيّر نوعها من خيارات القائمة.");return}
+      const id=await wvNewList(name,hear);if(id&&wvWin===w)wvShut(()=>{if(w.item)wvMoveTo(w.item,id);else wvGo("list/"+id)});return}
     if(w.kind==="ren"&&wvLists.some(l=>l.id!==w.id&&l.title===name)){wvSaid("توجد قائمة بهذا الاسم.");return}
     try{await wvCol().doc(w.id).update({title:name})}catch(_){wvSaid("تعذّر الحفظ. أعد المحاولة.");return}
     if(wvWin===w)wvShut()
