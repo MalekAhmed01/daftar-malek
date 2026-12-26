@@ -34,5 +34,11 @@ with sync_playwright() as p:
         ok(r["sx"]==0,f"{v}: doesn't scroll sideways")
         ok(not r["small"],f"{v}: no box under 16px {r['small'][:3]}")
     ok(not errs,"no script errors "+str(errs))
+    # the trial copy (patch_trial.py) has a store of its own in the browser, which is not the same code in every engine
+    trial=open(f"{S}/../build/trial_full.html",encoding="utf8").read(); ctx.route(SITE+"trial/",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=trial))
+    pg=ctx.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e))); pg.goto(SITE+"trial/"); pg.wait_for_function("tasks.length>10&&!db.busy()",timeout=10000)
+    pg.evaluate("()=>write('t1',{title:'مثال معدّل'})"); pg.wait_for_function("!db.busy()",timeout=10000); pg.reload(); pg.wait_for_function("tasks.length>10",timeout=10000)
+    ok(pg.evaluate("tasks.find(t=>t.id==='t1').title")=="مثال معدّل" and pg.locator(".task").count()>3,"the trial copy opens on its examples, and an edit survives a reload")
+    ok(not errs,"trial copy: no script errors "+str(errs))
     b.close()
 print(len(fails),"failures")

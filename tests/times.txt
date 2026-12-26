@@ -124,7 +124,6 @@
 2 t_sec_docx
 1 t_build
 20 gh
-12 stage_test
 1 parser
 3 t_suite
 25 t_ios
@@ -141,3 +140,4 @@
 65 t_notes_new_item
 10 t_beta_notes_two_devices
 12 t_text_merge
+80 t_trial

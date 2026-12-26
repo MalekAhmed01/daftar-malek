@@ -16,10 +16,10 @@ PY="${PYTHON:-python3}"; T="${T:-120}"
 if command -v timeout >/dev/null 2>&1; then TO=timeout
 elif command -v gtimeout >/dev/null 2>&1; then TO=gtimeout
 else echo "suite.sh: no 'timeout' or 'gtimeout' command found (macOS: brew install coreutils)"; exit 1; fi
-# the list is every t_*.py here, plus three that are named otherwise. Longest first (times.txt): with several
+# the list is every t_*.py here, plus two that are named otherwise. Longest first (times.txt): with several
 # at once, one long test does not end up alone at the end.
 secs() { awk 'NR==FNR{if($0!~/^#/&&NF==2)t[$2]=$1;next}{print ($1 in t)?t[$1]:30, $1}' times.txt -; }
-LIST=$({ ls t_*.py | sed 's/\.py$//'; printf 'stage_test\ngh\nparser\n'; } | secs | sort -k1,1nr -k2 | cut -d' ' -f2)
+LIST=$({ ls t_*.py | sed 's/\.py$//'; printf 'gh\nparser\n'; } | secs | sort -k1,1nr -k2 | cut -d' ' -f2)
 [ $# -gt 0 ] && LIST="$*"
 # each test goes to the machine with the least work so far, so they all end at about the same time
 if [ -n "$SHARD" ]; then
