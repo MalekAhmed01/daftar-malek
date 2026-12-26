@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-byLQZTn9z7I8aICgC1GvKc1cgVFXtRPiDKZ9FDoUA1Y=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-BAJR5nLM4SVojmkrlWEKc/Fq0WfZtHBHLxMGPCCORKQ=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2909,6 +2909,15 @@ function wvSeatRead(){
   return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0,moved:!!(b&&(b.moved||b.fx||b.up))}}
 var wvSeat=wvSeatRead(),wvHold=null;
 var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvDead=false,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
+/* what the player held when the page was left, for a reload: this browser tab only, so a tab that was closed starts clean */
+function wvOpenRead(){
+  let b=null;try{b=JSON.parse(sessionStorage.getItem("wvOpen"))}catch(_){}
+  if(!b||typeof b.id!=="string")return null;
+  const n=x=>Number.isFinite(x)&&x>0?Math.floor(x):0;
+  return {id:b.id,pos:n(b.pos),idx:n(b.idx),vid:typeof b.vid==="string"&&WV_YT.test(b.vid)?b.vid:"",of:String(b.of||""),was:Array.isArray(b.was)?b.was.map(String):[]}}
+/* wvKnown: the places («second:number») this player found or wrote in the store. Another one there later is another device's */
+var wvKeptOpen=wvOpenRead(),wvKnown=[];
+if(wvKeptOpen)setTimeout(()=>{wvKeptOpen=null},60000);   // a row that did not come by then: the player must not appear out of nowhere later
 /* the address that names what the device keeps for one copy of the notebook: its Obsidian folder, the books' files, a note not finished. A copy that moved keeps its
    old names (#45): /old/ was at the main address, and the accounts page was at /beta/ (scripts/patch_beta.py) */
 /* AT is in the first script here: scripts/patch_trial.py */
@@ -8419,6 +8428,7 @@ const NEWS=[
 ,{id:"2026-12-26-note-client",items:["يمكنك الآن ربط الملاحظة بعميل، وتظهر ملاحظاته كلها في بطاقته في صفحة العملاء."]}
 ,{id:"2026-12-26-note-two-devices",items:["إذا كتبت في ملاحظة واحدة من جهازين، يبقى كلام الجهازين، ويظهر الجديد في الملاحظة المفتوحة ومكان الكتابة ثابت.","ما تكتبه في خانة «عنصر جديد» يُحفظ مع القائمة عند إغلاق الملاحظة، حتى قبل إضافته."]}
 ,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
+,{id:"2026-12-26-player-after-reload",items:["بعد إعادة تحميل الصفحة يعود المشغل الصغير، وفيديو YouTube من نفس المكان، وتضغط تشغيل للمتابعة."]}
 ,{id:"2026-12-26-review-236-241",items:["عند تحويل ملاحظة منسّقة إلى قائمة أو مهمة، تنتقل الكلمات من دون علامات التنسيق، ويبقى ما أنجزته منجزاً، ويمكنك الرجوع.","في الملاحظات واليوميات، الضغط على Enter في أول بند يفتح بنداً جديداً فوقه.","المشروع الذي له موعد نهائي يظهر في «تحتاج إلى موعد» إذا فات يومه، ولا يختفي.","المهام التي وضعتها في «لاحقاً» لا تعود إلى «اليوم» بسبب موعد فات.","دمج اسمين لعميل واحد لا يمسح الباكدج.","في «التحليلات»، مرّر إصبعك على الخط لتقرأ رقم كل يوم."]}
 ,{id:"2026-12-26-theme-switch",items:["زر جديد أعلى كل صفحة ينقلك بين المظهر الفاتح والغامق بضغطة واحدة، على الهاتف والكمبيوتر.","يبقى اختيارك بعد إغلاق الدفتر، ويفتح الدفتر مباشرة بالمظهر الذي اخترته. و«تلقائي» ولون الغامق كما هما في الإعدادات."]}
 ,{id:"2026-12-26-undo-moves",items:["زر «رجوع» يظهر الآن بعد كل إضافة أو نقل لمهمة: من نافذة المهمة، أو من ملاحظة، أو من صفحة الفريق، أو من درس أو فيديو، أو بعد تغيير المشروع.","بعد تطبيق اقتراحات المساعد، يعيد زر «رجوع» كل ما تغيّر مرة واحدة.","رسالة إضافة المهمة تخبرك أين ذهبت: إلى «اليوم» أو إلى قسمها."]}
@@ -8465,7 +8475,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="626967111189";
+const NV_ID="432509032480";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -10526,7 +10536,7 @@ async function btOldBooks(){if(!sbLS.get("gh-cfg"))return;const name="daftar-boo
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
 const btStop=()=>{sbGone=true;calBusy=0;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
-function btWipeLocal(){btStop();try{trDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+function btWipeLocal(){btStop();try{wvStop(false);sessionStorage.removeItem("wvOpen")}catch(_){}try{trDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(trLS).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>trLS.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();
@@ -10926,6 +10936,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="gh-back"){ghReload();return}
   if(e.target.id==="gh-forget"){if(e.target.dataset.sure!=="1"){const n=ghWaiting();e.target.dataset.sure="1";e.target.textContent=n?`فيه ${n} تعديل ماتبعتش وهيتمسحوا. اضغط تاني لو متأكد`:"متأكد؟ اضغط تاني";return}
     try{trDB.deleteDatabase("daftar-cdn")}catch(_){}   // the countdown pictures kept on this device
+    try{wvStop(false);sessionStorage.removeItem("wvOpen")}catch(_){}
     const {repo}=ghLoad(GH_CFG_KEY)||{};ghSave(GH_CFG_KEY,null);ghSave(GH_CACHE_KEY,null);ghSave(GH_MOVED_KEY,null);ghSave(GH_LATE_KEY,null);ghKeepQueue(null,repo);if(sbSess)shLogout();
     jForgetThen(()=>ghReload(true))}   // the Obsidian folder, and the journal text kept for its files
 });
@@ -12830,6 +12841,7 @@ function watchCame(snap){
   if(wvId&&!list.some(v=>v.id===wvId))wvSave();
   watchList=list;
   if(wvPid&&!list.some(v=>v.id===wvPid))wvStop(false);else{wvNewer();wvPlace()}
+  if(wvKeptOpen)setTimeout(wvResume);   // later: a store can deliver while the script is still running
   if(view!=="watch")return;
   /* its place is stored while it plays: only what changed is written. A redraw would move the page and the cursor */
   if(wvVideo()&&document.querySelector("#wv-root")){wvPlayerPage($("#view"),wvVideo());routeTitle()}else render()}
@@ -12957,7 +12969,7 @@ function wvOpen(id,play){
   wvCol().doc(id).update({openedAt:Date.now()}).catch(()=>{});
   if(!v.title)wvName(id,v)}
 /* what must be kept when the video is left, by any way: the words and the place */
-function wvLeave(){wvSave();wvKeepPos(true)}
+function wvLeave(){wvSave();wvKeepPos(true);wvRemember()}
 /* the notes' box appears when the notes are here: an empty box over a note that is still on its way would be written over it */
 function wvBox(video){
   const at=document.querySelector("#view .wv-box");if(!at||!video.id)return;
@@ -13171,11 +13183,20 @@ function wvStart(v,keep){
   if(v.id===wvPid&&wvFrame())return;
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
+  /* back after a reload: the place this tab had may not have reached the store. Its own page asks for it too, and it stays used */
+  const back=wvKeptOpen&&wvKeptOpen.id===v.id&&wvKeptOpen.of===vOwner()?wvKeptOpen:null,stored=v,at=wvKey(v.pos,v.idx);wvKeptOpen=null;
+  /* the store has a place this tab knew: its own last one is as new or newer. Any other was written elsewhere, and wins */
+  const mine=!!back&&back.was.includes(at);
+  if(back)keep=true;
+  if(mine)v={...v,pos:back.pos,idx:back.idx,vid:back.vid||v.vid};
+  wvKnown=mine?back.was.slice():[at];
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
+  /* what the store has, not what is shown: else wvNewer takes it for another device's place */
+  if(mine){wvPosSaved=stored.pos||0;wvIdxSaved=stored.idx||0}
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
@@ -13191,10 +13212,24 @@ function wvStart(v,keep){
   if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvDead=true;wvQuiet(true);wvCtl();
     if(!document.querySelector("#view .wv-noans"))toast("لم يستجب مشغل YouTube. تحقق من الاتصال، ثم اضغط عليه مرة أخرى.")},wvWait)}
   wvPlace()}
+/* the page is being left, maybe for a reload: only a player that would follow to another page is kept */
+function wvRemember(){
+  const v=wvPid&&wvItem();if(!v||!wvStarted&&!wvUsed)return;
+  const list=wvKind(v)==="list",over=wvState===0&&(!list||wvIds.length>0&&wvIdx>=wvIds.length-1);   // played to the end: it starts over
+  const vid=list&&!over?wvListVid()||(wvWant&&wvWant.vid)||v.vid||"":"";
+  try{sessionStorage.setItem("wvOpen",JSON.stringify({id:v.id,pos:over?0:Math.floor(wvTime),idx:over?0:wvIdx,vid,of:vOwner(),was:wvKnown}))}
+  catch(_){try{sessionStorage.removeItem("wvOpen")}catch(_e){}}}
+function wvKey(pos,idx){return Math.floor(pos||0)+":"+(idx||0)}
+function wvKnow(pos,idx){const k=wvKey(pos,idx);if(!wvKnown.includes(k))wvKnown=[...wvKnown,k].slice(-20)}
+/* the rows are here: what was open before the reload opens again, without playing */
+function wvResume(){
+  const v=wvKeptOpen&&!wvPid&&wvKeptOpen.of===vOwner()&&watchList.find(x=>x.id===wvKeptOpen.id);
+  if(v&&!document.querySelector("#bt-login"))wvStart(v,true)}
 function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
+  try{sessionStorage.removeItem("wvOpen")}catch(_){}
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
   clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvTo=null;
@@ -13331,7 +13366,7 @@ async function wvLoop(){
 function wvPlaceToKeep(now){
   const v=wvItem();if(!v||wvKind(v)==="spotify"||!wvStarted)return null;
   if(Math.abs(wvTime-wvPosSaved)<5&&wvIdx===wvIdxSaved||!now&&Date.now()-wvPosAt<30000)return null;
-  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();
+  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();wvKnow(wvTime,wvIdx);
   const id=v.id,place={pos:Math.floor(wvTime),dur:Math.floor(wvDur),...wvKind(v)==="list"?{idx:wvIdx,vid:wvListVid()}:{}};
   return ()=>wvCol().doc(id).update(place).catch(()=>{})}
 function wvListVid(){const id=wvIds[wvIdx]||wvVid;return WV_YT.test(id||"")?id:""}
@@ -13341,7 +13376,7 @@ function wvNewer(){
   const v=wvItem();if(!v||!wvFrame()||wvKind(v)==="spotify"||[0,1,3].includes(wvState))return;
   const pos=v.pos||0,idx=v.idx||0;
   if(Math.floor(pos)===Math.floor(wvPosSaved)&&idx===wvIdxSaved)return;
-  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
+  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();wvKnow(pos,idx);
   if(wvKind(v)==="list"){
     /* not played yet at the new place, but it was here: it stays on the other pages */
     wvUsed=wvUsed||wvStarted;wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
@@ -13382,7 +13417,7 @@ function wvHeard(i){
   if(i.playerState===0){
     if(!list&&v.loop){wvDo("seekTo",0,true);wvDo("playVideo")}
     if((!list||wvIds.length&&wvIdx>=wvIds.length-1)&&(wvPosSaved!==wvTime||wvIdxSaved!==wvIdx)){
-      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
+      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvKnow(0,0);wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
     return}
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{
