@@ -14,8 +14,8 @@ document.addEventListener("submit",async e=>{
   const f=e.target;
   if(f.dataset&&f.dataset.addsub){e.preventDefault();const inp=f.querySelector("input");const title=inp.value.trim();if(!title)return;
     const p=tasks.find(x=>x.id===f.dataset.addsub);if(!p||p.parentId||p.course||p.book||p.repeat||p.repeatOf)return;inp.value="";
-    await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-    if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
+    const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+    if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
     render();return}
 });
 
@@ -104,20 +104,23 @@ function paintResolve(){
     <div class="actions"><span></span><button class="btn" type="button" id="resolve-close">رجوع</button></div>`;
   if(noteOpen){const el=document.getElementById("rnote-"+noteOpen);el&&el.focus()}
 }
-async function afterResolveStep(){
+/* undo: of the step just taken out of the main task (undoOf), when it was the last open one and its message gives way to the one here */
+async function afterResolveStep(undo){
   const p=tasks.find(x=>x.id===resolving);if(!p){closeResolve();return}
   const left=subsOf(p.id).filter(s=>s.status!=="done");
   if(left.length){paintResolve();render();return}
   closeResolve();
-  if(p.status!=="done"&&await applyDone(p,true))toast(`«${clip(p.title,30)}» خلص`);
+  if(p.status!=="done"&&await applyDone(p,true))toast((undo?"بقى تاسك لوحده · ":"")+`«${clip(p.title,30)}» خلص`,undo&&undo(),p.id);
   render();
 }
 $("#resolve-ov").addEventListener("click",async e=>{
   if(e.target.id==="resolve-ov"||e.target.id==="resolve-close"){closeResolve();return}
   const d=e.target.closest("[data-rdone]");if(d){const s=tasks.find(x=>x.id===d.dataset.rdone);if(s&&await applyDone(s,true))afterResolveStep();return}
   const n=e.target.closest("[data-rnote]");if(n){noteOpen=n.dataset.rnote;paintResolve();return}
-  const sp=e.target.closest("[data-rsplit]");if(sp){const s=tasks.find(x=>x.id===sp.dataset.rsplit);const p=parentOf(s);
-    if(s&&await write(s.id,{parentId:"",splitFrom:p?p.id:"",notes:[s.notes,p?`كان تاسك فرعي تحت: ${p.title}`:""].filter(Boolean).join("\n")})){toast("بقى تاسك لوحده");afterResolveStep()}return}
+  const sp=e.target.closest("[data-rsplit]");if(sp){const s=tasks.find(x=>x.id===sp.dataset.rsplit);const p=parentOf(s),undo=undoOf(sp.dataset.rsplit,p&&p.id);
+    if(s&&await write(s.id,{parentId:"",splitFrom:p?p.id:"",notes:[s.notes,p?`كان تاسك فرعي تحت: ${p.title}`:""].filter(Boolean).join("\n")})){
+      /* the window lists the step again */
+      const back=undo();toast("بقى تاسك لوحده",async()=>{await back();if(!$("#resolve-ov").hidden)paintResolve()},s.id);afterResolveStep(undo)}return}
 });
 $("#resolve-ov").addEventListener("submit",async e=>{
   const f=e.target.closest("[data-rnoteform]");if(!f)return;e.preventDefault();
@@ -143,7 +146,11 @@ document.addEventListener("click",e=>{
     if(t.repeat){if(inToday(t)){write(t.id,{skip:today(),planDate:""});toast("اتشال النهارده بس، وراجع في يومه",un,t.id)}else{write(t.id,{skip:"",planDate:today()});toast("اتحط في خطة النهارده",un,t.id)}return}
     const on=planOn(t);
     if(on&&!dueHolds(t)&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
-      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);const back=await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
+      const {id,...data}=t,n=notes.find(x=>x.id===t.noteId),was={resolved:!!n.resolved,resolvedAt:n.resolvedAt||null},r=col.doc(id);
+      /* the row was deleted, so «رجوع» makes it again */
+      const undo=async()=>{await (r.create||r.set)(data);undone(await writeNote(n.id,was));render()};
+      (async()=>{try{await r.delete();tasks=tasks.filter(x=>x.id!==id);const back=await writeNote(n.id,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس",undo,id)}
+        catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
     toast(on?(dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
@@ -224,6 +231,7 @@ $("#ed-delete").addEventListener("click",async()=>{
   const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);closeEditor();await toTrash("task",gone,subs);
   try{for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});if(pid)await syncParent(pid);else render()}catch(e){toast("ماتمسحش، جرّب تاني")}
 });
+let edAdding=false;   // a new task on its way: a second press must not add it twice
 $("#editor").addEventListener("submit",async e=>{
   e.preventDefault();const quiet=edQuiet;edQuiet=false;
   const title=$("#f-title").value.trim();if(!title)return;
@@ -251,8 +259,15 @@ $("#editor").addEventListener("submit",async e=>{
   }else{
     Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
     const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const nid=fromNote;if(nid){data.noteId=nid;data.noteKind="task"}
-    closeEditor();await write(id,data,true);if(nid)await writeNote(nid,{review:false,resolved:true,resolvedAt:Date.now(),taskId:id});toast("اتضاف");
+    const nid=fromNote,n=nid&&notes.find(x=>x.id===nid);if(nid){data.noteId=nid;data.noteKind="task"}
+    /* not saved: the window stays open with its words. Closed first and shown again, it would take one step back too many in the browser's history */
+    if(edAdding)return;edAdding=true;let saved=false;
+    try{saved=await write(id,data,true)}finally{edAdding=false}
+    if(!saved)return;
+    if(!editing)closeEditor();   // another task can be open by now
+    const gone=undoAdd(id),was=n&&{review:!!n.review,resolved:!!n.resolved,resolvedAt:n.resolvedAt||null,taskId:n.taskId||null};
+    if(nid)await writeNote(nid,{review:false,resolved:true,resolvedAt:Date.now(),taskId:id});
+    toast(`تمت الإضافة إلى «${data.planDate?"اليوم":AREA[area]||""}»`+capHeld(),was?async()=>{undone(await writeNote(nid,was));await gone()}:gone,id);
   }
 });
 
@@ -276,8 +291,10 @@ $("#paper-copy").addEventListener("click",()=>{
 });
 
 document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
-  const s=editing,p=parentOf(s);if(!p)return;closeEditor();
-  if(await write(s.id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){toast("بقى تاسك أساسي");await syncParent(p.id);render()}});
+  const id=editing.id,p=parentOf(editing);if(!p)return;closeEditor();
+  /* as it is now: closing the window saves what was typed last */
+  const s=tasks.find(x=>x.id===id),undo=undoOf(id,p.id),shut=shutBy(p.id);
+  if(s&&await write(id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){await syncParent(p.id);render();toast("بقى تاسك أساسي"+shut(),undo(),id)}});
 try{const v=localStorage.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=localStorage.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
