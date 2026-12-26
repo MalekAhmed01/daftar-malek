@@ -1,18 +1,18 @@
 # Builds the app page from src/ into one HTML fragment (wrap.py makes it a full page). build.sh calls this.
 #   python3 build.py OUT          the plain build: no owner-only parts (what the demo and the friends' beta start from)
 #   DAFTAR_OWN=1 python3 build.py OUT    Malek's own notebook (the deployed live page): adds the owner-only parts
-#   python3 build.py OUT test     the trial copy: owner parts, the trial title and banner, then patch_stage.py
-#                                 (its own browser storage and the "test" data branch)
+#   python3 build.py OUT test     the tests' copy of the notebook on GitHub: owner parts, its own title and banner, then patch_stage.py
+#                                 (its own browser storage and the "test" data branch). Not published: the trial copy is patch_trial.py's
 #
 # src/index.html is the page. Three placeholders in it are filled in:
 #   @@css/base.css@@, @@css/app.css@@   the two stylesheets in src/css/
 #   @@js@@                              every src/js/NN_name.js, joined in name order (01_core.js, 02_meet.js, ...)
-# Files named NN_name.owner.js are only joined in the owner and trial builds.
+# Files named NN_name.owner.js are only joined in the owner and test builds.
 # A line can start with a marker; the marker is removed and the line is kept only in some builds:
-#   @@owner@@   owner and trial builds      @@test@@   trial build only      @@notest@@   every build except trial
+#   @@owner@@   owner and test builds      @@test@@   test build only      @@notest@@   every build except test
 # "@@" anywhere else stops the build (write "@"+"@" in code that really needs it).
 # A line that is only @@news@@ (26_news.js) becomes one release per file in changes/: see changes/README.md.
-# Owner and trial builds also get the sleep script link from appscript/sleep_url.txt (git-ignored; optional).
+# Owner and test builds also get the sleep script link from appscript/sleep_url.txt (git-ignored; optional).
 # DAFTAR_SB_URL and DAFTAR_SB_KEY (optional, together): the Supabase project of the shared clients.
 import os, re, sys, json, glob, datetime, subprocess
 D = os.path.dirname(os.path.abspath(__file__))

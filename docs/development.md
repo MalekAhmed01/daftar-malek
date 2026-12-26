@@ -9,7 +9,7 @@ the page is kept as plain HTML, CSS and JS files in `src/`, and `scripts/build.p
 |---|---|
 | `src/` | **The app. Work here.** `index.html`, `css/`, `js/`, plus `share/` (the shared-countdown page) and `pwa/` (icons, manifests) |
 | `tests/` | Playwright tests (Python). `t_*.py` are the feature tests, `harness.py` the shared browser harness |
-| `scripts/` | Build and deploy: `build.py`, `build_pages.sh`, `build_site.sh`, and the `patch_*.py` that make the trial copy and the beta |
+| `scripts/` | Build and deploy: `build.py`, `build_pages.sh`, `build_site.sh`, and the `patch_*.py` that make the page with accounts (called the beta) and the trial copy |
 | `scripts/sb_backup.py`, `scripts/templates/` | Backup, restore and compare one account (rows and files), and the nightly workflow for the private data repo |
 | `supabase/beta/` | The beta's database: `schema.sql`, then `storage.sql` (the bucket for files), run by hand, and their tests `rls_test.sql` and `storage_test.sql` |
 | `supabase/space/` | The shared space's database (#115), run by hand. See "Shared space" below |
@@ -53,15 +53,15 @@ In more detail:
     `function` into a `const`, and re-run the whole test list after moving code between files.
   - Some files still hold small pieces of other features where the old patches put them (for example `nightFix` is in
     `01_core.js`). Search all of `src/js/` before changing a helper.
-  - `js/*.owner.js` — only in Malek's own copies (the live notebook with `DAFTAR_OWN=1`, and the trial copy); never in the beta.
-  - A line in any `src/` file can start with `@@owner@@` (owner and trial builds only), `@@test@@` (trial build only) or
-    `@@notest@@` (every build except trial). The marker is removed from the output. Any other `@@` stops the build with the
-    file and line (write `"@"+"@"` in code that really needs it). `tests/t_build.py` checks that owner and trial parts stay
-    out of the plain build and the beta.
+  - `js/*.owner.js` — only in the notebook on GitHub (`DAFTAR_OWN=1`, and the tests' copy of it); never in the beta or the trial copy.
+  - A line in any `src/` file can start with `@@owner@@` (owner and test builds only), `@@test@@` (test build only) or
+    `@@notest@@` (every build except test). The marker is removed from the output. Any other `@@` stops the build with the
+    file and line (write `"@"+"@"` in code that really needs it). `tests/t_build.py` checks that owner and test parts stay
+    out of the plain build, the beta and the trial copy.
   - `js/02_meet.js` ends with a `module.exports` line so `tests/meet_t.js` can load it in node; `build.py` drops that line.
-- `scripts/build.py` — joins `src/` into one HTML fragment and, for the trial copy, runs `patch_stage.py`; `scripts/build.sh OUT [test]` calls it.
-- `scripts/patch_stage.py`, `patch_demo.py`, `patch_beta.py` — turn the built page into the trial copy, the demo and the friends' beta
-  (their own storage, data source and names). These still use `rep(old, new)`, which fails the build unless `old` appears exactly once.
+- `scripts/build.py` — joins `src/` into one HTML fragment and, for the tests' copy of the notebook on GitHub, runs `patch_stage.py`; `scripts/build.sh OUT [test]` calls it.
+- `scripts/patch_demo.py`, `patch_beta.py`, `patch_trial.py` — one after the other, turn the built page into the demo, the page with accounts and the trial copy
+  (their own storage, data source and names). `patch_stage.py` makes the notebook on GitHub that most tests open; it is not published. These still use `rep(old, new)`, which fails the build unless `old` appears exactly once.
 - `src/js/31_date_picker.js` — the date and time picker. Write a plain `<input type="date">` or `type="time">` (with `min`/`max` if needed): on a
   computer it gets the notebook's picker and an Arabic value by itself, and still sends `input` and `change`; on a touch screen it stays the
   phone's own. After setting `.value` from code call `pkSync()`; to open it from a button use `if(pkOpen(input))return;` before `showPicker()`.
@@ -98,14 +98,15 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
 
 ```sh
 sh scripts/build_pages.sh                       # every page the tests open, into build/
-sh scripts/build.sh stage.html test             # only the trial build -> build/stage.html
+sh scripts/build.sh stage.html test             # only the tests' copy of the notebook on GitHub -> build/stage.html
 sh scripts/build.sh site.html                   # plain build: no owner-only parts (what the demo and beta start from)
-# DAFTAR_SB_URL=… DAFTAR_SB_KEY=… before any of them: with the shared clients (build_pages.sh gives the trial build an invented project)
+# DAFTAR_SB_URL=… DAFTAR_SB_KEY=… before any of them: with the shared clients (build_pages.sh gives stage.html an invented project)
 DAFTAR_OWN=1 sh scripts/build.sh own.html       # Malek's own notebook (adds src/js/*.owner.js and the sleep script link)
 ```
 
-Open `build/stage_full.html` in a browser. When `appscript/sleep_url.txt` exists, the owner and trial builds (`own.html`, `stage.html`, and the
-deployed `/old/` and `/test/` pages) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
+Open `build/trial_full.html` in a browser, through a local server (`python3 -m http.server -d build`): it is the page people use, with invented rows and no sign-in.
+The writing box and the PDF reader do not load there (their files come from the published site only): try those on the preview.
+When `appscript/sleep_url.txt` exists, the owner and test builds (`own.html`, `stage.html`, and the deployed `/old/` page) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
 ### The page's Content-Security-Policy (#47)
 
@@ -137,7 +138,7 @@ PYTHON=/path/to/python T=180 sh suite.sh   # another interpreter, per-test timeo
 JOBS=4 sh suite.sh              # 4 tests at once (about one per CPU core); lines then come in finishing order
 ```
 
-- `suite.sh` first runs `build_pages.sh` (trial, live, demo and beta pages; all git-ignored names), so tests never run on a stale page. `NO_BUILD=1` skips it.
+- `suite.sh` first runs `build_pages.sh` (the notebook on GitHub, live, demo, beta and trial pages; all git-ignored names), so tests never run on a stale page. `NO_BUILD=1` skips it.
 - `JOBS` is safe because every test has its own browser and in-page fakes, and `suite.sh` refreshes the fixtures once before
   starting. A test must therefore not write a file another test reads, and must wait for a result (`wait_for_function`, a locator)
   rather than sleep a fixed time: under load a fixed sleep is too short.
@@ -156,7 +157,7 @@ Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); no
 Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the scripts' hashes (not for the `c/` page), because some tests edit the
 script, and adds `'unsafe-eval'` (for `wait_for_function`) and the two font hosts in `connect-src` (for axe). A test with its own web
 server passes the page through `testcsp.serve()`. A refusal reported in the console fails the test, on every page it opens (`testcsp.py` watches each new
-page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
+page), unless the test sets `pg.csp_expected`. `t_csp` runs `stage_full.html`, the beta and the trial copy with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
 
 ## CI, previews and deploy (GitHub Actions)
 
@@ -166,21 +167,37 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta p
   changed file is docs (`*.md` outside `changes/`, which is part of the page, `LICENSE`, issue/PR templates, `CODEOWNERS`), the test jobs are skipped. The required check is the
   job named `tests`; it passes when every shard passed or the change is docs only. Bumping Playwright means changing the version in
   both the image tag and the `pip install` line.
-- **Preview** (`preview.yml`): every pull request from this repo gets a trial build at
-  `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (data from the `test` branch of the data repo, its own browser
-  storage). It is removed when the pull request closes. Pull requests from forks get no preview.
+- **Preview** (`preview.yml`): every pull request from this repo gets a trial copy (see below) at
+  `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`. It is removed when the pull request closes. Pull requests from forks get no preview.
 - **Deploy** (`deploy.yml`): after CI passes on a push to `main`, builds the site with `sh scripts/build_site.sh site` and publishes it to the
   `gh-pages` branch (see «One address» below); `/pr-preview/` is left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the Supabase project of the beta and of the shared clients).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».
 - **News for users:** every pull request that changes the app adds one file to `changes/` (see its README); `build.py` puts its «## news» lines at `@@news@@` in
-  `src/js/26_news.js`. After an update every account (own notebook, trial, beta) sees them once. `config/app` remembers the newest release read
+  `src/js/26_news.js`. After an update every account (own notebook, beta, each trial copy) sees them once. `config/app` remembers the newest release read
   (`seenRelease`) and which ones (`seenNews`), so one that lands after a newer one is still shown.
   In tests the harness marks it as read; `page(news=None)` opens a notebook that has not.
-- Build the deployable site locally: `sh scripts/build_site.sh /tmp/site` (add `preview` for one trial build), then
+- Build the deployable site locally: `sh scripts/build_site.sh /tmp/site` (add `preview` for the trial copy alone), then
   `python3 tests/site_smoke.py /tmp/site`.
 - GitHub Pages serves the `gh-pages` branch (Settings → Pages).
+
+### The trial copy: `/test/` and previews (#45)
+
+`scripts/patch_trial.py` takes the page people use at `/` and leaves out the server and the sign-in. Since 26 Dec 2026 it needs no GitHub key, no Supabase project and no
+data repo, and its policy (`scripts/csp.py`) refuses both.
+
+- **Its rows** are in IndexedDB. The store is the accounts' own (`SupabaseDB` in `patch_beta.py`: the queue, the tabs, the conflicts); only `sbFetch`, the one function that talks
+  to Supabase, is another: it answers from the browser. **A change that asks the server for something new** (another table, filter or `rpc`) needs its answer there too (`TR_ASKS`), or the
+  preview gets a 404.
+- **It starts with the examples** of `patch_demo.py` (`DEMO_SEED`, `DEMO_EXTRA`), dated from the day it was first opened. The button in its bar deletes everything and brings them back.
+- **Its names are its own.** Every use of `localStorage` and `indexedDB` in the page's script goes through `trLS` and `trDB`, which put `trial:<address>:` before the name, so `/test/`,
+  each preview and the real notebook in the same browser never meet, whatever a change stores. Outside that script (`c/`, a test) use the full name. `sessionStorage` is not covered: it is the tab's.
+- **What it does not have:** the shared clients, signing in, the welcome of a new account, the account window, sending feedback and the shared assistant (a free key of your own works). Test those with the fake Supabase (`tests/sb_mock.py`).
+- **Before a pull request closes, press the start-over button in its preview** if you put a key of the assistant or a large file there: what was tried stays in your browser, and the page that
+  can delete it is gone. Do not clear the whole site's data for this: that also deletes the PDFs of the real notebook's books, which have no other copy. The names to delete by hand start with `trial:`.
+- Do not link your real Obsidian folder in a trial copy: it writes the journal's examples into your files. Use an empty folder.
+- Tests: `t_trial.py` (`python3 t_trial.py own_names` runs one part). `site_smoke.py` fails when a trial copy asks any server for something.
 
 ### One address (#45)
 
@@ -390,13 +407,13 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   `av` with a mood and no `angry` means «not angry»; without `av`, nerves were not recorded.
 - `spent` is the day's spending as a number, asked only with «الفلوس» on. 0 is «nothing spent»; missing or null is «not recorded».
   The Money page does not add it up. It has no currency: it is in whatever money the user counts in, so do not compare it between users.
-- Nerves and spending are asked wherever the daily sheet is on: the owner's notebook, the trial copy, and accounts whose switch is on.
+- Nerves and spending are asked wherever the daily sheet is on: the owner's notebook, and accounts (and the trial copy) whose switch is on.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. `slFill()` in
   `src/js/25_sleepcal.js` (every account; the Settings row shows once `settings/sleepcal` has the script's address) fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
   fails on is left for 6 hours. A rejected key or a script that is down is said in Settings under «النوم من الكالندر».
 
-### Saving to GitHub (owner and trial copies)
+### Saving to GitHub (`/old/`)
 
 `src/js/35_github_store.js` keeps every collection as one file, `data/<collection>.json`, in the private data repo.
 - An edit shows on screen at once. It is kept in this browser (`gh-pending`) until GitHub has it, and sent in one commit per file.
@@ -652,7 +669,7 @@ cd <data repo> && git pull && git rm data/moved.json && git commit -m "Open the 
   before, are named in the bar until they are ticked off (`gh-late`, on that device only). A deletion is named too.
 - After that nothing is written: `write()` rejects (`e.closed`), file uploads and the calendar are refused, and an action of the user says so. Boxes and the script editor take
   no words, and a form that was open stays open with its words. The journal's Obsidian file is left to the new notebook.
-  Searching, the assistant and the shared clients go on. An account and the trial copy (its own branch) are not touched.
+  Searching, the assistant and the shared clients go on. An account and the trial copy are not touched.
 - A list of files that fails or does not answer holds a save back 5 seconds at most, once a minute. What is saved meanwhile, or in the minute before the mark is seen, is named only
   if the page is still open when it is seen. `compare --github` lists every such edit.
 - `tests/t_moved_notebook.py`, `tests/t_moved_words.py`.
@@ -724,7 +741,7 @@ client on one page and add one. A space is a project, a client is a project unde
 - Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
 - **Which builds have it:** the accounts page (`/`) only; `/old/` is built without the project. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
-  published trial copy and previews are built without them on purpose: what is tried there must not reach the real shared clients.
+  trial copy and the previews have no project on purpose: what is tried there must not reach the real shared clients.
 - Tests: `t_shared_clients.py` (the list) and `t_shared_work.py` (one client), two people in two browsers on the real schema (`tests/shared_world.py`, `tests/shared_mock.py`).
   `python3 t_shared_clients.py lost` runs one part.
 

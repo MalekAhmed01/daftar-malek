@@ -6,7 +6,7 @@ Rules for AI coding agents (Claude Code and others) working in this repo. Humans
 
 Daftar (دفتر) is a single-page Arabic (RTL) tasks and notes app that ships as **one static HTML file**. There is no framework
 and no bundler: the source is plain files in `src/` (`index.html`, `css/*.css`, `js/NN_<feature>.js`), and `scripts/build.py`
-joins them into one page. `scripts/patch_stage.py`, `patch_demo.py` and `patch_beta.py` then make the trial, demo and beta copies.
+joins them into one page. `scripts/patch_demo.py` and `patch_beta.py` then make the page with accounts, and `patch_trial.py` the trial copy of it.
 Data lives in Supabase, one account per user (`/`, called the beta in the source), or in the owner's private GitHub repo (`/old/`).
 Full guide: `docs/development.md`.
 
@@ -102,6 +102,6 @@ Steps in order (details in `CONTRIBUTING.md`):
 
 - `ci.yml`: every PR runs the whole list over 6 parallel jobs, 4 tests at a time in each; docs-only PRs skip the tests (`changes/` is not docs: it is in the page). The
   required check is `tests`.
-- `preview.yml`: every PR gets a trial build at `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/` (test data
-  branch, never real data). Use it to try a change for real before merging.
+- `preview.yml`: every PR gets a trial copy at `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`: the page people use at `/`, with
+  invented rows kept in the browser (no key, no Supabase, no data repo). Use it to try a change for real before merging.
 - `deploy.yml`: after CI passes on `main`, builds `/` (accounts), `/old/` (data in GitHub), `/test/` and the redirects at `/beta/` and `/demo/`, and publishes them to `gh-pages`.

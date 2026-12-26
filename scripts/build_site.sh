@@ -2,7 +2,7 @@
 # Builds the deployable site into one folder, laid out exactly like the published URLs.
 #   sh scripts/build_site.sh OUT            the full site: / (accounts, for everyone), /old/ (the owner's notebook with its data in GitHub, until it is
 #                                           retired), /test/ (trial copy), /beta/ and /demo/ (they only send to /)
-#   sh scripts/build_site.sh OUT preview    one trial build only (for a pull-request preview)
+#   sh scripts/build_site.sh OUT preview    the trial copy only (for a pull-request preview)
 # Private inputs, all optional (a missing one only turns that feature off):
 #   appscript/demo_url.txt, appscript/sleep_url.txt   Apps Script links (written from CI secrets in the pipeline)
 #   DAFTAR_SB_URL, DAFTAR_SB_KEY                     the Supabase project of the accounts, for / only
@@ -20,15 +20,19 @@ S=../scripts; A=../src/pwa
 rm -rf "$OUT"; mkdir -p "$OUT"
 assets() { cp "$A"/sw.js "$A/$1"/icon-180.png "$A/$1"/icon-192.png "$A/$1"/icon-512.png "$A/$1"/manifest.webmanifest "$2"/; cp -R ../src/vendor "$2"/; }
 
-# trial copy: data from the "test" branch of the data repo, its own browser storage (patch_stage.py)
-# no Supabase project: what is tried there must not reach the real shared clients
-env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY sh $S/build.sh stage.html test >/dev/null
+# accounts = plain build (without the owner's extras) + demo + beta (Supabase). patch_beta.py puts the project in, so build.sh must not see it
+env -u DAFTAR_OWN -u DAFTAR_SB_URL -u DAFTAR_SB_KEY sh $S/build.sh _site.html >/dev/null
+python3 $S/patch_demo.py _site.html _demo.html >/dev/null
+python3 $S/patch_beta.py _demo.html _beta.html >/dev/null
+# trial copy = the accounts page with invented rows kept in the browser: no project, no key (patch_trial.py)
+trial() { python3 $S/patch_trial.py _beta.html _trial.html >/dev/null; python3 $S/wrap.py _trial.html "$1/index.html"; assets test "$1"; python3 $S/build_share.py "$1/c/index.html" trial; }
 if [ "$MODE" = preview ]; then
-  python3 $S/wrap.py stage.html "$OUT/index.html"; assets test "$OUT"; python3 $S/build_share.py "$OUT/c/index.html"; touch "$OUT/.nojekyll"
+  trial "$OUT"; rm -f _site.html _demo.html _beta.html _trial.html; touch "$OUT/.nojekyll"
   echo "built preview into $OUT"; exit 0
 fi
 mkdir -p "$OUT/test" "$OUT/old" "$OUT/beta" "$OUT/demo"
-python3 $S/wrap.py stage.html "$OUT/test/index.html"; assets test "$OUT/test"
+python3 $S/wrap.py _beta.html "$OUT/index.html"; assets beta "$OUT"
+trial "$OUT/test"
 
 # the notebook that keeps its data in GitHub (#45): the same browser storage as when it was at /, so edits still waiting on a device are sent from here.
 # No Supabase project: the shared clients are at / only
@@ -36,16 +40,11 @@ env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY DAFTAR_OWN=1 sh $S/build.sh _live.html >/d
 python3 $S/wrap.py _live.html "$OUT/old/index.html"; assets live "$OUT/old"
 
 # the shared-countdown page, next to each copy: its links are relative to the notebook that made them
-for d in "$OUT" "$OUT/test" "$OUT/old" "$OUT/beta"; do python3 $S/build_share.py "$d/c/index.html"; done
+for d in "$OUT" "$OUT/old" "$OUT/beta"; do python3 $S/build_share.py "$d/c/index.html"; done
 
-# accounts = plain build (without the owner's extras) + demo + beta (Supabase). patch_beta.py puts the project in, so build.sh must not see it
-env -u DAFTAR_OWN -u DAFTAR_SB_URL -u DAFTAR_SB_KEY sh $S/build.sh _site.html >/dev/null
-python3 $S/patch_demo.py _site.html _demo.html >/dev/null
-python3 $S/patch_beta.py _demo.html _beta.html >/dev/null
-python3 $S/wrap.py _beta.html "$OUT/index.html"; assets beta "$OUT"
 # the old addresses. /beta/ keeps its worker and icons: they are on people's devices already
 cp "$A/moved.html" "$OUT/beta/index.html"; assets beta "$OUT/beta"; cp "$A/moved.html" "$OUT/demo/index.html"
 
-rm -f _live.html _site.html _demo.html _beta.html
+rm -f _live.html _site.html _demo.html _beta.html _trial.html
 touch "$OUT/.nojekyll"
 echo "built site into $OUT"
