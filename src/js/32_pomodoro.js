@@ -45,9 +45,15 @@ function cancelPomo(){pomo=null;savePomo();paintPomo();render();toast("اتلغ�
 function pausePomo(){if(!pomo||pomo.pausedAt)return;pomo.pausedAt=Date.now();savePomo();paintPomo();render()}
 function resumePomo(){if(!pomo||!pomo.pausedAt)return;pomo.pausedMs=(pomo.pausedMs||0)+Date.now()-pomo.pausedAt;pomo.pausedAt=null;savePomo();paintPomo();render()}
 function plusFive(){if(!pomo)return;pomo.len+=5*60000;savePomo();paintPomo();render()}
+// a session is being logged: a second press (the window and the bar are both in reach) must not log it again
+let pomoBusy=false;
+function keepPomo(){if(pomo){pomo.keep=true;savePomo();paintPomo();render()}}
+function againPomo(){const id=pomo&&tasks.some(t=>t.id===pomo.id)?pomo.id:"";pomo=null;startPomo(id)}
 async function stopAtEnd(){
-  if(!pomo||!pomo.over)return;
-  const m=pomo.endMin;window.lastSesId=null;await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
+  if(!pomo||!pomo.over||pomo.doneAt||pomoBusy)return;
+  const p=pomo,m=p.endMin;window.lastSesId=null;pomoBusy=true;await addSession(p.id,m);pomoBusy=false;
+  if(pomo!==p)return;
+  pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=m*60000;cycle++;savePomo();toast(`اتسجل ${fmtMin(m)}`);
   if(pset.auto){startBreak();return}paintPomo();render()
 }
 async function switchTask(id){
@@ -57,9 +63,9 @@ async function switchTask(id){
     savePomo();toast(m>=1?`اتسجل ${fmtMin(m)} ${from}`:"اتغير التاسك");paintPomo();render()}
 }
 async function skipPomo(){
-  if(!pomo){return}
+  if(!pomo||pomoBusy){return}
   if(pomo.kind==="focus"&&!pomo.doneAt&&doneMin()<1){pomo=null;savePomo();paintPomo();render();toast("أقل من دقيقة، متسجلش");return}
-  if(pomo.kind==="focus"&&!pomo.doneAt){const m=doneMin();window.lastSesId=null;if(m>=1)await addSession(pomo.id,m);pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
+  if(pomo.kind==="focus"&&!pomo.doneAt){const p=pomo,m=doneMin();window.lastSesId=null;if(m>=1){pomoBusy=true;await addSession(p.id,m);pomoBusy=false;if(pomo!==p)return}pomo.sesId=window.lastSesId;pomo.doneAt=Date.now();pomo.len=Math.max(1,m)*60000;cycle++;savePomo();
     toast(m>=1?`اتسجل ${fmtMin(m)}`:"اتخطت من غير تسجيل");if(pset.auto){startBreak();return}paintPomo();render();return}
   if(pomo.doneAt){startBreak();return}
   if(pomo.kind==="break"){const next=afterBreak();pomo=null;savePomo();if(next!==null){startPomo(next);return}paintPomo();render()}
@@ -68,7 +74,7 @@ async function skipPomo(){
 function afterBreak(){const {id,free}=pomo;if(!pset.autoFocus)return null;
   if(free)return "";return id&&tasks.some(t=>t.id===id&&t.status!=="done")?id:null}
 function startIdleBreak(){unlockAudio();flAuto();const long=fmode==="long";pomo={id:"",title:"",kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
-function startBreak(){const long=cycle>0&&cycle%pset.every===0;
+function startBreak(){flAuto();const long=cycle>0&&cycle%pset.every===0;
   pomo={id:pomo?pomo.id:"",title:pomo?pomo.title:"",free:!!pomo&&pomo.kind==="focus"&&!pomo.id,kind:"break",long,start:Date.now(),len:(long?pset.long:pset.brk)*60000};savePomo();paintPomo();render()}
 async function finishPomo(){
   if(!pomo||pomo.doneAt)return;
@@ -209,14 +215,14 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-fbreak]")){startIdleBreak();return}
   if(e.target.closest("[data-ptest]")){unlockAudio();beep();return}
   if(e.target.closest("[data-pomo-cancel]")){cancelPomo();return}
-  if(e.target.closest("[data-pomo-keep]")){if(pomo){pomo.keep=true;savePomo();paintPomo();render()}return}
+  if(e.target.closest("[data-pomo-keep]")){keepPomo();return}
   if(e.target.closest("[data-pomo-stopat]")){stopAtEnd();return}
   if(e.target.closest("[data-pomo-pause]")){pausePomo();return}
   if(e.target.closest("[data-pomo-resume]")){resumePomo();return}
   if(e.target.closest("[data-pomo-plus]")){plusFive();return}
   if(e.target.closest("[data-pomo-break]")){startBreak();return}
   if(e.target.closest("[data-pomo-endbreak]")){pomo=null;savePomo();paintPomo();render();return}
-  if(e.target.closest("[data-pomo-again]")){const id=pomo.id;pomo=null;startPomo(id);return}
+  if(e.target.closest("[data-pomo-again]")){againPomo();return}
   if(e.target.closest("[data-pomo-close]")){pomo=null;savePomo();paintPomo();render();return}
   const tr=e.target.closest("[data-trend]");if(tr){trendMode=tr.dataset.trend;try{localStorage.setItem("trendMode",trendMode)}catch(_){}render();return}
   const sd=e.target.closest("[data-sesdel]");if(sd){if(sd.dataset.sure!=="1"){sd.dataset.sure="1";sd.textContent="؟";setTimeout(()=>{sd.dataset.sure="";sd.textContent="×"},2500);return}
@@ -235,7 +241,7 @@ document.addEventListener("change",async e=>{
     const bad=["focus","brk","long","every"].find(k=>{const v=parseInt($("#ps-"+k).value,10);return !(v>=+$("#ps-"+k).min&&v<=+$("#ps-"+k).max)});
     if(bad&&e.type==="change"){toast("الرقم ده مش مقبول، بين "+$("#ps-"+bad).min+" و"+$("#ps-"+bad).max)}
     const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100)};
-    pset=next;
+    pset=next;paintFloat();
     if(setCol){try{await setCol.doc("pomo").set(next)}catch(_){toast("الإعدادات ماتحفظتش")}}
     render();return}
 });
