@@ -28,12 +28,13 @@ for p in ("", "old/", "test/"): ok(has(p + "sw.js") and has(p + "manifest.webman
 ok(has("beta/c/index.html"), "countdown links shared from /beta/ still open")
 ok(has("beta/sw.js"), "/beta/ keeps a worker, so the one already on people's devices is not left alone")
 
-SITE = "https://site.test/daftar-malek/"
+# the site's real address, every request answered from the build: the page's policy lets the editor's file load from there alone
+SITE = "https://malekahmed01.github.io/daftar-malek/"
 def serve(route):
     p = route.request.url.split("?")[0].split("#")[0][len(SITE):]
     f = os.path.join(out, p + "index.html" if p == "" or p.endswith("/") else p)
     if not os.path.isfile(f): return route.fulfill(status=404, body="")
-    route.fulfill(status=200, content_type="text/html; charset=utf-8" if f.endswith(".html") else "application/octet-stream", body=open(f, "rb").read())
+    route.fulfill(status=200, content_type="text/html; charset=utf-8" if f.endswith(".html") else "text/javascript" if f.endswith((".js", ".mjs")) else "application/octet-stream", body=open(f, "rb").read())
 with sync_playwright() as p:
     b = p.chromium.launch()
     def ctx(**k):

@@ -39,7 +39,8 @@ def typing(pg, i):
     K.press("Enter"); K.type("- [ ] مهمة"); K.press("Enter"); K.type("بعدها")
     ok(value(pg, i).endswith("- [ ] مهمة\n- [ ] بعدها"), f"{i}: the same with boxes: {value(pg, i)!r}")
     n = len(value(pg, i)); K.press("ControlOrMeta+z"); ok(len(value(pg, i)) < n, f"{i}: undo")
-    K.press("ControlOrMeta+Shift+z"); ok(len(value(pg, i)) == n, f"{i}: redo")
+    # a capital Z, as a keyboard sends with Shift: off a Mac a small one is read as undo
+    K.press("ControlOrMeta+Shift+Z"); ok(len(value(pg, i)) == n, f"{i}: redo")
     pg.evaluate("([i,t])=>{const b=document.getElementById(i);b.value=t;b.setSelectionRange(0,3)}", [i, "كلم هنا"])
     pg.locator(f'.mdx-box[data-md="{i}"] [data-mdb=bold]').click(); ok(value(pg, i) == "**كلم** هنا", f"{i}: the Bold button: {value(pg, i)!r}")
     pg.locator(f'.mdx-box[data-md="{i}"] [data-mdb=bold]').click(); ok(value(pg, i) == "كلم هنا", f"{i}: and again takes it off: {value(pg, i)!r}")

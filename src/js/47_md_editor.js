@@ -13,7 +13,8 @@ function mdOf(a){
   return b&&b.mdBox?b.mdBox.ta:a}
 
 function mdLoad(){
-  if(mdCm||mdAsked||Date.now()-mdFailed<60000)return;
+  /* the first draw can come before the line above has run; a later draw asks again */
+  if(!MD_LIB||mdCm||mdAsked||Date.now()-mdFailed<60000)return;
   mdAsked=import(new URL(MD_LIB,location.href).href).then(m=>{
     mdSet=mdParts(m);mdCm=m;mdMount();
     /* a note that opened in the read view while the file was on its way */
