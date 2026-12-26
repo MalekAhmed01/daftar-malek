@@ -106,7 +106,7 @@ function anyDone(){return doneLeaves().length>0}
 // the first step of an empty part of the week page; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
 // a part of the week page whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
-const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",daysheet:"الشيت اليومي",watch:"الفيديوهات"};
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",daysheet:"الشيت اليومي",watch:"الفيديوهات",notes:"الملاحظات"};
 function weekWait(col){
   if(arrived[col]===true)return "";
   if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;

@@ -2245,12 +2245,13 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .wv-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start;margin-block-start:8px}
 .wv-player{aspect-ratio:16/9;background:#000;border-radius:var(--ct-r-lg);overflow:hidden}
 .wv-frame{width:100%;height:100%;border:0;display:block}
-.wv-title{font-size:17px;margin:12px 0 4px;overflow-wrap:anywhere}
+.wv-title{font-size:17px;text-align:right;margin:12px 0 4px;overflow-wrap:anywhere}
 .wv-side .wv-meta{padding-inline:0}
 .wv-list{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .wv-list input{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:6px 10px;min-width:0;text-align:right}
 .wv-notes{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-lg);padding:12px;min-width:0}
-.wv-tie{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;margin-block-end:8px}
+.wv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block-end:8px}
+.wv-hint{font-size:12px;color:var(--muted)}
 .wv-box textarea{width:100%;min-height:240px;font:inherit;color:var(--ink);background:none;border:0;resize:vertical}
 .wv-box .cm-content{min-height:240px}
 .wv-box .cm-scroller{max-height:55vh;overflow-y:auto}
@@ -2259,5 +2260,5 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .wv-notes.over{outline:2px dashed var(--accent);outline-offset:-6px}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}.wv-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
-@media (pointer:coarse){.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
-  .wv-tie,.wv-meta .h-link,.wv-add input,.wv-add .btn,.wv-list input,.wv-one>.h-link{min-height:44px}}
+@media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
+  .wv-bar .btn,.wv-meta .h-link,.wv-add input,.wv-add .btn,.wv-list input,.wv-one>.h-link{min-height:44px}}

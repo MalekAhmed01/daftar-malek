@@ -217,7 +217,7 @@ function knav(){const labs=allLabels(),it=(v,ic,name)=>`<button type="button" cl
 function kTrashView(){const list=trash.filter(x=>x.kind==="note").sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
   return `<div class="k-trash-h"><span>النوتس اللي في المحذوفات بتتمسح لوحدها بعد أسبوع.</span>${list.length?`<button type="button" class="k-close" data-ktrashall="1">فضّي المحذوفات</button>`:""}</div>`+
     (list.length?`<div class="kgrid${kListView?" klist":""}" data-kgrid="trash">${list.map(x=>{const n=x.data||{};return `<article class="kcard ktr" data-tid="${esc(x.id)}" data-c="${esc(n.color||"")}">
-      ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):(n.text||""))}</div>
+      ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):kPreview(n.text))}</div>
       <div class="k-tools">${kIc("restore",`data-krestore="${esc(x.id)}"`,"رجّعها")}${kIc("trash",`data-ktrashdel="${esc(x.id)}"`,"امسحها خالص")}</div></article>`}).join("")}</div>`
       :`<div class="k-emptyp">${KI.trash}<p>مفيش نوتس في المحذوفات</p></div>`)}
 function kLabelsWin(){const labs=allLabels();

@@ -277,7 +277,7 @@ $("#paper-copy").addEventListener("click",()=>{
 document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
   const s=editing,p=parentOf(s);if(!p)return;closeEditor();
   if(await write(s.id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){toast("بقى تاسك أساسي");await syncParent(p.id);render()}});
-try{const v=localStorage.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=localStorage.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
+try{const v=localStorage.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics","watch"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=localStorage.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
 setTimeout(()=>routeSync(false),0);

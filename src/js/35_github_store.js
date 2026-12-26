@@ -395,8 +395,8 @@ document.addEventListener("click",e=>{
   meetCol.onSnapshot(snap=>{meetings=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(typeof x.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date="";if(typeof x.time!=="string"||!/^\d\d:\d\d$/.test(x.time))x.time="";return x});meetAlerts();if((view==="today"||view==="upcoming")&&!meetEdit)render()},()=>{});
   notesCol=db.collection("notes");
   db.collection("watch").onSnapshot(s=>{arrived.watch=true;watchCame(s)},watchFail);
-  db.doc("config/watch").onSnapshot(d=>{watchTie=!(d.exists&&d.data().tie===false);if(view==="watch")render()},()=>{});
-  notesCol.onSnapshot(snap=>{notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(view==="watch")wvBox(wvVideo()||{});if(keepTyping())pendingRender=true;else render()},()=>{});
+  /* the watch page draws its notes box only when the notes are here, so it says when they failed */
+  notesCol.onSnapshot(snap=>{arrived.notes=true;notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(view==="watch")wvBox(wvVideo()||{});if(keepTyping())pendingRender=true;else render()},()=>{if(!arrived.notes){arrived.notes="bad";if(view==="watch")render()}});
   projCol=db.collection("projects");
   projCol.onSnapshot(snap=>{
     projects=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];return x});

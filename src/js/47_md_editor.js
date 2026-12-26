@@ -211,7 +211,8 @@ function mdParts(cm){
   /* list signs, with the spaces before them */
   const PRE=/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
   /* by the words, not by the signs: the x of a ticked box is a Latin letter too */
-  const ltr=t=>{const m=/\p{L}/u.exec(t.replace(PRE,""));return !!m&&!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(m[0])};
+  /* a link's address is not the line's words: a minute or a picture would turn an Arabic line around */
+  const ltr=t=>{const m=/\p{L}/u.exec(t.replace(PRE,"").replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1"));return !!m&&!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(m[0])};
 
   function look(view){
     const st=view.state,doc=st.doc,out=[],atoms=[],code=[],focus=view.hasFocus;

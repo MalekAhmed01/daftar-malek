@@ -46,7 +46,8 @@ def template(page):
         "font-src https://fonts.gstatic.com data:",
         "img-src 'self' data: blob: https://i.ytimg.com",      # a video's picture (50_watch.js)
         "connect-src " + " ".join(CONNECT + supabase(page)),
-        "frame-src blob: https://www.youtube-nocookie.com", "object-src blob:",   # the video player          # a PDF from the library, in the browser's own viewer
+        "frame-src blob: https://www.youtube-nocookie.com",   # the video player
+        "object-src blob:",          # a PDF from the library, in the browser's own viewer
         "worker-src 'self'", "manifest-src 'self'",
         "base-uri 'none'", "form-action 'none'"])
 

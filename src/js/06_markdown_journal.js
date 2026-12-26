@@ -56,7 +56,7 @@ const J_HEAD="## أرقام اليوم", J_ONE=/^\s*[-*+] (الروتين(?=: )|
 /* the text without the numbers daySummaryMd wrote: the hidden line, the heading, each kind of line it writes once, and under «خلص N:» N tasks at
    most. Whatever else is there, after them or between them, is the user's and stays. Empty lines a formatter put between them are skipped.
    Without the hidden line it is ours only when such a line follows the heading. */
-function jStrip(t){t=String(t||"");if(!t.includes(J_MARK)&&!t.includes(J_HEAD))return t;
+function jStrip(t){t=String(t||"").replace(/!\[[^\]]*\]\(file:[^)]*\)/g,"[صورة]");if(!t.includes(J_MARK)&&!t.includes(J_HEAD))return t;
   const L=t.split("\n"),out=[],skip=i=>{while(i<L.length&&!L[i].trim())i++;return i};let found=false;
   for(let i=0;i<L.length;i++){
     const mark=L[i].includes(J_MARK),at=mark?skip(i+1):i,head=(L[at]||"").trim()===J_HEAD,seen=new Set(),own=[];

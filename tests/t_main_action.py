@@ -7,7 +7,7 @@ def lum(c):
 def cr(a, b): a, b = sorted((lum(a), lum(b)), reverse=True); return (a+.05)/(b+.05)
 FILLED = """()=>{const probe=document.createElement('i');probe.style.background='var(--accent)';document.body.append(probe);const acc=getComputedStyle(probe).backgroundColor;probe.remove();
   return [...document.querySelectorAll('#view :is(.btn,.ct-btn)')].filter(e=>e.offsetParent&&getComputedStyle(e).backgroundColor===acc).map(e=>({t:e.innerText.trim(),bg:getComputedStyle(e).backgroundColor,ink:getComputedStyle(e).color}))}"""
-STATES = [("focus", "", "ابدأ"), ("countdown", "", "عد جديد"), ("content", "", "فيديو جديد"), ("files", "", "ضيف ملف"),
+STATES = [("focus", "", "ابدأ"), ("watch", "", "إضافة"), ("countdown", "", "عد جديد"), ("content", "", "فيديو جديد"), ("files", "", "ضيف ملف"),
           ("countdown", "document.querySelector('[data-cdn-add]').click()", "احفظ"),
           ("focus", "document.querySelector('[data-goalnew]').click()", "ابدأ"),
           ("clients", "", "أضف"), ("clients", "document.querySelector('[data-cledit]').click()", "احفظ"),

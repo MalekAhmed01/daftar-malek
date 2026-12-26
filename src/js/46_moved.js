@@ -25,7 +25,7 @@ async function movedWords(){
   await Promise.race([Promise.allSettled(all.map(f=>{try{return f()}catch(_){}})),movedSleep(20000)]);await movedSleep(400)}
 /* a file or a calendar event on its way is waited for, up to 5 minutes: its row comes after it. Words typed meanwhile are taken too */
 async function movedLastWords(){
-  const busy=()=>fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
+  const busy=()=>picBusy||fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
   do{t=Date.now();await movedWords();while(busy()&&Date.now()<end)await movedSleep(500)}while(Date.now()-t>1000&&Date.now()<end)}
 
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */

@@ -12,7 +12,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeApply)
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set],[data-dark-set]");if(!b)return;
   try{if(b.dataset.darkSet)localStorage.setItem(DARK_KEY,b.dataset.darkSet);else if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
-const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["analytics", "التحليلات"], ["journal", "اليوميات"], ["files", "الملفات"]];
+const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["analytics", "التحليلات"], ["watch", "المشاهدة"], ["journal", "اليوميات"], ["files", "الملفات"]];
 {const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
 document.addEventListener("change",async e=>{
   const k=e.target&&e.target.dataset&&e.target.dataset.mn;if(!k)return;

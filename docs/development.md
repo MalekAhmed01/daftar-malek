@@ -213,6 +213,12 @@ A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). T
 
 `src/js/49_analytics.js`: the analytics page (`#/analytics`). Totals compared with the 30 days before, a line of done tasks (SVG, today on the left), a ring of focus by section, six months of money and a habits grid; pressing a day or a month writes its numbers. Sleep is shown as bars. Nothing is sent anywhere. Sleep and money appear only when those sections are on. Tests: `t_analytics.py`.
 
+## The watch page and pictures in notes
+
+`src/js/50_watch.js`: `#/watch`. A video is `watch/w<ytId>`; its notes are the ordinary note `notes/nw<ytId>`, saved with `patch` (text merged line by line). The notes are plain; the left or right arrow on an empty line, or the button, writes `- [m:ss](https://youtu.be/<id>?t=s)` there. The player is an `iframe` from `youtube-nocookie.com` driven by `postMessage`; no YouTube script is loaded. The title comes from YouTube's oEmbed. The place in the video is saved every 30 seconds, on pause and on leaving; a video watched to the end starts over. The page cannot block the ads of YouTube's frame.
+
+`src/js/51_pictures.js`: a picture dropped or pasted on any writing box is shrunk to 1600px, saved as `files/pics/<name>.jpg` (the data repo, or the account's storage) and written as `![](file:files/pics/<name>.jpg)`. `sb_backup.py` carries these files. Limits: a picture needs a connection; a picture taken out of a note stays in storage; the Obsidian file keeps the line but cannot show the picture. Tests: `t_watch.py`.
+
 ## The writing box of the notes and the journal
 
 `src/js/47_md_editor.js`. The text is Markdown and its look shows while typing; the signs (`**`, `##`) show only where the cursor is. The

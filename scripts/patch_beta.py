@@ -81,7 +81,7 @@ a = src.index("const sbLS={"); b = src.index("\n", a); src = src[:a] + src[a:b].
 rep('let sbSess=sbLS.get(SB_SESS);', '''let sbSess=sbLS.get(SB_SESS),btShared=/^#\\/shared/.test(location.hash)||!!LS.getItem("shared-first");   // btShared: they came for the shared clients. Kept until the tour is done
 {const k="daftar-share-session",s=sbLS.get(k);if(s){if(!sbSess&&sbLS.set(SB_SESS,s)){sbSess=s;btShared=true}sbLS.set(k,null)}if(btShared)try{LS.setItem("shared-first","1")}catch(_){}}''')
 # the page opens where it was left, also at the shared clients: for a partner they are all there is
-rep('["today","upcoming","focus","all","clients","notes","content","week","analytics"].includes(v)', '["today","upcoming","focus","all","clients","notes","content","week","analytics","shared"].includes(v)')
+rep('["today","upcoming","focus","all","clients","notes","content","week","analytics","watch"].includes(v)', '["today","upcoming","focus","all","clients","notes","content","week","analytics","watch","shared"].includes(v)')
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
@@ -490,7 +490,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <div class="bt-err" id="bt-ae" role="status"></div>
     <button class="btn" type="button" data-bt="tour">شوف الجولة التعريفية</button>
     <div class="bt-row"><button class="btn" type="button" data-bt="export">نزّل داتاي</button><button class="btn" type="button" data-bt="import">رجّع داتا من ملف</button><input type="file" id="bt-imp" accept=".json,application/json" hidden></div>
-    <p class="bt-note" id="bt-expnote">ملف الداتا لا يحتوي على الملفات وصور العد التنازلي: نزّلها من الملاحظات، ثم الملفات.</p>
+    <p class="bt-note" id="bt-expnote">ملف الداتا لا يحتوي على الملفات وصور العد التنازلي ولا صور الملاحظات. الملفات تنزّلها من الملاحظات، ثم الملفات.</p>
     <div class="bt-row"><button class="btn" type="button" data-bt="logout">اخرج</button></div>
     <div class="bt-danger-zone"><button class="btn bt-danger" type="button" data-bt="del">امسح حسابي وكل داتاي</button>
       <div class="bt-delbox" id="bt-delbox" hidden><p id="bt-delwarn">هيتمسح الحساب وكل الداتا اللي فيه (تاسكات، نوتس، عملاء، يوميات…)، ومش هترجع. لو عايز نسخة، دوس «نزّل داتاي» الأول.</p><p id="bt-delsh">العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم مع الحساب. المساحة التي فيها شريك تبقى عند شريكك، ويبقى اسمك على عملك القديم فيها. والمساحة التي ليس فيها غيرك يتم إغلاقها، ولا يمكن فتحها بعد ذلك.</p>
@@ -510,7 +510,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out, with the unsent edits of every open tab in it. "" = all sent, else what to tell the user. */
 /* a library file or a countdown picture on its way: it is not in the queue */
-const btSendingFile=()=>fBusy||fSaving||cdnSending?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
+const btSendingFile=()=>fBusy||fSaving||cdnSending||picBusy?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
 /* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
 function btPut(){return Promise.allSettled([wvLeave,ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
 const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);

@@ -26,7 +26,7 @@ while(n=w.nextNode()){if(!n.textContent.trim())continue;const el=n.parentElement
  const b=bg(el),c=rgba(s.color);c[3]*=op;const f=over(c,b),a=L(f),d=L(b),k=(Math.max(a,d)+.05)/(Math.min(a,d)+.05);
  if(k<4.45)out.add(n.textContent.trim().slice(0,22)+" "+k.toFixed(2)+" ."+(el.className||el.tagName))}
 return [...out].slice(0,8)}"""
-VIEWS = ["today", "all", "week", "analytics", "proj", "notes", "content", "journal", "clients", "focus", "routine", "money", "countdown", "files", "settings"]
+VIEWS = ["today", "all", "week", "analytics", "watch", "proj", "notes", "content", "journal", "clients", "focus", "routine", "money", "countdown", "files", "settings"]
 SIZES = {12, 13, 15, 17, 20, 26}
 SEEN = """()=>[...new Set([...document.querySelectorAll('body *')].filter(e=>e.offsetParent&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&!e.closest('.test-flag,.cdn-tile,.fbadge')).map(e=>parseFloat(getComputedStyle(e).fontSize)))]"""
 
