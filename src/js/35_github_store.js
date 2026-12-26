@@ -358,7 +358,7 @@ document.addEventListener("click",e=>{
   col.onSnapshot(snap=>{
     tasks=snap.docs.map(d=>{const x=safeDays(normArea({id:d.id,...d.data()}));if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;weekCame("tasks");render();if(first&&pomo)paintPomo();
   },()=>{const first=!loaded;loaded=true;weekFail("tasks");
-    if(first&&view!=="week"&&view!=="analytics")$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
+    if(first&&view!=="analytics")$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
   const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="notes"||view==="content")};
   routCol=db.collection("routine");
   routCol.onSnapshot(snap=>{

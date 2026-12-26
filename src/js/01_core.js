@@ -58,6 +58,7 @@ document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{cons
    iOS 16 and Chrome 103, where calling it stops the script */
 function inTime(ms){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
+let anTab="week";   // the tab of «التحليلات»: "week" or "month" (49_analytics.js)
 
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
 /* a press on «رجوع» leaves the cursor in the box being written in, or the redraw after it would empty that box */

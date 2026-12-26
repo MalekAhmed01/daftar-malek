@@ -141,10 +141,17 @@ function anHabits(){
       <span class="an-dots" aria-hidden="true">${two.map(d=>`<i class="${hbDone(d,it.id)?"on":""}" title="${esc(fmtShort(d))}: ${hbDone(d,it.id)?"تم":"لم يتم"}"></i>`).join("")}</span></div>`}).join("")+
     `<div class="an-axis"><span>${esc(fmtShort(two[0]))}</span><span>اليوم</span></div>`}
 
+// one page, two tabs: the week (28_render.js) and the last 30 days
+function analyticsPage(){
+  const tab=(k,n)=>`<button type="button" class="chip" data-antab="${esc(k)}" aria-pressed="${anTab===k}">${n}</button>`;
+  return `<div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}</div>`+(anTab==="week"?weekView():analyticsView())}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-antab]");if(!el)return;anTab=el.dataset.antab;render();
+  const again=document.querySelector(`#view [data-antab="${anTab}"]`);if(again)again.focus({preventScroll:true})});
 function analyticsView(){
   const days=anDays(30),per={};
   doneLeaves().forEach(t=>{per[t.doneDate]=(per[t.doneDate]||0)+1});
   return `<div class="an">${anStats(days,per)}
+    ${arrived.tasks===true?anCard("insights","نظرة أوسع","آخر 30 يومًا",insightsList()):""}
     ${anCard("days","المهام المنجزة يومًا بيوم","آخر 30 يومًا",anTrend(days,per))}
     ${anCard("areas","ساعات التركيز حسب القسم","آخر 30 يومًا",anAreas(days))}
     ${dsOn()&&(!dsLoaded||Object.keys(dsDocs).some(d=>anSlept(d)>0))?anCard("sleep","النوم والإنجاز","آخر 30 يومًا",anSleep()):""}

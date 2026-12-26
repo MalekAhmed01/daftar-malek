@@ -27,7 +27,7 @@ with page(390, 844) as pg:
     # the focus happens inside the tap itself (iOS): read it in the same task as the click
     got = pg.evaluate("(()=>{document.querySelector('#tabs [data-quickadd]').click();return document.activeElement.id})()")
     ok(got == "cap-title", "«+» puts the cursor in the sheet inside the tap itself: " + str(got))
-    ok(pg.evaluate("view") == "week", "and stays on the screen I was on")
+    ok(pg.evaluate("view") == "analytics", "and stays on the screen I was on")
     ok(pg.evaluate("document.querySelector('#cap').getAttribute('aria-modal')") == "true", "it is a modal dialog")
     ok(pg.inner_text("#cap-daylbl") == "بدون يوم", "no day on other screens: " + pg.inner_text("#cap-daylbl"))
     add(pg, "مهمة من الأسبوع")
@@ -223,8 +223,8 @@ with page(1000, 800) as pg:
     for name, js in [("the editor", "openEditor(null)"), ("search", "document.getElementById('search-ov').hidden=false"), ("the paper copy", "document.getElementById('paper-ov').hidden=false")]:
         pg.tab("week"); pg.evaluate(js); pg.wait_for_timeout(200); pg.evaluate("document.activeElement.blur()")
         pg.keyboard.press("n"); pg.wait_for_timeout(100)
-        ok(not pg.evaluate(OPEN) and pg.evaluate("view") == "week", "N does nothing over " + name)
+        ok(not pg.evaluate(OPEN) and pg.evaluate("view") == "analytics", "N does nothing over " + name)
         pg.evaluate("document.querySelectorAll('.overlay').forEach(e=>e.hidden=true)"); pg.wait_for_timeout(200)
     pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Shift+N")
-    ok(not pg.evaluate(OPEN) and pg.evaluate("view") == "week", "Shift+N does nothing")
+    ok(not pg.evaluate(OPEN) and pg.evaluate("view") == "analytics", "Shift+N does nothing")
 done()

@@ -82,21 +82,13 @@ with page(1280,720) as pg:
 for store in STORES:
   with page(1280,800,init=NO_COPY,**store) as pg:
       empty(pg); pg.evaluate(ROUT); pg.tab("week"); pg.wait_for_timeout(300)
-      ok(pg.locator("#view .tb-bars").count()==0,"no empty bars")
       ok(pg.locator("#view .wrow.zero").count()==0,"nothing is painted as missed")
       ok(pg.locator("#view [data-nav=today]").count()==1 and "أول مهمة" in pg.inner_text("#view"),"it says the first step")
-      ok("لم يتم تعليم" in pg.inner_text("#view"),"the routine has arrived by itself, and says its first step")
-      pg.locator("#view [data-trend=focus]").click(); pg.wait_for_timeout(200)
-      ok(pg.locator("#view .tb-bars").count()==0 and "لا يوجد وقت تركيز" in pg.inner_text("#view"),"focus time: a first step too, no empty bars")
-      ok(pg.locator("#view [data-nav=today]").count()==1,"focus time: the routine's own button opens today")
-      pg.locator("#view [data-trend=tasks]").click(); pg.wait_for_timeout(200)
-      pg.evaluate("routineItems=[];render()"); ok("الروتين الثابت" not in pg.inner_text("#view"),"no routine items: no bare heading")
-      pg.evaluate(ROUT); pg.evaluate("arrived.routine=false;render()"); ok("لم يتم تعليم" not in pg.inner_text("#view"),"routine not loaded yet: nothing is claimed")
-      pg.evaluate("arrived.routine=true;render()")
+      pg.evaluate("arrived.tasks=false;render()"); ok("أول مهمة" not in pg.inner_text("#view"),"tasks not loaded yet: nothing is claimed")
+      pg.evaluate("arrived.tasks=true;render()")
       pg.locator("#view [data-nav=today]").first.click(); pg.wait_for_timeout(300); ok(pg.evaluate("view")=="today","the button opens today")
-      # with one task done the chart is back; with one old routine mark the zeros are real
+      # with one task done the week's numbers are back
       pg.evaluate("col.doc('d1').set({title:'x',area:'work',status:'done',doneDate:today(),doneAt:Date.now(),planDate:today(),createdAt:Date.now(),pri:'blue'})")
-      pg.evaluate("routCol.doc(plusDays(-30)).set({d:plusDays(-30),done:{a:true}})"); pg.wait_for_timeout(400); pg.tab("week"); pg.wait_for_timeout(300)
-      ok(pg.locator("#view .tb-bars").count()==1,"the chart shows")
-      ok("0/7" in pg.inner_text("#view"),"the routine counts show")
+      pg.wait_for_timeout(400); pg.tab("week"); pg.wait_for_timeout(300)
+      ok(pg.locator("#view .wrow").count()>0 and pg.locator("#view .dnav").count()==1,"the week shows")
 done()

@@ -12,7 +12,7 @@ with page(1100,900) as pg:
         at(pg,iso); g=pg.evaluate(DAYS); ok((g["d"],g["m1"],g["p1"],g["p2"],g["ago6"])==want and g["ago"]==g["m1"] and g["l"]=="بكره",f"{iso}: {g['d']} {g['m1']} {g['p1']} {g['p2']} {g['ago6']}")
         for v in ("week","upcoming","today"):
             pg.evaluate(f"goView('{v}')")
-        bars=pg.evaluate("(()=>{goView('week');return [...document.querySelectorAll('.tb-days span')].map(s=>+s.textContent)})()"); days=pg.evaluate("[...Array(14)].map((_,i)=>+plusDays(i-13).slice(8))"); ok(bars==days and len(set(bars))==14,f"{iso}: the 14-day chart has 14 different days {bars}")
+        bars=pg.evaluate("(()=>{goView('focus');return [...document.querySelectorAll('.tb-days span')].map(s=>+s.textContent)})()"); days=pg.evaluate("[...Array(14)].map((_,i)=>+plusDays(i-13).slice(8))"); ok(bars==days and len(set(bars))==14,f"{iso}: the 14-day chart has 14 different days {bars}")
 T=testclock.today().isoformat()
 with page(1100,900) as pg:
     at(pg,T+"T23:59:30"+testclock.noon().isoformat()[-6:]); tom=pg.evaluate("plusDays(1)")
