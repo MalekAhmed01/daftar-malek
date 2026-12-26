@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-zDs2+qPhwVrdA3GIXSq6M+G99SHxTNX7W5Wny8gj0Ec=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-p870JcCAaBmY8eavmXLarwRJSNemR3RsVEB0jMT/y7M=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2684,15 +2684,16 @@ html body.has-wvmini .ct-pop{z-index:80}
 .wv-skip{position:absolute;z-index:3;inset-inline-start:52px;background:var(--sheet)}
 .wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
-body{--wv-wide:min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9);--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9));--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
 body.wv-afloat{--wv-def:520px}
 .wv-afloat.wv-full .wv-side{order:1}.wv-afloat.wv-full .wv-slot{display:none}.wv-afloat.wv-full .wv-notes{max-width:none}.wv-afloat.wv-full .wv-ctl{margin-top:0}
-html body.wv-afloat.wv-afloat #wv-player.wv-float{--wv-l:16px;--wv-b:calc(72px + env(safe-area-inset-bottom,0px))}
-html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + 72px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat.wv-afloat #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
 .wv-afloat #wv-player .wv-mini-shut{display:none}
+.wv-afloat.wv-full .wv-box .cm-content{padding-bottom:60vh}   /* or the last lines cannot be scrolled out from under the video */
 @media (min-width:960px){
   html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
   html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}
@@ -2734,7 +2735,12 @@ html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pom
   html body.has-wvmini{padding-left:372px!important}
   html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov,#overlay,#kmodal,#bkread){padding-left:372px!important;padding-bottom:0!important}
   html body.has-wvmini #pomo.pomo,html body.has-wvmini #news{left:372px;right:0;width:auto}
-  html body.has-wvmini.side-open #side{left:372px;bottom:0;max-height:calc(100dvh - 12px)}}
+  html body.has-wvmini.side-open #side{left:372px;bottom:0;max-height:calc(100dvh - 12px)}
+  /* no bar here, so no height is taken from the page: the video itself keeps its size (never under 200×200) */
+  html body #wv-player.wv-float .wv-screen{height:200px}html body.wv-short #wv-player.wv-float .wv-screen{height:152px}
+  html body.has-wvmini .toast{left:calc(50% + 186px);max-width:calc(100vw - 396px);bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+/* messages keep off the video wherever it is (52_player.js measures it) */
+html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-msg)!important}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:1180px){.wv-row{grid-template-columns:repeat(3,minmax(0,1fr))}.wv-row>:nth-child(4){display:none}.wv-lays span,.wv-hint{display:none}}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}
@@ -2898,9 +2904,9 @@ function wvKind(v){return v.kind||"video"}
 function wvSeatRead(){
   let b=null;try{b=JSON.parse(LS.getItem("wvSeat"))}catch(_){}
   const part=x=>Number.isFinite(x)&&x>=0&&x<=1?x:0;
-  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0}}
+  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0,moved:!!(b&&(b.moved||b.fx||b.up))}}
 var wvSeat=wvSeatRead(),wvHold=null;
-var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
+var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvDead=false,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
 /* the address that names what the device keeps for one copy of the notebook: its Obsidian folder, the books' files, a note not finished. A copy that moved keeps its
    old names (#45): /old/ was at the main address, and the accounts page was at /beta/ (scripts/patch_beta.py) */
 /* AT is in the first script here: scripts/patch_trial.py */
@@ -8457,7 +8463,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="787191822313";
+const NV_ID="883957494687";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -10432,7 +10438,7 @@ const BT_ROW={
   dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btNum(v.egp)&&btIs(v.day,BT_DAY),
   dealedits:v=>btStr(v.dealId)&&btNum(v.at)&&btStr(v.note),
   clients:v=>btStr(v.name),
-  watch:v=>v.kind==="shelf"?wvListOk(v)&&btNum(v.order)&&btNum(v.addedAt):wvOk(v)&&btIs(v.ytId,WV_YT)&&btIs(v.thumb,WV_THUMB)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.idx)&&btNum(v.addedAt)&&btNum(v.openedAt)};
+  watch:v=>v.kind==="shelf"?wvListOk(v)&&btNum(v.order)&&btNum(v.addedAt)&&(v.listen==null||typeof v.listen==="boolean"):wvOk(v)&&btIs(v.ytId,WV_YT)&&btIs(v.thumb,WV_THUMB)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.idx)&&btNum(v.addedAt)&&btNum(v.openedAt)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من "+BT_MAXFILE/1048576+" ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
@@ -13149,8 +13155,13 @@ for(const type of ["dragover","drop"])addEventListener(type,e=>{if(picFiles(e)&&
    YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
 /* one press on something from a listening list: it plays in the small card, where the press was */
 function wvListen(v){
-  if(v.id===wvPid&&wvFrame()){if(!wvOn&&wvKind(v)!=="spotify")wvPress("play");return}
+  if(v.id===wvPid&&wvFrame()){
+    if(!wvDead){if(!wvOn&&wvKind(v)!=="spotify")wvPress("play");return}
+    wvStop()}
+  if(!v.title)wvName(v.id,{ytId:v.ytId,kind:v.kind,ref:v.ref});
   wvAuto=true;wvStart(v,true)}
+/* put where CSS says on a phone on its side: beside the page, so it is not moved there */
+function wvSide(){return matchMedia("(max-width:959px) and (max-height:500px)").matches}
 function wvItem(){return watchList.find(v=>v.id===wvPid)}
 function wvFrame(){return document.querySelector("#wv-player iframe.wv-frame")}
 /* keep: asked for away from its page, so it is not taken away for not being on it */
@@ -13174,8 +13185,9 @@ function wvStart(v,keep){
   box.querySelector(".wv-screen").innerHTML=`<iframe class="wv-frame" src="${esc(src)}" title="المشغل" referrerpolicy="strict-origin-when-cross-origin"
     sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation${sp?" allow-forms allow-storage-access-by-user-activation":""}"
     allow="autoplay; encrypted-media; picture-in-picture; fullscreen${sp?"; clipboard-write":""}" allowfullscreen></iframe>`;
-  clearTimeout(wvDeaf);wvQuiet(false);
-  if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvQuiet(true);wvCtl()},wvWait)}
+  clearTimeout(wvDeaf);wvDead=false;wvQuiet(false);
+  if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvDead=true;wvQuiet(true);wvCtl();
+    if(!document.querySelector("#view .wv-noans"))toast("لم يستجب مشغل YouTube. تحقق من الاتصال، ثم اضغط عليه مرة أخرى.")},wvWait)}
   wvPlace()}
 function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
@@ -13219,25 +13231,38 @@ function wvPlace(){
 function wvAfloat(){return wvFull&&innerWidth>=960&&!document.body.classList.contains("wv-low")}
 /* the small player where it was put (app.css does the sums). A window over the page has it in its own corner, at its own size */
 function wvSpot(mini){
-  const over=mini&&wvCovered();
+  /* the phone's sections sheet comes up from the bottom, like a window */
+  const over=mini&&(wvCovered()||matchMedia("(max-width:959px)").matches&&document.body.classList.contains("side-open"));
   const b=document.body,to=mini&&!over?{"--wv-fx":wvSeat.fx,"--wv-up":wvSeat.up,"--wv-w":wvSeat.w?wvSeat.w+"px":""}:{"--wv-fx":"","--wv-up":"","--wv-w":""};
   for(const k in to)if(b.style.getPropertyValue(k)!==String(to[k]))b.style.setProperty(k,to[k]);
-  b.classList.toggle("wv-moved",mini&&!over&&!!(wvSeat.fx||wvSeat.up));
+  b.classList.toggle("wv-moved",mini&&!over&&!!wvSeat.moved);
   /* the page and its messages make room for it only while it is near the bottom */
-  b.classList.toggle("has-wvmini",mini&&(over||wvSeat.up<.15||matchMedia("(max-width:959px) and (max-height:500px)").matches))}
+    /* the wide full screen: the card starts above the controls, however high they are */
+  const side=b.classList.contains("wv-afloat")&&document.querySelector("#view .wv-side"),foot=side?side.offsetHeight+8+"px":"";
+  if(b.style.getPropertyValue("--wv-foot")!==foot)b.style.setProperty("--wv-foot",foot);
+  /* where it really is, after the floor of the timer and the tabs: the page makes room for it while it is low, and messages go above it
+     (or, when there is no room above, to the top of the screen), never over the video */
+  const p=document.querySelector("#wv-player"),r=mini&&p.getBoundingClientRect(),z=ctZoom(),low=r?innerHeight-r.bottom:0;
+  b.classList.toggle("has-wvmini",mini&&(over||wvSide()||low<170*z||wvSeat.up<.15));
+  const lift=!!r&&!wvSide()&&low<230*z,msg=lift?(r.top>90*z?(innerHeight-r.top)/z+8:innerHeight/z-64)+"px":"";
+  b.classList.toggle("wv-lift",lift);if(b.style.getPropertyValue("--wv-msg")!==msg)b.style.setProperty("--wv-msg",msg)}
 function wvDragTo(left,top){
   const r=document.querySelector("#wv-player").getBoundingClientRect(),part=(x,n)=>n>0?Math.min(1,Math.max(0,x/n)):0,m=16*ctZoom();
-  wvSeat.fx=part(left-m,innerWidth-2*m-r.width);wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);wvPlace()}
+  /* only what moved: a move up must not forget the sideways place, where there is no room for it now or the floor holds the card up */
+  if(Math.abs(left-r.left)>1&&innerWidth-2*m>r.width)wvSeat.fx=part(left-m,innerWidth-2*m-r.width);
+  if(Math.abs(top-r.top)>1&&innerHeight-2*m>r.height)wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);
+  wvSeat.moved=true;wvPlace()}
 function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{LS.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");
   p.addEventListener("pointerdown",e=>{
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
-    if(e.button||!p.classList.contains("wv-float")||wvCovered()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    if(e.button||!p.classList.contains("wv-float")||wvCovered()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
   addEventListener("pointermove",e=>{
     const h=wvHold;if(!h||e.pointerId!==h.id)return;
+    if(!e.buttons){drop(e);return}   // the release was never heard
     const dx=e.clientX-h.x,dy=e.clientY-h.y;
     if(!h.on){if(Math.hypot(dx,dy)<5)return;h.on=true;p.setPointerCapture(h.id);document.body.classList.add("wv-held")}
     if(!h.e){wvDragTo(h.r.left+dx,h.r.top+dy);return}
@@ -13253,7 +13278,7 @@ function wvSeatKeep(){try{LS.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}
   addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
   p.addEventListener("keydown",e=>{
     const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
-    if(!d||!e.target.closest(".wv-mini-title")||wvCovered())return;
+    if(!d||!e.target.closest(".wv-mini-title")||wvCovered()||wvSide())return;
     e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
   p.addEventListener("click",e=>{
     if(!e.target.closest("[data-wv-size]")||wvCovered())return;
@@ -13360,7 +13385,7 @@ function wvHeard(i){
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{
   const f=wvFrame();if(e.origin!==WV_HOST||!f||e.source!==f.contentWindow)return;
-  clearInterval(wvHi);if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
+  clearInterval(wvHi);wvDead=false;if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
   let m;try{m=JSON.parse(e.data)}catch(_){return}
   const v=wvItem();wvLive=true;
   if(v&&wvKind(v)==="list"){
@@ -13372,6 +13397,14 @@ addEventListener("message",e=>{
   else if(wvAuto)wvDo("playVideo");
   wvAuto=false;
   if(m&&m.info&&typeof m.info==="object"){wvHeard(m.info);wvCtl()}});
+/* typing on the wide full screen: the line being written comes out from under the video */
+function wvClearCaret(){
+  if(!document.body.classList.contains("wv-afloat"))return;
+  const s=getSelection(),at=s.rangeCount&&s.anchorNode,el=at&&(at.nodeType===1?at:at.parentElement),box=el&&el.closest("#view .wv-box");if(!box)return;
+  let r=s.getRangeAt(0).getBoundingClientRect();if(!r.height)r=el.getBoundingClientRect();
+  const c=document.querySelector("#wv-player").getBoundingClientRect();
+  if(r.left<c.right&&r.right>c.left&&r.top<c.bottom&&r.bottom>c.top&&c.top-box.getBoundingClientRect().top>r.height+8)box.scrollTop+=(r.bottom-c.top+12)}
+document.addEventListener("selectionchange",()=>requestAnimationFrame(wvClearCaret));
 /* ===== the watch page's pages: the first page, a list, an item; their menus and their window =====
    Each has an address (#/watch, #/watch/list/<id>, #/watch/item/<id>, …/full), so Back and Forward work: wvGo() goes to one, wvAt() reads it.
    A list is a row of its own in watch, c_<id> {kind:"shelf",title,order}, and an item names it by its id: renaming a list or removing it is
@@ -13428,7 +13461,7 @@ async function wvListKind(id){
   const l=wvLists.find(x=>x.id===id);if(!l)return;
   const to=l.listen!==true,set=listen=>wvCol().doc(id).update({listen});
   try{await set(to)}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return}
-  toast(to?"صارت قائمة استماع":"صارت قائمة مشاهدة",()=>set(!to))}
+  toast((to?"أصبحت قائمة استماع":"أصبحت قائمة مشاهدة")+capHeld(),()=>set(!to))}
 async function wvListRemove(id){
   const l=wvLists.find(x=>x.id===id);if(!l)return;
   const {id:_,...row}=l;
@@ -13697,7 +13730,10 @@ async function wvSubmit(){
     if(w.kind==="add"){if(await wvPickNew()&&wvWin===w)await wvAddLinks();return}
     const name=document.querySelector("#wv-name").value.trim();
     if(!name){wvSaid("اكتب اسمًا أولًا.");return}
-    if(w.kind==="list"){const id=await wvNewList(name,!!document.querySelector('#wv-ov [data-wv-kind="listen"][aria-pressed="true"]'));if(id&&wvWin===w)wvShut(()=>{if(w.item)wvMoveTo(w.item,id);else wvGo("list/"+id)});return}
+    if(w.kind==="list"){
+      const hear=!!document.querySelector('#wv-ov [data-wv-kind="listen"][aria-pressed="true"]');
+      if(hear&&wvLists.some(l=>l.title===name.replace(/\s+/g," ").slice(0,40)&&l.listen!==true)){wvSaid("توجد قائمة مشاهدة بهذا الاسم. غيّر نوعها من خيارات القائمة.");return}
+      const id=await wvNewList(name,hear);if(id&&wvWin===w)wvShut(()=>{if(w.item)wvMoveTo(w.item,id);else wvGo("list/"+id)});return}
     if(w.kind==="ren"&&wvLists.some(l=>l.id!==w.id&&l.title===name)){wvSaid("توجد قائمة بهذا الاسم.");return}
     try{await wvCol().doc(w.id).update({title:name})}catch(_){wvSaid("تعذّر الحفظ. أعد المحاولة.");return}
     if(wvWin===w)wvShut()
