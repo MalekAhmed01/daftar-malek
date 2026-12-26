@@ -57,14 +57,14 @@ for build in (None, SB_BUILD):
         src = pg.get_attribute("#wv-player iframe.wv-frame", "src")
         ok(src.startswith(f"https://www.youtube.com/embed/{YT}?") and "enablejsapi=1" in src and "start=90" in src, "from YouTube's ordinary address, which knows a Premium account: " + src)
         ok(until(pg, "document.querySelector('.mdx-box[data-md=\"w-text\"] .cm-content')"), "the notes are the app's Markdown editor")
-        # a note is plain words; an arrow on an empty line brings the minute
+        # a note is plain words; Ctrl or ⌘ with an arrow on an empty line brings the minute (the arrow alone only moves, t_keys.py)
         pg.click("#w-text"); pg.keyboard.type("general thought")
         ok(pg.input_value("#w-text") == "general thought", "typing adds no minute by itself: " + repr(pg.input_value("#w-text")))
-        pg.keyboard.press("Enter"); pg.keyboard.press("ArrowLeft"); pg.keyboard.type("فكرة أولى")
+        pg.keyboard.press("Enter"); pg.keyboard.press("Control+ArrowLeft"); pg.keyboard.type("فكرة أولى")
         v = pg.input_value("#w-text"); stamp = f"- [1:30](https://youtu.be/{YT}?t=90) "
-        ok(v == "general thought\n" + stamp + "فكرة أولى", "the left arrow on an empty line adds the minute: " + repr(v))
+        ok(v == "general thought\n" + stamp + "فكرة أولى", "Ctrl with the left arrow on an empty line adds the minute: " + repr(v))
         ok(pg.evaluate("getComputedStyle([...document.querySelectorAll('.mdx-box[data-md=\"w-text\"] .cm-line')].pop()).direction") == "rtl", "an Arabic line with a minute stays right to left")
-        pg.keyboard.press("Enter"); pg.keyboard.press("ArrowRight"); pg.keyboard.type("second")
+        pg.keyboard.press("Enter"); pg.keyboard.press("Control+ArrowRight"); pg.keyboard.type("second")
         ok(pg.input_value("#w-text").endswith("\n" + stamp + "second"), "the right arrow too, after a list's point: " + repr(pg.input_value("#w-text")))
         v = pg.input_value("#w-text"); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowRight")
         ok(pg.input_value("#w-text") == v, "arrows inside words only move")

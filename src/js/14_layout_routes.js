@@ -27,28 +27,45 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   /* from: the page this one was opened from. A window's own step (below) is taken by the page that was opened from it: closing it then has no step to take back */
   const st={v:1,from:push?location.hash:(history.state||{}).from};
   if(location.hash!==h){try{push&&!ovStep()?history.pushState(st,"",h):history.replaceState(st,"",h)}catch(_){}}
-  /* the watch page is drawn after the browser has put the scroll back, so it does that itself */
-  try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}
+  /* a page is drawn after the browser would have put the scroll back, so the app does that itself */
+  try{history.scrollRestoration="manual"}catch(_){}
   routeTitle()}
 function routeTitle(){
   const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
-{const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+const routeY={};   // where each page was left, for «back» (the watch page keeps its own, wvKept)
+{const _go=goView;goView=function(k){routeY[routeKey()]=scrollY;_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+/* after a window closes, the cursor goes back to what had it. ovLast is followed outside windows and menus; a press on plain text forgets it */
+let ovLast=null,ovFrom=null;
+const ovOut=el=>el&&el.closest&&!el.closest(OVS.join()+",.pop");
+addEventListener("focusin",e=>{if(ovOut(e.target))ovLast=e.target},true);
+addEventListener("pointerdown",e=>{if(ovOut(e.target))ovLast=e.target.closest("button,a,input,textarea,select,[tabindex]")},true);
+function ovReturn(from){
+  if(!from||from.key!==routeKey()||document.activeElement!==document.body)return;
+  let el=from.el;
+  if(!el.isConnected){   // drawn again: the same id, or the same data-… with the same value
+    const d=el.id?"#"+CSS.escape(el.id):[...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
+    el=d&&document.querySelector(el.tagName+d)}
+  if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
 const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
 /* the windows that «Escape» left open */
 function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose()}
 new MutationObserver(()=>{const o=ovOpen();
+  if(o&&!ovFrom&&ovLast)ovFrom={el:ovLast,key:routeKey()};
+  else if(!o&&ovFrom){const from=ovFrom;ovFrom=null;setTimeout(()=>{if(!ovOpen())ovReturn(from)},60)}
   if(o&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
   else if(!o&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
+  /* a menu, or the phone's sections sheet, takes one «back» and nothing else: it closes, and the step is taken again forward */
+  if(!ovDepth&&(menuEl||hdMenuEl||document.body.classList.contains("side-open"))){closeMenu();closeHdMenu();closeSide();ovIgnore++;history.forward();return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
     setTimeout(()=>{ovShut();
       /* only a menu inside the window closed: it still takes one «back» */
       if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
   if(wvOutOfFull(k))return;
-  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")scrollTo(0,(wvKept[wvRoute()]||{}).y||0)});
+  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);scrollTo(0,(view==="watch"?(wvKept[wvRoute()]||{}).y:routeY[routeKey()])||0)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}
 document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.remove("v-enter"),900);
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");

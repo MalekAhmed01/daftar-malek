@@ -161,7 +161,8 @@ function wvSync(){
   const n=notes.find(x=>x.id==="n"+wvId),text=(n&&n.text)||"";
   if(n&&text!==wvBase){wvText=wvBase=text;ta.value=text}}
 
-/* ---------- the notes: plain words. An arrow on an empty line, or the button, writes the video's minute there */
+/* ---------- the notes: plain words. ⌘ or Ctrl with an arrow on an empty line, or the button, writes the video's minute there.
+   The arrow alone only moves: it wrote a minute nobody asked for while the cursor passed an empty line */
 /* "" when there is no minute to write: a Spotify link, or a list whose video is not known yet */
 function wvLink(){
   const v=wvVideo();if(!v||wvKind(v)==="spotify")return "";
@@ -184,7 +185,7 @@ function wvStampButton(){
   if(!at){const v=ta.value,eol=v.indexOf("\n",ta.selectionStart),end=eol<0?v.length:eol;at={from:end,to:end,under:true}}
   wvStampAt(ta,at)}
 addEventListener("keydown",e=>{
-  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.isComposing)return;
   const box=e.target.closest&&e.target.closest("#view .wv-box");if(!box||e.target.closest(".md-bar"))return;
   const v=wvVideo();if(!v||wvKind(v)==="spotify")return;
   const ta=box.querySelector("#w-text"),at=ta&&!ta.readOnly&&wvEmptyLine(ta);if(!at)return;
