@@ -10,6 +10,8 @@ function wvStart(v){
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
+  if(sp)wvAuto=false;   // it takes no orders
+  wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];
   /* the address cannot say which video of a list to start at: the player is told once it listens */
@@ -41,7 +43,7 @@ function wvPlace(){
   const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
   if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvStop();return}
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
-  const mini=!!wvPid&&(!slot||over);
+  const mini=!!wvPid&&(!slot||over);box.classList.toggle("wv-yt",!!v&&wvKind(v)!=="spotify");
   box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
   document.body.classList.toggle("has-wvmini",mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
   /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
@@ -93,6 +95,10 @@ function wvHeard(i){
   const v=wvItem();if(!v)return;
   const list=wvKind(v)==="list";
   if(i.playerState===1)wvStarted=true;
+  if(Number.isInteger(i.playerState))wvOn=i.playerState===1||i.playerState===3;
+  if(typeof i.muted==="boolean")wvMute=i.muted;
+  if(Number.isFinite(i.volume))wvVol=i.volume;
+  if(Number.isFinite(i.playbackRate))wvRate=i.playbackRate;
   if(Number.isFinite(i.duration)&&i.duration>0)wvDur=i.duration;
   if(Array.isArray(i.playlist))wvIds=i.playlist;
   if(list&&i.videoData&&WV_YT.test(i.videoData.video_id||""))wvVid=i.videoData.video_id;
@@ -112,6 +118,9 @@ addEventListener("message",e=>{
   let m;try{m=JSON.parse(e.data)}catch(_){return}
   const v=wvItem();
   if(v&&wvKind(v)==="list"){
-    if(wvCue){const cue=wvCue;wvCue=null;wvDo("cuePlaylist",cue)}
+    if(wvCue){const cue=wvCue;wvCue=null;wvDo(wvAuto?"loadPlaylist":"cuePlaylist",cue)}
+    else if(wvAuto)wvDo("playVideo")
     if(v.loop&&m&&m.event==="onReady")wvDo("setLoop",true)}
-  if(m&&m.info&&typeof m.info==="object")wvHeard(m.info)});
+  else if(wvAuto)wvDo("playVideo");
+  wvAuto=false;
+  if(m&&m.info&&typeof m.info==="object"){wvHeard(m.info);wvCtl()}});
