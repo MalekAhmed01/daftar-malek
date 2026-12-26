@@ -137,6 +137,8 @@ async function cdnSave(){
   if(!cdnReady){toast("لسه بيحمّل، جرّب تاني");return false}
   try{await db.collection("config").doc("countdowns").set({on:cdnOn,items:cdnItems.map(x=>({...x}))});return true}catch(_){toast("ماتحفظش، جرّب تاني");return false}}
 const cdnFocus=s=>{const e=document.querySelector(s);if(e)e.focus()};
+// the message is fixed near the bottom: a saved card whose buttons are down there moves to the middle
+function cdnClear(id){const c=document.querySelector(`[data-cdn-card="${CSS.escape(id)}"]`);if(c&&c.getBoundingClientRect().bottom>innerHeight-180)c.scrollIntoView({block:"center"})}
 function cdnShut(){const id=cdnShare;cdnShare="";render();cdnFocus(`[data-cdn-share="${CSS.escape(id)}"]`)}
 function cdnClose(id){cdnDraft=null;render();cdnFocus(id?`[data-cdn-edit="${CSS.escape(id)}"]`:"[data-cdn-add]")}
 function cdnRead(e){const t=e.target,f=t&&t.dataset&&t.dataset.cdnf;if(!f||!cdnDraft)return;
@@ -166,7 +168,7 @@ document.addEventListener("submit",async e=>{
   const id=x.id,it=cdnClean([{...x,id:id||"c"+sid()}])[0];
   if(it.pin)cdnItems.forEach(y=>{y.pin=false});
   const at=cdnItems.findIndex(y=>y.id===it.id),old=cdnItems[at];if(at<0)cdnItems.push(it);else cdnItems[at]=it;
-  cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved){toast("اتحفظ ✓");if(cdnX.gone&&old&&old.img!==it.img)cdnX.gone(old)}});
+  cdnDraft=null;const saved=await cdnSave();cdnClose(id);if(saved){cdnClear(id||it.id);toast("اتحفظ ✓");if(cdnX.gone&&old&&old.img!==it.img)cdnX.gone(old)}});
 document.addEventListener("click",async e=>{
   if(view!=="countdown"||!e.target.closest)return;let b;
   if((b=e.target.closest("[data-cdn-share]"))){cdnShare=b.dataset.cdnShare;cdnDraft=null;render();scrollTo(0,0);cdnFocus("[data-cdn-copy]");return}

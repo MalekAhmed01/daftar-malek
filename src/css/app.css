@@ -70,7 +70,7 @@ html body header #sync-t{display:inline-block;position:absolute;width:1px;height
 html body header #sync.err{min-width:32px;min-height:32px;justify-content:center}
 html body header #sync.err i{width:18px;height:18px;display:grid;place-items:center}
 html body header #sync.err i::after{content:"!";color:var(--ct-on-accent);font:700 12px/1 system-ui,sans-serif}}
-@media (pointer:coarse){.kbd-hint{display:none}}
+@media (pointer:coarse){.kbd-hint,.drag-hint{display:none}}
 .big-empty.all-done{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 #newver{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:15px}
 #newver .btn{min-height:44px}
@@ -563,9 +563,9 @@ html body #hd-menu .hd-n{font-style:normal;min-width:22px;height:22px;padding:0 
   html body .counts .ts-act{display:none!important}
   html body .dprog .dp-t,html body .dprog .dp-bar{display:none!important}
   html body #counts .dprog .dp-ring{display:inline-flex!important;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
-  html body .late-all{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:40px;display:grid;place-items:center;color:var(--accent)}
+  html body .late-all{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:44px;display:inline-flex!important;flex-direction:row;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
   html body .late-all:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:8px}
-  html body .late-all .la-i{display:grid!important}html body .late-all .la-t{display:none!important}
+  html body .late-all .la-i{display:grid!important}
   html body .rt-strip:not(.rt-open) .rt{display:none!important}
   html body .rt-strip{flex-wrap:wrap!important;overflow:visible!important}
   html body .rt-strip .rt-l{display:inline-flex;align-items:center;gap:10px;box-sizing:border-box;height:40px;padding:0 16px;margin:0;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
@@ -2085,3 +2085,17 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
 .moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
 .moved ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li{overflow-wrap:anywhere}.moved small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}
+
+/* the arrows of the habits and money months are drawn, like the date picker's */
+.hb-nav .btn svg,.mny-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+/* a content card's title is its button */
+html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:500;color:inherit;text-align:right;cursor:pointer}
+/* fingers: tabs, filters, group titles and small buttons are 44px */
+@media (pointer:coarse){
+  html body #segs button,html body .chip,html body .fold,html body .h-link,html body .mini,html body .jp-nav,html body .hb-seg button,html body .rt-strip .rt-l,
+  html body .qa-t,html body .ai-fab,html body #kc .k-ic,html body .set-page .set-card button{min-height:44px!important;box-sizing:border-box}
+  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .qa-pri .qa-t{min-width:44px}
+  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .rt-strip .rt-l{height:44px!important}
+}
+/* room under the last countdown card, so it can be scrolled clear of the message */
+@media (max-width:959px){#cdn{padding-bottom:72px}}

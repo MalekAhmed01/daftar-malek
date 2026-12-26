@@ -12,7 +12,7 @@ function ctPickToggle(id){
   if(ctPick.has(id))ctPick.delete(id);else ctPick.add(id);
   render();
   const el=[...document.querySelectorAll(".ct-board [data-vid],.ct-tbl tr[data-vid]")].find(x=>x.dataset.vid===id);
-  if(el)el.focus({preventScroll:true});
+  if(el)ctVidFocus(el);
 }
 const ctArchMenuItem=v=>`<div class="ct-sep"></div>`+(v.arch
   ?`<button type="button" class="ct-mi ct-mi-btn" role="menuitem" data-ctunarch="${esc(v.id)}">${ctIc("archive")}<span>استعادة</span></button>`
@@ -106,7 +106,7 @@ function ctArchList(){
       add.classList.remove("pri");   // the bar's «أرشفة» is the main button now
       /* a video that a filter hides, or that is gone, is not archived with the ones on screen */
       const seen=new Set(ctFilteredVideos(ctCfg()).map(v=>v.id));ctPick.forEach(id=>{if(!seen.has(id))ctPick.delete(id)});
-      box.querySelectorAll("[data-vid]").forEach(el=>{const on=ctPick.has(el.dataset.vid);el.classList.toggle("ct-picked",on);el.setAttribute("aria-pressed",on)});
+      box.querySelectorAll("[data-vid]").forEach(el=>{const on=ctPick.has(el.dataset.vid);el.classList.toggle("ct-picked",on);(el.querySelector("button.ct-t")||el).setAttribute("aria-pressed",on)});
       main.insertAdjacentHTML("beforeend",`<div class="ct-pickbar" role="group" aria-label="المحدد"><span>المحدد: ${ctPick.size}</span><span class="ct-sp"></span><button type="button" class="ct-btn pri" data-ctpickarch="1"${ctPick.size?"":" disabled"}>${ctIc("archive")}أرشفة</button><button type="button" class="ct-btn" data-ctpick="1">إلغاء</button></div>`);
     }
   }

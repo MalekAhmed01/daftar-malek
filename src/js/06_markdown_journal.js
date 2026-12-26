@@ -334,7 +334,7 @@ function filesView(){if(fOpen)return readerView();
     ${L.length?`<section class="section"><h2><span class="h-t">ملفاتك</span><small>${L.length}</small></h2><div class="flist">${L.map(row).join("")}</div></section>`
       :q?`<div class="empty">مفيش ملف بالاسم ده.</div>`
       :`<label class="lib-empty" for="f-up2"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h17l9 9v27H12z"/><path d="M28 6v10h10M24 23v12M18 29l6-6 6 6"/></svg>
-          <b>ضيف أول ملف</b><span>اسحب ملف هنا أو دوس عشان تختار. md أو PDF أو Word أو صورة، لحد 20 ميجا.<br>بيتحفظ مع داتا الدفتر، فتلاقيه على أي جهاز.</span><input type="file" id="f-up2" multiple accept="${F_ACCEPT}" hidden></label>`}
+          <b>ضيف أول ملف</b><span><span class="drag-hint">اسحب ملف هنا أو </span>دوس عشان تختار. md أو PDF أو Word أو صورة، لحد 20 ميجا.<br>بيتحفظ مع داتا الدفتر، فتلاقيه على أي جهاز.</span><input type="file" id="f-up2" multiple accept="${F_ACCEPT}" hidden></label>`}
     ${vaultHtml}
     <div class="lib-drop" id="lib-drop" hidden><span>سيب الملفات هنا</span></div></div>`}
 function readerView(){const f=fOpen;const editable=(f.type==="md"||f.type==="txt")&&!f.loading&&!f.err;

@@ -2,7 +2,7 @@ from harness import *
 with page(390,844) as pg:
     pg.tab("today"); ok(pg.evaluate("location.hash")=="#/today","today has its address")
     pg.tab("area:work"); ok(pg.evaluate("location.hash")=="#/area/work","a section has its address")
-    ok("اليوم" in pg.title() and pg.get_attribute('#chips [data-area="work"]',"aria-pressed")=="true","a section is a filter of «اليوم»: "+pg.title())
+    ok("الكل" in pg.title() and pg.get_attribute('#chips [data-area="work"]',"aria-pressed")=="true","a section is a filter of «اليوم»: "+pg.title())
     pg.tab("notes"); pg.tab("proj"); ok(pg.evaluate("location.hash")=="#/projects","projects")
     pg.go_back(); pg.wait_for_timeout(250); ok(pg.evaluate("view")=="notes" and pg.evaluate("location.hash")=="#/notes","back goes to the page before")
     pg.go_back(); pg.wait_for_timeout(250); ok(pg.evaluate("view")=="all" and pg.evaluate("areaFilter")=="work","back again: the section")

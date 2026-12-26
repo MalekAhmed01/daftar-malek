@@ -338,8 +338,8 @@ function ctCardHtml(v,cfg){
   if(selVal)m+=`<span class="ct-tag">${esc(selVal)}</span>`;
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
-  return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1" tabindex="0" role="button" aria-label="${esc(v.title||"بدون عنوان")}">
-    <div class="ct-card-top"><span class="ct-t">${esc(v.title||"بدون عنوان")}</span><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
+  return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1">
+    <div class="ct-card-top"><button type="button" class="ct-t" dir="auto">${esc(v.title||"بدون عنوان")}</button><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }
@@ -355,7 +355,7 @@ function ctBoardHtml(cfg){
     return `<section class="ct-col" data-ctcol="${esc(s.id)}" aria-label="${esc(s.name)}">
       <div class="ct-ch"><span class="ct-dot" style="--c:var(${ctStColor(s.id,cfg)})"></span><span class="ct-cname">${esc(s.name)}</span><span class="ct-cnt">${all.length}</span>
         <button type="button" class="ct-add" data-ctnew="${esc(s.id)}" aria-label="فيديو جديد في ${esc(s.name)}" title="فيديو جديد في ${esc(s.name)}">${ctIc("plus")}</button></div>
-      <div class="ct-col-list">${all.length?shown.map(v=>ctCardHtml(v,cfg)).join(""):`<div class="ct-empty">اسحب فيديو هنا أو دوس +</div>`}</div>
+      <div class="ct-col-list">${all.length?shown.map(v=>ctCardHtml(v,cfg)).join(""):`<div class="ct-empty"><span class="drag-hint">اسحب فيديو هنا أو </span>دوس +</div>`}</div>
       ${rest>0?`<button type="button" class="ct-more" data-ctmore="${esc(s.id)}">+ ${rest} كمان</button>`:""}
     </section>`;
   }).join("")}</div>`;
@@ -597,6 +597,8 @@ function ctOpen(id){
   if(x)x.focus({preventScroll:true});
 }
 
+// a card takes the focus on its title, a table row on itself
+function ctVidFocus(el){(el.querySelector("button.ct-t")||el).focus({preventScroll:true})}
 function ctClose(flush=true){
   if(flush)ctFlush();
   const back=ctOpenId,inModal=!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".ct-modal"));
@@ -604,7 +606,7 @@ function ctClose(flush=true){
   ctOpenId="";ctCardMode="panel";ctExtra=new Set();ctVDraft=null;ctSDraft=null;ctDirtyV=false;ctDirtyS=false;ctTplDraft=null;ctDirtyT=false;ctSlashClose();
   const ov=document.getElementById("ct-ov");if(ov){ov.hidden=true;ov.innerHTML=""}
   if(view==="content")render();
-  if(inModal&&back){const c=document.querySelector(`#view [data-vid="${CSS.escape(back)}"]`);if(c)c.focus({preventScroll:true})}
+  if(inModal&&back){const c=document.querySelector(`#view [data-vid="${CSS.escape(back)}"]`);if(c)ctVidFocus(c)}
 }
 // Tab stays inside the full card
 document.addEventListener("keydown",e=>{
@@ -958,7 +960,7 @@ function ctDragEnd(save){
 document.addEventListener("pointerdown",e=>{
   if(view!=="content"||e.button!==0||(ctd&&ctd.on))return;   // a second finger does not take over a drag
   const c=!ctPick&&e.target.closest&&e.target.closest(".ct-card[data-ctdrag]");
-  if(!c||e.target.closest("button,input,select,textarea,a"))return;
+  if(!c||e.target.closest("button:not(.ct-t),input,select,textarea,a"))return;
   const colEl=c.closest(".ct-col");if(!colEl)return;
   ctd={id:c.dataset.vid,card:c,fromStatus:colEl.dataset.ctcol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",slot:null};
   if(ctd.touch)ctd.timer=setTimeout(()=>{if(ctd&&!ctd.on)ctDragStart()},280);
@@ -1219,7 +1221,7 @@ document.addEventListener("click",async e=>{
   // Open card from board card or table row
   if(t.closest("[data-ctext]"))return;
   const openEl=t.closest(".ct-card[data-vid],.ct-tbl tr[data-vid]");
-  if(openEl&&!t.closest("button,a,input,select,textarea")){ctOpen(openEl.dataset.vid);return}
+  if(openEl&&!t.closest("button:not(.ct-t),a,input,select,textarea")){ctOpen(openEl.dataset.vid);return}
 });
 
 document.addEventListener("input",e=>{
@@ -1279,7 +1281,7 @@ document.addEventListener("keydown",e=>{
   if(e.target&&e.target.id==="ct-tplname"&&e.key==="Enter"){e.preventDefault();ctFlushTpl();e.target.blur();return}
   if(e.target&&e.target.id==="ct-blocks"){ctBlockKey(e);return}
   if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.ctgrip){e.preventDefault();ctBlockMenu(e.target,e.target.dataset.ctgrip);return}
-  if((e.key==="Enter"||e.key===" ")&&e.target&&(e.target.matches(".ct-card[data-vid]")||e.target.matches(".ct-tbl tr[data-vid]"))){
+  if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.matches(".ct-tbl tr[data-vid]")){
     e.preventDefault();
     if(ctPick)ctPickToggle(e.target.dataset.vid);else ctOpen(e.target.dataset.vid);
     return;
