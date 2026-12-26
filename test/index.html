@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-kgSW7eOyqhJsD7lHJ5h0npB3DoQzDI1Vhgw6mh4MkxI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-H98M7Ry84QwgI1LOXj+OTUbqWte+VBuHs3BGqQSph7Q=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2628,7 +2628,8 @@ html body.wv-full.wv-full #view{margin:0!important;padding:0!important;border:0;
 @media (orientation:landscape){.wv-full.wv-low .wv-cols{flex-direction:row}.wv-full.wv-low .wv-side{flex:1.2 1 0;overflow-y:auto;display:flex;flex-direction:column}.wv-full.wv-low .wv-slot:not(.sp){flex:1 1 0;height:auto;min-height:200px}.wv-full.wv-low .wv-side>:not(.wv-slot){flex:none}
   .wv-full.wv-low .wv-notes{flex:1 1 0;width:auto;max-width:none;height:100%}}
 .wv-full .wv-notes{flex:1;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:960px;margin-inline:auto}
-.wv-full .wv-box{flex:1;min-height:0;overflow-y:auto}.wv-full .wv-box .cm-scroller{max-height:none}.wv-full .wv-box .cm-content,.wv-full .wv-box textarea{min-height:100%}
+/* the row of buttons is 7px wider than the words on each side */
+.wv-full .wv-box{flex:1;min-height:0;overflow-y:auto;margin-inline:-8px;padding-inline:8px}.wv-full .wv-box .cm-scroller{max-height:none}.wv-full .wv-box .cm-content,.wv-full .wv-box textarea{min-height:100%}
 /* the window */
 body #wv-ov{align-items:flex-start;padding-top:12vh}
 .wv-win{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:80vh;overflow-y:auto;display:grid;gap:12px;padding:20px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--ct-r-lg)}
@@ -2690,10 +2691,12 @@ body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1)
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
-body.wv-afloat{--wv-def:520px}
+body.wv-afloat:not(.wv-over){--wv-def:520px}
+/* the timer raises its lowest place: its largest size leaves room for that, or its bar would be above the window */
+body.wv-afloat.has-pomo{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px - var(--pomo-h,64px))*16/9))}
 .wv-afloat.wv-full .wv-side{order:1}.wv-afloat.wv-full .wv-slot{display:none}.wv-afloat.wv-full .wv-notes{max-width:none}.wv-afloat.wv-full .wv-ctl{margin-top:0}
-html body.wv-afloat.wv-afloat #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
-html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat:not(.wv-over) #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
 .wv-afloat #wv-player .wv-mini-shut{display:none}
 .wv-afloat.wv-full .wv-box .cm-content{padding-bottom:60vh}   /* or the last lines cannot be scrolled out from under the video */
 @media (min-width:960px){
@@ -3852,7 +3855,7 @@ document.addEventListener("drop",e=>{if(arFrom<0||!setDraft)return;const r=e.tar
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.skind)t.size=Math.max(3,[...t.value].length)});
 
 const APP_DEFAULT="دفتري (تجربة)";let appName="";const TITLE_TAIL=document.title.replace(APP_DEFAULT,"");
-function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=document.getElementById("app-name");if(h)h.textContent=n;document.title=n+TITLE_TAIL;
+function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=document.getElementById("app-name");if(h)h.textContent=n;document.title=n+TITLE_TAIL;if(loaded)routeTitle();
   const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=n}
 function appSetHtml(){
   return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`
@@ -8474,6 +8477,7 @@ const NEWS=[
 ,{id:"2026-12-26-watch-float-listen",items:["المشغل الصغير أصبح يتحرك: اسحبه من شريطه إلى أي مكان، وكبّره أو صغّره من أطرافه.","في ملء الشاشة على الكمبيوتر تملأ الملاحظات الشاشة ويطفو الفيديو فوقها.","اجعل القائمة «للاستماع»، مثل القرآن أو الموسيقى: ضغطة واحدة تشغّل منها، ولا تظهر في «أكمل من حيث توقفت»."]}
 ,{id:"2026-12-26-watch-listen",items:["أنشئ قوائمك في صفحة «المشاهدة» مثل: قرآن، تعليم، موسيقى، واختر القائمة عند إضافة أي رابط.","لكل قائمة وفيديو صفحة، فيعمل زر الرجوع في المتصفح والهاتف.","اكتب ملاحظاتك بجانب الفيديو أو تحته، أو افتح الاثنين بملء الشاشة.","تحكم في فيديو YouTube من دفترك: كتم الصوت، ومستواه (على الكمبيوتر)، والسرعة، والتقديم والترجيع والتكرار.","ألصق رابط قائمة تشغيل من YouTube، أو أغنية أو ألبوم أو بودكاست من Spotify، وشغّله داخل دفترك.","ما يعمل يستمر في مشغل صغير وأنت تتنقل بين الصفحات."]}
 ,{id:"2026-12-26-watch-page",items:["صفحة جديدة «المشاهدة»: ألصق رابط فيديو من YouTube وشاهده داخل دفترك، وتجده في القائمة بجانب «التحليلات».","اكتب ملاحظتك أثناء المشاهدة، واضغط سهمًا على سطر فارغ أو زر «إضافة الدقيقة» لتسجيل دقيقة الفيديو.","اسحب صورة وأفلتها على أي ملاحظة، أو الصقها."]}
+,{id:"2026-12-27-player-room",items:["المشغل الصغير يبقى حيث وضعته عند فتح مهمة بجانب القائمة، ولا يغطي النوافذ التي تفتحها."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -8513,7 +8517,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="369056315514";
+const NV_ID="884888293853";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -13295,10 +13299,13 @@ function wvStop(keep=true){
   document.querySelector("#wv-player .wv-screen").innerHTML="";
   wvPlace();
   if(write)write()}
-/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. The add sheet is at the bottom, away from it,
-   and a note beside the list is not a window */
-function wvCovered(){return [...OVS,"#ai-ov"].some(s=>{const e=document.querySelector(s);
-  return s!=="#cap-back"&&e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))})}
+/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. A phone's add sheet is at the bottom, away from it,
+   and a note or a task beside the list is not a window */
+function wvCovered(){return [...OVS,"#ai-ov","#resolve-ov"].some(s=>{const e=document.querySelector(s),beside={"#kmodal":"k-docked","#overlay":"dock-on"}[s];
+  return s!=="#cap-back"&&e&&!e.hidden&&!(beside&&document.body.classList.contains(beside))})}
+/* the small player is in its first corner, whatever place was chosen: a window, the add window of a computer (at the top), the phone's sections sheet, which comes up
+   from the bottom */
+function wvCorner(){return wvCovered()||innerWidth>=960&&capIsOpen()||matchMedia("(max-width:959px)").matches&&document.body.classList.contains("side-open")}
 /* out from under the windows, before going to the player's own page. false: a task has words that are not saved, so it stays open */
 function wvUncover(){
   if(!$("#overlay").hidden&&edDirty){toast("احفظ المهمة أو ألغِها أولًا");return false}
@@ -13327,11 +13334,10 @@ function wvPlace(){
 function wvAfloat(){return wvFull&&innerWidth>=960&&!document.body.classList.contains("wv-low")}
 /* the small player where it was put (app.css does the sums). A window over the page has it in its own corner, at its own size */
 function wvSpot(mini){
-  /* the phone's sections sheet comes up from the bottom, like a window */
-  const over=mini&&(wvCovered()||matchMedia("(max-width:959px)").matches&&document.body.classList.contains("side-open"));
+  const over=mini&&wvCorner();
   const b=document.body,to=mini&&!over?{"--wv-fx":wvSeat.fx,"--wv-up":wvSeat.up,"--wv-w":wvSeat.w?wvSeat.w+"px":""}:{"--wv-fx":"","--wv-up":"","--wv-w":""};
   for(const k in to)if(b.style.getPropertyValue(k)!==String(to[k]))b.style.setProperty(k,to[k]);
-  b.classList.toggle("wv-moved",mini&&!over&&!!wvSeat.moved);
+  b.classList.toggle("wv-moved",mini&&!over&&!!wvSeat.moved);b.classList.toggle("wv-over",over);
   /* the page and its messages make room for it only while it is near the bottom */
     /* the wide full screen: the card starts above the controls, however high they are */
   const side=b.classList.contains("wv-afloat")&&document.querySelector("#view .wv-side"),foot=side?side.offsetHeight+8+"px":"";
@@ -13353,8 +13359,9 @@ function wvSeatKeep(){try{LS.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");
   p.addEventListener("pointerdown",e=>{
+    if(wvHold&&wvHold.on)return;   // a second finger
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
-    if(e.button||!p.classList.contains("wv-float")||wvCovered()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
   addEventListener("pointermove",e=>{
     const h=wvHold;if(!h||e.pointerId!==h.id)return;
@@ -13374,13 +13381,15 @@ function wvSeatKeep(){try{LS.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}
   addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
   p.addEventListener("keydown",e=>{
     const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
-    if(!d||!e.target.closest(".wv-mini-title")||wvCovered()||wvSide())return;
+    if(!d||!e.target.closest(".wv-mini-title")||wvCorner()||wvSide())return;
     e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
   p.addEventListener("click",e=>{
-    if(!e.target.closest("[data-wv-size]")||wvCovered())return;
+    if(!e.target.closest("[data-wv-size]")||wvCorner())return;
     const r=p.getBoundingClientRect(),w=[356,520,720].find(x=>x>r.width+8)||356;
     wvWide(w);if(w>356&&p.getBoundingClientRect().width<=r.width+8)wvWide(356);   // no room for a larger one
-    const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height);wvSeatKeep()})}
+    /* one that was never moved keeps its first corner, beside an open side panel */
+    if(wvSeat.moved){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
+    wvSeatKeep()})}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
     if(wvPid){wvPlace();return}
