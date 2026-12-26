@@ -237,6 +237,10 @@ def named(rows):
     for (c, i), v in rows.items():
         if c == "files" and isinstance(v, dict) and v.get("path") and isinstance(v["path"], str): out.setdefault(v["path"], []).append((c, i))
     for _, img in pictures(rows): out.setdefault(PICTURE % img, []).append(("config", "countdowns"))
+    for (c, i), v in rows.items():
+        # pictures written into a note or a journal day (src/js/50_watch.js)
+        if c in ("notes", "journal", "trash"):
+            for p in re.findall(r"\(file:(files/pics/[a-z0-9]+\.jpg)\)", json.dumps(v)): out.setdefault(p, []).append((c, i))
     return out
 
 def data_of(rows): return {k: v[0] for k, v in rows.items()}       # read() gives (data, updated_at)
@@ -488,6 +492,10 @@ def github_files(rows, base):
     for card, img in pictures(rows):
         try: found[PICTURE % img] = look(PICTURE % img)
         except ValueError as e: bad[("config", "countdowns: card %s, picture %s" % (card, img))] = str(e)
+    for path in named(rows):                                            # pictures written into notes and the journal
+        if not path.startswith("files/pics/"): continue
+        try: found[path] = look(path)
+        except ValueError as e: bad[("notes", "picture %s" % path)] = str(e)
     loose = []
     for b, _, names in os.walk(root):
         for n in entries(b) & set(names):
@@ -537,7 +545,8 @@ def changed_files(top, blobs):
 
 def say_files(rows, found):
     lib = sum(1 for c, _ in rows if c == "files")
-    say = ["%d %s%s" % (n, w, "" if n == 1 else "s") for n, w in ((lib, "library file"), (len(found) - lib, "countdown picture")) if n]
+    notes = sum(1 for p in found if p.startswith("files/pics/"))
+    say = ["%d %s%s" % (n, w, "" if n == 1 else "s") for n, w in ((lib, "library file"), (len(found) - lib - notes, "countdown picture"), (notes, "note picture")) if n]
     if say: print("files: %s, %s in all." % (" and ".join(say), size_of(sum(f.size for f in found.values()))))
 
 # ---------- compare
@@ -645,7 +654,7 @@ def cmd_compare(a):
 def cmd_restore(a):
     want, whose, saved = read_backup(a.dir); say_age(a.dir)
     def job(acc):
-        with_files = a.col in (None, "files", "config")                   # tasks can be restored while Storage is down
+        with_files = a.col in (None, "files", "config", "notes", "journal", "trash")                   # tasks can be restored while Storage is down
         now_there, files = acc.snapshot() if with_files else (acc.read(), None); have = data_of(now_there)
         w, h = want, have
         if a.col:

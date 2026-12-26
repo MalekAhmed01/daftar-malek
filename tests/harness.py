@@ -18,7 +18,7 @@ def site_date(): return email.utils.formatdate(testclock.noon().timestamp(),useg
 from playwright.sync_api import Page
 _click=Page.click
 def _on_box(pg,sel,**k):
-    over=f'.mdx-box[data-md="{sel[1:]}"] .cm-content' if sel in ("#j-text","#n-text","#km-text") else ""
+    over=f'.mdx-box[data-md="{sel[1:]}"] .cm-content' if sel in ("#j-text","#n-text","#km-text","#w-text") else ""
     return _click(pg,over if over and pg.locator(over).count() else sel,**k)
 Page.click=_on_box
 def ok(c,m): print(("PASS " if c else "FAIL ")+m); c or fails.append(m)

@@ -20,16 +20,16 @@ addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.closed)e.prevent
 const movedSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function movedWords(){
   const a=document.activeElement;if(movedBox(a)||a&&(a.isContentEditable||a.matches&&a.matches("select")))a.blur();
-  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
+  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,wvSave,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
     ()=>bkOpen&&bkNote().then(bkKeep),()=>fDirty&&fSave()];
   await Promise.race([Promise.allSettled(all.map(f=>{try{return f()}catch(_){}})),movedSleep(20000)]);await movedSleep(400)}
 /* a file or a calendar event on its way is waited for, up to 5 minutes: its row comes after it. Words typed meanwhile are taken too */
 async function movedLastWords(){
-  const busy=()=>fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
+  const busy=()=>picBusy||fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
   do{t=Date.now();await movedWords();while(busy()&&Date.now()<end)await movedSleep(500)}while(Date.now()-t>1000&&Date.now()<end)}
 
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
-const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
+const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",watch:"فيديو للمشاهدة",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
   deals:"اتفاق",dealpays:"دفعة",routine:"الروتين",focus:"جلسة تركيز"};
 const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
   routine:"الروتين",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};

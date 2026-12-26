@@ -25,7 +25,7 @@ function mdLoad(){
 function mdMount(){
   /* asked for with the page: a formatted note has no box until the editor is here */
   if(view==="notes"&&notesMode!=="files")mdLoad();
-  const boxes=[...document.querySelectorAll("#j-text,#n-text,#km-text")].filter(t=>!t.md&&!t.mdBad);
+  const boxes=[...document.querySelectorAll("#j-text,#n-text,#km-text,#w-text")].filter(t=>!t.md&&!t.mdBad);
   if(!boxes.length)return;
   if(!mdCm){mdLoad();return}
   /* a word is being composed in the plain box: moving the focus now would cut it */
@@ -44,7 +44,7 @@ function mdOff(ta){
 
 /* The same note or day drawn again keeps its editor, with its undo history. Another one never gets it: undo would bring the first one's words. */
 function mdPut(ta){
-  const key=ta.id==="j-text"?ta.dataset.day:ta.id==="n-text"?kc:kmD,old=mdKept[ta.id],same=!!old&&old.key===key;
+  const key=ta.id==="j-text"?ta.dataset.day:ta.id==="n-text"?kc:ta.id==="w-text"?ta.dataset.v:kmD,old=mdKept[ta.id],same=!!old&&old.key===key;
   const had=document.activeElement===ta,a=ta.selectionStart,b=ta.selectionEnd;
   if(old&&!same)old.view.destroy();
   const box=same?old:mdNew(ta,key);
@@ -132,6 +132,12 @@ function mdLock(box,on){
   const {EditorState,EditorView}=mdCm;
   box.view.dispatch({effects:box.lock.reconfigure(on?[EditorState.readOnly.of(true),EditorView.editable.of(false)]:[])})}
 
+/* words the page puts in for the user (a minute, a picture): one step for undo, as if typed. The cursor goes to «at», and the page to it when the box is in use */
+function mdInsert(ta,from,to,words,at){
+  if(ta.md){ta.md.view.dispatch({changes:{from,to,insert:words},selection:{anchor:at},scrollIntoView:ta.md.view.hasFocus,userEvent:"input.put"});return}
+  ta.value=ta.value.slice(0,from)+words+ta.value.slice(to);ta.setSelectionRange(at,at);
+  ta.dispatchEvent(new Event("input",{bubbles:true}))}
+
 /* the textarea out of sight, and its value, selection, focus and lock joined to the editor */
 function mdHook(ta,box){
   const own=n=>Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,n),V=own("value"),view=box.view;
@@ -215,6 +221,7 @@ function mdParts(cm){
     /* the same element while its line is typed in: a new one beside a word that is being composed would cut it */
     updateDOM(s){if(this.k==="point"||s.dataset.k!==this.k)return false;s.setAttribute("aria-label",this.words);return true}
     toDOM(){
+      if(this.k==="pic"){const i=document.createElement("img");i.className="md-pic";i.alt="صورة";i.dataset.pic=this.words;picFill(i);i.src="data:,";return i}
       const s=document.createElement("span");
       if(this.k==="point"){s.className="md-point";s.setAttribute("aria-hidden","true");return s}
       s.className="md-tick";s.setAttribute("role","checkbox");s.setAttribute("aria-checked",String(this.k==="on"));s.setAttribute("aria-label",this.words);s.dataset.k=this.k;
@@ -227,7 +234,8 @@ function mdParts(cm){
   /* list signs, with the spaces before them */
   const PRE=/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
   /* by the words, not by the signs: the x of a ticked box is a Latin letter too */
-  const ltr=t=>{const m=/\p{L}/u.exec(t.replace(PRE,""));return !!m&&!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(m[0])};
+  /* a link's address is not the line's words: a minute or a picture would turn an Arabic line around */
+  const ltr=t=>{const m=/\p{L}/u.exec(t.replace(PRE,"").replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1"));return !!m&&!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(m[0])};
 
   function look(view){
     const st=view.state,doc=st.doc,out=[],atoms=[],code=[],focus=view.hasFocus;
@@ -249,6 +257,7 @@ function mdParts(cm){
           if(name==="Link"&&m.length>2&&m[1].from>m[0].to&&web(href)&&doc.lineAt(n.from).to>=n.to&&!near(n.from,n.to)){
             add(hide,n.from,m[0].to);add(hide,m[1].from,n.to);
             add(link(href),m[0].to,m[1].from)}
+          if(name==="Image"){const pic=PIC_RE.exec(href);if(pic&&!near(n.from,n.to)&&doc.lineAt(n.from).to>=n.to)add(Decoration.replace({widget:new Mark("pic",pic[1])}),n.from,n.to)}
           if(name==="Image"||!u)return false;
           code.push([m[1]?m[1].from:n.from,n.to])}
         else if(name==="URL"){
@@ -343,7 +352,7 @@ function mdParts(cm){
     const at=v.state.selection.main.head;let n=syntaxTree(v.state).resolveInner(at,-1);
     while(n&&!/^(Link|URL)$/.test(n.name))n=n.parent;
     const u=n&&(n.name==="URL"?n:n.getChild("URL")),href=u?v.state.sliceDoc(u.from,u.to).split(/[،؛؟»…]/)[0]:"";
-    if(web(href)){window.open(href,"_blank","noopener");return true}
+    if(web(href)){if(!wvHref(v.dom,href))window.open(href,"_blank","noopener");return true}
     return !v.state.readOnly&&mdTick(v,at)};
   const all=[cm.history(),keyed,EditorView.lineWrapping,
     /* what a point under «1.» needs; two spaces would be saved and move nothing */

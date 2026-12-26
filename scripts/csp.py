@@ -13,6 +13,8 @@ GITHUB = "https://api.github.com"   # the data of the notebook at /old/
 CONNECT = ["'self'",                                   # the «new version» check reads the page itself
            GITHUB,
            *APPS,
+           "https://www.youtube.com",                  # a video's title (50_watch.js)
+           "https://open.spotify.com",                 # a Spotify link's title and picture
            "https://generativelanguage.googleapis.com", "https://openrouter.ai"]  # the assistant
 SLOT = "'sha256-SCRIPT'"
 # links that come from a private file or a secret at build time (build.py, patch_demo.py): a host the policy does not list would be refused
@@ -44,10 +46,11 @@ def template(page):
         "script-src %s %s %s" % (SLOT, MAMMOTH, VENDOR),
         "style-src 'unsafe-inline' https://fonts.googleapis.com",   # the page writes style="..." attributes
         "font-src https://fonts.gstatic.com data:",
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com",   # the watch page's pictures (50_watch.js)
         # the trial copy has its rows in the browser: it may not ask GitHub, and it has no project to ask
         "connect-src " + " ".join([c for c in CONNECT if c != GITHUB or 'TRIAL="trial:"' not in page] + supabase(page)),
-        "frame-src blob:", "object-src blob:",          # a PDF from the library, in the browser's own viewer
+        "frame-src blob: https://www.youtube.com https://open.spotify.com",   # the players (52_player.js)
+        "object-src blob:",          # a PDF from the library, in the browser's own viewer
         "worker-src 'self'", "manifest-src 'self'",
         "base-uri 'none'", "form-action 'none'"])
 
