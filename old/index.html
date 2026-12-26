@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-yfrTJ3a9DuvE8BRpNmNJUm40dPbPJ8Q9ZtfTkG5UvCo=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-QonBXDmXpBivOuefxBu617A3n/9zHgUQxXr53QUQNgo=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2489,6 +2489,207 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .an-dots i.on{background:var(--accent);border-color:var(--accent)}
 .an:not(:has(.an-money))>.an-habits{grid-column:1/-1}
 .an-note{display:block;margin-top:8px}
+
+/* ---------- the watch page (50_watch.js, its pages 53_watch_pages.js) */
+.wv svg,.wv-mini-b svg,#wv-ov svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wv .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px}.wv .btn small{color:var(--muted);font-size:12px}
+.wv .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.wv .btn:disabled{opacity:.35;cursor:default}
+.wv .wv-ic{width:40px;padding:0;flex:none}
+.wv h2{font-size:17px;margin:0;font-weight:600;overflow-wrap:anywhere}
+/* the first page and a list */
+.wv-top{display:flex;align-items:center;gap:8px}.wv-top .btn{margin-inline-start:auto;flex:none}
+#wv-q,#wv-ov input{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:8px 12px;text-align:right;min-width:0;min-height:44px;box-sizing:border-box}
+#wv-q{flex:0 1 340px;min-height:40px}#wv-q:placeholder-shown,#wv-ov input:placeholder-shown{direction:rtl}
+.wv-lists{display:flex;align-items:center;gap:8px;margin-top:12px}.wv-lists>.chip{flex:none}
+.wv-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px;min-width:0}
+.wv-tabs::-webkit-scrollbar{display:none}
+.wv-lists .chip,.wv-picks .chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;font-size:15px;max-width:260px}
+.wv-tabs .chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wv-tabs .chip small{color:var(--muted);font-size:13px}
+html body .chip.wv-new{background:none;border:1px dashed var(--line);color:var(--muted)}.chip.wv-new svg{width:16px;height:16px}
+.wv-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:20px 0 12px}.wv-head .wv-seg{margin-inline-start:auto}
+.wv-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--ct-r-md);flex:none}
+.wv-seg button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border-radius:var(--ct-r-sm);color:var(--muted);font-size:13px;white-space:nowrap}
+.wv-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+:is(.wv-seg button,.wv-more,.wv-dots,.wv-path button,.wv-ctl button,.wv-mini-b):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wv-results{margin-top:16px}
+.wv-part{margin-top:28px}.wv-part:first-child{margin-top:20px}
+.wv-parth{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:8px}
+.wv-more{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex:none;padding:4px 6px;border-radius:var(--ct-r-sm);color:var(--accent);font-size:13px}.wv-more svg{width:16px;height:16px}
+.wv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px 16px}
+.wv-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wv-card{min-width:0;display:flex;flex-direction:column}
+.wv-go{display:block;width:100%;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:right;cursor:pointer;border-radius:var(--ct-r-md)}
+.wv-th{display:block;position:relative;aspect-ratio:16/9;background:var(--grid);border-radius:var(--ct-r-md);overflow:hidden;flex:none}
+.wv-th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}.wv-go:hover .wv-th img{transform:scale(1.03)}
+.wv-th.sq img{object-fit:contain}
+.wv .wv-th svg,#wv-ov .wv-th svg{position:absolute;inset:0;margin:auto;width:36px;height:36px;color:var(--muted);stroke-width:1.4}
+.wv-th i{position:absolute;inset-inline-start:0;bottom:0;height:4px;background:var(--accent)}
+.wv-th em{position:absolute;bottom:8px;left:6px;padding:0 6px;border-radius:var(--ct-r-xs);background:rgba(0,0,0,.78);color:#fff;font-style:normal;font-size:12px;line-height:20px}
+.wv-go b,.wv-pin b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.5;overflow-wrap:anywhere;text-align:right}
+/* an English title is right-aligned too: the browser puts its «…» after the line, so it gets room there */
+.wv-go b:dir(ltr),.wv-pin b:dir(ltr){padding-right:14px;margin-right:-14px}
+.wv-go b{margin:8px 2px 0}
+.wv-meta{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline-start:2px}
+.wv-meta small{color:var(--muted);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wv-dots{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:var(--ct-r-sm);color:var(--muted)}.wv-dots:hover,.wv-dots[aria-expanded="true"]{background:var(--accent-soft);color:var(--ink)}
+.wv-pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.wv-pin{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:58px;padding-inline-end:12px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);overflow:hidden}
+.wv-pin:hover{border-color:var(--accent)}.wv-pin:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wv-pin .wv-th{width:100px;aspect-ratio:auto;align-self:stretch;border-radius:0}.wv-pin .wv-th em{display:none}.wv-pin b{flex:1;min-width:0;font-size:13px}.wv-pin>svg{color:var(--accent)}
+.wv .empty .btn{margin-top:12px}
+/* an item */
+.wv-crumb{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:12px}
+.wv-path{display:flex;align-items:center;gap:6px;flex:1;min-width:0;color:var(--muted);font-size:15px}.wv-path i{font-style:normal}
+.wv-path button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:6px 4px;border-radius:var(--ct-r-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.wv-path button:first-child{flex:none}.wv-path button:hover{color:var(--ink)}
+.wv-sib{display:flex;gap:4px;flex:none}.wv-exit,.wv-fullname{display:none!important}
+.wv-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.wv-side{min-width:0}
+.wv-slot{width:100%;aspect-ratio:16/9;min-height:200px;background:#000;border-radius:var(--ct-r-lg)}
+.wv-slot.sp{aspect-ratio:auto;height:352px;background:none}.wv-slot.sp.low{height:232px}
+.wv-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:8px;padding:2px 6px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);color:var(--ink)}
+.wv-ctl button,.wv-mini-b{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:40px;height:44px;flex:none;border-radius:var(--ct-r-sm)}
+.wv-ctl button:hover,.wv-mini-b:hover{background:var(--accent-soft)}.wv-ctl button[aria-pressed="true"],.wv-mini-b[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
+.wv-ctl svg text{font:600 8px var(--f-body);fill:currentColor;stroke:none;text-anchor:middle}
+.wv-time{font-size:13px;color:var(--muted);padding-inline:6px;white-space:nowrap;font-variant-numeric:tabular-nums}.wv-ctl2{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
+.wv-noans{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13px}.wv-noans[hidden]{display:none}.wv-noans span{flex:1 1 220px}
+.wv-ctl .wv-rate{font-size:13px;font-weight:600}
+html body #view .wv-ctl #wv-vol{width:84px;min-width:0;accent-color:var(--accent);margin:0 6px}
+.wv-title{text-align:right}.wv .wv-title{margin:16px 0 10px}
+.wv-tools{display:flex;flex-wrap:wrap;gap:8px}.wv-cut{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* under it: as wide as leaves room for writing on the same screen, the name between the two, the buttons last */
+.wv-under .wv-cols{display:flex;flex-direction:column;align-items:stretch;gap:0;max-width:clamp(480px,92vh,960px);margin-inline:auto}
+.wv-under .wv-side{display:contents}.wv-under .wv-notes{order:1}.wv-under .wv-tools{order:2;margin-top:12px}
+/* the video and the writing under it, on the whole screen */
+html body.dz.wv-full .wrap{display:block!important;padding:0!important;margin:0!important;max-width:none!important}
+html body.dz.wv-full.wv-full.wv-full #side,html body.wv-full .maincol>:not(#view),html body.wv-full.wv-full #tabs{display:none!important}
+html body.dz.wv-full.wv-full.wv-full .wrap>.maincol{padding:0!important;min-height:0!important;display:block}
+html body.wv-full.wv-full{overflow:hidden;padding:0!important}
+html body.wv-full.wv-full #view{margin:0!important;padding:0!important;border:0;border-radius:0;box-shadow:none;max-width:none!important}
+.wv-full .wv-one{box-sizing:border-box;height:var(--wv-vh,100dvh);display:flex;flex-direction:column;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+.wv-full.has-pomo .wv-one{padding-bottom:calc(var(--pomo-h,64px) + 8px)}
+.wv-full .wv-crumb{margin-bottom:8px;flex:none}.wv-full .wv-exit,.wv-full .wv-fullname{display:inline-flex!important}
+.wv-full .wv-fullname{flex:1;min-width:0;display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.wv-full :is([data-wv-back],.wv-path,.wv-title,.wv-tools,.wv-drop,.wv-lays){display:none!important}
+.wv-full .wv-cols{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:none;width:100%}
+.wv-full .wv-side{display:block;flex:none}.wv-full .wv-slot:not(.sp){aspect-ratio:auto;height:max(200px,calc(var(--wv-vh,100dvh)*.54))}
+/* little height: the keyboard is open (less around the writing), or the phone is on its side (the two beside each other) */
+.wv-full.wv-low .wv-slot:not(.sp){height:200px}
+@media (orientation:portrait){.wv-full.wv-low .wv-ctl{display:none}.wv-full.wv-low .wv-notes{padding:6px 12px}.wv-full.wv-low .wv-bar{margin-block-end:0}}
+@media (orientation:landscape){.wv-full.wv-low .wv-cols{flex-direction:row}.wv-full.wv-low .wv-side{flex:1.2 1 0;overflow-y:auto;display:flex;flex-direction:column}.wv-full.wv-low .wv-slot:not(.sp){flex:1 1 0;height:auto;min-height:200px}.wv-full.wv-low .wv-side>:not(.wv-slot){flex:none}
+  .wv-full.wv-low .wv-notes{flex:1 1 0;width:auto;max-width:none;height:100%}}
+.wv-full .wv-notes{flex:1;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:960px;margin-inline:auto}
+.wv-full .wv-box{flex:1;min-height:0;overflow-y:auto}.wv-full .wv-box .cm-scroller{max-height:none}.wv-full .wv-box .cm-content,.wv-full .wv-box textarea{min-height:100%}
+/* the window */
+body #wv-ov{align-items:flex-start;padding-top:12vh}
+.wv-win{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:80vh;overflow-y:auto;display:grid;gap:12px;padding:20px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--ct-r-lg)}
+.wv-win h3{margin:0;font-size:17px}.wv-win>input,.wv-picks input{width:100%}
+.wv-lab{font-size:13px;color:var(--muted);margin-bottom:-6px}
+.wv-err{margin:0;font-size:13px;color:var(--red);font-weight:500}
+.wv-found{display:flex;align-items:center;gap:12px;padding:8px;background:var(--paper);border-radius:var(--ct-r-md);min-width:0}.wv-found[hidden]{display:none}
+.wv-found .wv-th{width:112px}.wv-found b{font-weight:500;overflow-wrap:anywhere;min-width:0;text-align:right}
+.wv-picks{display:flex;flex-wrap:wrap;gap:8px}.wv-picks .chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wv-foot{display:flex;gap:8px;margin-top:4px}.wv-foot .btn{min-height:44px;min-width:88px}
+.wv-frame{width:100%;height:100%;border:0;display:block}
+.wv-notes{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-lg);padding:12px;min-width:0}
+.wv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block-end:8px}
+.wv-hint{font-size:12px;color:var(--muted);flex:1;min-width:0;text-align:left}.wv-bar .btn{margin-inline-start:auto}
+.wv-box textarea{width:100%;min-height:240px;font:inherit;color:var(--ink);background:none;border:0;resize:vertical}
+.wv-box .cm-content{min-height:240px}
+.wv-box .cm-scroller{max-height:55vh;overflow-y:auto}
+.wv-drop{margin:8px 0 0;padding:10px;border:1px dashed var(--line);border-radius:var(--ct-r-md);text-align:center;font-size:12px;color:var(--muted)}
+.wv-touch{display:none}
+.wv-notes.over{outline:2px dashed var(--accent);outline-offset:-6px}
+/* the player (52_player.js): over its place on the video's page, or small in a corner on the others. Never under 200×200
+   and never hidden while it plays (YouTube's rules) */
+#wv-player{box-sizing:border-box;overflow:hidden;border-radius:var(--ct-r-lg)}
+#wv-player[hidden]{display:none}
+#wv-player.wv-inpage{position:absolute;z-index:2}
+#wv-player.wv-inpage .wv-mini{display:none}
+#wv-player.wv-inpage .wv-screen{height:100%}
+#wv-player .wv-frame{width:100%;height:100%;border:0;display:block;color-scheme:normal}   /* or a dark page puts a white sheet behind a frame shorter than its box */
+#wv-player.wv-float{position:fixed;z-index:67;left:16px;bottom:16px;width:356px;max-width:calc(100vw - 32px);background:var(--sheet);border:1px solid var(--line)}
+#wv-player.wv-float .wv-screen{height:200px;background:#000}
+.wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
+.wv-mini-b{display:none}.wv-yt .wv-mini-b{display:grid}
+.wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
+.wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
+.wv-mini-shut{flex:none;width:44px}
+html body.dz.dock-on #wv-player.wv-float{left:calc(var(--dockw,440px) + 16px)}
+html body.k-docked #wv-player.wv-float{left:calc(var(--kpane) + 16px)}
+/* above the windows too (.overlay 65, the assistant 66; messages stay over it at 90), and each window makes room for it */
+html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(var(--wv-h) + 24px);box-sizing:border-box}
+html body.has-wvmini :is(.overlay,.ct-scrim)>*{max-height:100%}
+html body.has-wvmini #bkread{padding-bottom:calc(var(--wv-h) + 24px)}
+html body.has-wvmini .ct-pop{z-index:80}
+/* the keyboard's way into the player, which is not in the page: seen only while it has the focus, and it moves nothing */
+.wv-one{position:relative}
+.wv-skip{position:absolute;z-index:3;inset-inline-start:52px;background:var(--sheet)}
+.wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
+/* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
+body.has-wvmini{--wv-h:246px}
+/* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
+body.wv-short{--wv-h:198px}body.wv-short #wv-player.wv-float .wv-screen{height:152px}
+@media (min-width:960px){
+  html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
+  html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}
+  body.has-pomo:not(.lists-on) #wv-player.wv-float{bottom:calc(var(--pomo-h,64px) + 16px)}
+  html body.has-wvmini.has-pomo:not(.lists-on) :is(.overlay,.ct-scrim,.ai-ov,#bkread){padding-bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}
+  html body.dz.has-wvmini.has-pomo:not(.lists-on) .wrap>.maincol{padding-bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)!important}
+  body.has-wvmini .toast{bottom:calc(var(--wv-h) + 24px)}
+  body.has-wvmini.has-pomo:not(.lists-on) .toast{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}
+  html body.has-wvmini #news{bottom:calc(var(--wv-h) + 24px)}
+  html body.has-wvmini.has-pomo:not(.lists-on) #news{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}}
+@media (max-width:959px){
+  #wv-player.wv-float,html body.dz.dock-on #wv-player.wv-float,html body.k-docked #wv-player.wv-float{left:0;right:0;width:auto;max-width:none;border-radius:0;bottom:calc(77px + env(safe-area-inset-bottom,0px))}
+  body.has-pomo #wv-player.wv-float{bottom:calc(77px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  html:has(body.has-wvmini){scroll-padding-bottom:calc(84px + var(--wv-h,246px) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini{padding-bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini.has-pomo{padding-bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini .toast{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo .toast{bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini #news{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo #news{bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(77px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(77px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini .ct-pickbar{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo .ct-pickbar{bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
+@media (min-width:960px){html body.has-wvmini .ct-pickbar{bottom:calc(var(--wv-h) + 24px)}}
+/* on a phone a task, a note and a book fill the screen, and the sections come up from its bottom: they end above the player too */
+@media (max-width:959px){
+  html body.has-wvmini :is(#overlay,#kmodal,#bkread){padding-bottom:calc(77px + var(--wv-h) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini.has-pomo :is(#overlay,#kmodal,#bkread){padding-bottom:calc(77px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini.side-open #side{z-index:68;bottom:calc(77px + var(--wv-h) + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 89px - var(--wv-h) - env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo.side-open #side{bottom:calc(77px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 89px - var(--wv-h) - var(--pomo-h,64px) - env(safe-area-inset-bottom,0px))}}
+/* a phone on its side has no height for a bar: the player is on the left, and the page, the windows and the timer are beside it */
+@media (max-width:959px) and (max-height:500px){
+  html:has(body.has-wvmini){scroll-padding-bottom:84px}
+  html body.has-wvmini,html body.wv-short{--wv-h:0px}
+  html body.has-wvmini #wv-player.wv-float,html body.has-wvmini.has-pomo #wv-player.wv-float{left:8px;right:auto;width:356px;border-radius:var(--ct-r-lg);bottom:calc(77px + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini{padding-left:372px!important}
+  html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov,#overlay,#kmodal,#bkread){padding-left:372px!important;padding-bottom:0!important}
+  html body.has-wvmini #pomo.pomo,html body.has-wvmini #news{left:372px;right:0;width:auto}
+  html body.has-wvmini.side-open #side{left:372px;bottom:0;max-height:calc(100dvh - 12px)}}
+.md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
+@media (max-width:1180px){.wv-row{grid-template-columns:repeat(3,minmax(0,1fr))}.wv-row>:nth-child(4){display:none}.wv-lays span,.wv-hint{display:none}}
+@media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}
+  .wv-lays [data-wv-lay=beside],.wv-lays [data-wv-lay=under]{display:none}.wv-lays{border:0;padding:0}.wv .wv-lays button{border:1px solid var(--line);background:var(--sheet);color:var(--ink);width:40px;min-height:40px;padding:0;border-radius:var(--ct-r-md)}}
+@media (max-width:640px){
+  /* a row is slid sideways; a list is lines: picture, name, menu */
+  .wv-row,.wv-pins{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}.wv-row>*{flex:0 0 68%;scroll-snap-align:start}.wv-row>:nth-child(4){display:flex}.wv-pins>*{flex:0 0 240px}
+  .wv-row::-webkit-scrollbar,.wv-pins::-webkit-scrollbar{display:none}
+  .wv-grid:not(.wv-row){grid-template-columns:minmax(0,1fr);gap:12px}
+  .wv-grid:not(.wv-row) .wv-card{position:relative}.wv-grid:not(.wv-row) .wv-go{display:grid;grid-template-columns:136px minmax(0,1fr);gap:0 10px;align-items:start;min-height:78px}
+  .wv-grid:not(.wv-row) .wv-go b{margin:0;padding-inline-end:4px}.wv-grid:not(.wv-row) .wv-go b:dir(ltr){padding-right:10px;margin-right:-10px}.wv-grid:not(.wv-row) .wv-meta{position:absolute;bottom:0;inset-inline:146px 0;pointer-events:none}.wv-grid:not(.wv-row) .wv-dots{pointer-events:auto}
+  .wv-tools{gap:6px;flex-wrap:nowrap}.wv .wv-tools .btn{padding-inline:8px;gap:6px;white-space:nowrap}.wv-tools .btn small{display:none}.wv-tools [data-wv-move]{flex:0 1 auto;min-width:56px}
+  .wv-lists .wv-new span{display:none}.wv-lists .wv-new{padding:0;width:44px;justify-content:center}
+  .wv-exit span{display:none}.wv-exit{width:44px;padding:0!important;flex:none}.wv-ctl{padding-inline:2px;gap:0}.wv-ctl2{gap:0}.wv-time{padding-inline:4px;font-size:12px}
+  html body #view .wv-ctl #wv-vol{display:none}.wv-full .wv-slot:not(.sp){height:max(200px,calc(var(--wv-vh,100dvh)*.3))}}
+/* the full screen: no tabs under the timer */
+@media (max-width:959px){html body.wv-full #pomo.pomo{bottom:0!important}}
+@media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
+  html body #view .wv-ctl #wv-vol{display:none}
+  .wv .btn,.wv-lists .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
 </style>
 <!-- after the styles: what follows this link waits for the font, and the page would stay white meanwhile -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2594,6 +2795,7 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
   </div>
 </div>
 
+<div class="overlay" id="wv-ov" dir="rtl" hidden></div>
 <div class="overlay" id="paper-ov" hidden>
   <div class="editor">
     <h3>خطة النهارده للورقة</h3>
@@ -2610,8 +2812,22 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 <div class="ct-scrim" id="ct-arch" hidden></div>
 <div class="ct-ask" id="ct-ask" hidden role="status" aria-live="polite"></div>
 <div class="toast" id="toast" hidden></div>
+<div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة"></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div></div>
 
 <script>
+/* ===== what the watch page (50_watch.js) its player (52_player.js) and its pages (53_watch_pages.js) remember =====
+   Read before every other script file, the stores (35) included: a store that already has the rows delivers them while the script is still running, and a var
+   set further down would then be read as undefined, or write an empty list over the rows. */
+var watchList=[],wvLists=[],wvAdd="",wvAddList="",wvErr="",wvText="",wvBase="",wvT=0;
+/* the page that is open (53_watch_pages.js): an item, a list ("none": what is in no list), its tab and its search */
+var wvId="",wvList="",wvTab="",wvTabAt="",wvQ="",wvFull=false,wvBig=false,wvInApp=false,wvLeaving=false,wvKept={},wvLost={},wvComposing=false,wvEsc=false,wvWin=null,wvMoving="",wvSeen={},wvLookT=0;
+var WV_HOST="https://www.youtube.com",WV_YT=/^[\w-]{11}$/;
+/* a playlist that can be embedded: a mix (RD…) and «watch later» or «liked» (WL, LL) cannot */
+var WV_LIST=/^(PL|UU|FL|OLAK5uy_)[\w-]{10,60}$/,WV_SP=/^(track|album|playlist|episode|show)\/[A-Za-z0-9]{22}$/;
+/* Spotify's picture: an address from a stored row is used only when it is one of theirs (scripts/csp.py allows the same) */
+var WV_THUMB=/^https:\/\/((i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image|mosaic\.scdn\.co\/\d+)\/[A-Za-z0-9]+$/;
+function wvKind(v){return v.kind||"video"}
+var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
 /* the address that names what the device keeps for one copy of the notebook: its Obsidian folder, the books' files, a note not finished. A copy that moved keeps its
    old names (#45): /old/ was at the main address, and the accounts page was at /beta/ (scripts/patch_beta.py) */
 const AT=location.pathname.replace(/\/old\/$/,"/");
@@ -3025,8 +3241,23 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-nreo
 let trash=[], trashCol=null;
 async function toTrash(kind,item,subs){if(!trashCol||!item)return;const {id,...data}=item;
   try{await trashCol.doc("x"+sid()).set({kind,id,data,subs:(subs||[]).map(({id,...d})=>({id,data:d})),title:kind==="note"?item.text:item.title,deletedAt:Date.now()+siteOff})}catch(_){}}
+/* the note of a video is made again under the same id (50_watch.js), so there can be a newer one: its words stay, and the old ones come above them, with
+   what the newer one lacks. false: the notes have not come, so nobody knows */
+async function restoreNote(x){
+  if(arrived.notes!==true){toast("لم تُحمَّل الملاحظات بعد. حاول بعد لحظة.");return false}
+  const now=notes.find(n=>n.id===x.oid),old=x.data||{};
+  if(!now){await notesCol.doc(x.oid).set(old);return true}
+  const was=now.text||"",o=old.text||"",text=!was.trim()||o.includes(was)?o:!o.trim()||was.includes(o)?was:o.replace(/\s+$/,"")+"\n\n"+was;
+  if(now.items||old.items||text.length>20000){await notesCol.doc("n"+sid()).set(old);return true}
+  const more={},own=watchList.find(v=>"n"+v.id===x.oid);
+  for(const k of ["client","color","area"])if(old[k]&&!now[k])more[k]=old[k];
+  if(old.title&&old.title!==now.title&&(!now.title||own&&now.title===wvTitle(own)))more.title=old.title;
+  if(old.labels&&old.labels.length)more.labels=[...new Set([...(now.labels||[]),...old.labels])];
+  if(now.resolved&&!old.resolved)more.resolved=false;
+  await notesCol.doc(x.oid).patch({text,editedAt:Date.now(),...more},{text:{was}});
+  return true}
 async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
-  try{if(x.kind==="note")await notesCol.doc(x.oid).set(x.data);
+  try{if(x.kind==="note"){if(!await restoreNote(x))return}
     else if(x.kind==="video"){await ctRestoreVideo(x)}
     else{if(x.data&&x.data.parentId&&!tasks.some(t=>t.id===x.data.parentId))x.data=Object.assign({},x.data,{parentId:""});
       await col.doc(x.oid).set(x.data);for(const s of x.subs||[])await col.doc(s.id).set(s.data);
@@ -3549,6 +3780,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="app-name-in")retu
 function mdInline(s){const keep=[],put=h=>"\0"+(keep.push(h)-1)+"\0";
   return s.replace(/\0/g,"").replace(/`([^`]+)`/g,(m,a)=>put(`<code>${a}</code>`))
     .replace(/\[\[([^\]|\0]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>put(`<a href="#" class="wl" data-wl="${a}">`)+(b||a)+put("</a>"))
+    .replace(/!\[[^\]]*\]\(file:(files\/pics\/[a-z0-9]+\.jpg)\)/g,(m,a)=>put(`<img class="md-pic" data-pic="${a}" alt="صورة">`))
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)\0]+)\)/g,(m,a,b)=>put(`<a href="${b}" target="_blank" rel="noopener">`)+a+put("</a>"))
     .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>")
     .replace(/~~([^~]+)~~/g,"<s>$1</s>").replace(/==([^=]+)==/g,"<mark>$1</mark>")
@@ -3940,6 +4172,7 @@ const NI={ // nav icons, 18px strokes
   clients:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.6-3.4 3.2-5.5 6.2-5.5s5.6 2.1 6.2 5.5"/><path d="M15.5 5.3a3.3 3.3 0 0 1 0 6.4M17.6 14.8c2 .8 3.3 2.6 3.7 5.2"/></svg>',
   focus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4"/></svg>',
   week:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
+  watch:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>',
   analytics:'<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/></svg>',
   money:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
   countdown:'<svg viewBox="0 0 24 24"><path d="M6 3.5h12M6 20.5h12M7.5 3.5v3.2c0 2.2 4.5 3.6 4.5 5.3s-4.5 3.1-4.5 5.3v3.2M16.5 3.5v3.2c0 2.2-4.5 3.6-4.5 5.3s4.5 3.1 4.5 5.3v3.2"/></svg>',
@@ -3949,7 +4182,9 @@ const NI={ // nav icons, 18px strokes
   add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
-function goView(k){if(k==="more"){openSide();return}if(kmId)kClose();   // an open note is saved and closed before the page changes
+function goView(k){if(k==="more"){openSide();return}closeMenu(true);if(kmId)kClose();   // a menu does not stay over another page; an open note is saved and closed before the page changes
+  if(view==="watch"){wvKeep();wvLeave()}
+  if(k==="watch"||k.startsWith("watch:")){wvAt(k.slice(6));k="watch"}else wvAt(null);
   if(k!=="notes")kcShutEmpty();   // an empty new note does not wait, tied to the client it was opened for
   if(k==="habits")hbBack=0;   // the card opens on today
   if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
@@ -3982,7 +4217,7 @@ function navCounts(){const open=tasks.filter(isOpen);
    places of a group are switched between at the top of the page (#segs). */
 const NV_DAY=["today","upcoming","all"],NV_NOTES=["notes","journal","files"];
 const NV_NAME={today:"اليوم",upcoming:"القادم",all:"الكل",work:"العمل",clients:"العملاء",proj:"المشاريع",team:"الفريق",notes:"الملاحظات",journal:"اليوميات",files:"الملفات",
-  focus:"التركيز",week:"الأسبوع",analytics:"التحليلات",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
+  focus:"التركيز",week:"الأسبوع",analytics:"التحليلات",watch:"المشاهدة",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
 const workKeys=()=>["clients","proj",...(team.length||view==="team"?["team"]:[])].filter(k=>!mnHidden(k));
 const noteKeys=()=>NV_NOTES.filter(k=>!mnHidden(k));
 const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","shared","proj","team"].includes(k)?"work":"more";
@@ -3997,7 +4232,7 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   const it=(key,nav,ic,on,extra="")=>`<button type="button" class="nv" data-nav="${esc(nav)}" ${on?'aria-current="page"':""}><span class="ni">${NI[ic]}</span><span class="nn">${NV_NAME[key]}</span>${extra}</button>`;
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
-    ["focus","week","analytics","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
+    ["focus","week","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
   const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
@@ -4452,7 +4687,7 @@ const kBare=(s,noLinks)=>{
 // the lines of a text as the items of a list, without the sign a line starts with. A box that was ticked stays ticked
 const kLines=(s,noLinks)=>String(s||"").split("\n").map(l=>{const m=/^\s*(?:>\s?)*(?:#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[([ xX])\](?=\s|$)\s*)?)?(.*)$/.exec(l);return {id:"i"+sid(),t:kBare(m[2],noLinks).trim(),done:/x/i.test(m[1]||"")}}).filter(i=>i.t);
 // a card shows the words, not the marks
-const kPreview=s=>String(s||"").replace(/^#{1,6}\s+/gm,"").replace(/^(\s*)[-*+]\s+\[[xX]\]\s*/gm,"$1☑ ").replace(/^(\s*)[-*+]\s+\[ \]\s*/gm,"$1☐ ").replace(/^(\s*)[-*+]\s+/gm,"$1• ").replace(/^>\s?/gm,"").replace(/\[\[(?:[^\]|\n]+\|)?([^\]\n]+)\]\]/g,"$1").replace(/\[([^\]\n]+)\]\(https?:[^)\s]+\)/g,"$1").replace(/\*\*|~~|==|`/g,"");
+const kPreview=s=>String(s||"").replace(/!\[[^\]]*\]\(file:[^)]*\)/g,"[صورة]").replace(/^#{1,6}\s+/gm,"").replace(/^(\s*)[-*+]\s+\[[xX]\]\s*/gm,"$1☑ ").replace(/^(\s*)[-*+]\s+\[ \]\s*/gm,"$1☐ ").replace(/^(\s*)[-*+]\s+/gm,"$1• ").replace(/^>\s?/gm,"").replace(/\[\[(?:[^\]|\n]+\|)?([^\]\n]+)\]\]/g,"$1").replace(/\[([^\]\n]+)\]\(https?:[^)\s]+\)/g,"$1").replace(/\*\*|~~|==|`/g,"");
 function kDate(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new Date(t),ds=ymd(d);return ds===today()?fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds)}
 const kPlain=n=>[n.title||"",n.text||"",...(n.items||[]).map(i=>i.t)].filter(Boolean).join("\n");
 const kIc=(name,attrs,raw,pressed,label=esc(raw))=>`<button type="button" class="k-ic" ${attrs} aria-label="${label}" title="${label}"${pressed===undefined?"":` aria-pressed="${pressed}"`}>${KI[name]}</button>`;
@@ -4659,7 +4894,7 @@ function knav(){const labs=allLabels(),it=(v,ic,name)=>`<button type="button" cl
 function kTrashView(){const list=trash.filter(x=>x.kind==="note").sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
   return `<div class="k-trash-h"><span>النوتس اللي في المحذوفات بتتمسح لوحدها بعد أسبوع.</span>${list.length?`<button type="button" class="k-close" data-ktrashall="1">فضّي المحذوفات</button>`:""}</div>`+
     (list.length?`<div class="kgrid${kListView?" klist":""}" data-kgrid="trash">${list.map(x=>{const n=x.data||{};return `<article class="kcard ktr" data-tid="${esc(x.id)}" data-c="${esc(n.color||"")}">
-      ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):(n.text||""))}</div>
+      ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):kPreview(n.text))}</div>
       <div class="k-tools">${kIc("restore",`data-krestore="${esc(x.id)}"`,"رجّعها")}${kIc("trash",`data-ktrashdel="${esc(x.id)}"`,"امسحها خالص")}</div></article>`}).join("")}</div>`
       :`<div class="k-emptyp">${KI.trash}<p>مفيش نوتس في المحذوفات</p></div>`)}
 function kLabelsWin(){const labs=allLabels();
@@ -4704,33 +4939,43 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
-const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",analytics:"analytics",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
+const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",analytics:"analytics",watch:"watch",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
 /* the shared clients (44_shared.js): the token of an invite link that was opened (#/invite/…), and whether the page shows only them, with no notebook */
 let shInvite="",shAlone=false,shClient="";   // shClient: the shared client that is open (45_shared_client.js)
-function routeKey(){if(view==="shared"&&shInvite)return "invite/"+shInvite;if(view==="shared"&&shClient)return "shared/"+shClient;if(view==="project")return "project/"+projId;if(view==="all"&&areaFilter)return "area/"+areaFilter;
+function routeKey(){if(view==="shared"&&shInvite)return "invite/"+shInvite;if(view==="shared"&&shClient)return "shared/"+shClient;if(view==="project")return "project/"+projId;if(view==="watch")return wvRoute();if(view==="all"&&areaFilter)return "area/"+areaFilter;
   if(view==="notes")return notesMode==="notes"?"notes":notesMode;return ROUTES[view]||view}
 function keyFromHash(h){const p=(h||"").replace(/^#\/?/,"").split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(_){return x}});if(!p.length)return null;
   if(p[0]==="invite"&&p[1]){const t=p[1].slice(0,100);if(!shS||shS.used!==t)shInvite=t;shClient="";return "shared"}shClient=p[0]==="shared"&&p[1]?p[1].slice(0,60):"";if(shAlone)return "shared";
-  if(p[0]==="area"&&p[1])return AREA[p[1]]?"area:"+p[1]:null;if(p[0]==="project"&&p[1])return "project:"+p[1];if(p[0]==="projects")return "proj";
+  if(p[0]==="area"&&p[1])return AREA[p[1]]?"area:"+p[1]:null;if(p[0]==="project"&&p[1])return "project:"+p[1];if(p[0]==="projects")return "proj";if(p[0]==="watch"&&p[2]&&(p[1]==="item"||p[1]==="list"))return "watch:"+p.slice(1,4).join("/");
   return ROUTES[p[0]]&&p[0]!=="proj"?p[0]:null}
 let routeLock=false;
+const ovStep=()=>!!(history.state&&history.state.ov);
 function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURIComponent).join("/");
-  if(location.hash!==h){try{push?history.pushState({v:1},"",h):history.replaceState({v:1},"",h)}catch(_){}}
-  const t=document.getElementById("view-title");if(t&&t.textContent)document.title=t.textContent+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك")}
+  /* from: the page this one was opened from. A window's own step (below) is taken by the page that was opened from it: closing it then has no step to take back */
+  const st={v:1,from:push?location.hash:(history.state||{}).from};
+  if(location.hash!==h){try{push&&!ovStep()?history.pushState(st,"",h):history.replaceState(st,"",h)}catch(_){}}
+  /* the watch page is drawn after the browser has put the scroll back, so it does that itself */
+  try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}
+  routeTitle()}
+function routeTitle(){
+  const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch"];let ovDepth=0,ovIgnore=0;
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
+/* the windows that «Escape» left open */
+function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose()}
 new MutationObserver(()=>{const o=ovOpen();
-  if(o&&!ovDepth){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
-  else if(!o&&ovDepth){ovDepth=0;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+  if(o&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
+  else if(!o&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
-    setTimeout(()=>{OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose();
+    setTimeout(()=>{ovShut();
       /* only a menu inside the window closed: it still takes one «back» */
       if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
-  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false)});
+  if(wvOutOfFull(k))return;
+  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")scrollTo(0,(wvKept[wvRoute()]||{}).y||0)});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}
 document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.remove("v-enter"),900);
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");
@@ -7420,7 +7665,7 @@ addEventListener("mousedown",e=>{if(onFlip(e))e.preventDefault()});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set],[data-dark-set]");if(!b)return;
   try{if(b.dataset.darkSet)localStorage.setItem(DARK_KEY,b.dataset.darkSet);else if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
-const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["analytics", "التحليلات"], ["journal", "اليوميات"], ["files", "الملفات"]];
+const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["analytics", "التحليلات"], ["watch", "المشاهدة"], ["journal", "اليوميات"], ["files", "الملفات"]];
 {const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
 document.addEventListener("change",async e=>{
   const k=e.target&&e.target.dataset&&e.target.dataset.mn;if(!k)return;
@@ -8021,6 +8266,8 @@ const NEWS=[
 ,{id:"2026-12-26-theme-switch",items:["زر جديد أعلى كل صفحة ينقلك بين المظهر الفاتح والغامق بضغطة واحدة، على الهاتف والكمبيوتر.","يبقى اختيارك بعد إغلاق الدفتر، ويفتح الدفتر مباشرة بالمظهر الذي اخترته. و«تلقائي» ولون الغامق كما هما في الإعدادات."]}
 ,{id:"2026-12-26-undo-moves",items:["زر «رجوع» يظهر الآن بعد كل إضافة أو نقل لمهمة: من نافذة المهمة، أو من ملاحظة، أو من صفحة الفريق، أو من درس أو فيديو، أو بعد تغيير المشروع.","بعد تطبيق اقتراحات المساعد، يعيد زر «رجوع» كل ما تغيّر مرة واحدة.","رسالة إضافة المهمة تخبرك أين ذهبت: إلى «اليوم» أو إلى قسمها."]}
 ,{id:"2026-12-26-ux-review-p3",items:["العنوان أعلى الصفحة يوضح الآن أي قائمة مفتوحة: اليوم أو القادم أو الكل.","على الهاتف: الأزرار أكبر.","على الهاتف: زر نقل المهام المتأخرة إلى اليوم يعرض اسمه."]}
+,{id:"2026-12-26-watch-listen",items:["أنشئ قوائمك في صفحة «المشاهدة» مثل: قرآن، تعليم، موسيقى، واختر القائمة عند إضافة أي رابط.","لكل قائمة وفيديو صفحة، فيعمل زر الرجوع في المتصفح والهاتف.","اكتب ملاحظاتك بجانب الفيديو أو تحته، أو افتح الاثنين بملء الشاشة.","تحكم في فيديو YouTube من دفترك: كتم الصوت، ومستواه (على الكمبيوتر)، والسرعة، والتقديم والترجيع والتكرار.","ألصق رابط قائمة تشغيل من YouTube، أو أغنية أو ألبوم أو بودكاست من Spotify، وشغّله داخل دفترك.","ما يعمل يستمر في مشغل صغير وأنت تتنقل بين الصفحات."]}
+,{id:"2026-12-26-watch-page",items:["صفحة جديدة «المشاهدة»: ألصق رابط فيديو من YouTube وشاهده داخل دفترك، وتجده في القائمة بجانب «التحليلات».","اكتب ملاحظتك أثناء المشاهدة، واضغط سهمًا على سطر فارغ أو زر «إضافة الدقيقة» لتسجيل دقيقة الفيديو.","اسحب صورة وأفلتها على أي ملاحظة، أو الصقها."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -8060,7 +8307,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="639481903620";
+const NV_ID="188420291507";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8096,11 +8343,11 @@ function render(){
   if(drawWait){clearTimeout(drawWait);drawWait=0}   // drawn now for another reason: that has everything in it
   drawnDay=today();
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
-  const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
+  const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepOf=e=>e.dataset.day||e.dataset.v,keepDay=keepId?keepOf(ae):undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
   renderInner();mdMount();kFollow();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
-  if(keepId){const el=document.getElementById(keepId);if(el){const same=el.dataset.day===keepDay;if(same)el.value=keepVal;/* the journal box of another day keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
+  if(keepId){const el=document.getElementById(keepId);if(el){const same=keepOf(el)===keepDay;if(same)el.value=keepVal;/* the box of another day, or of another video's notes, keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
 }
 function renderInner(){
   $("#today-label").textContent=fmtDay(today());
@@ -8147,6 +8394,8 @@ function renderInner(){
     v.innerHTML=settingsPage();setHere();
   }else if(view==="calendar"){
     v.innerHTML=calSetupView("");
+  }else if(view==="watch"){
+    watchDraw(v);
   }else if(view==="analytics"){
     v.innerHTML=analyticsView();
   }else if(view==="money"){
@@ -8187,7 +8436,7 @@ function anyDone(){return doneLeaves().length>0}
 // the first step of an empty part of the week page; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
 // a part of the week page whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
-const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",daysheet:"الشيت اليومي",notes:"الملاحظات"};
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
 function weekWait(col){
   if(arrived[col]===true)return "";
   if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
@@ -8196,7 +8445,7 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["week","analytics","clients"].includes(view))render()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["week","analytics","clients","watch"].includes(view))render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   arrived[col]=false;render();
@@ -9161,8 +9410,9 @@ document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!edit
   /* as it is now: closing the window saves what was typed last */
   const s=tasks.find(x=>x.id===id),undo=undoOf(id,p.id),shut=shutBy(p.id);
   if(s&&await write(id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){await syncParent(p.id);render();toast("بقى تاسك أساسي"+shut(),undo(),id)}});
-try{const v=localStorage.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=localStorage.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
+try{const v=localStorage.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics","watch"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=localStorage.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
+  else if(rk.startsWith("watch:")){view="watch";wvAt(rk.slice(6))}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
 setTimeout(()=>routeSync(false),0);
 setTabs();renderChips();render();
@@ -9863,7 +10113,7 @@ document.addEventListener("click",e=>{
     routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});weekCame("routine");render();
   },()=>weekFail("routine"));
   trashCol=db.collection("trash");const purged=new Set();siteNow();
-  trashCol.onSnapshot(snap=>{trash=snap.docs.map(d=>{const x=d.data();return {...x,oid:x.id,id:d.id}});
+  trashCol.onSnapshot(snap=>{weekCame("trash");trash=snap.docs.map(d=>{const x=d.data();return {...x,oid:x.id,id:d.id}});
     trash=trash.filter(x=>!purged.has(x.id));
     // for good only by the site's clock: a device with a wrong date must not empty the trash
     if(trash.some(x=>Date.now()+siteOff-(x.deletedAt||0)>WEEK))siteNow().then(now=>{if(now===null)return;
@@ -9873,7 +10123,7 @@ document.addEventListener("click",e=>{
     if(view==="settings")render()},()=>{});
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
-  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
+  jCol.onSnapshot(snap=>{weekCame("journal");const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
     if(view==="notes"&&notesMode==="journal"&&(focusEl()||{}).id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));fFollow();
@@ -9893,7 +10143,9 @@ document.addEventListener("click",e=>{
   meetCol=db.collection("meetings");
   meetCol.onSnapshot(snap=>{meetings=snap.docs.map(d=>{const x={id:d.id,...d.data()};if(typeof x.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date="";if(typeof x.time!=="string"||!/^\d\d:\d\d$/.test(x.time))x.time="";return x});meetAlerts();if((view==="today"||view==="upcoming")&&!meetEdit)render()},()=>{});
   notesCol=db.collection("notes");
-  notesCol.onSnapshot(snap=>{weekCame("notes");notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(keepTyping())pendingRender=true;else render()},()=>weekFail("notes"));
+  db.collection("watch").onSnapshot(s=>{arrived.watch=true;watchCame(s)},watchFail);
+  /* the watch page draws its notes box only when the notes are here, so it says when they failed */
+  notesCol.onSnapshot(snap=>{weekCame("notes");notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(view==="watch"&&!kmId&&wvVideo()&&document.querySelector("#wv-root")){wvBox(wvVideo());return}if(keepTyping())pendingRender=true;else render()},()=>weekFail("notes"));
   projCol=db.collection("projects");
   projCol.onSnapshot(snap=>{
     projects=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];return x});
@@ -10449,6 +10701,7 @@ function lwItem(s){const a=document.querySelector(`[data-klnew="${s}"]`),t=a?a.v
 function lwLeave(){if(lwGone()){lwDrop();return}
   if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
   try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too
+  try{wvLeave()}catch(_){}
   lwKeep()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")lwLeave()});
 addEventListener("pagehide",lwLeave);
@@ -10970,16 +11223,16 @@ addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.closed)e.prevent
 const movedSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function movedWords(){
   const a=document.activeElement;if(movedBox(a)||a&&(a.isContentEditable||a.matches&&a.matches("select")))a.blur();
-  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
+  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,wvSave,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
     ()=>bkOpen&&bkNote().then(bkKeep),()=>fDirty&&fSave()];
   await Promise.race([Promise.allSettled(all.map(f=>{try{return f()}catch(_){}})),movedSleep(20000)]);await movedSleep(400)}
 /* a file or a calendar event on its way is waited for, up to 5 minutes: its row comes after it. Words typed meanwhile are taken too */
 async function movedLastWords(){
-  const busy=()=>fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
+  const busy=()=>picBusy||fBusy||fSaving||fGoing||cdnSending||calBusy,end=Date.now()+300000;let t;
   do{t=Date.now();await movedWords();while(busy()&&Date.now()<end)await movedSleep(500)}while(Date.now()-t>1000&&Date.now()<end)}
 
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
-const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
+const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",watch:"فيديو للمشاهدة",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
   deals:"اتفاق",dealpays:"دفعة",routine:"الروتين",focus:"جلسة تركيز"};
 const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
   routine:"الروتين",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
@@ -11052,7 +11305,7 @@ function mdLoad(){
 function mdMount(){
   /* asked for with the page: a formatted note has no box until the editor is here */
   if(view==="notes"&&notesMode!=="files")mdLoad();
-  const boxes=[...document.querySelectorAll("#j-text,#n-text,#km-text")].filter(t=>!t.md&&!t.mdBad);
+  const boxes=[...document.querySelectorAll("#j-text,#n-text,#km-text,#w-text")].filter(t=>!t.md&&!t.mdBad);
   if(!boxes.length)return;
   if(!mdCm){mdLoad();return}
   /* a word is being composed in the plain box: moving the focus now would cut it */
@@ -11071,7 +11324,7 @@ function mdOff(ta){
 
 /* The same note or day drawn again keeps its editor, with its undo history. Another one never gets it: undo would bring the first one's words. */
 function mdPut(ta){
-  const key=ta.id==="j-text"?ta.dataset.day:ta.id==="n-text"?kc:kmD,old=mdKept[ta.id],same=!!old&&old.key===key;
+  const key=ta.id==="j-text"?ta.dataset.day:ta.id==="n-text"?kc:ta.id==="w-text"?ta.dataset.v:kmD,old=mdKept[ta.id],same=!!old&&old.key===key;
   const had=document.activeElement===ta,a=ta.selectionStart,b=ta.selectionEnd;
   if(old&&!same)old.view.destroy();
   const box=same?old:mdNew(ta,key);
@@ -11159,6 +11412,12 @@ function mdLock(box,on){
   const {EditorState,EditorView}=mdCm;
   box.view.dispatch({effects:box.lock.reconfigure(on?[EditorState.readOnly.of(true),EditorView.editable.of(false)]:[])})}
 
+/* words the page puts in for the user (a minute, a picture): one step for undo, as if typed. The cursor goes to «at», and the page to it when the box is in use */
+function mdInsert(ta,from,to,words,at){
+  if(ta.md){ta.md.view.dispatch({changes:{from,to,insert:words},selection:{anchor:at},scrollIntoView:ta.md.view.hasFocus,userEvent:"input.put"});return}
+  ta.value=ta.value.slice(0,from)+words+ta.value.slice(to);ta.setSelectionRange(at,at);
+  ta.dispatchEvent(new Event("input",{bubbles:true}))}
+
 /* the textarea out of sight, and its value, selection, focus and lock joined to the editor */
 function mdHook(ta,box){
   const own=n=>Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,n),V=own("value"),view=box.view;
@@ -11242,6 +11501,7 @@ function mdParts(cm){
     /* the same element while its line is typed in: a new one beside a word that is being composed would cut it */
     updateDOM(s){if(this.k==="point"||s.dataset.k!==this.k)return false;s.setAttribute("aria-label",this.words);return true}
     toDOM(){
+      if(this.k==="pic"){const i=document.createElement("img");i.className="md-pic";i.alt="صورة";i.dataset.pic=this.words;picFill(i);i.src="data:,";return i}
       const s=document.createElement("span");
       if(this.k==="point"){s.className="md-point";s.setAttribute("aria-hidden","true");return s}
       s.className="md-tick";s.setAttribute("role","checkbox");s.setAttribute("aria-checked",String(this.k==="on"));s.setAttribute("aria-label",this.words);s.dataset.k=this.k;
@@ -11254,7 +11514,8 @@ function mdParts(cm){
   /* list signs, with the spaces before them */
   const PRE=/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
   /* by the words, not by the signs: the x of a ticked box is a Latin letter too */
-  const ltr=t=>{const m=/\p{L}/u.exec(t.replace(PRE,""));return !!m&&!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(m[0])};
+  /* a link's address is not the line's words: a minute or a picture would turn an Arabic line around */
+  const ltr=t=>{const m=/\p{L}/u.exec(t.replace(PRE,"").replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1"));return !!m&&!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(m[0])};
 
   function look(view){
     const st=view.state,doc=st.doc,out=[],atoms=[],code=[],focus=view.hasFocus;
@@ -11276,6 +11537,7 @@ function mdParts(cm){
           if(name==="Link"&&m.length>2&&m[1].from>m[0].to&&web(href)&&doc.lineAt(n.from).to>=n.to&&!near(n.from,n.to)){
             add(hide,n.from,m[0].to);add(hide,m[1].from,n.to);
             add(link(href),m[0].to,m[1].from)}
+          if(name==="Image"){const pic=PIC_RE.exec(href);if(pic&&!near(n.from,n.to)&&doc.lineAt(n.from).to>=n.to)add(Decoration.replace({widget:new Mark("pic",pic[1])}),n.from,n.to)}
           if(name==="Image"||!u)return false;
           code.push([m[1]?m[1].from:n.from,n.to])}
         else if(name==="URL"){
@@ -11370,7 +11632,7 @@ function mdParts(cm){
     const at=v.state.selection.main.head;let n=syntaxTree(v.state).resolveInner(at,-1);
     while(n&&!/^(Link|URL)$/.test(n.name))n=n.parent;
     const u=n&&(n.name==="URL"?n:n.getChild("URL")),href=u?v.state.sliceDoc(u.from,u.to).split(/[،؛؟»…]/)[0]:"";
-    if(web(href)){window.open(href,"_blank","noopener");return true}
+    if(web(href)){if(!wvHref(v.dom,href))window.open(href,"_blank","noopener");return true}
     return !v.state.readOnly&&mdTick(v,at)};
   const all=[cm.history(),keyed,EditorView.lineWrapping,
     /* what a point under «1.» needs; two spaces would be saved and move nothing */
@@ -11659,6 +11921,904 @@ function analyticsView(){
     ${dsOn()&&(!dsLoaded||Object.keys(dsDocs).some(d=>anSlept(d)>0))?anCard("sleep","النوم والإنجاز","آخر 30 يومًا",anSleep()):""}
     ${mnyOn?anCard("money","المالية","آخر 6 أشهر، بالجنيه",anMoney()):""}
     ${anCard("habits","العادات",anHabitDays()<14?`عدد الأيام: ${anHabitDays()}`:"آخر 14 يومًا",anHabits())}</div>`}
+/* ===== the watch page: YouTube videos and playlists and Spotify links kept here, with notes, tied to the minute for YouTube =====
+   watch/<id> holds one: a video (w<ytId>, no kind), a YouTube playlist (l<list id>, kind "list") or a Spotify link (s_<type>_<id>, kind "spotify").
+   Its notes are one ordinary note, notes/n<id>: search, #tags, [[links]] and Obsidian work on them as on any note.
+   The player itself is in 52_player.js, the pages, their menus and their window in 53_watch_pages.js. The store can deliver the rows, and the first draw can come, before this file has run:
+   the variables are in 00_watch_state.js, and everything here is a function declaration, not a const. */
+/* a row that is one of the three kinds, with an address that is safe to put in the page */
+function wvOk(v){const k=wvKind(v);if(v.vid&&!WV_YT.test(v.vid))return false;return k==="video"?WV_YT.test(v.ytId||""):k==="list"?WV_LIST.test(v.ref||""):k==="spotify"&&WV_SP.test(v.ref||"")}
+function wvCol(){return db.collection("watch")}
+function wvVideo(){return watchList.find(v=>v.id===wvId)}
+/* a row that is not of ours is not drawn: its address goes into the page */
+function watchCame(snap){
+  const all=snap.docs.map(d=>({id:d.id,...d.data()})),list=all.filter(wvOk);
+  wvLists=all.filter(wvListOk).sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));
+  /* removed on another device while it was open: the words still go to its note */
+  if(wvId&&!list.some(v=>v.id===wvId))wvSave();
+  watchList=list;
+  if(wvPid&&!list.some(v=>v.id===wvPid))wvStop(false);else{wvNewer();wvPlace()}
+  if(view!=="watch")return;
+  /* its place is stored while it plays: only what changed is written. A redraw would move the page and the cursor */
+  if(wvVideo()&&document.querySelector("#wv-root")){wvPlayerPage($("#view"),wvVideo());routeTitle()}else render()}
+function watchFail(){if(arrived.watch)return;arrived.watch="bad";if(view==="watch")render()}
+/* false while a store is still reading: what is not loaded may well exist */
+function wvLoaded(c){const f=db.files&&db.files[c];return f?!!f.loaded:true}
+
+/* ---------- addresses and times */
+function wvSecs(t){
+  const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t||"");
+  return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0}
+/* one pasted word: what it is, or null */
+function wvParse(word){
+  let u;try{u=new URL(word)}catch(_){return null}
+  if(u.protocol!=="https:"&&u.protocol!=="http:")return null;
+  const parts=u.pathname.split("/");
+  if(u.hostname==="open.spotify.com"){
+    const p=parts.filter(Boolean);if(/^(intl-[a-z-]+|embed)$/i.test(p[0]||""))p.shift();
+    const ref=p[0]+"/"+p[1];
+    return WV_SP.test(ref)?{kind:"spotify",id:"s_"+p[0]+"_"+p[1],ref,at:0}:null}
+  const host=u.hostname.replace(/^(www|m|music)\./,"");
+  const yt=host==="youtube.com"||host==="youtube-nocookie.com";
+  const list=WV_LIST.test(u.searchParams.get("list")||"")?u.searchParams.get("list"):"";
+  if(yt&&(parts[1]==="playlist"||parts[1]==="embed"&&(!parts[2]||parts[2]==="videoseries")))return list?{kind:"list",id:"l"+list,ref:list,at:0}:null;
+  if(yt&&list&&parts[1]==="watch"&&!u.searchParams.get("v"))return {kind:"list",id:"l"+list,ref:list,at:0};
+  let id="";
+  if(host==="youtu.be")id=parts[1];
+  else if(yt)id=parts[1]==="watch"?u.searchParams.get("v"):["shorts","live","embed"].includes(parts[1])?parts[2]:"";
+  return WV_YT.test(id||"")?{kind:"video",id:"w"+id,ytId:id,list,at:wvSecs(u.searchParams.get("t")||u.searchParams.get("start"))}:null}
+/* why a word was refused, when there is more to say than «not a link of ours» */
+function wvWhy(word){
+  let u;try{u=new URL(word)}catch(_){return ""}
+  if(u.hostname==="spotify.link")return "افتح رابط Spotify القصير، ثم انسخ العنوان الكامل من المتصفح.";
+  if(/(^|\.)youtube\.com$/.test(u.hostname)&&u.searchParams.get("list"))return "هذه القائمة خاصة أو تلقائية، ولا يمكن تشغيلها هنا.";
+  return ""}
+function wvClock(s){
+  s=Math.max(0,Math.floor(s||0));
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=String(s%60).padStart(2,"0");
+  return h?`${h}:${String(m).padStart(2,"0")}:${c}`:`${m}:${c}`}
+
+/* ---------- adding, finishing, removing */
+async function wvAddLinks(){
+  const words=wvAdd.split(/\s+/).filter(Boolean),found=new Map();
+  let bad=[],why="";
+  for(const w of words){const p=wvParse(w);if(p)found.set(p.id,found.get(p.id)||{...p,word:w});else{bad.push(w);why=why||wvWhy(w)}}
+  if(!found.size){wvSaid(why||"لم يتم العثور على رابط YouTube أو Spotify. الصق الرابط كاملًا.");return}
+  if(!wvLoaded("watch")){toast("جارٍ التحميل…");return}
+  const w=wvWin,list=wvAddList,to=list?` إلى «${clip(wvListName(list),30)}»`:"",there=[],fresh=[],failed=[];
+  for(const p of found.values()){const v=watchList.find(x=>x.id===p.id);if(v)there.push(v);else fresh.push(p)}
+  let i=0;const at=Date.now();   // one moment for all: each save takes time, and the order they were pasted in is kept
+  for(const p of fresh){
+    const row={ytId:p.ytId||"",title:"",channel:"",list,done:false,pos:p.at,dur:0,addedAt:at-i++,openedAt:0};
+    if(p.kind!=="video"){row.kind=p.kind;row.ref=p.ref}
+    try{const r=wvCol().doc(p.id);await (r.create||r.set)(row);wvName(p.id,row)}catch(_){failed.push(p.word)}}
+  /* what was not saved, or is not a link, stays in the box with the reason under it. What was typed there meanwhile stays too */
+  const still=wvAdd===words.join(" ")||wvAdd.trim()===words.join(" ")?[]:wvAdd.split(/\s+/).filter(x=>x&&!words.includes(x));
+  wvAdd=[...failed,...bad,...still].join(" ");
+  if(wvWin===w&&(failed.length||bad.length)){document.querySelector("#wv-url").value=wvAdd;wvLook();
+    wvSaid(failed.length?"تعذّر الحفظ. تحقق من الاتصال، ثم أعد المحاولة.":why||"ما بقي في الخانة ليس رابط YouTube أو Spotify، ولم تتم إضافته.")}
+  else if(failed.length)toast("تعذّر حفظ الرابط. تجده في نافذة الإضافة.");
+  else if(wvWin===w)wvShut();
+  const added=fresh.length-failed.length,v=there[0];
+  if(added){
+    /* an address copied while a list plays names one video of it */
+    if(fresh.some(p=>p.list)&&![...found.values()].some(p=>p.kind==="list"))toast("تمت إضافة الفيديو وحده. لإضافة القائمة كاملة، الصق رابط صفحة القائمة.");
+    else toast("تمت الإضافة"+to+capHeld())}
+  else if(v&&!failed.length){
+    /* there already: it goes to the list that was chosen, or is said where it is */
+    if(list&&wvListOf(v)!==list){
+      const was=v.list||"";
+      try{await wvCol().doc(v.id).update({list})}catch(_){toast("الرابط موجود بالفعل، وتعذّر نقله");return}
+      toast("الرابط موجود بالفعل، وتم نقله"+to,()=>wvCol().doc(v.id).update({list:was}))}
+    else toast(`الرابط موجود بالفعل في «${clip(wvListName(wvListOf(v)||"none"),30)}»`+(v.done?"، ضمن ما انتهيت منه":""))}}
+/* where it is on its own site */
+function wvPage(v){const k=wvKind(v);return k==="spotify"?"https://open.spotify.com/"+v.ref:k==="list"?"https://www.youtube.com/playlist?list="+v.ref:"https://www.youtube.com/watch?v="+v.ytId}
+/* the name (and, for a list or a Spotify link, the picture) as its own site gives it, or null. Asked once: the window that adds a link shows it first */
+function wvAbout(id,row){
+  const sp=wvKind(row)==="spotify";
+  return wvSeen[id]=wvSeen[id]||(async()=>{
+    try{
+      const r=await fetch((sp?"https://open.spotify.com/oembed?url=":"https://www.youtube.com/oembed?format=json&url=")+encodeURIComponent(wvPage(row)),{signal:inTime(15000)});
+      if(!r.ok)return null;   // a private Spotify playlist: it plays for its owner, but has no name here. Its menu can give it one
+      const j=await r.json(),got={title:String(j.title||"").slice(0,200),channel:String(j.author_name||"").slice(0,100)},pic=String(j.thumbnail_url||"");
+      if(sp&&WV_THUMB.test(pic))got.thumb=pic;
+      const first=wvKind(row)==="list"&&/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\//.exec(pic);
+      if(first)got.ytId=first[1];
+      return got
+    }catch(_){return null}
+    finally{setTimeout(()=>{delete wvSeen[id]},60000)}})()}
+async function wvName(id,row){
+  const about=await wvAbout(id,row);if(!about)return;   // no title: the card says so, and the next opening asks again
+  const got={...about},now=watchList.find(x=>x.id===id);if(now&&now.title)delete got.title;   // written by hand meanwhile
+  try{await wvCol().doc(id).update(got)}catch(_){}}
+function wvTitle(v){return v.title||{video:"فيديو بدون عنوان",list:"قائمة تشغيل",spotify:"من Spotify"}[wvKind(v)]}
+/* false when it was not saved */
+async function wvFlag(id,key){
+  const v=watchList.find(x=>x.id===id);if(!v)return false;
+  try{await wvCol().doc(id).update({[key]:!v[key]});return true}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return false}}
+async function wvSetDone(id){
+  const v=watchList.find(x=>x.id===id);if(!v)return;
+  const done=!v.done;
+  try{await wvCol().doc(id).update({done})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return}
+  if(!done)return;
+  /* what is open may be another one by now */
+  if(wvPid===id)wvStop();
+  if(view==="watch"&&wvId===id)wvGoUp(v,true);
+  toast("تم الإنهاء",()=>wvCol().doc(id).update({done:false}))}
+async function wvRemove(id){
+  if(wvPid===id)wvStop();   // first: the undo row below then has the place just saved
+  const v=watchList.find(x=>x.id===id);if(!v)return;
+  if(wvId===id)wvSave();
+  const {id:_,...row}=v;
+  try{await wvCol().doc(id).delete()}catch(_e){toast("تعذّر الحذف. أعد المحاولة.");return}
+  if(view==="watch"&&wvId===id)wvGoUp(v,true);
+  toast("تم الحذف، والملاحظات باقية في صفحة الملاحظات",()=>{const r=wvCol().doc(id);return (r.create||r.set)(row)})}
+
+/* ---------- the page */
+/* play: a press that asks for playing, not only for the page */
+function wvOpen(id,play){
+  const v=watchList.find(x=>x.id===id);if(!v)return;
+  wvAuto=!!play&&wvPid!==id;
+  /* on the full screen the next one takes the place of this one: one step back leaves it */
+  wvGo("item/"+id+(wvFull?"/full":""),wvFull);
+  if(play&&wvPid===id&&wvStarted)wvDo("playVideo");
+  wvCol().doc(id).update({openedAt:Date.now()}).catch(()=>{});
+  if(!v.title)wvName(id,v)}
+/* what must be kept when the video is left, by any way: the words and the place */
+function wvLeave(){wvSave();wvKeepPos(true)}
+/* the notes' box appears when the notes are here: an empty box over a note that is still on its way would be written over it */
+function wvBox(video){
+  const at=document.querySelector("#view .wv-box");if(!at||!video.id)return;
+  const n=notes.find(x=>x.id==="n"+video.id);
+  /* a note that was turned into a list has no text: words typed here would not be seen there */
+  if(n&&n.items){at.innerHTML=`<div class="empty">هذه الملاحظة أصبحت قائمة. <button type="button" class="btn" data-wv-note="${esc(n.id)}">فتح الملاحظة</button></div>`;return}
+  if(at.querySelector("#w-text")){wvSync();return}
+  if(!wvLoaded("notes")){at.innerHTML=weekWait("notes")||`<div class="empty">جارٍ التحميل…</div>`;return}
+  wvText=wvBase=(n&&n.text)||"";
+  if(wvLost[video.id]!==undefined)wvText=wvLost[video.id];
+  at.innerHTML=`<textarea id="w-text" data-v="${esc(video.id)}" maxlength="20000" placeholder="فكرة خطرت لك؟ اكتبها هنا" aria-label="الملاحظات">${esc(wvText)}</textarea>`;
+  mdMount()}
+/* words from another device, when nothing typed here is waiting */
+function wvSync(){
+  const ta=document.querySelector("#w-text");if(!ta||ta.dataset.v!==wvId||wvText!==wvBase||focusEl()===ta)return;
+  const n=notes.find(x=>x.id==="n"+wvId),text=(n&&n.text)||"";
+  if(n&&text!==wvBase){wvText=wvBase=text;ta.value=text}}
+
+/* ---------- the notes: plain words. An arrow on an empty line, or the button, writes the video's minute there */
+/* "" when there is no minute to write: a Spotify link, or a list whose video is not known yet */
+function wvLink(){
+  const v=wvVideo();if(!v||wvKind(v)==="spotify")return "";
+  const list=wvKind(v)==="list",id=list?wvVid:v.ytId,s=Math.floor(wvTime);
+  return id?`[${wvClock(s)}](https://youtu.be/${id}?${list?"list="+v.ref+"&":""}t=${s})`:""}
+/* the line the cursor is in, when it is empty or only a list's point */
+function wvEmptyLine(ta){
+  const v=ta.value,a=ta.selectionStart;if(a!==ta.selectionEnd)return null;
+  const from=a?v.lastIndexOf("\n",a-1)+1:0,eol=v.indexOf("\n",a),line=v.slice(from,eol<0?v.length:eol);
+  return /^(- ?)?$/.test(line)?{from,to:from+line.length}:null}
+function wvStampAt(ta,at){
+  const link=wvLink();if(!link){toast("شغّل الفيديو أولًا لتسجيل الدقيقة");return}
+  const add=(at.under?"\n":"")+"- "+link+" ";
+  if(ta.value.length-(at.to-at.from)+add.length>(ta.maxLength>0?ta.maxLength:20000)){toast("الملاحظة طويلة جدًا، لا تتسع للدقيقة");return}
+  mdInsert(ta,at.from,at.to,add,at.from+add.length)}
+function wvStampButton(){
+  const ta=document.querySelector("#w-text");if(!ta||ta.readOnly)return;
+  ta.focus();
+  let at=wvEmptyLine(ta);
+  if(!at){const v=ta.value,eol=v.indexOf("\n",ta.selectionStart),end=eol<0?v.length:eol;at={from:end,to:end,under:true}}
+  wvStampAt(ta,at)}
+addEventListener("keydown",e=>{
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  const box=e.target.closest&&e.target.closest("#view .wv-box");if(!box||e.target.closest(".md-bar"))return;
+  const v=wvVideo();if(!v||wvKind(v)==="spotify")return;
+  const ta=box.querySelector("#w-text"),at=ta&&!ta.readOnly&&wvEmptyLine(ta);if(!at)return;
+  e.preventDefault();e.stopPropagation();wvStampAt(ta,at)},true);
+function wvTyped(ta){
+  if(ta.dataset.v!==wvId||!wvVideo())return;
+  wvText=ta.value;
+  /* as long as the notes window waits: in the GitHub store each save is a commit. Leaving saves at once */
+  clearTimeout(wvT);wvT=setTimeout(wvSave,5000)}
+function wvSave(){
+  clearTimeout(wvT);wvT=0;
+  const v=wvVideo();if(!v||wvText===wvBase)return;
+  const id="n"+v.id,n=notes.find(x=>x.id===id),was=n?wvBase:"",text=wvText;
+  const empty={title:wvTitle(v),text:"",color:"",pinned:false,area:"",labels:[],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
+  const before=wvBase;wvBase=text;
+  /* a patch: it makes the note when there is none, and keeps the lines another device added */
+  const sent=db.collection("notes").doc(id).patch({text,editedAt:Date.now()},{text:{was}},empty);
+  Promise.resolve(sent).then(()=>{if(wvLost[v.id]===text)delete wvLost[v.id]},()=>{
+    /* the page may be another one by now: the words wait for this item to be opened again */
+    wvLost[v.id]=text;if(wvId===v.id&&wvBase===text)wvBase=before;toast("تعذّر حفظ الملاحظة. أعد المحاولة.")})}
+
+/* ---------- presses and typing */
+/* the minute a link stands for, when it is one of the open video or list */
+function wvMine(href){
+  const v=wvVideo(),p=v&&wvParse(href),k=v&&wvKind(v);
+  return p&&p.kind==="video"&&k!=="spotify"&&(k==="list"?p.list===v.ref:p.ytId===v.ytId)?p:null}
+/* a minute in the notes of the open video goes there; before the editor opens it as a link */
+function wvMinute(e){
+  const a=e.target.closest&&e.target.closest("#wv-root [data-href]"),p=a&&wvMine(a.dataset.href);if(!p)return;
+  e.preventDefault();e.stopPropagation();
+  if(e.type==="click")wvMinuteGo(p)}
+/* the player may have been closed with its button: it starts again at that minute */
+function wvMinuteGo(p){
+  if(wvPid){wvSeek(p.at,p.ytId);return}
+  const v=wvVideo();if(!v)return;
+  wvAuto=true;wvStart(wvKind(v)==="list"?v:{...v,pos:p.at})}
+/* the same for the keyboard's way to a link (47_md_editor.js): true when it was a minute of what is open */
+function wvHref(el,href){
+  const p=el.closest("#wv-root")&&wvMine(href);if(!p)return false;
+  wvMinuteGo(p);return true}
+addEventListener("mousedown",wvMinute,true);
+document.addEventListener("mousedown",e=>{if(e.target.closest("[data-wv-stamp]"))e.preventDefault()});
+addEventListener("click",wvMinute,true);
+/* ---------- pictures in any note: dropped or pasted on a writing box, kept as a file, written as ![](file:files/pics/<name>.jpg) */
+var PIC_WAIT=8*864e5,picBusy=0,PIC_RE=/^file:(files\/pics\/[a-z0-9]+\.jpg)$/,picUrls=new Map();
+function picUrl(path){
+  if(!picUrls.has(path))picUrls.set(path,blobGet(path,"image/jpeg").then(b=>URL.createObjectURL(b)).catch(e=>{picUrls.delete(path);throw e}));
+  return picUrls.get(path)}
+function picFill(img){
+  if(view==="notes"&&notesMode==="files")picKeep(img.dataset.pic);
+  picUrl(img.dataset.pic).then(u=>{img.src=u}).catch(()=>{img.alt="تعذّر عرض الصورة"})}
+/* the longest side 1600 at most: a screenshot stays readable and takes little room */
+async function picShrink(file){
+  const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(bmp.width*k));c.height=Math.max(1,Math.round(bmp.height*k));
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("canvas")),"image/jpeg",0.85))}
+const picKey=ta=>ta.id+"|"+(ta.id==="j-text"?ta.dataset.day:ta.id==="n-text"?"new":ta.id==="w-text"?ta.dataset.v:kmId);
+/* the box under the pointer, or the one in the panel around it */
+function picBox(t){
+  if(!t||!t.closest)return null;
+  const box=t.closest(".mdx-box");if(box)return box.mdBox.ta;
+  if(t.matches("#j-text,#n-text,#km-text,#w-text"))return t;
+  return t.closest(".wv-notes")?document.querySelector("#w-text"):null}
+async function picAdd(ta,files){
+  const pics=[...files].filter(f=>f.type.startsWith("image/"));
+  if(!pics.length){toast("يمكن إضافة الصور فقط");return}
+  const key=picKey(ta),id=ta.id;
+  /* counted, so signing out and closing the page wait for it */
+  picBusy++;
+  try{
+    for(const f of pics){
+      let blob;
+      try{blob=await picShrink(f)}catch(e){console.warn("picture not read",e);toast("تعذّرت قراءة الصورة. جرّب صورة بصيغة PNG أو JPG.");continue}
+      const path="files/pics/"+sid()+sid()+".jpg";
+      toast("جارٍ رفع الصورة…");
+      try{await blobPut(path,blob,"");picSeen(path);picUrls.set(path,Promise.resolve(URL.createObjectURL(blob)))}
+      catch(e){console.warn("picture not saved",e);toast("تعذّر رفع الصورة. تحقق من الاتصال ثم أعد المحاولة.");return}
+      /* the same box, on the same note: another one must not get it */
+      const now=document.getElementById(id);
+      if(!now||picKey(now)!==key){toast("لم تُضف الصورة: أُغلقت الملاحظة أثناء الرفع");return}
+      if(picPut(now,path))toast("تمت إضافة الصورة")}
+  }finally{picBusy--}}
+addEventListener("beforeunload",e=>{if(picBusy){e.preventDefault();e.returnValue=""}});
+/* on a line of its own */
+function picPut(ta,path){
+  const v=ta.value,at=ta.selectionStart??v.length,eol=v.indexOf("\n",at),end=eol<0?v.length:eol;
+  const from=end?v.lastIndexOf("\n",end-1)+1:0,line=v.slice(from,end),bare=/^(- )?$/.test(line);
+  const put=(bare?"":"\n")+`![](file:${path})`+"\n",a=bare?from:end;
+  const to=eol<0?v.length:end+1;
+  if(v.length-(to-a)+put.length>(ta.maxLength>0?ta.maxLength:20000)){toast("الملاحظة طويلة جدًا، لا تتسع للصورة");return false}
+  mdInsert(ta,a,to,put,a+put.length);
+  return true}
+
+/* ---------- a picture that nobody has any more: its file is deleted PIC_WAIT later (longer than the bin's week and a draft's), so an undo, the bin or a draft on
+   another device can still bring it back. «pics» on the device: seen: the pictures it uploaded or found in the words; gone: since when one of them is in none;
+   keep: shown by a page of the library or of Obsidian, whose words are not here to ask, so never deleted. A file this device knows nothing of is left alone */
+function picRefs(){
+  const draft=typeof lwRead==="function"?lwRead():null,boxes=[...document.querySelectorAll("textarea")].map(t=>t.value);
+  /* every section the store has read, and what is open or typed. The bare name: a link can carry a title, or be escaped */
+  const all=Object.values(db.files||{}).map(f=>f.docs),words=JSON.stringify([all,notes,journal,trash,kc,kmD,draft,wvText,jFile,fOpen&&[fOpen.text,fOpen.draft],boxes]);
+  return new Set(words.match(/files\/pics\/[a-z0-9]+\.jpg/g)||[])}
+function picNotes(){
+  let o={};try{o=JSON.parse(localStorage.getItem("pics")||"{}")||{}}catch(_){}
+  return {seen:Array.isArray(o.seen)?o.seen:[],keep:Array.isArray(o.keep)?o.keep:[],gone:o.gone&&typeof o.gone==="object"?o.gone:{}}}
+function picWrite(o){try{localStorage.setItem("pics",JSON.stringify(o))}catch(_){}}
+function picKeep(path){const o=picNotes();if(!o.keep.includes(path)){o.keep.push(path);picWrite(o)}}
+/* from its upload on: a wrong picture is often taken out again at once */
+function picSeen(path){const o=picNotes();if(!o.seen.includes(path)){o.seen.push(path);picWrite(o)}}
+async function picSweep(){
+  /* not loaded is not «nobody has it» */
+  const cols=["notes","journal","trash"];
+  if(!db||!db.current||movedOn()||picBusy||!cols.every(c=>arrived[c]===true))return;
+  const old=picNotes();if(!old.seen.length&&!Object.keys(old.gone).length&&!picRefs().size)return;
+  /* the site's clock: this device's may be wrong, and a file is deleted by it */
+  const t=await siteNow();if(!t||picBusy)return;
+  const now=picRefs(),gone={};
+  for(const p of new Set([...old.seen,...Object.keys(old.gone)]))if(PIC_RE.test("file:"+p)&&!now.has(p)&&!old.keep.includes(p))gone[p]=Math.min(+old.gone[p]||t,t);
+  const due=Object.keys(gone).filter(p=>t-gone[p]>PIC_WAIT);
+  if(due.length&&await db.current(cols)){
+    const again=picRefs();
+    for(const p of due){
+      if(again.has(p)){delete gone[p];continue}
+      /* GitHub deletes a file by its version */
+      try{if(isGH()&&!blobShas.get(p))await blobGet(p,"image/jpeg");await blobDel(p,blobShas.get(p))}
+      catch(e){if(!/404|missing/.test(e&&e.message))continue}
+      delete gone[p];const u=picUrls.get(p);picUrls.delete(p);if(u)u.then(x=>URL.revokeObjectURL(x)).catch(()=>{})}}
+  /* written now, with what was uploaded or shown meanwhile */
+  const last=picNotes();picWrite({seen:[...new Set([...now,...last.seen.filter(p=>!old.seen.includes(p))])],keep:last.keep,gone})}
+setTimeout(()=>{picSweep();setInterval(picSweep,600000)},60000);
+const picFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files");
+const picOver=on=>document.querySelectorAll(".wv-notes").forEach(x=>x.classList.toggle("over",on));
+for(const type of ["dragenter","dragover"])addEventListener(type,e=>{if(picFiles(e)&&picBox(e.target)){e.preventDefault();picOver(true)}},true);
+addEventListener("dragleave",e=>{if(!picBox(e.relatedTarget))picOver(false)},true);
+addEventListener("drop",e=>{
+  picOver(false);if(!picFiles(e))return;
+  const ta=picBox(e.target);if(!ta||ta.readOnly)return;
+  e.preventDefault();e.stopPropagation();picAdd(ta,e.dataTransfer.files)},true);
+addEventListener("paste",e=>{
+  const ta=picBox(e.target),files=e.clipboardData?[...e.clipboardData.files].filter(f=>f.type.startsWith("image/")):[];
+  if(!ta||ta.readOnly||!files.length||e.clipboardData.getData("text/plain"))return;
+  e.preventDefault();e.stopPropagation();picAdd(ta,files)},true);
+document.addEventListener("change",e=>{
+  if(e.target.id!=="wv-file")return;
+  const ta=document.querySelector("#w-text");if(ta&&e.target.files.length)picAdd(ta,[...e.target.files]);e.target.value=""});
+/* pictures in the read view of a note or the journal are filled when they appear */
+new MutationObserver(()=>document.querySelectorAll("img[data-pic]:not([src])").forEach(img=>{img.src="data:,";picFill(img)}))
+  .observe(document.body,{childList:true,subtree:true});
+/* a picture dropped beside the boxes must not open in place of the notebook. After every other listener: the library takes its own files */
+for(const type of ["dragover","drop"])addEventListener(type,e=>{if(picFiles(e)&&!e.target.matches?.("input[type=file]"))e.preventDefault()});
+/* ===== the watch page's one player =====
+   It lives in #wv-player, outside #view: an iframe that is moved or redrawn loads again and stops. On the page of what it plays
+   it is laid over that page's .wv-slot; on every other page it is a small box in a corner, once something was played.
+   There is never more than one, and it is never hidden while it plays: YouTube's rules forbid both that and sound alone.
+   YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
+function wvItem(){return watchList.find(v=>v.id===wvPid)}
+function wvFrame(){return document.querySelector("#wv-player iframe.wv-frame")}
+function wvStart(v){
+  if(v.id===wvPid&&wvFrame())return;
+  wvStop();
+  if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
+  const k=wvKind(v),sp=k==="spotify",list=k==="list";
+  if(sp)wvAuto=false;   // it takes no orders
+  wvOn=wvMute=false;wvVol=100;wvRate=1;
+  wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
+  wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
+  /* the address cannot say which video of a list to start at: the player is told once it listens */
+  wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
+  /* the list may have changed since: its place is the video, and the number only says where that was */
+  wvWant=list&&v.vid?{vid:v.vid,idx:wvIdx,pos:wvTime}:null;
+  const common=`enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
+  const src=sp?"https://open.spotify.com/embed/"+v.ref:
+    list?`${WV_HOST}/embed?listType=playlist&list=${v.ref}&${common}`:`${WV_HOST}/embed/${v.ytId}?${common}&start=${Math.floor(wvTime)}`;
+  const box=document.querySelector("#wv-player");
+  box.querySelector(".wv-screen").innerHTML=`<iframe class="wv-frame" src="${esc(src)}" title="المشغل" referrerpolicy="strict-origin-when-cross-origin"
+    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation${sp?" allow-forms allow-storage-access-by-user-activation":""}"
+    allow="autoplay; encrypted-media; picture-in-picture; fullscreen${sp?"; clipboard-write":""}" allowfullscreen></iframe>`;
+  clearTimeout(wvDeaf);wvQuiet(false);
+  if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvQuiet(true);wvCtl()},wvWait)}
+  wvPlace()}
+function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
+/* keep=false: the row is gone, there is no place to write */
+function wvStop(keep=true){
+  if(!wvPid)return;
+  /* the place is read now and written last: a store can redraw the page from inside the write */
+  const write=keep&&wvPlaceToKeep(true);
+  clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvTo=null;
+  document.querySelector("#wv-player .wv-screen").innerHTML="";
+  wvPlace();
+  if(write)write()}
+/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. The add sheet is at the bottom, away from it,
+   and a note beside the list is not a window */
+function wvCovered(){return [...OVS,"#ai-ov"].some(s=>{const e=document.querySelector(s);
+  return s!=="#cap-back"&&e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))})}
+/* out from under the windows, before going to the player's own page. false: a task has words that are not saved, so it stays open */
+function wvUncover(){
+  if(!$("#overlay").hidden&&edDirty){toast("احفظ المهمة أو ألغِها أولًا");return false}
+  /* more than once: a menu inside the window closes first, or a script goes from the whole screen to its window */
+  for(let i=0;i<3&&(ovOpen()||aiOpen);i++)document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+  ovShut();closeSide();return true}
+/* where the player is now. A player nothing was played in does not follow to another page */
+function wvPlace(){
+  const box=document.querySelector("#wv-player");if(!box)return;
+  const v=wvPid&&wvItem();
+  const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
+  if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvAuto=false;wvStop();return}
+  const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
+  const mini=!!wvPid&&(!slot||over);box.classList.toggle("wv-yt",!!v&&wvKind(v)!=="spotify");
+  box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
+  document.body.classList.toggle("has-wvmini",mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
+  /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
+  const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
+  /* a very wide screen draws the page larger: what is measured is of the screen, what is written is of the page (ctZoom) */
+  const r=slot&&!over&&slot.getBoundingClientRect(),z=r?ctZoom():1;
+  const to=r?{top:(r.top+scrollY)/z+"px",left:(r.left+scrollX)/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
+  for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
+/* the page was drawn again, or changed its size */
+{const again=()=>{
+    if(wvPid){wvPlace();return}
+    /* closed with its button while a window was over its own page: the page has a player again when the window goes */
+    if(!wvReturn)return;
+    if(view!=="watch"||wvId!==wvReturn){wvReturn="";return}
+    const v=document.querySelector("#view .wv-slot")&&!wvCovered()&&!document.querySelector("#bt-login")&&wvVideo();
+    if(v){wvReturn="";wvStart(v)}};
+  /* drawn again, something shown or hidden (a banner above the page, a window over it), a size, the end of the page's entrance */
+  new MutationObserver(again).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+  const sized=new ResizeObserver(again);sized.observe(document.querySelector("#view"));sized.observe(document.body);
+  addEventListener("resize",again);document.addEventListener("animationend",again)
+  /* the lists beside the page shown or hidden: the page moves without another size */
+  const paint=paintShell2;paintShell2=function(){paint();again()}}
+/* a press inside the frame is all that is known of Spotify's player: it then follows to the other pages */
+addEventListener("blur",()=>setTimeout(()=>{if(wvPid&&document.activeElement===wvFrame())wvUsed=true},0));
+
+/* the player has said nothing since it was opened: no connection, or YouTube is blocked here */
+function wvQuiet(on){const p=document.querySelector("#view .wv-noans");if(p&&p.hidden===on)p.hidden=!on}
+function wvSay(msg){const f=wvFrame();if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify(msg),WV_HOST)}
+function wvDo(func,...args){wvSay({event:"command",func,args})}
+/* asked again until the player answers: one message can arrive before it listens */
+function wvHello(){
+  clearInterval(wvHi);let left=40;
+  const ask=()=>{wvSay({event:"listening",id:1,channel:"widget"});if(--left<1)clearInterval(wvHi)};
+  ask();wvHi=setInterval(ask,500)}
+/* ytId: which video of a playlist the minute belongs to */
+function wvSeek(s,ytId){
+  const v=wvItem();if(!v)return;
+  const other=wvKind(v)==="list"&&ytId&&ytId!==wvVid,i=other?wvIds.indexOf(ytId):0;
+  if(other&&!wvIds.length){toast("جارٍ تحميل القائمة. أعد المحاولة بعد قليل.");return}
+  if(i<0){toast("هذا الفيديو لم يعد في القائمة");return}
+  wvCue=wvWant=wvTo=null;   // a minute that was asked for comes before the place kept from last time
+  if(other){wvTime=s;wvIdx=i;wvVid=ytId;wvStarted=true;wvDo("loadPlaylist",wvListAt(v,i,s));return}
+  wvTime=s;wvStarted=true;wvDo("seekTo",s,true);wvDo("playVideo")}
+/* a video repeats by being started again at its end; a list is told to go round */
+async function wvLoop(){
+  const v=wvItem();if(!v)return;
+  const on=!v.loop;
+  if(await wvFlag(v.id,"loop")&&wvPid===v.id&&wvKind(v)==="list")wvDo("setLoop",on)}
+/* every 30 seconds of playing and when it is left: in the GitHub store each save is a commit */
+function wvPlaceToKeep(now){
+  const v=wvItem();if(!v||wvKind(v)==="spotify"||!wvStarted)return null;
+  if(Math.abs(wvTime-wvPosSaved)<5&&wvIdx===wvIdxSaved||!now&&Date.now()-wvPosAt<30000)return null;
+  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();
+  const id=v.id,place={pos:Math.floor(wvTime),dur:Math.floor(wvDur),...wvKind(v)==="list"?{idx:wvIdx,vid:wvListVid()}:{}};
+  return ()=>wvCol().doc(id).update(place).catch(()=>{})}
+function wvListVid(){const id=wvIds[wvIdx]||wvVid;return WV_YT.test(id||"")?id:""}
+/* the row came with another place than the one this player saved: it was watched on another device. Taken unless something plays here, so that the old
+   place is not saved over it */
+function wvNewer(){
+  const v=wvItem();if(!v||!wvFrame()||wvKind(v)==="spotify"||[0,1,3].includes(wvState))return;
+  const pos=v.pos||0,idx=v.idx||0;
+  if(Math.floor(pos)===Math.floor(wvPosSaved)&&idx===wvIdxSaved)return;
+  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
+  if(wvKind(v)==="list"){
+    /* not played yet at the new place, but it was here: it stays on the other pages */
+    wvUsed=wvUsed||wvStarted;wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
+    if(wvIds.length){wvDo("cuePlaylist",wvListAt(v,idx,pos));wvListFix(v)}else wvCue=wvListAt(v,idx,pos)}
+  else if(wvStarted){wvTo=pos;wvDo("seekTo",pos,true);wvDo("pauseVideo")}
+  else{
+    const cue={videoId:v.ytId,startSeconds:Math.floor(pos)};
+    if(wvLive)wvDo("cueVideoById",cue);else wvCue=cue}}   // it does not listen yet: told with its first answer
+/* the player gave the list as it is now: the video of the place is found in it. When it was taken out, the one that has its number starts from its beginning.
+   YouTube gives the first 200 at most, so in a long list one that is not seen may still be there */
+function wvListFix(v){
+  const w=wvWant;wvWant=null;if(!w||wvStarted&&!w.play)return;
+  const at=wvIds.indexOf(w.vid);
+  if(at===w.idx||at<0&&wvIds.length>=200)return;
+  wvIdx=at<0?Math.min(w.idx,wvIds.length-1):at;wvTime=at<0?0:w.pos;
+  wvDo(w.play?"loadPlaylist":"cuePlaylist",wvListAt(v,wvIdx,wvTime))}
+function wvKeepPos(now){const write=wvPlaceToKeep(now);if(write)write()}
+/* what the player says about itself. Before it plays it may say 0, which is not the place */
+function wvHeard(i){
+  const v=wvItem();if(!v)return;
+  const list=wvKind(v)==="list";
+  if(Number.isInteger(i.playerState))wvState=i.playerState;
+  if(i.playerState===1)wvStarted=true;
+  if(Number.isInteger(i.playerState))wvOn=i.playerState===1||i.playerState===3;
+  if(typeof i.muted==="boolean")wvMute=i.muted;
+  if(Number.isFinite(i.volume))wvVol=i.volume;
+  if(Number.isFinite(i.playbackRate))wvRate=i.playbackRate;
+  if(Number.isFinite(i.duration)&&i.duration>0)wvDur=i.duration;
+  if(Array.isArray(i.playlist)){wvIds=i.playlist;if(list&&wvIds.length)wvListFix(v)}
+  if(list&&i.videoData&&WV_YT.test(i.videoData.video_id||""))wvVid=i.videoData.video_id;
+  if(!wvStarted)return;
+  /* told to go to the place from another device: what it says until it is there is the old place */
+  if(wvTo!==null&&i.playerState!==1&&!(Math.abs(i.currentTime-wvTo)<5))return;
+  wvTo=null;
+  if(list&&Number.isInteger(i.playlistIndex)&&i.playlistIndex>=0)wvIdx=i.playlistIndex;
+  if(Number.isFinite(i.currentTime))wvTime=i.currentTime;
+  /* played to the end: next time it starts over. A list goes on to its next video by itself */
+  if(i.playerState===0){
+    if(!list&&v.loop){wvDo("seekTo",0,true);wvDo("playVideo")}
+    if((!list||wvIds.length&&wvIdx>=wvIds.length-1)&&(wvPosSaved!==wvTime||wvIdxSaved!==wvIdx)){
+      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
+    return}
+  wvKeepPos(i.playerState===2)}
+addEventListener("message",e=>{
+  const f=wvFrame();if(e.origin!==WV_HOST||!f||e.source!==f.contentWindow)return;
+  clearInterval(wvHi);if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
+  let m;try{m=JSON.parse(e.data)}catch(_){return}
+  const v=wvItem();wvLive=true;
+  if(v&&wvKind(v)==="list"){
+    if(wvWant&&wvAuto)wvWant.play=true;
+    if(wvCue){const cue=wvCue;wvCue=null;wvDo(wvAuto?"loadPlaylist":"cuePlaylist",cue)}
+    else if(wvAuto)wvDo("playVideo")
+    if(v.loop&&m&&m.event==="onReady")wvDo("setLoop",true)}
+  else if(wvCue){const cue=wvCue;wvCue=null;wvDo(wvAuto?"loadVideoById":"cueVideoById",cue)}
+  else if(wvAuto)wvDo("playVideo");
+  wvAuto=false;
+  if(m&&m.info&&typeof m.info==="object"){wvHeard(m.info);wvCtl()}});
+/* ===== the watch page's pages: the first page, a list, an item; their menus and their window =====
+   Each has an address (#/watch, #/watch/list/<id>, #/watch/item/<id>, …/full), so Back and Forward work: wvGo() goes to one, wvAt() reads it.
+   A list is a row of its own in watch, c_<id> {kind:"shelf",title,order}, and an item names it by its id: renaming a list or removing it is
+   one write. An item whose list is not there is under «no list». Only function declarations here, as in 50_watch.js. */
+function wvGo(at,replace){
+  const k="watch"+(at?":"+at:"");
+  if(!replace){goView(k);return}
+  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false)}
+/* null: another section of the app */
+function wvAt(at){
+  const [a,b,c]=(at||"").split("/"),id=a==="item"&&b||"";
+  if(id!==wvId){wvId=id;wvText=wvBase=""}
+  const list=a==="list"&&b||"";
+  wvList=list;wvQ="";wvTab="";wvFull=!!id&&c==="full";
+  /* Back, or the page above an item: as it was left */
+  const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab}
+  if(at===null)wvFullPaint()}
+function wvKeep(){wvKept[wvRoute()]={y:scrollY,q:wvQ,tab:wvTab}}
+function wvRoute(){return wvId?"watch/item/"+wvId+(wvFull?"/full":""):wvList?"watch/list/"+wvList:"watch"}
+/* what the browser's tab and history call this page */
+function wvPageName(){const v=wvVideo(),l=wvLists.find(x=>x.id===wvList);return v?wvTitle(v):l?l.title:""}
+/* the page above an item: its list, or the first page */
+function wvUp(v){const l=v&&wvListOf(v);return l?"list/"+l:""}
+/* a step back when that page is the one before, so that it is not in the history twice */
+function wvGoUp(v,replace){
+  const up=wvUp(v),st=history.state||{};
+  if(st.v&&st.from==="#/watch"+(up?"/"+up:""))history.back();else wvGo(up,replace)}
+
+/* ---------- lists */
+function wvListOk(v){return v.kind==="shelf"&&typeof v.title==="string"&&!!v.title.trim()}
+function wvListOf(v){return wvLists.some(l=>l.id===v.list)?v.list:""}
+function wvListName(id){const l=wvLists.find(x=>x.id===id);return l?l.title:wvLists.length?"بدون قائمة":"كل الروابط"}
+/* the items of a list ("none": those in no list), the newest first */
+function wvIn(id){return watchList.filter(v=>(wvListOf(v)||"none")===id).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0))}
+/* its id, or "" when it was not saved. A name that is there already is that list */
+async function wvNewList(name){
+  name=name.trim().replace(/\s+/g," ").slice(0,40);if(!name)return "";
+  const same=wvLists.find(l=>l.title===name);if(same)return same.id;
+  const id="c_"+sid(),row={kind:"shelf",title:name,order:Date.now(),addedAt:Date.now()};
+  try{const r=wvCol().doc(id);await (r.create||r.set)(row)}catch(_){if(wvWin)wvSaid("تعذّر حفظ القائمة. تحقق من الاتصال، ثم أعد المحاولة.");else toast("تعذّر الحفظ. أعد المحاولة.");return ""}
+  if(!wvLists.some(l=>l.id===id))wvLists.push({id,...row});
+  return id}
+async function wvListMove(id,by){
+  const i=wvLists.findIndex(l=>l.id===id),l=[...wvLists];if(i<0||!l[i+by])return;
+  l.splice(i+by,0,l.splice(i,1)[0]);
+  /* rising numbers, written only where one has to change: two devices, or a save that failed, can leave two lists with the same one */
+  let last=-Infinity;const writes=[];
+  for(const x of l){const o=x.order||0,n=o>last?o:last+1;if(n!==x.order)writes.push([x.id,n]);last=n}
+  try{await Promise.all(writes.map(([k,order])=>wvCol().doc(k).update({order})))}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}}
+async function wvListRemove(id){
+  const l=wvLists.find(x=>x.id===id);if(!l)return;
+  const {id:_,...row}=l;
+  try{await wvCol().doc(id).delete()}catch(_e){toast("تعذّر الحذف. أعد المحاولة.");return}
+  if(view==="watch"&&wvList===id)wvGo("",true);
+  toast("تم حذف القائمة، وروابطها باقية",()=>{const r=wvCol().doc(id);return (r.create||r.set)(row)})}
+async function wvMoveTo(id,list){
+  const v=watchList.find(x=>x.id===id);if(!v)return;
+  const was=v.list||"";if(was===list)return;
+  try{await wvCol().doc(id).update({list})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return}
+  toast(list?`تم النقل إلى «${clip(wvListName(list),30)}»`:"تمت الإزالة من القائمة",()=>wvCol().doc(id).update({list:was}))}
+
+/* ---------- drawing */
+function wvSvg(d){return `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`}
+function wvIcon(k){return wvSvg({plus:'<path d="M12 5v14M5 12h14"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  play:'<path d="M8 5l11 7-11 7z"/>',pause:'<path d="M9 5v14M15 5v14"/>',right:'<path d="M9.500 6l6 6-6 6"/>',left:'<path d="M14.500 6l-6 6 6 6"/>',
+  back:'<path d="M5 5v5h5"/><path d="M5.500 10a7.500 7.500 0 1 1-1 4"/><text x="12.300" y="16.200">10</text>',fwd:'<path d="M19 5v5h-5"/><path d="M18.500 10a7.500 7.500 0 1 0 1 4"/><text x="11.700" y="16.200">10</text>',
+  prev:'<path d="M7 6v12M18 6l-8 6 8 6z"/>',next:'<path d="M17 6v12M6 6l8 6-8 6z"/>',
+  sound:'<path d="M5 9.500v5h3l4.500 4v-13L8 9.500z"/><path d="M16 9.500a4 4 0 0 1 0 5M18.500 7a8 8 0 0 1 0 10"/>',muted:'<path d="M5 9.500v5h3l4.500 4v-13L8 9.500z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/>',
+  loop:'<path d="M4 12V9.500a3 3 0 0 1 3-3h12M16 3.500l3 3-3 3M20 12v2.500a3 3 0 0 1-3 3H5M8 20.500l-3-3 3-3"/>',pin:'<path d="M9 4h6l-1 6 4 4H6l4-4zM12 14v6"/>',
+  beside:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 5v14"/>',under:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h18"/>',up:'<path d="M4 12h15M13 6l6 6-6 6"/>',small:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',spotify:'<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'}[k])}
+/* the button that stands in for one that was drawn again: the same data-wv-… with the same value */
+function wvTwin(b,el){
+  for(const k in b.dataset)if(k.startsWith("wv")){
+    const t=el.querySelector(`button[data-${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}="${CSS.escape(b.dataset[k])}"]`);if(t)return t}
+  return null}
+/* the same words again change nothing: pictures do not flash, and the cursor and the scroll place stay */
+function wvPut(el,html){
+  /* another section draws over the whole of #view: then what was put here is not there any more */
+  if(el.wvHtml===html&&(el.id==="view"?el.querySelector(":scope>.wv"):el.firstChild))return;
+  /* a menu that is open gives the focus back to its button: that button is drawn again too */
+  const hung=menuAnchor&&el.contains(menuAnchor),f=hung?menuAnchor:focusEl(),had=f&&el.contains(f);
+  if(had&&!hung&&wvComposing)return;   // a phone's keyboard is putting a word together in the box: drawn when it is done
+  const val=had&&f.id&&f.setSelectionRange?[f.value,f.selectionStart,f.selectionEnd]:null,tabs=el.querySelector(".wv-tabs"),x=tabs?tabs.scrollLeft:0;
+  el.innerHTML=html;el.wvHtml=html;
+  if(x&&el.querySelector(".wv-tabs"))el.querySelector(".wv-tabs").scrollLeft=x;
+  const again=!had?null:f.id?document.getElementById(f.id):wvTwin(f,el);
+  if(hung){if(again)menuAnchor=again}
+  else if(again){again.focus({preventScroll:true});if(val){again.value=val[0];again.setSelectionRange(val[1],val[2])}}}
+function watchDraw(v){
+  const wait=weekWait("watch"),one=wvVideo();
+  routeTitle();
+  if(wvId&&one){v.wvHtml="";wvPlayerPage(v,one);wvFullPaint();return}
+  wvFull=wvFull&&!!wait;wvFullPaint();
+  if(wait){wvPut(v,`<div class="wv">${wait}</div>`);return}
+  if(wvId||wvList&&wvList!=="none"&&!wvLists.some(l=>l.id===wvList)){
+    wvPut(v,`<div class="wv"><div class="empty wv-gone">${wvId?"هذا الرابط لم يعد موجودًا في دفترك.":"هذه القائمة لم تعد موجودة."}<br><button type="button" class="btn" data-wv-go="">العودة إلى المشاهدة</button></div></div>`);return}
+  const loose=wvIn("none");
+  const tab=(at,name,n)=>`<button type="button" class="chip" data-wv-go="${esc(at)}" aria-pressed="${at===(wvList?"list/"+wvList:"")}"><span dir="auto">${esc(name)}</span>${n===undefined?"":`<small>${n}</small>`}</button>`;
+  wvPut(v,`<div class="wv"><div class="wv-top">${watchList.length?`<input type="search" id="wv-q" dir="auto" placeholder="${wvList?"بحث في القائمة":"بحث في كل القوائم"}" aria-label="بحث">`:""}
+      <button type="button" class="btn primary" data-wv-add="1">${wvIcon("plus")}إضافة رابط</button></div>
+    <div class="wv-lists"><div class="wv-tabs" role="group" aria-label="القوائم">${tab("","الكل")}${wvLists.map(l=>tab("list/"+l.id,l.title,wvIn(l.id).filter(x=>!x.done).length)).join("")}${wvLists.length&&loose.length||wvList==="none"?tab("list/none",wvListName("none"),loose.filter(x=>!x.done).length):""}</div>
+      <button type="button" class="chip wv-new" data-wv-newlist="1" aria-label="قائمة جديدة">${wvIcon("plus")}<span>قائمة جديدة</span></button></div>
+    ${wvList?wvListHead():""}<div class="wv-results"></div></div>`);
+  const q=v.querySelector("#wv-q");if(q&&q.value!==wvQ&&!wvComposing)q.value=wvQ;
+  wvFind();
+  /* the open list is in sight in the row of lists, when it is opened */
+  const row=v.querySelector(".wv-tabs"),on=row.querySelector('[aria-pressed="true"]');
+  if(on&&wvTabAt!==wvList){const a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.left<b.left||a.right>b.right)row.scrollLeft+=a.left+a.width/2-b.left-b.width/2}
+  wvTabAt=wvList}
+/* what the list and the search show. The search box is above it, and is not drawn again while it is typed in */
+function wvFind(){
+  const at=document.querySelector("#view .wv-results");if(!at)return;
+  wvPut(at,watchList.length||wvLists.length?wvResults():`<div class="empty wv-empty">لا يوجد شيء بعد.<br>اضغط «إضافة رابط» والصق رابطًا من YouTube أو Spotify، أو أنشئ قائمة أولًا، مثل: قرآن، تعليم، موسيقى.</div>`)}
+function wvListHead(){
+  const tab=(k,n)=>`<button type="button" data-wv-tab="${esc(k)}" aria-pressed="${wvTab===k}">${n}</button>`;
+  return `<div class="wv-head"><h2 dir="auto">${esc(wvListName(wvList))}</h2>${wvList==="none"?"":`<button type="button" class="btn wv-ic" data-wv-lmenu="${esc(wvList)}" aria-haspopup="menu" aria-label="خيارات القائمة">${wvIcon("more")}</button>`}
+    <div class="wv-seg" role="group" aria-label="عرض">${tab("","للمشاهدة")}${tab("done","انتهيت منها")}</div></div>`}
+function wvResults(){
+  const q=wvQ.trim().toLowerCase(),noted=new Set(notes.filter(n=>(n.text||"").trim()).map(n=>n.id));
+  const grid=(l,row)=>`<div class="wv-grid${row?" wv-row":""}">${l.map(x=>wvCard(x,noted.has("n"+x.id))).join("")}</div>`,none=t=>`<div class="empty wv-empty">${t}</div>`;
+  if(wvList||q){
+    const l=(wvList?wvIn(wvList):[...watchList].sort((a,b)=>(b.addedAt||0)-(a.addedAt||0))).filter(x=>(!wvList||!!x.done===(wvTab==="done"))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
+    return l.length?grid(l):none(q?"لا توجد نتيجة لهذا البحث.":wvTab==="done"?"لم تنتهِ من شيء في هذه القائمة بعد.":wvIn(wvList).length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة. اضغط «إضافة رابط» لتضيف إليها أول رابط.")}
+  const open=watchList.filter(x=>!x.done),last=(a,b)=>(b.openedAt||0)-(a.openedAt||0);
+  const pins=open.filter(x=>x.pin).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)),now=open.filter(x=>!x.pin&&x.openedAt).sort(last).slice(0,4);
+  const part=(key,name,body,more)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${esc(name)}</h2>${more!==undefined?`<button type="button" class="wv-more" data-wv-go="list/${esc(key)}" aria-label="عرض كل ما في ${esc(name)}">عرض الكل <small>${more}</small>${wvIcon("left")}</button>`:""}</div>${body}</section>`;
+  const list=id=>{const l=wvIn(id),o=l.filter(x=>!x.done);return part(id,wvListName(id),o.length?grid(o.slice(0,4),true):none(l.length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة."),o.length)};
+  return (pins.length?part("pin","المثبت",`<div class="wv-pins">${pins.map(x=>`<button type="button" class="wv-pin" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvThumb(x)}<b dir="auto">${esc(wvTitle(x))}</b>${wvIcon("play")}</button>`).join("")}</div>`):"")
+    +(now.length?part("now","أكمل من حيث توقفت",grid(now,true)):"")
+    +wvLists.map(l=>list(l.id)).join("")+(wvIn("none").length?list("none"):"")}
+function wvPic(x){return wvKind(x)==="spotify"?WV_THUMB.test(x.thumb||"")?x.thumb:"":WV_YT.test(x.ytId||"")?"https://i.ytimg.com/vi/"+x.ytId+"/mqdefault.jpg":""}
+function wvThumb(x){
+  const k=wvKind(x),pic=wvPic(x),part=k==="video"&&x.dur&&x.pos?Math.min(100,Math.round(x.pos/x.dur*100)):0,tag=k==="list"?"قائمة تشغيل":k==="video"&&x.dur?wvClock(x.dur):"";
+  return `<span class="wv-th${k==="spotify"?" sq":""}">${pic?`<img src="${esc(pic)}" alt="" loading="lazy">`:k==="spotify"?wvIcon("spotify"):NI.watch}${tag?`<em>${tag}</em>`:""}${part?`<i style="width:${part}%"></i>`:""}</span>`}
+function wvCard(x,noted){
+  const sp=wvKind(x)==="spotify";
+  return `<article class="wv-card"><button type="button" class="wv-go" data-wv-open="${esc(x.id)}">${wvThumb(x)}<b dir="auto" title="${esc(wvTitle(x))}">${esc(wvTitle(x))}</b></button>
+    <div class="wv-meta"><small dir="auto">${esc([x.done?"انتهيت منه":"",x.channel||(sp?"Spotify":"YouTube"),noted?"فيها ملاحظات":""].filter(Boolean).join(" · "))}</small>
+      <button type="button" class="wv-dots" data-wv-menu="${esc(x.id)}" aria-haspopup="menu" aria-label="خيارات: ${esc(wvTitle(x))}">${wvIcon("more")}</button></div></article>`}
+/* drawn once for an item: a redraw must not restart the player or take the cursor out of the notes */
+function wvPlayerPage(v,x){
+  const k=wvKind(x),sp=k==="spotify";
+  let root=v.querySelector("#wv-root");
+  if(!root||root.dataset.v!==x.id){
+    const lay=(id,name)=>`<button type="button" data-wv-lay="${esc(id)}" aria-label="${name}" title="${name}">${wvIcon(id)}<span>${name}</span></button>`;
+    /* the player sits over .wv-slot: it lives outside #view, so that another page does not load it again (52_player.js) */
+    v.innerHTML=`<div class="wv wv-one" id="wv-root" data-v="${esc(x.id)}">
+      <div class="wv-crumb"><button type="button" class="btn wv-ic" data-wv-back="1">${wvIcon("up")}</button><button type="button" class="btn wv-skip" data-wv-skip="1">الانتقال إلى المشغل</button><nav class="wv-path" aria-label="المكان"></nav>
+        <button type="button" class="btn wv-exit" data-wv-unfull="1" aria-label="الخروج من ملء الشاشة" title="الخروج من ملء الشاشة">${wvIcon("small")}<span>الخروج من ملء الشاشة</span></button><b class="wv-fullname" dir="auto"></b>
+        <span class="wv-sib"><button type="button" class="btn wv-ic" data-wv-prev aria-label="السابق في القائمة">${wvIcon("right")}</button><button type="button" class="btn wv-ic" data-wv-next aria-label="التالي في القائمة">${wvIcon("left")}</button></span>
+        <div class="wv-seg wv-lays" role="group" aria-label="مكان الملاحظات">${lay("beside","بجانب الفيديو")}${lay("under","تحت الفيديو")}${lay("full","ملء الشاشة")}</div></div>
+      <div class="wv-cols"><div class="wv-side">
+        <div class="wv-slot${sp?/^(track|episode)\//.test(x.ref)?" sp low":" sp":""}"></div>
+        ${sp?"":wvControls(k)+`<div class="wv-noans" role="alert" hidden><span>لم يستجب مشغل YouTube. تحقق من الاتصال، أو من برنامج يمنعه.</span><button type="button" class="btn" data-wv-retry="1">إعادة المحاولة</button><button type="button" class="btn" data-wv-ext="${esc(x.id)}">الفتح في YouTube</button></div>`}
+        <h2 class="wv-title" dir="auto"></h2>
+        <div class="wv-tools"></div>
+      </div><div class="wv-notes">
+        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">سهم يمين أو يسار على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
+        <div class="wv-box"></div>
+        <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
+      </div></div></div>`;
+    root=v.querySelector("#wv-root")}
+  const list=wvListOf(x),l=wvIn(list||"none").filter(y=>!y.done||y===x),i=l.indexOf(x),q=s=>root.querySelector(s);
+  wvPut(q(".wv-path"),`<button type="button" data-wv-go="">المشاهدة</button>${list?`<i aria-hidden="true">/</i><button type="button" data-wv-go="list/${esc(list)}" dir="auto">${esc(wvListName(list))}</button>`:""}`);
+  q("[data-wv-back]").setAttribute("aria-label","رجوع إلى "+(list?wvListName(list):"المشاهدة"));
+  for(const [s,y] of [["[data-wv-prev]",l[i-1]],["[data-wv-next]",l[i+1]]]){q(s).dataset.to=y?y.id:"";q(s).disabled=!y}
+  q(".wv-title").textContent=q(".wv-fullname").textContent=wvTitle(x);
+  wvPut(q(".wv-tools"),`<button type="button" class="btn" data-wv-move="${esc(x.id)}" aria-haspopup="menu"><span class="wv-cut" dir="auto">${esc(list?wvListName(list):"بدون قائمة")}</span><small>تغيير</small></button>
+    <button type="button" class="btn" data-wv-pin="${esc(x.id)}" aria-pressed="${!!x.pin}">${wvIcon("pin")}${x.pin?"مثبت":"تثبيت"}</button>
+    <button type="button" class="btn" data-wv-done="${esc(x.id)}">${wvIcon("check")}${x.done?"الإرجاع إلى القائمة":"تم الإنهاء"}</button>
+    <button type="button" class="btn wv-ic" data-wv-menu="${esc(x.id)}" aria-haspopup="menu" aria-label="خيارات أخرى">${wvIcon("more")}</button>`);
+  root.classList.toggle("wv-under",wvLay()==="under");
+  root.querySelectorAll("[data-wv-lay]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.wvLay===(wvFull?"full":wvLay())));
+  wvStart(x);
+  wvBox(x);
+  wvCtl()}
+
+/* ---------- the layout: the notes beside the video or under it (remembered on this device), or the two on the whole screen */
+function wvLay(){try{return localStorage.getItem("wvLay")==="under"?"under":"beside"}catch(_){return "beside"}}
+function wvSetLay(k){
+  if(k==="full"){wvGo("item/"+wvId+"/full");wvInApp=true;   // after it: going there draws the page more than once
+    /* the browser's own full screen too, where there is one (not on an iPhone) */
+    const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().then(()=>{if(wvFull)wvBig=true;else document.exitFullscreen()}).catch(()=>{});
+    return}
+  try{localStorage.setItem("wvLay",k)}catch(_){}
+  if(wvFull)wvUnfull();else{render();wvPlace()}}
+/* a step back, so that Back afterwards does not open it again */
+function wvUnfull(){
+  if(!wvFull||wvLeaving)return;
+  /* from: also after a reload */
+  if(!wvInApp&&!/^#\/watch\/item\/[^/]+$/.test((history.state||{}).from||"")){wvGo("item/"+wvId,true);return}
+  /* the step comes a moment later: a second press before it must not go back twice */
+  wvLeaving=true;wvBacked(()=>{wvLeaving=false});history.back()}
+/* that step lands on the page of the item it was opened from; what is open now may be the next one, and it stays */
+function wvOutOfFull(k){
+  if(!wvFull||!/^watch:item\/[^/]+$/.test(k))return false;
+  wvGo("item/"+wvId,true);return true}
+function wvFullPaint(){
+  if(!wvFull){const big=wvBig;wvBig=wvInApp=false;if(big&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})}
+  if(document.body.classList.contains("wv-full")===wvFull)return;
+  document.body.classList.toggle("wv-full",wvFull);wvFit();wvPlace()}
+/* the phone's keyboard makes the screen shorter: the writing stays above it */
+function wvFit(){const v=window.visualViewport;if(wvFull&&v)document.documentElement.style.setProperty("--wv-vh",v.height/ctZoom()+"px");else document.documentElement.style.removeProperty("--wv-vh");
+  /* a phone on its side, or with its keyboard open */
+  document.body.classList.toggle("wv-low",wvFull&&(v?v.height:innerHeight)<540)}
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(wvFull){wvFit();wvPlace()}});
+document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreenElement){wvBig=false;if(!wvCovered())wvUnfull()}});
+/* asked before any window has closed itself: the same Escape does not also leave the full screen */
+addEventListener("keydown",e=>{if(e.key==="Escape")wvEsc=wvFull&&!wvCovered()&&!menuEl},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvEsc&&wvFull&&!e.defaultPrevented)wvUnfull()});
+
+/* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
+function wvControls(k){
+  const b=(id,name,x="")=>`<button type="button" data-wv-do="${esc(id)}" aria-label="${name}" title="${name}" ${x}>${wvIcon(id)}</button>`;
+  return `<div class="wv-ctl" dir="ltr" role="group" aria-label="التحكم في المشغل">${k==="list"?b("prev","الفيديو السابق"):""}${b("back","ترجيع 10 ثوانٍ")}${b("play","تشغيل")}${b("fwd","تقديم 10 ثوانٍ")}${k==="list"?b("next","الفيديو التالي"):""}
+    <span class="wv-time" data-wv-time></span><span class="wv-ctl2">${b("mute","كتم الصوت").replace(/<svg.*<\/svg>/,wvIcon("sound"))}<input type="range" id="wv-vol" min="0" max="100" step="5" value="100" aria-label="مستوى الصوت">
+    <button type="button" class="wv-rate" data-wv-rates="1" aria-haspopup="menu" aria-label="سرعة التشغيل">1×</button>
+    <button type="button" data-wv-loop="1" aria-label="تكرار" title="تكرار" aria-pressed="false">${wvIcon("loop")}</button></span></div>`}
+/* written only where something changed: each write is seen by the observer in 52_player.js */
+function wvCtl(){
+  const v=wvItem();if(!v)return;
+  const set=(b,k,x)=>{if(b.getAttribute(k)!==x)b.setAttribute(k,x)},sign=(b,k)=>{if(b.wvSign!==k){b.wvSign=k;b.innerHTML=wvIcon(k)}};
+  document.querySelectorAll("[data-wv-do=play]").forEach(b=>{sign(b,wvOn?"pause":"play");const n=wvOn?"إيقاف مؤقت":"تشغيل";set(b,"aria-label",n);set(b,"title",n)});
+  document.querySelectorAll("[data-wv-do=mute]").forEach(b=>{sign(b,wvMute?"muted":"sound");set(b,"aria-pressed",String(wvMute))});
+  const bar=document.querySelector("#view .wv-ctl");if(!bar||wvId!==wvPid)return;
+  const t=bar.querySelector("[data-wv-time]"),now=wvClock(wvTime)+(wvDur?" / "+wvClock(wvDur):"");if(t.textContent!==now)t.textContent=now;
+  const vol=bar.querySelector("#wv-vol"),n=String(wvMute?0:wvVol);if(focusEl()!==vol&&vol.value!==n)vol.value=n;
+  const r=bar.querySelector("[data-wv-rates]");if(r.textContent!==wvRate+"×")r.textContent=wvRate+"×";
+  set(bar.querySelector("[data-wv-loop]"),"aria-pressed",String(!!v.loop))}
+/* the button changes at once; what the player then says corrects it */
+function wvPress(k){
+  if(!wvItem()){   // closed while a window was over its page
+    if(wvVideo()){wvAuto=k==="play";wvStart(wvVideo())}
+    return}
+  if(k==="play"){wvDo(wvOn?"pauseVideo":"playVideo");wvOn=!wvOn}
+  else if(k==="mute"){wvDo(wvMute?"unMute":"mute");wvMute=!wvMute}
+  else if(k==="prev"||k==="next"){wvWant=null;wvDo(k==="prev"?"previousVideo":"nextVideo")}
+  else{
+    wvTime=Math.max(0,wvTime+(k==="back"?-10:10));if(wvDur)wvTime=Math.min(wvTime,wvDur);
+    /* the player does not listen yet: it is told the new minute with the place it will be given */
+    wvTo=null;if(wvWant)wvWant.pos=wvTime;
+    if(wvCue)wvCue.startSeconds=Math.floor(wvTime);else wvDo("seekTo",wvTime,true)}
+  wvCtl()}
+
+/* ---------- menus */
+function wvLine(attr,name,on){return `<button type="button" class="wv-line" role="${on===undefined?"menuitem":"menuitemradio"}" ${on===undefined?"":`aria-checked="${on}"`} ${attr}><span dir="auto">${esc(name)}</span>${on?'<b class="ck" aria-hidden="true">✓</b>':""}</button>`}
+function wvMenu(b){
+  const x=watchList.find(v=>v.id===b.dataset.wvMenu);if(!x)return;
+  const id=`="${esc(x.id)}"`;
+  openMenu(b,wvLine("data-wv-pin"+id,x.pin?"إلغاء التثبيت":"تثبيت")+wvLine("data-wv-move"+id,"تغيير القائمة")+wvLine("data-wv-ren"+id,"إعادة التسمية")
+    +wvLine("data-wv-done"+id,x.done?"الإرجاع إلى القائمة":"تم الإنهاء")+wvLine("data-wv-ext"+id,"الفتح في "+(wvKind(x)==="spotify"?"Spotify":"YouTube"))+wvLine("data-wv-del"+id,"حذف"),"خيارات")}
+/* b: the button the menu hangs on: the row's own, not the line of the menu that has just closed */
+function wvMoveMenu(b,id){
+  const x=watchList.find(v=>v.id===id);if(!x)return;
+  const cur=wvListOf(x);wvMoving=id;
+  openMenu(b,wvLists.map(l=>wvLine(`data-wv-to="${esc(l.id)}"`,l.title,l.id===cur)).join("")+wvLine('data-wv-to=""',"بدون قائمة",!cur)+wvLine('data-wv-tonew="1"',"قائمة جديدة…"),"القائمة")}
+function wvListMenu(b){
+  const id=b.dataset.wvLmenu,i=wvLists.findIndex(l=>l.id===id);if(i<0)return;
+  const at=`="${esc(id)}"`;
+  openMenu(b,wvLine("data-wv-lren"+at,"إعادة التسمية")+(i?wvLine('data-wv-lmove="-1"',"نقل القائمة للأمام"):"")+(i<wvLists.length-1?wvLine('data-wv-lmove="1"',"نقل القائمة للخلف"):"")+wvLine("data-wv-ldel"+at,"حذف القائمة، مع بقاء روابطها"),"خيارات القائمة")}
+
+/* ---------- the window: adding links, or a name (of a new list, a list, an item) */
+function wvShow(win){
+  closeMenu(true);   // or it closes a moment later, and takes the focus back from the box
+  const el=document.querySelector("#wv-ov");wvWin={...win,opener:win.opener||document.activeElement};wvErr="";
+  const add=win.kind==="add",name=win.kind==="list"?"قائمة جديدة":"إعادة التسمية";
+  el.innerHTML=`<form class="wv-win" role="dialog" aria-modal="true" aria-label="${add?"إضافة رابط":name}" autocomplete="off"><h3>${add?"إضافة رابط":name}</h3>
+    ${add?`<label class="wv-lab" for="wv-url">الرابط من YouTube أو Spotify</label><input id="wv-url" dir="auto" inputmode="url" value="${esc(wvAdd)}" placeholder="الصق الرابط هنا">
+      <div class="wv-found" aria-live="polite" hidden></div><p class="wv-err" role="alert" hidden></p>
+      <div class="wv-lab">القائمة</div><div class="wv-picks"></div>`
+    :`<input id="wv-name" dir="auto" maxlength="${win.kind==="name"?200:40}" value="${esc(win.val||"")}" placeholder="${win.kind==="name"?"الاسم":"مثل: قرآن، تعليم، موسيقى"}" aria-label="الاسم"><p class="wv-err" role="alert" hidden></p>`}
+    <div class="wv-foot"><button type="submit" class="btn primary">${add?"إضافة":"حفظ"}</button><button type="button" class="btn" data-wv-winshut="1">إلغاء</button></div></form>`;
+  el.hidden=false;if(add){wvPicks();wvLook()}
+  const f=el.querySelector("input");f.focus();if(!add)f.select()}
+/* then: what goes to another page. Closing takes back the window's step in the history, and that comes a moment later (14_layout_routes.js) */
+function wvShut(then){
+  const el=document.querySelector("#wv-ov");if(el.hidden){if(then)then();return}
+  const o=wvWin&&wvWin.opener;wvWin=null;el.hidden=true;el.innerHTML="";
+  const f=o&&(document.contains(o)?o:o.dataset&&wvTwin(o,document)||$("#view-title"));if(f&&f.focus)f.focus({preventScroll:true});
+  if(then)wvBacked(then)}
+/* after the step back that is on its way, or soon when there is none */
+function wvBacked(then){
+  let went=false;const go=()=>{if(went)return;went=true;removeEventListener("popstate",go);then()};
+  addEventListener("popstate",go);setTimeout(go,400)}
+function wvSaid(t){wvErr=t;const p=document.querySelector("#wv-ov .wv-err");if(p){p.textContent=t;p.hidden=!t}}
+function wvPicks(){
+  const at=document.querySelector("#wv-ov .wv-picks");if(!at)return;
+  if(wvAddList&&!wvLists.some(l=>l.id===wvAddList))wvAddList="";
+  const chip=(id,name)=>`<button type="button" class="chip" data-wv-pick="${esc(id)}" aria-pressed="${id===wvAddList}" dir="auto">${esc(name)}</button>`;
+  at.innerHTML=wvLists.map(l=>chip(l.id,l.title)).join("")+chip("","بدون قائمة")+(wvWin.typing?`<input id="wv-newlist" dir="auto" maxlength="40" placeholder="اسم القائمة الجديدة" aria-label="اسم القائمة الجديدة">`:`<button type="button" class="chip wv-new" data-wv-newin="1">${wvIcon("plus")}قائمة جديدة</button>`)}
+async function wvPickNew(){
+  const i=document.querySelector("#wv-newlist");if(!i||!i.value.trim()||i.disabled)return !i||!i.value.trim();
+  i.disabled=true;const id=await wvNewList(i.value);
+  if(!id){i.disabled=false;return false}
+  wvAddList=id;if(wvWin){wvWin.typing=false;wvPicks();const u=document.querySelector("#wv-url");if(u)u.focus()}
+  return true}
+/* what the pasted link is, before it is added */
+async function wvLook(){
+  const at=document.querySelector("#wv-ov .wv-found");if(!at)return;
+  const got=[...new Map(wvAdd.split(/\s+/).map(w=>wvParse(w)).filter(Boolean).map(p=>[p.id,p])).values()];
+  const show=(name,row)=>{at.hidden=false;at.innerHTML=(row?wvThumb(row):"")+`<b dir="auto">${esc(name)}</b>`};
+  if(!got.length){at.hidden=true;at.innerHTML="";return}
+  if(got.length>1){show(`${got.length} روابط`);return}
+  const p=got[0],row={kind:p.kind==="video"?undefined:p.kind,ref:p.ref,ytId:p.ytId||""},words=wvAdd;
+  show("جارٍ التعرف على الرابط…",row);
+  const about=await wvAbout(p.id,row);
+  if(wvAdd===words&&document.contains(at))show(about&&about.title||wvTitle(row),{...row,...about})}
+async function wvSubmit(){
+  const w=wvWin;if(!w||w.busy)return;w.busy=true;
+  try{
+    if(w.kind==="add"){if(await wvPickNew()&&wvWin===w)await wvAddLinks();return}
+    const name=document.querySelector("#wv-name").value.trim();
+    if(!name){wvSaid("اكتب اسمًا أولًا.");return}
+    if(w.kind==="list"){const id=await wvNewList(name);if(id&&wvWin===w)wvShut(()=>{if(w.item)wvMoveTo(w.item,id);else wvGo("list/"+id)});return}
+    if(w.kind==="ren"&&wvLists.some(l=>l.id!==w.id&&l.title===name)){wvSaid("توجد قائمة بهذا الاسم.");return}
+    try{await wvCol().doc(w.id).update({title:name})}catch(_){wvSaid("تعذّر الحفظ. أعد المحاولة.");return}
+    if(wvWin===w)wvShut()
+  }finally{w.busy=false}}
+document.addEventListener("submit",e=>{if(e.target.closest("#wv-ov")){e.preventDefault();wvSubmit()}});
+document.addEventListener("mousedown",e=>{if(e.target.id==="wv-ov"){e.preventDefault();wvShut()}});
+document.addEventListener("keydown",e=>{
+  if(!wvWin)return;
+  if(e.key==="Escape"){e.preventDefault();wvShut();return}
+  if(e.key==="Enter"&&e.target.id==="wv-newlist"){e.preventDefault();wvPickNew();return}
+  if(e.key!=="Tab")return;
+  const l=[...document.querySelectorAll("#wv-ov button,#wv-ov input")].filter(x=>!x.disabled),i=l.indexOf(document.activeElement);
+  if(e.shiftKey?i<=0:i===l.length-1){e.preventDefault();l[e.shiftKey?l.length-1:0].focus()}});
+
+/* ---------- presses */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const d=b.dataset,has=k=>d[k]!==undefined,v=wvVideo(),line=!!b.closest(".pop"),anchor=line&&menuAnchor||b;
+  if(has("wvOpen"))wvOpen(d.wvOpen,has("wvPlay"));
+  else if(has("wvGo"))wvGo(d.wvGo);
+  else if(has("wvBack"))wvGoUp(v);
+  else if(has("wvPrev")||has("wvNext")){
+    if(!d.to)return;
+    const at=has("wvNext")?["next","prev"]:["prev","next"];wvOpen(d.to);
+    const f=at.map(k=>document.querySelector(`#wv-root [data-wv-${k}]`)).find(x=>x&&!x.disabled);if(f)f.focus({preventScroll:true})}
+  else if(has("wvRetry")){wvStop();if(v)wvStart(v)}
+  else if(has("wvMenu"))wvMenu(b);
+  else if(has("wvMove"))wvMoveMenu(anchor,d.wvMove);
+  else if(has("wvTo"))wvMoveTo(wvMoving,d.wvTo);
+  else if(has("wvTonew"))wvShow({kind:"list",item:wvMoving,opener:anchor});
+  else if(has("wvRen")){const x=watchList.find(y=>y.id===d.wvRen);if(x)wvShow({kind:"name",id:x.id,val:x.title||"",opener:anchor})}
+  else if(has("wvExt")){const x=watchList.find(y=>y.id===d.wvExt);if(x)window.open(wvPage(x),"_blank","noopener")}
+  else if(has("wvPin"))wvFlag(d.wvPin,"pin");
+  else if(has("wvDone"))wvSetDone(d.wvDone);
+  else if(has("wvDel"))wvRemove(d.wvDel);
+  else if(has("wvNewlist"))wvShow({kind:"list"});
+  else if(has("wvAdd")){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
+  else if(has("wvPick")){wvAddList=d.wvPick;wvWin.typing=false;wvPicks();const c=document.querySelector('#wv-ov [data-wv-pick][aria-pressed="true"]');if(c)c.focus()}
+  else if(has("wvNewin")){wvWin.typing=true;wvPicks();document.querySelector("#wv-newlist").focus()}
+  else if(has("wvWinshut"))wvShut();
+  else if(has("wvTab")){wvTab=d.wvTab;render()}
+  else if(has("wvLmenu"))wvListMenu(b);
+  else if(has("wvLren")){const l=wvLists.find(x=>x.id===d.wvLren);if(l)wvShow({kind:"ren",id:l.id,val:l.title,opener:anchor})}
+  else if(has("wvLmove"))wvListMove(wvList,+d.wvLmove);
+  else if(has("wvLdel"))wvListRemove(d.wvLdel);
+  else if(has("wvLay"))wvSetLay(d.wvLay);
+  else if(has("wvUnfull"))wvUnfull();
+  else if(has("wvDo"))wvPress(d.wvDo);
+  else if(has("wvLoop"))wvLoop();
+  else if(has("wvRates"))openMenu(b,[.75,1,1.25,1.5,1.75,2].map(r=>wvLine(`data-wv-rate="${r}"`,r+"×",r===wvRate)).join(""),"سرعة التشغيل");
+  else if(has("wvRate")){wvRate=+d.wvRate;wvDo("setPlaybackRate",wvRate);wvCtl()}
+  else if(has("wvStamp"))wvStampButton();
+  else if(has("wvNote"))kOpen(d.wvNote);
+  else if(has("wvFull")){
+    /* a window over the page closes first */
+    const id=wvPid;if(wvUncover()&&wvId!==id)wvOpen(id)}
+  /* its button is gone with it: the keyboard goes on from the page's title */
+  else if(has("wvShut")){wvReturn=wvCovered()?wvId:"";wvStop();$("#view-title").focus({preventScroll:true})}
+  else if(has("wvSkip")){const f=wvFrame();if(f)f.focus()}});
+document.addEventListener("input",e=>{
+  const id=e.target.id;
+  if(id==="wv-url"){wvAdd=e.target.value;if(wvErr)wvSaid("");clearTimeout(wvLookT);wvLookT=setTimeout(wvLook,250)}
+  else if(id==="wv-name"){if(wvErr)wvSaid("")}
+  else if(id==="wv-q"){wvQ=e.target.value;wvFind()}
+  else if(id==="wv-vol"){wvVol=+e.target.value;if(wvMute&&wvVol){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol);wvCtl()}
+  else if(id==="w-text")wvTyped(e.target)});
+document.addEventListener("compositionstart",()=>{wvComposing=true});
+document.addEventListener("compositionend",()=>{wvComposing=false;if(view==="watch"&&!wvId)render()});
 </script>
 </body>
 </html>
