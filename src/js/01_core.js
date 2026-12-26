@@ -1,3 +1,6 @@
+/* the address that names what the device keeps for one copy of the notebook: its Obsidian folder, the books' files, a note not finished. A copy that moved keeps its
+   old names (#45): /old/ was at the main address, and the accounts page was at /beta/ (scripts/patch_beta.py) */
+const AT=location.pathname.replace(/\/old\/$/,"/");
 const AREAS=[["work","شغل"],["content","محتوى"],["study","مذاكرة"],["side","مشاريع جانبية"],["personal","شخصي"]];
 const KINDS={work:[],
   content:[["script","اسكريبت"],["shoot","تصوير"],["edit","إيديت"],["visual","تغذية بصرية"]],

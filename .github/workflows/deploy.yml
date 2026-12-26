@@ -1,6 +1,6 @@
 # Publishes the site after a push to main (a merged pull request), once CI has passed on that commit.
-# Pages serves the gh-pages branch: / (live notebook), /test/ (trial copy), /beta/ (friends' beta),
-# /demo/ (retired page, kept as it was) and /pr-preview/ (pull-request previews, written by preview.yml).
+# Pages serves the gh-pages branch: / (accounts, for everyone), /old/ (the owner's notebook with its data in GitHub), /test/ (trial copy),
+# /beta/ and /demo/ (they only send to /) and /pr-preview/ (pull-request previews, written by preview.yml).
 name: Deploy
 
 on:
@@ -49,22 +49,10 @@ jobs:
           DAFTAR_SB_URL: ${{ secrets.DAFTAR_SB_URL }}
           DAFTAR_SB_KEY: ${{ secrets.DAFTAR_SB_KEY }}
         run: |
-          [ -n "$DAFTAR_SB_URL" ] || { echo "::error::DAFTAR_SB_URL is not set: the beta would point at a placeholder project"; exit 1; }
-          [ -n "$DAFTAR_SB_KEY" ] || { echo "::error::DAFTAR_SB_KEY is not set: nobody could sign in to the beta"; exit 1; }
+          [ -n "$DAFTAR_SB_URL" ] || { echo "::error::DAFTAR_SB_URL is not set: the main page would point at a placeholder project"; exit 1; }
+          [ -n "$DAFTAR_SB_KEY" ] || { echo "::error::DAFTAR_SB_KEY is not set: nobody could sign in"; exit 1; }
           sh scripts/build_site.sh site
           rm -rf appscript
-      - name: Keep the retired demo page
-        run: |
-          # it is only on gh-pages, and publishing replaces that branch: a network error here must stop the job, not drop the page
-          code=0; git ls-remote --exit-code origin refs/heads/gh-pages >/dev/null || code=$?
-          if [ "$code" = 2 ]; then echo "No gh-pages branch yet: nothing to keep."; exit 0; fi
-          [ "$code" = 0 ] || exit "$code"
-          git fetch -q origin gh-pages
-          if git cat-file -e FETCH_HEAD:demo/index.html 2>/dev/null; then
-            mkdir -p site/demo; git show FETCH_HEAD:demo/index.html > site/demo/index.html
-          else
-            echo "::warning::demo/index.html is not on gh-pages"
-          fi
       - name: Smoke check before publishing
         run: |
           pip install "playwright==1.66.0" && python -m playwright install --with-deps chromium

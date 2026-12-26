@@ -214,7 +214,7 @@ If all of this went well, choose the day. If one step did not, tell Mohamed whic
 
 ## 3. The day
 
-The order matters: close, open every device, copy, compare, publish #204, compare once more.
+The order matters: close, open every device, copy, compare, publish #234, compare once more.
 
 ### 3.1 Close the old notebook
 
@@ -311,12 +311,21 @@ Open a **new** Terminal window, so nothing is left from the rehearsal.
 2. **Actions > supabase backup > Run workflow.** It must be green, and the step **Back up the account** must say the number of rows from 3.3 or a little more (the page adds
    some by itself), and a line `files: …`. A green job with a small number is saving the wrong account.
 3. Sign in at `/beta/` on every device. Do not use the old address any more.
-4. Tell Mohamed that the check passed. Then #204 can be merged: the main address opens the account, and the old notebook moves to `/old/`. Not before.
-5. When #204 is published, open the main address on every device, online, and see that it is the account.
+4. Tell Mohamed that the check passed. Then #234 can be merged: the main address opens the account, and the old notebook moves to `/old/`. Not before.
+5. When #234 is published, open the main address on every device, online, and see that it is the account. On the computer where you added PDFs to your books, open one: the files come over by
+   themselves. If a device still shows the old notebook, its network was slow: reload. A card can come up after signing in:
+
+   | Card | Do this |
+   |---|---|
+   | «تعديلات لم تُرسل» | press its button, and wait in the old notebook until they are sent. Its bar then names them: make them again in the account |
+   | «تعديلات وصلت متأخرة إلى الدفتر القديم» | look for each one in the account first, because those from the day itself were copied. Make again only what is missing, then press its button |
+
+6. If your journal goes to Obsidian: on that computer, open **الملفات** (Files) in the account and link the same folder, before you write in the journal there. Until then no file is written, and
+   days written before it get none by themselves.
 
 ### 3.5 Compare once more
 
-An old tab, or a device without the new code, can still save in the old notebook, also after #204 is published. This finds those edits. It compares GitHub with `~/daftar-first-backup`, so do
+An old tab, or a device without the new code, can still save in the old notebook, also after #234 is published. This finds those edits. It compares GitHub with `~/daftar-first-backup`, so do
 **not** write a new backup in that folder.
 
 1. In the Terminal window of 3.2, or in a new one with its step 1:
@@ -402,7 +411,7 @@ What the tool says when something goes wrong. We tried each one. Running the sam
    cd ~/YOUR-DATA-REPO && git pull && git rm data/moved.json && git commit -m "Open the old notebook again" && git push
    ```
 
-2. Use the old notebook: at the main address, or at `/old/` if #204 is published already. The bar goes away within a minute, everything is there, and it saves again.
+2. Use the old notebook: at the main address, or at `/old/` if #234 is published already. The bar goes away within a minute, everything is there, and it saves again.
 3. The copy in the account can stay. The next time, the same command needs `--replace`.
 
 **After some days of work in the account.** What you wrote there is not in the old notebook. It can be put there, because a backup has the same shape as the data repo. We did it once on invented
@@ -446,8 +455,8 @@ data: rows, new files and edited files were all there. **Do this together with M
 
 **After a week, and again before the 30 days end:** do 3.5 once more. It must still say `PASS: no difference`.
 
-**A device you forgot.** With the new code it closes by itself when it gets network: it sends what was waiting, and its bar names those edits. They are not in the account: make them again there, then
-press the button under the list. A device that never got the new code says nothing. Only 3.5 finds what it saved.
+**A device you forgot.** Open the main address on it, online, and sign in. If the card «تعديلات لم تُرسل» comes up, it has edits that no tool can see: do what the table in 3.4 says. A device that
+went on saving in the old notebook without the new code says nothing. Only 3.5 finds what it saved.
 
 ### 30 days after
 
