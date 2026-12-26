@@ -16,6 +16,13 @@ let kc={open:false,title:"",text:"",list:false,items:[],color:"",pinned:false,ar
 let kmO=null,kmRead=false,kQ="",kFind=false;   // kmO: the stored note that kmD was made from, so only what was typed is written, and merged with what another device wrote; kmRead: shown formatted; kQ: the search box of the page; kFind: a phone shows that box
 const kDocked=()=>view==="notes"&&matchMedia("(min-width:900px)").matches;   // beside the list only where the list is
 const kHasMd=s=>!String(s||"").startsWith("---")&&/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```)|\*\*[^*\n]+\*\*|https?:\/\/|\[[^\]\n]+\]\(/m.test(String(s||""));
+/* words that will be stored, so unlike kPreview nothing is dropped but the pairs of marks around whole words: an address is written beside its words, and a sign
+   inside a word (a password, «==» at the end of an address) stays */
+const kBare=(s,noLinks)=>{
+  s=String(s||"").replace(/(^|[^!])\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g,(_,a,w,u)=>a+(noLinks||w===u?w:w+" "+u));
+  return s.split(/(https?:\/\/\S+)/).map((x,i)=>i%2?x:x.replace(/(^|[\s(«"،؛:.!؟-]|و)(\*\*|==|~~|`)(?=\S)([^*=~`\n]*[^*=~`\s])\2(?=$|[\s)»"،؛:.!؟?,-])/g,"$1$3")).join("")};
+// the lines of a text as the items of a list, without the sign a line starts with. A box that was ticked stays ticked
+const kLines=(s,noLinks)=>String(s||"").split("\n").map(l=>{const m=/^\s*(?:>\s?)*(?:#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[([ xX])\](?=\s|$)\s*)?)?(.*)$/.exec(l);return {id:"i"+sid(),t:kBare(m[2],noLinks).trim(),done:/x/i.test(m[1]||"")}}).filter(i=>i.t);
 // a card shows the words, not the marks
 const kPreview=s=>String(s||"").replace(/^#{1,6}\s+/gm,"").replace(/^(\s*)[-*+]\s+\[[xX]\]\s*/gm,"$1☑ ").replace(/^(\s*)[-*+]\s+\[ \]\s*/gm,"$1☐ ").replace(/^(\s*)[-*+]\s+/gm,"$1• ").replace(/^>\s?/gm,"").replace(/\[\[(?:[^\]|\n]+\|)?([^\]\n]+)\]\]/g,"$1").replace(/\[([^\]\n]+)\]\(https?:[^)\s]+\)/g,"$1").replace(/\*\*|~~|==|`/g,"");
 function kDate(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new Date(t),ds=ymd(d);return ds===today()?fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds)}
@@ -85,7 +92,14 @@ async function kcClose(done){if(!kc.open)return;lwItem("kc");const d=kc;kc={...k
   // opened from a client's card and closed on purpose: back to it once saved. A press elsewhere stays where it pressed
   if(done===true&&d.back&&!kc.open&&!kmId&&view==="notes"&&notesMode==="notes")goView(d.back)}
 // a new note from a client's card
-function kNewFor(name){goView("notes");nFilter="";render();
+/* a list has no place for headings and signs, and a text none for ticks: the way back is what was stored */
+const kBackTo=n=>{const was=JSON.parse(JSON.stringify({text:n.text||"",items:n.items||null}));return()=>toast(was.items?"تحوّلت إلى نص":"تحوّلت إلى قائمة",async()=>{
+  if(!await writeNote(n.id,was)||kmId!==n.id)return;
+  kmD={...kmD,...JSON.parse(JSON.stringify(was))};kmO={...kmO,...was};kmPaint()})};
+/* an empty new note is closed, and what the device kept of it before its words were deleted is dropped (42_last_words.js) */
+function kcShutEmpty(){if(!kc.open||!kcEmpty())return;lwKeep();kc={...kc,open:false}}
+const kcEmpty=()=>!(kc.title.trim()||kc.text.trim()||kc.items.some(i=>i.t.trim()));
+function kNewFor(name){kcShutEmpty();goView("notes");nFilter="";render();
   if(kc.open){toast("لديك ملاحظة لم تُحفظ بعد");return}
   kcOpen(false);if(!kc.open)return;kc.client=name;kc.back="clients";render();const f=$("#n-text");if(f)f.focus()}
 // the note window: beside the list on a wide screen, the whole screen on a phone
@@ -99,7 +113,7 @@ function kOpen(id){const n=notes.find(x=>x.id===id);if(!n)return;if(kmId&&kmId!=
   $("#kmodal").hidden=false;kMark();kGrow();if(wasShut&&kDocked()&&!kListView)kAfter();   // the list just got narrower
   if(!n.items&&kHasMd(n.text)&&matchMedia("(pointer:coarse)").matches)return;   // a phone: formatted words are read first, the keyboard waits for a touch
   const f=kmRead?null:n.items?document.querySelector('[data-klnew="km"]'):$("#km-text");if(f){f.focus();if(f.setSelectionRange){
-    const p=!n.items&&kHasMd(n.text)?0:f.value.length;f.setSelectionRange(p,p)}}}   // a formatted note is read from its start
+    const p=!n.items&&kHasMd(n.text)?0:f.value.length;f.setSelectionRange(p,p);if(p)mdShow(f)}}}   // a formatted note is read from its start
 function kEdited(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new Date(t),ds=ymd(d);
   return (n.editedAt?"اتعدلت ":"اتعملت ")+(ds===today()?"الساعة "+fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds))}
 function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const at=focusEl(),was=at&&at.closest&&at.closest("#kmodal")?at.dataset:null;
@@ -154,13 +168,13 @@ function kWrite(id,ch,o){
    next save of the list makes them so */
 const kBoth=new Map();   // by note: its text as it is stored, and its lines as items
 function kOne(x){
-  const l=Array.isArray(x.items)&&x.text?String(x.text).split("\n").map(t=>t.trim()).filter(t=>t&&!x.items.some(i=>String(i.t||"").trim()===t)):[];
+  const l=Array.isArray(x.items)&&x.text?kLines(x.text).filter(l=>!x.items.some(i=>String(i.t||"").trim()===l.t)):[];
   if(!l.length){kBoth.delete(x.id);return x}
   /* the id comes from the words, so two devices give a line the same one, wherever it stands */
-  const all=new Set(x.items.map(i=>i.id)),text=String(x.text),lines=l.map(t=>{
+  const all=new Set(x.items.map(i=>i.id)),text=String(x.text),lines=l.map(({t,done})=>{
     let h=0;for(const c of t)h=(h*31+c.codePointAt(0))>>>0;
     let id="t"+h.toString(36);while(all.has(id))id+="x";
-    all.add(id);return {id,t,done:false}});
+    all.add(id);return {id,t,done}});
   kBoth.set(x.id,{text,lines});x.items=x.items.concat(lines);x.text="";
   return x}
 // save, and the window stays
@@ -242,7 +256,7 @@ document.addEventListener("click",async e=>{const t=e.target;
   if(t.closest("[data-kcclose]")){kcClose(true);return}
   if(t.closest("[data-kmclose]")){kClose();return}
   if(t.closest("[data-kcpin]")){kc.pinned=!kc.pinned;kRender();return}
-  if(t.closest("[data-kclist]")){lwItem("kc");kc.list=!kc.list;if(kc.list){kc.items=kc.text.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>({id:"i"+sid(),t:x,done:false}));kc.text=""}else{kc.text=kc.items.map(i=>i.t).join("\n");kc.items=[]}kRender();return}
+  if(t.closest("[data-kclist]")){lwItem("kc");kc.list=!kc.list;if(kc.list){kc.items=kLines(kc.text);kc.text=""}else{kc.text=kc.items.map(i=>i.t).join("\n");kc.items=[]}kRender();return}
   const m=t.closest("[data-kmenu]");if(m){const [kind,id,scope]=m.dataset.kmenu.split("|");kMenu=kMenu&&kMenu.kind===kind&&kMenu.id===id&&kMenu.scope===scope?null:{kind,id,scope};scope==="km"?kmPaint():kRender();
     const f=document.querySelector(`.k-pop [data-labnew]`);if(f&&kind==="label")f.focus();return}
   const sw=t.closest("[data-kcolor]");if(sw){const [id,c]=sw.dataset.kcolor.split("|");if(id==="kc"){kc.color=c;kRender();return}await writeNote(id,{color:c});kmId?kmPaint():null;return}
@@ -250,9 +264,9 @@ document.addEventListener("click",async e=>{const t=e.target;
     if(!await writeNote("n"+sid(),{...JSON.parse(JSON.stringify(d)),order:kOrd(n)-1,pinned:false,createdAt:Date.now(),editedAt:null,d:today()},true))return;if(kmId)kClose();toast("اتعملت نسخة");return}
   const tg=t.closest("[data-ktoggle]");if(tg){const id=tg.dataset.ktoggle,n=notes.find(x=>x.id===id);if(!n)return;kMenu=null;
     /* a text that becomes a list: words that another device added to it meanwhile stay (kOne) */
-    if(kmId===id&&kmD){lwItem("km");const how=kmD.items?undefined:{text:{was:kmO.text}};if(kmD.items){kmD.text=kmD.items.map(i=>i.t).join("\n");kmD.items=null}else{kmD.items=kmD.text.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>({id:"i"+sid(),t:x,done:false}));kmD.text=""}
-      const ch={...kChanges(kmD,kmO),...(kmD.items?{items:kmD.items,text:""}:{items:null,text:kmD.text})};const o=kmO,now=kmO=JSON.parse(JSON.stringify(kmD));kmRead=false;if(!await writeNote(id,ch,false,how)&&kmO===now)kmO=o;kmPaint();return}
-    await writeNote(id,n.items?{items:null,text:n.items.map(i=>i.t).join("\n")}:{items:(n.text||"").split("\n").map(x=>x.trim()).filter(Boolean).map(x=>({id:"i"+sid(),t:x,done:false})),text:""},false,n.items?undefined:{text:{was:n.text||""}});return}
+    if(kmId===id&&kmD){lwItem("km");const back=kBackTo({id,text:kmD.text,items:kmD.items}),how=kmD.items?undefined:{text:{was:kmO.text}};if(kmD.items){kmD.text=kmD.items.map(i=>i.t).join("\n");kmD.items=null}else{kmD.items=kLines(kmD.text);kmD.text=""}
+      const ch={...kChanges(kmD,kmO),...(kmD.items?{items:kmD.items,text:""}:{items:null,text:kmD.text})};const o=kmO,now=kmO=JSON.parse(JSON.stringify(kmD));kmRead=false;if(await writeNote(id,ch,false,how))back();else if(kmO===now)kmO=o;kmPaint();return}
+    const back=kBackTo(n);if(await writeNote(id,n.items?{items:null,text:n.items.map(i=>i.t).join("\n")}:{items:kLines(n.text),text:""},false,n.items?undefined:{text:{was:n.text||""}}))back();return}
   const ck=t.closest("[data-kcheck]");if(ck){const [id,iid]=ck.dataset.kcheck.split("|"),n=notes.find(x=>x.id===id);if(!n||!n.items)return;
     const done=!(n.items.find(i=>i.id===iid)||{}).done;
     if(kmId===id&&kmD&&kmD.items){[kmD.items,kmO.items].forEach(l=>(l||[]).forEach(i=>{if(i.id===iid)i.done=done}));kmPaint()}
