@@ -2461,3 +2461,13 @@ html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-
 @media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
   html body #view .wv-ctl #wv-vol{display:none}
   .wv .btn,.wv-lists .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
+/* the timer's window over other programs (54_float_timer.js): the page's styles are in it too, so body is put back to plain */
+html body.fl{margin:0!important;padding:10px!important;min-height:0;background:var(--sheet)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100vh;box-sizing:border-box;text-align:center}
+.fl-t{font-weight:600;font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
+.fl-what{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-note{font-size:12px;color:var(--muted)}.fl-note:empty{display:none}
+.fl-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+html body.fl .btn{font-size:13px;padding:6px 10px;display:inline-flex;align-items:center;gap:5px}
+html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px 3px}
+/* a narrow window has no room for it on the bar (one row, t_pomo_bar_room): the focus page has the button */
+@media (max-width:959px){html body .pomo .btn.fl-small{display:none}}
