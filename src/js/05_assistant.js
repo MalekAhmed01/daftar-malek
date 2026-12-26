@@ -373,7 +373,7 @@ document.addEventListener("drop",e=>{if(arFrom<0||!setDraft)return;const r=e.tar
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.skind)t.size=Math.max(3,[...t.value].length)});
 
 const APP_DEFAULT="دفتر مالك";let appName="";const TITLE_TAIL=document.title.replace(APP_DEFAULT,"");
-function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=document.getElementById("app-name");if(h)h.textContent=n;document.title=n+TITLE_TAIL;
+function applyAppName(){const n=(appName||"").trim()||APP_DEFAULT;const h=document.getElementById("app-name");if(h)h.textContent=n;document.title=n+TITLE_TAIL;if(loaded)routeTitle();
   const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=n}
 function appSetHtml(){
   return `<label class="set-row">${setText("اسم الدفتر","بيظهر فوق وفي اسم التاب.")}<input type="text" id="app-name-in" value="${esc(appName||APP_DEFAULT)}" maxlength="30" aria-label="اسم الدفتر"></label>`

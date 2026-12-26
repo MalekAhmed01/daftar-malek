@@ -147,3 +147,4 @@
 50 t_watch_screens
 80 t_trial
 62 t_keys
+45 t_watch_float_room
