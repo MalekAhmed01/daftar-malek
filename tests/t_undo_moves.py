@@ -10,6 +10,7 @@ def put(pg, i, col="tasks", **x):
     base = {} if col != "tasks" else {"title": "مهمة " + i, "area": "side", "kind": "", "pri": "blue", "client": "", "stage": "", "due": "", "notes": "", "status": "open", "planDate": "", "doneAt": None, "doneDate": None}
     pg.evaluate("([c,i,d])=>{for(const k in d)if(d[k]==='@today')d[k]=today();if(c==='tasks')d.createdAt=Date.now()-5*864e5;return db.collection(c).doc(i).set(d)}", [col, i, {**base, **x}])
     until(pg, "([...tasks,...notes,...videos]).some(x=>x.id==='%s')" % i)
+def opened(pg): pg.evaluate("new Promise(r=>setTimeout(r,60))")   # the task window moves the cursor to its title just after it opens: words written before that go there
 def said(pg): return pg.inner_text("#toast")
 def quiet(pg): pg.evaluate("()=>{toastUndo=null;document.querySelector('#toast').hidden=true}")   # the message of the step before is not the one looked at
 def undo(pg):
@@ -82,7 +83,7 @@ def steps(pg):
     put(pg, "pB1", parentId="pB", area="personal", kind="family", notes="أول"); put(pg, "m94", area="personal", kind="health", client="عميل", notes="نص")
     # another project, chosen in the task window
     pg.tab("all"); was = row(pg, "m94"); quiet(pg); pg.evaluate("openEditor(tasks.find(t=>t.id==='m94'))"); pg.select_option("#f-proj", "pA"); until(pg, "tasks.find(t=>t.id==='m94').parentId==='pA'")
-    pg.fill("#f-notes", "نص جديد"); pg.wait_for_timeout(800); until(pg, "tasks.find(t=>t.id==='m94').notes==='نص جديد'")
+    opened(pg); pg.fill("#f-notes", "نص جديد"); until(pg, "tasks.find(t=>t.id==='m94').notes==='نص جديد'")
     pg.evaluate("()=>{document.querySelector('#toast').hidden=false}")   # the 5 seconds are not what is looked at
     ok(undo(pg) and row(pg, "m94") == {**was, "notes": "نص جديد"}, "put in a project: «رجوع» takes it out, with its client and kind, and what was typed since stays: %s" % row(pg, "m94"))
     ok(pg.evaluate("[document.querySelector('#f-proj').value,document.querySelector('#f-client').value,document.querySelector('#area-row').hidden]") == ["", "عميل", False], "…and the open window shows it")
@@ -95,7 +96,7 @@ def steps(pg):
     quiet(pg); pg.evaluate("openEditor(tasks.find(t=>t.id==='pB1'))"); pg.click("#ed-promote"); until(pg, "tasks.find(t=>t.id==='pB1').parentId===''")
     until(pg, "tasks.find(t=>t.id==='pB').status==='done'"); ok(undo(pg) and row(pg, "pB1") == a and row(pg, "pB") == b, "a step made into a main task: «رجوع» puts it back: %s" % row(pg, "pB1"))
     # what was typed a moment before the press goes with it, and what was typed after it stays
-    quiet(pg); pg.evaluate("openEditor(tasks.find(t=>t.id==='pB1'))"); pg.fill("#f-notes", "كُتب قبلها"); pg.click("#ed-promote"); until(pg, "tasks.find(t=>t.id==='pB1').parentId===''")
+    quiet(pg); pg.evaluate("openEditor(tasks.find(t=>t.id==='pB1'))"); opened(pg); pg.fill("#f-notes", "كُتب قبلها"); pg.click("#ed-promote"); until(pg, "tasks.find(t=>t.id==='pB1').parentId===''")
     ok("كُتب قبلها" in row(pg, "pB1")["notes"], "the last words typed are in the main task: " + row(pg, "pB1")["notes"])
     pg.evaluate("write('pB1',{notes:'كُتب بعدها'})"); ok(undo(pg) and row(pg, "pB1") == {**a, "notes": "كُتب بعدها"}, "«رجوع» leaves a field that was changed again since: %s" % row(pg, "pB1"))
     pg.evaluate("write('pB1',{notes:'أول'})")
