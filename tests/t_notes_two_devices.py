@@ -151,6 +151,14 @@ def both_kinds(kw):
         start(pg, text="", items=ITEMS); other(pg, text="بيض\nحليب"); asks(pg); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===5", "two joined lines")
         pg.fill('[data-klnew="km"]', "خبز"); other(pg, text="", items=[*ITEMS, {"id": pg.evaluate(JOINED, "حليب"), "t": "حليب", "done": False}]); close(pg)
         ok(sorted(items(pg)) == sorted(["لبن", "عيش", "جبنة", "بيض", "حليب", "خبز"]), f"each is there once: {items(pg)}")
+    with page(*LAPTOP, **kw) as pg:   # the other's text comes while a word is composed here, and the note is saved before the word is finished
+        start(pg, text="", items=ITEMS); BOX = "document.querySelector('[data-kli=\"km|0\"]')"; pg.click('[data-kli="km|0"]')
+        pg.evaluate("()=>{const b=" + BOX + ";b.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));b.value='لبن كا';b.dispatchEvent(new Event('input',{bubbles:true}))}")
+        other(pg, text="حليب "); asks(pg); until(pg, "notes.find(n=>n.id==='k1').items.length===4"); pg.evaluate("kSave()"); saved(pg)
+        k = notes(pg)["k1"]; ok("حليب" in items(pg) + [k["text"].strip()] and "لبن كا" in items(pg), f"nothing of it is lost: {items(pg)} {k['text']!r}")
+        pg.evaluate("()=>{" + BOX + ".dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}))}"); takes(pg, "[...document.querySelectorAll('#kmodal [data-kli]')].some(i=>i.value==='حليب')", "and it shows when the word is finished")
+    with page(*LAPTOP, **kw) as pg:   # an item and a line that differ by a space
+        start(pg, text="", items=[{**ITEMS[0], "t": "لبن "}]); other(pg, text="لبن\nعيش"); asks(pg); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length>1", "a list with two lines beside it"); ok(rows(pg) == ["لبن ", "عيش"], f"what is an item already does not show twice: {rows(pg)}")
     with page(*LAPTOP, **kw) as pg:   # turned into a list here, while the other added a line
         start(pg); other(pg, text=OLD + "\nمن هناك"); pg.click('#kmodal [data-kmenu^="more|"]'); pg.click('[data-ktoggle="k1"]'); saved(pg)
         takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===4", "a text turned into a list keeps the line the other added"); ok(rows(pg) == [*OLD.split("\n"), "من هناك"], f"as an item: {rows(pg)}")

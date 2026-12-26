@@ -147,22 +147,21 @@ function kWrite(id,ch,o){
   if(ch.text!==undefined)return writeNote(id,ch,false,{text:{was:o.text||""}});
   if(!ch.items)return writeNote(id,ch);
   /* a note stored as both (kOne): its lines go into the stored list as they are shown, then what was changed in them, and they leave the text */
-  const two=kBoth.get(id),was=o.items||[],d=two?{...ch,text:""}:ch,lines=two?was.filter(i=>two.ids.has(i.id)).map(i=>({...i,_add:1e9})):[];
+  const two=kBoth.get(id),was=o.items||[],d=two?{...ch,text:""}:ch,lines=two?two.lines.map(i=>({...i,_add:1e9})):[];
   if(!kIds(was)||!kIds(ch.items))return writeNote(id,d);   // items without ids of their own cannot be told apart
   return writeNote(id,{...d,items:[...lines,...kRowChanges(was,ch.items)]},false,{items:"rows",...(two?{text:{was:two.text}}:{})})}
 /* made a list on one device while another wrote in its text: what is stored has both, and only the list would show. The lines are shown as items, and the
    next save of the list makes them so */
-const kBoth=new Map();   // by note: its text as it is stored, and the ids of its lines
+const kBoth=new Map();   // by note: its text as it is stored, and its lines as items
 function kOne(x){
-  const l=Array.isArray(x.items)&&x.text?String(x.text).split("\n").map(t=>t.trim()).filter(t=>t&&!x.items.some(i=>i.t===t)):[];
+  const l=Array.isArray(x.items)&&x.text?String(x.text).split("\n").map(t=>t.trim()).filter(t=>t&&!x.items.some(i=>String(i.t||"").trim()===t)):[];
   if(!l.length){kBoth.delete(x.id);return x}
   /* the id comes from the words, so two devices give a line the same one, wherever it stands */
-  const all=new Set(x.items.map(i=>i.id)),ids=new Set(),text=String(x.text);
-  x.items=x.items.concat(l.map(t=>{
+  const all=new Set(x.items.map(i=>i.id)),text=String(x.text),lines=l.map(t=>{
     let h=0;for(const c of t)h=(h*31+c.codePointAt(0))>>>0;
     let id="t"+h.toString(36);while(all.has(id))id+="x";
-    all.add(id);ids.add(id);return {id,t,done:false}}));
-  kBoth.set(x.id,{text,ids});x.text="";
+    all.add(id);return {id,t,done:false}});
+  kBoth.set(x.id,{text,lines});x.items=x.items.concat(lines);x.text="";
   return x}
 // save, and the window stays
 async function kSave(){clearTimeout(kTimer);if(!kmId||!kmD)return;const id=kmId,o=kmO,ch=kChanges(kmD,o),n=notes.find(x=>x.id===id);if(!ch.editedAt||!n)return;

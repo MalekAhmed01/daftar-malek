@@ -68,7 +68,7 @@ function textMerge(was,ours,theirs){
   const all=[...lineHunks(base,t0).map(h=>[...h,0]),...lineHunks(base,o0).map(h=>[...h,1])]
     .sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]);
   const clash=(s,e,h)=>(h[0]<e&&s<h[1])||(s===e&&h[0]===h[1]&&h[0]===s);
-  const has=(a,b)=>!b.length||a.some((_,i)=>b.every((l,j)=>a[i+j]===l));
+  const has=(a,b)=>!b.length||a.some((_,i)=>b.every((l,j)=>i+j<a.length&&a[i+j].trimEnd()===l.trimEnd()));
   const out=[];let at=0;
   for(let i=0;i<all.length;){
     const s=all[i][0];let e=all[i][1],j=i+1;
@@ -77,7 +77,12 @@ function textMerge(was,ours,theirs){
     const mine=all.slice(i,j).some(h=>h[3]===1),other=all.slice(i,j).some(h=>h[3]===0);
     let lines;
     if(!other)lines=side(1);else if(!mine)lines=side(0);
-    else{const t=side(0),o=side(1);lines=has(t,o)?t:has(o,t)?o:[...t,...o]}
+    else{
+      const t=side(0),o=side(1);
+      /* the lines that one side only put between others: they go after what the other side made of those, instead of the old ones a second time */
+      const put=n=>{const h=all.slice(i,j).filter(x=>x[3]===n);return h.every(x=>x[0]===x[1])?h.flatMap(x=>x[2]):null},pt=put(0),po=put(1);
+      const and=(a,b)=>has(a,b)?a:[...a,...b];
+      lines=has(t,o)?t:has(o,t)?o:pt&&!po?and(o,pt):po&&!pt?and(t,po):[...t,...o]}
     out.push(...base.slice(at,s),...lines);at=e;i=j}
   out.push(...base.slice(at));
   const res=out.slice();
