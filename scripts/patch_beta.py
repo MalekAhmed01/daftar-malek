@@ -69,9 +69,9 @@ rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أ
 # this page was at /beta/ until it became the main address (#45): what the device keeps for it by address keeps those names, so nothing has to be copied
 rep('const AT=location.pathname.replace(/\\/old\\/$/,"/");', 'const AT=/\\/beta\\/[^/]*$/.test(location.pathname)?location.pathname:new URL("beta/",location.href).pathname;')
 # the owner's look and the name of his journal folder, from the GitHub notebook that was at this address: once, and not again after
-# signing out (the mark has no «beta:»), or the next person would get them
-rep('/* ---- settings ---- */', '''/* ---- settings ---- */
-try{if(localStorage.getItem("gh-cfg")&&!localStorage.getItem("daftar-look-from-gh")){for(const k of ["daftar-theme","daftar-dark","daftar-look","jFolder"]){const v=localStorage.getItem(k);if(v!==null&&LS.getItem(k)===null)LS.setItem(k,v)}localStorage.setItem("daftar-look-from-gh","1")}}catch(_){}''')
+# signing out (the mark has no «beta:»), or the next person would get them. In the small script at the top, before the look is read
+rep('const THEME_KEY="daftar-theme";', '''try{if(localStorage.getItem("gh-cfg")&&!localStorage.getItem("daftar-look-from-gh")){for(const k of ["daftar-theme","daftar-dark","daftar-look","jFolder"]){const v=localStorage.getItem(k);if(v!==null&&LS.getItem(k)===null)LS.setItem(k,v)}localStorage.setItem("daftar-look-from-gh","1")}}catch(_){}
+const THEME_KEY="daftar-theme";''')
 # ---------- accounts, storage, feedback ----------
 # the session is the notebook's own (src/js/43_account.js): the beta's project, and the storage names friends' browsers already have, without «beta:»
 rep('const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";', "const SB_URL=%s, SB_KEY=%s, SB_SESS=\"daftar-beta-session\";" % (json.dumps(SB_URL), json.dumps(SB_KEY)))
@@ -440,11 +440,11 @@ function sbLoginScreen(){return new Promise(res=>{
     <label class="bt-show"><input type="checkbox" id="bt-show"> اظهر الباسورد</label>
     <div class="bt-err" id="bt-err" role="alert"></div>
     <button class="btn primary" type="submit" id="bt-go">ادخل</button>
-    <p class="bt-note">مفيش تسجيل جديد: الحسابات بيعملها مالك. لو معندكش حساب أو نسيت الباسورد كلّمه.</p></form>`,async(w)=>{
+    <p class="bt-note">مفيش تسجيل جديد: الحسابات بيعملها مالك. لو معندكش حساب أو نسيت الباسورد كلّمه.</p><button type="button" class="gear" data-theme-flip="1"></button></form>`,async(w)=>{
     const go=document.getElementById("bt-go"),er=document.getElementById("bt-err");er.textContent="";go.disabled=true;go.textContent="بيدخّل…";
     try{await sbSignIn(document.getElementById("bt-email").value.trim(),document.getElementById("bt-pw").value);w.remove();res()}
     catch(e){er.textContent=e.message==="bad"?"الإيميل أو الباسورد غلط.":e.message==="rate"?"محاولات كتير. استنى دقيقة وجرّب تاني.":"مفيش نت أو فيه مشكلة. جرّب تاني.";go.disabled=false;go.textContent="ادخل"}});
-  document.getElementById("bt-show").addEventListener("change",e=>{document.getElementById("bt-pw").type=e.target.checked?"text":"password"});
+  themePaint();document.getElementById("bt-show").addEventListener("change",e=>{document.getElementById("bt-pw").type=e.target.checked?"text":"password"});
   setTimeout(()=>{const n=document.getElementById("bt-email");if(n&&!w.contains(document.activeElement))n.focus()},50)})}   // not away from a field someone is already typing in
 let sbRelogin=false;
 async function sbNeedLogin(){if(sbRelogin||sbGone)return;sbRelogin=true;setSync("err","سجّل دخول تاني");
@@ -701,6 +701,7 @@ css = """
 .bt-delbox{display:flex;flex-direction:column;gap:8px}.bt-delbox[hidden]{display:none}.bt-delbox p{margin:0;color:var(--red);font-size:15px}.bt-delbox p:empty{display:none}
 .btn.bt-danger{color:var(--red);border-color:var(--red)}
 #bt-login,#bt-acc,#bt-fb{overflow:auto}
+#bt-form{position:relative}#bt-form .gear{position:absolute;top:12px;inset-inline-end:12px}
 html body .wrap .foot{display:flex!important;padding:12px 0 6px}
 html body .wrap .foot button{min-height:40px;padding:0 10px}
 """

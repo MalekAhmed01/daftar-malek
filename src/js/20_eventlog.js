@@ -133,9 +133,3 @@ async function evAutoLog(){
     e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)});
   const k=Object.keys(p.seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete p.seen[x]);
   try{localStorage.setItem("ev-auto",JSON.stringify(p.seen))}catch(_){}}
-const THEME_KEY="daftar-theme";
-function themeGet(){try{const v=localStorage.getItem(THEME_KEY);return v==="light"||v==="dark"?v:"auto"}catch(_){return"auto"}}
-const DARK_KEY="daftar-dark";
-function darkGet(){try{return localStorage.getItem(DARK_KEY)==="graphite"?"graphite":"black"}catch(_){return"black"}}
-const LOOK_KEY="daftar-look";
-function lookGet(){try{return localStorage.getItem(LOOK_KEY)==="sand"?"sand":"sage"}catch(_){return"sage"}}
