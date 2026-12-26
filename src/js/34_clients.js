@@ -35,9 +35,9 @@ function clientCard2(name){
   </article>`;
 }
 /* the notes tied to this client, all of them but the archived ones */
-function clNotes(name){const list=notes.filter(n=>!n.resolved&&cname(n.client)===name).sort((a,b)=>kOrd(a)-kOrd(b));
+function clNotes(name){if(mnHidden("notes"))return "";const list=notes.filter(n=>!n.resolved&&cname(n.client)===name).sort((a,b)=>kOrd(a)-kOrd(b));
   return `<div class="cl-notes"><div class="cl-notes-h"><b>ملاحظات العميل${list.length?` (${list.length})`:""}</b><button class="mini" type="button" data-clnew="${esc(name)}">+ ملاحظة</button></div>
-    ${list.map(n=>`<button type="button" class="cl-note" data-clnote="${esc(n.id)}" dir="auto">${esc(clip((n.title||kPreview(n.text||"")||(n.items||[]).map(i=>i.t).join("، ")||"ملاحظة فارغة").split("\n")[0],90))}</button>`).join("")}</div>`}
+    ${list.length?"":`<p class="note">لا ملاحظات بعد.</p>`}${list.map(n=>`<button type="button" class="cl-note" data-clnote="${esc(n.id)}" dir="auto">${esc(clip((n.title||kPreview((n.text||"").slice(0,200))||(n.items||[]).map(i=>i.t).join("، ")||"ملاحظة فارغة").split("\n")[0],90))}</button>`).join("")}</div>`}
 let clMode="";
 document.addEventListener("click",async e=>{
   const cn=e.target.closest("[data-clnote]");if(cn){kOpen(cn.dataset.clnote);return}
@@ -52,17 +52,18 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.
   const pkgOn=!!$("#cl-target"), hasDeal=dealsOf(old).length>0;
   const data=hasDeal?{name:nw}:pkgOn?{mode:"package",target:parseInt($("#cl-target").value,10)||null,since:$("#cl-since").value||""}:{mode:"single",target:null,since:""};
   if(pkgOn&&!(data.target>0))return;
+  let lost=0;
   if(nw!==old){
     const rows=clients.filter(x=>cname(x.name)===old), nc=clients.find(x=>cname(x.name)===nw);   // a client can have two rows, one from each device
     if(nc&&!dlReady()){toast("لم تُحمَّل الاتفاقات بعد، فلا يمكن دمج عميلين الآن.");return}
     if(nc&&hasDeal&&dealsOf(nw).length){toast("لكل من العميلين اتفاق، فلا يمكن دمجهما.");return}
     for(const t of tasks.filter(x=>cname(x.client)===old))await write(t.id,{client:nw});
     for(const x of sessions.filter(x=>cname(x.client)===old))try{await sesCol.doc(x.id).update({client:nw})}catch(_){}
-    for(const x of notes.filter(x=>cname(x.client)===old))if(await writeNote(x.id,{client:nw}))x.client=nw;
+    for(const x of notes.filter(x=>cname(x.client)===old))if(await writeNote(x.id,{client:nw}))x.client=nw;else lost++;
     for(const oc of rows)if(!nc){try{await clientsCol.doc(oc.id).update({name:nw})}catch(_){}}else{try{for(const d of deals.filter(x=>x.clientId===oc.id))await dealsCol.doc(d.id).update({clientId:nc.id});await clientsCol.doc(oc.id).delete()}catch(_){}}
     if(dlForm&&dlForm.client===old)dlForm.client=nw;
   }
-  if(await writeClient(nw,data)){clEdit=null;clMode="";if(clOpen===old)clOpen=nw;toast(nw!==old?`اتغير لـ«${nw}» في كل التسكات`:"اتحفظ");render()}
+  if(await writeClient(nw,data)){clEdit=null;clMode="";if(clOpen===old)clOpen=nw;toast(lost?`تغيّر الاسم، وبقيت ${lost} من الملاحظات بالاسم القديم. اختر العميل فيها من جديد.`:nw!==old?`اتغير لـ«${nw}» في كل التسكات`:"اتحفظ");render()}
 });
 async function writeClient(name,data){
   if(!clientsCol){toast("الحفظ مش متاح هنا");return false}

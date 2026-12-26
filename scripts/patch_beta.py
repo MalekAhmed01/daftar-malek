@@ -535,7 +535,7 @@ const BT_ROW={
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
   moneymonths:v=>btObjs(v.jobs)&&btObjs(v.exp),
   tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
-  notes:v=>btStr(v.title)&&btStr(v.text)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
+  notes:v=>btStr(v.title)&&btStr(v.text)&&btStr(v.client)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,BT_DAY)&&btIs(v.time,/^\d\d:\d\d$/),
   deals:v=>btStr(v.clientId)&&btNum(v.count)&&btIs(v.start,BT_DAY)&&btIs(v.end,BT_DAY)&&btNum(v.price)&&btIs(v.cur,/^[A-Z]{3}$/)&&btNum(v.bdone)&&btNum(v.bpaid),
   dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btNum(v.egp)&&btIs(v.day,BT_DAY),

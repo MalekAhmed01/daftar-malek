@@ -42,7 +42,9 @@ let notes=[], notesCol=null;
 let clients=[], clientsCol=null, clEdit=null;
 const cname=s=>String(s||"").trim();
 function clientNames(){const s=new Set(clients.map(c=>cname(c.name)));
-  tasks.forEach(t=>{if(t.area==="work"&&t.kind!=="leads"&&!t.parentId&&cname(t.client))s.add(cname(t.client))});return [...s].filter(Boolean)}
+  tasks.forEach(t=>{if(t.area==="work"&&t.kind!=="leads"&&!t.parentId&&cname(t.client))s.add(cname(t.client))});
+  notes.forEach(n=>{if(!n.resolved&&cname(n.client))s.add(cname(n.client))});   // a client known only from a note keeps a card
+  return [...s].filter(Boolean)}
 function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.name)===n)||null;
   const ts=tasks.filter(t=>!t.parentId&&cname(t.client)===n);
   const open=ts.filter(t=>t.status!=="done"), done=ts.filter(t=>t.status==="done");

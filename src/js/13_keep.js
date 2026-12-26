@@ -77,13 +77,13 @@ function kGrow(){document.querySelectorAll(".k-body-in").forEach(t=>{if(t.md)ret
 // composer
 function kcOpen(list){if(movedOn()){movedSay();return}kc={open:true,title:"",text:"",list:!!list,items:[],color:"",pinned:false,area:""};nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];kMenu=null;render();
   const f=list?document.querySelector('[data-klnew="kc"]'):$("#n-text");if(f)f.focus()}
-async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
+async function kcClose(done){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
   if(has){kQ="";const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,...(d.client?{client:d.client}:{}),labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
     nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){if(!movedOn()){kc=d;nNewLabels=data.labels}render()}}   // not saved: open it again as it was
   else render();
-  // opened from a client's card: back to it once saved, unless another note or page was chosen meanwhile
-  if(d.back&&!kc.open&&!kmId&&view==="notes")goView(d.back)}
+  // opened from a client's card and closed on purpose: back to it once saved. A press elsewhere stays where it pressed
+  if(done===true&&d.back&&!kc.open&&!kmId&&view==="notes"&&notesMode==="notes")goView(d.back)}
 // a new note from a client's card
 function kNewFor(name){goView("notes");nFilter="";render();
   if(kc.open){toast("لديك ملاحظة لم تُحفظ بعد");return}
@@ -130,13 +130,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-nresolve],
 function kSync(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const fresh=kDraft(n);let hit=false;
   for(const k of ["title","text","items"]){if(JSON.stringify(kmD[k])!==JSON.stringify(kmO[k]))continue;
     if(!kChanges({...kmD,[k]:fresh[k]},kmD).editedAt)continue;kmD[k]=fresh[k];kmO[k]=JSON.parse(JSON.stringify(fresh[k]));hit=true}
+  const sel=$("#kmodal select[data-kclient]");if(sel&&sel.value!==cname(n.client))hit=true;
   if(hit)kmPaint()}
+// over another page than the notes, every redraw looks: the note may have changed or gone on another device
+function kFollow(){if(!kmId||view==="notes")return;if(notes.some(n=>n.id===kmId))kSync();else kClose(false)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")kSave()});
 async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD,o=kmO;kmId="";kmD=null;kMenu=null;$("#kmodal").hidden=true;$("#kmodal").innerHTML="";document.body.classList.remove("k-docked");kMark();
   const n=notes.find(x=>x.id===id);if(!save||!n){render();return}
   const ch=kChanges(d,o);
   if(ch.editedAt){if(!await writeNote(id,ch)&&!movedOn()&&kmId!==id&&(view==="clients"||view==="notes"&&notesMode==="notes")){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
-  const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"]`);if(c&&!kmId)c.focus()}
+  const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"],[data-clnote="${CSS.escape(id)}"]`);if(c&&!kmId)c.focus()}
 addEventListener("resize",()=>{if(kmId)document.body.classList.toggle("k-docked",kDocked())});
 // list editing (composer or window)
 const kItems=s=>s==="kc"?kc.items:kmD&&kmD.items;
@@ -152,13 +155,13 @@ document.addEventListener("keydown",e=>{const el=e.target;if(!el.dataset)return;
   if(el.dataset.kli){const [s,i]=el.dataset.kli.split("|"),it=kItems(s);if(!it)return;
     if(e.key==="Enter"){e.preventDefault();it.splice(+i+1,0,{id:"i"+sid(),t:"",done:false});kRepaint(s);kItemFocus(s,+i+1);return}
     if(e.key==="Backspace"&&!el.value){e.preventDefault();it.splice(+i,1);kRepaint(s);if(+i>0)kItemFocus(s,+i-1);else{const n=document.querySelector(`[data-klnew="${s}"]`);if(n)n.focus()}return}}
-  if((e.key==="Enter")&&(e.ctrlKey||e.metaKey)&&(el.closest&&(el.closest("#kc")||el.closest("#kmodal")))){e.preventDefault();el.closest("#kc")?kcClose():kClose()}});
+  if((e.key==="Enter")&&(e.ctrlKey||e.metaKey)&&(el.closest&&(el.closest("#kc")||el.closest("#kmodal")))){e.preventDefault();el.closest("#kc")?kcClose(true):kClose()}});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   if(kDocked()&&["#overlay","#search-ov","#klab","#paper-ov","#cap-back","#ct-ov"].some(s=>$(s)&&!$(s).hidden))return;   // a window over the page closes first
   if(e.target.id==="k-q"&&kQ){e.preventDefault();e.stopPropagation();kQ=e.target.value="";$("#k-res").innerHTML=kResults();kAfter();return}
   if(kMenu){e.preventDefault();e.stopPropagation();const s=kMenu.scope;kMenu=null;s==="km"?kmPaint():kRender();return}
   if(kmId){e.preventDefault();e.stopPropagation();kClose();return}
-  if(kc.open&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kc")){e.preventDefault();e.stopPropagation();kcClose()}},true);
+  if(kc.open&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kc")){e.preventDefault();e.stopPropagation();kcClose(true)}},true);
 // clicks
 document.addEventListener("pointerdown",e=>{if(kc.open&&!e.target.closest("#kmodal")&&!e.target.closest("#kc")&&!e.target.closest(".k-pop")&&!e.target.closest(".toast,#toast")&&$("#kc"))kcClose()},true);
 document.addEventListener("click",async e=>{const t=e.target;
@@ -166,7 +169,7 @@ document.addEventListener("click",async e=>{const t=e.target;
   if(kmId&&kmD&&(t.closest("[data-kmedit]")||(t.closest(".km-read")&&!t.closest("a")&&!String(getSelection())))){e.preventDefault();kmRead=!$("#kmodal .km-read");kmPaint();if(!kmRead){const f=$("#km-text");if(f)f.focus()}return}
   if(t.closest(".km-read a.wl")){e.preventDefault();return}
   const ko=t.closest("[data-kcopen]");if(ko){kcOpen(ko.dataset.kcopen==="list");return}
-  if(t.closest("[data-kcclose]")){kcClose();return}
+  if(t.closest("[data-kcclose]")){kcClose(true);return}
   if(t.closest("[data-kmclose]")){kClose();return}
   if(t.closest("[data-kcpin]")){kc.pinned=!kc.pinned;kRender();return}
   if(t.closest("[data-kclist]")){kc.list=!kc.list;if(kc.list){kc.items=kc.text.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>({id:"i"+sid(),t:x,done:false}));kc.text=""}else{kc.text=kc.items.map(i=>i.t).join("\n");kc.items=[]}kRender();return}

@@ -291,6 +291,8 @@ what bookmarks use: do not rename them with the visible names.
 
 A one-column list by default (the grid is one button, kept in `keepList`). The open note (`src/js/13_keep.js`) sits beside the list from 900px (`body.k-docked`, not a window for «back»), and takes the screen at 600px and under. Only what was typed since it opened is written (`kChanges`), after 5 seconds of pause, when the tab is hidden and on close. The colour of a note is a line at its edge in the list, the open note and the composer (`--kn`); only grid cards are filled. On a phone the search box is behind a button (`kFind`). Tests: `t_notes_reader.py`, `t_notes_layout.py`.
 
+A note may carry `client` (one name, the same as on tasks; 26 Dec, #26). It is chosen in the note, listed on that client's card unless archived, taken along when the client is renamed and copied onto a task made from the note. The card's new-note button uses the notes composer (`kNewFor`) and returns only when it is closed on purpose. Shared clients (`supabase/space/`) do not see notes.
+
 ## Quick add, «+» (#121)
 
 `src/js/36_capture.js` is the sheet opened by «+» in the phone bar, «+ إضافة» above the side list and the N key.
