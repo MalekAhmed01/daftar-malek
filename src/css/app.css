@@ -2243,7 +2243,9 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .wv-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px 8px}
 .wv-meta small{color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}
 .wv-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start;margin-block-start:8px}
+.wv-add input:placeholder-shown{direction:rtl}
 #wv-addlist{flex:0 1 170px}
+.wv-th svg{position:absolute;inset:0;margin:auto;width:40px;height:40px;fill:none;stroke:var(--muted);stroke-width:1.5}
 .wv-slot{width:100%;aspect-ratio:16/9;min-height:200px;background:#000;border-radius:var(--ct-r-lg)}
 .wv-slot.sp{aspect-ratio:auto;height:352px;background:none}.wv-slot.sp.low{height:232px}
 .wv-th.sq img{object-fit:contain}
@@ -2284,6 +2286,8 @@ html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(var(--wv
 html body.has-wvmini :is(.overlay,.ct-scrim)>*{max-height:100%}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
 body.has-wvmini{--wv-h:246px}
+/* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
+body.wv-short{--wv-h:198px}body.wv-short #wv-player.wv-float .wv-screen{height:152px}
 @media (min-width:960px){
   html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
   html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}

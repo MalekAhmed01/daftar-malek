@@ -1,72 +1,6 @@
 # 26 Dec: the watch page, second round: a pinned shelf, the list chosen when adding, YouTube playlists, a small player that goes
 # on playing on the other pages, and Spotify links.
-import base64
-from harness import *
-
-YT = "M7lc1UVf-VE"
-V = ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"]
-PL = "PLBCF2DAC6FFB574DE"
-SP = "4uLU6hMCjMI75M1A2tKUQC"
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPwz44CIgYIBQAeEgRR3go1IgAAAABJRU5ErkJggg==")
-# a player that keeps what it was told and says what the test asks it to say
-FRAME = """<!doctype html><button style="width:100%;height:100%">player</button><script>
-const q=new URLSearchParams(location.search),L=q.get('listType')?""" + json.dumps(V) + """:null;
-window.got=[];window.s={currentTime:+q.get('start')||0,duration:600,playerState:-1};let idx=0;
-window.say=o=>{Object.assign(s,o||{});if(L){if(o&&o.playlistIndex!=null)idx=o.playlistIndex;Object.assign(s,{playlist:L,playlistIndex:idx,videoData:{video_id:L[idx]}})}
-  parent.postMessage(JSON.stringify({event:'infoDelivery',info:s}),'*')};
-addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.event!=='command'){say();return}
-  got.push([m.func,m.args]);const a=m.args[0];
-  if(m.func==='seekTo')s.currentTime=a;if(m.func==='playVideo')s.playerState=1;if(m.func==='pauseVideo')s.playerState=2;
-  if(m.func==='cuePlaylist'||m.func==='loadPlaylist'){idx=a.index;s.currentTime=a.startSeconds;s.playerState=m.func==='loadPlaylist'?1:5}
-  say()})
-</script>"""
-SPFRAME = "<!doctype html><button style='width:100%;height:80px'>spotify</button>"
-loads = []
-
-def outside(pg):
-    """YouTube and Spotify as the tests see them"""
-    ctx = pg.context
-    def yt_about(r):
-        listed = "playlist" in r.request.url
-        r.fulfill(status=200, headers={"access-control-allow-origin": "*"}, content_type="application/json",
-                  body=json.dumps({"title": "A whole list" if listed else "One talk", "author_name": "A channel",
-                                   "thumbnail_url": "https://i.ytimg.com/vi/%s/hqdefault.jpg" % V[0]}))
-    ctx.route("https://www.youtube.com/oembed**", yt_about)
-    ctx.route("https://open.spotify.com/oembed**", lambda r: r.fulfill(status=200, headers={"access-control-allow-origin": "*"},
-              content_type="application/json", body=json.dumps({"title": "A <b>song</b>", "thumbnail_url": "https://image-cdn-fa.spotifycdn.com/image/ab12"})))
-    for host in ("https://i.ytimg.com/**", "https://image-cdn-fa.spotifycdn.com/**"):
-        ctx.route(host, lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
-    ctx.route("https://www.youtube-nocookie.com/**", lambda r: (loads.append(r.request.url), r.fulfill(status=200, content_type="text/html", body=FRAME)))
-    ctx.route("https://open.spotify.com/embed/**", lambda r: (loads.append(r.request.url), r.fulfill(status=200, content_type="text/html", body=SPFRAME)))
-
-def stored(pg, js):
-    for _ in range(80):
-        if js(): return True
-        pg.wait_for_timeout(150)
-    return False
-rows = lambda pg, c="watch": pg.gh.load_json(c)
-frames = lambda pg: pg.evaluate("document.querySelectorAll('iframe.wv-frame').length")
-def player(pg):
-    """the frame of the player, once it listens"""
-    for _ in range(80):
-        for f in pg.frames:
-            try:
-                if "youtube-nocookie" in f.url and f.evaluate("window.got!==undefined"): return f
-            except Exception: pass
-        pg.wait_for_timeout(100)
-    raise AssertionError("no player")
-def add(pg, words, lst=None):
-    if lst is not None: pg.fill("#wv-addlist", lst)
-    pg.fill("#wv-url", words); pg.press("#wv-url", "Enter")
-def card(pg, vid): return f"#view .wv-card:has([data-wv-open='{vid}'])"
-def open_(pg, vid):
-    pg.click(f"#view [data-wv-open='{vid}']")
-    until(pg, "document.querySelector('#wv-player:not([hidden]) iframe.wv-frame')")
-def box(pg, sel): return pg.locator(sel).first.bounding_box()
-def apart(a, b): return a["x"] + a["width"] <= b["x"] + 1 or b["x"] + b["width"] <= a["x"] + 1 or a["y"] + a["height"] <= b["y"] + 1 or b["y"] + b["height"] <= a["y"] + 1
-def over_slot(pg):
-    return until(pg, """(()=>{const s=document.querySelector('#view .wv-slot'),p=document.querySelector('#wv-player');if(!s||!p||p.hidden)return false;
-      const a=s.getBoundingClientRect(),b=p.getBoundingClientRect();return Math.abs(a.x-b.x)<2&&Math.abs(a.y-b.y)<2&&Math.abs(a.width-b.width)<2&&Math.abs(a.height-b.height)<2})()""")
+from watchmock import *
 
 for build in (None, SB_BUILD):
     kw = {"build": build} if build else {}
@@ -185,8 +119,21 @@ for build in (None, SB_BUILD):
         ok(until(pg, "wvUsed===true"), "a press inside Spotify's player is noticed")
         pg.evaluate("goView('today')")
         ok(until(pg, "document.querySelector('#wv-player.wv-float:not([hidden]) iframe')"), "then it goes on on the other pages")
-        b = box(pg, "#wv-player iframe")
-        ok(b["width"] >= 200 and b["height"] >= 200, "at least 200 by 200: " + repr(b))
+        b, p = box(pg, "#wv-player iframe"), box(pg, "#wv-player")
+        # 200 by 200 is YouTube's rule; Spotify draws 152 there, and a taller box is an empty strip under it
+        ok(b["width"] >= 200 and abs(b["height"] - 152) < 1 and p["y"] + p["height"] - b["y"] - b["height"] < 3, "Spotify's own small height, nothing empty under it: " + repr(b))
+        # a private playlist plays for its owner, but Spotify gives no name or picture for it
+        pg.evaluate("goView('watch')"); pg.click("#view [data-wv-back]")
+        ok(pg.evaluate("getComputedStyle(document.querySelector('#wv-url')).direction") == "rtl", "the empty box's Arabic hint reads right to left")
+        add(pg, "https://open.spotify.com/playlist/" + PRIVATE); xid = "s_playlist_" + PRIVATE
+        ok(until(pg, f"document.querySelector(\"#view [data-wv-open='{xid}'] .wv-th svg\")"), "no picture: a sign in its place, not an empty box")
+        open_(pg, xid); pg.fill("#wv-name", "My <i>list</i>"); pg.press("#wv-name", "Tab")
+        ok(stored(pg, lambda: rows(pg).get(xid, {}).get("title") == "My <i>list</i>"), "a name can be written for it")
+        ok(until(pg, "document.querySelector('#view .wv-title').textContent==='My <i>list</i>'"), "and shows as text")
+        pg.evaluate(f"wvName('{sid}',{{kind:'spotify',ref:'track/{SP}'}})"); pg.click("#view [data-wv-back]"); open_(pg, sid)
+        pg.fill("#wv-name", "Mine"); pg.press("#wv-name", "Tab"); stored(pg, lambda: rows(pg)[sid].get("title") == "Mine")
+        pg.evaluate(f"wvName('{sid}',{{kind:'spotify',ref:'track/{SP}'}})"); pg.wait_for_timeout(500)
+        ok(rows(pg)[sid].get("title") == "Mine", "a name that comes late does not replace the written one")
         # a row that did not come from this page is not drawn
         pg.evaluate("watchCame({docs:[{id:'x1',data:()=>({kind:'spotify',ref:'track/../../evil'})},{id:'x2',data:()=>({kind:'list',ref:'a\"><img>'})},{id:'x3',data:()=>({kind:'other',ytId:'%s'})}]})" % YT)
         ok(pg.evaluate("watchList.length") == 0, "rows with a strange address are not used")
@@ -195,99 +142,4 @@ for build in (None, SB_BUILD):
             bad = [{}, {"kind": "list", "ref": "x y"}, {"kind": "spotify", "ref": "user/" + SP}, {"kind": "spotify", "ref": "show/" + SP, "thumb": "https://evil.example/a"}, {"kind": "nope", "ytId": YT}]
             ok(all(pg.evaluate("v=>BT_ROW.watch(v)", v) for v in good), "a downloaded file brings the new kinds back")
             ok(not any(pg.evaluate("v=>BT_ROW.watch(v)", v) for v in bad), "and refuses strange ones")
-
-for build in (None, SB_BUILD):
-    kw = {"build": build} if build else {}
-    print("==", "account" if build else "GitHub", "- what the review found")
-    loads.clear()
-    with page(1280, 800, **kw) as pg:
-        outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#view .wv-empty')")
-        lid, wid = "l" + PL, "w" + YT
-        add(pg, f"https://www.youtube.com/watch?v={YT}&list={PL}")
-        ok(until(pg, "document.querySelectorAll('#view .wv-card').length===1&&document.querySelector('#toast').textContent.includes('القائمة كاملة')"), "a video's address inside a list adds the video, and says how to add the list")
-        add(pg, f"https://www.youtube.com/watch?list={PL}")
-        ok(until(pg, f"document.querySelector(\"#view [data-wv-open='{lid}']\")"), "a watch address with a list and no video is the list")
-        pg.focus(card(pg, wid) + " [data-wv-pin]"); pg.keyboard.press("Enter")
-        ok(until(pg, f"document.querySelector('#view [data-wv-shelf=\"pin\"]')&&document.activeElement.dataset.wvPin==='{wid}'"), "pinning by keyboard keeps the focus on the button")
-        ok(pg.evaluate("v=>WV_THUMB.test(v)", "https://mosaic.scdn.co/300/ab67616d"), "a playlist cover put together by Spotify is one of its pictures")
-        # a playlist: its end, repeating it, a minute before it has answered
-        open_(pg, lid); f = player(pg); until(pg, "wvVid!==''")
-        f.evaluate("say({playerState:1,playlistIndex:1,currentTime:40})"); f.evaluate("say({playerState:2})")
-        ok(stored(pg, lambda: rows(pg).get(lid, {}).get("idx") == 1), "the list place is kept")
-        f.evaluate("say({playerState:0})"); pg.wait_for_timeout(500)
-        ok(rows(pg)[lid].get("idx") == 1, "the end of a video in the middle of a list does not start the list over")
-        f.evaluate("say({playerState:1,playlistIndex:2,currentTime:600});say({playerState:0})")
-        ok(stored(pg, lambda: rows(pg)[lid].get("idx") == 0 and rows(pg)[lid].get("pos") == 0), "the end of the last one does")
-        pg.click("#view [data-wv-loop]")
-        ok(stored(pg, lambda: ["setLoop", [True]] in f.evaluate("got")), "a list is told to go round")
-        pg.evaluate("wvIds=[];wvSeek(5,'zzzzzzzzzzz')")
-        ok(until(pg, "document.querySelector('#toast').textContent.includes('تحميل')"), "a minute pressed before the list arrived: still loading, not «removed»")
-        # switching from a playing one
-        f.evaluate("say({playerState:1,currentTime:77,playlistIndex:0})"); until(pg, "wvTime===77")
-        pg.click("#view [data-wv-back]"); n = len(loads); open_(pg, wid); pg.wait_for_timeout(700)
-        ok(len(loads) == n + 1 and frames(pg) == 1, "another one is loaded once: %d" % (len(loads) - n))
-        # done, removed elsewhere, removed and undone
-        player(pg).evaluate("say({playerState:1,currentTime:10})"); until(pg, "wvTime===10")
-        pg.click("#view [data-wv-done]")
-        ok(until(pg, "!document.querySelector('iframe.wv-frame')&&!wvId"), "finishing ends the player")
-        pg.evaluate(f"wvOpen('{wid}')"); pg.evaluate(f"(()=>{{wvSetDone();wvClose();wvOpen('{lid}')}})()"); pg.wait_for_timeout(600)
-        ok(pg.evaluate("wvId") == lid and frames(pg) == 1, "a slow «finished» does not close what was opened meanwhile")
-        pg.click("#view [data-wv-back]"); open_(pg, wid); player(pg).evaluate("say({playerState:1,currentTime:123})"); until(pg, "wvTime===123")
-        pg.click("#view [data-wv-back]"); pg.click(card(pg, wid) + " [data-wv-del]"); until(pg, "!document.querySelector('iframe.wv-frame')")
-        pg.click("#toast button")
-        ok(stored(pg, lambda: rows(pg).get(wid, {}).get("pos") == 123), "undo brings back the place it had when removed: " + repr(rows(pg).get(wid)))
-        open_(pg, wid); player(pg).evaluate("say({playerState:1})"); pg.click("#view [data-wv-back]")
-        pg.evaluate("watchCame({docs:[]})")
-        ok(frames(pg) == 0, "removed on another device: the player ends")
-        if build:
-            pg.evaluate("goView('watch')"); add(pg, f"https://youtu.be/{V[1]}"); open_(pg, "w" + V[1]); player(pg).evaluate("say({playerState:1})")
-            pg.evaluate("void sbLoginScreen()")
-            ok(until(pg, "!document.querySelector('iframe.wv-frame')"), "the sign-in wall ends the player")
-
-for w in (360, 390):
-    print("== phone", w)
-    loads.clear()
-    with page(w, 800) as pg:
-        outside(pg); pg.evaluate("goView('watch')")
-        add(pg, f"https://youtu.be/{YT}"); until(pg, "document.querySelector('#view .wv-card')"); open_(pg, "w" + YT)
-        ok(over_slot(pg) and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "the video's page does not scroll sideways")
-        player(pg).evaluate("say({playerState:1,currentTime:9})"); until(pg, "wvTime===9")
-        on_top = "(()=>{const r=document.querySelector('#wv-player').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height-40).closest('#wv-player')})()"
-        # a window over the page: the player stays in sight, and the window makes room for it
-        pg.evaluate("openSearch()")
-        ok(until(pg, "!document.querySelector('#search-ov').hidden&&document.querySelector('#wv-player.wv-float')") and until(pg, on_top), "over the video's own page, a window does not hide what plays")
-        ok(apart(box(pg, "#wv-player"), box(pg, "#search-ov .s-box")), "nor is the window under the player")
-        pg.keyboard.press("Escape")
-        ok(over_slot(pg), "closed, the player is back in its place")
-        pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')")
-        pg.evaluate("openEditor(null)")
-        ok(until(pg, "!document.querySelector('#overlay').hidden") and until(pg, on_top), "a task's window does not hide it")
-        pg.wait_for_timeout(200)
-        ok(apart(box(pg, "#wv-player"), box(pg, "#editor button[type=submit]")), "and its Save button is clear")
-        pg.keyboard.press("Escape")
-        low = pg.evaluate("(()=>{const e=document.createElement('div');e.className='ct-pickbar';document.querySelector('#view').append(e);const b=parseFloat(getComputedStyle(e).bottom);e.remove();return innerHeight-b})()")
-        ok(low <= box(pg, "#wv-player")["y"] + 1, "the content page's selection bar stays above it: %s %s" % (low, box(pg, "#wv-player")["y"]))
-
-print("== phone")
-loads.clear()
-with page(390, 844) as pg:
-    outside(pg); pg.evaluate("goView('watch')")
-    add(pg, f"https://youtu.be/{YT}"); until(pg, "document.querySelector('#view .wv-card')"); open_(pg, "w" + YT)
-    ok(over_slot(pg), "a phone: the player is in its place on the video's page")
-    b = box(pg, "#wv-player iframe")
-    ok(b["width"] >= 200 and b["height"] >= 200, "at least 200 by 200: " + repr(b))
-    ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "nothing sticks out")
-    player(pg).evaluate("say({playerState:1,currentTime:9})"); until(pg, "wvTime===9")
-    pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float:not([hidden])')")
-    pg.evaluate("startPomo('')"); until(pg, "!document.querySelector('#pomo').hidden")
-    pg.evaluate("toast('hello')")
-    m = lambda: box(pg, "#wv-player")
-    ok(until(pg, "(()=>{const a=document.querySelector('#wv-player').getBoundingClientRect(),b=document.querySelector('#pomo').getBoundingClientRect();return a.bottom<=b.top+1})()"), "above the running timer")
-    ok(apart(m(), box(pg, "#tabs")) and apart(m(), box(pg, "#pomo")) and apart(m(), box(pg, "#toast")), "covers neither the bottom bar, the timer nor a message")
-    b = box(pg, "#wv-player iframe")
-    ok(m()["width"] <= 390 and b["height"] >= 200 and b["width"] >= 388, "fits the phone, its whole width: " + repr(b))
-    pg.evaluate("scrollTo(0,1e6)")
-    low = pg.evaluate("Math.max(...[...document.querySelectorAll('#view button,#view input,#view a')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().bottom))")
-    ok(low <= m()["y"] + 1, "every button of the page can be scrolled clear of it: %s above %s" % (low, m()["y"]))
-    ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "still nothing sticks out")
 done()
