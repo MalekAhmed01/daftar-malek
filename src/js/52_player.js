@@ -38,10 +38,10 @@ function wvStop(keep=true){
   document.querySelector("#wv-player .wv-screen").innerHTML="";
   wvPlace();
   if(write)write()}
-/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. The add sheet is at the bottom, away from it,
-   and a note beside the list is not a window */
-function wvCovered(){return [...OVS,"#ai-ov"].some(s=>{const e=document.querySelector(s);
-  return s!=="#cap-back"&&e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))})}
+/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. A phone's add sheet is at the bottom, away from it,
+   and a note or a task beside the list is not a window */
+function wvCovered(){return [...OVS,"#ai-ov","#resolve-ov"].some(s=>{const e=document.querySelector(s),beside={"#kmodal":"k-docked","#overlay":"dock-on"}[s];
+  return s!=="#cap-back"&&e&&!e.hidden&&!(beside&&document.body.classList.contains(beside))})}
 /* out from under the windows, before going to the player's own page. false: a task has words that are not saved, so it stays open */
 function wvUncover(){
   if(!$("#overlay").hidden&&edDirty){toast("احفظ المهمة أو ألغِها أولًا");return false}
@@ -73,20 +73,28 @@ function wvSpot(mini){
   const over=mini&&wvCorner();
   const b=document.body,to=mini&&!over?{"--wv-fx":wvSeat.fx,"--wv-up":wvSeat.up,"--wv-w":wvSeat.w?wvSeat.w+"px":""}:{"--wv-fx":"","--wv-up":"","--wv-w":""};
   for(const k in to)if(b.style.getPropertyValue(k)!==String(to[k]))b.style.setProperty(k,to[k]);
-  b.classList.toggle("wv-moved",mini&&!over&&!!(wvSeat.fx||wvSeat.up));
-  /* the page and its messages make room for it only while it is near the bottom */
-  b.classList.toggle("has-wvmini",mini&&(over||wvSeat.up<.15))}
-/* a window, the menu of a phone, and a phone on its side have it in its own corner, whatever place was chosen */
-function wvCorner(){return wvCovered()||document.body.classList.contains("side-open")||matchMedia("(max-width:959px) and (max-height:500px)").matches}
+  b.classList.toggle("wv-moved",mini&&!over&&!!(wvSeat.fx||wvSeat.up));b.classList.toggle("wv-over",over);
+  /* the page and its messages make room for it only while it is near its lowest place, and --wv-lift is how far above that it is */
+  const lift=mini&&!over&&wvSeat.up?wvLift():0;
+  if(b.style.getPropertyValue("--wv-lift")!==lift+"px")b.style.setProperty("--wv-lift",lift+"px");
+  b.classList.toggle("has-wvmini",mini&&lift<60)}
+/* how far above its lowest place it is, as the page counts: the sum that app.css does for «bottom», the other way round */
+function wvLift(){
+  const r=document.querySelector("#wv-player").getBoundingClientRect(),z=ctZoom(),room=(innerHeight-r.height)/z-16,low=(innerHeight-r.bottom)/z,up=wvSeat.up;
+  return up<1?Math.max(0,Math.round(low-(low-up*room)/(1-up))):Math.round(low)}
+/* a window, the add window of a computer (at the top), the menu of a phone, and a phone on its side have it in its own corner, whatever place was chosen */
+function wvCorner(){return wvCovered()||innerWidth>=960&&capIsOpen()||document.body.classList.contains("side-open")||matchMedia("(max-width:959px) and (max-height:500px)").matches}
 function wvDragTo(left,top){
+  document.body.style.setProperty("--wv-up",0);   // measured from its lowest place, which the tabs, the timer and the full screen raise
   const r=document.querySelector("#wv-player").getBoundingClientRect(),part=(x,n)=>n>0?Math.min(1,Math.max(0,x/n)):0,edge=16*ctZoom();
-  wvSeat.fx=part(left-edge,innerWidth-2*edge-r.width);wvSeat.up=part(innerHeight-edge-r.height-top,innerHeight-2*edge-r.height);wvPlace()}
+  wvSeat.fx=part(left-edge,innerWidth-2*edge-r.width);wvSeat.up=part(r.top-top,r.top-edge);wvPlace()}
 /* w: as measured on the screen */
 function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");
   p.addEventListener("pointerdown",e=>{
+    if(wvHold&&wvHold.on)return;   // a second finger
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
     if(e.button||!p.classList.contains("wv-float")||wvCorner()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
@@ -113,7 +121,9 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
     if(!e.target.closest("[data-wv-size]")||wvCorner())return;
     const r=p.getBoundingClientRect(),z=ctZoom(),w=([356,520,720].find(x=>x*z>r.width+8)||356)*z;
     wvWide(w);if(w>356*z&&p.getBoundingClientRect().width<=r.width+8)wvWide(356*z);   // no room for a larger one
-    const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height);wvSeatKeep()})}
+    /* one that was never moved keeps its first corner, beside an open side panel */
+    if(document.body.classList.contains("wv-moved")){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
+    wvSeatKeep()})}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
     if(wvPid){wvPlace();return}
