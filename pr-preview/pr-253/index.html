@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-zwQwNmRxSMw7sBqDsXTqmotzSkYdaDpMF19E0FTGHTU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-sTUKIKjgeAmQz6xXm1asBhVNViMJIfp6iWEoMY8tmVo=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -8490,6 +8490,7 @@ const NEWS=[
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
 ,{id:"2026-12-26-analytics-charts",items:["صفحة «التحليلات» أصبحت أوضح: رسوم بيانية للمهام ووقت التركيز والمالية، ومقارنة بالشهر السابق."]}
+,{id:"2026-12-26-analytics-money-ledger",items:["كارت المالية في «التحليلات» يحسب من معاملاتك اليومية في دفتر الفلوس."]}
 ,{id:"2026-12-26-analytics-page",items:["صفحة «التحليلات» الجديدة في القائمة: رسوم للمهام المنجزة ووقت التركيز والعادات، وكذلك المالية والنوم لو كنت تسجلها."]}
 ,{id:"2026-12-26-float-timer",items:["التايمر يقدر يفضل ظاهراً فوق كل البرامج: اضغط «نافذة عائمة» على شريط التايمر (في Chrome أو Edge على الكمبيوتر)."]}
 ,{id:"2026-12-26-keyboard",items:["في صفحة الفيديو: المسافة للتشغيل والإيقاف، وسهما اليمين واليسار للترجيع والتقديم، وسهما فوق وتحت لرفع الصوت وخفضه، وحرف M لكتم الصوت، وحرف F لملء الشاشة.","حرف K يشغّل الفيديو ويوقفه من أي صفحة فيها المشغل الصغير.","أثناء كتابة الملاحظات، اضغط Ctrl أو ⌘ مع Enter للتشغيل والإيقاف.","لتسجيل دقيقة الفيديو من لوحة المفاتيح، اضغط الآن Ctrl أو ⌘ مع السهم على سطر فارغ.","زر الرجوع يغلق القائمة المفتوحة أولًا، ويعيدك إلى موضعك في الصفحة."]}
@@ -8546,7 +8547,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="661532086404";
+const NV_ID="960218413616";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -12888,8 +12889,11 @@ function anSleep(){
 
 function anMoney(){
   if(arrived.moneymonths!==true)return weekWait("moneymonths");
+  if(arrived.ledger!==true||arrived.config!==true)return ldWait();
   const now=today().slice(0,7);
-  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:Math.max(0,mnyIncome(m).paid),out:Math.max(0,mnyExpense(m).paid)}});
+  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);// a month with daily transactions is counted from them alone: adding the sheets would count the same money twice
+    const l=ldSum(m),d=l.inc||l.out?l:{inc:mnyIncome(m).paid,out:mnyExpense(m).paid};
+    return {m,inc:Math.max(0,d.inc),out:Math.max(0,d.out)}});
   const max=Math.max(...rows.map(r=>Math.max(r.inc,r.out)));
   if(!max)return anEmpty("لا توجد مبالغ مدفوعة في آخر 6 أشهر.");
   const at=rows.findIndex(r=>r.m===anPick.month),r=rows[at<0?5:at];
@@ -14079,9 +14083,9 @@ addEventListener("blur",()=>setTimeout(()=>{
    is there, and what they call is a function. */
 var ldM=ldM||{},ldW=ldW||[],ldTab="tx",ldEdit=null;
 function ldCame(s){ldM=ldM||{};weekCame("ledger");let ch=false;s.docs.forEach(x=>{const d=x.data(),sig=y=>y&&JSON.stringify(y.tx);if(sig(d)!==sig(ldM[x.id]))ch=true;ldM[x.id]=d});
-  if(ldTab&&view==="money"&&(!ldCame.seen||(ch&&ldTab!=="sheets")))render();ldCame.seen=true}
+  if(ldTab&&view==="money"&&(!ldCame.seen||(ch&&ldTab!=="sheets"))||view==="analytics"&&(!ldCame.seen||ch))render();ldCame.seen=true}
 function ldWalletsCame(d){const first=arrived.config!==true;weekCame("config");const l=d.exists&&d.data().list;const next=Array.isArray(l)?l.filter(w=>w&&w.id):[];
-  const same=JSON.stringify(next)===JSON.stringify(ldW);ldW=next;if((first||!same)&&ldTab&&ldTab!=="sheets"&&view==="money")render()}
+  const same=JSON.stringify(next)===JSON.stringify(ldW);ldW=next;if((first||!same)&&(ldTab&&ldTab!=="sheets"&&view==="money"||view==="analytics"))render()}
 const LD_CUR={EGP:"ج.م",SAR:"ر.س",USD:"$",AED:"د.إ",KWD:"د.ك",QAR:"ر.ق"};
 const LD_KIND={exp:"مصروف",inc:"دخل",move:"تحويل",lend:"سلفة",borrow:"سلفة"};
 const LD_CATS={exp:["طعام","مواصلات","فواتير","اشتراكات","صدقة","صحة","تسوق"],inc:["دخل من العمل","هدية"]};
