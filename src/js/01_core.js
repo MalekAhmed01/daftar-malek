@@ -62,7 +62,7 @@ let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", edit
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
 /* a press on «رجوع» leaves the cursor in the box being written in, or the redraw after it would empty that box */
 function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>toastBack(undo,tid);b.onmousedown=e=>e.preventDefault();b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
-  t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+  t.hidden=false;flSay(m);clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
 /* «رجوع» was pressed. An undo that could not be saved throws: it is said, and can be pressed again */
 async function toastBack(undo,tid){window.toastUndo=null;$("#toast").hidden=true;
   try{await undo()}catch(_){toast("تعذّر التراجع",undo,tid)}}

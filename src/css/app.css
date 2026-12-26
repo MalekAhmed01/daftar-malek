@@ -2489,3 +2489,14 @@ body.has-wvmini .ld-fab{margin-bottom:calc(var(--wv-h) + 8px)}
 .ld-form .cap-kinds{justify-content:center;flex-wrap:wrap}.ld-cats{display:flex;flex-wrap:wrap;gap:6px}.ld-cats[hidden]{display:none}
 .ld-acts .btn{min-height:52px}.ld-acts .primary{flex:1}
 .ld-same label{justify-content:flex-start;min-height:44px}.ld-same input{width:22px;height:22px}.ld-same b{margin-inline-start:auto}
+
+/* the timer's window over other programs (54_float_timer.js): the page's styles are in it too, so body is put back to plain */
+html body.fl{margin:0!important;padding:10px!important;min-height:0;background:var(--sheet)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100vh;box-sizing:border-box;text-align:center}
+.fl-t{font-weight:600;font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
+.fl-what{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-note{font-size:12px;color:var(--muted)}.fl-note:empty{display:none}
+.fl-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+html body.fl .btn{font-size:13px;padding:6px 10px;display:inline-flex;align-items:center;gap:5px}
+html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px 3px}
+/* a narrow window has no room for it on the bar (one row, t_pomo_bar_room): the focus page has the button */
+@media (max-width:959px){html body .pomo .btn.fl-small{display:none}}

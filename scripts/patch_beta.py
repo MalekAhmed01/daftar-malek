@@ -435,6 +435,7 @@ function btAsk(id,html,onForm){const w=document.createElement("div");w.className
 function sbLoginScreen(){return new Promise(res=>{
   if(document.getElementById("bt-login"))return;
   wvStop(false);   // nothing plays on behind the wall, where it could not be closed; the session cannot write the place
+  flShut();   // nor does the timer stay over other programs, with the task's name and buttons that save
   const w=btAsk("bt-login",`<form class="wl-card" id="bt-form" autocomplete="on"><div class="wl-top"><span class="wl-logo" aria-hidden="true">${BT_LOGO}</span><h2>دفتري</h2><p class="bt-sub">ادخل بالإيميل والباسورد اللي اتبعتولك.</p></div>
     <label>الإيميل<input class="bt-in" id="bt-email" type="email" inputmode="email" autocomplete="username" required dir="ltr" autocapitalize="off" spellcheck="false"></label>
     <label>الباسورد<input class="bt-in" id="bt-pw" type="password" autocomplete="current-password" required dir="ltr"></label>
@@ -629,7 +630,7 @@ async function btOldBooks(){if(!sbLS.get("gh-cfg"))return;const name="daftar-boo
 /* export and import only need what can go out to be out: a row that is too big must not stop someone from taking a copy */
 async function btSending(){for(let i=0;i<30&&db.sending()&&!db.held();i++)await new Promise(r=>setTimeout(r,200));return db.sending()?"فيه تعديلات لسه مابعتتش. "+(db.held()?db.why(true)+".":"استنى لحظة وجرّب تاني."):""}
 const btStop=()=>{sbGone=true;calBusy=0;LS.setItem=()=>{}};   // LS: what the page keeps by itself (the assistant's chat, the place in the menu, …)
-function btWipeLocal(){btStop();try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
+function btWipeLocal(){btStop();try{wvStop(false);sessionStorage.removeItem("wvOpen")}catch(_){}try{indexedDB.deleteDatabase("daftar-cdn")}catch(_){}db.authBad=true;const uid=db.uid;sbSess=null;sbLS.set("sbdb:"+uid+":pending",null);sbLS.set("sbdb:"+uid+":patches",null);sbLS.set("sbdb:"+uid+":rules",null);sbLS.set("sbdb:"+uid+":cache",null);sbLS.set(SB_SESS,null);
   Object.keys(localStorage).filter(k=>k.startsWith("beta:")&&k!=="beta:ev-dev").forEach(k=>localStorage.removeItem(k))}   // the device's id stays (3 random letters): with another one, the event history of the same days would be written again
 /* the red pill used to open the GitHub connect screen (the notebook's own behaviour): here it says why it is red instead */
 document.addEventListener("click",e=>{if(!e.target.closest("#sync.err"))return;e.stopImmediatePropagation();e.preventDefault();

@@ -85,7 +85,7 @@ function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage
   /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
   const ok=()=>{if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
-function shGoTo(id){shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
+function shGoTo(id){routeLeft();shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
 /* the undo of a delete: waits for the change that is running, and can be pressed again when it did not arrive */
 async function shRestore(p,id,uid){while(shS.busy)await new Promise(r=>setTimeout(r,100));
