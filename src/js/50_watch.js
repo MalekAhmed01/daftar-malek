@@ -4,7 +4,7 @@
    The player itself is in 52_player.js. The store can deliver the rows, and the first draw can come, before this file has run:
    the variables are in 00_watch_state.js, and everything here is a function declaration, not a const. */
 /* a row that is one of the three kinds, with an address that is safe to put in the page */
-function wvOk(v){const k=wvKind(v);return k==="video"?WV_YT.test(v.ytId||""):k==="list"?WV_LIST.test(v.ref||""):k==="spotify"&&WV_SP.test(v.ref||"")}
+function wvOk(v){const k=wvKind(v);if(v.vid&&!WV_YT.test(v.vid))return false;return k==="video"?WV_YT.test(v.ytId||""):k==="list"?WV_LIST.test(v.ref||""):k==="spotify"&&WV_SP.test(v.ref||"")}
 function wvCol(){return db.collection("watch")}
 function wvVideo(){return watchList.find(v=>v.id===wvId)}
 /* a row that is not of ours is not drawn: its address goes into the page */
@@ -13,7 +13,7 @@ function watchCame(snap){
   /* removed on another device while it was open: the words still go to its note */
   if(wvId&&!list.some(v=>v.id===wvId))wvSave();
   watchList=list;
-  if(wvPid&&!list.some(v=>v.id===wvPid))wvStop(false);else wvPlace();
+  if(wvPid&&!list.some(v=>v.id===wvPid))wvStop(false);else{wvNewer();wvPlace()}
   if(view!=="watch")return;
   /* its place is stored while it plays: only what changed is written. A redraw would move the page and the cursor */
   if(wvVideo()&&document.querySelector("#wv-root"))wvPlayerPage($("#view"),wvVideo());else render()}
@@ -141,7 +141,8 @@ function watchDraw(v){
     +shelf("done","انتهيت منها",rest.filter(x=>x.done).sort(by("openedAt")))
     ||`<div class="empty wv-empty">لا يوجد شيء بعد. الصق رابطًا من YouTube أو Spotify في الخانة أعلاه.</div>`;
   /* a redraw, after pinning for one, keeps the focus on the same card's button */
-  const pinning=v.contains(focusEl())&&focusEl().dataset.wvPin;
+  const f=v.contains(focusEl())&&focusEl(),k=f&&["wvPin","wvOpen","wvDel","wvList"].find(x=>x in f.dataset);
+  const same=k&&`[data-${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}="${CSS.escape(f.dataset[k])}"]`;
   v.innerHTML=`<div class="wv"><form class="wv-add" id="wv-add" autocomplete="off">
       <input id="wv-url" dir="auto" inputmode="url" value="${esc(wvAdd)}" placeholder="رابط YouTube أو Spotify" aria-label="الروابط">
       <input id="wv-addlist" list="wv-lists-add" maxlength="40" dir="auto" value="${esc(wvAddList)}" placeholder="القائمة (اختياري)" aria-label="القائمة التي تضاف إليها">
@@ -151,7 +152,7 @@ function watchDraw(v){
     ${lists.length?`<div class="chips" role="group" aria-label="القوائم">${["",...lists].map(l=>
       `<button type="button" class="chip" data-wv-list="${esc(l)}" aria-pressed="${l===wvList}">${esc(l||"الكل")}</button>`).join("")}</div>`:""}
     ${body}</div>`;
-  const again=pinning&&v.querySelector(`[data-wv-pin="${CSS.escape(pinning)}"]`);if(again)again.focus()}
+  const again=same&&v.querySelector(same);if(again)again.focus({preventScroll:true})}
 function wvPic(x){return wvKind(x)==="spotify"?WV_THUMB.test(x.thumb||"")?x.thumb:"":WV_YT.test(x.ytId||"")?"https://i.ytimg.com/vi/"+x.ytId+"/mqdefault.jpg":""}
 function wvCard(x){
   const k=wvKind(x),part=k==="video"&&x.dur&&x.pos?Math.min(100,Math.round(x.pos/x.dur*100)):0,pic=wvPic(x);
@@ -173,6 +174,7 @@ function wvPlayerPage(v,video){
     /* the player sits over .wv-slot: it lives outside #view, so that another page does not load it again (52_player.js) */
     v.innerHTML=`<div class="wv wv-one" id="wv-root" data-v="${esc(video.id)}">
       <button type="button" class="h-link" data-wv-back="1">رجوع إلى القائمة</button>
+      <button type="button" class="btn wv-skip" data-wv-go="1">الانتقال إلى المشغل</button>
       <div class="wv-cols"><div class="wv-side">
         <div class="wv-slot${sp?/^(track|episode)\//.test(video.ref)?" sp low":" sp":""}"></div>
         <h2 class="wv-title" dir="auto"></h2>
@@ -280,7 +282,7 @@ addEventListener("mousedown",wvMinute,true);
 document.addEventListener("mousedown",e=>{if(e.target.closest("[data-wv-stamp]"))e.preventDefault()});
 addEventListener("click",wvMinute,true);
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-wv-open],[data-wv-del],[data-wv-back],[data-wv-done],[data-wv-list],[data-wv-stamp],[data-wv-note],[data-wv-pin],[data-wv-loop],[data-wv-full],[data-wv-shut]");if(!b)return;
+  const b=e.target.closest("[data-wv-open],[data-wv-del],[data-wv-back],[data-wv-done],[data-wv-list],[data-wv-stamp],[data-wv-note],[data-wv-pin],[data-wv-loop],[data-wv-full],[data-wv-shut],[data-wv-go]");if(!b)return;
   if(b.dataset.wvOpen)wvOpen(b.dataset.wvOpen);
   else if(b.dataset.wvDel)wvRemove(b.dataset.wvDel);
   else if(b.dataset.wvBack)wvClose();
@@ -289,8 +291,9 @@ document.addEventListener("click",e=>{
   else if(b.dataset.wvNote)kOpen(b.dataset.wvNote);
   else if(b.dataset.wvPin)wvFlag(b.dataset.wvPin,"pin");
   else if(b.dataset.wvLoop)wvLoop();
-  else if(b.dataset.wvFull){const id=wvPid;goView("watch");wvOpen(id)}
-  else if(b.dataset.wvShut)wvStop();
+  else if(b.dataset.wvFull){const id=wvPid;if(wvUncover()){goView("watch");wvOpen(id)}}
+  else if(b.dataset.wvShut){wvStop();$("#view-title").focus({preventScroll:true})}
+  else if(b.dataset.wvGo){const f=wvFrame();if(f)f.focus()}
   else{wvList=wvAddList=b.dataset.wvList;render()}});
 document.addEventListener("submit",e=>{if(e.target.id!=="wv-add")return;e.preventDefault();wvAddLinks()});
 document.addEventListener("input",e=>{

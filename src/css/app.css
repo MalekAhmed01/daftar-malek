@@ -2284,6 +2284,12 @@ html body.k-docked #wv-player.wv-float{left:calc(var(--kpane) + 16px)}
 /* above the windows too (.overlay 65, the assistant 66; messages stay over it at 90), and each window makes room for it */
 html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(var(--wv-h) + 24px);box-sizing:border-box}
 html body.has-wvmini :is(.overlay,.ct-scrim)>*{max-height:100%}
+html body.has-wvmini #bkread{padding-bottom:calc(var(--wv-h) + 24px)}
+html body.has-wvmini .ct-pop{z-index:80}
+/* the keyboard's way into the player, which is not in the page: seen only while it has the focus, and it moves nothing */
+.wv-one{position:relative}
+.wv-skip{position:absolute;z-index:3;top:0;inset-inline-start:160px;background:var(--sheet)}
+.wv-skip:not(:focus){clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
 body.has-wvmini{--wv-h:246px}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
@@ -2292,6 +2298,7 @@ body.wv-short{--wv-h:198px}body.wv-short #wv-player.wv-float .wv-screen{height:1
   html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
   html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}
   body.has-pomo:not(.lists-on) #wv-player.wv-float{bottom:calc(var(--pomo-h,64px) + 16px)}
+  html body.has-wvmini.has-pomo:not(.lists-on) :is(.overlay,.ct-scrim,.ai-ov,#bkread){padding-bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}
   html body.dz.has-wvmini.has-pomo:not(.lists-on) .wrap>.maincol{padding-bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)!important}
   body.has-wvmini .toast{bottom:calc(var(--wv-h) + 24px)}
   body.has-wvmini.has-pomo:not(.lists-on) .toast{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}
@@ -2312,6 +2319,21 @@ body.wv-short{--wv-h:198px}body.wv-short #wv-player.wv-float .wv-screen{height:1
   html body.has-wvmini .ct-pickbar{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
   html body.has-wvmini.has-pomo .ct-pickbar{bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
 @media (min-width:960px){html body.has-wvmini .ct-pickbar{bottom:calc(var(--wv-h) + 24px)}}
+/* on a phone a task, a note and a book fill the screen, and the sections come up from its bottom: they end above the player too */
+@media (max-width:959px){
+  html body.has-wvmini :is(#overlay,#kmodal,#bkread){padding-bottom:calc(77px + var(--wv-h) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini.has-pomo :is(#overlay,#kmodal,#bkread){padding-bottom:calc(77px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))!important}
+  html body.has-wvmini.side-open #side{z-index:68;bottom:calc(77px + var(--wv-h) + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 89px - var(--wv-h) - env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini.has-pomo.side-open #side{bottom:calc(77px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 89px - var(--wv-h) - var(--pomo-h,64px) - env(safe-area-inset-bottom,0px))}}
+/* a phone on its side has no height for a bar: the player is on the left, and the page, the windows and the timer are beside it */
+@media (max-width:959px) and (max-height:500px){
+  html:has(body.has-wvmini){scroll-padding-bottom:84px}
+  html body.has-wvmini,html body.wv-short{--wv-h:0px}
+  html body.has-wvmini #wv-player.wv-float,html body.has-wvmini.has-pomo #wv-player.wv-float{left:8px;right:auto;width:356px;border-radius:var(--ct-r-lg);bottom:calc(77px + env(safe-area-inset-bottom,0px))}
+  html body.has-wvmini{padding-left:372px!important}
+  html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov,#overlay,#kmodal,#bkread){padding-left:372px!important;padding-bottom:0!important}
+  html body.has-wvmini #pomo.pomo,html body.has-wvmini #news{left:372px;right:0;width:auto}
+  html body.has-wvmini.side-open #side{left:372px;bottom:0;max-height:calc(100dvh - 12px)}}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}.wv-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
 @media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}

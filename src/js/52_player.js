@@ -11,9 +11,11 @@ function wvStart(v){
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
-  wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];
+  wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvWait=null;
   /* the address cannot say which video of a list to start at: the player is told once it listens */
-  wvCue=list&&(wvIdx||wvTime)?{listType:"playlist",list:v.ref,index:wvIdx,startSeconds:Math.floor(wvTime)}:null;
+  wvCue=list&&(wvIdx||wvTime)?wvAt(v,wvIdx,wvTime):null;
+  /* the list may have changed since: its place is the video, and the number only says where that was */
+  wvWant=list&&v.vid?{vid:v.vid,idx:wvIdx,pos:wvTime}:null;
   const common=`enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
   const src=sp?"https://open.spotify.com/embed/"+v.ref:
     list?`${WV_HOST}/embed?listType=playlist&list=${v.ref}&${common}`:`${WV_HOST}/embed/${v.ytId}?${common}&start=${Math.floor(wvTime)}`;
@@ -23,17 +25,26 @@ function wvStart(v){
     allow="autoplay; encrypted-media; picture-in-picture; fullscreen${sp?"; clipboard-write":""}" allowfullscreen></iframe>`;
   if(!sp)wvFrame().addEventListener("load",wvHello);
   wvPlace()}
+function wvAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
-  clearInterval(wvHi);wvPid="";wvStarted=wvUsed=false;wvCue=null;
+  clearInterval(wvHi);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvWait=null;
   document.querySelector("#wv-player .wv-screen").innerHTML="";
   wvPlace();
   if(write)write()}
-/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight */
-function wvCovered(){return OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden})}
+/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. The add sheet is at the bottom, away from it,
+   and a note beside the list is not a window */
+function wvCovered(){return [...OVS,"#ai-ov"].some(s=>{const e=document.querySelector(s);
+  return s!=="#cap-back"&&e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))})}
+/* out from under the windows, before going to the player's own page. false: a task has words that are not saved, so it stays open */
+function wvUncover(){
+  if(!$("#overlay").hidden&&edDirty){toast("احفظ المهمة أو ألغِها أولًا");return false}
+  /* more than once: a menu inside the window closes first, or a script goes from the whole screen to its window */
+  for(let i=0;i<3&&(ovOpen()||aiOpen);i++)document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+  ovShut();closeSide();return true}
 /* where the player is now. A player nothing was played in does not follow to another page */
 function wvPlace(){
   const box=document.querySelector("#wv-player");if(!box)return;
@@ -50,11 +61,17 @@ function wvPlace(){
   const to=r?{top:r.top+scrollY+"px",left:r.left+scrollX+"px",width:r.width+"px",height:r.height+"px"}:{top:"",left:"",width:"",height:""};
   for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
 /* the page was drawn again, or changed its size */
-{const again=()=>{if(wvPid)wvPlace()};
+{const again=()=>{
+    if(wvPid){wvPlace();return}
+    /* closed with its button while a window was over its own page: the page has a player again when the window goes */
+    const v=view==="watch"&&wvId&&document.querySelector("#view .wv-slot")&&!wvCovered()&&!document.querySelector("#bt-login")&&wvVideo();
+    if(v)wvStart(v)};
   /* drawn again, something shown or hidden (a banner above the page, a window over it), a size, the end of the page's entrance */
   new MutationObserver(again).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
   const sized=new ResizeObserver(again);sized.observe(document.querySelector("#view"));sized.observe(document.body);
-  addEventListener("resize",again);document.addEventListener("animationend",again)}
+  addEventListener("resize",again);document.addEventListener("animationend",again)
+  /* the lists beside the page shown or hidden: the page moves without another size */
+  const paint=paintShell2;paintShell2=function(){paint();again()}}
 /* a press inside the frame is all that is known of Spotify's player: it then follows to the other pages */
 addEventListener("blur",()=>setTimeout(()=>{if(wvPid&&document.activeElement===wvFrame())wvUsed=true},0));
 
@@ -69,11 +86,11 @@ function wvNow(){return wvTime}
 /* ytId: which video of a playlist the minute belongs to */
 function wvSeek(s,ytId){
   const v=wvItem();if(!v)return;
-  wvCue=null;   // a minute that was asked for comes before the place kept from last time
-  if(wvKind(v)==="list"&&ytId&&ytId!==wvVid){
-    if(!wvIds.length){toast("جارٍ تحميل القائمة. أعد المحاولة بعد قليل.");return}
-    const i=wvIds.indexOf(ytId);if(i<0){toast("هذا الفيديو لم يعد في القائمة");return}
-    wvTime=s;wvIdx=i;wvVid=ytId;wvStarted=true;wvDo("loadPlaylist",{listType:"playlist",list:v.ref,index:i,startSeconds:s});return}
+  const other=wvKind(v)==="list"&&ytId&&ytId!==wvVid,i=other?wvIds.indexOf(ytId):0;
+  if(other&&!wvIds.length){toast("جارٍ تحميل القائمة. أعد المحاولة بعد قليل.");return}
+  if(i<0){toast("هذا الفيديو لم يعد في القائمة");return}
+  wvCue=wvWant=wvWait=null;   // a minute that was asked for comes before the place kept from last time
+  if(other){wvTime=s;wvIdx=i;wvVid=ytId;wvStarted=true;wvDo("loadPlaylist",wvAt(v,i,s));return}
   wvTime=s;wvStarted=true;wvDo("seekTo",s,true);wvDo("playVideo")}
 /* a video repeats by being started again at its end; a list is told to go round */
 async function wvLoop(){
@@ -85,25 +102,50 @@ function wvPlaceToKeep(now){
   const v=wvItem();if(!v||wvKind(v)==="spotify"||!wvStarted)return null;
   if(Math.abs(wvTime-wvPosSaved)<5&&wvIdx===wvIdxSaved||!now&&Date.now()-wvPosAt<30000)return null;
   wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();
-  const id=v.id,place={pos:Math.floor(wvTime),dur:Math.floor(wvDur),...wvKind(v)==="list"?{idx:wvIdx}:{}};
+  const id=v.id,place={pos:Math.floor(wvTime),dur:Math.floor(wvDur),...wvKind(v)==="list"?{idx:wvIdx,vid:wvListVid()}:{}};
   return ()=>wvCol().doc(id).update(place).catch(()=>{})}
+function wvListVid(){const id=wvIds[wvIdx]||wvVid;return WV_YT.test(id||"")?id:""}
+/* the row came with another place than the one this player saved: it was watched on another device. Taken unless something plays here, so that the old
+   place is not saved over it */
+function wvNewer(){
+  const v=wvItem();if(!v||!wvFrame()||wvKind(v)==="spotify"||[0,1,3].includes(wvState))return;
+  const pos=v.pos||0,idx=v.idx||0;
+  if(Math.floor(pos)===Math.floor(wvPosSaved)&&idx===wvIdxSaved)return;
+  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
+  if(wvKind(v)==="list"){
+    wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
+    if(wvIds.length){wvDo("cuePlaylist",wvAt(v,idx,pos));wvFind(v)}else wvCue=wvAt(v,idx,pos)}
+  else if(wvStarted){wvWait=pos;wvDo("seekTo",pos,true);wvDo("pauseVideo")}
+  else wvDo("cueVideoById",{videoId:v.ytId,startSeconds:Math.floor(pos)})}
+/* the player gave the list as it is now: the video of the place is found in it. When it was taken out, the one that has its number starts from its beginning.
+   YouTube gives the first 200 at most, so in a long list one that is not seen may still be there */
+function wvFind(v){
+  const w=wvWant;wvWant=null;if(!w||wvStarted)return;
+  const at=wvIds.indexOf(w.vid);
+  if(at===w.idx||at<0&&wvIds.length>=200)return;
+  wvIdx=at<0?Math.min(w.idx,wvIds.length-1):at;wvTime=at<0?0:w.pos;
+  wvDo("cuePlaylist",wvAt(v,wvIdx,wvTime))}
 function wvKeepPos(now){const write=wvPlaceToKeep(now);if(write)write()}
 /* what the player says about itself. Before it plays it may say 0, which is not the place */
 function wvHeard(i){
   const v=wvItem();if(!v)return;
   const list=wvKind(v)==="list";
+  if(Number.isInteger(i.playerState))wvState=i.playerState;
   if(i.playerState===1)wvStarted=true;
   if(Number.isFinite(i.duration)&&i.duration>0)wvDur=i.duration;
-  if(Array.isArray(i.playlist))wvIds=i.playlist;
+  if(Array.isArray(i.playlist)){wvIds=i.playlist;if(list&&wvIds.length)wvFind(v)}
   if(list&&i.videoData&&WV_YT.test(i.videoData.video_id||""))wvVid=i.videoData.video_id;
   if(!wvStarted)return;
+  /* told to go to the place from another device: what it says until it is there is the old place */
+  if(wvWait!==null&&i.playerState!==1&&!(Math.abs(i.currentTime-wvWait)<5))return;
+  wvWait=null;
   if(list&&Number.isInteger(i.playlistIndex)&&i.playlistIndex>=0)wvIdx=i.playlistIndex;
   if(Number.isFinite(i.currentTime))wvTime=i.currentTime;
   /* played to the end: next time it starts over. A list goes on to its next video by itself */
   if(i.playerState===0){
     if(!list&&v.loop){wvDo("seekTo",0,true);wvDo("playVideo")}
     if((!list||wvIds.length&&wvIdx>=wvIds.length-1)&&(wvPosSaved!==wvTime||wvIdxSaved!==wvIdx)){
-      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0}:{}}).catch(()=>{})}
+      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
     return}
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{
