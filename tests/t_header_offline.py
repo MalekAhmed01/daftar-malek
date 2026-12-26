@@ -1,5 +1,5 @@
 # 15 Dec (#93): on a 375–400px phone the offline/save-error text in the header («مش متصل، هيحاول تاني») pushed the ⋯ button,
-# the only way to Settings, off the screen. Up to 440px the text is visually hidden (still read by screen readers), the error
+# the only way to Settings, off the screen. Up to 640px (440px until the light/dark button came, 26 Dec) the text is visually hidden (still read by screen readers), the error
 # dot is a bigger «!» target, and the error is shown once as a toast.
 from harness import *
 MSG="مش متصل، هيحاول تاني"
@@ -10,7 +10,7 @@ for w in (320,375,400,440,441,480,600,640,768):
         ok(b and b["x"]>=0 and b["x"]+b["width"]<=w,f"{w}px: ⋯ fully on screen while offline ({b})")
         ok(pg.locator("#sync").is_visible(),f"{w}px: the status is shown")
         ok(MSG in pg.inner_text("#sync"),f"{w}px: the status text is still there for screen readers")
-        if w<=440:
+        if w<=640:
             s=pg.locator("#sync").bounding_box()
             ok(s and s["width"]>=24 and s["height"]>=24,f"{w}px: the error dot is a big enough target ({s})")
             ok(MSG in pg.inner_text("#toast"),f"{w}px: the error is also shown as a toast")

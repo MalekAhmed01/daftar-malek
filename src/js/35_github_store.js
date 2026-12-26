@@ -48,7 +48,7 @@ function setSync(state,text){const el=$("#sync");if(!el)return;clearTimeout(setS
   clearTimeout(setSync._w);
   if(state==="err"&&why!==setSync._err){
     if(window.toastUndo&&!$("#toast").hidden)setSync._w=setTimeout(()=>{if(el.classList.contains("err"))setSync("err",$("#sync-t").textContent)},1000);
-    else{setSync._err=why;if(matchMedia("(max-width:440px)").matches)try{toast(text);clearTimeout(toast._t);toast._t=setTimeout(()=>{$("#toast").hidden=true},6000)}catch(_){}}}
+    else{setSync._err=why;if(matchMedia("(max-width:640px)").matches)try{toast(text);clearTimeout(toast._t);toast._t=setTimeout(()=>{$("#toast").hidden=true},6000)}catch(_){}}}
   if(!state)setSync._err="";
   if(!state)setSync._t=setTimeout(()=>{el.hidden=true},1800)}
 // the site's clock (the Date header of the page itself), or null when it cannot be known now (no network). Asked again every time,
