@@ -31,11 +31,12 @@ with page(1280,800,build=B) as pg:
     pg.evaluate("evAutoLog()"); pg.wait_for_timeout(700)
     ok(len(pg.evaluate(EVS+".filter(e=>e.auto)"))==len(ev),"running it again logs nothing new")
     # an explicit postpone afterwards does not double the counter
+    # 3 silent days -> no decision screen (26 Dec, #77): the task waits in «تحتاج إلى موعد»
+    pg.evaluate("try{dsClose()}catch(e){}"); pg.tab("today"); pg.wait_for_timeout(500)
+    ok(pg.locator("#ev-sheet").count()==0 and pg.evaluate("needsDay(tasks.find(t=>t.id==='s_plan'))"),"3 silent days -> in the box, no decision screen")
+    # given a day from there, the count starts again (the old days stay in the log)
     pg.evaluate("write('s_plan',{planDate:today()},false)"); pg.wait_for_timeout(700)
-    ok(pg.evaluate("evCount(tasks.find(t=>t.id==='s_plan'))")==3,"explicit move to today keeps 3, not 6")
-    # 3 silent days -> the decision screen appears when the notebook is opened
-    pg.evaluate("try{dsClose()}catch(e){}; localStorage.removeItem('ev-sheets')"); pg.tab("today"); pg.evaluate("evCheckSheet()"); pg.wait_for_timeout(500)
-    ok(pg.locator("#ev-sheet").count()==1,"3 silent days -> forced decision screen")
+    ok(pg.evaluate("evCount(tasks.find(t=>t.id==='s_plan'))")==0,"moved to today from the box: counted from zero")
     # a hard (low-achievement) day is skipped in the count but still logged
     pg.evaluate("evCfg.hardDays={...evCfg.hardDays,[evAdd(today(),-2)]:true}")
     ok(pg.evaluate("evCount(tasks.find(t=>t.id==='s_one'))")==1 and pg.evaluate("evCount(tasks.find(t=>t.id==='s_due'))")==2,"hard day not counted")

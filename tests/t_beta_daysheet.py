@@ -6,7 +6,7 @@ from daysheet_kit import *
 def off_for_friends(ctx):
     sb.drop(A, "config", "eventlog"); sb.put(A, "tasks", "t1", T("متأخرة", planDate=day(5), createdAt=1)); pg = start(ctx); pg.wait_for_timeout(3000)
     ok(not pg.evaluate("evOn()") and "اتأجل" not in pg.inner_text("#view") and pg.locator(".ds-bar,#dsheet,#ev-sheet").count() == 0, "a friend's notebook: no counter, no sheet, no bar")
-    pg.evaluate("write('t1',{planDate:plusDays(1)})"); idle(pg); ok(events() == [] and "pp" not in row("t1") and row("eventlog", "config") is None, "nothing is recorded, and no setting is written by itself")
+    pg.evaluate("write('t1',{planDate:plusDays(1)})"); idle(pg); ok(events() == [] and row("eventlog", "config") is None, "nothing is recorded, and no setting is written by itself"); ok(len(row("t1").get("pp") or []) == 6, "only the task keeps its missed days, for «تحتاج إلى موعد» (#77)")
     settings(pg); ok(not pg.is_checked("#ds-on") and pg.locator("#ds-time").count() == 0, "Settings has the switch, off, and nothing else of the sheet"); ok(pg.errs == [], str(pg.errs))
 
 def switch(ctx):
@@ -30,7 +30,7 @@ def on_from_another_device(ctx):
 def moved_notebook(ctx):
     """a notebook copied from GitHub has the row without «on»"""
     eventlog(); closed_days(); sb.put(A, "daysheet", day(1), sheet(1, status="done", mood=8, note="سطر امبارح")); sb.put(A, "tasks", "t1", T("متأخرة", planDate=day(2), createdAt=1)); pg = start(ctx)
-    ok(until(pg, lambda: "سطر امبارح" in pg.inner_text("body")) and "اتأجل مرتين" in pg.inner_text("#view"), "the sheet is on: yesterday's note and the counter show")
+    ok(until(pg, lambda: "سطر امبارح" in pg.inner_text("body")) and pg.evaluate("evOn()&&evCount(tasks.find(t=>t.id==='t1'))===2"), "the sheet is on: yesterday's note shows, the counter runs")
     settings(pg); ok(pg.is_checked("#ds-on"), "and so is its switch")
 
 def same_moment(ctx):

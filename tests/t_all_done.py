@@ -21,6 +21,10 @@ with page(1280,900) as pg:
     # nothing planned and nothing done today
     pg.evaluate("Promise.all(tasks.filter(t=>t.doneDate===today()||inToday(t)).map(t=>write(t.id,{status:'open',doneAt:null,doneDate:null,planDate:''})))")
     pg.tab("today")
+    # 26 Dec (#77): with tasks waiting for a day the empty page points to them
+    ok(pg.evaluate("tasks.some(needsDay)") and until(pg,"document.querySelector('#view').innerText.includes('اختر من «تحتاج إلى موعد»')"),"nothing planned, tasks waiting: the page says to choose from them")
+    pg.evaluate("Promise.all(tasks.filter(needsDay).map(t=>writeRaw(t.id,{status:'done',doneDate:'2026-01-01'})))")
+    until(pg,"!tasks.some(needsDay)"); pg.tab("today")
     ok(until(pg,"document.querySelector('#view').innerText.includes('يومك فاضي')"),"nothing planned: «يومك فاضي»")
     ok("خلصت كل" not in pg.inner_text("#view"),"…and no all-done message")
     ok(pg.locator(".big-empty .kbd-hint").count()==1,"«ودوس Enter» is marked as a keyboard-only hint (hidden on touch by CSS)")

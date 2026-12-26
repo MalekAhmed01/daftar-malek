@@ -80,7 +80,7 @@ function dsShowBar(){
 /* the day to open by itself now, or "" */
 function dsDueOpen(){
   const d=dsTarget(),s=dsSnz(d);
-  if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.getElementById("ev-sheet")||document.querySelector(".welcome"))return "";
+  if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.querySelector(".welcome"))return "";
   if(focusEl()&&/^(INPUT|TEXTAREA)$/.test(focusEl().tagName))return "";/* not on top of something being typed */
   let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
   return seen===d+":"+s.n?"":d}
@@ -104,7 +104,7 @@ function dsCards(){
     h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
-  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة والعصبية، وعن مصروف اليوم إذا كانت «الفلوس» مفتوحة، وعدد مرات تأجيل كل مهمة. المهمة التي تتأجل 3 مرات يسألك الدفتر ماذا تفعل بها. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
+  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة والعصبية، وعن مصروف اليوم إذا كانت «الفلوس» مفتوحة، وعدد مرات تأجيل كل مهمة. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
   if(!dsOn())return sw;const h=dsHd();
   return sw+`<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
   +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
@@ -113,7 +113,7 @@ function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
   d=d||dsTarget()||evWd();dsSpentBad=null;dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
-function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 /* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
 function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true);if(dsSpentBad!==null&&mnyOn)setTimeout(m=>toast(m),0,"المبلغ «"+clip(dsSpentBad,20)+"» لم يُحفظ، لأنه ليس مبلغاً صحيحاً.")}
 /* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */

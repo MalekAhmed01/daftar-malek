@@ -35,20 +35,18 @@ with page(1280,900) as pg:
     row.hover(); btn.first.click(); until(pg,"(tasks.find(t=>t.id==='pp1')||{}).planDate===plusDays(1)")
     pg.mouse.click(5,5); pg.keyboard.press("Control+z")
     ok(until(pg,"(tasks.find(t=>t.id==='pp1')||{}).planDate===today()"),"Ctrl+Z undoes the last move while «رجوع» is on screen")
-    # 2) a task postponed once before: the warning joins the toast, the «رجوع» stays, and undo still works
+    # 2) a task postponed once before: no warning (26 Dec, #77), and undo still works
     mk(pg,"pp3",",pp:[plusDays(-1)],ppFrom:plusDays(-5)"); pg.tab("today")
     c3=cnt(pg,"pp3"); r3=pg.locator('.task:has([data-edit="pp3"])').first; r3.hover(); r3.locator('button.mini:has-text("أجّل")').click()
-    ok(until(pg,"document.querySelector('#toast').innerText.includes('قرار')"),"2nd postponement: the warning shows: "+pg.inner_text("#toast"))
-    tx=pg.inner_text("#toast"); ok("بكره" in tx and pg.locator("#toast .toast-undo").count()==1,"…next to «بكره», with «رجوع» kept")
-    ok(undo(pg) and until(pg,f"evCount(tasks.find(t=>t.id==='pp3'))==={c3}"),"رجوع after the warning: count back to %d"%c3)
-    # 3) the 3rd postponement: undo is reachable before the decision sheet, and undoing means no sheet
+    ok(until(pg,"document.querySelector('#toast').innerText.includes('بكره')"),"2nd postponement: it went to tomorrow: "+pg.inner_text("#toast"))
+    ok("قرار" not in pg.inner_text("#toast") and pg.locator("#toast .toast-undo").count()==1,"…with no warning, and «رجوع»")
+    ok(undo(pg) and until(pg,f"evCount(tasks.find(t=>t.id==='pp3'))==={c3}"),"رجوع: count back to %d"%c3)
+    # 3) the 3rd postponement goes to «تحتاج إلى موعد», says so, and «رجوع» takes it back
     mk(pg,"pp4",",pp:[plusDays(-2),plusDays(-1)],ppFrom:plusDays(-5)"); pg.tab("today")
     r4=pg.locator('.task:has([data-edit="pp4"])').first; r4.hover(); r4.locator('button.mini:has-text("أجّل")').click()
-    pg.wait_for_timeout(800)
-    ok(pg.locator("#ev-sheet").count()==0,"3rd postponement: the decision sheet waits while «رجوع» is offered")
-    ok(undo(pg),"…so «رجوع» can be tapped")
-    pg.wait_for_timeout(5600)
-    ok(pg.locator("#ev-sheet").count()==0 and f(pg,"pp4","planDate")==pg.evaluate("today()"),"after رجوع no sheet opens and the task is back on today")
+    ok(until(pg,"(tasks.find(t=>t.id==='pp4')||{}).planDate===''"),"3rd postponement: it has no day now")
+    ok("تحتاج إلى موعد" in pg.inner_text("#toast") and pg.locator("#ev-sheet").count()==0,"…the message says where it went, no window: "+pg.inner_text("#toast"))
+    ok(undo(pg) and until(pg,"(tasks.find(t=>t.id==='pp4')||{}).planDate===today()&&tasks.filter(inToday).some(t=>t.id==='pp4')"),"«رجوع» puts it back in today")
     # 4) row menu «بكره»: undo
     mk(pg,"pp2"); pg.tab("today"); menu(pg,"pp2")
     pg.locator('[role=menuitem][data-tomorrow="pp2"]').click()
