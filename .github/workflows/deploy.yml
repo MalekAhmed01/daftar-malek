@@ -1,6 +1,6 @@
 # Publishes the site after a push to main (a merged pull request), once CI has passed on that commit.
 # Pages serves the gh-pages branch: / (accounts, for everyone), /old/ (the owner's notebook with its data in GitHub), /test/ (trial copy),
-# /beta/ and /demo/ (they only send to /) and /pr-preview/ (pull-request previews, written by preview.yml).
+# /beta/ and /demo/ (they only send to /) and /pr-preview/ (pull-request previews, written by preview.yml; the last step here removes those it left behind).
 name: Deploy
 
 on:
@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read   # which pull requests are open (old previews)
 
 concurrency:
   group: gh-pages
@@ -67,3 +68,10 @@ jobs:
             pr-preview/
           commit-message: "deploy: ${{ github.event.workflow_run.head_sha || github.sha }}"
           single-commit: false
+      # after publishing, which leaves «origin» with this job's token: the script pushes to it
+      - name: Remove the previews of closed pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number --jq '.[].number')
+          sh scripts/old_previews.sh "$open"
