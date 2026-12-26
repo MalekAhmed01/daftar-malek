@@ -58,7 +58,7 @@ function dsHard(d){const st=dsStats(d);if(st.low&&!evCfg.hardDays[d]){evCfg.hard
 function dsListen(){
   if(dsListening||!dsOn())return;dsListening=true;
   db.collection("tasks").onSnapshot(()=>dsTick());/* the tasks may be the last file GitHub answers for */
-  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});dsLoaded=true;dsRefresh();dsTick();if(view==="analytics")render()},()=>weekFail("daysheet"));
+  db.collection("daysheet").where("d",">=",evAdd(today(),-DS_HIST)).onSnapshot(s=>{dsDocs={};s.docs.forEach(x=>{dsDocs[x.id]=x.data()});weekCame("daysheet");dsLoaded=true;dsRefresh();dsTick();if(view==="analytics")render()},()=>weekFail("daysheet"));
   setInterval(dsTick,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dsTick()})}
 function dsPending(){const T=evWd(),y=evAdd(T,-1),o=[];
   if(y>=evCfg.since&&!evOff(y)&&!dsClosed(dsDoc(y)))o.push(y);

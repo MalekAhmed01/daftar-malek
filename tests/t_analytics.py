@@ -27,9 +27,41 @@ for build in (None, SB_BUILD):
         card = pg.inner_text("#view [data-an='money']")
         ok("700" in card and "200" in card, "money paid in and out, by month")
         pg.evaluate("tasks=[];sessions=[];routineDays={};render()")
-        ok("لا يوجد" in pg.inner_text("#view [data-an='weeks']"), "an empty chart says so")
+        ok("لا توجد" in pg.inner_text("#view [data-an='weeks']"), "an empty chart says so")
         pg.evaluate("delete arrived.focus;render()")
         ok("التحميل" in pg.inner_text("#view [data-an='areas']"), "data that has not arrived is not called empty")
         ok(pg.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"), "no sideways scroll on a phone")
         ok(not pg.errs, f"no script errors {pg.errs[:2]}")
+
+# found by the review: real loads that fail or come back empty, and how sleep is counted
+NO_COPY="Object.keys(localStorage).filter(k=>k.includes('cache')).forEach(k=>localStorage.removeItem(k))"
+for store in ({},{"build":SB_BUILD}):
+    name="account" if store else "GitHub"
+    for col in ("tasks","moneymonths"):
+        with page(1280,800,init=NO_COPY,**store) as pg:
+            if store:
+                hit=lambda u:"/rest/v1/" in u and "eq."+col in u
+                pg.route(hit,lambda r:r.fulfill(status=500,headers={"access-control-allow-origin":"*"},body="{}"))
+            else: pg.gh.fail(500,"GET",col+r"[./]",times=None)
+            pg.evaluate("goView('analytics')"); pg.reload(); until(pg,"loaded"); pg.evaluate("mnyOn=true;goView('analytics')")
+            ok(until(pg,f"arrived.{col}==='bad'"),f"{name}: {col} failed to load")
+            pg.wait_for_timeout(300)
+            ok(pg.locator("#view .an").count()==1 and pg.locator(f"#view [data-weekretry={col}]").count()>=1,f"{name}, {col}: the page stays and offers to try again")
+            if col=="tasks": ok("جارٍ التحميل" not in pg.inner_text("#view"),f"{name}: no card is left loading after a failure")
+            if store: pg.unroute(hit)
+            else: pg.gh.rules.clear()
+            pg.evaluate("db.until=0"); pg.locator(f"#view [data-weekretry={col}]").first.click()
+            ok(until(pg,f"arrived.{col}===true&&!document.querySelector('#view').innerText.includes('جارٍ التحميل')"),f"{name}, {col}: it arrives and is drawn, also when empty")
+with page(390,844) as pg:
+    pg.evaluate("""()=>{goView('analytics');const d=n=>plusDays(-n);
+      tasks=[1,2,3,4,5,6].map(n=>({id:'s'+n,title:'s',area:'work',status:'done',doneDate:d(n)}));
+      sessions=[{id:'n',area:'',min:120,date:d(1)}];
+      const day=(min)=>({sleep:{from:'23:00',to:'07:00',min}});
+      dsLoaded=true;dsDocs={[d(1)]:day(300),[d(2)]:day(300),[d(3)]:day(300),[d(4)]:day(0),[d(5)]:day(0),[d(6)]:day(0)};render()}""")
+    t=pg.inner_text("#view [data-an='sleep']")
+    ok("أقل من 6" in t and "7 ساعات" in t,"sleep uses the minutes slept, not only bed to waking")
+    ok("بدون قسم" in pg.inner_text("#view [data-an='areas']"),"focus with no area is in the chart too")
+    pg.evaluate("dsDocs={};render()")
+    ok(pg.locator("#view [data-an='sleep']").count()==0,"no sleep card when no night was ever recorded")
+    ok("آخر 30" in pg.inner_text("#view [data-an='done']"),"the total says which days it counts")
 done()

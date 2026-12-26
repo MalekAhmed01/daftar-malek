@@ -49,10 +49,10 @@ with page(390, 844) as pg:
     ok(pg.evaluate("view") == "team" and pg.evaluate(CUR) == ["work"], "«الفريق» opens")
 
     tab(pg, "more")
-    ok(pg.evaluate(ROWS) == ["الملاحظات", "التركيز", "الأسبوع", "المحتوى", "الإعدادات"], "«المزيد»: " + str(pg.evaluate(ROWS)))
+    ok(pg.evaluate(ROWS) == ["الملاحظات", "التركيز", "الأسبوع", "التحليلات", "المحتوى", "الإعدادات"], "«المزيد»: " + str(pg.evaluate(ROWS)))
     pg.keyboard.press("Escape"); pg.wait_for_timeout(120)
     pg.evaluate(ALL_ON); tab(pg, "more")
-    ok(pg.evaluate(ROWS) == ["الملاحظات", "التركيز", "الأسبوع", "المحتوى", "العادات", "المالية", "العد التنازلي", "الإعدادات"], "8 rows with everything on: " + str(pg.evaluate(ROWS)))
+    ok(pg.evaluate(ROWS) == ["الملاحظات", "التركيز", "الأسبوع", "التحليلات", "المحتوى", "العادات", "المالية", "العد التنازلي", "الإعدادات"], "8 rows with everything on: " + str(pg.evaluate(ROWS)))
     ok(pg.evaluate("(()=>{const s=document.getElementById('side'),r=s.getBoundingClientRect();return s.scrollHeight<=s.clientHeight+1&&r.top>=0&&r.bottom<=innerHeight+1})()"), "8 rows fit 390x844 without scrolling")
     pg.click('#side [data-nav="notes"]'); pg.wait_for_timeout(150)
     ok(pg.evaluate("view") == "notes" and not pg.is_visible("#side"), "«الملاحظات» opens and the sheet closes")
@@ -85,11 +85,11 @@ with page(390, 844) as pg:
     pg.evaluate("menuHide=new Set(['notes','journal','files','content','clients','proj']);team=[];goView('today')"); pg.wait_for_timeout(120)
     ok(pg.evaluate(TABS) == ["اليوم", "إضافة", "المزيد"], "clients and projects hidden: no «العمل»: " + str(pg.evaluate(TABS)))
     tab(pg, "more")
-    ok(pg.evaluate(ROWS) == ["التركيز", "الأسبوع", "العادات", "المالية", "العد التنازلي", "الإعدادات"], "all three hidden: no notes row: " + str(pg.evaluate(ROWS)))
+    ok(pg.evaluate(ROWS) == ["التركيز", "الأسبوع", "التحليلات", "العادات", "المالية", "العد التنازلي", "الإعدادات"], "all three hidden: no notes row: " + str(pg.evaluate(ROWS)))
 
 with page(390, 844) as pg:
     pg.evaluate("menuHide=new Set(['content']);render()"); tab(pg, "more")
-    ok(len(pg.evaluate(ROWS)) == 4, "4 rows at the least: " + str(pg.evaluate(ROWS)))
+    ok(len(pg.evaluate(ROWS)) == 4, "5 rows at the least: " + str(pg.evaluate(ROWS)))
 
 with page(390, 844) as pg:
     pg.evaluate("ghConnectView('')"); pg.wait_for_timeout(120)
@@ -97,7 +97,7 @@ with page(390, 844) as pg:
 
 with page(1280, 900) as pg:
     ok(pg.locator("#rail").count() == 0 and pg.is_visible("#side") and not pg.is_visible("#tabs"), "computer: one side list, no second strip")
-    ok(pg.evaluate(ROWS) == ["اليوم", "العمل", "الملاحظات", "التركيز", "الأسبوع", "المحتوى", "الإعدادات"], "side list: " + str(pg.evaluate(ROWS)))
+    ok(pg.evaluate(ROWS) == ["اليوم", "العمل", "الملاحظات", "التركيز", "الأسبوع", "التحليلات", "المحتوى", "الإعدادات"], "side list: " + str(pg.evaluate(ROWS)))
     for k in ("settings", "week", "focus", "clients", "today"):
         pg.tab(k); ok(pg.is_visible("#side"), f"the side list stays on {k}")
     pg.click('#side [data-nav="clients"]'); pg.wait_for_timeout(120)

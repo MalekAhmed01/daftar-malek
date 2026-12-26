@@ -2174,7 +2174,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 /* analytics page (49_analytics.js): plain bars, each with its number written beside it */
 .an{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
 .an-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.an-stat{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md,12px);padding:10px 14px;display:flex;flex-direction:column}
+.an-stat{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:10px 14px;display:flex;flex-direction:column}
 .an-stat b{font-size:26px}
 .an-stat span,.an-note{color:var(--muted);font-size:13px}
 .an-body{padding:4px 16px 16px}
@@ -2183,12 +2183,13 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .an-track{flex:1;height:10px;background:var(--grid);border-radius:999px;overflow:hidden}
 .an-track i{display:block;height:100%;background:var(--accent);border-radius:999px}
 .an-out .an-track i{background:var(--yellow)}
-.an-row b,.an-hab b{min-width:3.5em;font-weight:600}
+.an-row b,.an-hab b{flex:0 0 5.5em;font-weight:600}
 .an-m{font-size:13px;margin:10px 0 0}
 .an-cols{display:flex;align-items:flex-end;gap:8px}
 .an-week{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;text-align:center}
-.an-week i{width:24px;background:var(--accent);border-radius:4px 4px 0 0}
+.an-week span{min-height:3em}
+.an-week i{width:24px;background:var(--accent);border-radius:var(--ct-r-xs) var(--ct-r-xs) 0 0}
 .an-dots{flex:1;display:flex;gap:3px}
-.an-dots i{flex:1;max-width:16px;height:14px;border-radius:3px;border:1px solid var(--line)}
+.an-dots i{flex:1;max-width:16px;height:14px;border-radius:var(--ct-r-xs);border:1px solid var(--line)}
 .an-dots i.on{background:var(--accent);border-color:var(--accent)}
 .an-note{display:block;margin-top:8px}

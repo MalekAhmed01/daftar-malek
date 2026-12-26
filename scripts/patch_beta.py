@@ -81,7 +81,7 @@ a = src.index("const sbLS={"); b = src.index("\n", a); src = src[:a] + src[a:b].
 rep('let sbSess=sbLS.get(SB_SESS);', '''let sbSess=sbLS.get(SB_SESS),btShared=/^#\\/shared/.test(location.hash)||!!LS.getItem("shared-first");   // btShared: they came for the shared clients. Kept until the tour is done
 {const k="daftar-share-session",s=sbLS.get(k);if(s){if(!sbSess&&sbLS.set(SB_SESS,s)){sbSess=s;btShared=true}sbLS.set(k,null)}if(btShared)try{LS.setItem("shared-first","1")}catch(_){}}''')
 # the page opens where it was left, also at the shared clients: for a partner they are all there is
-rep('["today","upcoming","focus","all","clients","notes","content","week"].includes(v)', '["today","upcoming","focus","all","clients","notes","content","week","shared"].includes(v)')
+rep('["today","upcoming","focus","all","clients","notes","content","week","analytics"].includes(v)', '["today","upcoming","focus","all","clients","notes","content","week","analytics","shared"].includes(v)')
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
