@@ -134,4 +134,4 @@
 60 t_stale_sheet_supabase
 70 t_moved_notebook
 50 t_moved_words
-60 t_trial
+80 t_trial

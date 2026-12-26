@@ -26,7 +26,7 @@ does not follow these yet; new and changed lines do.
    `btWipeLocal` (accounts) and `gh-forget` (`35_github_store.js`). The one exception is a file with no other copy (books). Keys never go in a
    file the user downloads.
 8. **Every change to saving, files or signing out works in both stores,** GitHub and Supabase, and its test runs on both
-   (`page(build=SB_BUILD)` in `tests/harness.py`). The demo's store has only `set`, `update`, `patch` and `delete`: write
+   (`page(build=SB_BUILD)` in `tests/harness.py`). Something new asked of Supabase also needs its answer in `scripts/patch_trial.py`, or previews break. The demo's store has only `set`, `update`, `patch` and `delete`: write
    `(r.create||r.set)(row)`, and check that `current()` or `held()` exists before calling it.
 
 ## Waiting and typing

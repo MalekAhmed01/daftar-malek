@@ -94,6 +94,46 @@ def start_over(ctx):
     loaded(pg); ok(until(pg, lambda: pg.evaluate("typeof tasks!=='undefined'&&tasks.some(t=>t.id==='t1')&&!tasks.some(t=>t.title==='سيُحذف')")), "then the examples are back and what was written is gone")
     ok(pg.evaluate("lib.length") == 0 and pg.evaluate("p=>blobGet(p,'text/plain').then(()=>'there',()=>'gone')", path) == "gone", "the file is gone too"); ok(pg.errs == [], "no page errors: %s" % pg.errs)
 
+def start_over_unsaved(ctx):
+    """a library file open with words not saved: the browser's «leave site?» must not stop the page half way, with nothing saved after it"""
+    pages(ctx); pg = at(ctx, TEST); pg.evaluate("()=>fAdd([new File(['# x'],'n.md',{type:'text/markdown'})])"); until(pg, lambda: pg.evaluate("lib.length")); pg.evaluate("()=>fOpenLib(lib[0].id)"); until(pg, lambda: pg.evaluate("!!fOpen&&!fOpen.loading"))
+    pg.evaluate("fDirty=true"); said = []; pg.on("dialog", lambda d: (said.append(d.type), d.accept()))
+    with pg.expect_navigation(): pg.click("[data-trialreset]")
+    loaded(pg); ok(said == ["confirm"], "one question, its own: %s" % said)
+
+def start_over_refused(ctx):
+    pages(ctx); pg = at(ctx, TEST); add_task(pg, "ما زال هنا", 100); loaded(pg); said = []; pg.on("dialog", lambda d: (said.append((d.type, d.message)), d.accept()))
+    pg.evaluate("()=>{trFill=()=>{throw new Error('full')}}")
+    with pg.expect_navigation(): pg.click("[data-trialreset]")
+    loaded(pg); ok([t for t, m in said] == ["confirm", "alert"] and "تعذّر" in said[1][1], "the browser refused: it says so %s" % said); ok(has(pg, "ما زال هنا"), "and nothing was half deleted")
+
+def start_over_two_tabs(ctx):
+    pages(ctx); one, two = at(ctx, TEST), at(ctx, TEST); add_task(one, "سيُحذف", 100); loaded(one); has(two, "سيُحذف"); one.on("dialog", lambda d: d.accept())
+    with one.expect_navigation(): one.click("[data-trialreset]")
+    loaded(one); two.evaluate("()=>db.poll()"); ok(until(two, lambda: two.evaluate("!tasks.some(t=>t.title==='سيُحذف')")), "the other tab follows at its next look"); add_task(two, "بعد البدء", 100); loaded(two)
+    ok(until(one, lambda: one.evaluate("tasks.some(t=>t.title==='بعد البدء')&&!tasks.some(t=>t.title==='سيُحذف')")), "and what it writes then does not bring the old rows back")
+
+def unknown_asks(ctx):
+    """what a change may ask one day and this server does not know must not be answered as if it did"""
+    pages(ctx); pg = at(ctx, TEST); ask = lambda path, **o: pg.evaluate("([p,o])=>sbRest(p,o).then(r=>r.status)", [path, o])
+    ok([ask("docs?select=id&col=eq.tasks&updated_at=gt.x"), ask("docs?col=eq.tasks&id=eq.t1"), ask("docs?col=eq.tasks&id=eq.t1", method="DELETE"), ask("rpc/new_thing", method="POST", body="{}"), ask("other?select=id")] == [404] * 5, "a filter, a function and a table it does not know: 404")
+    ok(ask("docs?on_conflict=user_id,col,id", method="POST", headers={"Prefer": "resolution=merge-duplicates"}, body="[]") == 404, "and a way to write it does not know"); ok(pg.evaluate("tasks.some(t=>t.id==='t1')"), "nothing was changed by them")
+
+def offline_and_refused(ctx):
+    pages(ctx); pg = at(ctx, TEST); ctx.set_offline(True)
+    ok(pg.evaluate("()=>{toast('اتحفظ ✓');return document.getElementById('toast').textContent}") == "اتحفظ ✓" and pg.evaluate("capHeld()") == "", "with no network a save is a save: nothing waits to be sent"); add_task(pg, "من غير نت", 100); loaded(pg); ctx.set_offline(False)
+    pg.reload(); loaded(pg); ok(has(pg, "من غير نت"), "and it is there after a reload")
+    pg.evaluate("()=>{trRows=async()=>{throw new Error('full')}}"); add_task(pg, "لا مكان له", 1500); ok("المتصفح" in pill(pg) and "متصل" not in pill(pg), "the browser refuses to keep it: the pill does not blame the network: " + pill(pg))
+
+def obsidian(ctx):
+    """the browser opens the folder window where it was left for this name: not on the real notebook's folder"""
+    pages(ctx); ctx.add_init_script("window.showDirectoryPicker=async o=>{window.asked=o;throw new Error('closed')}"); pg = at(ctx, TEST); pg.evaluate("()=>vaultPick()"); ok(pg.evaluate("asked.id") not in ("", "obsidian"), "the folder window has its own name: %s" % pg.evaluate("asked"))
+
+def old_trial(ctx):
+    """the copy of the rows that the trial page before this one kept (it had a copy of the owner's tasks) leaves the storage the real notebook needs"""
+    pages(ctx); other = keep(ctx); other.evaluate("()=>{for(const k of ['test:gh-cache','test:gh-pending','test:gh-patches:me/data','test:another'])localStorage.setItem(k,'{}')}"); at(ctx, TEST)
+    ok(other.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('test:'))") == ["test:another"], "only that page's rows go"); ok(other.evaluate("localStorage.getItem('gh-cfg')!==null&&localStorage.getItem('gh-pending')!==null"), "the old notebook's own stay")
+
 def big_page(ctx):
     """the shared-countdown page beside it finds the pictures under this copy's name"""
     out = tempfile.mkdtemp() + "/index.html"; subprocess.run([sys.executable, ROOT + "/scripts/build_share.py", out, "trial"], check=True)
@@ -107,10 +147,12 @@ def says_so(ctx):
         pg = at(ctx, TEST); pg.set_viewport_size({"width": w, "height": 860}); flag = pg.locator(".test-flag"); t = flag.inner_text() if flag.count() else ""
         ok(flag.count() == 1 and flag.is_visible() and "تجربة" in t and "لا في أي حساب" in t, "%dpx: the page says that it is a trial and that nothing is saved to an account: %s" % (w, t))
         box = pg.locator("[data-trialreset]").bounding_box(); ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth") and box and box["width"] > 0, "%dpx: it fits" % w)
-        pg.evaluate("()=>openHdMenu()"); ok(pg.locator("[data-bt=account],[data-bt=feedback]").count() == 0, "%dpx: no account to open and nobody to write to" % w); pg.close()
-    ok("(تجربة)" in re.search("<title>(.*?)</title>", TRIAL).group(1), "the tab says it as well")
+        pg.evaluate("()=>goView('week')"); ok("(تجربة)" in pg.title(), "%dpx: the tab says it on every page: %s" % (w, pg.title())); pg.evaluate("()=>openHdMenu()"); ok(pg.locator("[data-bt=account],[data-bt=feedback]").count() == 0, "%dpx: no account to open and nobody to write to" % w); pg.close()
+    user("nameless@example.com", "pass-m-123"); uid = sb.users["nameless@example.com"]["id"]; sb.docs[(uid, "config", "app")].pop("name")
+    page = at(ctx, MAIN, False); login(page, "nameless@example.com", "pass-m-123"); page.evaluate("()=>goView('week')"); ok(page.title().endswith("· دفتري"), "an account that gave its notebook no name does not get the owner's in the tab: " + page.title())
 
-PARTS = (alone, survives, many_rows, two_tabs_of_it, own_names, not_offered, start_over, big_page, says_so)
+PARTS = (alone, survives, many_rows, two_tabs_of_it, own_names, not_offered, start_over, start_over_unsaved, start_over_refused,
+         start_over_two_tabs, unknown_asks, offline_and_refused, obsidian, old_trial, big_page, says_so)
 if __name__ == "__main__":
     # python3 t_trial.py start_over: only these parts
     with sync_playwright() as p:

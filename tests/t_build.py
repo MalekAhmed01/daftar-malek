@@ -119,8 +119,13 @@ refused({**BASE, "js/03_again.js": "let again=1;\n"}, (), ["03_again.js", "03_th
 refused(BASE, ("tset",), ["tset"], "an unknown build mode")
 nosl = dict(BASE); del nosl["js/02_two.owner.js"]
 refused(nosl, (), ["SL_URL"], "an owner build with no SL_URL slot", env={"DAFTAR_OWN": "1"})
-for f in ("build.py", "patch_stage.py", "patch_demo.py", "patch_beta.py", "wrap.py"):
+for f in ("build.py", "patch_stage.py", "patch_demo.py", "patch_beta.py", "patch_trial.py", "wrap.py"):
     ok(not re.search(r"\bassert\b", rd(f"{SCR}/{f}")), f"{f} does not rely on assert (python -O drops them)")
+# a page without the marks patch_trial.py looks for must stop the build, not become a trial copy that is half the real page
+with tempfile.TemporaryDirectory() as t:
+    for name, text in (("not the accounts page", site), ("a mark that moved", beta.replace("const sbFetch=", "const sbFetch2="))):
+        open(f"{t}/in.html", "w", encoding="utf8").write(text); r = subprocess.run([sys.executable, f"{SCR}/patch_trial.py", f"{t}/in.html", f"{t}/out.html"], capture_output=True, text=True)
+        ok(r.returncode != 0 and "patch_trial.py:" in r.stderr and not os.path.exists(f"{t}/out.html"), f"patch_trial.py stops on {name}: {r.stderr.strip()[:120]}")
 refused(BASE, ("test",), ["patch_stage.py"], "a stage build whose patch_stage.py step fails")
 code, msg, out, left = fake(BASE, ("test",))
 ok(sorted(left) == ["scripts", "src"], "failed stage build leaves no file behind: %s" % sorted(left))

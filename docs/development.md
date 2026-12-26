@@ -97,6 +97,7 @@ DAFTAR_OWN=1 sh scripts/build.sh own.html       # Malek's own notebook (adds src
 ```
 
 Open `build/trial_full.html` in a browser, through a local server (`python3 -m http.server -d build`): it is the page people use, with invented rows and no sign-in.
+The writing box and the PDF reader do not load there (their files come from the published site only): try those on the preview.
 When `appscript/sleep_url.txt` exists, the owner and test builds (`own.html`, `stage.html`, and the deployed `/old/` page) carry that Apps Script link; the script itself still needs its key (`SLEEP_KEY`). Don't post these files.
 
 ### The page's Content-Security-Policy (#47)
@@ -179,12 +180,15 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs `stage_full.html`, t
 data repo, and its policy (`scripts/csp.py`) refuses both.
 
 - **Its rows** are in IndexedDB. The store is the accounts' own (`SupabaseDB` in `patch_beta.py`: the queue, the tabs, the conflicts); only `sbFetch`, the one function that talks
-  to Supabase, is another: it answers from the browser. **A change that asks the server for something new** (another table, filter or `rpc`) needs its answer there too, or the preview gets a 404.
+  to Supabase, is another: it answers from the browser. **A change that asks the server for something new** (another table, filter or `rpc`) needs its answer there too (`TR_ASKS`), or the
+  preview gets a 404.
 - **It starts with the examples** of `patch_demo.py` (`DEMO_SEED`, `DEMO_EXTRA`), dated from the day it was first opened. The button in its bar deletes everything and brings them back.
 - **Its names are its own.** Every use of `localStorage` and `indexedDB` in the page's script goes through `trLS` and `trDB`, which put `trial:<address>:` before the name, so `/test/`,
   each preview and the real notebook in the same browser never meet, whatever a change stores. Outside that script (`c/`, a test) use the full name. `sessionStorage` is not covered: it is the tab's.
-- **What it does not have:** the shared clients, the account window, sending feedback and the shared assistant (a free key of your own works). Test those with the fake Supabase (`tests/sb_mock.py`).
-- What was tried in a preview stays in the visitor's browser after the pull request closes, until the site's data is cleared there. That also signs out of the notebook.
+- **What it does not have:** the shared clients, signing in, the welcome of a new account, the account window, sending feedback and the shared assistant (a free key of your own works). Test those with the fake Supabase (`tests/sb_mock.py`).
+- **Before a pull request closes, press the start-over button in its preview** if you put a key of the assistant or a large file there: what was tried stays in your browser, and the page that
+  can delete it is gone. Do not clear the whole site's data for this: that also deletes the PDFs of the real notebook's books, which have no other copy. The names to delete by hand start with `trial:`.
+- Do not link your real Obsidian folder in a trial copy: it writes the journal's examples into your files. Use an empty folder.
 - Tests: `t_trial.py` (`python3 t_trial.py own_names` runs one part). `site_smoke.py` fails when a trial copy asks any server for something.
 
 ### One address (#45)
