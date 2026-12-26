@@ -46,12 +46,55 @@ function wvPlace(){
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
   const mini=!!wvPid&&(!slot||over);box.classList.toggle("wv-yt",!!v&&wvKind(v)!=="spotify");
   box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
-  document.body.classList.toggle("has-wvmini",mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
+  wvSpot(mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
   /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
   const r=slot&&!over&&slot.getBoundingClientRect();
   const to=r?{top:r.top+scrollY+"px",left:r.left+scrollX+"px",width:r.width+"px",height:r.height+"px"}:{top:"",left:"",width:"",height:""};
   for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
+/* the small player where it was put (app.css does the sums). A window over the page has it in its own corner, at its own size */
+function wvSpot(mini){
+  const over=mini&&wvCovered();
+  const b=document.body,to=mini&&!over?{"--wv-fx":wvSeat.fx,"--wv-up":wvSeat.up,"--wv-w":wvSeat.w?wvSeat.w+"px":""}:{"--wv-fx":"","--wv-up":"","--wv-w":""};
+  for(const k in to)if(b.style.getPropertyValue(k)!==String(to[k]))b.style.setProperty(k,to[k]);
+  b.classList.toggle("wv-moved",mini&&!over&&!!(wvSeat.fx||wvSeat.up));
+  /* the page and its messages make room for it only while it is near the bottom */
+  b.classList.toggle("has-wvmini",mini&&(over||wvSeat.up<.15))}
+function wvDragTo(left,top){
+  const r=document.querySelector("#wv-player").getBoundingClientRect(),part=(x,n)=>n>0?Math.min(1,Math.max(0,x/n)):0;
+  wvSeat.fx=part(left-16,innerWidth-32-r.width);wvSeat.up=part(innerHeight-16-r.height-top,innerHeight-32-r.height);wvPlace()}
+function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w)));wvPlace()}
+function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
+/* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
+{const p=document.querySelector("#wv-player");
+  p.addEventListener("pointerdown",e=>{
+    const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
+    if(e.button||!p.classList.contains("wv-float")||wvCovered()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
+  addEventListener("pointermove",e=>{
+    const h=wvHold;if(!h||e.pointerId!==h.id)return;
+    const dx=e.clientX-h.x,dy=e.clientY-h.y;
+    if(!h.on){if(Math.hypot(dx,dy)<5)return;h.on=true;p.setPointerCapture(h.id);document.body.classList.add("wv-held")}
+    if(!h.e){wvDragTo(h.r.left+dx,h.r.top+dy);return}
+    const x=h.e.includes("l")?-dx:dx,y=(h.e[0]==="t"?-dy:dy)*16/9;
+    wvWide(h.r.width+(h.e.length>1&&Math.abs(y)>Math.abs(x)?y:x));
+    const r=p.getBoundingClientRect();   // the opposite side stays where it was
+    wvDragTo(h.e.includes("l")?h.r.right-r.width:h.r.left,h.e[0]==="t"?h.r.bottom-r.height:h.r.top)});
+  const drop=e=>{
+    const h=wvHold;if(!h||e.pointerId!==h.id)return;wvHold=null;if(!h.on)return;
+    document.body.classList.remove("wv-held");wvSeatKeep();
+    /* the press that ends a drag is not a press on the name */
+    const no=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener("click",no,{capture:true,once:true});setTimeout(()=>removeEventListener("click",no,true),0)};
+  addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
+  p.addEventListener("keydown",e=>{
+    const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
+    if(!d||!e.target.closest(".wv-mini-title")||wvCovered())return;
+    e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
+  p.addEventListener("click",e=>{
+    if(!e.target.closest("[data-wv-size]")||wvCovered())return;
+    const r=p.getBoundingClientRect(),w=[356,520,720].find(x=>x>r.width+8)||356;
+    wvWide(w);if(w>356&&p.getBoundingClientRect().width<=r.width+8)wvWide(356);   // no room for a larger one
+    const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height);wvSeatKeep()})}
 /* the page was drawn again, or changed its size */
 {const again=()=>{if(wvPid)wvPlace()};
   /* drawn again, something shown or hidden (a banner above the page, a window over it), a size, the end of the page's entrance */

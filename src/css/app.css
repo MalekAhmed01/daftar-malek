@@ -2345,43 +2345,53 @@ body #wv-ov{align-items:flex-start;padding-top:12vh}
 .wv-notes.over{outline:2px dashed var(--accent);outline-offset:-6px}
 /* the player (52_player.js): over its place on the video's page, or small in a corner on the others. Never under 200×200
    and never hidden while it plays (YouTube's rules) */
-#wv-player{box-sizing:border-box;overflow:hidden;border-radius:var(--ct-r-lg)}
+#wv-player{box-sizing:border-box;border-radius:var(--ct-r-lg)}#wv-player .wv-screen{overflow:hidden;border-radius:inherit}
 #wv-player[hidden]{display:none}
 #wv-player.wv-inpage{position:absolute;z-index:2}
-#wv-player.wv-inpage .wv-mini{display:none}
+#wv-player.wv-inpage :is(.wv-mini,.wv-edge){display:none}
 #wv-player.wv-inpage .wv-screen{height:100%}
 #wv-player .wv-frame{width:100%;height:100%;border:0;display:block;color-scheme:normal}   /* or a dark page puts a white sheet behind a frame shorter than its box */
-#wv-player.wv-float{position:fixed;z-index:67;left:16px;bottom:16px;width:356px;max-width:calc(100vw - 32px);background:var(--sheet);border:1px solid var(--line)}
-#wv-player.wv-float .wv-screen{height:200px;background:#000}
+#wv-player.wv-float{position:fixed;z-index:67;width:var(--wv-wide);background:var(--sheet);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.28);
+  /* --wv-fx and --wv-up: where it was dragged to, a part (0 to 1) of the room in the window. --wv-l and --wv-b: the nearest it can be to the left and the bottom (an open side panel, the timer, the tabs) */
+  --wv-l:16px;--wv-b:16px;left:min(max(var(--wv-l),16px + var(--wv-fx,0)*(100vw - 32px - var(--wv-wide))),100vw - 16px - var(--wv-wide));bottom:max(var(--wv-b),16px + var(--wv-up,0)*(100dvh - 32px - var(--wv-h)))}
+#wv-player.wv-float .wv-screen{height:calc(var(--wv-h) - 46px);background:#000;border-radius:0 0 calc(var(--ct-r-lg) - 1px) calc(var(--ct-r-lg) - 1px)}
+.wv-float .wv-mini{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.wv-float .wv-mini .wv-mini-title{cursor:inherit}
+body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}body.wv-held iframe{pointer-events:none}
+.wv-edge{position:absolute;touch-action:none;width:10px;top:10px;bottom:10px}.wv-edge[data-e="l"]{left:-11px;cursor:ew-resize}.wv-edge[data-e="r"]{right:-11px;cursor:ew-resize}
+.wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:16px;height:16px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
+.wv-edge:is([data-e="tl"],[data-e="bl"]){left:-11px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-11px}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
 .wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
-.wv-mini-b{display:none}.wv-yt .wv-mini-b{display:grid}
+.wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-size{display:grid}
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
 .wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
 .wv-mini-shut{flex:none;width:44px}
-html body.dz.dock-on #wv-player.wv-float{left:calc(var(--dockw,440px) + 16px)}
-html body.k-docked #wv-player.wv-float{left:calc(var(--kpane) + 16px)}
+/* its first corner is beside an open side panel; where it was dragged to is the user's choice */
+html body.dz.dock-on:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--dockw,440px) + 16px)}
+html body.k-docked:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--kpane) + 16px)}
 /* above the windows too (.overlay 65, the assistant 66; messages stay over it at 90), and each window makes room for it */
 html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(var(--wv-h) + 24px);box-sizing:border-box}
 html body.has-wvmini :is(.overlay,.ct-scrim)>*{max-height:100%}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
-body.has-wvmini{--wv-h:246px}
+body{--wv-wide:min(var(--wv-w,356px),100vw - 32px,(100dvh - 140px)*16/9);--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
-body.wv-short{--wv-h:198px}body.wv-short #wv-player.wv-float .wv-screen{height:152px}
+body.wv-short{--wv-h:198px}
 @media (min-width:960px){
   html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
   html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}
-  body.has-pomo:not(.lists-on) #wv-player.wv-float{bottom:calc(var(--pomo-h,64px) + 16px)}
+  body.has-pomo:not(.lists-on) #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + 16px)}
   html body.dz.has-wvmini.has-pomo:not(.lists-on) .wrap>.maincol{padding-bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)!important}
   body.has-wvmini .toast{bottom:calc(var(--wv-h) + 24px)}
   body.has-wvmini.has-pomo:not(.lists-on) .toast{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}
   html body.has-wvmini #news{bottom:calc(var(--wv-h) + 24px)}
   html body.has-wvmini.has-pomo:not(.lists-on) #news{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}}
 @media (max-width:959px){
-  #wv-player.wv-float,html body.dz.dock-on #wv-player.wv-float,html body.k-docked #wv-player.wv-float{left:0;right:0;width:auto;max-width:none;border-radius:0;bottom:calc(77px + env(safe-area-inset-bottom,0px))}
-  body.has-pomo #wv-player.wv-float{bottom:calc(77px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
+  #wv-player.wv-float,html body.dz.dock-on #wv-player.wv-float,html body.k-docked #wv-player.wv-float{left:0;right:0;width:auto;border-radius:0;--wv-b:calc(77px + env(safe-area-inset-bottom,0px))}
+  body{--wv-h:246px}.wv-edge,.wv-mini-b.wv-mini-size{display:none!important}#wv-player.wv-float .wv-screen{border-radius:0}
+  body.has-pomo #wv-player.wv-float{--wv-b:calc(77px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
   html:has(body.has-wvmini){scroll-padding-bottom:calc(84px + var(--wv-h,246px) + env(safe-area-inset-bottom,0px))}
   html body.has-wvmini{padding-bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))!important}
   html body.has-wvmini.has-pomo{padding-bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))!important}
+  body.wv-short{--wv-h:198px}
   html body.has-wvmini .toast{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}
   html body.has-wvmini.has-pomo .toast{bottom:calc(84px + var(--wv-h) + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
   html body.has-wvmini #news{bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))}

@@ -10,4 +10,10 @@ var WV_LIST=/^(PL|UU|FL|OLAK5uy_)[\w-]{10,60}$/,WV_SP=/^(track|album|playlist|ep
 /* Spotify's picture: an address from a stored row is used only when it is one of theirs (scripts/csp.py allows the same) */
 var WV_THUMB=/^https:\/\/((i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image|mosaic\.scdn\.co\/\d+)\/[A-Za-z0-9]+$/;
 function wvKind(v){return v.kind||"video"}
+/* where the small player is: fx and up are how far it is from the left and from the bottom, of the room there is (0 to 1), so another window size keeps it in sight; w its width */
+function wvSeatRead(){
+  let b=null;try{b=JSON.parse(localStorage.getItem("wvSeat"))}catch(_){}
+  const part=x=>Number.isFinite(x)&&x>=0&&x<=1?x:0;
+  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0}}
+var wvSeat=wvSeatRead(),wvHold=null;
 var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvAuto=false,wvDeaf=0,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
