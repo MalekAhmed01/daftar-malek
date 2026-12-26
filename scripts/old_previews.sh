@@ -21,5 +21,6 @@ done
 bot="github-actions[bot]"; mail="41898282+github-actions[bot]@users.noreply.github.com"
 new=$(GIT_AUTHOR_NAME="$bot" GIT_AUTHOR_EMAIL="$mail" GIT_COMMITTER_NAME="$bot" GIT_COMMITTER_EMAIL="$mail" \
   git commit-tree "$(git write-tree)" -p "$site" -m "Remove previews of closed pull requests:$gone")
+git diff --quiet "$site" "$new" -- . ':(exclude)pr-preview' || die "the new site lacks more than previews: nothing is pushed"
 git push -q origin "$new:refs/heads/gh-pages"
 echo "removed the previews of:$gone"

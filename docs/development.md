@@ -172,7 +172,8 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs `stage_full.html`, t
   GitHub sometimes does not run that removal (a newer job took its place in the queue for `gh-pages`, or the pull request was closed with conflicts), so every deploy
   also removes the previews of pull requests that are not open (`scripts/old_previews.sh`, test `t_old_previews.py`). To do it without a merge, run Deploy by hand on `main`.
 - **Deploy** (`deploy.yml`): after CI passes on a push to `main`, builds the site with `sh scripts/build_site.sh site` and publishes it to the
-  `gh-pages` branch (see «One address» below); `/pr-preview/` is left to the preview job. A smoke check (`tests/site_smoke.py`) must pass first.
+  `gh-pages` branch (see «One address» below); publishing leaves `/pr-preview/` alone, and the last step removes the previews of pull requests that are not open (a warning when
+  it could not: the next deploy tries again). A smoke check (`tests/site_smoke.py`) must pass first.
 - **Private inputs** come from repository secrets: `APPSCRIPT_DEMO_URL`, `APPSCRIPT_SLEEP_URL` (written to `appscript/*.txt`, which
   is git-ignored) and `DAFTAR_SB_URL`, `DAFTAR_SB_KEY` (the Supabase project of the beta and of the shared clients).
 - **Version id:** `NV_ID` is a hash of the finished page (`wrap.py`), so rebuilding an unchanged page does not show «نسخة جديدة».

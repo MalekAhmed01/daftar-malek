@@ -69,9 +69,11 @@ jobs:
           commit-message: "deploy: ${{ github.event.workflow_run.head_sha || github.sha }}"
           single-commit: false
       # after publishing, which leaves «origin» with this job's token: the script pushes to it
+      # The site is out by now: when this fails it is a warning, and the next deploy tries again
       - name: Remove the previews of closed pull requests
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number --jq '.[].number')
-          sh scripts/old_previews.sh "$open"
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number --jq '.[].number') &&
+            sh scripts/old_previews.sh "$open" ||
+            echo "::warning::Previews of closed pull requests were not removed (scripts/old_previews.sh). The site itself is published."

@@ -470,8 +470,10 @@ Do these only when all of this is true:
 - [ ] No preview from before that change is left: an old one still saves in that branch when it is opened with the key. Every deploy removes those of closed pull requests. This must print nothing:
 
   ```sh
-  git fetch origin gh-pages && git grep -l 'branch:"test"' FETCH_HEAD -- pr-preview
+  git -C ~/daftar-malek fetch -q origin gh-pages && git -C ~/daftar-malek grep -l 'branch:"test"' FETCH_HEAD -- pr-preview
   ```
+
+  If it names one: close that pull request or push to it, then run Deploy by hand on GitHub (Actions, Deploy, Run workflow, `main`).
 
 **The restore.** Add a test account (1.3). Open a **new** Terminal window and do steps 1 to 3 of the rehearsal, with the email and password of the **test** account. In the real account this would undo
 everything since that night. Then get the newest backup, and do the dry run:
