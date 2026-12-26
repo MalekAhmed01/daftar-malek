@@ -36,7 +36,7 @@ def outside(pg):
               content_type="application/json", body=json.dumps({"title": "A <b>song</b>", "thumbnail_url": "https://image-cdn-fa.spotifycdn.com/image/ab12"})))
     for host in ("https://i.ytimg.com/**", "https://image-cdn-fa.spotifycdn.com/**"):
         ctx.route(host, lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
-    ctx.route("https://www.youtube-nocookie.com/**", lambda r: (loads.append(r.request.url), r.fulfill(status=200, content_type="text/html", body=FRAME)))
+    ctx.route("https://www.youtube.com/embed**", lambda r: (loads.append(r.request.url), r.fulfill(status=200, content_type="text/html", body=FRAME)))
     ctx.route("https://open.spotify.com/embed/**", lambda r: (loads.append(r.request.url), r.fulfill(status=200, content_type="text/html", body=SPFRAME)))
 
 def stored(pg, js):
@@ -51,7 +51,7 @@ def player(pg):
     for _ in range(80):
         for f in pg.frames:
             try:
-                if "youtube-nocookie" in f.url and f.evaluate("window.got!==undefined"): return f
+                if "youtube.com/embed" in f.url and f.evaluate("window.got!==undefined"): return f
             except Exception: pass
         pg.wait_for_timeout(100)
     raise AssertionError("no player")

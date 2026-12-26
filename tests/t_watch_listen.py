@@ -31,7 +31,7 @@ for build in (None, SB_BUILD):
         # the playlist plays, and keeps the place: which video and which second
         open_(pg, lid)
         src = pg.get_attribute("#wv-player iframe", "src")
-        ok(src.startswith("https://www.youtube-nocookie.com/embed?") and "listType=playlist" in src and "list=" + PL in src, "the whole list is in the player: " + src)
+        ok(src.startswith("https://www.youtube.com/embed?") and "listType=playlist" in src and "list=" + PL in src, "the whole list is in the player: " + src)
         f = player(pg)
         ok(until(pg, "wvVid==='%s'" % V[0]), "the video that is on is known")
         f.evaluate("say({playerState:1,playlistIndex:2,currentTime:50})"); f.evaluate("say({playerState:2})")
@@ -111,7 +111,7 @@ for build in (None, SB_BUILD):
         ok(pg.input_value("#w-text") == "words", "and an arrow adds no minute")
         ok(stored(pg, lambda: rows(pg, "notes").get("n" + sid, {}).get("text") == "words"), "its note is an ordinary note")
         src = pg.content()
-        ok(not re.search(r"<script[^>]+spotify", src) and "frame-src blob: https://www.youtube-nocookie.com https://open.spotify.com" in src, "no script of theirs, and their frame is allowed")
+        ok(not re.search(r"<script[^>]+spotify", src) and "frame-src blob: https://www.youtube.com https://open.spotify.com" in src, "no script of theirs, and their frame is allowed")
         pg.evaluate("goView('today')")
         ok(frames(pg) == 0, "an untouched Spotify player does not follow")
         pg.evaluate("goView('watch')"); pg.click("#view [data-wv-back]"); open_(pg, sid)

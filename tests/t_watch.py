@@ -28,7 +28,7 @@ def outside(pg):
     ctx.route("https://www.youtube.com/oembed**", lambda r: r.fulfill(status=200, headers={"access-control-allow-origin": "*"},
               content_type="application/json", body=json.dumps({"title": "Talk <b>one</b>", "author_name": "A channel"})))
     ctx.route("https://i.ytimg.com/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
-    ctx.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body=FRAME))
+    ctx.route("https://www.youtube.com/embed/**", lambda r: r.fulfill(status=200, content_type="text/html", body=FRAME))
 
 for build in (None, SB_BUILD):
     kw = {"build": build} if build else {}
@@ -55,7 +55,7 @@ for build in (None, SB_BUILD):
         pg.click("#view .wv-card [data-wv-open]")
         ok(until(pg, "document.querySelector('#wv-player iframe.wv-frame')"), "the video plays in the page")
         src = pg.get_attribute("#wv-player iframe.wv-frame", "src")
-        ok(src.startswith(f"https://www.youtube-nocookie.com/embed/{YT}?") and "enablejsapi=1" in src and "start=90" in src, "from the address without cookies: " + src)
+        ok(src.startswith(f"https://www.youtube.com/embed/{YT}?") and "enablejsapi=1" in src and "start=90" in src, "from YouTube's ordinary address, which knows a Premium account: " + src)
         ok(until(pg, "document.querySelector('.mdx-box[data-md=\"w-text\"] .cm-content')"), "the notes are the app's Markdown editor")
         # a note is plain words; an arrow on an empty line brings the minute
         pg.click("#w-text"); pg.keyboard.type("general thought")

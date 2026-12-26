@@ -2,7 +2,7 @@
    It lives in #wv-player, outside #view: an iframe that is moved or redrawn loads again and stops. On the page of what it plays
    it is laid over that page's .wv-slot; on every other page it is a small box in a corner, once something was played.
    There is never more than one, and it is never hidden while it plays: YouTube's rules forbid both that and sound alone.
-   YouTube's frame is the one without cookies, spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
+   YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
 function wvItem(){return watchList.find(v=>v.id===wvPid)}
 function wvFrame(){return document.querySelector("#wv-player iframe.wv-frame")}
 function wvStart(v){
