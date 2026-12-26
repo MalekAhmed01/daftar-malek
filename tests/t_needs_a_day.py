@@ -231,9 +231,45 @@ def count_in_details():
         ok(until(pg, "document.querySelector('#ed-count')&&!document.querySelector('#ed-count').hidden"), "the details show the count")
         ok("مرتين" in pg.inner_text("#ed-count"), "twice: " + pg.inner_text("#ed-count"))
 
+def deadlines_and_buttons(build):
+    """the review of #238"""
+    with page(1280, 900, **({"build": build} if build else {})) as pg:
+        pg.wait_for_timeout(500); clean(pg)
+        put(pg, "proj", planDate="@-1", due="@9"); put(pg, "st", parentId="proj"); put(pg, "projNear", planDate="@-1", due="@1"); put(pg, "st2", parentId="projNear")
+        put(pg, "parkOld", due="@-9", park={"at": 1, "why": ""}); put(pg, "team", due="@1", assignee="p1"); put(pg, "teamMine", due="@1", planDate="@0", assignee="p1")
+        pg.evaluate("writeRaw('parkOld',{park:{at:Date.now()-864e5,why:''}})"); pg.evaluate("writeRaw('parkNew',{title:'تاسك parkNew',area:'work',pri:'blue',status:'open',planDate:'',due:plusDays(1),park:{at:Date.now()-5*864e5,why:''},createdAt:1},true)"); until(pg, "tasks.some(x=>x.id==='parkNew')")
+        w = lambda i: pg.evaluate("i=>{const t=tasks.find(x=>x.id===i);return [!!inToday(t),needsDay(t)]}", i)
+        ok(w("proj") == [False, True], "a project with steps whose day passed waits in the line, also with a deadline: %s" % w("proj")); ok(w("projNear") == [True, False], "until the deadline is near: then it is in «اليوم»: %s" % w("projNear"))
+        ok(w("parkOld") == [False, False], "put off to «لاحقاً» when its deadline had passed: it does not come back for it: %s" % w("parkOld")); ok(w("parkNew") == [True, False], "a deadline that was still ahead then brings it back: %s" % w("parkNew"))
+        ok(w("team") == [False, False] and w("teamMine")[0], "somebody else's task is not in my «اليوم» for its deadline, unless I gave it a day: %s %s" % (w("team"), w("teamMine")))
+        # a button that says «+ النهارده» puts it there, also when it has a later day
+        put(pg, "p3"); put(pg, "s3", parentId="p3", planDate="@3"); put(pg, "bk", planDate="@2", area="study", book={"total": 10, "page": 1}); until(pg, "tasks.some(x=>x.id==='bk')"); pg.evaluate("goView('project:p3')")
+        b = pg.locator('#view .c-today[data-plan="s3"]'); ok("+" in b.inner_text(), "setup: " + b.inner_text()); b.click(); ok(until(pg, "tasks.find(x=>x.id==='s3').planDate===today()"), "a step planned for Thursday goes to today: " + str(t(pg, "s3")["planDate"]))
+        pg.evaluate("goView('project:bk')"); pg.locator('#view .c-today[data-plan="bk"]').first.click(); ok(until(pg, "tasks.find(x=>x.id==='bk').planDate===today()"), "and a book: " + str(t(pg, "bk")["planDate"])); pg.locator('#view .c-today[data-plan="bk"]').first.click(); ok(until(pg, "tasks.find(x=>x.id==='bk').planDate===''"), "pressed again, its day is taken off")
+        put(pg, "p4", planDate="@0"); put(pg, "s4", parentId="p4", planDate="@3"); until(pg, "tasks.some(x=>x.id==='s4')"); pg.evaluate("()=>{expanded.add('p4');goView('today');expanded.add('p4');render()}"); b = pg.locator('#view .sub:has([data-toggle="s4"]) .mini'); ok("+" in b.inner_text(), "a step planned ahead, in the open task: it can be put today: " + b.inner_text()); b.click(); ok(until(pg, "tasks.find(x=>x.id==='s4').planDate===today()"), "and is")
+        # the message says why it stays
+        put(pg, "dd", due="@0"); until(pg, "tasks.some(x=>x.id==='dd')"); pg.evaluate("setDay('dd',plusDays(5),true)"); pg.wait_for_timeout(200); ok("موعدها النهائي" in pg.inner_text("#toast"), "another day for a task due today: " + pg.inner_text("#toast")); pg.evaluate("setDay('dd','')"); pg.wait_for_timeout(200); ok("موعدها النهائي" in pg.inner_text("#toast"), "or none: " + pg.inner_text("#toast"))
+
+def waiting_is_not_missing():
+    with page(1280, 900) as pg:
+        pg.wait_for_timeout(500); clean(pg); pg.evaluate("db.collection('config').doc('eventlog').set({since:plusDays(-40),reasons:EV_DEF,hardDays:{},sheetTime:'23:59'})"); until(pg, "evActive()")
+        for i in range(5): put(pg, "w%d" % i, planDate="@-20")
+        put(pg, "p5", planDate="@-6"); put(pg, "s5", parentId="p5"); until(pg, "tasks.some(x=>x.id==='s5')"); st = lambda: pg.evaluate("dsStats(plusDays(-1)).planned"); was = st(); pg.tab("today"); pg.evaluate("()=>{ndOpenBox=true;render()}"); ok("w0" in boxed(pg) and "p5" in boxed(pg), "setup: they wait in the line")
+        for i in ["w%d" % i for i in range(5)] + ["p5"]: pg.evaluate("i=>ndGive(i,'today')", i)
+        until(pg, "tasks.find(x=>x.id==='p5').planDate===today()"); ok(st() == was, "days in the line were not planned days: yesterday's sheet is as it was: %s %s" % (was, st())); ok(len(t(pg, "w0")["pp"]) == 3, "the days that put it in the line are kept: %s" % t(pg, "w0")["pp"])
+
+def double_tap():
+    with page(390, 844) as pg:
+        pg.wait_for_timeout(500); clean(pg)
+        for i in ("x1", "x2", "x3"): put(pg, i, planDate="@-4")
+        until(pg, "tasks.some(x=>x.id==='x3')"); pg.tab("today"); open_box(pg); b = pg.locator('#view [data-nd="later"]').first.bounding_box(); first = boxed(pg); pg.mouse.dblclick(b["x"] + 10, b["y"] + 10); pg.wait_for_timeout(500)
+        ok(len(boxed(pg)) == 2, "a double tap moves one task: %s" % boxed(pg)); gone = [i for i in first if i not in boxed(pg)]; ok(len(gone) == 1 and "تاسك " + gone[0] in pg.inner_text("#toast"), "and the message names it: " + pg.inner_text("#toast"))
+
 a = box_and_today(None); b = box_and_today(SB_BUILD)
 ok(a == b, "both stores show the same «اليوم»: %s %s" % (a, b))
 for build in (None, SB_BUILD): actions(build); by_hand(build)
+for build in (None, SB_BUILD): deadlines_and_buttons(build)
+waiting_is_not_missing(); double_tap()
 review_fixes(); only_the_box(); midnight_in_the_editor(); third_is_logged_as_it_is()
 with_the_log_off(); the_day_passes(); no_day_filter(); count_in_details(); phone()   # last: touch() stays on
 done()

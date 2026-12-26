@@ -58,4 +58,21 @@ for build in (None, SB_BUILD):
         pg.evaluate("menuHide.add('notes');render()")
         ok(pg.locator(".cl-notes").count() == 0, "with the notes hidden from the menu, the card does not offer them")
         ok(not pg.errs, f"no script errors {pg.errs[:2]}")
+# the review of #239
+for build in (None, SB_BUILD):
+    with page(390, 844, **({"build": build} if build else {})) as pg:
+        pg.evaluate("Promise.all([['cA',{name:'شركة أ',mode:'package',target:8,since:'2026-12-01'}],['cB',{name:'شركة ب'}],['cC',{name:'شركه أ'}],['cD',{name:'شركة د',mode:'package',target:4,since:'2026-11-01'}]].map(([i,d])=>db.collection('clients').doc(i).set({createdAt:1,target:null,since:'',...d})))"); until(pg, "clients.some(c=>c.name==='شركة د')")
+        pg.evaluate("Promise.all(['شركة أ','شركة ب','شركه أ','شركة د'].map((c,i)=>db.collection('tasks').doc('ct'+i).set({title:'شغل',area:'work',pri:'blue',status:'open',planDate:'',createdAt:1,client:c})))"); until(pg, "tasks.some(t=>t.id==='ct3')"); pg.tab("clients")   # a client with no open work is folded away
+        # an empty box left open for one client does not take the words about another
+        pg.evaluate("kNewFor('شركة أ')"); until(pg, "kc.open"); pg.evaluate("goView('clients')"); pg.evaluate("kNewFor('شركة ب')"); ok(pg.evaluate("[kc.open,kc.client,kc.back]") == [True, "شركة ب", "clients"], "the new note is for the client that was pressed: %s" % pg.evaluate("[kc.open,kc.client,kc.back]"))
+        pg.evaluate("goView('clients')"); pg.evaluate("goView('notes')"); ok(not pg.evaluate("kc.open"), "an empty box does not wait, tied to a client, for a note about something else")
+        pg.evaluate("kNewFor('شركة أ')"); pg.keyboard.type("كلام لم يُحفظ"); pg.evaluate("goView('clients')"); pg.evaluate("kNewFor('شركة ب')"); ok(pg.evaluate("[kc.client,kc.text]") == ["شركة أ", "كلام لم يُحفظ"], "one with words stays as it is"); pg.evaluate("kcClose()"); until(pg, "!kc.open"); pg.tab("clients")
+        def rename(a, b):
+            pg.evaluate("a=>{clOpen=clEdit=a;clMode='';render()}", a); pg.fill("#cl-name", b); pg.locator("form[data-clsave2] button[type=submit]").click(); pg.wait_for_timeout(700)
+        rename("شركه أ", "شركة أ"); c = pg.evaluate("clients.filter(c=>c.name==='شركة أ')"); ok(len(c) == 1 and (c[0]["mode"], c[0]["target"], c[0]["since"]) == ("package", 8, "2026-12-01"), "a second spelling joins the client: its package stays: %s" % c)
+        rename("شركة د", "شركة أ"); c = pg.evaluate("clients.filter(c=>/أ|د/.test(c.name)).map(c=>[c.name,c.target])"); ok(sorted(c) == [["شركة أ", 8], ["شركة د", 4]] and "باكدج" in pg.inner_text("#toast"), "two packages are not joined: %s %s" % (c, pg.inner_text("#toast"))); pg.evaluate("clEdit=null;render()")
+        # notes that have not come
+        pg.evaluate("()=>{arrived.notes=false;notes=[];clOpen='شركة ب';render()}"); ok("لا ملاحظات بعد" not in pg.inner_text("#view") and "التحميل" in pg.inner_text(".cl-notes >> nth=0"), "notes that have not come are not «none»"); rename("شركة ب", "شركة ج"); ok(pg.evaluate("clients.some(c=>c.name==='شركة ب')") and "الملاحظات" in pg.inner_text("#toast"), "and no new name before they come: " + pg.inner_text("#toast"))
+        pg.evaluate("()=>{arrived.notes=true}"); pg.evaluate("db.collection('trash').doc('tr1').set({kind:'note',id:'x',oid:'nz',data:{text:'قديمة',client:'شركة ب'},subs:[],title:'',deletedAt:Date.now()})") if False else pg.evaluate("toTrash('note',{id:'nz',text:'قديمة',client:'شركة ب'},[])"); until(pg, "trash.some(x=>x.oid==='nz')"); rename("شركة ب", "شركة ج"); ok(until(pg, "trash.find(x=>x.oid==='nz').data.client==='شركة ج'"), "a note in the bin gets the new name too")
+        ok(not pg.errs, f"no script errors {pg.errs[:2]}")
 done()

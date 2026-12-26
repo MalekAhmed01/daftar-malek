@@ -2194,7 +2194,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .an-plot svg{width:100%;height:100%;display:block}
 .an-grid{stroke:var(--grid);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
 .an-area{fill:var(--accent);opacity:.14}
-.an-hits{position:absolute;inset:0;display:flex}
+.an-hits{position:absolute;inset:0;display:flex;touch-action:pan-y}
 html body #view .an-hits button{all:unset;flex:1;cursor:pointer}
 html body #view .an-hits button:is(:hover,[aria-pressed=true],:focus-visible){background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .an-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}

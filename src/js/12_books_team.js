@@ -9,7 +9,7 @@ function bookBlock(t){const b=t.book||{},total=b.total||0,page=Math.min(b.page||
   return `${bookFileBlock(t)}<section class="section bk"><div class="bk-now">
       ${b.author?`<div class="bk-author">${esc(b.author)}</div>`:""}
       <form class="bk-log" data-bklog="${esc(t.id)}"><label for="bk-page-${esc(t.id)}">وصلت لصفحة</label><input id="bk-page-${esc(t.id)}" type="number" min="0" max="${total||5000}" value="${page||""}" placeholder="${page}" inputmode="numeric"><span class="bk-of">من ${total}</span><button class="btn primary" type="submit">سجّل</button>
-        <button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
+        <button type="button" class="c-today ${on?"on":""}" data-plan="${esc(t.id)}" data-plan-on="${on?1:0}" aria-pressed="${on}">${on?"✓ النهارده":"+ النهارده"}</button></form>
       <div class="bk-stats">${left?`<span>فاضل <b>${left}</b> صفحة</span>`:`<span><b>وصلت لآخر الكتاب.</b></span>`}
         ${pc.pages?`<span>آخر أسبوعين: ${pc.pages} صفحة في ${pc.days===1?"يوم واحد":pc.days===2?"يومين":pc.days+(pc.days<=10?" أيام":" يوم")}</span>`:""}
         ${eta?`<span>بالمعدل ده هتخلصه في حوالي ${eta} ${eta===1?"يوم":eta===2?"يومين":eta<=10?"أيام":"يوم"}</span>`:""}</div>

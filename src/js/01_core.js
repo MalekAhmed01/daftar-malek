@@ -124,15 +124,16 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
 }
 function subRow(s){
   const done=s.status==="done";
-  const planned=!done&&s.planDate&&s.planDate>=today(), late=!done&&s.planDate&&s.planDate<today(), onS=(planned||late)&&!needsDay(s);
+  const planned=!done&&s.planDate&&s.planDate===today(), late=!done&&s.planDate&&s.planDate<today(), onS=(planned||late)&&!needsDay(s);
   const meta=[];
   if(s.due)meta.push(`<span class="tag ${!done&&s.due<today()?"late":""}">ديدلاين ${esc(fmtDay(s.due))}</span>`);
   if(late)meta.push(`<span class="tag late">متأجل من ${esc(fmtDay(s.planDate))}</span>`);
+  if(!done&&s.planDate&&s.planDate>today())meta.push(`<span class="tag">${esc(dayLabel(s.planDate))}</span>`);
   if(s.park&&!done)meta.push(`<span class="tag">لاحقاً</span>`);
   return `<div class="sub p-${esc(s.pri||"black")} ${done?"is-done":""}">
     <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(s.id)}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
-    ${done?"<span></span>":`<button class="mini ${onS?"on":""}" ${onS&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}"`} type="button">${onS?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
+    ${done?"<span></span>":`<button class="mini ${onS?"on":""}" ${onS&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}" data-plan-on="${onS?1:0}"`} type="button">${onS?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
 }
 function subsBlock(t,subs){
   return `<div class="subs">${subs.map(subRow).join("")}

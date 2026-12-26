@@ -1,7 +1,7 @@
 /* ===== «تحتاج إلى موعد» (#77): tasks that wait for the user to give them a day =====
    Nothing is moved or written for this: where a task belongs is worked out when the page is drawn, from what is stored. So two devices
    can never disagree, and a task comes back as soon as it gets a day. var and function: the first draw can come before this file runs.
-   In the box: an open task with no deadline, not repeating, not marked «لاحقاً», with no day ahead of it, and one of
+   In the box: an open task with no deadline (a main task that holds others may have one, until it is near), not repeating, not marked «لاحقاً», with no day ahead of it, and one of
      - put off 3 days or more (the count restarts from ppFrom);
      - a main task that holds others (a project, a course, a book) whose day passed: «اليوم» shows those on their day only;
      - a main task created from ND_FROM on that never had a day. */
@@ -21,17 +21,19 @@ function ndCount(t,enough=Infinity){
   return n}
 function needsDay(t){
   /* a day of today or later is one that was chosen: the third «أجّل» takes the day off, and a day given by hand always shows */
-  if(!t||t.status==="done"||t.repeat||t.due||t.park||(t.planDate&&t.planDate>=today()))return false;
+  if(!t||t.status==="done"||t.repeat||(t.due&&(!isLong(t)||dueSoon(t)))||t.park||(t.planDate&&t.planDate>=today()))return false;
   if(ndCount(t,ND_DAYS)>=ND_DAYS)return true;
   if(t.parentId)return false;
   if(t.planDate)return isLong(t)&&!subsOf(t.id).some(s=>s.status!=="done"&&s.planDate>=today());
   return !t.ppFrom&&!(t.pp||[]).length&&!t.lessonOf&&!t.assignee&&!!t.createdAt&&ymd(new Date(t.createdAt))>=ND_FROM&&!isLong(t)}
+/* a deadline that puts nothing in «اليوم» by itself: put off to «لاحقاً» when it had come already, or somebody else's task that was not given a day here */
+function dueQuiet(t){return !!t.park&&t.due<=ymd(new Date(t.park.at||0))||!!t.assignee&&!t.planDate}
 /* a deadline today, tomorrow or past puts a task in «اليوم» by itself, unless it was given a day of its own up to the deadline */
-function dueSoon(t){return !!t.due&&t.due<=plusDays(1)&&!(t.planDate&&t.planDate>today()&&t.planDate<=t.due)}
+function dueSoon(t){return !!t.due&&t.due<=plusDays(1)&&!dueQuiet(t)&&!(t.planDate&&t.planDate>today()&&t.planDate<=t.due)}
 /* a deadline today or past keeps a task in «اليوم» whatever day it is given: the message after putting it off says so */
 function dueStays(t){return !t.repeat&&!!t.due&&t.due<=today()}
 /* its deadline alone keeps it in «اليوم»: taking its day off would change nothing on that page */
-function dueHolds(t){return !t.repeat&&!!t.due&&t.due<=plusDays(1)}
+function dueHolds(t){return !t.repeat&&!!t.due&&t.due<=plusDays(1)&&!dueQuiet({...t,planDate:""})}
 /* «it is on a day»: what the «today» buttons and the row menu show and undo, so that each does what its words say */
 function planOn(t){
   if(needsDay(t))return false;
@@ -43,6 +45,13 @@ function ndMissed(from,to){
   if(from&&to&&to>from)return [from,...evDays(evAdd(from,1),evAdd(to,-1)).filter(x=>x<=T)];
   if(from&&!to&&from<=T)return evDays(from,T);
   return []}
+/* the same for a task that is moved: the days it waited in the box are not missed days, it was not in «اليوم» then. A sheet of one of them must stay as it was */
+function ndMissedBy(old,to){
+  const l=ndMissed(old.planDate||"",to);if(!l.length||!needsDay(old))return l;
+  if(isLong(old))return l.slice(0,1);
+  const after=old.ppFrom||"",floor=evFloor(old),had=new Set((old.pp||[]).filter(d=>d>after&&d>=floor)),out=[];
+  for(const d of l){if(had.size>=ND_DAYS)break;out.push(d);if(d>after&&d>=floor)had.add(d)}
+  return out}
 /* where the count starts again for a task given the day «to» on purpose */
 function ndFresh(to){const before=evAdd(to,-1);return before<today()?before:today()}
 /* on its day, today or earlier, and not waiting for a new one */
@@ -78,17 +87,18 @@ function ndRow(t){
 function ndBox(){
   const l=sortTasks(tasks.filter(needsDay));if(!l.length)return "";
   return `<section class="section nd ${ndOpenBox?"":"folded"}"><h2><button type="button" class="fold" data-ndfold="1" aria-expanded="${ndOpenBox}">${ARR}<span class="h-t">تحتاج إلى موعد: ${l.length}</span></button></h2>${ndOpenBox?l.map(ndRow).join(""):""}</section>`}
+var ndLast={id:"",at:-1e9,x:0,y:0};
 async function ndGive(id,kind){
   const t=tasks.find(x=>x.id===id);if(!t)return;
   const undo=undoMove(t),at=[...document.querySelectorAll("#view [data-ndrow]")].findIndex(e=>e.dataset.ndrow===id);
-  let ok=false,said="";
+  const name=`«${clip(t.title,30)}»`;let ok=false,said="";
   if(kind==="later"){
-    said="انتقلت إلى «لاحقاً»، وتجدها في «الكل» تحت «بدون يوم»";
+    said=`انتقلت ${name} إلى «لاحقاً»، وتجدها في «الكل» تحت «بدون يوم»`;
     window.evSrc="decision";
     try{const p=write(id,{planDate:"",park:{at:Date.now(),why:""},ppFrom:today()});window.evSrc=null;ok=await p}finally{window.evSrc=null}
     if(ok)evSave(evBase("parked",t,{src:"ui"}))}
   else{
-    said=kind==="today"?"انتقلت إلى «اليوم»":"انتقلت إلى الغد";
+    said=kind==="today"?`انتقلت ${name} إلى «اليوم»`:`انتقلت ${name} إلى الغد`;
     ok=await write(id,{planDate:kind==="today"?today():plusDays(1)})}
   render();
   if(!ok)return;
@@ -101,5 +111,9 @@ async function ndGive(id,kind){
 document.addEventListener("click",e=>{
   const f=e.target.closest("[data-ndfold]");
   if(f){ndOpenBox=!ndOpenBox;render();const n=document.querySelector("[data-ndfold]");if(n)n.focus({preventScroll:true});return}
-  const b=e.target.closest("[data-nd]");if(b){ndGive(b.dataset.ndid,b.dataset.nd);return}
+  const b=e.target.closest("[data-nd]");if(b){
+    /* the second tap of a double tap lands on the task that took this one's place (a press of the keyboard has no place: detail 0) */
+    const id=b.dataset.ndid;
+    if(e.detail&&id!==ndLast.id&&e.timeStamp-ndLast.at<400&&Math.hypot(e.clientX-ndLast.x,e.clientY-ndLast.y)<24)return;
+    ndLast={id,at:e.timeStamp,x:e.clientX,y:e.clientY};ndGive(id,b.dataset.nd);return}
   if(e.target.closest("[data-noday]")){ndNoDay=!ndNoDay;renderChips();render();const n=document.querySelector("#chips [data-noday]");if(n)n.focus({preventScroll:true})}});

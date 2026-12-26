@@ -5,7 +5,7 @@ SEED = """()=>{const d=n=>plusDays(-n);
   tasks=[...Array(5)].map((_,i)=>({id:'an'+i,title:'t'+i,area:'work',status:'done',doneDate:d(i)}))
     .concat([{id:'old',title:'old',area:'work',status:'done',doneDate:d(45)},{id:'old2',title:'old',area:'work',status:'done',doneDate:d(46)},{id:'old3',title:'old',area:'work',status:'done',doneDate:d(70)}]);
   sessions=[{id:'a',area:'work',min:90,date:d(1)},{id:'b',area:'study',min:30,date:d(2)},{id:'c',area:'work',min:600,date:d(45)}];
-  routineItems=[{id:'x',t:'رياضة'}];routineDays={[d(0)]:{done:{x:true}},[d(1)]:{done:{x:true}}};
+  routineItems=[{id:'x',t:'رياضة'}];routineDays={[d(0)]:{done:{x:true}},[d(1)]:{done:{x:true}},[d(40)]:{done:{x:true}}};
   mnyOn=false;render()}"""
 
 for build in (None, SB_BUILD):
@@ -89,4 +89,15 @@ for store in ({},{"build":SB_BUILD}):
         pg.evaluate("render()"); ok("321" in pg.inner_text("#view [data-an='money'] .an-lead"),"and a redraw keeps the choice")
         ok(pg.locator("#view [data-an='done'] .an-delta").count()==0,"no comparison when the records do not cover the 30 days before")
         ok(not pg.errs, f"no script errors {pg.errs[:2]}")
+# the review of #240 and #241
+with page(390, 844, build=SB_BUILD) as pg:
+    pg.evaluate("goView('analytics')"); pg.evaluate("""()=>{const d=n=>plusDays(-n);arrived.tasks=arrived.routine=true;tasks=[0,1,2].flatMap(n=>[1,2,3,4,5].map(i=>({id:n+'t'+i,title:'t',area:'work',status:'done',doneDate:d(n)})));routineItems=[{id:'x',t:'أ'},{id:'y',t:'ب'}];
+      routineDays=Object.fromEntries([0,1,2].map(n=>[d(n),{done:{x:true,y:true}}]));sessions=[];mnyOn=true;arrived.moneymonths=false;mnyM={[today().slice(0,7)]:{jobs:[{id:'j',price:900,paid:700}],exp:[]}};render()}""")
+    lead = pg.inner_text("#view [data-an='days'] .an-lead"); ok("المتوسط 5 " in lead and "3" in lead, "a notebook of 3 days: the average is over those days, and it says so: " + lead); ok(pg.inner_text("#view [data-an='adherence'] b") == "100%" and "3 من 3" in pg.inner_text("#view [data-an='habits']"), "the habits too: " + pg.inner_text("#view [data-an='adherence']"))
+    ok("التحميل" in pg.inner_text("#view [data-an='money']"), "money that has not come is not zero because of one row added here: " + pg.inner_text("#view [data-an='money']")[:80])
+    # a finger slides over the days
+    b = pg.locator("#view .an-hits").bounding_box(); pg.locator("#view .an-hits").scroll_into_view_if_needed(); b = pg.locator("#view .an-hits").bounding_box()
+    ev = lambda k, x: pg.evaluate("([k,x,y])=>{const e=document.elementFromPoint(x,y);(window.held=k==='pointerdown'?e:window.held||e).dispatchEvent(new PointerEvent(k,{bubbles:true,clientX:x,clientY:y,pointerType:'touch',isPrimary:true,buttons:k==='pointerup'?0:1}))}", [k, x, b["y"] + 50])
+    ev("pointerdown", b["x"] + 100); ev("pointermove", b["x"] + 150); ev("pointermove", b["x"] + 2); ev("pointerup", b["x"] + 2); lead = pg.inner_text("#view [data-an='days'] .an-lead"); ok(pg.evaluate("anPick.day===today()") and "5" in lead and "المتوسط" not in lead, "sliding to the edge shows today: " + lead)
+    pg.wait_for_timeout(500); pg.locator("#view .an-day[aria-pressed=true]").click(); ok("المتوسط" in pg.inner_text("#view [data-an='days'] .an-lead"), "pressing the chosen day again brings the average back"); ok(not pg.errs, f"no script errors {pg.errs[:2]}")
 done()
