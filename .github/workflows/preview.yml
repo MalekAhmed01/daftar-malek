@@ -1,6 +1,6 @@
 # A trial build of every pull request at /pr-preview/pr-<number>/, removed when the pull request closes.
-# Previews use the trial build (data from the "test" branch of the data repo, their own browser storage),
-# never the real notebook data. Pull requests from forks get no preview (no write token for them).
+# A preview is the trial copy (scripts/patch_trial.py): the page people use at /, with invented rows kept in the visitor's own browser.
+# It has no key and no Supabase project, so this build gets no secret. Pull requests from forks get no preview (no write token for them).
 name: Preview
 
 on:
@@ -28,13 +28,7 @@ jobs:
           python-version: "3.12"
       - name: Build the trial page
         if: github.event.action != 'closed'
-        env:
-          SLEEP_URL: ${{ secrets.APPSCRIPT_SLEEP_URL }}
-        run: |
-          mkdir -p appscript
-          [ -n "$SLEEP_URL" ] && printf '%s' "$SLEEP_URL" > appscript/sleep_url.txt || true
-          sh scripts/build_site.sh preview preview
-          rm -rf appscript
+        run: sh scripts/build_site.sh preview preview
       - name: Smoke check
         if: github.event.action != 'closed'
         run: |

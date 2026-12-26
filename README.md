@@ -2,7 +2,7 @@
 
 Malek's daily task notebook: today's tasks and subtasks, projects, courses and books, clients, Pomodoro, notes and journal, and a weekly review. The app itself is in Arabic (right-to-left).
 
-- **Site:** https://malekahmed01.github.io/daftar-malek/ (sign in with an account; trial build at `/test/`)
+- **Site:** https://malekahmed01.github.io/daftar-malek/ (sign in with an account; a trial copy with invented data, no sign-in, at `/test/`)
 - **Code:** one page (HTML, CSS and JavaScript, no libraries), built from the source in `src/`.
 - **Data:** not in this repository. It lives in Supabase, with one account per user. The older notebook at `/old/` keeps its data in a private repository (`daftar-malek-data`) and reaches it with a key stored only in the owner's browser.
 
@@ -23,8 +23,8 @@ Work is tracked on the [Daftar roadmap board](https://github.com/users/mwarith/p
 ## Changing and deploying
 
 - Every change goes on a new branch from `main`, then a pull request. Never push directly to `main`.
-- Every pull request runs the tests automatically and gets a preview at `/pr-preview/pr-<number>/` with synthetic data.
-- After a merge to `main`, GitHub Actions builds the site and the trial build, and deploys them to `gh-pages`.
+- Every pull request runs the tests automatically and gets a preview at `/pr-preview/pr-<number>/`: the same page as `/`, with invented data kept in your browser.
+- After a merge to `main`, GitHub Actions builds the site and the trial copy, and deploys them to `gh-pages`.
 
 ## Data format
 
