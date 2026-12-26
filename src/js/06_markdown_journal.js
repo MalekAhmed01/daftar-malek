@@ -38,7 +38,7 @@ let jBase="", jFile={}, jComposing=false;
    with the file's time then: an older copy that a sync program brings back takes nothing out.
    jFileSeen: days whose file was looked at in this visit (a text: what the file had, when the box was filled from it). jWait: days saved here whose file could not be written yet (only the dates, also kept for the next visit).
    jMem: what could not be kept in this browser (no room), for this visit. */
-const J_FILES="jfiles:"+location.pathname, J_WAIT="jwait:"+location.pathname;
+const J_FILES="jfiles:"+AT, J_WAIT="jwait:"+AT;
 let jMem={}, jWait=new Set(), jFileQ=Promise.resolve();try{jWait=new Set(JSON.parse(localStorage.getItem(J_WAIT)||"[]"))}catch(_){}
 /* the list is shared by the open tabs: only this day is put in or taken out */
 function jWaits(d,on){if(on)jWait.add(d);else jWait.delete(d);if(!vault)return;
@@ -184,7 +184,7 @@ document.addEventListener("keydown",e=>{if(mdOf(e.target).id!=="j-text"||!(e.alt
 // ---------- the Obsidian folder
 const FS_OK=typeof window.showDirectoryPicker==="function";
 let vault=null, vaultOk=false, vaultBooted=false, vFiles=[], vScanning=false, vQuery="", vOpen=null, vEdit=false, vDirty=false, vNew=false, roFiles=[];
-const VKEY="vault:"+location.pathname, V_OF="vaultof:"+location.pathname;   // the folder, and whose notebook it was linked to (an account or a data repo)
+const VKEY="vault:"+AT, V_OF="vaultof:"+AT;   // the folder, and whose notebook it was linked to (an account or a data repo)
 const vOwner=()=>String(db.uid||(db.cfg&&db.cfg.repo)||"").toLowerCase();
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idbGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(_){return null}}
@@ -228,7 +228,7 @@ const encPath=p=>p.split("/").map(encodeURIComponent).join("/");
 const toB64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;r.readAsDataURL(blob)});
 function b64Blob(b64,type){const s=atob(String(b64).replace(/\s/g,""));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
 function idb2(){return new Promise((res,rej)=>{const r=indexedDB.open("daftar-blobs",1);r.onupgradeneeded=()=>r.result.createObjectStore("b");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-const bKey=p=>location.pathname+"|"+p;
+const bKey=p=>AT+"|"+p;
 async function idbB(mode,k,v){const d=await idb2();return new Promise((res,rej)=>{const t=d.transaction("b",mode==="get"?"readonly":"readwrite");const s=t.objectStore("b");
   const q=mode==="get"?s.get(k):mode==="put"?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 const blobCache=new Map(),blobShas=new Map();   // the sha says which version of the file the kept copy is

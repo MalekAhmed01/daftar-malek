@@ -1,6 +1,6 @@
 // A PDF for a book (#54): the file is kept on this device only (IndexedDB, not in the notebook: GitHub is no place for big files, #53).
 // What syncs is what is in the book itself: my page, the reading log and the notes tied to a page.
-var BK_MAX=200*1024*1024, BK_DB="daftar-books:"+location.pathname;
+var BK_MAX=200*1024*1024, BK_DB="daftar-books:"+AT;
 var bkMeta=bkMeta||{}, bkOpen="", bkUrl="";   // var: the first render can run before this file is reached   // bkMeta: task id → {name,size} | null (no file) | undefined (not looked yet)
 function bkStore(mode,fn){return new Promise((res,rej)=>{const o=indexedDB.open(BK_DB,2);o.onupgradeneeded=()=>["files","covers"].forEach(n=>{if(!o.result.objectStoreNames.contains(n))o.result.createObjectStore(n)});o.onerror=()=>rej(o.error);
   o.onsuccess=()=>{const db=o.result,tx=db.transaction(["files","covers"],mode),r=fn(tx.objectStore("files"),tx.objectStore("covers"));db.onversionchange=()=>db.close();
@@ -44,7 +44,7 @@ const bkPageNow=()=>{const t=tasks.find(x=>x.id===bkOpen),max=bkDoc?bkDoc.numPag
 // pdf.js (#54) is a separate file next to the page, loaded the first time a book is opened. If it can't load, the browser's own viewer is used.
 const BK_PDFJS="vendor/pdfjs-6.5.438/";
 var bkLib=null,bkDoc=null,bkTask=null,bkSeq=0,bkRtl=true,bkStart=0,bkFromNote=false,bkZoom=1,bkToc=[],bkTab="notes",bkSess=0,bkLoading=false,bkWide=true;
-const BK_LOOK="daftar-reader:"+location.pathname;
+const BK_LOOK="daftar-reader:"+AT;
 const bkTheme=()=>{try{const v=localStorage.getItem(BK_LOOK);return v==="white"||v==="night"?v:"paper"}catch(_){return "paper"}};
 // where I am: the count, the slider and the side panel follow the page box
 function bkSync(){const box=$("#br-page"),t=tasks.find(x=>x.id===bkOpen);if(!box||!t)return;const max=bkDoc?bkDoc.numPages:(t.book.total||5000),p=Math.min(max,bkPageNow()),r=$("#br-range");

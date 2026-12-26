@@ -2,6 +2,7 @@
 # A real local server stands for GitHub Pages (a worker does not run on the faked github.io pages of the other tests):
 # "down" hangs up without an answer, "error" answers 503, "busy" 429, "slow" answers after 9 s,
 # "cut" hangs up in the middle of the page and "stall" stops there for 9 s.
+# "main slow" and "main gone": this copy's page comes at once, the main address above it after 9 s, or not at all.
 import os
 os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"   # the worker's own requests (fonts) go to the fakes too
 import glob, http.server, json, re, shutil, tempfile, threading, time
@@ -37,7 +38,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body[:len(body) // 2]); self.wfile.flush()
             if mode["v"] == "stall": time.sleep(9)
             self.close_connection = True; return
-        slow = mode["v"] == "slow"
+        above = self.path.split("?")[0] == "/"
+        if above and mode["v"] == "main gone": self.send_error(404); return
+        slow = mode["v"] == "slow" or above and mode["v"] == "main slow"
         if slow: late.append(1); time.sleep(9)
         try: super().do_GET()
         except (BrokenPipeError, ConnectionResetError): pass
@@ -155,6 +158,8 @@ with sync_playwright() as p:
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write('<!doctype html><meta charset="utf-8"><meta name="daftar-moved" content="1"><title>moved</title><p>moved</p>')
     pg.evaluate("nvCheck(true)"); pg.wait_for_timeout(700); ok(kept() == "333333333333", "a version check that sees a moved page does not keep it")
     open_(); pg.wait_for_timeout(700); ok(pg.locator("#view").count() == 0 and kept() == "333333333333", "opening it shows the moved page, and the kept one is still the notebook")
+    for v, what in (("main slow", "a weak line: the moved page is small and comes at once, the page it sends to does not"), ("main gone", "the page it sends to is not there")):
+        net(v); t = time.time(); open_(); took = time.time() - t; ok(nv() == "333333333333" and took < 8, f"{what}: the notebook that is kept opens ({took:.1f}s)")
     net("down"); open_(); ok(nv() == "333333333333", "no network: the notebook opens")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(was); net("up"); open_()
 

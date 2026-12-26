@@ -9,6 +9,8 @@ const CACHE = "daftar-offline:" + new URL(HOME).pathname;   // the storage is sh
 const ASSETS = ["manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"].map(f => HOME + f);
 // an address that became src/pwa/moved.html: what is kept stays the notebook, because the main address may not have been opened on this device yet
 const moved = async res => (await res.text()).slice(0, 1000).includes('name="daftar-moved"');
+// that page is small and comes at once, also on a line too weak for the page it sends to: it is shown in place of a kept notebook only when that one has arrived
+const reached = () => fetch(new URL("../", HOME), { cache: "no-cache" }).then(async res => { await res.blob(); return res.ok; }).catch(() => false);
 const FONTS = ["https://fonts.googleapis.com/", "https://fonts.gstatic.com/"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(async c => {
@@ -47,6 +49,7 @@ async function page(e) {
     if (!res.ok || res.redirected) return res;
     // with a kept copy, take the new page only when all of it has arrived: a connection that stops half way shows the kept one
     const full = old ? new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers }) : res;
+    if (old && await moved(full.clone()) && !await reached()) return old.clone();
     if (c) { const copy = full.clone(); e.waitUntil(moved(full.clone()).then(m => m || c.put(HOME, copy)).catch(() => {})); }   // full storage: the answer still reaches the page
     return full;
   });
