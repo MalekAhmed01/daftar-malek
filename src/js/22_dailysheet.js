@@ -81,7 +81,7 @@ function dsShowBar(){
 function dsDueOpen(){
   const d=dsTarget(),s=dsSnz(d);
   if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.querySelector(".welcome"))return "";
-  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return "";/* not on top of something being typed */
+  if(focusEl()&&/^(INPUT|TEXTAREA)$/.test(focusEl().tagName))return "";/* not on top of something being typed */
   let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
   return seen===d+":"+s.n?"":d}
 /* closing old days and opening by itself wait for GitHub; offline the bar is the reminder */

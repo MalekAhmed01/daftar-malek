@@ -211,6 +211,20 @@ A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). T
 
 `src/js/41_insights.js`: plain sentences from tasks and routine days, computed in the page. A comparison is shown only with at least 3 days on each side. Tests: `t_insights.py`.
 
+## The writing box of the notes and the journal
+
+`src/js/47_md_editor.js`. The text is Markdown and its look shows while typing; the signs (`**`, `##`) show only where the cursor is. The
+`<textarea>` (`#j-text`, `#n-text`, `#km-text`) stays in the page, out of sight, and is still the box: read and write its `value`, selection and
+`readOnly` as before, and listen to its `input`. The editor is only drawn over it (`mdMount`, called by `render()` and `kmPaint()`), and what is
+typed reaches the textarea at once. The focus is on the editor, so ask `focusEl()` or `mdOf(element)`, not `document.activeElement`, which box it is.
+The same note or day drawn again keeps its undo history; another one starts a new one. Alt+Enter ticks the box of the line, or opens the link at the cursor. Not drawn yet: tables, pictures, `[[links]]` and `#tags`.
+
+The editor is **CodeMirror 6** (MIT) in `src/vendor/codemirror-6.44.3/`, about 100 KB on the line, loaded when the notes or the journal open and kept by
+`sw.js`. If it cannot load, the plain textarea and the notes' read view (`mdToHtml`) are used. To update: change the versions in
+`scripts/codemirror/package.json`, run `npm install --ignore-scripts && npm run build` there (`package-lock.json` pins every package), put the file in a
+new versioned folder with its LICENSE, and change `MD_LIB` and the smoke check. `entry.mjs` lists what the page uses from it. The page's own build does not need npm.
+Tests: `t_md_editor.py` (journal), `t_md_notes.py`, `t_md_states.py` (closed notebook, slow or broken file, composing, keys, touch); `harness.py` sends a click on a covered textarea to its editor.
+
 ## Journal and the Obsidian folder
 
 `src/js/06_markdown_journal.js`. A day is saved with `patch` (`{was}`), so typing on a page that did not load, or in an old offline copy, is merged

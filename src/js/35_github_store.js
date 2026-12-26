@@ -375,7 +375,7 @@ document.addEventListener("click",e=>{
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
   jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
-    if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
+    if(view==="notes"&&notesMode==="journal"&&(focusEl()||{}).id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));fFollow();
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});

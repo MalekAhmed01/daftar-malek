@@ -11,7 +11,7 @@ const pkFine=matchMedia("(pointer:fine)"),pkIs=e=>!!(e&&e.matches&&e.matches(PK_
 let pkI=null,pkShut=null,pkEl=null,pkFrom=null,pkView="d",pkDay="",pkTm="",pkTouch=false,pkBuf="",pkBufT=0,pkTab=false;   // the open field, its popup, what had focus before, d/m/y or t, the day in focus, the time in the middle
                                    // pkTouch: the time was changed here; pkBuf: digits typed so far; pkShut: the field whose popup this very press has just closed
 // the field someone is in: while the popup is open that is its field, though the focus itself is in the popup. For every «do not redraw while typing»
-const focusEl=()=>pkI||document.activeElement;
+const focusEl=()=>pkI||mdOf(document.activeElement);   // the writing box counts as its textarea (47_md_editor.js)
 const pkFmt=(d,o)=>new Date(cdnMs(d)).toLocaleDateString("ar-u-nu-latn",{timeZone:"UTC",...o});
 const pkLong=d=>pkFmt(d,{day:"numeric",month:"long",year:"numeric"});
 const pkAdd=(d,n)=>cdnDay(cdnMs(d)+n*864e5);

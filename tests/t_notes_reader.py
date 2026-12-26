@@ -29,10 +29,10 @@ with page(1280,850) as pg:
     pg.fill("#k-q",""); pg.wait_for_timeout(200); ok(len(ids(pg))==3 and pg.evaluate("document.activeElement.id")=="k-q","cleared, focus stays")
     # read view
     pg.click('.kcard[data-nid="n3"] .k-title'); pg.wait_for_timeout(200)
-    ok(pg.locator("#kmodal .km-read h3").count()==1 and pg.locator("#kmodal .km-read b").count()==1 and pg.locator("#km-text").count()==0,"a markdown note opens formatted")
-    ok(pg.locator('#kmodal .km-read a[href="https://example.com/brief"]').count()==1,"links can be opened")
-    ok(pg.locator("#kmodal .km-read img").count()==0 and not pg.evaluate("window.pwned"),"markup in a note stays text")
-    pg.click("#kmodal [data-kmedit]"); pg.wait_for_timeout(150); ok(pg.input_value("#km-text")==MD,"edit shows the text as written")
+    ok(until(pg,"document.querySelector('#kmodal .md-h2')&&document.querySelector('#kmodal .md-b')") and pg.locator("#kmodal .km-read").count()==0,"a markdown note opens formatted, ready to write")
+    ok(pg.locator('#kmodal .md-a[data-href="https://example.com/brief"]').count()==1,"links can be opened")
+    ok(pg.locator("#kmodal .cm-content img:not(.cm-widgetBuffer)").count()==0 and not pg.evaluate("window.pwned"),"markup in a note stays text")
+    ok(pg.input_value("#km-text")==MD,"the text is as written")
     # docked: the list stays usable, another card saves the first one
     box=pg.locator("#kmodal .kmod").bounding_box(); ok(box["height"]>700 and box["x"]<5,"docked at the side: "+str(box))
     pg.fill("#km-text",MD+"\nسطر زيادة")
@@ -76,11 +76,10 @@ with page(1280,850) as pg:
     pg.fill("#k-q","قهوه"); pg.click("[data-kcopen=text]"); pg.fill("#n-text","ملاحظة جديدة"); pg.click("[data-kcclose]"); pg.wait_for_timeout(1500)
     ok(pg.input_value("#k-q")=="" and "ملاحظة جديدة" in pg.inner_text("#k-res"),"a new note is not hidden by an old search")
     # copying another note while one is open keeps the open one's typing
-    opened("n3"); pg.click("#kmodal [data-kmedit]"); pg.fill("#km-text","قبل النسخ (https://example.com/a).")
+    opened("n3"); pg.fill("#km-text","قبل النسخ (https://example.com/a).")
     pg.locator('.kcard[data-nid="n2"]').hover(); pg.click('.kcard[data-nid="n2"] [data-kmenu^="more|"]'); pg.click('[data-kcopy="n2"]'); pg.wait_for_timeout(1500)
     ok(notes(pg)["n3"]["text"]=="قبل النسخ (https://example.com/a).","copy of another keeps the typing: "+notes(pg)["n3"]["text"][:40])
-    opened("n3"); ok(pg.locator('#kmodal .km-read a').first.get_attribute("href")=="https://example.com/a","punctuation is not part of a link")
-    ok("md" in pg.locator("#kmodal .km-read").get_attribute("class").split(),"the read view uses the markdown styles")
+    opened("n3"); pg.evaluate("document.activeElement.blur()"); ok(until(pg,"(document.querySelector('#kmodal .md-a')||{dataset:{}}).dataset.href==='https://example.com/a'"),"punctuation is not part of a link")
     pg.click('#kmodal [data-ntask]'); pg.wait_for_timeout(400)
     ok(pg.locator("#overlay").is_visible() and pg.locator("#kmodal").is_hidden(),"make a task: the note closes, the task window is not under it")
     pg.click("#ed-cancel")
@@ -89,6 +88,15 @@ with page(1280,850) as pg:
     opened("n3"); pg.click(".kpage>.kbar [data-klabels]"); b=pg.locator("#klab .kmod").bounding_box(); ok(b["width"]<=320 and b["height"]<700,"the labels window keeps its size beside an open note: "+str(b))
     pg.click("[data-klabclose]"); ok(pg.locator("#kmodal").is_visible(),"and the note is still there")
     add(pg,"n6",text="ك"*900); pg.wait_for_timeout(300); ok(len(pg.inner_text('.kcard[data-nid="n6"] .k-text'))<=400,"a row carries only the start of a long note")
+# the editor's file cannot load: the read view and the plain box, as before 26 Dec
+with page(1280,850,init="addEventListener('DOMContentLoaded',()=>{mdFailed=Date.now()+1e9})") as pg:
+    seed(pg); pg.click('.kcard[data-nid="n3"] .k-title'); pg.wait_for_timeout(200)
+    ok(pg.locator("#kmodal .km-read h3").count()==1 and pg.locator("#kmodal .km-read b").count()==1 and pg.locator("#km-text").count()==0,"no editor: a markdown note opens formatted")
+    ok(pg.locator('#kmodal .km-read a[href="https://example.com/brief"]').count()==1,"no editor: links can be opened")
+    ok("md" in pg.locator("#kmodal .km-read").get_attribute("class").split(),"no editor: the read view uses the markdown styles")
+    ok(pg.locator("#kmodal .km-read img").count()==0 and not pg.evaluate("window.pwned"),"no editor: markup in a note stays text")
+    pg.click("#kmodal [data-kmedit]"); pg.wait_for_timeout(150); ok(pg.input_value("#km-text")==MD and pg.locator(".mdx-box").count()==0,"no editor: edit shows the text as written")
+    pg.fill("#km-text",MD+"\nسطر"); pg.keyboard.press("Escape"); ok(until(pg,"notes.find(n=>n.id==='n3').text.endsWith('سطر')"),"no editor: it saves")
 with page(400,850) as pg:
     seed(pg)
     chips=pg.locator(".kpage>.kbar").bounding_box(); ok(chips["height"]<52,"phone: the labels are one row: "+str(chips["height"]))

@@ -123,9 +123,9 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
     <div class="jp-foot">${vault&&vaultOk?`بيتحفظ لوحده هنا، وكمان في Obsidian: <span dir="auto">${esc(jFolder())}/${d}.md</span>`:"بيتحفظ لوحده وانت بتكتب."}</div>
   </article>
   <aside class="jside">${dayCard(d)}
-    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
+    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(kPreview(jText(k)).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
-function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
+function jGrow(){const ta=$("#j-text");if(!ta||ta.md)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
 function jAfter(){requestAnimationFrame(jGrow);const d=jDay;if(!jFileSeen[d])jFileSync(d).catch(()=>{});jFilesOut()}
 const jFilesOut=()=>jWait.forEach(d=>{jFileSync(d).catch(()=>{})});
 const jFileSync=d=>jFileQ=jFileQ.catch(()=>{}).then(()=>jFileTurn(d));   // one at a time
@@ -147,7 +147,7 @@ async function jFileTurn(d){if(!(vault&&vaultOk))return;
     else took=false}   // older than what is stored: not shown, and looked at again before it is written
   if(text!==now){
     const ta=$("#j-text"),box=ta&&ta.dataset.day===d?ta:null;
-    if(!write&&!(box&&(document.activeElement===box||box.value!==jBase))){   // only shown, saved with the next edit
+    if(!write&&!(box&&(focusEl()===box||box.value!==jBase))){   // only shown, saved with the next edit
       jFile[d]={text,was:now,file:ft};if(box){box.value=text;jBase=now;jGrow()}else if(!ta)render();return}
     delete jFile[d];await jPut(d,text,now);jSync();jPaint()}   // the box takes it in, the caret stays
   if(took&&!back)await note(ft,r.mod);
@@ -179,7 +179,7 @@ document.addEventListener("click",async e=>{
   const dd=e.target.closest("[data-jday]");if(dd&&!dd.disabled){jGo(dd.dataset.jday);return}
   const jp=e.target.closest("[data-jprompt]");if(jp){const ta=$("#j-text");if(!ta)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n\n":"")+jp.dataset.jprompt+"\n";ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);jGrow();jSaveSoon();
     const pr=document.querySelector(".jp-prompts");if(pr)pr.remove();return}});
-document.addEventListener("keydown",e=>{if(e.target.id!=="j-text"||!(e.altKey))return;if(e.key==="ArrowRight"){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()-864e5)))}if(e.key==="ArrowLeft"&&jDay<today()){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()+864e5)))}});
+document.addEventListener("keydown",e=>{if(mdOf(e.target).id!=="j-text"||!(e.altKey))return;if(e.key==="ArrowRight"){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()-864e5)))}if(e.key==="ArrowLeft"&&jDay<today()){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()+864e5)))}});
 
 // ---------- the Obsidian folder
 const FS_OK=typeof window.showDirectoryPicker==="function";

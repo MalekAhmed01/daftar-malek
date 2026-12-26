@@ -818,6 +818,7 @@ body .rd-t .fbadge{font-size:12px}
   body .subprog{position:relative}
   /* an iPhone zooms in on any box with text under 16px and stays zoomed, cutting the page: 16px everywhere on a finger screen */
   body input:not([type=checkbox]):not([type=radio]):not([type=range]),body textarea,body select{font-size:17px!important}
+  body .mdx-box .cm-content{font-size:17px}
 }
 @media (min-width:2400px){html{zoom:1.15}}
 @media (max-width:600px){body .kcard .k-tools{display:none}body .kcard .k-pin:not([aria-pressed="true"]){display:none}body .kcard{padding-bottom:10px}}
@@ -1465,9 +1466,9 @@ header .date:empty{display:none}
 .jp-nav{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
 .jp-nav:hover{background:var(--paper);color:var(--ink)}.jp-nav:focus-visible{box-shadow:0 0 0 2px var(--accent)}.jp-nav[disabled]{background:var(--grid);color:var(--muted);cursor:not-allowed}
 .jp-back{text-align:center;margin:-2px 0 6px}
-#j-text.ruled{--lh:34px;--rule:color-mix(in srgb,var(--line) 70%,transparent);display:block;box-sizing:border-box;width:100%;min-height:calc(var(--lh)*12 + 12px);margin:0;border:0;border-radius:0;resize:none;overflow:hidden;
-  font:inherit;font-size:17px;line-height:var(--lh);color:var(--ink);background-color:transparent;padding:6px 28px 6px;
-  background-image:linear-gradient(to bottom,transparent calc(var(--lh) - 1px),var(--rule) calc(var(--lh) - 1px),var(--rule) var(--lh));background-size:100% var(--lh);background-position:0 6px;background-attachment:local;outline:none;box-shadow:none}
+#j-text.ruled{--lh:32px;display:block;box-sizing:border-box;width:100%;min-height:calc(var(--lh)*12 + 12px);margin:0;border:0;border-radius:0;resize:none;overflow:hidden;
+  font:inherit;font-size:17px;line-height:var(--lh);color:var(--ink);background:transparent;padding:6px 28px 6px;
+  outline:none;box-shadow:none}
 #j-text.ruled::placeholder{color:var(--muted)}
 .jp-prompts{display:flex;flex-wrap:wrap;gap:8px;padding:8px 28px 4px}
 .jp-prompts .chip{font-size:13px;padding:6px 12px}
@@ -2082,6 +2083,52 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
 .moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn,#bt-old a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .moved ul,#bt-late ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li,#bt-late li{overflow-wrap:anywhere}.moved small,#bt-late small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}
+/* ---------- the writing box of the notes and the journal (47_md_editor.js) ---------- */
+/* the textarea under it: out of sight, still the box that is read and saved */
+html body textarea.md-src.md-src.md-src{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;opacity:0;pointer-events:none;overflow:hidden;white-space:pre}
+.md-ro .md-bar{display:none}
+.mdx-box{position:relative;display:flex;flex-direction:column;min-width:0}
+.mdx-box .cm-editor{flex:1 1 auto;min-height:0;outline:none}
+.mdx-box .cm-scroller{font-family:inherit;line-height:inherit;overflow-x:hidden}
+.mdx-box .cm-content{padding:0;caret-color:var(--accent);text-align:start;min-width:0}
+.mdx-box .cm-line{padding:0;overflow-wrap:anywhere}
+.mdx-box .cm-placeholder{color:var(--muted)}
+.md-bar{display:flex;gap:2px;flex-wrap:wrap}
+.md-bar button{all:unset;box-sizing:border-box;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
+.md-bar button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}.md-bar button:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.md-bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (pointer:coarse){.md-bar button{width:44px;height:44px}}
+.md-sign{color:var(--muted);font-weight:400;text-decoration:none}
+.md-h1{font-size:26px;font-weight:700}.md-h2{font-size:20px;font-weight:700}.md-h3{font-weight:700}
+.md-b{font-weight:700}.md-i{font-style:italic}.md-s{text-decoration:line-through;color:var(--muted)}
+.md-m{background:color-mix(in srgb,var(--yellow) 32%,transparent);border-radius:3px}
+.md-c{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:4px;padding:0 3px}
+.md-a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.mdx-box .cm-line.md-li{padding-inline-start:calc(26px*(var(--d,0) + 1));text-indent:-26px}
+.md-point,.md-tick,.md-n{display:inline-block;text-indent:0;width:26px}
+.md-n{width:auto;min-width:22px;color:var(--muted)}
+.md-point::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);vertical-align:middle;margin-inline-start:7px}
+.md-tick{position:relative;height:1em;vertical-align:baseline;cursor:pointer}
+.md-tick::before{content:"";position:absolute;inset-inline-start:0;top:.02em;box-sizing:border-box;width:18px;height:18px;border:2px solid var(--muted);border-radius:5px}
+.md-tick::after{content:"";position:absolute;inset:-13px -9px}
+.md-tick[aria-checked="true"]::before{background:var(--done);border-color:var(--done)}
+.md-tick svg{position:absolute;inset-inline-start:2px;top:calc(.02em + 2px);width:14px;height:14px;fill:none;stroke:var(--ct-on-accent);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.md-done{color:var(--muted);text-decoration:line-through}
+.mdx-box .cm-line.md-q{border-inline-start:3px solid var(--accent);padding-inline-start:12px;color:var(--muted)}
+.mdx-box .cm-line.md-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;direction:ltr;background:color-mix(in srgb,var(--ink) 6%,transparent);padding-inline:8px}
+.md-hr{position:relative}.md-hr::after{content:"";position:absolute;inset-inline:0;top:50%;border-top:1px solid var(--line)}
+/* the journal: a plain page. It had ruled lines until 26 Dec 2026: headings, points and boxes do not sit on them */
+.md-day .cm-content{box-sizing:border-box;min-height:400px;padding:6px 28px;font-size:17px;line-height:32px}
+.md-day .cm-line.md-h1,.md-day .cm-line.md-h2{line-height:40px}
+.md-day .md-bar{position:sticky;top:0;z-index:2;background:var(--sheet);padding:2px 22px 4px}
+@media (max-width:640px){.md-day .cm-content{padding-inline:18px}.md-day .md-bar{padding-inline:12px}}
+/* the notes */
+.md-note{font-size:15px;line-height:1.7;color:var(--k-ink);gap:4px}
+.md-note .cm-content{min-height:44px}.md-note .cm-scroller{overflow-y:auto}
+.md-note .md-bar{margin-inline:-7px}
+.kcomp .md-note .cm-editor{max-height:55vh}
+.kmod .md-note{flex:1 1 auto;min-height:160px;max-height:55vh}
+@media (max-width:600px),(min-width:900px){.kmod .md-note{flex:1 1 0;max-height:none;font-size:17px;line-height:1.8}}
 
 /* «تحتاج إلى موعد» (48_needs_a_day.js): the name opens the task, the three choices sit beside it and drop under it on a phone */
 .nd h2 .h-t{font-size:15px}
