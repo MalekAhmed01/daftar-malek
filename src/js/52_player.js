@@ -3,16 +3,21 @@
    it is laid over that page's .wv-slot; on every other page it is a small box in a corner, once something was played.
    There is never more than one, and it is never hidden while it plays: YouTube's rules forbid both that and sound alone.
    YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
+/* one press on something from a listening list: it plays in the small card, where the press was */
+function wvListen(v){
+  if(v.id===wvPid&&wvFrame()){if(!wvOn&&wvKind(v)!=="spotify")wvPress("play");return}
+  wvAuto=true;wvStart(v,true)}
 function wvItem(){return watchList.find(v=>v.id===wvPid)}
 function wvFrame(){return document.querySelector("#wv-player iframe.wv-frame")}
-function wvStart(v){
+/* keep: asked for away from its page, so it is not taken away for not being on it */
+function wvStart(v,keep){
   if(v.id===wvPid&&wvFrame())return;
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
-  wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
+  wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?{listType:"playlist",list:v.ref,index:wvIdx,startSeconds:Math.floor(wvTime)}:null;
