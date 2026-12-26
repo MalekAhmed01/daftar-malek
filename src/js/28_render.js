@@ -115,7 +115,7 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(view==="week"||view==="analytics")render()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["week","analytics","clients","watch"].includes(view))render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   arrived[col]=false;render();

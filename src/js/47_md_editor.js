@@ -77,7 +77,7 @@ function mdNew(ta,key){
   el.className="mdx-box "+(ta.id==="j-text"?"md-day":"md-note");el.dataset.md=ta.id;el.mdBox=box;box.el=el;
   el.innerHTML=mdBar();
   mdView(box,EditorState.create({doc:ta.value,selection:{anchor:ta.value.length},extensions:[
-    mdSet.all,box.lock.of([]),placeholder(ta.placeholder),
+    mdSet.all,box.lock.of([]),placeholder(ta.placeholder),EditorView.scrollMargins.of(()=>mdMargins(box)),
     EditorView.contentAttributes.of({"aria-label":ta.getAttribute("aria-label")||"",spellcheck:"true",autocorrect:"on",autocapitalize:"sentences"}),
     EditorState.transactionFilter.of(tr=>mdLimit(box,tr)),
     EditorView.updateListener.of(u=>mdTyped(box,u))]}));
@@ -90,19 +90,32 @@ function mdNew(ta,key){
     if(to){e.preventDefault();to.focus()}});
   return box}
 
+/* what lies over the text of a day: the row of buttons, and the timer bar and the tabs at the bottom. The line with the cursor is kept clear of them */
+function mdMargins(box){
+  if(!box.el.classList.contains("md-day"))return null;
+  const bar=box.el.querySelector(".md-bar"),low=["#pomo","#tabs"].map($).filter(e=>e&&!e.hidden&&getComputedStyle(e).position==="fixed").map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2);
+  return {top:bar?bar.offsetHeight:0,bottom:low.length?innerHeight-Math.min(...low.map(r=>r.top)):0}}
+
 /* typed here: into the textarea, and the page hears about it as it always did */
 function mdTyped(box,u){
   if(!u.docChanged||u.transactions.some(t=>t.annotation(mdSet.fromPage)))return;
   box.write(u.state.doc.toString());
   box.ta.dispatchEvent(new Event("input",{bubbles:true}))}
 
-/* written by the page: only the part that differs changes, so the cursor stays; undo does not take it back, it was not typed here */
+/* written by the page: only the parts that differ change, each by itself, so the cursor and what undo knows of the lines between them stay in place.
+   Undo does not take it back, it was not typed here */
 function mdTake(box,t){
   const old=box.view.state.doc.toString();if(old===t)return;
-  let a=0,b=0;const n=Math.min(old.length,t.length);
-  while(a<n&&old[a]===t[a])a++;
-  while(b<n-a&&old[old.length-1-b]===t[t.length-1-b])b++;
-  box.view.dispatch({changes:{from:a,to:old.length-b,insert:t.slice(a,t.length-b)},annotations:[mdSet.fromPage.of(true),mdCm.Transaction.addToHistory.of(false)]})}
+  const A=old.split("\n"),at=[0];for(const l of A)at.push(at[at.length-1]+l.length+1);
+  const changes=lineHunks(A,t.split("\n")).map(([s,e,put])=>{
+    /* whole lines, with the line break before them, or after them at the top */
+    let from=at[s],to=at[e],ins=put.map(l=>l+"\n").join("");
+    if(e===A.length){to=old.length;ins=ins.slice(0,-1);if(s&&!put.length)from--;else if(s===e){from=to;ins="\n"+ins}}
+    const was=old.slice(from,to),n=Math.min(was.length,ins.length);let a=0,b=0;
+    while(a<n&&was[a]===ins[a])a++;
+    while(b<n-a&&was[was.length-1-b]===ins[ins.length-1-b])b++;
+    return {from:from+a,to:to-b,insert:ins.slice(a,ins.length-b)}});
+  box.view.dispatch({changes,annotations:[mdSet.fromPage.of(true),mdCm.Transaction.addToHistory.of(false)]})}
 
 /* as a textarea does at its maxlength: what fits goes in. Here it also says why */
 function mdLimit(box,tr){
@@ -133,7 +146,8 @@ function mdHook(ta,box){
   box.write=t=>V.set.call(ta,t);
   ta.classList.add("md-src");ta.tabIndex=-1;ta.setAttribute("aria-hidden","true");
   def("value",()=>V.get.call(ta),t=>{V.set.call(ta,t);mdTake(box,V.get.call(ta))});
-  ta.setSelectionRange=(a,b)=>view.dispatch({selection:{anchor:at(a),head:at(b)},scrollIntoView:view.hasFocus});
+  /* as in a textarea, the page does not move: a redraw puts the selection back while somebody reads another part. mdShow() goes to the cursor */
+  ta.setSelectionRange=(a,b)=>view.dispatch({selection:{anchor:at(a),head:at(b)}});
   def("selectionStart",()=>main().from,n=>ta.setSelectionRange(n,Math.max(n,main().to)));
   def("selectionEnd",()=>main().to,n=>ta.setSelectionRange(Math.min(n,main().from),n));
   def("scrollTop",()=>view.scrollDOM.scrollTop,n=>{view.scrollDOM.scrollTop=n});
@@ -141,6 +155,9 @@ function mdHook(ta,box){
   ta.focus=()=>view.focus();ta.blur=()=>view.contentDOM.blur();
   /* focused by the browser itself, not by the line above */
   ta.addEventListener("focus",()=>{if(!ta.md)return;ta.setSelectionRange(own("selectionStart").get.call(ta),own("selectionEnd").get.call(ta));view.focus()})}
+
+/* the page goes to the cursor, after words were put in for the user */
+function mdShow(ta){if(ta&&ta.md)ta.md.view.dispatch({scrollIntoView:true})}
 
 /* ---------- the row of buttons: a phone's keyboard has no # or [ ] near */
 function mdBar(){
@@ -292,7 +309,17 @@ function mdParts(cm){
   const line=v=>v.state.doc.lineAt(v.state.selection.main.head).text,inList=v=>PRE.test(line(v));
   /* a numbered line that moved in or out counts on from its new neighbour: only «1.» can open a list under another line */
   const shift=(v,move)=>{
-    if(!inList(v)||!move(v))return false;
+    if(!inList(v))return false;
+    if(move===cm.indentMore){
+      /* one step under the line above, no more: deeper it is no item any more. The first item has nothing to go under, so Tab leaves the text there */
+      const doc=v.state.doc,l=doc.lineAt(v.state.selection.main.from),deep=t=>/^\s*/.exec(t)[0].length;let up="";
+      /* past empty lines and the other lines of an item. A paragraph after an empty line ends the list */
+      for(let i=l.number-1;i>0;i--){
+        const t=doc.line(i).text;if(PRE.test(t)){up=t;break}
+        if(t.trim()&&!deep(t)&&(i===1||!doc.line(i-1).text.trim()))break}
+      if(!up)return false;
+      if(deep(l.text)>deep(up))return true}
+    if(!move(v))return false;
     const doc=v.state.doc,l=doc.lineAt(v.state.selection.main.head),m=/^(\s*)(\d+)[.)]/.exec(l.text);
     if(!m)return true;
     let n=1;
@@ -302,6 +329,23 @@ function mdParts(cm){
       if(p[1].length===m[1].length&&p[2])n=+p[2]+1;
       break}
     if(String(n)!==m[2])v.dispatch({changes:{from:l.from+m[1].length,to:l.from+m[1].length+m[2].length,insert:String(n)},userEvent:"input"});
+    return true};
+  /* Enter at the very start of an item: a whole new item above it, and the cursor stays with its words. The library cuts the space after the sign, and then it is none */
+  const above=v=>{
+    const s=v.state.selection.main,doc=v.state.doc,l=doc.lineAt(s.head),m=/^(\s*(?:>\s?)*\s*)([-*+]|\d+[.)])(\s+)(\[[ xX]\]\s+)?/.exec(l.text);
+    if(!s.empty||!m||s.head!==l.from+m[0].length||!l.text.slice(m[0].length).trim())return false;
+    const changes=[{from:l.from,insert:m[1]+m[2]+m[3]+(m[4]?"[ ] ":"")+"\n"}],num=/^\d+/.exec(m[2]);
+    /* the numbers after it count on */
+    if(num)for(let i=l.number,n=+num[0]+1,gap=false;i<=doc.lines;i++){
+      const x=doc.line(i),rest=x.text.startsWith(m[1])?x.text.slice(m[1].length):null,k=rest&&/^(\d+)[.)]\s/.exec(rest);
+      /* over empty lines, what stands deeper and the second line of an item; a paragraph after an empty line ends the list */
+      if(!x.text.trim()){gap=true;continue}
+      if(rest===null)break;
+      if(k)changes.push({from:x.from+m[1].length,to:x.from+m[1].length+k[1].length,insert:String(n++)});
+      else if(!/^\s/.test(rest)&&(gap||/^([-*+]\s|#{1,6}\s|>)/.test(rest)))break;
+      gap=false}
+    const set=v.state.changes(changes);
+    v.dispatch({changes:set,selection:{anchor:set.mapPos(s.head,1)},scrollIntoView:true,userEvent:"input"});
     return true};
   /* the keyboard's way to what a finger presses: the link at the cursor, or the box of its line */
   const press=v=>{
@@ -316,7 +360,7 @@ function mdParts(cm){
     /* without what the app's own read view does not know: «---» under a line is a rule there, not a heading */
     new cm.Language(cm.markdownLanguage.data,cm.markdownLanguage.parser.configure({
       remove:["SetextHeading","IndentedCode","HTMLBlock","HTMLTag","Subscript","Superscript","Emoji","LinkReference"]}),[],"markdown"),
-    keymap.of([{key:"Enter",run:cm.insertNewlineContinueMarkupCommand({nonTightLists:false})},
+    keymap.of([{key:"Enter",run:above},{key:"Enter",run:cm.insertNewlineContinueMarkupCommand({nonTightLists:false})},
       /* Tab moves on to the next control, except in a list */
       {key:"Tab",run:v=>shift(v,cm.indentMore),shift:v=>/^\s/.test(line(v))&&shift(v,cm.indentLess)},{key:"Alt-Enter",run:press},
       {key:"Mod-b",run:v=>{mdWrap(v,"**");return true}},{key:"Mod-i",run:v=>{mdWrap(v,"*");return true}},

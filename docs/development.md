@@ -33,6 +33,14 @@ In more detail:
     variables (`--accent`, `--accent-soft`, `--red`…), never a colour code, and never let a colour be the only sign of something. The look is
     kept in `localStorage` (`daftar-look`), like light/dark (`daftar-theme`). Dark is black, or «جرافيت» (`data-dark="graphite"`, `daftar-dark`): surfaces and text only, checked by `tests/t_dark_graphite.py`. Text sizes are 12, 13, 15, 17, 20 and 26px; larger is for big
     numbers only. The countdown posters keep their own pens. `tests/t_colors.py` checks the colours, their contrast and the sizes.
+    **The look goes on before the page is drawn:** a small script at the top of `index.html` (`<script id="look">`) holds the three keys, reads them and marks `<html>`.
+    The trial and accounts copies put their own storage (`LS`) in it, so it has to stay the first script. Everything else is in `21_theme.js`.
+    The font's link comes after the styles: the page is drawn in its own colours while a slow font is still on its way.
+    **The light/dark switch** (`data-theme-flip`) is on every page: beside the title from 960px, with the round buttons under it, like the search button.
+    It writes the same setting as Settings. A press goes to the opposite of what is on screen, and a second press brings back the setting from
+    before (or «تلقائي», when the page was opened since then and the device shows that look), so trying it does not stop the page from following the device. It does not call `render()`, does not take the cursor, and is
+    not a press «outside» for what closes on one, so nothing typed is lost. A new page without the header needs its own: add the button and call `themePaint()`.
+    Windows over the page (sign-in, a task, a note on a phone, the first-run card, the tour) have none, and the book reader has its own three papers. Tests: `t_theme_switch.py`.
     **One filled button in a page:** `.btn.primary` (`.ct-btn.pri` in content) is for the page's main action only; when a form or a bar opens with its
     own, the other turns plain (`tests/t_main_action.py`). The side panel and windows over the page count on their own. Nothing floats over the page on a computer: the assistant is in the header.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one
@@ -43,8 +51,8 @@ In more detail:
     a file before the function they wrap (for example `openEditor` lives in `33_tasks_editor.js` and is wrapped in
     `14_layout_routes.js` and `21_theme.js`); that works only because `function` declarations are hoisted. So do not turn such a
     `function` into a `const`, and re-run the whole test list after moving code between files.
-  - Some files still hold small pieces of other features where the old patches put them (for example `themeGet` is in
-    `20_eventlog.js`, `nightFix` in `01_core.js`). Search all of `src/js/` before changing a helper.
+  - Some files still hold small pieces of other features where the old patches put them (for example `nightFix` is in
+    `01_core.js`). Search all of `src/js/` before changing a helper.
   - `js/*.owner.js` — only in Malek's own copies (the live notebook with `DAFTAR_OWN=1`, and the trial copy); never in the beta.
   - A line in any `src/` file can start with `@@owner@@` (owner and trial builds only), `@@test@@` (trial build only) or
     `@@notest@@` (every build except trial). The marker is removed from the output. Any other `@@` stops the build with the
@@ -101,8 +109,8 @@ deployed `/old/` and `/test/` pages) carry that Apps Script link; the script its
 
 ### The page's Content-Security-Policy (#47)
 
-`wrap.py` puts a `<meta http-equiv="Content-Security-Policy">` in every page, written by `scripts/csp.py`. Only the page's one `<script>`
-(named by its hash) and the pinned mammoth file run: no inline handlers (`onclick="..."`), no `javascript:` links, no `eval`.
+`wrap.py` puts a `<meta http-equiv="Content-Security-Policy">` in every page, written by `scripts/csp.py`. Only the page's own two scripts
+(the look at the top and the app, each named by its hash) and the pinned mammoth file run: no inline handlers (`onclick="..."`), no `javascript:` links, no `eval`.
 
 - **A new outside address** (an API, a script, a font, an image host) has to be added in `scripts/csp.py`, or the browser refuses it.
   The Supabase address is read from the built page, so `DAFTAR_SB_URL` needs nothing extra.
@@ -145,7 +153,7 @@ JOBS=4 sh suite.sh              # 4 tests at once (about one per CPU core); line
 
 Tests talk to an in-memory fake GitHub/Supabase (`gh_mock.py`, `sb_mock.py`); nothing real is touched.
 
-Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the script's hash (not for the `c/` page), because some tests edit the
+Pages are served under their real policy: `testcsp.py` (imported by `testclock.py`) recomputes the scripts' hashes (not for the `c/` page), because some tests edit the
 script, and adds `'unsafe-eval'` (for `wait_for_function`) and the two font hosts in `connect-src` (for axe). A test with its own web
 server passes the page through `testcsp.serve()`. A refusal reported in the console fails the test, on every page it opens (`testcsp.py` watches each new
 page), unless the test sets `pg.csp_expected`. `t_csp` runs the trial and beta pages with the published bytes. Add axe with `pg.evaluate(AX)`; `add_script_tag` is refused.
@@ -377,7 +385,11 @@ task with no deadline, not repeating, not marked «لاحقاً» (`park`), with
 start at `since` and does not skip the switched-off days); a main task that holds others whose day passed; a main task made from `ND_FROM` on that never had a day. `ppFrom` is where the
 count starts again: a day given to a task in the box, a day chosen from the calendar, and a day removed by hand set it (`ndPrep`). The third
 «أجّل» takes the day off (`ndAfter`). A task with a deadline never leaves «اليوم» by itself, and one due today, tomorrow or earlier shows there with no
-day (`dueSoon`), unless it was given a later day up to the deadline. There is no decision window at 3 postponements any more.
+day (`dueSoon`), unless it was given a later day up to the deadline. Three exceptions: a main task that
+holds others shows on its day only, so once that day passed it waits in the line until its deadline is near; a task put off to «لاحقاً» when its deadline had come
+already does not come back for it; and somebody else's task (`assignee`) shows only when it was given a day here (`dueQuiet`). The days a task waits in the line are not
+days it missed: when it gets a day, only the days that put it there are stored in `pp` (`ndMissedBy`), so yesterday's sheet stays as it was.
+There is no decision window at 3 postponements any more.
 
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.

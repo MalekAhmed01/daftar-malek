@@ -178,7 +178,7 @@ async function jGo(d){if(jSaveT){clearTimeout(jSaveT);jSave()}jDay=d>today()?tod
 document.addEventListener("input",e=>{if(e.target.id==="j-text"){jGrow();jSaveSoon()}});
 document.addEventListener("click",async e=>{
   const dd=e.target.closest("[data-jday]");if(dd&&!dd.disabled){jGo(dd.dataset.jday);return}
-  const jp=e.target.closest("[data-jprompt]");if(jp){const ta=$("#j-text");if(!ta)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n\n":"")+jp.dataset.jprompt+"\n";ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);jGrow();jSaveSoon();
+  const jp=e.target.closest("[data-jprompt]");if(jp){const ta=$("#j-text");if(!ta)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n\n":"")+jp.dataset.jprompt+"\n";ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);mdShow(ta);jGrow();jSaveSoon();
     const pr=document.querySelector(".jp-prompts");if(pr)pr.remove();return}});
 document.addEventListener("keydown",e=>{if(mdOf(e.target).id!=="j-text"||!(e.altKey))return;if(e.key==="ArrowRight"){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()-864e5)))}if(e.key==="ArrowLeft"&&jDay<today()){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()+864e5)))}});
 

@@ -69,9 +69,9 @@ rep('let routineItems=[{id:"ward",t:"الورد اليومي"},{id:"sabah",t:"أ
 # this page was at /beta/ until it became the main address (#45): what the device keeps for it by address keeps those names, so nothing has to be copied
 rep('const AT=location.pathname.replace(/\\/old\\/$/,"/");', 'const AT=/\\/beta\\/[^/]*$/.test(location.pathname)?location.pathname:new URL("beta/",location.href).pathname;')
 # the owner's look and the name of his journal folder, from the GitHub notebook that was at this address: once, and not again after
-# signing out (the mark has no «beta:»), or the next person would get them
-rep('/* ---- settings ---- */', '''/* ---- settings ---- */
-try{if(localStorage.getItem("gh-cfg")&&!localStorage.getItem("daftar-look-from-gh")){for(const k of ["daftar-theme","daftar-dark","daftar-look","jFolder"]){const v=localStorage.getItem(k);if(v!==null&&LS.getItem(k)===null)LS.setItem(k,v)}localStorage.setItem("daftar-look-from-gh","1")}}catch(_){}''')
+# signing out (the mark has no «beta:»), or the next person would get them. In the small script at the top, before the look is read
+rep('const THEME_KEY="daftar-theme";', '''try{if(localStorage.getItem("gh-cfg")&&!localStorage.getItem("daftar-look-from-gh")){for(const k of ["daftar-theme","daftar-dark","daftar-look","jFolder"]){const v=localStorage.getItem(k);if(v!==null&&LS.getItem(k)===null)LS.setItem(k,v)}localStorage.setItem("daftar-look-from-gh","1")}}catch(_){}
+const THEME_KEY="daftar-theme";''')
 # ---------- accounts, storage, feedback ----------
 # the session is the notebook's own (src/js/43_account.js): the beta's project, and the storage names friends' browsers already have, without «beta:»
 rep('const SB_URL="", SB_KEY="", SB_SESS="daftar-share-session";', "const SB_URL=%s, SB_KEY=%s, SB_SESS=\"daftar-beta-session\";" % (json.dumps(SB_URL), json.dumps(SB_KEY)))
