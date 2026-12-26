@@ -180,14 +180,14 @@ let kComposing=false;
 document.addEventListener("compositionstart",e=>{if(kmId&&e.target.closest("#kmodal"))kComposing=true});
 document.addEventListener("compositionend",e=>{if(!kComposing||e.target.closest(".cm-content"))return;   // the editor tells it again, when it has read the word
   kComposing=false;setTimeout(kSync)});   // Firefox gives the box its last letters after this event
-const kLines=d=>d.items?d.items.map(i=>i.t).filter(t=>t.trim()).join("\n"):d.text;
+const kAsText=d=>d.items?d.items.map(i=>i.t).filter(t=>t.trim()).join("\n"):d.text;
 function kSync(){
   const n=notes.find(x=>x.id===kmId);if(!n||!kmD||kComposing)return;
   const now=kDraft(n),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);let hit=false;
   if(kmD.title.trim()===kmO.title.trim()&&now.title.trim()!==kmO.title.trim()){kmD.title=kmO.title=now.title;hit=true}
   if(!now.items!==!kmD.items){   // made a list, or a text, on another device: what is typed here goes along
     if(kmD.items)lwItem("km");
-    const t=kMerge(kLines(kmO),kLines(kmD),kLines(now)),left=now.items||[];
+    const t=kMerge(kAsText(kmO),kAsText(kmD),kAsText(now)),left=now.items||[];
     kmD.items=now.items&&t.split("\n").filter(x=>x.trim()).map(x=>{const i=left.findIndex(y=>y.t.trim()===x.trim());return i<0?{id:"i"+sid(),t:x,done:false}:left.splice(i,1)[0]});
     kmD.text=now.items?now.text:t;Object.assign(kmO,{...kDraft(n),title:kmO.title});hit=true
   }else if(now.items&&!same(now.items,kmO.items)){

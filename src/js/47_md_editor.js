@@ -96,20 +96,19 @@ function mdTyped(box,u){
   box.write(u.state.doc.toString());
   box.ta.dispatchEvent(new Event("input",{bubbles:true}))}
 
-/* written by the page: only the lines that differ change, each place on its own, so the cursor stays and undo still finds what was typed between them;
-   undo does not take these back, they were not typed here */
+/* written by the page: only the parts that differ change, each by itself, so the cursor and what undo knows of the lines between them stay in place.
+   Undo does not take it back, it was not typed here */
 function mdTake(box,t){
   const old=box.view.state.doc.toString();if(old===t)return;
-  const A=old.split("\n"),at=[0];for(const l of A)at.push(at[at.length-1]+l.length+1);   // where each line starts
-  const changes=lineHunks(A,t.split("\n")).map(([s,e,add])=>{
-    const x=add.join("\n");
-    /* whole lines come and go with the line break before them, or after them at the top */
-    if(s===e)return s?{from:at[s]-1,insert:"\n"+x}:{from:0,insert:x+"\n"};
-    if(!add.length)return s?{from:at[s]-1,to:at[e]-1}:{from:0,to:at[e]};
-    const o=old.slice(at[s],at[e]-1),n=Math.min(o.length,x.length);let a=0,b=0;
-    while(a<n&&o[a]===x[a])a++;
-    while(b<n-a&&o[o.length-1-b]===x[x.length-1-b])b++;
-    return {from:at[s]+a,to:at[e]-1-b,insert:x.slice(a,x.length-b)}});
+  const A=old.split("\n"),at=[0];for(const l of A)at.push(at[at.length-1]+l.length+1);
+  const changes=lineHunks(A,t.split("\n")).map(([s,e,put])=>{
+    /* whole lines, with the line break before them, or after them at the top */
+    let from=at[s],to=at[e],ins=put.map(l=>l+"\n").join("");
+    if(e===A.length){to=old.length;ins=ins.slice(0,-1);if(s&&!put.length)from--;else if(s===e){from=to;ins="\n"+ins}}
+    const was=old.slice(from,to),n=Math.min(was.length,ins.length);let a=0,b=0;
+    while(a<n&&was[a]===ins[a])a++;
+    while(b<n-a&&was[was.length-1-b]===ins[ins.length-1-b])b++;
+    return {from:from+a,to:to-b,insert:ins.slice(a,ins.length-b)}});
   box.view.dispatch({changes,annotations:[mdSet.fromPage.of(true),mdCm.Transaction.addToHistory.of(false)]})}
 
 /* as a textarea does at its maxlength: what fits goes in. Here it also says why */
