@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8vfilFuS10AziqBuFp9i4UQ4mEHAQUptyNaJk0iquC8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JmT+3I2vKMdJ5nfAUempi8QGaRK2C1RiPgMYM0wCg7M=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -4533,13 +4533,8 @@ function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const a
 // bare addresses in the formatted view become links (built as elements, never as markup)
 function kLinks(box){if(!box)return;const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),list=[];while(w.nextNode())if(!w.currentNode.parentElement.closest("a,code"))list.push(w.currentNode);
   list.forEach(t=>{const parts=t.data.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?()\[\]{}،؛؟])/);if(parts.length<2)return;t.replaceWith(...parts.map((p,i)=>{if(i%2===0)return p;const a=document.createElement("a");a.href=a.textContent=p;a.target="_blank";a.rel="noopener";return a}))})}
-/* spaces and empty lines at the end of a text are not words: a phone's keyboard puts a space after each one. They are not saved, what is stored keeps its own, and
-   they do not make the last line «changed here», or it would be kept twice when another device changed it */
+// spaces and empty lines at the end of a text are not words: they are not saved, and what is stored keeps its own
 const kTail=s=>s.slice(s.trimEnd().length);
-function kMerge(was,mine,theirs){
-  const m=mine.trimEnd(),v=textMerge(was.trimEnd(),m,theirs.trimEnd()),p=jCaret(m,v,m.length),last=s=>s.split("\n").pop();
-  /* back after the line they were typed on, if it is still the same */
-  return last(v.slice(0,p))===last(m)&&(p===v.length||v[p]==="\n")?v.slice(0,p)+kTail(mine)+v.slice(p):v}
 // what was typed since the window opened (not what another device changed meanwhile)
 function kChanges(d,o){const ch={};if(d.title.trim()!==o.title.trim())ch.title=d.title.trim();
   if(d.items){const it=d.items.filter(i=>i.t.trim());if(JSON.stringify(it)!==JSON.stringify((o.items||[]).filter(i=>i.t.trim())))ch.items=it}
@@ -4562,18 +4557,23 @@ function kRowChanges(base,now){
 function kWrite(id,ch,o){
   if(ch.text!==undefined)return writeNote(id,ch,false,{text:{was:o.text||""}});
   if(!ch.items)return writeNote(id,ch);
-  /* a note stored as both (kOne): the lines shown as items are new to the stored list, and leave the text */
-  const two=kBoth.get(id),was=(o.items||[]).filter(i=>!two||two.items.some(x=>x.id===i.id)),d=two?{...ch,text:""}:ch;
+  /* a note stored as both (kOne): its lines go into the stored list as they are shown, then what was changed in them, and they leave the text */
+  const two=kBoth.get(id),was=o.items||[],d=two?{...ch,text:""}:ch,lines=two?was.filter(i=>two.ids.has(i.id)).map(i=>({...i,_add:1e9})):[];
   if(!kIds(was)||!kIds(ch.items))return writeNote(id,d);   // items without ids of their own cannot be told apart
-  return writeNote(id,{...d,items:kRowChanges(was,ch.items)},false,{items:"rows",...(two?{text:{was:two.text}}:{})})}
+  return writeNote(id,{...d,items:[...lines,...kRowChanges(was,ch.items)]},false,{items:"rows",...(two?{text:{was:two.text}}:{})})}
 /* made a list on one device while another wrote in its text: what is stored has both, and only the list would show. The lines are shown as items, and the
    next save of the list makes them so */
-const kBoth=new Map();   // by note: its list and its text as they are stored
+const kBoth=new Map();   // by note: its text as it is stored, and the ids of its lines
 function kOne(x){
   const l=Array.isArray(x.items)&&x.text?String(x.text).split("\n").map(t=>t.trim()).filter(t=>t&&!x.items.some(i=>i.t===t)):[];
   if(!l.length){kBoth.delete(x.id);return x}
-  kBoth.set(x.id,{items:x.items,text:String(x.text)});const ids=new Set(x.items.map(i=>i.id));let k=0;
-  x.items=x.items.concat(l.map(t=>{while(ids.has("t"+k))k++;return {id:"t"+k++,t,done:false}}));x.text="";
+  /* the id comes from the words, so two devices give a line the same one, wherever it stands */
+  const all=new Set(x.items.map(i=>i.id)),ids=new Set(),text=String(x.text);
+  x.items=x.items.concat(l.map(t=>{
+    let h=0;for(const c of t)h=(h*31+c.codePointAt(0))>>>0;
+    let id="t"+h.toString(36);while(all.has(id))id+="x";
+    all.add(id);ids.add(id);return {id,t,done:false}}));
+  kBoth.set(x.id,{text,ids});x.text="";
   return x}
 // save, and the window stays
 async function kSave(){clearTimeout(kTimer);if(!kmId||!kmD)return;const id=kmId,o=kmO,ch=kChanges(kmD,o),n=notes.find(x=>x.id===id);if(!ch.editedAt||!n)return;
@@ -4598,7 +4598,7 @@ function kSync(){
   if(kmD.title.trim()===kmO.title.trim()&&now.title.trim()!==kmO.title.trim()){kmD.title=kmO.title=now.title;hit=true}
   if(!now.items!==!kmD.items){   // made a list, or a text, on another device: what is typed here goes along
     if(kmD.items)lwItem("km");
-    const t=kMerge(kAsText(kmO),kAsText(kmD),kAsText(now)),left=now.items||[];
+    const t=textMerge(kAsText(kmO),kAsText(kmD),kAsText(now)),left=now.items||[];
     kmD.items=now.items&&t.split("\n").filter(x=>x.trim()).map(x=>{const i=left.findIndex(y=>y.t.trim()===x.trim());return i<0?{id:"i"+sid(),t:x,done:false}:left.splice(i,1)[0]});
     kmD.text=now.items?now.text:t;Object.assign(kmO,{...kDraft(n),title:kmO.title});hit=true
   }else if(now.items&&!same(now.items,kmO.items)){
@@ -4608,7 +4608,7 @@ function kSync(){
       if(!same(l,kmD.items)){kmD.items=JSON.parse(JSON.stringify(l));hit=true}
       kmO.items=kDraft(n).items}
   }else if(!now.items&&now.text!==kmO.text){
-    const v=kMerge(kmO.text,kmD.text,now.text),ta=$("#km-text");kmO.text=now.text;
+    const v=textMerge(kmO.text,kmD.text,now.text),ta=$("#km-text");kmO.text=now.text;
     if(v!==kmD.text){kmD.text=v;if(ta){boxTake(ta,v);kGrow()}else hit=true}}
   const sel=$("#kmodal select[data-kclient]");if(sel&&sel.value!==cname(n.client))hit=true;
   if(hit)kmPaint()}
@@ -8083,7 +8083,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="513825820325";
+const NV_ID="102080521353";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -10097,11 +10097,15 @@ function lineHunks(a,b){
     if(j>=y.length||(i<x.length&&len[i+1][j]>=len[i][j+1])){i++;h[1]++}else h[2].push(y[j++])}
   return out}
 /* three-way merge of a text: «was» is what both sides started from, «ours» is this device's text, «theirs» what is stored now.
-   changes to different lines are all applied; where both changed the same lines, both versions are kept (theirs first) */
+   changes to different lines are all applied; where both changed the same lines, both versions are kept (theirs first).
+   Spaces at the end of a line are no change of it: a phone's keyboard puts one after every word, and the line would be kept twice. They stay where their line does */
 function textMerge(was,ours,theirs){
   if(ours===theirs||theirs===was)return ours;
   if(ours===was)return theirs;
-  const base=was.split("\n"),all=[...lineHunks(base,theirs.split("\n")).map(h=>[...h,0]),...lineHunks(base,ours.split("\n")).map(h=>[...h,1])]
+  const base=was.split("\n"),exact=new Set(base),near=new Map(base.map(l=>[l.trimEnd(),l]));
+  const plain=L=>L.map(l=>exact.has(l)||!near.has(l.trimEnd())?l:near.get(l.trimEnd()));
+  const T=theirs.split("\n"),O=ours.split("\n"),t0=plain(T),o0=plain(O);
+  const all=[...lineHunks(base,t0).map(h=>[...h,0]),...lineHunks(base,o0).map(h=>[...h,1])]
     .sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]);
   const clash=(s,e,h)=>(h[0]<e&&s<h[1])||(s===e&&h[0]===h[1]&&h[0]===s);
   const has=(a,b)=>!b.length||a.some((_,i)=>b.every((l,j)=>a[i+j]===l));
@@ -10116,7 +10120,13 @@ function textMerge(was,ours,theirs){
     else{const t=side(0),o=side(1);lines=has(t,o)?t:has(o,t)?o:[...t,...o]}
     out.push(...base.slice(at,s),...lines);at=e;i=j}
   out.push(...base.slice(at));
-  return out.join("\n")}
+  const res=out.slice();
+  for(const [L,typed] of [[t0,T],[o0,O]]){
+    if(L.every((l,i)=>l===typed[i]))continue;
+    let i=0,j=0;const same=n=>{for(;i<n;i++,j++)if(L[i]!==typed[i])res[j]=typed[i]};
+    for(const [s,e,add] of lineHunks(L,out)){same(s);i=e;j+=add.length}
+    same(L.length)}
+  return res.join("\n")}
 /* ===== Content archive (24 Dec): an idea that was dropped is put away, not deleted. arch = {at, reason} on the same video; the status,
    fields and script stay as they are. Hidden from the board, table and counts; only «استرجاع» brings it back; nothing removes it by itself. */
 let ctArchView=false, ctArchQ="", ctPick=null, ctArchAsk=null;
