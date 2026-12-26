@@ -3,17 +3,36 @@
    it is laid over that page's .wv-slot; on every other page it is a small box in a corner, once something was played.
    There is never more than one, and it is never hidden while it plays: YouTube's rules forbid both that and sound alone.
    YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
+/* one press on something from a listening list: it plays in the small card, where the press was */
+function wvListen(v){
+  if(v.id===wvPid&&wvFrame()){
+    if(!wvDead){if(!wvOn&&wvKind(v)!=="spotify")wvPress("play");return}
+    wvStop()}
+  if(!v.title)wvName(v.id,{ytId:v.ytId,kind:v.kind,ref:v.ref});
+  wvAuto=true;wvStart(v,true)}
+/* put where CSS says on a phone on its side: beside the page, so it is not moved there */
+function wvSide(){return matchMedia("(max-width:959px) and (max-height:500px)").matches}
 function wvItem(){return watchList.find(v=>v.id===wvPid)}
 function wvFrame(){return document.querySelector("#wv-player iframe.wv-frame")}
-function wvStart(v){
+/* keep: asked for away from its page, so it is not taken away for not being on it */
+function wvStart(v,keep){
   if(v.id===wvPid&&wvFrame())return;
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
+  /* back after a reload: the place this tab had may not have reached the store. Its own page asks for it too, and it stays used */
+  const back=wvKeptOpen&&wvKeptOpen.id===v.id&&wvKeptOpen.of===vOwner()?wvKeptOpen:null,stored=v,at=wvKey(v.pos,v.idx);wvKeptOpen=null;
+  /* the store has a place this tab knew: its own last one is as new or newer. Any other was written elsewhere, and wins */
+  const mine=!!back&&back.was.includes(at);
+  if(back)keep=true;
+  if(mine)v={...v,pos:back.pos,idx:back.idx,vid:back.vid||v.vid};
+  wvKnown=mine?back.was.slice():[at];
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
-  wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
+  wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
+  /* what the store has, not what is shown: else wvNewer takes it for another device's place */
+  if(mine){wvPosSaved=stored.pos||0;wvIdxSaved=stored.idx||0}
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
@@ -25,13 +44,28 @@ function wvStart(v){
   box.querySelector(".wv-screen").innerHTML=`<iframe class="wv-frame" src="${esc(src)}" title="المشغل" referrerpolicy="strict-origin-when-cross-origin"
     sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation${sp?" allow-forms allow-storage-access-by-user-activation":""}"
     allow="autoplay; encrypted-media; picture-in-picture; fullscreen${sp?"; clipboard-write":""}" allowfullscreen></iframe>`;
-  clearTimeout(wvDeaf);wvQuiet(false);
-  if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvQuiet(true);wvCtl()},wvWait)}
+  clearTimeout(wvDeaf);wvDead=false;wvQuiet(false);
+  if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvDead=true;wvQuiet(true);wvCtl();
+    if(!document.querySelector("#view .wv-noans"))toast("لم يستجب مشغل YouTube. تحقق من الاتصال، ثم اضغط عليه مرة أخرى.")},wvWait)}
   wvPlace()}
+/* the page is being left, maybe for a reload: only a player that would follow to another page is kept */
+function wvRemember(){
+  const v=wvPid&&wvItem();if(!v||!wvStarted&&!wvUsed)return;
+  const list=wvKind(v)==="list",over=wvState===0&&(!list||wvIds.length>0&&wvIdx>=wvIds.length-1);   // played to the end: it starts over
+  const vid=list&&!over?wvListVid()||(wvWant&&wvWant.vid)||v.vid||"":"";
+  try{sessionStorage.setItem("wvOpen",JSON.stringify({id:v.id,pos:over?0:Math.floor(wvTime),idx:over?0:wvIdx,vid,of:vOwner(),was:wvKnown}))}
+  catch(_){try{sessionStorage.removeItem("wvOpen")}catch(_e){}}}
+function wvKey(pos,idx){return Math.floor(pos||0)+":"+(idx||0)}
+function wvKnow(pos,idx){const k=wvKey(pos,idx);if(!wvKnown.includes(k))wvKnown=[...wvKnown,k].slice(-20)}
+/* the rows are here: what was open before the reload opens again, without playing */
+function wvResume(){
+  const v=wvKeptOpen&&!wvPid&&wvKeptOpen.of===vOwner()&&watchList.find(x=>x.id===wvKeptOpen.id);
+  if(v&&!document.querySelector("#bt-login"))wvStart(v,true)}
 function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
+  try{sessionStorage.removeItem("wvOpen")}catch(_){}
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
   clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvTo=null;
@@ -42,6 +76,9 @@ function wvStop(keep=true){
    and a note or a task beside the list is not a window */
 function wvCovered(){return [...OVS,"#ai-ov","#resolve-ov"].some(s=>{const e=document.querySelector(s),beside={"#kmodal":"k-docked","#overlay":"dock-on"}[s];
   return s!=="#cap-back"&&e&&!e.hidden&&!(beside&&document.body.classList.contains(beside))})}
+/* the small player is in its first corner, whatever place was chosen: a window, the add window of a computer (at the top), the phone's sections sheet, which comes up
+   from the bottom */
+function wvCorner(){return wvCovered()||innerWidth>=960&&capIsOpen()||matchMedia("(max-width:959px)").matches&&document.body.classList.contains("side-open")}
 /* out from under the windows, before going to the player's own page. false: a task has words that are not saved, so it stays open */
 function wvUncover(){
   if(!$("#overlay").hidden&&edDirty){toast("احفظ المهمة أو ألغِها أولًا");return false}
@@ -73,22 +110,23 @@ function wvSpot(mini){
   const over=mini&&wvCorner();
   const b=document.body,to=mini&&!over?{"--wv-fx":wvSeat.fx,"--wv-up":wvSeat.up,"--wv-w":wvSeat.w?wvSeat.w+"px":""}:{"--wv-fx":"","--wv-up":"","--wv-w":""};
   for(const k in to)if(b.style.getPropertyValue(k)!==String(to[k]))b.style.setProperty(k,to[k]);
-  b.classList.toggle("wv-moved",mini&&!over&&!!(wvSeat.fx||wvSeat.up));b.classList.toggle("wv-over",over);
-  /* the page and its messages make room for it only while it is near its lowest place, and --wv-lift is how far above that it is */
-  const lift=mini&&!over&&wvSeat.up?wvLift():0;
-  if(b.style.getPropertyValue("--wv-lift")!==lift+"px")b.style.setProperty("--wv-lift",lift+"px");
-  b.classList.toggle("has-wvmini",mini&&lift<60)}
-/* how far above its lowest place it is, as the page counts: the sum that app.css does for «bottom», the other way round */
-function wvLift(){
-  const r=document.querySelector("#wv-player").getBoundingClientRect(),z=ctZoom(),room=(innerHeight-r.height)/z-16,low=(innerHeight-r.bottom)/z,up=wvSeat.up;
-  return up<1?Math.max(0,Math.round(low-(low-up*room)/(1-up))):Math.round(low)}
-/* a window, the add window of a computer (at the top), the menu of a phone, and a phone on its side have it in its own corner, whatever place was chosen */
-function wvCorner(){return wvCovered()||innerWidth>=960&&capIsOpen()||document.body.classList.contains("side-open")||matchMedia("(max-width:959px) and (max-height:500px)").matches}
+  b.classList.toggle("wv-moved",mini&&!over&&!!wvSeat.moved);b.classList.toggle("wv-over",over);
+  /* the page and its messages make room for it only while it is near the bottom */
+    /* the wide full screen: the card starts above the controls, however high they are */
+  const side=b.classList.contains("wv-afloat")&&document.querySelector("#view .wv-side"),foot=side?side.offsetHeight+8+"px":"";
+  if(b.style.getPropertyValue("--wv-foot")!==foot)b.style.setProperty("--wv-foot",foot);
+  /* where it really is, after the floor of the timer and the tabs: the page makes room for it while it is low, and messages go above it
+     (or, when there is no room above, to the top of the screen), never over the video */
+  const p=document.querySelector("#wv-player"),r=mini&&p.getBoundingClientRect(),z=ctZoom(),low=r?innerHeight-r.bottom:0;
+  b.classList.toggle("has-wvmini",mini&&(over||wvSide()||low<170*z||wvSeat.up<.15));
+  const lift=!!r&&!wvSide()&&low<230*z,msg=lift?(r.top>90*z?(innerHeight-r.top)/z+8:innerHeight/z-64)+"px":"";
+  b.classList.toggle("wv-lift",lift);if(b.style.getPropertyValue("--wv-msg")!==msg)b.style.setProperty("--wv-msg",msg)}
 function wvDragTo(left,top){
-  document.body.style.setProperty("--wv-up",0);   // measured from its lowest place, which the tabs, the timer and the full screen raise
-  const r=document.querySelector("#wv-player").getBoundingClientRect(),part=(x,n)=>n>0?Math.min(1,Math.max(0,x/n)):0,edge=16*ctZoom();
-  wvSeat.fx=part(left-edge,innerWidth-2*edge-r.width);wvSeat.up=part(r.top-top,r.top-edge);wvPlace()}
-/* w: as measured on the screen */
+  const r=document.querySelector("#wv-player").getBoundingClientRect(),part=(x,n)=>n>0?Math.min(1,Math.max(0,x/n)):0,m=16*ctZoom();
+  /* only what moved: a move up must not forget the sideways place, where there is no room for it now or the floor holds the card up */
+  if(Math.abs(left-r.left)>1&&innerWidth-2*m>r.width)wvSeat.fx=part(left-m,innerWidth-2*m-r.width);
+  if(Math.abs(top-r.top)>1&&innerHeight-2*m>r.height)wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);
+  wvSeat.moved=true;wvPlace()}
 function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
@@ -96,15 +134,16 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
   p.addEventListener("pointerdown",e=>{
     if(wvHold&&wvHold.on)return;   // a second finger
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
-    if(e.button||!p.classList.contains("wv-float")||wvCorner()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
   addEventListener("pointermove",e=>{
     const h=wvHold;if(!h||e.pointerId!==h.id)return;
+    if(!e.buttons){drop(e);return}   // the release was never heard
     const dx=e.clientX-h.x,dy=e.clientY-h.y;
     if(!h.on){if(Math.hypot(dx,dy)<5)return;h.on=true;p.setPointerCapture(h.id);document.body.classList.add("wv-held")}
     if(!h.e){wvDragTo(h.r.left+dx,h.r.top+dy);return}
-    const x=h.e.includes("l")?-dx:dx,y=(h.e[0]==="t"?-dy:dy)*16/9;
-    wvWide(h.r.width+(h.e.length>1&&Math.abs(y)>Math.abs(x)?y:x));
+    const x=h.e.includes("l")?-dx:dx,y=(h.e[0]==="t"?-dy:dy)*16/9;   // the height follows the width, in the shape of the video
+    wvWide(h.r.width+(h.e==="t"||h.e==="b"||h.e.length>1&&Math.abs(y)>Math.abs(x)?y:x));
     const r=p.getBoundingClientRect();   // the opposite side stays where it was
     wvDragTo(h.e.includes("l")?h.r.right-r.width:h.r.left,h.e[0]==="t"?h.r.bottom-r.height:h.r.top)});
   const drop=e=>{
@@ -115,14 +154,14 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
   addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
   p.addEventListener("keydown",e=>{
     const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
-    if(!d||!e.target.closest(".wv-mini-title")||wvCorner())return;
+    if(!d||!e.target.closest(".wv-mini-title")||wvCorner()||wvSide())return;
     e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
   p.addEventListener("click",e=>{
     if(!e.target.closest("[data-wv-size]")||wvCorner())return;
-    const r=p.getBoundingClientRect(),z=ctZoom(),w=([356,520,720].find(x=>x*z>r.width+8)||356)*z;
-    wvWide(w);if(w>356*z&&p.getBoundingClientRect().width<=r.width+8)wvWide(356*z);   // no room for a larger one
+    const r=p.getBoundingClientRect(),w=[356,520,720].find(x=>x>r.width+8)||356;
+    wvWide(w);if(w>356&&p.getBoundingClientRect().width<=r.width+8)wvWide(356);   // no room for a larger one
     /* one that was never moved keeps its first corner, beside an open side panel */
-    if(document.body.classList.contains("wv-moved")){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
+    if(wvSeat.moved){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
     wvSeatKeep()})}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
@@ -168,7 +207,7 @@ async function wvLoop(){
 function wvPlaceToKeep(now){
   const v=wvItem();if(!v||wvKind(v)==="spotify"||!wvStarted)return null;
   if(Math.abs(wvTime-wvPosSaved)<5&&wvIdx===wvIdxSaved||!now&&Date.now()-wvPosAt<30000)return null;
-  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();
+  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();wvKnow(wvTime,wvIdx);
   const id=v.id,place={pos:Math.floor(wvTime),dur:Math.floor(wvDur),...wvKind(v)==="list"?{idx:wvIdx,vid:wvListVid()}:{}};
   return ()=>wvCol().doc(id).update(place).catch(()=>{})}
 function wvListVid(){const id=wvIds[wvIdx]||wvVid;return WV_YT.test(id||"")?id:""}
@@ -178,7 +217,7 @@ function wvNewer(){
   const v=wvItem();if(!v||!wvFrame()||wvKind(v)==="spotify"||[0,1,3].includes(wvState))return;
   const pos=v.pos||0,idx=v.idx||0;
   if(Math.floor(pos)===Math.floor(wvPosSaved)&&idx===wvIdxSaved)return;
-  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
+  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();wvKnow(pos,idx);
   if(wvKind(v)==="list"){
     /* not played yet at the new place, but it was here: it stays on the other pages */
     wvUsed=wvUsed||wvStarted;wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
@@ -219,12 +258,12 @@ function wvHeard(i){
   if(i.playerState===0){
     if(!list&&v.loop){wvDo("seekTo",0,true);wvDo("playVideo")}
     if((!list||wvIds.length&&wvIdx>=wvIds.length-1)&&(wvPosSaved!==wvTime||wvIdxSaved!==wvIdx)){
-      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
+      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvKnow(0,0);wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
     return}
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{
   const f=wvFrame();if(e.origin!==WV_HOST||!f||e.source!==f.contentWindow)return;
-  clearInterval(wvHi);if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
+  clearInterval(wvHi);wvDead=false;if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
   let m;try{m=JSON.parse(e.data)}catch(_){return}
   const v=wvItem();wvLive=true;
   if(v&&wvKind(v)==="list"){
@@ -236,3 +275,11 @@ addEventListener("message",e=>{
   else if(wvAuto)wvDo("playVideo");
   wvAuto=false;
   if(m&&m.info&&typeof m.info==="object"){wvHeard(m.info);wvCtl()}});
+/* typing on the wide full screen: the line being written comes out from under the video */
+function wvClearCaret(){
+  if(!document.body.classList.contains("wv-afloat"))return;
+  const s=getSelection(),at=s.rangeCount&&s.anchorNode,el=at&&(at.nodeType===1?at:at.parentElement),box=el&&el.closest("#view .wv-box");if(!box)return;
+  let r=s.getRangeAt(0).getBoundingClientRect();if(!r.height)r=el.getBoundingClientRect();
+  const c=document.querySelector("#wv-player").getBoundingClientRect();
+  if(r.left<c.right&&r.right>c.left&&r.top<c.bottom&&r.bottom>c.top&&c.top-box.getBoundingClientRect().top>r.height+8)box.scrollTop+=(r.bottom-c.top+12)}
+document.addEventListener("selectionchange",()=>requestAnimationFrame(wvClearCaret));

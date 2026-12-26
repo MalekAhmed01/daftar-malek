@@ -33,6 +33,11 @@ for build in (None, SB_BUILD):
         drag(pg, d["x"] - 4, d["y"] + 100, 900, 0); f = box(pg, P + " iframe"); ok(f["width"] >= 200 and f["height"] >= 200, f"never under YouTube's 200 by 200: {f}")
         t = box(pg, P + " .wv-mini-title"); drag(pg, box(pg, P)["x"] - 4, box(pg, P)["y"] + 100, -3000, 0); ok(pg.evaluate(SEEN), "nor larger than the window")
         ok(pg.evaluate("[...document.querySelectorAll('#wv-player .wv-edge')].every(e=>{const a=e.getBoundingClientRect(),b=document.querySelector('#wv-player iframe').getBoundingClientRect();return a.right<=b.left+1||a.left>=b.right-1||a.bottom<=b.top+1||a.top>=b.bottom-1})"), "nothing lies over the video (YouTube's rules)")
+        # from above and below too, and every handle is wide enough to catch
+        pg.evaluate("wvSeat={fx:.4,up:.4,w:400,moved:true};wvPlace()"); b = box(pg, P)
+        drag(pg, b["x"] + b["width"] / 2, b["y"] - 6, 0, -90); c = box(pg, P); ok(near(c["width"], b["width"] + 160, 6) and near(c["y"] + c["height"], b["y"] + b["height"]), f"larger from its top edge, the bottom stays: {b} {c}")
+        drag(pg, c["x"] + c["width"] / 2, c["y"] + c["height"] + 7, 0, -90); d = box(pg, P); ok(near(d["width"], c["width"] - 160, 6) and near(d["y"], c["y"]), f"smaller from its bottom edge, the top stays: {c} {d}")
+        ok(pg.evaluate("[...document.querySelectorAll('#wv-player .wv-edge')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>=12&&r.height>=12).length") == 8, "four sides and four corners")
         # a button and the keyboard do the same
         w = box(pg, P)["width"]; pg.click(P + " [data-wv-size]"); w2 = box(pg, P)["width"]; pg.click(P + " [data-wv-size]"); w3 = box(pg, P)["width"]; ok(len({round(w), round(w2), round(w3)}) == 3, f"a button goes through the sizes: {w} {w2} {w3}")
         pg.evaluate("wvSeat={fx:.5,up:.5,w:356};wvPlace()"); b = box(pg, P); pg.focus(P + " .wv-mini-title"); pg.keyboard.press("ArrowUp"); pg.keyboard.press("ArrowLeft"); c = box(pg, P); ok(c["x"] < b["x"] and c["y"] < b["y"], "the arrows move it")
@@ -70,15 +75,4 @@ with page(1280, 800) as pg:
     ok(over_slot(pg) and pg.locator(P + ".wv-float").count() == 0, "a low screen: beside each other, as before")
     pg.set_viewport_size({"width": 390, "height": 800}); pg.wait_for_timeout(300); ok(over_slot(pg), "a phone: the video above, the writing under it")
     pg.set_viewport_size({"width": 1280, "height": 800}); pg.wait_for_timeout(300); ok(pg.locator(P + ".wv-float").count() == 1, "wide again: floating again")
-# where it was put does not cover what is opened over the page, and holds on a very wide screen (the page is drawn larger there)
-print("== menu, sideways, very wide")
-with page(390, 844, build=SB_BUILD) as pg:
-    play(pg); pg.evaluate("wvSeat={fx:0,up:.6,w:0};wvPlace()"); pg.wait_for_timeout(200); up = box(pg, P)["y"]; pg.evaluate("openSide()"); pg.wait_for_timeout(500)
-    hid = pg.evaluate("[...document.querySelectorAll('#side .nv')].filter(e=>e.offsetParent).filter(e=>{e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !(t&&t.closest('#side'))}).map(e=>e.textContent)"); ok(hid == [], "moved up on a phone, every section of the menu can still be pressed: %s" % hid)
-    pg.evaluate("closeSide()"); pg.wait_for_timeout(300); ok(near(box(pg, P)["y"], up), "and then it goes back to where it was put")
-with page(844, 390, build=SB_BUILD) as pg:
-    pg.evaluate("wvSeat={fx:.5,up:.9,w:700}"); play(pg); pg.wait_for_timeout(400); b, f = box(pg, P), box(pg, P + " iframe"); ok(b["y"] >= 0 and b["x"] < 20 and b["width"] <= 372 and f["height"] >= 199 and apart(b, box(pg, "#qa-title")), "a phone on its side has it beside the page, whatever was chosen: %s %s" % (b, f))
-with page(2560, 1300, build=SB_BUILD) as pg:
-    play(pg); pg.wait_for_timeout(300); t = box(pg, P + " .wv-mini-title"); a = box(pg, P); drag(pg, t["x"] + 60, t["y"] + 20, 400, -300); b = box(pg, P); ok(near(b["x"], a["x"] + 400, 4) and near(b["y"], a["y"] - 300, 4), "2560: it goes where it is dragged: %s %s" % (a, b)); t = box(pg, P + " .wv-mini-title"); drag(pg, t["x"] + 60, t["y"] + 20, 3000, -3000); ok(pg.evaluate(SEEN), "2560: and never outside the window: %s" % box(pg, P))
-    w = box(pg, P)["width"]; pg.evaluate("wvDragTo(300,400)"); pg.click(P + " [data-wv-size]"); ok(box(pg, P)["width"] > w + 100, "2560: its button makes it larger")
 done()

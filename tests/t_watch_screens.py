@@ -2,7 +2,7 @@
 from watchmock import *
 
 def big(pg):
-    pg.set_viewport_size({"width": 2560, "height": 1300}); seed(pg); item(pg, 0); ok(pg.evaluate("ctZoom()") > 1 and over_slot(pg), "on a very wide screen the player is over its place: %s %s" % (box(pg, "#view .wv-slot"), box(pg, "#wv-player"))); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.wait_for_timeout(400); b, p = box(pg, "#view .wv-notes"), box(pg, "#wv-player"); ok(b["y"] + b["height"] <= 1301 and p["y"] + p["height"] <= 1300 and apart(p, box(pg, "#view .wv-ctl")), "and in the full screen the notes end on the screen, and the player floats clear of its buttons: %s %s" % (b, p))
+    pg.set_viewport_size({"width": 2560, "height": 1300}); seed(pg); item(pg, 0); ok(pg.evaluate("ctZoom()") > 1 and over_slot(pg), "on a very wide screen the player is over its place: %s %s" % (box(pg, "#view .wv-slot"), box(pg, "#wv-player"))); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.wait_for_timeout(400); b = box(pg, "#view .wv-notes"); f = box(pg, "#wv-player.wv-float"); ok(b["y"] + b["height"] <= 1301 and f["x"] >= 0 and f["y"] >= 0 and f["x"] + f["width"] <= 2561 and f["y"] + f["height"] <= 1301, "and in the full screen the notes end on the screen, with the floating video inside it: %s %s" % (b, f)); t = box(pg, "#wv-player .wv-mini-title"); pg.mouse.move(t["x"] + 40, t["y"] + 20); pg.mouse.down(); pg.mouse.move(t["x"] + 640, t["y"] - 380, steps=6); pg.mouse.up(); g = box(pg, "#wv-player"); ok(abs(g["x"] - f["x"] - 600) < 8 and abs(g["y"] - f["y"] + 400) < 8, "and a drag there goes where the mouse goes: %s %s" % (f, g))
 
 def windows(pg):
     seed(pg); go(pg, "list/c_a"); act = "document.activeElement.id"

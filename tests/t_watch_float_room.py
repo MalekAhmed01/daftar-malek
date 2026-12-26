@@ -11,7 +11,7 @@ def play(pg, i=0, where="today"):
     f = item(pg, i); f.evaluate("say({playerState:1,currentTime:9})"); until(pg, "wvTime===9")
     if where: pg.evaluate("v=>goView(v)", where); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.wait_for_timeout(200)
     return f
-seat = lambda pg, fx, up, w=0: (pg.evaluate("s=>{wvSeat=s;wvPlace()}", {"fx": fx, "up": up, "w": w}), pg.wait_for_timeout(150))
+seat = lambda pg, fx, up, w=0: (pg.evaluate("s=>{wvSeat=s;wvPlace()}", {"fx": fx, "up": up, "w": w, "moved": bool(fx or up)}), pg.wait_for_timeout(150))
 
 def side_panel(pg):
     play(pg); drag(pg, 380, -200); a = box(pg, P); pg.evaluate("openEditor(tasks.find(t=>t.id==='m'))"); pg.wait_for_timeout(400); ok(pg.evaluate("document.body.classList.contains('dock-on')&&!document.querySelector('#overlay').hidden"), "setup: a task beside the list"); b = box(pg, P); ok(near(a["x"], b["x"]) and near(a["y"], b["y"]), "a task in the side panel does not move it: %s %s" % (a, b)); drag(pg, 40, 60); c = box(pg, P); ok(near(c["x"], b["x"] + 40) and near(c["y"], b["y"] + 60), "and it can still be dragged: %s" % c)
@@ -40,7 +40,7 @@ def messages():
 
 def two_fingers(pg):
     play(pg); t = box(pg, P + " .wv-mini-title"); x, y = t["x"] + 40, t["y"] + 20
-    pg.evaluate("""([x,y])=>{const b=document.querySelector('#wv-player .wv-mini-title'),p=document.querySelector('#wv-player');p.setPointerCapture=()=>{};const s=(n,id,x,y)=>b.dispatchEvent(new PointerEvent(n,{bubbles:true,cancelable:true,pointerId:id,button:0,clientX:x,clientY:y,pointerType:'touch'}));
+    pg.evaluate("""([x,y])=>{const b=document.querySelector('#wv-player .wv-mini-title'),p=document.querySelector('#wv-player');p.setPointerCapture=()=>{};const s=(n,id,x,y)=>b.dispatchEvent(new PointerEvent(n,{bubbles:true,cancelable:true,pointerId:id,button:0,clientX:x,clientY:y,pointerType:'touch',buttons:n==='pointerup'?0:1}));
       s('pointerdown',1,x,y);s('pointermove',1,x+30,y-30);s('pointermove',1,x+60,y-60);s('pointerdown',2,x,y);s('pointerup',1,x+60,y-60);s('pointerup',2,x,y)}""", [x, y]); pg.wait_for_timeout(100); ok(not pg.evaluate("document.body.classList.contains('wv-held')") and pg.evaluate("wvHold") is None, "a second finger on the bar leaves nothing held")
 
 def full(w, h, timer=False):

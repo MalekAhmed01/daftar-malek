@@ -14,6 +14,15 @@ function wvKind(v){return v.kind||"video"}
 function wvSeatRead(){
   let b=null;try{b=JSON.parse(localStorage.getItem("wvSeat"))}catch(_){}
   const part=x=>Number.isFinite(x)&&x>=0&&x<=1?x:0;
-  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0}}
+  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0,moved:!!(b&&(b.moved||b.fx||b.up))}}
 var wvSeat=wvSeatRead(),wvHold=null;
-var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
+var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvDead=false,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
+/* what the player held when the page was left, for a reload: this browser tab only, so a tab that was closed starts clean */
+function wvOpenRead(){
+  let b=null;try{b=JSON.parse(sessionStorage.getItem("wvOpen"))}catch(_){}
+  if(!b||typeof b.id!=="string")return null;
+  const n=x=>Number.isFinite(x)&&x>0?Math.floor(x):0;
+  return {id:b.id,pos:n(b.pos),idx:n(b.idx),vid:typeof b.vid==="string"&&WV_YT.test(b.vid)?b.vid:"",of:String(b.of||""),was:Array.isArray(b.was)?b.was.map(String):[]}}
+/* wvKnown: the places («second:number») this player found or wrote in the store. Another one there later is another device's */
+var wvKeptOpen=wvOpenRead(),wvKnown=[];
+if(wvKeptOpen)setTimeout(()=>{wvKeptOpen=null},60000);   // a row that did not come by then: the player must not appear out of nowhere later

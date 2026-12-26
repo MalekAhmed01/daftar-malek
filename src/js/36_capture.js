@@ -93,6 +93,10 @@ async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!t
   $("#cap-done-t").textContent="✓ تم الحفظ: "+r.label+capHeld();
   $("#cap-undo").hidden=!r.undo;$("#cap-done").hidden=false;
   render();capPaint()}
+/* a window or a menu is over the page, so its letter keys are not the page's (also 56_keys.js). A panel beside the page is not over it */
+function pageCovered(){
+  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
+  return [...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,.ct-pop,.k-pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el))}
 document.addEventListener("keydown",e=>{
   if(capIsOpen()){e.stopPropagation();   // no shortcut of the page behind (N, S, space) from inside the sheet
     if(e.key==="Escape"){e.preventDefault();capClose()}
@@ -102,7 +106,6 @@ document.addEventListener("keydown",e=>{
   // e.code, not e.key: the Arabic keyboard sends «ى» for the same key
   if(e.code!=="KeyN"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||e.defaultPrevented)return;
   const t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  const docked=el=>(document.body.classList.contains("dock-on")&&el.closest("#overlay"))||(document.body.classList.contains("k-docked")&&el.closest("#kmodal"));
-  if([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.overlay,.pop,#hd-menu')].some(el=>el.getClientRects().length&&!docked(el)))return;
+  if(pageCovered())return;
   e.preventDefault();capOpen()},true);
 addEventListener("hashchange",capClose);
