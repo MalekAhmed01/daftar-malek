@@ -152,7 +152,7 @@ def while_it_closes():
         # changes of many documents, a box with a short wait, a list item not entered yet
         ready(pg); pg.evaluate("Promise.all([...Array(8).keys()].map(i=>db.collection('notes').doc('l'+i).set({title:'n'+i,text:'x',labels:['قديم'],createdAt:i+1})).concat(db.collection('config').doc('notelabels').set({list:['قديم']})))"); sent(pg)
         pg.evaluate("()=>{const i=document.createElement('input');i.id='tmp';i.addEventListener('change',()=>{kRenameLabel('قديم',i.value);setTimeout(()=>db.collection('config').doc('goals').set({items:[]}),350)});document.body.prepend(i)}"); pg.focus("#tmp"); pg.keyboard.type("جديد")
-        pg.evaluate("()=>{kc={open:true,title:'قائمة',text:'',list:true,items:[{id:'a',t:'خبز',done:false}],color:'',pinned:false,area:''};document.body.insertAdjacentHTML('beforeend','<div id=\"kc\"><input data-klnew=\"kc\" value=\"حليب\"></div>')}"); mark(pg); look(pg); ok(moved(pg) and sent(pg), "moved"); n = pg.gh.load_json("notes")
+        pg.evaluate("()=>{kc={open:true,title:'قائمة',text:'',list:true,items:[{id:'a',t:'خبز',done:false}],color:'',pinned:false,area:'',add:'حليب'}}"); mark(pg); look(pg); ok(moved(pg) and sent(pg), "moved"); n = pg.gh.load_json("notes")
         ok([x["labels"] for i, x in n.items() if i.startswith("l")] == [["جديد"]] * 8 and "goals" in pg.gh.load_json("config"), "a change of many notes, and one that waits a moment, are sent whole"); ok([[i["t"] for i in x["items"]] for x in n.values() if x.get("title") == "قائمة"] == [["خبز", "حليب"]], "a list item that was still being typed is in the note")
     with page(1280, 900) as pg:
         # words typed while a file is on its way; the mark taken away meanwhile; a file being deleted
