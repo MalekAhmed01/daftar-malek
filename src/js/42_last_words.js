@@ -6,13 +6,17 @@ const lwRead=()=>{try{return JSON.parse(localStorage.getItem(LW_KEY)||"null")}ca
 function lwDrop(){lwId=lwWas="";try{localStorage.removeItem(LW_KEY)}catch(_){}}
 // signed out here or in another tab: nothing of this notebook may be written on the device any more
 function lwGone(){try{return !db||!!(db.gone&&db.gone())||(!!db.uid&&(!sbSess||sbOther))}catch(_){return true}}
-function lwKeep(){if(!kc.open)return;const add=document.querySelector('#kc [data-klnew="kc"]'),t=add?add.value.trim():"";   // an item still being typed counts
-  const d={...kc,items:kc.items.filter(i=>i.t.trim()).concat(t?[{t,done:false}]:[])},had=lwRead();
+function lwKeep(){if(!kc.open)return;const t=(kc.add||"").trim();   // an item still being typed counts
+  const d={...kc,add:"",items:kc.items.filter(i=>i.t.trim()).concat(t?[{t,done:false}]:[])},had=lwRead();
   if(!(d.title.trim()||d.text.trim()||d.items.length)){if(had&&had.id===lwId)lwDrop();return}
   const now=JSON.stringify([d,nNewLabels]);if(lwId&&now===lwWas&&(!had||had.id!==lwId))return;   // another tab opened this draft and saved it
   lwId=lwId||"d"+sid();lwWas=now;try{localStorage.setItem(LW_KEY,JSON.stringify({id:lwId,of:vOwner(),at:Date.now(),kc:d,labels:nNewLabels}))}catch(_){}}
 /* the list item in the «new» box is not in the list before Enter. s: "kc" the composer, "km" the note window */
-function lwItem(s){const a=document.querySelector(`[data-klnew="${s}"]`),t=a?a.value.trim():"",l=kItems(s);if(t&&l){l.push({id:"i"+sid(),t,done:false});a.value="";if(s==="km")kmPaint()}}
+function lwItem(s){
+  const d=kOf(s),t=d&&d.items?(d.add||"").trim():"";if(!t)return;
+  d.items.push({id:"i"+sid(),t,done:false});d.add="";
+  const a=document.querySelector(`[data-klnew="${s}"]`);if(a)a.value="";
+  if(s==="km")kmPaint()}
 function lwLeave(){if(lwGone()){lwDrop();return}
   if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
   try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too

@@ -396,7 +396,7 @@ document.addEventListener("click",e=>{
   notesCol=db.collection("notes");
   db.collection("watch").onSnapshot(s=>{arrived.watch=true;watchCame(s)},watchFail);
   /* the watch page draws its notes box only when the notes are here, so it says when they failed */
-  notesCol.onSnapshot(snap=>{weekCame("notes");notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(view==="watch"&&!kmId&&wvVideo()&&document.querySelector("#wv-root")){wvBox(wvVideo());return}if(keepTyping())pendingRender=true;else render()},()=>weekFail("notes"));
+  notesCol.onSnapshot(snap=>{weekCame("notes");notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return kOne(x)});kSync();if(view==="watch"&&!kmId&&wvVideo()&&document.querySelector("#wv-root")){wvBox(wvVideo());return}if(keepTyping())pendingRender=true;else render()},()=>weekFail("notes"));
   projCol=db.collection("projects");
   projCol.onSnapshot(snap=>{
     projects=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];return x});
