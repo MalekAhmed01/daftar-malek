@@ -1,9 +1,11 @@
 /* ---------- pictures in any note: dropped or pasted on a writing box, kept as a file, written as ![](file:files/pics/<name>.jpg) */
-var picBusy=0,PIC_RE=/^file:(files\/pics\/[a-z0-9]+\.jpg)$/,picUrls=new Map();
+var PIC_WAIT=8*864e5,picBusy=0,PIC_RE=/^file:(files\/pics\/[a-z0-9]+\.jpg)$/,picUrls=new Map();
 function picUrl(path){
   if(!picUrls.has(path))picUrls.set(path,blobGet(path,"image/jpeg").then(b=>URL.createObjectURL(b)).catch(e=>{picUrls.delete(path);throw e}));
   return picUrls.get(path)}
-function picFill(img){picUrl(img.dataset.pic).then(u=>{img.src=u}).catch(()=>{img.alt="تعذّر عرض الصورة"})}
+function picFill(img){
+  if(view==="notes"&&notesMode==="files")picKeep(img.dataset.pic);
+  picUrl(img.dataset.pic).then(u=>{img.src=u}).catch(()=>{img.alt="تعذّر عرض الصورة"})}
 /* the longest side 1600 at most: a screenshot stays readable and takes little room */
 async function picShrink(file){
   const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
@@ -29,7 +31,7 @@ async function picAdd(ta,files){
       try{blob=await picShrink(f)}catch(e){console.warn("picture not read",e);toast("تعذّرت قراءة الصورة. جرّب صورة بصيغة PNG أو JPG.");continue}
       const path="files/pics/"+sid()+sid()+".jpg";
       toast("جارٍ رفع الصورة…");
-      try{await blobPut(path,blob,"");picUrls.set(path,Promise.resolve(URL.createObjectURL(blob)))}
+      try{await blobPut(path,blob,"");picSeen(path);picUrls.set(path,Promise.resolve(URL.createObjectURL(blob)))}
       catch(e){console.warn("picture not saved",e);toast("تعذّر رفع الصورة. تحقق من الاتصال ثم أعد المحاولة.");return}
       /* the same box, on the same note: another one must not get it */
       const now=document.getElementById(id);
@@ -47,20 +49,31 @@ function picPut(ta,path){
   mdInsert(ta,a,to,put,a+put.length);
   return true}
 
-/* ---------- a picture that nobody has any more: its file is deleted a day later, so an undo or the bin can still bring it back.
-   «pics» on the device: the pictures it has seen in the words, and since when one of them is gone. A file this device never saw in any words is left alone */
+/* ---------- a picture that nobody has any more: its file is deleted PIC_WAIT later (longer than the bin's week and a draft's), so an undo, the bin or a draft on
+   another device can still bring it back. «pics» on the device: seen: the pictures it uploaded or found in the words; gone: since when one of them is in none;
+   keep: shown by a page of the library or of Obsidian, whose words are not here to ask, so never deleted. A file this device knows nothing of is left alone */
 function picRefs(){
-  const draft=typeof lwRead==="function"?lwRead():null,boxes=[...document.querySelectorAll("#j-text,#n-text,#km-text,#w-text")].map(t=>t.value);
-  const words=JSON.stringify([notes,journal,trash,kc,kmD,draft,wvText,boxes]);
-  return new Set([...words.matchAll(/\(file:(files\/pics\/[a-z0-9]+\.jpg)\)/g)].map(m=>m[1]))}
+  const draft=typeof lwRead==="function"?lwRead():null,boxes=[...document.querySelectorAll("textarea")].map(t=>t.value);
+  /* every section the store has read, and what is open or typed. The bare name: a link can carry a title, or be escaped */
+  const all=Object.values(db.files||{}).map(f=>f.docs),words=JSON.stringify([all,notes,journal,trash,kc,kmD,draft,wvText,jFile,fOpen&&[fOpen.text,fOpen.draft],boxes]);
+  return new Set(words.match(/files\/pics\/[a-z0-9]+\.jpg/g)||[])}
+function picNotes(){
+  let o={};try{o=JSON.parse(localStorage.getItem("pics")||"{}")||{}}catch(_){}
+  return {seen:Array.isArray(o.seen)?o.seen:[],keep:Array.isArray(o.keep)?o.keep:[],gone:o.gone&&typeof o.gone==="object"?o.gone:{}}}
+function picWrite(o){try{localStorage.setItem("pics",JSON.stringify(o))}catch(_){}}
+function picKeep(path){const o=picNotes();if(!o.keep.includes(path)){o.keep.push(path);picWrite(o)}}
+/* from its upload on: a wrong picture is often taken out again at once */
+function picSeen(path){const o=picNotes();if(!o.seen.includes(path)){o.seen.push(path);picWrite(o)}}
 async function picSweep(){
   /* not loaded is not «nobody has it» */
   const cols=["notes","journal","trash"];
   if(!db||!db.current||movedOn()||picBusy||!cols.every(c=>arrived[c]===true))return;
-  let old={};try{old=JSON.parse(localStorage.getItem("pics")||"{}")||{}}catch(_){}
-  const now=picRefs(),t=Date.now(),was=old.gone||{},gone={};
-  for(const p of new Set([...(Array.isArray(old.seen)?old.seen:[]),...Object.keys(was)]))if(PIC_RE.test("file:"+p)&&!now.has(p))gone[p]=+was[p]||t;
-  const due=Object.keys(gone).filter(p=>t-gone[p]>864e5);
+  const old=picNotes();if(!old.seen.length&&!Object.keys(old.gone).length&&!picRefs().size)return;
+  /* the site's clock: this device's may be wrong, and a file is deleted by it */
+  const t=await siteNow();if(!t||picBusy)return;
+  const now=picRefs(),gone={};
+  for(const p of new Set([...old.seen,...Object.keys(old.gone)]))if(PIC_RE.test("file:"+p)&&!now.has(p)&&!old.keep.includes(p))gone[p]=Math.min(+old.gone[p]||t,t);
+  const due=Object.keys(gone).filter(p=>t-gone[p]>PIC_WAIT);
   if(due.length&&await db.current(cols)){
     const again=picRefs();
     for(const p of due){
@@ -69,7 +82,8 @@ async function picSweep(){
       try{if(isGH()&&!blobShas.get(p))await blobGet(p,"image/jpeg");await blobDel(p,blobShas.get(p))}
       catch(e){if(!/404|missing/.test(e&&e.message))continue}
       delete gone[p];const u=picUrls.get(p);picUrls.delete(p);if(u)u.then(x=>URL.revokeObjectURL(x)).catch(()=>{})}}
-  try{localStorage.setItem("pics",JSON.stringify({seen:[...now],gone}))}catch(_){}}
+  /* written now, with what was uploaded or shown meanwhile */
+  const last=picNotes();picWrite({seen:[...new Set([...now,...last.seen.filter(p=>!old.seen.includes(p))])],keep:last.keep,gone})}
 setTimeout(()=>{picSweep();setInterval(picSweep,600000)},60000);
 const picFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files");
 const picOver=on=>document.querySelectorAll(".wv-notes").forEach(x=>x.classList.toggle("over",on));

@@ -119,9 +119,9 @@ function mdLock(box,on){
   const {EditorState,EditorView}=mdCm;
   box.view.dispatch({effects:box.lock.reconfigure(on?[EditorState.readOnly.of(true),EditorView.editable.of(false)]:[])})}
 
-/* words the page puts in for the user (a minute, a picture): one step for undo, as if typed. The cursor goes to «at» */
+/* words the page puts in for the user (a minute, a picture): one step for undo, as if typed. The cursor goes to «at», and the page to it when the box is in use */
 function mdInsert(ta,from,to,words,at){
-  if(ta.md){ta.md.view.dispatch({changes:{from,to,insert:words},selection:{anchor:at},scrollIntoView:true,userEvent:"input.put"});return}
+  if(ta.md){ta.md.view.dispatch({changes:{from,to,insert:words},selection:{anchor:at},scrollIntoView:ta.md.view.hasFocus,userEvent:"input.put"});return}
   ta.value=ta.value.slice(0,from)+words+ta.value.slice(to);ta.setSelectionRange(at,at);
   ta.dispatchEvent(new Event("input",{bubbles:true}))}
 

@@ -225,7 +225,7 @@ Its notes are the ordinary note `notes/n<id>`, saved with `patch` (text merged l
 
 `src/js/51_pictures.js`: a picture dropped or pasted on any writing box is shrunk to 1600px, saved as `files/pics/<name>.jpg` (the data repo, or the account's storage) and written as `![](file:files/pics/<name>.jpg)`. `sb_backup.py` carries these files. Limits: a picture needs a connection; the Obsidian file keeps the line but cannot show the picture. The page puts a minute or a picture in with `mdInsert()`, not by writing `value`, so it is one step for undo.
 
-**A picture that nobody has any more** is deleted from storage a day later (`picSweep`, every 10 minutes while the page is open): it is in no note, journal day, draft or bin row, all three have loaded, and the store says that they are the newest. `pics` in the browser's storage is what this device has seen in the words and since when one is gone, so a file it never saw there (uploaded, and the note was not saved) stays. Tests: `t_watch.py`, `t_watch_keeps.py`.
+**A picture that nobody has any more** is deleted from storage 8 days later (`picSweep`, every 10 minutes while the page is open): no section, draft, open file or box has its name, the notes, the journal and the bin have loaded and are the newest, and the time is the site's (`siteNow`). `pics` in the browser's storage: `seen` is what this device uploaded or found in the words, `gone` since when one is in none of them, `keep` what a page of the library or of Obsidian showed (their words are not here to ask, so it is never deleted). A file no device knows of stays. Tests: `t_watch.py`, `t_watch_keeps.py`.
 
 ## The writing box of the notes and the journal
 
