@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-p870JcCAaBmY8eavmXLarwRJSNemR3RsVEB0jMT/y7M=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-byLQZTn9z7I8aICgC1GvKc1cgVFXtRPiDKZ9FDoUA1Y=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2663,9 +2663,11 @@ body #wv-ov{align-items:flex-start;padding-top:12vh}
 #wv-player.wv-float .wv-screen{height:calc(var(--wv-h) - 46px);background:#000;border-radius:0 0 calc(var(--ct-r-lg) - 1px) calc(var(--ct-r-lg) - 1px)}
 .wv-float .wv-mini{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.wv-float .wv-mini .wv-mini-title{cursor:inherit}
 body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}body.wv-held iframe{pointer-events:none}
-.wv-edge{position:absolute;touch-action:none;width:10px;top:10px;bottom:10px}.wv-edge[data-e="l"]{left:-11px;cursor:ew-resize}.wv-edge[data-e="r"]{right:-11px;cursor:ew-resize}
-.wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:16px;height:16px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
-.wv-edge:is([data-e="tl"],[data-e="bl"]){left:-11px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-11px}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
+.wv-edge{position:absolute;touch-action:none;width:12px;top:10px;bottom:10px}.wv-edge[data-e="l"]{left:-13px;cursor:ew-resize}.wv-edge[data-e="r"]{right:-13px;cursor:ew-resize}
+/* above, it may take a few pixels of the bar; the other sides stay wholly outside the video */
+.wv-edge:is([data-e="t"],[data-e="b"]){width:auto;height:14px;left:10px;right:10px;cursor:ns-resize}.wv-edge[data-e="t"]{top:-10px;bottom:auto}.wv-edge[data-e="b"]{bottom:-15px;top:auto}
+.wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:18px;height:18px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
+.wv-edge:is([data-e="tl"],[data-e="bl"]){left:-19px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-19px}.wv-edge:is([data-e="bl"],[data-e="br"]){bottom:-19px!important}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
 .wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
 .wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-size{display:grid}
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
@@ -2885,7 +2887,7 @@ html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-
 <div class="ct-scrim" id="ct-arch" hidden></div>
 <div class="ct-ask" id="ct-ask" hidden role="status" aria-live="polite"></div>
 <div class="toast" id="toast" hidden></div>
-<div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة. اسحب الشريط لتحريك المشغل" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button><button type="button" class="wv-mini-b wv-mini-size" data-wv-size="1" aria-label="تغيير حجم المشغل" title="تغيير الحجم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div><i class="wv-edge" data-e="l"></i><i class="wv-edge" data-e="r"></i><i class="wv-edge" data-e="tl"></i><i class="wv-edge" data-e="tr"></i><i class="wv-edge" data-e="bl"></i><i class="wv-edge" data-e="br"></i></div>
+<div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة. اسحب الشريط لتحريك المشغل" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button><button type="button" class="wv-mini-b wv-mini-size" data-wv-size="1" aria-label="تغيير حجم المشغل" title="تغيير الحجم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div><i class="wv-edge" data-e="l"></i><i class="wv-edge" data-e="r"></i><i class="wv-edge" data-e="t"></i><i class="wv-edge" data-e="b"></i><i class="wv-edge" data-e="tl"></i><i class="wv-edge" data-e="tr"></i><i class="wv-edge" data-e="bl"></i><i class="wv-edge" data-e="br"></i></div>
 
 <script>
 /* ===== what the watch page (50_watch.js) its player (52_player.js) and its pages (53_watch_pages.js) remember =====
@@ -8463,7 +8465,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="883957494687";
+const NV_ID="626967111189";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -13266,8 +13268,8 @@ function wvSeatKeep(){try{LS.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}
     const dx=e.clientX-h.x,dy=e.clientY-h.y;
     if(!h.on){if(Math.hypot(dx,dy)<5)return;h.on=true;p.setPointerCapture(h.id);document.body.classList.add("wv-held")}
     if(!h.e){wvDragTo(h.r.left+dx,h.r.top+dy);return}
-    const x=h.e.includes("l")?-dx:dx,y=(h.e[0]==="t"?-dy:dy)*16/9;
-    wvWide(h.r.width+(h.e.length>1&&Math.abs(y)>Math.abs(x)?y:x));
+    const x=h.e.includes("l")?-dx:dx,y=(h.e[0]==="t"?-dy:dy)*16/9;   // the height follows the width, in the shape of the video
+    wvWide(h.r.width+(h.e==="t"||h.e==="b"||h.e.length>1&&Math.abs(y)>Math.abs(x)?y:x));
     const r=p.getBoundingClientRect();   // the opposite side stays where it was
     wvDragTo(h.e.includes("l")?h.r.right-r.width:h.r.left,h.e[0]==="t"?h.r.bottom-r.height:h.r.top)});
   const drop=e=>{
