@@ -71,7 +71,8 @@ def unused_picture(pg):
 only = sys.argv[1:]
 for build in (None, SB_BUILD):
     print("==", "account" if build else "GitHub")
-    for f in (journal_picture, back_from_the_bin, the_place, undo, keyboard, standing_still, unused_picture):
+    # what is only on the page is the same with both stores
+    for f in (journal_picture, back_from_the_bin, the_place, unused_picture) + ((undo, keyboard, standing_still) if build else ()):
         if only and f.__name__ not in only: continue
         try:
             with page(1280, 850, **({"build": build} if build else {})) as pg: until(pg, "loaded&&!!notesCol&&!!trashCol&&!db.busy()", 15000); f(pg)
