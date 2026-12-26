@@ -339,7 +339,7 @@ function ctCardHtml(v,cfg){
   if(dateVal)m+=`<span>${esc(fmtShort(dateVal))}</span>`;
   if(vSum)m+=`<span class="ct-num">${esc(ctK(vSum))} مشاهدة</span>`;
   return `<article class="ct-card${v.id===ctOpenId?" sel":""}" data-vid="${esc(v.id)}" data-ctdrag="1">
-    <div class="ct-card-top"><button type="button" class="ct-t" dir="auto">${esc(v.title||"بدون عنوان")}</button><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
+    <div class="ct-card-top"><button type="button" class="ct-t"><span class="ct-tx" dir="auto">${esc(v.title||"بدون عنوان")}</span></button><button type="button" class="ct-card-mv" data-ctmove="${esc(v.id)}" aria-label="خيارات" title="خيارات">${ctIc("dots")}</button></div>
     ${m?`<div class="ct-meta">${m}</div>`:""}
   </article>`;
 }

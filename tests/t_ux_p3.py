@@ -6,8 +6,8 @@ _new=Browser.new_context; PHONE=[False]
 Browser.new_context=lambda self,**k:_new(self,**({**k,"has_touch":True,"is_mobile":True} if PHONE[0] else k))
 AX=open(S+"/npmm/node_modules/axe-core/axe.min.js",encoding="utf8").read()
 NESTED="axe.run({include:[['#view']]},{runOnly:['nested-interactive','aria-allowed-attr']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))"
-SMALL="""()=>[...document.querySelectorAll('#segs button,.chip,.fold,.h-link,.mini,.jp-nav,.hb-seg button,.mny-ab,.rt-l,.qa-t,.ai-fab,.k-ic,.set-page button,.late-all')]
- .filter(e=>e.getClientRects().length&&!e.closest('#side')).map(e=>{const r=e.getBoundingClientRect();return r.height<43.5||r.width<39.5?e.className+' '+e.textContent.trim().slice(0,20)+' '+Math.round(r.width)+'x'+Math.round(r.height):null}).filter(Boolean)"""
+SMALL="""()=>[...document.querySelectorAll('#segs button,.chip,.fold,.h-link,.mini,.jp-nav,.hb-seg button,.mny-ab,.rt-l,.rt,.rt-done,.qa-t,.ai-fab,.k-ic,.kb-chip,.lab-chip,.hint-chip,.c-today,.sub-tg,.sw,.dnav button,#hd-more,.s-open,#view summary,.set-page button,.late-all')]
+ .filter(e=>e.getClientRects().length&&!e.closest('#side')).map(e=>{const r=e.getBoundingClientRect();return r.height<43.5||r.width<43.5?e.className+' '+e.textContent.trim().slice(0,20)+' '+Math.round(r.width)+'x'+Math.round(r.height):null}).filter(Boolean)"""
 shown=lambda pg,s:pg.evaluate("s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length).map(e=>e.innerText.trim())",s)
 def go(pg,v): pg.evaluate("v=>goView(v)",v); pg.wait_for_timeout(200)
 
@@ -38,14 +38,18 @@ with page(390,844) as pg:
         ok(r and all(t=="" and s and l for t,s,l in r),f"{v}: arrows are drawings with names: {r}")
 
 # 10) phone: tabs, filters and group titles are a finger's size
+    pg.evaluate("col.doc('late1').set({title:'x',area:'study',status:'open',planDate:plusDays(today(),-3),createdAt:Date.now(),pri:'blue'})"); pg.wait_for_timeout(300)
     for v in ("today","upcoming","all","week","proj","notes","journal","money","habits","focus","files","settings","clients"):
         go(pg,v); s=pg.evaluate(SMALL); ok(s==[],f"{v}: every control is 44px: {s[:6]}")
 
 # 13) the button that moves everything late says what it does
-    pg.evaluate("col.doc('late1').set({title:'x',area:'study',status:'open',planDate:plusDays(today(),-3),createdAt:Date.now(),pri:'blue'})"); go(pg,"today"); pg.wait_for_selector(".late-all .la-t",state="attached")
+    go(pg,"today"); pg.wait_for_selector(".late-all .la-t",state="attached")
     t=shown(pg,".late-all .la-t"); ok(t==["كلهم للنهارده"],f"the words are on the screen: {t}")
     i,l=pg.locator(".late-all .la-i").first.bounding_box(),pg.locator(".late-all .la-t").first.bounding_box(); ok(abs((i["y"]+i["height"]/2)-(l["y"]+l["height"]/2))<6,f"the drawing and the words are on one line {i} {l}")
+    gap=i["y"] and abs(i["x"]-l["x"])-(l["width"] if l["x"]<i["x"] else i["width"]); ok(gap>=4,f"a space between the drawing and the words: {gap}")
     w=pg.evaluate("[document.documentElement.scrollWidth,innerWidth]"); ok(w[0]<=w[1],f"no sideways scroll {w}")
+    go(pg,"settings"); k=pg.evaluate("[...document.querySelectorAll('.set-page .kx')].map(b=>b.getBoundingClientRect()).filter(r=>r.width).map(r=>r.height/r.width)")
+    ok(not k or max(k)<1.6,f"the small cross of a chip is not stretched: {k[:3]}")
 
 # 11) after saving a countdown, the message does not sit on the card's buttons
 with page(390,844) as pg:
@@ -66,6 +70,10 @@ for phone,w in ((True,390),(False,1280)):
         pg.gh.put_text("data/videos.json",VIDEOS,"seed"); pg.reload(); until(pg,"loaded")
         go(pg,"content"); pg.wait_for_selector(".ct-card"); pg.evaluate(AX)
         r=pg.evaluate(NESTED); ok(r==[],f"{w}: axe {r}")
+        # WebKit does not cut the lines of a button: the lines are cut on a box inside it
+        c=pg.evaluate("(()=>{const e=document.querySelector('.ct-card button.ct-t>span');return e&&getComputedStyle(e).webkitLineClamp})()"); ok(c=="4",f"{w}: a long title is cut at four lines inside the button: {c}")
+        pg.locator(".ct-card button.ct-t").first.focus(); o=pg.evaluate("(()=>{pgx=document.activeElement;const c=getComputedStyle(pgx);return [c.outlineStyle,parseFloat(c.outlineWidth)]})()"); pg.keyboard.press("Shift+Tab"); pg.keyboard.press("Tab")
+        o=pg.evaluate("(()=>{const c=getComputedStyle(document.activeElement);return [c.outlineStyle,parseFloat(c.outlineWidth)]})()"); ok(o[0]=="solid" and o[1]>=2,f"{w}: the title has the app's focus ring: {o}")
         al=pg.locator(".ct-card button.ct-t").first.evaluate("e=>getComputedStyle(e).textAlign"); ok(al=="right",f"{w}: the title sits on the right: {al}")
         b=pg.locator(".ct-card button.ct-t").first; vid=b.evaluate("e=>e.closest('.ct-card').dataset.vid")
         b.focus(); pg.keyboard.press("Enter"); ok(until(pg,f"ctOpenId==='{vid}'"),f"{w}: Enter on the title opens the video")
