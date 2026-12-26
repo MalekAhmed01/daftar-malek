@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mACXhcc+rgXpzAxsQsP12Io4nkMTukQBOb2szaB4Srs=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/Dt6/p4369IoiNpx4sUlKLUJzqa2ljo3cD5RQLvIz+4=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2009,6 +2009,10 @@ select{-webkit-appearance:none;appearance:none;
 /* #144: above the bottom bar (phone) and above the timer, whatever its height */
 @media (max-width:959px){.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}body.has-pomo .toast{bottom:calc(84px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
 @media (min-width:960px){body.has-pomo:not(.lists-on) .toast{bottom:calc(var(--pomo-h,64px) + 16px)}}
+/* #94: as wide as its words need: centred with left:50%, it had only half of the screen */
+.toast{width:max-content;max-width:min(calc(100vw - 32px),640px);box-sizing:border-box}
+/* #94: and above the question about a video whose task was finished (ctAsk) */
+body:has(#ct-ask:not([hidden])) .toast{bottom:calc(var(--ask-top,140px) + 8px)}
 .fcard{padding:4px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .fbig{font-size:64px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .fbig.paused{opacity:.45}
@@ -2651,8 +2655,13 @@ function inTime(ms){const c=new AbortController();setTimeout(()=>c.abort(),ms);r
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
 
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
-function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>{window.toastUndo=null;t.hidden=true;undo()};b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
+/* a press on «رجوع» leaves the cursor in the box being written in, or the redraw after it would empty that box */
+function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>toastBack(undo,tid);b.onmousedown=e=>e.preventDefault();b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
   t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+/* «رجوع» was pressed. An undo that could not be saved throws: it is said, and can be pressed again */
+async function toastBack(undo,tid){window.toastUndo=null;$("#toast").hidden=true;
+  try{await undo()}catch(_){toast("تعذّر التراجع",undo,tid)}}
+const undone=saved=>{if(!saved)throw new Error("not saved")};
 
 const subsOf=id=>tasks.filter(t=>t.parentId===id).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 const parentOf=t=>t&&t.parentId?tasks.find(p=>p.id===t.parentId)||null:null;
@@ -2661,7 +2670,31 @@ const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;
 /* «لـ» + a word: «الأحد» → «للأحد», «بكره» → «لبكره», «20 ديسمبر» → «لـ20 ديسمبر» */
 const lTo=x=>/^ال/.test(x)?"لل"+x.slice(2):/^[0-9٠-٩]/.test(x)?"لـ"+x:"ل"+x;
 function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])],ppFrom:t.ppFrom||"",park:t.park||null};
-  return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;await p;render()}}
+  return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;undone(await p);render()}}
+/* «رجوع» for any other change of tasks (#94): undoOf(ids) before the action, and what it gives is called after it, for the undo. Every field the action
+   changed in them goes back to its value from before, unless it was changed again since: what was typed meanwhile stays.
+   The note a task was made from comes along, because finishing the task archives it */
+function undoOf(...ids){
+  const same=(a,b)=>JSON.stringify(a||null)===JSON.stringify(b||null),task=id=>tasks.find(x=>x.id===id)||{},note=t=>t.noteId&&notes.find(x=>x.id===t.noteId)||{};
+  const copy=()=>ids.map(id=>{const t={...task(id)},{resolved,resolvedAt}=note(t);return {t,n:{resolved,resolvedAt}}}),was=copy();
+  const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])).map(k=>[k,w[k]??null]));
+  const inEd=()=>!!editing&&ids.includes(editing.id)&&!$("#overlay").hidden;
+  return()=>{const now=copy();return async()=>{
+    if(inEd())edFlush();
+    for(let i=0;i<ids.length;i++){
+      const c=task(ids[i]),w=was[i],n=now[i];if(!c.id||!w.t.id)continue;
+      const t=back(w.t,n.t,c),x=back(w.n,n.n,note(c));
+      if(Object.keys(t).length){window.evSrc="undo";const p=write(c.id,t);window.evSrc=null;undone(await p)}
+      if(Object.keys(x).length)undone(await writeNote(c.noteId,x))}
+    render();
+    /* the task window fills its boxes when it opens */
+    if(inEd())openEditor(task(editing.id))}}}
+/* «رجوع» for a task this action added: it goes away. back: the undo of what adding it changed (its main task opened again) */
+function undoAdd(id,back){return async()=>{const t=tasks.find(x=>x.id===id);
+  if(t){if(editing&&editing.id===id)closeEditor();
+    await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id);
+    try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}}
+  if(back)await back();render()}}
 let expanded=new Set();try{LS.removeItem("expanded")}catch(_){}
 
 const saveExpanded=()=>{};
@@ -2766,7 +2799,8 @@ function nightFix(t){
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nday]");if(!b)return;const t=tasks.find(x=>x.id===b.dataset.nday);
   /* dayAt = the doneAt this choice was made for: tells the daily sheet the day was picked by hand (dsDoneDay) */
-  if(await write(b.dataset.nday,{doneDate:b.dataset.to,...(evOn()&&t?{dayAt:t.doneAt}:{})}))toast("اتحسب على "+dayName(b.dataset.to))});
+  const undo=undoOf(b.dataset.nday);
+  if(await write(b.dataset.nday,{doneDate:b.dataset.to,...(evOn()&&t?{dayAt:t.doneAt}:{})}))toast("اتحسب على "+dayName(b.dataset.to),undo(),b.dataset.nday)});
 /* reads «ميتنج مع محمد بكره الساعة 5» → {title:"ميتنج مع محمد", date:"2026-10-21", time:"17:00"}.
    only for text that says it's a meeting/call; needs a time. day defaults to today, or tomorrow if that time has passed. */
 const MEET_RE=/(ميتنج|ميتينج|مييتنج|اجتماع|مقابلة|مقابله|انترفيو|إنترفيو|مكالمة|مكالمه|كول|call|meeting|zoom|زوم)/i;
@@ -2891,14 +2925,18 @@ function calSave(id,made){calBusy++;calWait[id]=(calWait[id]||0)+1;
 /* not in the list is not yet deleted: a slow answer of the store can leave a new meeting out for a moment. So the store is asked (the demo's has nothing newer) */
 const calDeleted=async id=>calGone.has(id)||(!db.current||await db.current(["meetings"]))&&!meetings.some(x=>x.id===id);
 async function calSaveNow(id,made){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
+  /* the calendar can have the event though its answer did not arrive: then there is no id to delete it by */
+  const undo=made?async()=>{const c=calIds[id];calGone.add(id);calDelete(c);await meetCol.doc(id).delete();
+    toast(c?"الميتنج اتشال":"تم حذف الاجتماع. إن وجدته في التقويم فاحذفه من هناك أيضاً")}:null;
+  const when=` · ${dayName(t.date)} ${fmtTime(t.time)}`;
   try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
     if(j.id)calIds[id]=j.id;
     if(!meetings.some(x=>x.id===id)&&await calDeleted(id)){await calDelete(j.id);return}   // deleted meanwhile
     if(j.id&&j.id!==(meetings.find(x=>x.id===id)||{}).calId)await meetCol.doc(id).update({calId:j.id});
     if(calWait[id]>1)return;   // the last one speaks: «رجوع» after a change would take the meeting away
-    toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓":t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",made?async()=>{calGone.add(id);calDelete(j.id);await meetCol.doc(id).delete();toast("الميتنج اتشال")}:null)}
-  catch(e){if(calWait[id]<2||e.message==="key")toast(e.message==="key"?"مفتاح الكالندر مش مظبوط، اربطه تاني"
-    :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر")}}
+    toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓"+when:t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",undo)}
+  catch(e){if(calWait[id]<2||e.message==="key")toast(e.message==="key"?made?"تم تسجيل الاجتماع، لكن مفتاح التقويم غير صحيح. أعد ربط التقويم"+when:"مفتاح الكالندر مش مظبوط، اربطه تاني"
+    :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر"+when,calWait[id]<2?undo:null)}}
 async function calDelete(calId){if(!calId||!calCfg)return;calBusy++;try{await calCall({action:"delete",id:calId})}catch(_){}finally{calBusy--}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";
@@ -3221,21 +3259,34 @@ function aiActText(a){const t=id=>{const x=tasks.find(y=>y.id===id);return x?"«
     case "add":return `تاسك جديد: «${clip(a.title,60)}»${AREA[a.area]?" في "+AREA[a.area]:""}${a.today?" للنهارده":""}`;
     case "sub":return `فرعي تحت ${t(a.parent)}: «${clip(a.title,60)}»`;case "note":return `نوت: «${clip(a.text,70)}»`}return ""}
 async function aiApply(mi){
-  const m=aiMsgs[mi];if(!m)return;if(movedOn()){movedSay();return}let n=0;
+  const m=aiMsgs[mi];if(!m)return;if(movedOn()){movedSay();return}
+  const did=[];   // [action, its undo]
   for(const a of m.actions.filter(x=>x.on&&!x.applied)){
+    const t=tasks.find(x=>x.id===a.id),id=sid(),was=undoOf(a.type==="sub"?a.parent:a.id,t&&t.parentId,t&&t.lessonOf);
+    let undo=()=>{};   // there is nothing to take back when the task is already so, or gone
+    const put=async d=>{if(!t)return true;if(!await write(t.id,d))return false;undo=was();return true};
     try{
-      if(a.type==="plan"){const t=tasks.find(x=>x.id===a.id);if(t)await write(t.id,t.repeat?{skip:"",planDate:today()}:{planDate:today()})}
-      else if(a.type==="unplan"){const t=tasks.find(x=>x.id===a.id);if(t)await write(t.id,t.repeat?{skip:today(),planDate:""}:{planDate:""})}
-      else if(a.type==="pri")await write(a.id,{pri:a.pri});
-      else if(a.type==="done"){const t=tasks.find(x=>x.id===a.id);if(t&&t.status!=="done"&&!subsOf(t.id).some(s=>s.status!=="done"))await toggleTask(t);else if(t&&t.status!=="done"){toast("فيه فرعيين مفتوحين، علّمهم الأول");continue}}
-      else if(a.type==="add"){const area=AREA[a.area]?a.area:"work";await write("t"+sid(),{title:a.title.trim().slice(0,160),area,kind:"",pri:["red","blue","black"].includes(a.pri)?a.pri:"blue",client:area==="work"?(a.client||findClient(a.title)||""):"",stage:"",due:"",notes:"",status:"open",planDate:a.today?today():"",createdAt:Date.now(),doneAt:null,doneDate:null},true)}
+      if(a.type==="plan"){if(!await put(t&&t.repeat?{skip:"",planDate:today()}:{planDate:today()}))continue}
+      else if(a.type==="unplan"){if(!await put(t&&t.repeat?{skip:today(),planDate:""}:{planDate:""}))continue}
+      else if(a.type==="pri"){if(!await put({pri:a.pri}))continue}
+      else if(a.type==="done"&&t&&t.status!=="done"){
+        if(subsOf(t.id).some(s=>s.status!=="done")){toast("فيه فرعيين مفتوحين، علّمهم الأول");continue}
+        /* a repeating task that is finished leaves a copy for today */
+        const copy="tr-"+t.id+"-"+today();
+        if(await toggleTask(t)!==false){const back=was();undo=async()=>{await back();if(t.repeat)await undoAdd(copy)()}}}
+      else if(a.type==="add"){const area=AREA[a.area]?a.area:"work";if(!await write("t"+id,{title:a.title.trim().slice(0,160),area,kind:"",pri:["red","blue","black"].includes(a.pri)?a.pri:"blue",client:area==="work"?(a.client||findClient(a.title)||""):"",stage:"",due:"",notes:"",status:"open",planDate:a.today?today():"",createdAt:Date.now(),doneAt:null,doneDate:null},true))continue;undo=undoAdd("t"+id)}
       else if(a.type==="sub"){const p=tasks.find(x=>x.id===a.parent);if(!p)continue;
-        await write("t"+sid(),{title:a.title.trim().slice(0,160),area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-        if(p.status==="done")await applyDone(p,false);expanded.add(p.id);saveExpanded()}
-      else if(a.type==="note"){if(!await writeNote("n"+sid(),{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true))continue}
-      a.applied=true;n++}catch(_){}
+        if(!await write("t"+id,{title:a.title.trim().slice(0,160),area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true))continue;
+        if(p.status==="done")await applyDone(p,false);expanded.add(p.id);saveExpanded();
+        undo=undoAdd("t"+id,was())}
+      else if(a.type==="note"){if(!await writeNote("n"+id,{text:a.text.trim().slice(0,2000),area:"",review:false,resolved:false,by:"claude",d:today(),createdAt:Date.now()},true))continue;
+        undo=()=>notesCol.doc("n"+id).delete()}
+      a.applied=true;did.unshift([a,undo])}catch(_){}
   }
-  aiKeep();paintAi();render();toast(n?`اتطبق ${n}`:"مفيش حاجة اتطبقت")}
+  const show=()=>{aiKeep();paintAi();render()};show();
+  /* last one first: two changes can be to the same task. A finished task of a video asks whether to move the video: that goes too */
+  if(did.length)toast(`اتطبق ${did.length}`,async()=>{ctAskClose();for(const [a,undo] of did){await undo();a.applied=false}show()});
+  else toast("مفيش حاجة اتطبقت")}
 
 function aiSetupHtml(msg){const c=aiCfg||{prov:"gemini",key:"",model:""};const p=AI_PROV[c.prov]||AI_PROV.gemini;
   return `<form class="ai-setup" id="ai-form" autocomplete="off">
@@ -4079,10 +4130,12 @@ function lesTodayBtn(t,ch,l){const lt=lessonTask(t.id,ch.id,l.id);const on=!!lt&
 async function lessonToToday(tid,cid,lid){const c=tasks.find(x=>x.id===tid);if(!c||!c.course)return;
   const ch=c.course.chapters.find(h=>h.id===cid),l=ch&&ch.lessons.find(y=>y.id===lid);if(!l)return;
   const lt=lessonTask(tid,cid,lid);
-  if(lt&&lt.status!=="done"){const on=onDay(lt);await write(lt.id,{planDate:on?"":today()});render();toast(on?"اتشال من النهارده":"اتحط في النهارده");return}
-  if(lt){await applyDone(lt,false,{closeNote:""});await write(lt.id,{planDate:today()});render();toast("اتحط في النهارده");return}
-  await write("t"+sid(),{title:l.t,area:c.area,kind:c.kind||"",pri:c.pri||"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,lessonOf:tid,lesson:cid+"|"+lid},true);
-  render();toast("اتحط في النهارده")}
+  if(lt&&lt.status!=="done"){const on=onDay(lt),undo=undoMove(lt);if(!await write(lt.id,{planDate:on?"":today()}))return;
+    render();toast(on?"اتشال من النهارده":"اتحط في النهارده",undo,lt.id);return}
+  if(lt){const undo=undoOf(lt.id);if(!await applyDone(lt,false,{closeNote:""})||!await write(lt.id,{planDate:today()}))return;
+    render();toast("اتحط في النهارده",undo(),lt.id);return}
+  const id="t"+sid();if(!await write(id,{title:l.t,area:c.area,kind:c.kind||"",pri:c.pri||"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,lessonOf:tid,lesson:cid+"|"+lid},true))return;
+  render();toast("اتحط في النهارده",undoAdd(id),id)}
 async function lessonSync(t,done){const c=tasks.find(x=>x.id===t.lessonOf);if(!c||!c.course||!t.lesson)return;const [cid,lid]=t.lesson.split("|");
   const cc=JSON.parse(JSON.stringify(c.course));const l=((cc.chapters.find(h=>h.id===cid)||{}).lessons||[]).find(y=>y.id===lid);if(!l||l.done===done)return;
   l.done=done;l.doneDate=done?today():null;await write(c.id,{course:cc})}
@@ -4321,7 +4374,7 @@ function teamCard(p){const m=today().slice(0,8)+"01";
         <label>لينك الشيت<input type="url" id="tm-sheet-${esc(p.id)}" maxlength="300" value="${esc(p.sheet||"")}" placeholder="https://docs.google.com/spreadsheets/…" dir="ltr"></label>
         <div class="tm-acts"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-tmedit="">إلغاء</button><span style="flex:1"></span><button class="mini danger" type="button" data-tmdel="${esc(p.id)}">شيله من الفريق</button></div></form>`:""}
     ${open.map(t=>row(t,{timer:true})).join("")||`<div class="empty">مفيش فيديوهات مفتوحة معاه.</div>`}
-    <form class="inline pj-add" data-tmadd="${esc(p.id)}"><input type="text" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
+    <form class="inline pj-add" data-tmadd="${esc(p.id)}"><input type="text" id="tmadd-${esc(p.id)}" maxlength="160" placeholder="فيديو جديد لـ${esc(p.name)}" aria-label="فيديو جديد لـ${esc(p.name)}"><button class="btn" type="submit">أضف</button></form>
     <div class="tm-foot">${p.sheet&&/^\s*https?:\/\//i.test(p.sheet)?`<a class="h-link" href="${esc(p.sheet.trim())}" target="_blank" rel="noopener">افتح الشيت ↗</a>`:`<span class="note">مفيش لينك شيت.</span>`}
       <button type="button" class="h-link" data-tmcopy="${esc(p.id)}">${teamCopyAt[p.id]&&Date.now()-teamCopyAt[p.id]<4000?"✓ اتنسخ":"انسخ فيديوهات الشهر للشيت"}</button>
       ${ed?"":`<button type="button" class="h-link" data-tmedit="${esc(p.id)}">تعديل</button>`}</div></section>`}
@@ -4349,8 +4402,9 @@ document.addEventListener("submit",async e=>{const f=e.target;
   if(f.dataset&&f.dataset.tmsave){e.preventDefault();const id=f.dataset.tmsave,name=document.getElementById("tm-name-"+id).value.trim().slice(0,40);if(!name)return;
     team=team.map(p=>p.id===id?{...p,name,sheet:document.getElementById("tm-sheet-"+id).value.trim()}:p);teamEdit="";await saveTeam();render();return}
   if(f.dataset&&f.dataset.tmadd){e.preventDefault();const inp=f.querySelector("input"),title=inp.value.trim();if(!title)return;const p=team.find(x=>x.id===f.dataset.tmadd);
-    await write("t"+sid(),{title,area:"work",kind:"",pri:"blue",client:findClient(title)||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,assignee:f.dataset.tmadd},true);
-    toast(`اتضاف لـ${p?p.name:""}`);const n=document.querySelector(`[data-tmadd="${CSS.escape(f.dataset.tmadd)}"] input`);if(n)n.focus()}});
+    inp.value="";   // the redraw keeps what is in a box that has the cursor
+    const id="t"+sid();if(!await write(id,{title,area:"work",kind:"",pri:"blue",client:findClient(title)||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,assignee:f.dataset.tmadd},true)){if(!inp.value)inp.value=title;return}
+    toast(`اتضاف لـ${p?p.name:""}`,undoAdd(id),id);const n=document.querySelector(`[data-tmadd="${CSS.escape(f.dataset.tmadd)}"] input`);if(n)n.focus()}});
 const KC=[["","من غير لون"],["coral","أحمر"],["peach","برتقالي"],["sand","أصفر"],["mint","أخضر"],["sage","أخضر مزرق"],["fog","لبني"],["storm","أزرق"],["dusk","بنفسجي"],["blossom","وردي"],["clay","بني"],["chalk","رمادي"]];
 const KI={
   pin:'<svg viewBox="0 0 24 24"><path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z"/><path d="M12 14v6.5"/></svg>',
@@ -4716,8 +4770,8 @@ let edMoreOpen=true;try{edMoreOpen=LS.getItem("edMore")!=="0"}catch(_){}
 {const _c=closeEditor;closeEditor=function(){edFlush();_c()}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
-  await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
+  const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
   render()}
 document.addEventListener("input",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-notes")edGrow();if(editing)edSave(false)});
 document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="INPUT"||e.target.type!=="text")});
@@ -4917,6 +4971,9 @@ document.addEventListener("click",e=>{
   const f=e.target.closest('[data-fold^="cl:"]');
   if(f&&clOpen&&f.dataset.fold==="cl:"+clOpen){e.preventDefault();e.stopImmediatePropagation();const n=clOpen;clOpen=null;render();
     const b=[...document.querySelectorAll("[data-clopen]")].find(x=>x.dataset.clopen===n);if(b)b.focus()}},true);
+/* a step that leaves or joins a project can leave it with nothing open, and then it closes (syncParent): called after that, this names it for the message */
+function shutBy(...ids){const by=id=>tasks.find(x=>x.id===id),open=ids.filter(id=>by(id)&&isOpen(by(id)));
+  return()=>open.map(by).filter(p=>p&&!isOpen(p)).map(p=>` · «${clip(p.title,20)}» خلص`).join("")}
 const projsIn=(area,selfId)=>tasks.filter(p=>isOpen(p)&&!p.parentId&&!p.course&&!p.book&&p.area===area&&p.id!==selfId&&(p.long||subsOf(p.id).length));
 function fillProj(){const f=$("#proj-field");if(!f)return;const t=editing&&tasks.find(x=>x.id===editing.id);
   if(!t||t.lessonOf||t.repeat||t.repeatOf||subsOf(t.id).length||isLong(t)){f.hidden=true;return}
@@ -4930,10 +4987,10 @@ document.addEventListener("change",async e=>{
   if(e.target.id!=="f-proj"||!editing)return;const t=tasks.find(x=>x.id===editing.id);if(!t)return;
   const old=t.parentId||"",nw=e.target.value;if(old===nw)return;
   try{edFlush()}catch(_){}
-  const p=nw?tasks.find(x=>x.id===nw):null;
+  const p=nw?tasks.find(x=>x.id===nw):null,undo=undoOf(t.id,old,nw),shut=shutBy(old,nw);
   const ok=await write(t.id,p?{parentId:nw,area:p.area,client:p.client||"",kind:p.kind||""}:{parentId:""},false);if(!ok)return;
   if(old)await syncParent(old);if(nw)await syncParent(nw);
-  toast(p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده");
+  toast((p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده")+shut(),undo(),t.id);
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay(t)?"":t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||!!(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
@@ -6317,11 +6374,13 @@ async function ctAddToToday(id){
   const verb=(cfg.taskVerbs||{})[v.status];
   if(!verb)return;
   const existing=ctFindOpenTask(v,cfg);
+  const paint=()=>{if(view==="content")ctPaintDetail()},back=undo=>async()=>{ctFlushVideo();await undo();paint()};
   if(existing){
+    const undo=back(undoMove(existing)),id=existing.id;
     // same button, both ways: in today -> take it out; postponed or never planned -> put it back (no duplicate task)
-    if(inToday(existing)){await write(existing.id,{planDate:""});toast(dueHolds(existing)?"تبقى ظاهرة في «اليوم» لأن موعدها النهائي قريب":"اتشال من النهارده")}
-    else{await write(existing.id,{planDate:today()});toast("اتحط في النهارده")}
-    if(view==="content")ctPaintDetail();
+    if(inToday(existing)){if(await write(id,{planDate:""}))toast(dueHolds(existing)?"تبقى ظاهرة في «اليوم» لأن موعدها النهائي قريب":"اتشال من النهارده",undo,id)}
+    else if(await write(id,{planDate:today()}))toast("اتحط في النهارده",undo,id);
+    paint();
     return;
   }
   const kind=(cfg.taskKinds||{})[v.status]||"";
@@ -6344,7 +6403,7 @@ async function ctAddToToday(id){
     videoStatus:v.status
   };
   const okWrite=await write(tid,tdoc,true);
-  if(okWrite){toast("اتحط في النهارده");if(view==="content")ctPaintDetail()}
+  if(okWrite){toast("اتحط في النهارده",back(undoAdd(tid)),tid);paint()}
 }
 
 let ctAskBtns=[];
@@ -6360,6 +6419,8 @@ function ctAsk(msg,buttons){
   ctAskBtns=buttons||[];
   el.innerHTML=`<span class="ct-ask-msg">${esc(msg)}</span><span class="ct-ask-acts">${ctAskBtns.map((b,i)=>`<button type="button" class="ct-ask-btn${b.primary?" pri":""}" data-ctask="${i}">${esc(b.label)}</button>`).join("")}</span>`;
   el.hidden=false;
+  /* a message with «رجوع» can come while this waits for an answer: it goes above it (.toast in app.css) */
+  document.body.style.setProperty("--ask-top",innerHeight-el.getBoundingClientRect().top+"px");
 }
 
 function ctOnTaskDone(t){
@@ -7211,7 +7272,7 @@ function evPrep(id,data,isNew,old){
   const evs=[];let d=data;const src=window.evSrc||"ui";
   if(src==="decision")return {data:d,evs};
   const mk=(type,x)=>evBase(type,{...(old||{}),...data,id},x);
-  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:data.planDate||""}));return {data:d,evs}}
+  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:("planDate" in data?data:old).planDate||""}));return {data:d,evs}}
   if(isNew){
     if(data.repeatOf){evs.push(mk("done",{task:data.repeatOf}));return {data:d,evs}}
     evs.push(mk("created",{}));if(data.planDate)evs.push(mk("planned",{from:"",to:data.planDate}));if(data.status==="done")evs.push(mk("done",{}));
@@ -7230,8 +7291,8 @@ function evPrep(id,data,isNew,old){
 async function write(id,data,isNew){
   // a task that is opened again was not delivered (#167): every way of opening it comes through here
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
-  // when it was marked finished, for a client with an agreement: doneAt can be an earlier day
-  if(data.status==="done"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
+  // when it was marked finished, for a client with an agreement: doneAt can be an earlier day. An undo gives it its old state back, so it keeps its old time
+  if(data.status==="done"&&window.evSrc!=="undo"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
   /* a parked task that gets a day is not parked any more (with the log on, evPrep does it) */
   if(!isNew&&data.planDate&&!("park" in data)&&!evActive()){const o=tasks.find(x=>x.id===id);if(o&&o.park)data={...data,park:null}}
   let d=data,evs=[];
@@ -7904,6 +7965,7 @@ const NEWS=[
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
 ,{id:"2026-12-26-note-client",items:["يمكنك الآن ربط الملاحظة بعميل، وتظهر ملاحظاته كلها في بطاقته في صفحة العملاء."]}
 ,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
+,{id:"2026-12-26-undo-moves",items:["زر «رجوع» يظهر الآن بعد كل إضافة أو نقل لمهمة: من نافذة المهمة، أو من ملاحظة، أو من صفحة الفريق، أو من درس أو فيديو، أو بعد تغيير المشروع.","بعد تطبيق اقتراحات المساعد، يعيد زر «رجوع» كل ما تغيّر مرة واحدة.","رسالة إضافة المهمة تخبرك أين ذهبت: إلى «اليوم» أو إلى قسمها."]}
 ,{id:"2026-12-26-ux-review-p3",items:["العنوان أعلى الصفحة يوضح الآن أي قائمة مفتوحة: اليوم أو القادم أو الكل.","على الهاتف: الأزرار أكبر.","على الهاتف: زر نقل المهام المتأخرة إلى اليوم يعرض اسمه."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -7944,7 +8006,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="258808442582";
+const NV_ID="887603864000";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8125,8 +8187,7 @@ async function qaStore(r,{area,kind,client,extra}){
     if(calCfg){calSave(id,true);return {meet:mt,undo:null}}
     return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
   const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
-  return {id:nid,undo:async()=>{const t=tasks.find(x=>x.id===nid);if(!t)return;if(editing&&editing.id===nid)closeEditor();
-    try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}await col.doc(nid).delete();tasks=tasks.filter(x=>x.id!==nid&&x.parentId!==nid);render()}}}
+  return {id:nid,undo:undoAdd(nid)}}
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="quick-add")return;e.preventDefault();
   const inp=$("#qa-title"),typed=inp.value.trim();if(!typed)return;
@@ -8765,8 +8826,8 @@ document.addEventListener("submit",async e=>{
   const f=e.target;
   if(f.dataset&&f.dataset.addsub){e.preventDefault();const inp=f.querySelector("input");const title=inp.value.trim();if(!title)return;
     const p=tasks.find(x=>x.id===f.dataset.addsub);if(!p||p.parentId||p.course||p.book||p.repeat||p.repeatOf)return;inp.value="";
-    await write("t"+sid(),{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-    if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح")}
+    const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+    if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
     render();return}
 });
 
@@ -8854,20 +8915,23 @@ function paintResolve(){
     <div class="actions"><span></span><button class="btn" type="button" id="resolve-close">رجوع</button></div>`;
   if(noteOpen){const el=document.getElementById("rnote-"+noteOpen);el&&el.focus()}
 }
-async function afterResolveStep(){
+/* undo: of the step just taken out of the main task (undoOf), when it was the last open one and its message gives way to the one here */
+async function afterResolveStep(undo){
   const p=tasks.find(x=>x.id===resolving);if(!p){closeResolve();return}
   const left=subsOf(p.id).filter(s=>s.status!=="done");
   if(left.length){paintResolve();render();return}
   closeResolve();
-  if(p.status!=="done"&&await applyDone(p,true))toast(`«${clip(p.title,30)}» خلص`);
+  if(p.status!=="done"&&await applyDone(p,true))toast((undo?"بقى تاسك لوحده · ":"")+`«${clip(p.title,30)}» خلص`,undo&&undo(),p.id);
   render();
 }
 $("#resolve-ov").addEventListener("click",async e=>{
   if(e.target.id==="resolve-ov"||e.target.id==="resolve-close"){closeResolve();return}
   const d=e.target.closest("[data-rdone]");if(d){const s=tasks.find(x=>x.id===d.dataset.rdone);if(s&&await applyDone(s,true))afterResolveStep();return}
   const n=e.target.closest("[data-rnote]");if(n){noteOpen=n.dataset.rnote;paintResolve();return}
-  const sp=e.target.closest("[data-rsplit]");if(sp){const s=tasks.find(x=>x.id===sp.dataset.rsplit);const p=parentOf(s);
-    if(s&&await write(s.id,{parentId:"",splitFrom:p?p.id:"",notes:[s.notes,p?`كان تاسك فرعي تحت: ${p.title}`:""].filter(Boolean).join("\n")})){toast("بقى تاسك لوحده");afterResolveStep()}return}
+  const sp=e.target.closest("[data-rsplit]");if(sp){const s=tasks.find(x=>x.id===sp.dataset.rsplit);const p=parentOf(s),undo=undoOf(sp.dataset.rsplit,p&&p.id);
+    if(s&&await write(s.id,{parentId:"",splitFrom:p?p.id:"",notes:[s.notes,p?`كان تاسك فرعي تحت: ${p.title}`:""].filter(Boolean).join("\n")})){
+      /* the window lists the step again */
+      const back=undo();toast("بقى تاسك لوحده",async()=>{await back();if(!$("#resolve-ov").hidden)paintResolve()},s.id);afterResolveStep(undo)}return}
 });
 $("#resolve-ov").addEventListener("submit",async e=>{
   const f=e.target.closest("[data-rnoteform]");if(!f)return;e.preventDefault();
@@ -8893,7 +8957,11 @@ document.addEventListener("click",e=>{
     if(t.repeat){if(inToday(t)){write(t.id,{skip:today(),planDate:""});toast("اتشال النهارده بس، وراجع في يومه",un,t.id)}else{write(t.id,{skip:"",planDate:today()});toast("اتحط في خطة النهارده",un,t.id)}return}
     const on=planOn(t);
     if(on&&!dueHolds(t)&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
-      (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);const back=await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
+      const {id,...data}=t,n=notes.find(x=>x.id===t.noteId),was={resolved:!!n.resolved,resolvedAt:n.resolvedAt||null},r=col.doc(id);
+      /* the row was deleted, so «رجوع» makes it again */
+      const undo=async()=>{await (r.create||r.set)(data);undone(await writeNote(n.id,was));render()};
+      (async()=>{try{await r.delete();tasks=tasks.filter(x=>x.id!==id);const back=await writeNote(n.id,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس",undo,id)}
+        catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
     toast(on?(dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
@@ -8974,6 +9042,7 @@ $("#ed-delete").addEventListener("click",async()=>{
   const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);closeEditor();await toTrash("task",gone,subs);
   try{for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});if(pid)await syncParent(pid);else render()}catch(e){toast("ماتمسحش، جرّب تاني")}
 });
+let edAdding=false;   // a new task on its way: a second press must not add it twice
 $("#editor").addEventListener("submit",async e=>{
   e.preventDefault();const quiet=edQuiet;edQuiet=false;
   const title=$("#f-title").value.trim();if(!title)return;
@@ -9001,8 +9070,15 @@ $("#editor").addEventListener("submit",async e=>{
   }else{
     Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
     const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const nid=fromNote;if(nid){data.noteId=nid;data.noteKind="task"}
-    closeEditor();await write(id,data,true);if(nid)await writeNote(nid,{review:false,resolved:true,resolvedAt:Date.now(),taskId:id});toast("اتضاف");
+    const nid=fromNote,n=nid&&notes.find(x=>x.id===nid);if(nid){data.noteId=nid;data.noteKind="task"}
+    /* not saved: the window stays open with its words. Closed first and shown again, it would take one step back too many in the browser's history */
+    if(edAdding)return;edAdding=true;let saved=false;
+    try{saved=await write(id,data,true)}finally{edAdding=false}
+    if(!saved)return;
+    if(!editing)closeEditor();   // another task can be open by now
+    const gone=undoAdd(id),was=n&&{review:!!n.review,resolved:!!n.resolved,resolvedAt:n.resolvedAt||null,taskId:n.taskId||null};
+    if(nid)await writeNote(nid,{review:false,resolved:true,resolvedAt:Date.now(),taskId:id});
+    toast(`تمت الإضافة إلى «${data.planDate?"اليوم":AREA[area]||""}»`+capHeld(),was?async()=>{undone(await writeNote(nid,was));await gone()}:gone,id);
   }
 });
 
@@ -9026,8 +9102,10 @@ $("#paper-copy").addEventListener("click",()=>{
 });
 
 document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
-  const s=editing,p=parentOf(s);if(!p)return;closeEditor();
-  if(await write(s.id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){toast("بقى تاسك أساسي");await syncParent(p.id);render()}});
+  const id=editing.id,p=parentOf(editing);if(!p)return;closeEditor();
+  /* as it is now: closing the window saves what was typed last */
+  const s=tasks.find(x=>x.id===id),undo=undoOf(id,p.id),shut=shutBy(p.id);
+  if(s&&await write(id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){await syncParent(p.id);render();toast("بقى تاسك أساسي"+shut(),undo(),id)}});
 try{const v=LS.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=LS.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
