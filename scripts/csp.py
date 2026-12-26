@@ -12,6 +12,7 @@ APPS = ["https://script.google.com", "https://script.googleusercontent.com"]   #
 CONNECT = ["'self'",                                   # the «new version» check reads the page itself
            "https://api.github.com",                   # the notebook's data (owner and trial)
            *APPS,
+           "https://www.youtube.com",                  # a video's title (50_watch.js)
            "https://generativelanguage.googleapis.com", "https://openrouter.ai"]  # the assistant
 SLOT = "'sha256-SCRIPT'"
 # links that come from a private file or a secret at build time (build.py, patch_demo.py): a host the policy does not list would be refused
@@ -43,9 +44,9 @@ def template(page):
         "script-src %s %s %s" % (SLOT, MAMMOTH, VENDOR),
         "style-src 'unsafe-inline' https://fonts.googleapis.com",   # the page writes style="..." attributes
         "font-src https://fonts.gstatic.com data:",
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob: https://i.ytimg.com",      # a video's picture (50_watch.js)
         "connect-src " + " ".join(CONNECT + supabase(page)),
-        "frame-src blob:", "object-src blob:",          # a PDF from the library, in the browser's own viewer
+        "frame-src blob: https://www.youtube-nocookie.com", "object-src blob:",   # the video player          # a PDF from the library, in the browser's own viewer
         "worker-src 'self'", "manifest-src 'self'",
         "base-uri 'none'", "form-action 'none'"])
 

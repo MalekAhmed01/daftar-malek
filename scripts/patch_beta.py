@@ -512,7 +512,7 @@ const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textConte
 /* a library file or a countdown picture on its way: it is not in the queue */
 const btSendingFile=()=>fBusy||fSaving||cdnSending?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
 /* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
-function btPut(){return Promise.allSettled([ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
+function btPut(){return Promise.allSettled([wvLeave,ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
 const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);
 async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&(calBusy||db.busy()&&!db.held());i++){if(!calBusy&&db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   return calBusy?"لم يرد التقويم بعد. انتظر لحظة ثم حاول من جديد.":!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
@@ -520,7 +520,7 @@ async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)retur
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
    sheets and money months were dropped without a word). «files» stays out: a file's contents are not in the JSON, and its row alone would point at nothing. A new db.collection("…") in the
    app needs its name here; anything else in the file is left out and the message names it. */
-const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits"]);
+const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits","watch"]);
 const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=20*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
@@ -540,7 +540,8 @@ const BT_ROW={
   deals:v=>btStr(v.clientId)&&btNum(v.count)&&btIs(v.start,BT_DAY)&&btIs(v.end,BT_DAY)&&btNum(v.price)&&btIs(v.cur,/^[A-Z]{3}$/)&&btNum(v.bdone)&&btNum(v.bpaid),
   dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btNum(v.egp)&&btIs(v.day,BT_DAY),
   dealedits:v=>btStr(v.dealId)&&btNum(v.at)&&btStr(v.note),
-  clients:v=>btStr(v.name)};
+  clients:v=>btStr(v.name),
+  watch:v=>btIs(v.ytId,/^[\w-]{11}$/)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.addedAt)&&btNum(v.openedAt)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من "+BT_MAXFILE/1048576+" ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
