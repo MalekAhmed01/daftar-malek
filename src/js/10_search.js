@@ -15,7 +15,7 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
   const ns=notes.filter(n=>has(kPlain(n))||has(n.client||"")||nLabelsOf(n).some(has));
   if(ns.length)g.push(["النوتس",ns.length,ns.slice(0,6).map(n=>({k:"note:"+n.id,title:sSnip(kPlain(n),q),sub:n.resolved?"في الأرشيف":"",done:!!n.resolved}))]);
   const js=Object.values(journal).filter(j=>j&&j.d&&has(j.text)).sort((a,b)=>a.d<b.d?1:-1);
-  if(js.length)g.push(["اليوميات",js.length,js.slice(0,6).map(j=>({k:"journal:"+j.d,title:esc(dayName(j.d))+" "+esc(fmtShort(j.d)),sub:sSnip(jStrip(j.text),q)}))]);
+  if(js.length)g.push(["اليوميات",js.length,js.slice(0,6).map(j=>({k:"journal:"+j.d,title:esc(dayName(j.d))+" "+esc(fmtShort(j.d)),sub:sSnip(kPreview(jStrip(j.text)),q)}))]);
   const cs=[...new Set(tasks.map(t=>t.client).filter(Boolean))].filter(has);
   if(cs.length)g.push(["العملاء",cs.length,cs.slice(0,6).map(c=>({k:"client:"+c,title:sSnip(c,q),sub:""}))]);
   const ms=meetings.filter(m=>has(m.title)).sort((a,b)=>a.date<b.date?1:-1);

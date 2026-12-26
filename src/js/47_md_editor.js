@@ -119,6 +119,12 @@ function mdLock(box,on){
   const {EditorState,EditorView}=mdCm;
   box.view.dispatch({effects:box.lock.reconfigure(on?[EditorState.readOnly.of(true),EditorView.editable.of(false)]:[])})}
 
+/* words the page puts in for the user (a minute, a picture): one step for undo, as if typed. The cursor goes to «at» */
+function mdInsert(ta,from,to,words,at){
+  if(ta.md){ta.md.view.dispatch({changes:{from,to,insert:words},selection:{anchor:at},scrollIntoView:true,userEvent:"input.put"});return}
+  ta.value=ta.value.slice(0,from)+words+ta.value.slice(to);ta.setSelectionRange(at,at);
+  ta.dispatchEvent(new Event("input",{bubbles:true}))}
+
 /* the textarea out of sight, and its value, selection, focus and lock joined to the editor */
 function mdHook(ta,box){
   const own=n=>Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,n),V=own("value"),view=box.view;
@@ -302,7 +308,7 @@ function mdParts(cm){
     const at=v.state.selection.main.head;let n=syntaxTree(v.state).resolveInner(at,-1);
     while(n&&!/^(Link|URL)$/.test(n.name))n=n.parent;
     const u=n&&(n.name==="URL"?n:n.getChild("URL")),href=u?v.state.sliceDoc(u.from,u.to).split(/[،؛؟»…]/)[0]:"";
-    if(web(href)){window.open(href,"_blank","noopener");return true}
+    if(web(href)){if(!wvGo(v.dom,href))window.open(href,"_blank","noopener");return true}
     return !v.state.readOnly&&mdTick(v,at)};
   const all=[cm.history(),keyed,EditorView.lineWrapping,
     /* what a point under «1.» needs; two spaces would be saved and move nothing */

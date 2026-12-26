@@ -40,13 +40,37 @@ addEventListener("beforeunload",e=>{if(picBusy){e.preventDefault();e.returnValue
 /* on a line of its own */
 function picPut(ta,path){
   const v=ta.value,at=ta.selectionStart??v.length,eol=v.indexOf("\n",at),end=eol<0?v.length:eol;
-  const from=v.lastIndexOf("\n",end-1)+1,line=v.slice(from,end),bare=/^(- )?$/.test(line);
+  const from=end?v.lastIndexOf("\n",end-1)+1:0,line=v.slice(from,end),bare=/^(- )?$/.test(line);
   const put=(bare?"":"\n")+`![](file:${path})`+"\n",a=bare?from:end;
-  const value=v.slice(0,a)+put+v.slice(eol<0?v.length:end+1);
-  if(value.length>(ta.maxLength>0?ta.maxLength:20000)){toast("الملاحظة طويلة جدًا، لا تتسع للصورة");return false}
-  ta.value=value;ta.setSelectionRange(a+put.length,a+put.length);
-  ta.dispatchEvent(new Event("input",{bubbles:true}));
+  const to=eol<0?v.length:end+1;
+  if(v.length-(to-a)+put.length>(ta.maxLength>0?ta.maxLength:20000)){toast("الملاحظة طويلة جدًا، لا تتسع للصورة");return false}
+  mdInsert(ta,a,to,put,a+put.length);
   return true}
+
+/* ---------- a picture that nobody has any more: its file is deleted a day later, so an undo or the bin can still bring it back.
+   «pics» on the device: the pictures it has seen in the words, and since when one of them is gone. A file this device never saw in any words is left alone */
+function picRefs(){
+  const draft=typeof lwRead==="function"?lwRead():null,boxes=[...document.querySelectorAll("#j-text,#n-text,#km-text,#w-text")].map(t=>t.value);
+  const words=JSON.stringify([notes,journal,trash,kc,kmD,draft,wvText,boxes]);
+  return new Set([...words.matchAll(/\(file:(files\/pics\/[a-z0-9]+\.jpg)\)/g)].map(m=>m[1]))}
+async function picSweep(){
+  /* not loaded is not «nobody has it» */
+  const cols=["notes","journal","trash"];
+  if(!db||!db.current||movedOn()||picBusy||!cols.every(c=>arrived[c]===true))return;
+  let old={};try{old=JSON.parse(localStorage.getItem("pics")||"{}")||{}}catch(_){}
+  const now=picRefs(),t=Date.now(),was=old.gone||{},gone={};
+  for(const p of new Set([...(Array.isArray(old.seen)?old.seen:[]),...Object.keys(was)]))if(PIC_RE.test("file:"+p)&&!now.has(p))gone[p]=+was[p]||t;
+  const due=Object.keys(gone).filter(p=>t-gone[p]>864e5);
+  if(due.length&&await db.current(cols)){
+    const again=picRefs();
+    for(const p of due){
+      if(again.has(p)){delete gone[p];continue}
+      /* GitHub deletes a file by its version */
+      try{if(isGH()&&!blobShas.get(p))await blobGet(p,"image/jpeg");await blobDel(p,blobShas.get(p))}
+      catch(e){if(!/404|missing/.test(e&&e.message))continue}
+      delete gone[p];const u=picUrls.get(p);picUrls.delete(p);if(u)u.then(x=>URL.revokeObjectURL(x)).catch(()=>{})}}
+  try{localStorage.setItem("pics",JSON.stringify({seen:[...now],gone}))}catch(_){}}
+setTimeout(()=>{picSweep();setInterval(picSweep,600000)},60000);
 const picFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files");
 const picOver=on=>document.querySelectorAll(".wv-notes").forEach(x=>x.classList.toggle("over",on));
 for(const type of ["dragenter","dragover"])addEventListener(type,e=>{if(picFiles(e)&&picBox(e.target)){e.preventDefault();picOver(true)}},true);

@@ -1,4 +1,4 @@
-- **A watch page.** YouTube videos are kept in the notebook (`watch/w<ytId>`), played in the page from youtube-nocookie with messages (no YouTube script), and each has one ordinary note (`notes/nw<ytId>`) where an arrow on an empty line, or a button, writes the video's minute. Pictures can be dropped or pasted into any note or the journal (`files/pics/`). The page's policy allows YouTube's frame, thumbnails and titles. (`50_watch.js`)
+- **A watch page.** YouTube videos are kept in the notebook (`watch/w<ytId>`), played in the page from youtube-nocookie with messages (no YouTube script), and each has one ordinary note (`notes/nw<ytId>`) where an arrow on an empty line, or a button, writes the video's minute. Pictures can be dropped or pasted into any note or the journal (`files/pics/`). The page's policy allows YouTube's frame, thumbnails and titles. A picture that no note, journal day or bin row has any more is deleted a day later. (`50_watch.js`, `51_pictures.js`)
 
 ## news
 - صفحة جديدة «المشاهدة»: ألصق رابط فيديو من YouTube وشاهده داخل دفترك، وتجده في القائمة بجانب «التحليلات».

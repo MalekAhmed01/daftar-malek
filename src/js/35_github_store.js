@@ -364,7 +364,7 @@ document.addEventListener("click",e=>{
     routineDays={};snap.docs.forEach(d=>{routineDays[d.id]=d.data()});weekCame("routine");render();
   },()=>weekFail("routine"));
   trashCol=db.collection("trash");const purged=new Set();siteNow();
-  trashCol.onSnapshot(snap=>{trash=snap.docs.map(d=>{const x=d.data();return {...x,oid:x.id,id:d.id}});
+  trashCol.onSnapshot(snap=>{weekCame("trash");trash=snap.docs.map(d=>{const x=d.data();return {...x,oid:x.id,id:d.id}});
     trash=trash.filter(x=>!purged.has(x.id));
     // for good only by the site's clock: a device with a wrong date must not empty the trash
     if(trash.some(x=>Date.now()+siteOff-(x.deletedAt||0)>WEEK))siteNow().then(now=>{if(now===null)return;
@@ -374,7 +374,7 @@ document.addEventListener("click",e=>{
     if(view==="settings")render()},()=>{});
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
-  jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
+  jCol.onSnapshot(snap=>{weekCame("journal");const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
     if(view==="notes"&&notesMode==="journal"&&(focusEl()||{}).id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));fFollow();
@@ -396,7 +396,7 @@ document.addEventListener("click",e=>{
   notesCol=db.collection("notes");
   db.collection("watch").onSnapshot(s=>{arrived.watch=true;watchCame(s)},watchFail);
   /* the watch page draws its notes box only when the notes are here, so it says when they failed */
-  notesCol.onSnapshot(snap=>{arrived.notes=true;notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(view==="watch")wvBox(wvVideo()||{});if(keepTyping())pendingRender=true;else render()},()=>{if(!arrived.notes){arrived.notes="bad";if(view==="watch")render()}});
+  notesCol.onSnapshot(snap=>{weekCame("notes");notes=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];if(x.color&&!KC.some(c=>c[0]===x.color))x.color="";return x});if(view==="watch"&&!kmId&&wvVideo()&&document.querySelector("#wv-root")){wvBox(wvVideo());return}if(keepTyping())pendingRender=true;else render()},()=>{if(!arrived.notes){arrived.notes="bad";if(view==="watch")render()}});
   projCol=db.collection("projects");
   projCol.onSnapshot(snap=>{
     projects=snap.docs.map(d=>{const x={id:d.id,...d.data()};const m=LEGACY[x.area];if(m)x.area=m[0];return x});

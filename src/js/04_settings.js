@@ -2,8 +2,18 @@
 let trash=[], trashCol=null;
 async function toTrash(kind,item,subs){if(!trashCol||!item)return;const {id,...data}=item;
   try{await trashCol.doc("x"+sid()).set({kind,id,data,subs:(subs||[]).map(({id,...d})=>({id,data:d})),title:kind==="note"?item.text:item.title,deletedAt:Date.now()+siteOff})}catch(_){}}
+/* the note of a video is made again under the same id (50_watch.js), so there can be a newer one: its words stay, and the old ones come above them.
+   false: the notes have not come, so nobody knows */
+async function restoreNote(x){
+  if(arrived.notes!==true){toast("لم تُحمَّل الملاحظات بعد. حاول بعد لحظة.");return false}
+  const now=notes.find(n=>n.id===x.oid),old=x.data||{},was=now&&now.text||"";
+  const text=now&&!now.items&&!old.items?textMerge("",was,old.text||""):"";
+  if(!now)await notesCol.doc(x.oid).set(old);
+  else if(now.items||old.items||text.length>20000)await notesCol.doc("n"+sid()).set(old);
+  else await notesCol.doc(x.oid).patch({text,editedAt:Date.now()},{text:{was}});
+  return true}
 async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
-  try{if(x.kind==="note")await notesCol.doc(x.oid).set(x.data);
+  try{if(x.kind==="note"){if(!await restoreNote(x))return}
     else if(x.kind==="video"){await ctRestoreVideo(x)}
     else{if(x.data&&x.data.parentId&&!tasks.some(t=>t.id===x.data.parentId))x.data=Object.assign({},x.data,{parentId:""});
       await col.doc(x.oid).set(x.data);for(const s of x.subs||[])await col.doc(s.id).set(s.data);

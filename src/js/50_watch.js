@@ -12,7 +12,9 @@ function watchCame(snap){
   /* removed on another device while it was open: the words still go to its note */
   if(wvId&&!list.some(v=>v.id===wvId))wvSave();
   watchList=list;
-  if(view==="watch")render()}
+  if(view!=="watch")return;
+  /* its place is stored while it plays: only what changed is written. A redraw would move the page and the cursor */
+  if(wvVideo()&&document.querySelector("#wv-root"))wvPlayerPage($("#view"),wvVideo());else render()}
 function watchFail(){if(arrived.watch)return;arrived.watch="bad";if(view==="watch")render()}
 /* false while a store is still reading: what is not loaded may well exist */
 const wvLoaded=c=>{const f=db.files&&db.files[c];return f?!!f.loaded:true};
@@ -134,6 +136,8 @@ function wvPlayerPage(v,video){
         <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
       </div></div></div>`;
     root=v.querySelector("#wv-root");
+    /* a new player: until it plays it says 0, which is not the place */
+    wvStarted=false;
     root.querySelector("iframe").addEventListener("load",wvHello)}
   root.querySelector(".wv-title").textContent=wvTitle(video);
   root.querySelector("[data-wv-done]").textContent=video.done?"الإرجاع إلى القائمة":"تم الإنهاء";
@@ -162,23 +166,22 @@ const wvLink=()=>{const v=wvVideo(),s=Math.floor(wvTime);return `[${wvClock(s)}]
 /* the line the cursor is in, when it is empty or only a list's point */
 function wvEmptyLine(ta){
   const v=ta.value,a=ta.selectionStart;if(a!==ta.selectionEnd)return null;
-  const from=v.lastIndexOf("\n",a-1)+1,eol=v.indexOf("\n",a),line=v.slice(from,eol<0?v.length:eol);
+  const from=a?v.lastIndexOf("\n",a-1)+1:0,eol=v.indexOf("\n",a),line=v.slice(from,eol<0?v.length:eol);
   return /^(- ?)?$/.test(line)?{from,to:from+line.length}:null}
 function wvStampAt(ta,at){
   if(!wvVideo())return;
-  const v=ta.value,add="- "+wvLink()+" ";
-  ta.value=v.slice(0,at.from)+add+v.slice(at.to);
-  ta.setSelectionRange(at.from+add.length,at.from+add.length);
-  ta.dispatchEvent(new Event("input",{bubbles:true}))}
+  const add=(at.under?"\n":"")+"- "+wvLink()+" ";
+  if(ta.value.length-(at.to-at.from)+add.length>(ta.maxLength>0?ta.maxLength:20000)){toast("الملاحظة طويلة جدًا، لا تتسع للدقيقة");return}
+  mdInsert(ta,at.from,at.to,add,at.from+add.length)}
 function wvStampButton(){
   const ta=document.querySelector("#w-text");if(!ta||ta.readOnly)return;
   ta.focus();
   let at=wvEmptyLine(ta);
-  if(!at){const v=ta.value,eol=v.indexOf("\n",ta.selectionStart),end=eol<0?v.length:eol;ta.value=v.slice(0,end)+"\n"+v.slice(end);at={from:end+1,to:end+1}}
+  if(!at){const v=ta.value,eol=v.indexOf("\n",ta.selectionStart),end=eol<0?v.length:eol;at={from:end,to:end,under:true}}
   wvStampAt(ta,at)}
 addEventListener("keydown",e=>{
   if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
-  const box=e.target.closest&&e.target.closest("#view .wv-box");if(!box)return;
+  const box=e.target.closest&&e.target.closest("#view .wv-box");if(!box||e.target.closest(".md-bar"))return;
   const ta=box.querySelector("#w-text"),at=ta&&!ta.readOnly&&wvEmptyLine(ta);if(!at)return;
   e.preventDefault();e.stopPropagation();wvStampAt(ta,at)},true);
 function wvTyped(ta){
@@ -235,6 +238,10 @@ function wvMinute(e){
   const p=wvParse(a.dataset.href);if(!p||p.ytId!==v.ytId)return;
   e.preventDefault();e.stopPropagation();
   if(e.type==="click")wvSeek(p.at)}
+/* the same for the keyboard's way to a link (47_md_editor.js): true when it was a minute of the open video */
+function wvGo(el,href){
+  const p=el.closest("#wv-root")&&wvParse(href),v=wvVideo();if(!p||!v||p.ytId!==v.ytId)return false;
+  wvSeek(p.at);return true}
 addEventListener("mousedown",wvMinute,true);
 document.addEventListener("mousedown",e=>{if(e.target.closest("[data-wv-stamp]"))e.preventDefault()});
 addEventListener("click",wvMinute,true);
