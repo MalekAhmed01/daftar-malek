@@ -249,6 +249,8 @@ def deadlines_and_buttons(build):
         put(pg, "p4", planDate="@0"); put(pg, "s4", parentId="p4", planDate="@3"); until(pg, "tasks.some(x=>x.id==='s4')"); pg.evaluate("()=>{expanded.add('p4');goView('today');expanded.add('p4');render()}"); b = pg.locator('#view .sub:has([data-toggle="s4"]) .mini'); ok("+" in b.inner_text(), "a step planned ahead, in the open task: it can be put today: " + b.inner_text()); b.click(); ok(until(pg, "tasks.find(x=>x.id==='s4').planDate===today()"), "and is")
         # the message says why it stays
         put(pg, "dd", due="@0"); until(pg, "tasks.some(x=>x.id==='dd')"); pg.evaluate("setDay('dd',plusDays(5),true)"); pg.wait_for_timeout(200); ok("موعدها النهائي" in pg.inner_text("#toast"), "another day for a task due today: " + pg.inner_text("#toast")); pg.evaluate("setDay('dd','')"); pg.wait_for_timeout(200); ok("موعدها النهائي" in pg.inner_text("#toast"), "or none: " + pg.inner_text("#toast"))
+        put(pg, "dt", due="@1"); put(pg, "df", due="@9"); until(pg, "tasks.some(x=>x.id==='df')"); pg.evaluate("setDay('dt',plusDays(6),true)"); pg.wait_for_timeout(200); ok("موعدها النهائي" in pg.inner_text("#toast") and w("dt")[0], "and one due tomorrow: " + pg.inner_text("#toast")); pg.evaluate("setDay('df',plusDays(3),true)"); pg.wait_for_timeout(200); ok("موعدها" not in pg.inner_text("#toast"), "but not one that really goes: " + pg.inner_text("#toast"))
+        pg.evaluate("setDay('team',plusDays(6),true)"); pg.wait_for_timeout(200); ok(w("team") == [False, False] and "موعدها" not in pg.inner_text("#toast"), "somebody else's task given a day next week waits for that day: %s %s" % (w("team"), pg.inner_text("#toast")))
 
 def waiting_is_not_missing():
     with page(1280, 900) as pg:

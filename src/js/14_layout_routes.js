@@ -341,7 +341,7 @@ function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاس
 async function setDay(id,d,picked){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
   const inEd=editing&&editing.id===id&&!$("#overlay").hidden;if(inEd){try{edFlush()}catch(_){}}
   /* a deadline can keep it in «اليوم» all the same */
-  toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))+(d>today()&&dueStays(t)?"، وتبقى ظاهرة لأن موعدها النهائي حلّ":"")):dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":"اتشال من يومه",undoMove(t),id);
+  toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))+(d>today()&&!t.repeat&&dueSoon({...t,planDate:d,park:null})?`، وتبقى ظاهرة لأن موعدها النهائي ${t.due<=today()?"حلّ":"قريب"}`:"")):dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":"اتشال من يومه",undoMove(t),id);
   /* a day chosen from the calendar is a new appointment: the count starts again */
   if(!await write(id,picked&&d?{planDate:d,ppFrom:ndFresh(d)}:{planDate:d},false))return;
   if(inEd){const c=$("#f-today");if(c){c.checked=!!(d&&d<=today());c.dataset.was=c.checked?"1":""}try{paintEd()}catch(_){}}

@@ -167,9 +167,9 @@ function clientInfo(){courseBox();const el=$("#client-info");const n=cname($("#f
 let fromNote=null;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ntask]");if(!b)return;const n=notes.find(x=>x.id===b.dataset.ntask);if(!n)return;
   openEditor(null);fromNote=n.id;$("#ed-title").textContent="تاسك من نوت";
-  const nt=kPreview(kPlain(n));$("#f-title").value=[n.title||"",...kLines(n.text).map(i=>i.t),...(n.items||[]).map(i=>i.t)].join(" ").replace(/\s+/g," ").trim().slice(0,160);if(n.client)$("#f-area").value="work";else if(n.area&&AREA[n.area])$("#f-area").value=n.area;fillKinds("");
+  const nt=kPlain(n);$("#f-title").value=[n.title||"",...kLines(n.text,true).map(i=>i.t),...(n.items||[]).map(i=>i.t)].join(" ").replace(/\s+/g," ").trim().slice(0,160);if(n.client)$("#f-area").value="work";else if(n.area&&AREA[n.area])$("#f-area").value=n.area;fillKinds("");
   if(n.client){$("#f-client").value=n.client;clientInfo()}
-  $("#f-notes").value=nt.length>160?nt:"";$("#notes-wrap").open=nt.length>160;$("#f-today").checked=false;});
+  const more=nt.length>160||/https?:\/\//.test(nt);$("#f-notes").value=more?nt:"";$("#notes-wrap").open=more;$("#f-today").checked=false;});
 let edRep=[];
 function paintRep(){const all=edRep.length===7;
   $("#f-rep").innerHTML=`<button type="button" class="chip" data-rp="none" aria-pressed="${!edRep.length}">لأ</button><button type="button" class="chip" data-rp="all" aria-pressed="${all}">كل يوم</button>`+

@@ -303,8 +303,12 @@ function mdParts(cm){
     if(!inList(v))return false;
     if(move===cm.indentMore){
       /* one step under the line above, no more: deeper it is no item any more. The first item has nothing to go under, so Tab leaves the text there */
-      const doc=v.state.doc,l=doc.lineAt(v.state.selection.main.from),deep=t=>/^\s*/.exec(t)[0].length,up=l.number>1?doc.line(l.number-1).text:"";
-      if(!PRE.test(up))return false;
+      const doc=v.state.doc,l=doc.lineAt(v.state.selection.main.from),deep=t=>/^\s*/.exec(t)[0].length;let up="";
+      /* past empty lines and the other lines of an item. A paragraph after an empty line ends the list */
+      for(let i=l.number-1;i>0;i--){
+        const t=doc.line(i).text;if(PRE.test(t)){up=t;break}
+        if(t.trim()&&!deep(t)&&(i===1||!doc.line(i-1).text.trim()))break}
+      if(!up)return false;
       if(deep(l.text)>deep(up))return true}
     if(!move(v))return false;
     const doc=v.state.doc,l=doc.lineAt(v.state.selection.main.head),m=/^(\s*)(\d+)[.)]/.exec(l.text);
@@ -319,15 +323,18 @@ function mdParts(cm){
     return true};
   /* Enter at the very start of an item: a whole new item above it, and the cursor stays with its words. The library cuts the space after the sign, and then it is none */
   const above=v=>{
-    const s=v.state.selection.main,doc=v.state.doc,l=doc.lineAt(s.head),m=/^(\s*)([-*+]|\d+[.)])(\s+)(\[[ xX]\]\s+)?/.exec(l.text);
+    const s=v.state.selection.main,doc=v.state.doc,l=doc.lineAt(s.head),m=/^(\s*(?:>\s?)*\s*)([-*+]|\d+[.)])(\s+)(\[[ xX]\]\s+)?/.exec(l.text);
     if(!s.empty||!m||s.head!==l.from+m[0].length||!l.text.slice(m[0].length).trim())return false;
     const changes=[{from:l.from,insert:m[1]+m[2]+m[3]+(m[4]?"[ ] ":"")+"\n"}],num=/^\d+/.exec(m[2]);
     /* the numbers after it count on */
-    if(num)for(let i=l.number,n=+num[0]+1;i<=doc.lines;i++){
-      const x=doc.line(i),k=/^(\s*)(\d+)[.)]\s/.exec(x.text);
-      if(!k||k[1].length<m[1].length)break;
-      if(k[1].length>m[1].length)continue;
-      changes.push({from:x.from+k[1].length,to:x.from+k[1].length+k[2].length,insert:String(n++)})}
+    if(num)for(let i=l.number,n=+num[0]+1,gap=false;i<=doc.lines;i++){
+      const x=doc.line(i),rest=x.text.startsWith(m[1])?x.text.slice(m[1].length):null,k=rest&&/^(\d+)[.)]\s/.exec(rest);
+      /* over empty lines, what stands deeper and the second line of an item; a paragraph after an empty line ends the list */
+      if(!x.text.trim()){gap=true;continue}
+      if(rest===null)break;
+      if(k)changes.push({from:x.from+m[1].length,to:x.from+m[1].length+k[1].length,insert:String(n++)});
+      else if(!/^\s/.test(rest)&&(gap||/^([-*+]\s|#{1,6}\s|>)/.test(rest)))break;
+      gap=false}
     const set=v.state.changes(changes);
     v.dispatch({changes:set,selection:{anchor:set.mapPos(s.head,1)},scrollIntoView:true,userEvent:"input"});
     return true};

@@ -49,11 +49,16 @@ function anChoose(el){
   /* pressed again: back to the average, or to this month */
   if(anPick[kind]===value&&document.activeElement===el)delete anPick[kind];else anPick[kind]=value;render();
   const again=[...document.querySelectorAll("#view [data-anpick]")].find(b=>b.dataset.anpick===key);if(again)again.focus({preventScroll:true})}
-var anSlid=0;
+var anSlid=0,anDown=null;   // anDown: where the finger came down, what was chosen then, and whether it slides
+document.addEventListener("pointerdown",e=>{const box=e.pointerType!=="mouse"&&e.target.closest&&e.target.closest(".an-hits");anDown=box?{x:e.clientX,y:e.clientY,was:anPick.day,on:false}:null});
+/* the page took the finger over to scroll */
+document.addEventListener("pointercancel",()=>{const d=anDown;anDown=null;if(!d||!d.on)return;if(d.was===undefined)delete anPick.day;else anPick.day=d.was;render()});
 document.addEventListener("click",e=>{const el=e.target.closest("[data-anpick]");if(el&&e.timeStamp-anSlid>400)anChoose(el)});
 // a day is a narrow strip: a finger slides over the line, and its day is written while it moves. Nothing is drawn again under the finger
 document.addEventListener("pointermove",e=>{
-  const box=e.pointerType!=="mouse"&&e.target.closest&&e.target.closest(".an-hits");if(!box)return;
+  const box=e.pointerType!=="mouse"&&e.target.closest&&e.target.closest(".an-hits"),d=anDown;if(!box||!d)return;
+  /* sideways is a slide, up and down is the page */
+  if(!d.on){const x=Math.abs(e.clientX-d.x),y=Math.abs(e.clientY-d.y);if(x<8||x<=y)return;d.on=true}
   const r=box.getBoundingClientRect(),all=[...box.children],b=all[Math.max(0,Math.min(all.length-1,Math.floor((r.right-e.clientX)/r.width*all.length)))],day=b.dataset.anpick.slice(4);
   anSlid=e.timeStamp;if(anPick.day===day)return;anPick.day=day;
   all.forEach(x=>{x.setAttribute("aria-pressed",String(x===b));x.tabIndex=x===b?0:-1});

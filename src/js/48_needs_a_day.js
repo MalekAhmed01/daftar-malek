@@ -26,8 +26,8 @@ function needsDay(t){
   if(t.parentId)return false;
   if(t.planDate)return isLong(t)&&!subsOf(t.id).some(s=>s.status!=="done"&&s.planDate>=today());
   return !t.ppFrom&&!(t.pp||[]).length&&!t.lessonOf&&!t.assignee&&!!t.createdAt&&ymd(new Date(t.createdAt))>=ND_FROM&&!isLong(t)}
-/* a deadline that puts nothing in «اليوم» by itself: put off to «لاحقاً» when it had come already, or somebody else's task that was not given a day here */
-function dueQuiet(t){return !!t.park&&t.due<=ymd(new Date(t.park.at||0))||!!t.assignee&&!t.planDate}
+/* a deadline that puts nothing in «اليوم» by itself: put off to «لاحقاً» when it had come already, or somebody else's task, until a day it was given here */
+function dueQuiet(t){return !!t.park&&t.due<=ymd(new Date(t.park.at||0))||!!t.assignee&&(!t.planDate||t.planDate>today())}
 /* a deadline today, tomorrow or past puts a task in «اليوم» by itself, unless it was given a day of its own up to the deadline */
 function dueSoon(t){return !!t.due&&t.due<=plusDays(1)&&!dueQuiet(t)&&!(t.planDate&&t.planDate>today()&&t.planDate<=t.due)}
 /* a deadline today or past keeps a task in «اليوم» whatever day it is given: the message after putting it off says so */
