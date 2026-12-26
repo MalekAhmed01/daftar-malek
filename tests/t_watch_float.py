@@ -1,0 +1,52 @@
+# 26 Dec: the small player is a floating card: moved anywhere by its bar, made larger or smaller, and it stays there.
+from watchmock import *
+P = "#wv-player"
+SEEN = "(()=>{const r=document.querySelector('#wv-player').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()"
+def play(pg):
+    outside(pg); pg.evaluate("goView('watch')"); add(pg, f"https://youtu.be/{V[0]}"); open_(pg, "w" + V[0])
+    player(pg).evaluate("say({playerState:1,currentTime:9})"); until(pg, "wvTime===9"); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')")
+def drag(pg, x, y, dx, dy):
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + dx / 2, y + dy / 2, steps=4); pg.mouse.move(x + dx, y + dy, steps=4); pg.mouse.up(); pg.wait_for_timeout(100)
+near = lambda a, b, by=3: abs(a - b) <= by
+
+for build in (None, SB_BUILD):
+    print("==", "account" if build else "GitHub")
+    with page(1280, 800, **({"build": build} if build else {})) as pg:
+        loads = []; pg.on("request", lambda r: "/embed" in r.url and loads.append(r.url))
+        play(pg); n = len(loads); a = box(pg, P); t = box(pg, P + " .wv-mini-title"); tx, ty = t["x"] + t["width"] / 2, t["y"] + 20
+        drag(pg, tx, ty, 400, -300); b = box(pg, P)
+        ok(near(b["x"], a["x"] + 400) and near(b["y"], a["y"] - 300), f"dragged by its bar: {a} {b}")
+        ok(pg.evaluate("view") == "today" and len(loads) == n, "a drag is not a press on the name, and does not load the video again")
+        # over the video itself the mouse belongs to the frame: moving fast must not lose the card
+        t = box(pg, P + " .wv-mini-title"); pg.mouse.move(t["x"] + 50, t["y"] + 20); pg.mouse.down(); pg.mouse.move(t["x"] + 50, t["y"] + 220); pg.mouse.move(t["x"] - 50, t["y"] + 120); pg.mouse.up()
+        c = box(pg, P); ok(near(c["x"], b["x"] - 100) and near(c["y"], b["y"] + 100), "a fast move over the video keeps hold of it")
+        pg.evaluate("goView('notes')"); pg.wait_for_timeout(100); d = box(pg, P); ok(near(d["x"], c["x"]) and near(d["y"], c["y"]), "it stays there on the other pages")
+        t = box(pg, P + " .wv-mini-title"); drag(pg, t["x"] + 50, t["y"] + 20, 3000, -3000); ok(pg.evaluate(SEEN), "never outside the window")
+        pg.set_viewport_size({"width": 1000, "height": 620}); pg.wait_for_timeout(150); ok(pg.evaluate(SEEN), "nor when the window gets smaller"); pg.set_viewport_size({"width": 1280, "height": 800}); pg.wait_for_timeout(150)
+        pg.evaluate("goView('today')"); until(pg, "/dock-on|k-docked/.test(document.body.className)"); pg.wait_for_timeout(200)
+        t = box(pg, P + " .wv-mini-title"); x = box(pg, P)["x"]; drag(pg, t["x"] + 50, t["y"] + 20, 60 - x, 100); ok(near(box(pg, P)["x"], 60), "over the side panel too, when it is put there"); drag(pg, box(pg, P)["x"] + 250, box(pg, P)["y"] + 20, x - 60, -100)
+        # size: from any edge or corner, outside the frame
+        t = box(pg, P + " .wv-mini-title"); drag(pg, t["x"] + 50, t["y"] + 20, -400, 200); b = box(pg, P)
+        drag(pg, b["x"] + b["width"] + 4, b["y"] + 100, 160, 0); c = box(pg, P); f = box(pg, P + " iframe")
+        ok(near(c["width"], b["width"] + 160) and near(c["x"], b["x"]) and near(f["width"] / f["height"], 16 / 9, .05), f"wider from its right edge, in the shape of the video: {b} {c} {f}")
+        drag(pg, c["x"] - 5, c["y"] + c["height"] + 5, 100, 0); d = box(pg, P); ok(near(d["width"], c["width"] - 100) and near(d["x"] + d["width"], c["x"] + c["width"]) and near(d["y"], c["y"]), "narrower from the lower left corner, the opposite one stays")
+        drag(pg, d["x"] - 4, d["y"] + 100, 900, 0); f = box(pg, P + " iframe"); ok(f["width"] >= 200 and f["height"] >= 200, f"never under YouTube's 200 by 200: {f}")
+        t = box(pg, P + " .wv-mini-title"); drag(pg, box(pg, P)["x"] - 4, box(pg, P)["y"] + 100, -3000, 0); ok(pg.evaluate(SEEN), "nor larger than the window")
+        ok(pg.evaluate("[...document.querySelectorAll('#wv-player .wv-edge')].every(e=>{const a=e.getBoundingClientRect(),b=document.querySelector('#wv-player iframe').getBoundingClientRect();return a.right<=b.left+1||a.left>=b.right-1||a.bottom<=b.top+1||a.top>=b.bottom-1})"), "nothing lies over the video (YouTube's rules)")
+        # a button and the keyboard do the same
+        w = box(pg, P)["width"]; pg.click(P + " [data-wv-size]"); w2 = box(pg, P)["width"]; pg.click(P + " [data-wv-size]"); w3 = box(pg, P)["width"]; ok(len({round(w), round(w2), round(w3)}) == 3, f"a button goes through the sizes: {w} {w2} {w3}")
+        pg.evaluate("wvSeat={fx:.5,up:.5,w:356};wvPlace()"); b = box(pg, P); pg.focus(P + " .wv-mini-title"); pg.keyboard.press("ArrowUp"); pg.keyboard.press("ArrowLeft"); c = box(pg, P); ok(c["x"] < b["x"] and c["y"] < b["y"], "the arrows move it")
+        # a message is still seen, and a window over the page has it in its corner
+        pg.evaluate("wvSeat={fx:.5,up:0,w:600};wvPlace();toast('hello')"); ok(apart(box(pg, P), box(pg, "#toast")), "at the bottom, messages go above it")
+        pg.evaluate("wvSeat={fx:.5,up:.5,w:600};wvPlace();openSearch()"); until(pg, "!document.querySelector('#search-ov').hidden"); pg.wait_for_timeout(200); ok(apart(box(pg, P), box(pg, "#search-ov .s-box")), "a window that opens is not under it"); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+        ok(box(pg, P)["width"] > 590, "and then it goes back to its place and size"); pg.click(P + " .wv-mini-title"); ok(over_slot(pg), "on its page it is in its place")
+        # remembered
+        pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); t = box(pg, P + " .wv-mini-title"); drag(pg, t["x"] + 50, t["y"] + 20, 40, -50); s = pg.evaluate("Object.entries(localStorage).find(e=>e[0].endsWith('wvSeat'))?.[1]")
+        ok(pg.evaluate("(()=>{const a=JSON.stringify(wvSeat);wvSeat=null;wvSeat=wvSeatRead();return JSON.stringify(wvSeat)===a&&a.includes('fx')})()") and s, "kept for next time: %s %s" % (s, pg.evaluate("JSON.stringify(wvSeat)")))
+        ok(pg.evaluate("['nope','null','{\"fx\":9,\"up\":\"x\",\"w\":-4}'].every(s=>{const k=Object.keys(localStorage).find(k=>k.endsWith('wvSeat'));localStorage.setItem(k,s);const b=wvSeatRead();return b.fx>=0&&b.fx<=1&&b.up>=0&&b.up<=1&&(!b.w||b.w>=280)})"), "a damaged one is ignored")
+print("== phone")
+with page(390, 800) as pg:
+    play(pg); a = box(pg, P); t = box(pg, P + " .wv-mini-title"); drag(pg, t["x"] + 60, t["y"] + 20, 30, -200); b = box(pg, P)
+    ok(near(b["y"], a["y"] - 200) and b["x"] == 0 and near(b["width"], 390), f"on a phone it moves up and down, at the whole width: {a} {b}")
+    ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "nothing sticks out"); drag(pg, t["x"] + 60, b["y"] + 20, 0, 900); ok(near(box(pg, P)["y"], a["y"]), "and back down above the tabs")
+done()
