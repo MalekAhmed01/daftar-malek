@@ -820,7 +820,7 @@ body .rd-t .fbadge{font-size:12px}
   body input:not([type=checkbox]):not([type=radio]):not([type=range]),body textarea,body select{font-size:17px!important}
   body .mdx-box .cm-content{font-size:17px}
 }
-@media (min-width:2400px){html{zoom:1.15}}
+@media (min-width:2400px){html{zoom:1.15;--wv-z:1.15}}
 @media (max-width:600px){body .kcard .k-tools{display:none}body .kcard .k-pin:not([aria-pressed="true"]){display:none}body .kcard{padding-bottom:10px}}
 @media (max-width:360px){body header{column-gap:4px!important}body header #sync-t{display:none}body header .h-sub{min-width:0}}
 /* projects page: what's inside each one, right there */
@@ -2357,7 +2357,7 @@ body #wv-ov{align-items:flex-start;padding-top:12vh}
 #wv-player .wv-frame{width:100%;height:100%;border:0;display:block;color-scheme:normal}   /* or a dark page puts a white sheet behind a frame shorter than its box */
 #wv-player.wv-float{position:fixed;z-index:67;width:var(--wv-wide);background:var(--sheet);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.28);
   /* --wv-fx and --wv-up: where it was dragged to, a part (0 to 1) of the room in the window. --wv-l and --wv-b: the nearest it can be to the left and the bottom (an open side panel, the timer, the tabs) */
-  --wv-l:16px;--wv-b:16px;left:min(max(var(--wv-l),16px + var(--wv-fx,0)*(100vw - 32px - var(--wv-wide))),100vw - 16px - var(--wv-wide));bottom:max(var(--wv-b),16px + var(--wv-up,0)*(100dvh - 32px - var(--wv-h)))}
+  --wv-l:16px;--wv-b:16px;left:min(max(var(--wv-l),16px + var(--wv-fx,0)*(100vw/var(--wv-z,1) - 32px - var(--wv-wide))),100vw/var(--wv-z,1) - 16px - var(--wv-wide));bottom:max(var(--wv-b),16px + var(--wv-up,0)*(100dvh/var(--wv-z,1) - 32px - var(--wv-h)))}
 #wv-player.wv-float .wv-screen{height:calc(var(--wv-h) - 46px);background:#000;border-radius:0 0 calc(var(--ct-r-lg) - 1px) calc(var(--ct-r-lg) - 1px)}
 .wv-float .wv-mini{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.wv-float .wv-mini .wv-mini-title{cursor:inherit}
 body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}body.wv-held iframe{pointer-events:none}
@@ -2382,7 +2382,7 @@ html body.has-wvmini .ct-pop{z-index:80}
 .wv-skip{position:absolute;z-index:3;inset-inline-start:52px;background:var(--sheet)}
 .wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
-body{--wv-wide:min(var(--wv-w,var(--wv-def,356px)),100vw - 32px,(100dvh - 140px)*16/9);--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+body{--wv-wide:min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9);--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */

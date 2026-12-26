@@ -82,8 +82,8 @@ function wvSpot(mini){
   /* the page and its messages make room for it only while it is near the bottom */
   b.classList.toggle("has-wvmini",mini&&(over||wvSeat.up<.15||matchMedia("(max-width:959px) and (max-height:500px)").matches))}
 function wvDragTo(left,top){
-  const r=document.querySelector("#wv-player").getBoundingClientRect(),part=(x,n)=>n>0?Math.min(1,Math.max(0,x/n)):0;
-  wvSeat.fx=part(left-16,innerWidth-32-r.width);wvSeat.up=part(innerHeight-16-r.height-top,innerHeight-32-r.height);wvPlace()}
+  const r=document.querySelector("#wv-player").getBoundingClientRect(),part=(x,n)=>n>0?Math.min(1,Math.max(0,x/n)):0,m=16*ctZoom();
+  wvSeat.fx=part(left-m,innerWidth-2*m-r.width);wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);wvPlace()}
 function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
