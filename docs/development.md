@@ -219,7 +219,7 @@ A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). T
 `<textarea>` (`#j-text`, `#n-text`, `#km-text`) stays in the page, out of sight, and is still the box: read and write its `value`, selection and
 `readOnly` as before, and listen to its `input`. The editor is only drawn over it (`mdMount`, called by `render()` and `kmPaint()`), and what is
 typed reaches the textarea at once. The focus is on the editor, so ask `focusEl()` or `mdOf(element)`, not `document.activeElement`, which box it is.
-The same note or day drawn again keeps its undo history; another one starts a new one. Alt+Enter ticks the box of the line, or opens the link at the cursor. Not drawn yet: tables, pictures, `[[links]]` and `#tags`.
+The same note or day drawn again keeps its undo history; another one starts a new one. A text written by the page (`mdTake`) changes only the lines that differ, so undo still finds what was typed between them. Alt+Enter ticks the box of the line, or opens the link at the cursor. Not drawn yet: tables, pictures, `[[links]]` and `#tags`.
 
 The editor is **CodeMirror 6** (MIT) in `src/vendor/codemirror-6.44.3/`, about 100 KB on the line, loaded when the notes or the journal open and kept by
 `sw.js`. If it cannot load, the plain textarea and the notes' read view (`mdToHtml`) are used. To update: change the versions in
@@ -291,7 +291,7 @@ what bookmarks use: do not rename them with the visible names.
 
 ## Notes (25 Dec)
 
-A one-column list by default (the grid is one button, kept in `keepList`). The open note (`src/js/13_keep.js`) sits beside the list from 900px (`body.k-docked`, not a window for «back»), and takes the screen at 600px and under. Only what was typed since it opened is written (`kChanges`), after 5 seconds of pause, when the tab is hidden and on close. The colour of a note is a line at its edge in the list, the open note and the composer (`--kn`); only grid cards are filled. On a phone the search box is behind a button (`kFind`). Tests: `t_notes_reader.py`, `t_notes_layout.py`.
+A one-column list by default (the grid is one button, kept in `keepList`). The open note (`src/js/13_keep.js`) sits beside the list from 900px (`body.k-docked`, not a window for «back»), and takes the screen at 600px and under. Only what was typed since it opened is written (`kChanges`), after 5 seconds of pause, when the tab is hidden and on close. It is sent as a change to what the note was made from (`kmO`, `kWrite`): the text with `{was}`, a list by item id, so what another device saved meanwhile stays. `kSync` takes that into the open note at once, except while a word is being composed: the cursor and undo stay with what is typed here. Two versions of the same line are both kept (spaces at the end of the text do not count, `kMerge`); of the same item or title, the last one. A note that one device made a list while another wrote in its text is stored with both: `kOne` shows the lines as items, and the next save of the list makes them so. Still lost: what another device changed in a list at the moment it is turned into a text here, or when both turn the same text into a list. What is typed in the «new item» box is in the draft (`kc.add`, `kmD.add`), and `lwItem` makes it an item whenever the note is closed, turned into a text, copied, archived or made a task, and when the app goes to the background; the save after a pause leaves it alone. Tests: `t_notes_two_devices.py` (and `_supabase`), `t_beta_notes_two_devices.py`, `t_notes_new_item.py`. The colour of a note is a line at its edge in the list, the open note and the composer (`--kn`); only grid cards are filled. On a phone the search box is behind a button (`kFind`). Tests: `t_notes_reader.py`, `t_notes_layout.py`.
 
 A note may carry `client` (one name, the same as on tasks; 26 Dec, #26). It is chosen in the note, listed on that client's card unless archived, taken along when the client is renamed and copied onto a task made from the note. The card's new-note button uses the notes composer (`kNewFor`) and returns only when it is closed on purpose. Shared clients (`supabase/space/`) do not see notes.
 
@@ -385,7 +385,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - A daily sheet is never written whole: `create()` if this device has no document for the day, then `update()` with only the fields
   touched there. `update(fields, unless, merge)` is left out when the stored status is in `unless` (a finished day is not closed again); the
   keys in `merge` (`sum`, `skip`, `reasons`) are added into the stored group, so each answer is written on its own.
-- A document that holds many entries (a routine day, a money month, a journal day) is never written whole either:
+- A document that holds many entries or a long text (a routine day, a money month, a journal day, a note) is never written whole either:
   `patch(change, how, empty)` sends only the change, and makes the document from `empty` when there is none. The merge is in
   `src/js/38_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
   `done`; unticked is `false`); `"rows"` changes a list by row id (`_add:i` inserts, `_move:i` moves, `_del:true` removes, an edit of a
@@ -393,7 +393,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   In a list whose order matters (a script), also send `_after:<id of the row before>`, so the row lands beside it even when another device
   added rows above; `_back:{fields}` on an edit puts a removed row back instead of dropping the edit. `empty: null` never makes a document.
 - Patches wait under their own queue key (`gh-patches:<repo>`, so they never go to another repo; `sbdb:<uid>:patches`), so a tab still running an older version never sends
-  them. The two queues are joined in the order the edits were made (`queueJoin`). The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once.
+  them. The two queues are joined in the order the edits were made (`queueJoin`). The document keeps `edits: {page: last patch number}`, so a patch sent twice is applied once. Nothing removes old keys (about 20 bytes for each page that wrote the row).
 - A new screen that edits such a document writes the same way, and keeps no copy of its own that outranks the store's.
 - A failure never empties the notebook. The red pill says why it failed and how many edits are waiting.
 - Retries back off from 2 s and stop after 8 tries. A wait GitHub asks for (429, rate limit) covers every call until it is over.

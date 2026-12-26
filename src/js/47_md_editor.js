@@ -96,13 +96,21 @@ function mdTyped(box,u){
   box.write(u.state.doc.toString());
   box.ta.dispatchEvent(new Event("input",{bubbles:true}))}
 
-/* written by the page: only the part that differs changes, so the cursor stays; undo does not take it back, it was not typed here */
+/* written by the page: only the lines that differ change, each place on its own, so the cursor stays and undo still finds what was typed between them;
+   undo does not take these back, they were not typed here */
 function mdTake(box,t){
   const old=box.view.state.doc.toString();if(old===t)return;
-  let a=0,b=0;const n=Math.min(old.length,t.length);
-  while(a<n&&old[a]===t[a])a++;
-  while(b<n-a&&old[old.length-1-b]===t[t.length-1-b])b++;
-  box.view.dispatch({changes:{from:a,to:old.length-b,insert:t.slice(a,t.length-b)},annotations:[mdSet.fromPage.of(true),mdCm.Transaction.addToHistory.of(false)]})}
+  const A=old.split("\n"),at=[0];for(const l of A)at.push(at[at.length-1]+l.length+1);   // where each line starts
+  const changes=lineHunks(A,t.split("\n")).map(([s,e,add])=>{
+    const x=add.join("\n");
+    /* whole lines come and go with the line break before them, or after them at the top */
+    if(s===e)return s?{from:at[s]-1,insert:"\n"+x}:{from:0,insert:x+"\n"};
+    if(!add.length)return s?{from:at[s]-1,to:at[e]-1}:{from:0,to:at[e]};
+    const o=old.slice(at[s],at[e]-1),n=Math.min(o.length,x.length);let a=0,b=0;
+    while(a<n&&o[a]===x[a])a++;
+    while(b<n-a&&o[o.length-1-b]===x[x.length-1-b])b++;
+    return {from:at[s]+a,to:at[e]-1-b,insert:x.slice(a,x.length-b)}});
+  box.view.dispatch({changes,annotations:[mdSet.fromPage.of(true),mdCm.Transaction.addToHistory.of(false)]})}
 
 /* as a textarea does at its maxlength: what fits goes in. Here it also says why */
 function mdLimit(box,tr){

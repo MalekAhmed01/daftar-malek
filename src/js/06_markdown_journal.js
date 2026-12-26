@@ -99,7 +99,11 @@ function dayCard(d){const x=dayData(d);const empty=!x.focus&&!x.done.length&&!x.
 /* stored text changed under the box: merge it in, keeping the cursor on the line being written */
 function jSync(){const ta=$("#j-text");if(!ta||jComposing)return;const now=jStored(ta.dataset.day);if(now===jBase)return;
   const old=ta.value,v=textMerge(jBase,old,now);jBase=now;if(v===old)return;
-  const a=jCaret(old,v,ta.selectionStart),b=jCaret(old,v,ta.selectionEnd);ta.value=v;ta.setSelectionRange(a,b);jGrow()}
+  boxTake(ta,v);jGrow()}
+/* a merged text into the box of the journal or of the open note: the cursor stays on its line. Not in a box without the focus: Safari would give it one */
+function boxTake(ta,v){
+  const old=ta.value,a=jCaret(old,v,ta.selectionStart),b=jCaret(old,v,ta.selectionEnd);
+  ta.value=v;if(focusEl()===ta)ta.setSelectionRange(a,b)}
 /* where position n of the text «old» is in the text «v»: the same line, moved by what was added or removed above it */
 function jCaret(old,v,n){
   const before=old.slice(0,n).split("\n"),L=v.split("\n");let line=before.length-1;const col=before[line].length;
