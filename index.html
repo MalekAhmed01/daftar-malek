@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iw1N8QmETOQ8+O5pLOym7dtNXyocLcnMnnCRXSHVr8M=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oKY4eZWhnhLDikkKFvE0GtGNvHc7AtGfXX2PDu9whBg=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -1092,6 +1092,7 @@ body .rd-t .fbadge{font-size:12px}
   body .subprog{position:relative}
   /* an iPhone zooms in on any box with text under 16px and stays zoomed, cutting the page: 16px everywhere on a finger screen */
   body input:not([type=checkbox]):not([type=radio]):not([type=range]),body textarea,body select{font-size:17px!important}
+  body .mdx-box .cm-content{font-size:17px}
 }
 @media (min-width:2400px){html{zoom:1.15}}
 @media (max-width:600px){body .kcard .k-tools{display:none}body .kcard .k-pin:not([aria-pressed="true"]){display:none}body .kcard{padding-bottom:10px}}
@@ -1739,9 +1740,9 @@ header .date:empty{display:none}
 .jp-nav{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
 .jp-nav:hover{background:var(--paper);color:var(--ink)}.jp-nav:focus-visible{box-shadow:0 0 0 2px var(--accent)}.jp-nav[disabled]{background:var(--grid);color:var(--muted);cursor:not-allowed}
 .jp-back{text-align:center;margin:-2px 0 6px}
-#j-text.ruled{--lh:34px;--rule:color-mix(in srgb,var(--line) 70%,transparent);display:block;box-sizing:border-box;width:100%;min-height:calc(var(--lh)*12 + 12px);margin:0;border:0;border-radius:0;resize:none;overflow:hidden;
-  font:inherit;font-size:17px;line-height:var(--lh);color:var(--ink);background-color:transparent;padding:6px 28px 6px;
-  background-image:linear-gradient(to bottom,transparent calc(var(--lh) - 1px),var(--rule) calc(var(--lh) - 1px),var(--rule) var(--lh));background-size:100% var(--lh);background-position:0 6px;background-attachment:local;outline:none;box-shadow:none}
+#j-text.ruled{--lh:32px;display:block;box-sizing:border-box;width:100%;min-height:calc(var(--lh)*12 + 12px);margin:0;border:0;border-radius:0;resize:none;overflow:hidden;
+  font:inherit;font-size:17px;line-height:var(--lh);color:var(--ink);background:transparent;padding:6px 28px 6px;
+  outline:none;box-shadow:none}
 #j-text.ruled::placeholder{color:var(--muted)}
 .jp-prompts{display:flex;flex-wrap:wrap;gap:8px;padding:8px 28px 4px}
 .jp-prompts .chip{font-size:13px;padding:6px 12px}
@@ -2356,6 +2357,52 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
 .moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn,#bt-old a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .moved ul,#bt-late ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li,#bt-late li{overflow-wrap:anywhere}.moved small,#bt-late small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}
+/* ---------- the writing box of the notes and the journal (47_md_editor.js) ---------- */
+/* the textarea under it: out of sight, still the box that is read and saved */
+html body textarea.md-src.md-src.md-src{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;opacity:0;pointer-events:none;overflow:hidden;white-space:pre}
+.md-ro .md-bar{display:none}
+.mdx-box{position:relative;display:flex;flex-direction:column;min-width:0}
+.mdx-box .cm-editor{flex:1 1 auto;min-height:0;outline:none}
+.mdx-box .cm-scroller{font-family:inherit;line-height:inherit;overflow-x:hidden}
+.mdx-box .cm-content{padding:0;caret-color:var(--accent);text-align:start;min-width:0}
+.mdx-box .cm-line{padding:0;overflow-wrap:anywhere}
+.mdx-box .cm-placeholder{color:var(--muted)}
+.md-bar{display:flex;gap:2px;flex-wrap:wrap}
+.md-bar button{all:unset;box-sizing:border-box;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
+.md-bar button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}.md-bar button:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.md-bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (pointer:coarse){.md-bar button{width:44px;height:44px}}
+.md-sign{color:var(--muted);font-weight:400;text-decoration:none}
+.md-h1{font-size:26px;font-weight:700}.md-h2{font-size:20px;font-weight:700}.md-h3{font-weight:700}
+.md-b{font-weight:700}.md-i{font-style:italic}.md-s{text-decoration:line-through;color:var(--muted)}
+.md-m{background:color-mix(in srgb,var(--yellow) 32%,transparent);border-radius:3px}
+.md-c{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:4px;padding:0 3px}
+.md-a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.mdx-box .cm-line.md-li{padding-inline-start:calc(26px*(var(--d,0) + 1));text-indent:-26px}
+.md-point,.md-tick,.md-n{display:inline-block;text-indent:0;width:26px}
+.md-n{width:auto;min-width:22px;color:var(--muted)}
+.md-point::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);vertical-align:middle;margin-inline-start:7px}
+.md-tick{position:relative;height:1em;vertical-align:baseline;cursor:pointer}
+.md-tick::before{content:"";position:absolute;inset-inline-start:0;top:.02em;box-sizing:border-box;width:18px;height:18px;border:2px solid var(--muted);border-radius:5px}
+.md-tick::after{content:"";position:absolute;inset:-13px -9px}
+.md-tick[aria-checked="true"]::before{background:var(--done);border-color:var(--done)}
+.md-tick svg{position:absolute;inset-inline-start:2px;top:calc(.02em + 2px);width:14px;height:14px;fill:none;stroke:var(--ct-on-accent);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.md-done{color:var(--muted);text-decoration:line-through}
+.mdx-box .cm-line.md-q{border-inline-start:3px solid var(--accent);padding-inline-start:12px;color:var(--muted)}
+.mdx-box .cm-line.md-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;direction:ltr;background:color-mix(in srgb,var(--ink) 6%,transparent);padding-inline:8px}
+.md-hr{position:relative}.md-hr::after{content:"";position:absolute;inset-inline:0;top:50%;border-top:1px solid var(--line)}
+/* the journal: a plain page. It had ruled lines until 26 Dec 2026: headings, points and boxes do not sit on them */
+.md-day .cm-content{box-sizing:border-box;min-height:400px;padding:6px 28px;font-size:17px;line-height:32px}
+.md-day .cm-line.md-h1,.md-day .cm-line.md-h2{line-height:40px}
+.md-day .md-bar{position:sticky;top:0;z-index:2;background:var(--sheet);padding:2px 22px 4px}
+@media (max-width:640px){.md-day .cm-content{padding-inline:18px}.md-day .md-bar{padding-inline:12px}}
+/* the notes */
+.md-note{font-size:15px;line-height:1.7;color:var(--k-ink);gap:4px}
+.md-note .cm-content{min-height:44px}.md-note .cm-scroller{overflow-y:auto}
+.md-note .md-bar{margin-inline:-7px}
+.kcomp .md-note .cm-editor{max-height:55vh}
+.kmod .md-note{flex:1 1 auto;min-height:160px;max-height:55vh}
+@media (max-width:600px),(min-width:900px){.kmod .md-note{flex:1 1 0;max-height:none;font-size:17px;line-height:1.8}}
 
 /* «تحتاج إلى موعد» (48_needs_a_day.js): the name opens the task, the three choices sit beside it and drop under it on a phone */
 .nd h2 .h-t{font-size:15px}
@@ -3517,9 +3564,9 @@ function journalView(){if(!jDay)jDay=today();const d=jDay,t=today();
     <div class="jp-foot">${vault&&vaultOk?`بيتحفظ لوحده هنا، وكمان في Obsidian: <span dir="auto">${esc(jFolder())}/${d}.md</span>`:"بيتحفظ لوحده وانت بتكتب."}</div>
   </article>
   <aside class="jside">${dayCard(d)}
-    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(jText(k).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
+    <section class="jcard"><h3>الأيام اللي كتبت فيها</h3>${written.length?`<div class="jdays">${written.slice(0,40).map(k=>`<button type="button" class="jday ${k===d?"on":""}" data-jday="${esc(k)}" ${k===d?'aria-current="date"':""}><b>${k===t?"النهارده":esc(fmtDay(k).split("،")[0])}<small>${esc(fmtShort(k))}</small></b><span dir="auto">${esc(clip(kPreview(jText(k)).replace(/\s+/g," "),60))}</span></button>`).join("")}</div>`:`<p class="jc-empty">أول صفحة هتظهر هنا.</p>`}</section>
   </aside></div>`}
-function jGrow(){const ta=$("#j-text");if(!ta)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
+function jGrow(){const ta=$("#j-text");if(!ta||ta.md)return;ta.style.height="auto";ta.style.height=Math.max(ta.scrollHeight+2,parseInt(getComputedStyle(ta).minHeight)||0)+"px"}
 function jAfter(){requestAnimationFrame(jGrow);const d=jDay;if(!jFileSeen[d])jFileSync(d).catch(()=>{});jFilesOut()}
 const jFilesOut=()=>jWait.forEach(d=>{jFileSync(d).catch(()=>{})});
 const jFileSync=d=>jFileQ=jFileQ.catch(()=>{}).then(()=>jFileTurn(d));   // one at a time
@@ -3541,7 +3588,7 @@ async function jFileTurn(d){if(!(vault&&vaultOk))return;
     else took=false}   // older than what is stored: not shown, and looked at again before it is written
   if(text!==now){
     const ta=$("#j-text"),box=ta&&ta.dataset.day===d?ta:null;
-    if(!write&&!(box&&(document.activeElement===box||box.value!==jBase))){   // only shown, saved with the next edit
+    if(!write&&!(box&&(focusEl()===box||box.value!==jBase))){   // only shown, saved with the next edit
       jFile[d]={text,was:now,file:ft};if(box){box.value=text;jBase=now;jGrow()}else if(!ta)render();return}
     delete jFile[d];await jPut(d,text,now);jSync();jPaint()}   // the box takes it in, the caret stays
   if(took&&!back)await note(ft,r.mod);
@@ -3573,7 +3620,7 @@ document.addEventListener("click",async e=>{
   const dd=e.target.closest("[data-jday]");if(dd&&!dd.disabled){jGo(dd.dataset.jday);return}
   const jp=e.target.closest("[data-jprompt]");if(jp){const ta=$("#j-text");if(!ta)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n\n":"")+jp.dataset.jprompt+"\n";ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);jGrow();jSaveSoon();
     const pr=document.querySelector(".jp-prompts");if(pr)pr.remove();return}});
-document.addEventListener("keydown",e=>{if(e.target.id!=="j-text"||!(e.altKey))return;if(e.key==="ArrowRight"){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()-864e5)))}if(e.key==="ArrowLeft"&&jDay<today()){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()+864e5)))}});
+document.addEventListener("keydown",e=>{if(mdOf(e.target).id!=="j-text"||!(e.altKey))return;if(e.key==="ArrowRight"){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()-864e5)))}if(e.key==="ArrowLeft"&&jDay<today()){e.preventDefault();jGo(ymd(new Date(new Date(jDay+"T12:00").getTime()+864e5)))}});
 
 // ---------- the Obsidian folder
 const FS_OK=typeof window.showDirectoryPicker==="function";
@@ -4337,8 +4384,8 @@ function notesView3in(){if(kmId&&!notes.find(n=>n.id===kmId))setTimeout(()=>kClo
   if(nFilter==="__trash")return bar+viewBtn+kTrashView();
   return `<div class="kpage">${bar}${viewBtn}${arch?"":kComposer()}
     <div id="k-res">${kResults()}</div></div>`}
-function kRender(){const keep=document.activeElement&&document.activeElement.id;render();if(keep){const el=document.getElementById(keep);if(el){el.focus();if(el.setSelectionRange&&el.value!=null)el.setSelectionRange(el.value.length,el.value.length)}}kGrow()}
-function kGrow(){document.querySelectorAll(".k-body-in").forEach(t=>{t.style.height="auto";t.style.height=Math.min(t.scrollHeight,window.innerHeight*.55)+"px"})}
+function kRender(){const keep=(focusEl()||{}).id;render();if(keep){const el=document.getElementById(keep);if(el){el.focus();if(el.setSelectionRange&&el.value!=null)el.setSelectionRange(el.value.length,el.value.length)}}kGrow()}
+function kGrow(){document.querySelectorAll(".k-body-in").forEach(t=>{if(t.md)return;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,window.innerHeight*.55)+"px"})}
 // composer
 function kcOpen(list){if(movedOn()){movedSay();return}kc={open:true,title:"",text:"",list:!!list,items:[],color:"",pinned:false,area:""};nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];kMenu=null;render();
   const f=list?document.querySelector('[data-klnew="kc"]'):$("#n-text");if(f)f.focus()}
@@ -4353,20 +4400,22 @@ function kMark(){document.querySelectorAll(".kcard[data-nid]").forEach(c=>c.data
 function kOpen(id){const n=notes.find(x=>x.id===id);if(!n)return;if(kmId&&kmId!==id)kClose();   // the open one is saved first
   else if(kmId===id){const f=$("#km-text")||$("#km-title");if(f)f.focus();return}   // already open: what was typed stays
   const wasShut=!kmId&&!document.body.classList.contains("k-docked");
-  kmId=id;kmD=kDraft(n);kmO=kDraft(n);kmRead=!n.items&&kHasMd(n.text);kMenu=null;kmPaint();
+  kmId=id;kmD=kDraft(n);kmO=kDraft(n);kmRead=!mdCm&&!n.items&&kHasMd(n.text);kMenu=null;kmPaint();
   $("#kmodal").hidden=false;kMark();kGrow();if(wasShut&&kDocked()&&!kListView)kAfter();   // the list just got narrower
-  const f=kmRead?null:n.items?document.querySelector('[data-klnew="km"]'):$("#km-text");if(f){f.focus();if(f.setSelectionRange)f.setSelectionRange(f.value.length,f.value.length)}}
+  if(!n.items&&kHasMd(n.text)&&matchMedia("(pointer:coarse)").matches)return;   // a phone: formatted words are read first, the keyboard waits for a touch
+  const f=kmRead?null:n.items?document.querySelector('[data-klnew="km"]'):$("#km-text");if(f){f.focus();if(f.setSelectionRange){
+    const p=!n.items&&kHasMd(n.text)?0:f.value.length;f.setSelectionRange(p,p)}}}   // a formatted note is read from its start
 function kEdited(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new Date(t),ds=ymd(d);
   return (n.editedAt?"اتعدلت ":"اتعملت ")+(ds===today()?"الساعة "+fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds))}
-function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kmodal")?(document.activeElement.id||document.activeElement.dataset.kli||document.activeElement.dataset.klnew):"";
-  document.body.classList.toggle("k-docked",kDocked());const md=!kmD.items&&kHasMd(kmD.text);
+function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const at=focusEl(),keep=at&&at.closest&&at.closest("#kmodal")?(at.id||at.dataset.kli||at.dataset.klnew):"";
+  document.body.classList.toggle("k-docked",kDocked());const md=!mdCm&&!kmD.items&&kHasMd(kmD.text);
   $("#kmodal").innerHTML=`<div class="kmod" data-c="${esc(n.color||"")}" role="dialog" aria-modal="${!kDocked()}" aria-label="النوت">
     <div class="k-top"><button type="button" class="k-ic k-back" data-kmclose="1" aria-label="رجوع" title="رجوع">${KI.back}</button><input type="text" id="km-title" class="k-title-in" dir="auto" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
     ${kmD.items?kListEd("km",kmD.items):md&&kmRead?`<div class="md km-read" dir="auto">${mdToHtml(kmD.text)}</div>`:`<textarea id="km-text" class="k-body-in" dir="auto" maxlength="20000" placeholder="اكتب نوت…" aria-label="النوت">${esc(kmD.text)}</textarea>`}
     ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${esc(n.id)}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="km-meta">${esc(kEdited(n))}${n.area&&AREA[n.area]?` · ${esc(AREA[n.area])}`:""}</div>
     <div class="k-bar">${kTools(n,"km")}${md?`<button type="button" class="k-close" data-kmedit="1">${kmRead?"تعديل":"عرض"}</button>`:""}</div>${kPop(n,"km")}</div>`;
-  kLinks($("#kmodal .km-read"));kGrow();if(keep){const el=document.getElementById(keep)||document.querySelector(`#kmodal [data-kli="${keep}"],#kmodal [data-klnew="${keep}"]`);if(el)el.focus()}}
+  mdMount();kLinks($("#kmodal .km-read"));kGrow();if(keep){const el=document.getElementById(keep)||document.querySelector(`#kmodal [data-kli="${keep}"],#kmodal [data-klnew="${keep}"]`);if(el)el.focus()}}
 // bare addresses in the formatted view become links (built as elements, never as markup)
 function kLinks(box){if(!box)return;const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),list=[];while(w.nextNode())if(!w.currentNode.parentElement.closest("a,code"))list.push(w.currentNode);
   list.forEach(t=>{const parts=t.data.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?()\[\]{}،؛؟])/);if(parts.length<2)return;t.replaceWith(...parts.map((p,i)=>{if(i%2===0)return p;const a=document.createElement("a");a.href=a.textContent=p;a.target="_blank";a.rel="noopener";return a}))})}
@@ -7315,7 +7364,7 @@ function dsShowBar(){
 function dsDueOpen(){
   const d=dsTarget(),s=dsSnz(d);
   if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.querySelector(".welcome"))return "";
-  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return "";/* not on top of something being typed */
+  if(focusEl()&&/^(INPUT|TEXTAREA)$/.test(focusEl().tagName))return "";/* not on top of something being typed */
   let seen="";try{seen=LS.getItem("ds-opened")||""}catch(_){}
   return seen===d+":"+s.n?"":d}
 /* closing old days and opening by itself wait for GitHub; offline the bar is the reminder */
@@ -7789,6 +7838,7 @@ const NEWS=[
 ,{id:"2026-12-25-shared-clients-review",items:["في «المشتركون» تظهر رسالة الخطأ بجانب السطر الذي تعدّله، لا في أعلى الصفحة.","رابط الدعوة الذي قبلته يفتح لك المساحة إذا ضغطته مرة أخرى.","قبل إزالة عضو أو المغادرة، ترى عدد الأعمال التي ستبقى بلا مسؤول."]}
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
+,{id:"2026-12-26-markdown-writing-box",items:["في الملاحظات واليوميات يظهر التنسيق أثناء الكتابة: العناوين والقوائم والخط العريض ومربعات الإنجاز، ولها أزرار فوق مكان الكتابة.","صفحة اليوميات أصبحت بدون خطوط بين السطور."]}
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
 ,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
 ,{id:"2026-12-26-ux-review-p3",items:["العنوان أعلى الصفحة يوضح الآن أي قائمة مفتوحة: اليوم أو القادم أو الكل.","على الهاتف: الأزرار أكبر.","على الهاتف: زر نقل المهام المتأخرة إلى اليوم يعرض اسمه."]}
@@ -7831,7 +7881,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="132754393980";
+const NV_ID="128280091486";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7869,7 +7919,7 @@ function render(){
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
-  renderInner();try{paintShell()}catch(_){}
+  renderInner();mdMount();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){const same=el.dataset.day===keepDay;if(same)el.value=keepVal;/* the journal box of another day keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
 }
@@ -8267,7 +8317,7 @@ const pkFine=matchMedia("(pointer:fine)"),pkIs=e=>!!(e&&e.matches&&e.matches(PK_
 let pkI=null,pkShut=null,pkEl=null,pkFrom=null,pkView="d",pkDay="",pkTm="",pkTouch=false,pkBuf="",pkBufT=0,pkTab=false;   // the open field, its popup, what had focus before, d/m/y or t, the day in focus, the time in the middle
                                    // pkTouch: the time was changed here; pkBuf: digits typed so far; pkShut: the field whose popup this very press has just closed
 // the field someone is in: while the popup is open that is its field, though the focus itself is in the popup. For every «do not redraw while typing»
-const focusEl=()=>pkI||document.activeElement;
+const focusEl=()=>pkI||mdOf(document.activeElement);   // the writing box counts as its textarea (47_md_editor.js)
 const pkFmt=(d,o)=>new Date(cdnMs(d)).toLocaleDateString("ar-u-nu-latn",{timeZone:"UTC",...o});
 const pkLong=d=>pkFmt(d,{day:"numeric",month:"long",year:"numeric"});
 const pkAdd=(d,n)=>cdnDay(cdnMs(d)+n*864e5);
@@ -10282,7 +10332,7 @@ document.addEventListener("click",e=>{
   db.doc("config/areas").onSnapshot(d=>{areaCfg=d.exists?d.data():null;applyAreaCfg();if(view!=="settings"||!setDraft)render()},()=>{});
   jCol=db.collection("journal");
   jCol.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{n[d.id]=d.data()});journal=n;jSync();if(view==="notes"&&notesMode==="journal")jAfter();else jFilesOut();
-    if(view==="notes"&&notesMode==="journal"&&document.activeElement&&document.activeElement.id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
+    if(view==="notes"&&notesMode==="journal"&&(focusEl()||{}).id==="j-text"){jPaint();return}if(view==="notes"&&notesMode==="journal")render()},()=>{});
   libCol=db.collection("files");
   libCol.onSnapshot(snap=>{lib=snap.docs.map(d=>({id:d.id,...d.data()}));fFollow();
     if(view==="notes"&&notesMode==="files"&&!fEdit&&!(document.activeElement&&document.activeElement.id==="f-q"))render()},()=>{});
@@ -11425,14 +11475,333 @@ addEventListener("storage",e=>{if(e.key&&e.key.endsWith(GH_LATE_KEY))movedPaint(
 const MOVED_FREE="#gh-form,#sh,#ai-ov,#bt-login";
 function movedBox(e){return !!(e&&e.matches&&e.matches("input,textarea")&&!/^(search|range)$/.test(e.type)&&!["br-page","dpick"].includes(e.id)&&!e.closest(MOVED_FREE))}   // the page of a book, a day to look at
 function movedShut(e){if(!movedBox(e))return false;if(!e.readOnly){e.readOnly=true;e.dataset.movedro="1"}return true}
-document.addEventListener("focusin",e=>{if(movedOn())movedShut(e.target)});
+document.addEventListener("focusin",e=>{if(movedOn())movedShut(mdOf(e.target))});
 /* said when somebody wants to write in it, not when the page itself puts the cursor there */
-for(const t of ["click","keydown"])addEventListener(t,e=>{if(!movedOn()||!movedShut(e.target)||/^(checkbox|radio|file|button|submit)$/.test(e.target.type))return;
+for(const t of ["click","keydown"])addEventListener(t,e=>{if(!movedOn()||!movedShut(mdOf(e.target))||/^(checkbox|radio|file|button|submit)$/.test(e.target.type))return;
   if(t==="click"||!e.ctrlKey&&!e.metaKey&&(e.key.length===1||e.key==="Backspace"))movedSay()},true);
 document.addEventListener("click",e=>{if(movedOn()&&e.target.closest("#ct-blocks"))movedSay()});
 /* a form that was open when the mark was seen stays open with its words, to be copied. The task window also saves by itself (edQuiet): that goes on to refuse() */
 addEventListener("submit",e=>{if(!movedOn()||edQuiet||e.target.closest(MOVED_FREE))return;e.preventDefault();e.stopImmediatePropagation();movedSay()},true);
 movedPaint();
+/* ===== the writing box of the notes and the journal: Markdown that shows its look while it is typed, as in Obsidian =====
+   The <textarea> stays in the page and is still the box: everything that reads, saves, merges or restores its words goes on using its value and its
+   selection. CodeMirror 6 (a file next to the page, loaded when the notes or the journal open) is only drawn over it: what is typed goes into the textarea with
+   an «input» event, and what the page writes into the textarea goes into the editor. When the file cannot load, the plain textarea is there and works.
+   The text is not changed by the look: it stays Markdown, in the store and in the Obsidian file.
+   Functions and vars, no const at the top: the first draw can come before this file has run. */
+var MD_LIB="vendor/codemirror-6.44.3/codemirror.min.mjs";
+var mdCm=null,mdSet=null,mdAsked=null,mdFailed=0,mdIme=null,mdWait=0,mdKept={};
+
+/* the box that has the focus, when it is the editor drawn over it */
+function mdOf(a){
+  const b=a&&a.closest&&a.closest(".cm-content")&&a.closest(".mdx-box");
+  return b&&b.mdBox?b.mdBox.ta:a}
+
+function mdLoad(){
+  /* the first draw can come before the line above has run; a later draw asks again */
+  if(!MD_LIB||mdCm||mdAsked||Date.now()-mdFailed<60000)return;
+  mdAsked=import(new URL(MD_LIB,location.href).href).then(m=>{
+    mdSet=mdParts(m);mdCm=m;mdMount();
+    /* a note that opened in the read view while the file was on its way */
+    if(kmId&&kmRead){kmRead=false;kmPaint()}
+  }).catch(e=>{mdFailed=Date.now();console.warn("the editor did not load",e)}).finally(()=>{mdAsked=null})}
+
+/* called after the page or the note window is drawn: the new textareas get their editor */
+function mdMount(){
+  /* asked for with the page: a formatted note has no box until the editor is here */
+  if(view==="notes"&&notesMode!=="files")mdLoad();
+  const boxes=[...document.querySelectorAll("#j-text,#n-text,#km-text")].filter(t=>!t.md&&!t.mdBad);
+  if(!boxes.length)return;
+  if(!mdCm){mdLoad();return}
+  /* a word is being composed in the plain box: moving the focus now would cut it */
+  if(mdIme&&mdIme.isConnected){clearTimeout(mdWait);mdWait=setTimeout(mdMount,300);return}
+  mdIme=null;
+  /* a box that cannot be drawn stays the plain one: the page around it must still open */
+  boxes.forEach(t=>{try{mdPut(t)}catch(e){console.warn("the editor could not be drawn",e);mdOff(t)}})}
+document.addEventListener("compositionstart",e=>{mdIme=e.target});
+document.addEventListener("compositionend",()=>{mdIme=null});
+
+/* back to the plain textarea, with its words */
+function mdOff(ta){
+  for(const k of ["value","selectionStart","selectionEnd","scrollTop","readOnly","setSelectionRange","focus","blur","md"])delete ta[k];
+  ta.classList.remove("md-src");ta.removeAttribute("aria-hidden");ta.removeAttribute("tabindex");ta.mdBad=true;
+  document.querySelectorAll(`.mdx-box[data-md="${esc(ta.id)}"]`).forEach(x=>x.remove());delete mdKept[ta.id]}
+
+/* The same note or day drawn again keeps its editor, with its undo history. Another one never gets it: undo would bring the first one's words. */
+function mdPut(ta){
+  const key=ta.id==="j-text"?ta.dataset.day:ta.id==="n-text"?kc:kmD,old=mdKept[ta.id],same=!!old&&old.key===key;
+  const had=document.activeElement===ta,a=ta.selectionStart,b=ta.selectionEnd;
+  if(old&&!same)old.view.destroy();
+  const box=same?old:mdNew(ta,key);
+  /* a new view on the same state: one that is taken out of the page and put back loses the cursor's place in Safari */
+  if(same)mdView(box,old.view.state);
+  box.ta=ta;ta.md=box;mdKept[ta.id]=box;
+  /* the notebook moved to an account: a box drawn after that is closed too (46_moved.js) */
+  if(movedOn())movedShut(ta);
+  ta.after(box.el);mdHook(ta,box);
+  if(same)mdTake(box,ta.value);
+  mdLock(box,ta.readOnly);
+  if(!had)return;
+  /* a new textarea starts at 0: then the place the editor had is the right one */
+  if(!same||a||b)ta.setSelectionRange(a,b);
+  box.view.focus()}
+
+/* the editor itself, on a state that is new or was already here; the scroll of a long note stays */
+function mdView(box,state){
+  const old=box.view,top=box.top||0;if(old)old.destroy();
+  const v=box.view=new mdCm.EditorView({state,parent:box.el}),say=t=>box.ta.dispatchEvent(new CompositionEvent(t,{bubbles:true}));
+  let end=0;
+  v.contentDOM.addEventListener("compositionstart",()=>{clearTimeout(end);say("compositionstart")});
+  /* the editor reads the finished word a moment after the event; the next word may have started by then */
+  v.contentDOM.addEventListener("compositionend",()=>{end=setTimeout(()=>say("compositionend"),60)});
+  if(top)requestAnimationFrame(()=>{v.scrollDOM.scrollTop=top});
+  v.scrollDOM.addEventListener("scroll",()=>{if(v.dom.isConnected)box.top=v.scrollDOM.scrollTop})}
+
+function mdNew(ta,key){
+  const {EditorState,EditorView,Compartment,placeholder}=mdCm,box={key,ta,lock:new Compartment(),top:ta.scrollTop},el=document.createElement("div");
+  el.className="mdx-box "+(ta.id==="j-text"?"md-day":"md-note");el.dataset.md=ta.id;el.mdBox=box;box.el=el;
+  el.innerHTML=mdBar();
+  mdView(box,EditorState.create({doc:ta.value,selection:{anchor:ta.value.length},extensions:[
+    mdSet.all,box.lock.of([]),placeholder(ta.placeholder),
+    EditorView.contentAttributes.of({"aria-label":ta.getAttribute("aria-label")||"",spellcheck:"true",autocorrect:"on",autocapitalize:"sentences"}),
+    EditorState.transactionFilter.of(tr=>mdLimit(box,tr)),
+    EditorView.updateListener.of(u=>mdTyped(box,u))]}));
+  /* before the editor sees it: it would put the cursor in the link, and the link would turn back into its signs under the finger */
+  el.addEventListener("mousedown",e=>{if(e.target.closest(".md-tick,.md-a,[data-mdb]")){e.preventDefault();e.stopPropagation()}},true);
+  el.addEventListener("click",e=>mdPress(box,e));
+  /* one Tab for the whole row of buttons, the arrows inside it */
+  el.addEventListener("keydown",e=>{
+    const b=e.target.closest("[data-mdb]"),to=b&&{ArrowLeft:b.nextElementSibling,ArrowRight:b.previousElementSibling}[e.key];
+    if(to){e.preventDefault();to.focus()}});
+  return box}
+
+/* typed here: into the textarea, and the page hears about it as it always did */
+function mdTyped(box,u){
+  if(!u.docChanged||u.transactions.some(t=>t.annotation(mdSet.fromPage)))return;
+  box.write(u.state.doc.toString());
+  box.ta.dispatchEvent(new Event("input",{bubbles:true}))}
+
+/* written by the page: only the part that differs changes, so the cursor stays; undo does not take it back, it was not typed here */
+function mdTake(box,t){
+  const old=box.view.state.doc.toString();if(old===t)return;
+  let a=0,b=0;const n=Math.min(old.length,t.length);
+  while(a<n&&old[a]===t[a])a++;
+  while(b<n-a&&old[old.length-1-b]===t[t.length-1-b])b++;
+  box.view.dispatch({changes:{from:a,to:old.length-b,insert:t.slice(a,t.length-b)},annotations:[mdSet.fromPage.of(true),mdCm.Transaction.addToHistory.of(false)]})}
+
+/* as a textarea does at its maxlength: what fits goes in. Here it also says why */
+function mdLimit(box,tr){
+  const max=box.ta.maxLength;
+  if(!(max>0)||!tr.docChanged||tr.annotation(mdSet.fromPage)||tr.newDoc.length<=max||tr.newDoc.length<=tr.startState.doc.length)return tr;
+  setTimeout(()=>toast(`النص أطول من المسموح (${max} حرف)`));
+  const parts=[];tr.changes.iterChanges((from,to,_a,_b,t)=>parts.push({from,to,t}));
+  const p=parts[0],room=p.t.length-(tr.newDoc.length-max);
+  if(parts.length>1||room<=0)return [];
+  return {changes:{from:p.from,to:p.to,insert:p.t.slice(0,room)},selection:{anchor:p.from+room},userEvent:"input"}}
+
+function mdLock(box,on){
+  box.el.classList.toggle("md-ro",on);
+  const {EditorState,EditorView}=mdCm;
+  box.view.dispatch({effects:box.lock.reconfigure(on?[EditorState.readOnly.of(true),EditorView.editable.of(false)]:[])})}
+
+/* the textarea out of sight, and its value, selection, focus and lock joined to the editor */
+function mdHook(ta,box){
+  const own=n=>Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,n),V=own("value"),view=box.view;
+  const at=n=>Math.max(0,Math.min(n,view.state.doc.length)),main=()=>view.state.selection.main;
+  const def=(n,get,set)=>Object.defineProperty(ta,n,{configurable:true,get,set});
+  box.write=t=>V.set.call(ta,t);
+  ta.classList.add("md-src");ta.tabIndex=-1;ta.setAttribute("aria-hidden","true");
+  def("value",()=>V.get.call(ta),t=>{V.set.call(ta,t);mdTake(box,V.get.call(ta))});
+  ta.setSelectionRange=(a,b)=>view.dispatch({selection:{anchor:at(a),head:at(b)},scrollIntoView:view.hasFocus});
+  def("selectionStart",()=>main().from,n=>ta.setSelectionRange(n,Math.max(n,main().to)));
+  def("selectionEnd",()=>main().to,n=>ta.setSelectionRange(Math.min(n,main().from),n));
+  def("scrollTop",()=>view.scrollDOM.scrollTop,n=>{view.scrollDOM.scrollTop=n});
+  def("readOnly",()=>ta.hasAttribute("readonly"),on=>{ta.toggleAttribute("readonly",!!on);mdLock(box,!!on)});
+  ta.focus=()=>view.focus();ta.blur=()=>view.contentDOM.blur();
+  /* focused by the browser itself, not by the line above */
+  ta.addEventListener("focus",()=>{if(!ta.md)return;ta.setSelectionRange(own("selectionStart").get.call(ta),own("selectionEnd").get.call(ta));view.focus()})}
+
+/* ---------- the row of buttons: a phone's keyboard has no # or [ ] near */
+function mdBar(){
+  const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  return `<div class="md-bar" role="toolbar" aria-label="التنسيق">${[["head","عنوان",ic('<path d="M7 5v14M17 5v14M7 12h10"/>')],
+    ["bold","خط عريض",ic('<path d="M8 5h5a3.5 3.5 0 0 1 0 7H8zM8 12h6a3.5 3.5 0 0 1 0 7H8z"/>')],
+    ["mark","تظليل",ic('<path d="M5 20h14M9 15l-1-3 7-8 4 3.500-7 8z"/>')],
+    ["list","قائمة",ic('<path d="M4 7h11M4 12h11M4 17h11M20 7h.01M20 12h.01M20 17h.01"/>')],
+    ["task","مربع إنجاز",ic('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.500 12.200 2.400 2.400 4.600-5"/>')],
+    ["undo","تراجع",ic('<path d="M15 5l5 5-5 5M20 10H9a5 5 0 0 0 0 10h2"/>')],
+    ["redo","إعادة",ic('<path d="M9 5l-5 5 5 5M4 10h11a5 5 0 0 1 0 10h-2"/>')]]
+    .map(([k,n,i],x)=>`<button type="button" tabindex="${x?-1:0}" data-mdb="${esc(k)}" aria-label="${n}" title="${n}">${i}</button>`).join("")}</div>`}
+
+function mdPress(box,e){
+  const v=box.view,b=e.target.closest("[data-mdb]"),tick=e.target.closest(".md-tick"),a=e.target.closest(".md-a");
+  if(a){window.open(a.dataset.href,"_blank","noopener");return}
+  if(v.state.readOnly)return;
+  if(tick){mdTick(v,v.posAtDOM(tick));return}
+  if(!b)return;
+  const k=b.dataset.mdb;
+  if(k==="undo")mdCm.undo(v);else if(k==="redo")mdCm.redo(v);
+  else if(k==="bold")mdWrap(v,"**");else if(k==="mark")mdWrap(v,"==");
+  else mdStart(v,{head:"## ",list:"- ",task:"- [ ] "}[k]);
+  v.focus()}
+
+function mdTick(v,at){
+  const l=v.state.doc.lineAt(at),m=/^(\s*(?:>\s?)*(?:[-*+]|\d+[.)])\s+\[)([ xX])\]/.exec(l.text);
+  if(!m)return false;
+  v.dispatch({changes:{from:l.from+m[1].length,to:l.from+m[1].length+1,insert:m[2]===" "?"x":" "},userEvent:"input"});
+  return true}
+
+/* the signs around the chosen words, or off when they are there already */
+function mdWrap(v,s){
+  const {from,to}=v.state.selection.main,n=s.length,text=v.state.sliceDoc(from,to);
+  /* one star is a slant only when the stars are 1 or 3: two are bold */
+  const odd=(a,b)=>s!=="*"||(/\**$/.exec(a)[0].length%2===1&&/^\**/.exec(b)[0].length%2===1);
+  const before=v.state.sliceDoc(Math.max(0,from-4),from),after=v.state.sliceDoc(to,to+4);
+  const out=before.endsWith(s)&&after.startsWith(s)&&odd(before,after);
+  const inn=text.length>=2*n&&text.startsWith(s)&&text.endsWith(s)&&odd(/\**$/.test(text)?text:"",text);
+  const put=out?{changes:[{from:from-n,to:from},{from:to,to:to+n}],selection:{anchor:from-n,head:to-n}}
+    :inn?{changes:{from,to,insert:text.slice(n,-n)},selection:{anchor:from,head:to-2*n}}
+    :{changes:[{from,insert:s},{from:to,insert:s}],selection:{anchor:from+n,head:to+n}};
+  v.dispatch({...put,userEvent:"input"})}
+
+/* what a line starts with, for every chosen line; off when they all have it */
+function mdStart(v,s){
+  const st=v.state,{from,to}=st.selection.main,rows=[];
+  for(let i=st.doc.lineAt(from).number;i<=st.doc.lineAt(to).number;i++)rows.push(st.doc.line(i));
+  const kind=t=>/^#/.test(t)?"## ":/^[-*+] \[/.test(t)?"- [ ] ":/^[-*+]/.test(t)?"- ":t;
+  const cut=rows.map(l=>/^(\s*)(#{1,6} +|[-*+] \[[ xX]\] +|[-*+] +|\d+[.)] +|> ?)?/.exec(l.text)),off=cut.every(m=>m[2]&&kind(m[2])===s);
+  const changes=rows.map((l,i)=>({from:l.from+cut[i][1].length,to:l.from+cut[i][0].length,insert:off?"":s})),set=st.changes(changes);
+  v.dispatch({changes:set,selection:{anchor:set.mapPos(from,1),head:set.mapPos(to,1)},userEvent:"input"})}
+
+/* ---------- the look, from the parts CodeMirror gives. Made once, when its file has arrived */
+function mdParts(cm){
+  const {EditorState,EditorView,Decoration,ViewPlugin,WidgetType,Annotation,keymap,syntaxTree}=cm;
+  const fromPage=Annotation.define();
+  class Mark extends WidgetType{
+    constructor(k,words=""){super();this.k=k;this.words=words}
+    eq(o){return o.k===this.k&&o.words===this.words}
+    /* the same element while its line is typed in: a new one beside a word that is being composed would cut it */
+    updateDOM(s){if(this.k==="point"||s.dataset.k!==this.k)return false;s.setAttribute("aria-label",this.words);return true}
+    toDOM(){
+      const s=document.createElement("span");
+      if(this.k==="point"){s.className="md-point";s.setAttribute("aria-hidden","true");return s}
+      s.className="md-tick";s.setAttribute("role","checkbox");s.setAttribute("aria-checked",String(this.k==="on"));s.setAttribute("aria-label",this.words);s.dataset.k=this.k;
+      if(this.k==="on")s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>';
+      return s}}
+  const hide=Decoration.replace({}),sign=Decoration.mark({class:"md-sign"}),cls=c=>Decoration.mark({class:c}),row=c=>Decoration.line({class:c});
+  const point=Decoration.replace({widget:new Mark("point")}),box=(k,words)=>Decoration.replace({widget:new Mark(k,words)});
+  const INK={StrongEmphasis:cls("md-b"),Emphasis:cls("md-i"),Strikethrough:cls("md-s"),InlineCode:cls("md-c")},high=cls("md-m");
+  const web=u=>/^https?:\/\/[^\s]+$/i.test(u),link=href=>Decoration.mark({class:"md-a",attributes:{"data-href":href,role:"link"}});
+  /* list signs, with the spaces before them */
+  const PRE=/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
+  /* by the words, not by the signs: the x of a ticked box is a Latin letter too */
+  const ltr=t=>{const m=/\p{L}/u.exec(t.replace(PRE,""));return !!m&&!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(m[0])};
+
+  function look(view){
+    const st=view.state,doc=st.doc,out=[],atoms=[],code=[],focus=view.hasFocus;
+    const near=(a,b)=>focus&&st.selection.ranges.some(r=>r.from<=b&&r.to>=a),add=(d,a,b=a)=>out.push(d.range(a,b));
+    const nearLine=p=>{const l=doc.lineAt(p);return near(l.from,l.to)},gap=p=>doc.sliceString(p,p+1)===" "?p+1:p;
+    for(const {from,to} of view.visibleRanges){
+      syntaxTree(st).iterate({from,to,enter(n){
+        const name=n.name,h=/^ATXHeading(\d)$/.exec(name);
+        if(h){
+          const l=doc.lineAt(n.from),m=n.node.firstChild;add(row("md-h"+Math.min(3,+h[1])),l.from);
+          if(m&&m.name==="HeaderMark")add(near(l.from,l.to)?sign:hide,m.from,gap(m.to))}
+        else if(INK[name]){
+          if(name==="InlineCode")code.push([n.from,n.to]);
+          const show=near(n.from,n.to);add(INK[name],n.from,n.to);
+          for(let c=n.node.firstChild;c;c=c.nextSibling)if(/^(Emphasis|Strikethrough|Code)Mark$/.test(c.name))add(show?sign:hide,c.from,c.to)}
+        else if(name==="Link"||name==="Image"){
+          const u=n.node.getChild("URL"),m=n.node.getChildren("LinkMark"),href=u?doc.sliceString(u.from,u.to):"";
+          /* one line only: a sign that is hidden together with a line break stops the whole editor */
+          if(name==="Link"&&m.length>2&&m[1].from>m[0].to&&web(href)&&doc.lineAt(n.from).to>=n.to&&!near(n.from,n.to)){
+            add(hide,n.from,m[0].to);add(hide,m[1].from,n.to);
+            add(link(href),m[0].to,m[1].from)}
+          if(name==="Image"||!u)return false;
+          code.push([m[1]?m[1].from:n.from,n.to])}
+        else if(name==="URL"){
+          /* Arabic punctuation after an address is not part of it, as in kLinks */
+          const href=doc.sliceString(n.from,n.to).split(/[،؛؟»…]/)[0],up=n.node.parent.name;
+          if(up!=="Link"&&up!=="Image"&&web(href)&&!near(n.from,n.to))add(link(href),n.from,n.from+href.length);
+          code.push([n.from,n.to])}
+        else if(name==="QuoteMark"){
+          const l=doc.lineAt(n.from);add(row("md-q"),l.from);add(nearLine(n.from)?sign:hide,n.from,Math.min(l.to,gap(n.to)))}
+        else if(name==="FencedCode"){
+          code.push([n.from,n.to]);
+          for(let p=n.from;p<=n.to;){const l=doc.lineAt(p);add(row("md-code"),l.from);p=l.to+1}}
+        else if(name==="HorizontalRule"){if(!nearLine(n.from)){add(row("md-hr"),doc.lineAt(n.from).from);add(hide,n.from,n.to)}}
+        else if(name==="ListMark"){
+          const l=doc.lineAt(n.from),list=n.node.parent.parent,sq=/^ \[([ xX])\] /.exec(doc.sliceString(n.to,Math.min(l.to,n.to+5)));
+          if(doc.sliceString(n.to,n.to+1)!==" ")return;
+          let deep=0;for(let p=list.parent;p;p=p.parent)if(p.name==="ListItem")deep++;
+          const start=/^\s*$/.test(doc.sliceString(l.from,n.from))?l.from:n.from,end=n.to+(sq?sq[0].length:1);
+          add(Decoration.line({class:"md-li"+(sq&&sq[1]!==" "?" md-done":""),attributes:{style:"--d:"+Math.min(deep,6)}}),l.from);
+          if(sq||list.name==="BulletList"){const d=(sq?box(sq[1]===" "?"off":"on",doc.sliceString(end,l.to)):point).range(start,end);out.push(d);atoms.push(d)}
+          else{if(start<n.from)add(hide,start,n.from);add(cls("md-n"),n.from,n.to)}}
+      }});
+      for(let p=from;p<=to;){
+        const l=doc.lineAt(p);p=l.to+1;
+        if(ltr(l.text))add(Decoration.line({attributes:{dir:"ltr"}}),l.from);
+        for(const m of l.text.matchAll(/==(?=\S)([^=]+)==/g)){
+          const a=l.from+m.index,b=a+m[0].length;if(code.some(([x,y])=>a<y&&b>x))continue;
+          const d=near(a,b)?sign:hide;add(high,a,b);add(d,a,a+2);add(d,b-2,b)}}
+    }
+    return {deco:Decoration.set(out,true),atoms:Decoration.set(atoms,true)}}
+
+  const plugin=ViewPlugin.fromClass(class{
+    constructor(v){Object.assign(this,look(v))}
+    update(u){if(u.docChanged||u.viewportChanged||u.selectionSet||u.focusChanged||syntaxTree(u.startState)!==syntaxTree(u.state))Object.assign(this,look(u.view))}
+  },{decorations:p=>p.deco,provide:p=>EditorView.atomicRanges.of(v=>(v.plugin(p)||{}).atoms||Decoration.none)});
+
+  /* the cursor does not stop before a point or a box: a letter typed there would break the list. Going back from the first word goes to the line above */
+  /* a number stays as it is typed, so the cursor may stop in it */
+  const DRAWN=/^\s*(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+\[[ xX]\]\s+)/;
+  let edge=false;   // the last key asks for the start of the line, not for one step back
+  const keyed=EditorView.domEventObservers({keydown:e=>{edge=e.key==="Home"||e.metaKey||(e.ctrlKey&&e.key==="a")}});
+  const stay=EditorState.transactionFilter.of(tr=>{
+    if(tr.docChanged||!tr.selection||!tr.selection.main.empty||tr.annotation(fromPage))return tr;
+    const h=tr.selection.main.head,l=tr.startState.doc.lineAt(h),m=DRAWN.exec(l.text),first=m?l.from+m[0].length:0;
+    if(!m||h>=first||syntaxTree(tr.startState).resolveInner(l.from+l.text.search(/\S/),1).name!=="ListMark")return tr;
+    const was=tr.startState.selection.main,up=was.empty&&was.head===first&&l.number>1&&!edge&&!tr.isUserEvent("select.pointer");
+    return [tr,{selection:{anchor:up?l.from-1:first},sequential:true}]});
+
+  const line=v=>v.state.doc.lineAt(v.state.selection.main.head).text,inList=v=>PRE.test(line(v));
+  /* a numbered line that moved in or out counts on from its new neighbour: only «1.» can open a list under another line */
+  const shift=(v,move)=>{
+    if(!inList(v)||!move(v))return false;
+    const doc=v.state.doc,l=doc.lineAt(v.state.selection.main.head),m=/^(\s*)(\d+)[.)]/.exec(l.text);
+    if(!m)return true;
+    let n=1;
+    for(let i=l.number-1;i>0;i--){
+      const p=/^(\s*)(?:(\d+)[.)])?/.exec(doc.line(i).text);
+      if(p[1].length>m[1].length)continue;
+      if(p[1].length===m[1].length&&p[2])n=+p[2]+1;
+      break}
+    if(String(n)!==m[2])v.dispatch({changes:{from:l.from+m[1].length,to:l.from+m[1].length+m[2].length,insert:String(n)},userEvent:"input"});
+    return true};
+  /* the keyboard's way to what a finger presses: the link at the cursor, or the box of its line */
+  const press=v=>{
+    const at=v.state.selection.main.head;let n=syntaxTree(v.state).resolveInner(at,-1);
+    while(n&&!/^(Link|URL)$/.test(n.name))n=n.parent;
+    const u=n&&(n.name==="URL"?n:n.getChild("URL")),href=u?v.state.sliceDoc(u.from,u.to).split(/[،؛؟»…]/)[0]:"";
+    if(web(href)){window.open(href,"_blank","noopener");return true}
+    return !v.state.readOnly&&mdTick(v,at)};
+  const all=[cm.history(),keyed,EditorView.lineWrapping,
+    /* what a point under «1.» needs; two spaces would be saved and move nothing */
+    cm.indentUnit.of("    "),EditorView.perLineTextDirection.of(true),
+    /* without what the app's own read view does not know: «---» under a line is a rule there, not a heading */
+    new cm.Language(cm.markdownLanguage.data,cm.markdownLanguage.parser.configure({
+      remove:["SetextHeading","IndentedCode","HTMLBlock","HTMLTag","Subscript","Superscript","Emoji","LinkReference"]}),[],"markdown"),
+    keymap.of([{key:"Enter",run:cm.insertNewlineContinueMarkupCommand({nonTightLists:false})},
+      /* Tab moves on to the next control, except in a list */
+      {key:"Tab",run:v=>shift(v,cm.indentMore),shift:v=>/^\s/.test(line(v))&&shift(v,cm.indentLess)},{key:"Alt-Enter",run:press},
+      {key:"Mod-b",run:v=>{mdWrap(v,"**");return true}},{key:"Mod-i",run:v=>{mdWrap(v,"*");return true}},
+      ...cm.historyKeymap,
+      /* Ctrl+K is the app's search on a Mac too; here it would also delete the line's end */
+      ...cm.standardKeymap.filter(k=>k.mac!=="Ctrl-k")]),stay,plugin];
+  return {fromPage,all}}
+
+mdMount();
 /* ===== «تحتاج إلى موعد» (#77): tasks that wait for the user to give them a day =====
    Nothing is moved or written for this: where a task belongs is worked out when the page is drawn, from what is stored. So two devices
    can never disagree, and a task comes back as soon as it gets a day. var and function: the first draw can come before this file runs.

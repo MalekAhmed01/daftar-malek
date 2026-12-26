@@ -30,7 +30,7 @@ self.addEventListener("fetch", e => {
   if (r.mode === "navigate") { if (mine) answer(page(e), r); }
   else if (mine) answer(check(e), r);                                           // the new-version check: keep what it saw, so «حدّث» gets it
   else if (ASSETS.includes(r.url)) answer(kept(e, r.url, r), r);
-  else if (url.startsWith(HOME + "vendor/")) answer(kept(e, r.url, r), r);   // pdf.js: a folder per version, kept for offline reading
+  else if (url.startsWith(HOME + "vendor/")) answer(kept(e, r.url, r), r);   // pdf.js and CodeMirror: a folder per version, kept for offline reading
   // cors, not the page's no-cors request: an opaque answer cannot be checked, and costs much more storage
   else if (FONTS.some(f => r.url.startsWith(f))) answer(kept(e, r.url, new Request(r.url, { mode: "cors", credentials: "omit" })), r);
 });
