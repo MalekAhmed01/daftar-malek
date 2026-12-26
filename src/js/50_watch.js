@@ -109,23 +109,25 @@ async function wvSetDone(id){
   if(!done)return;
   /* what is open may be another one by now */
   if(wvPid===id)wvStop();
-  if(view==="watch"&&wvId===id)wvGo(wvUp(v),true);
+  if(view==="watch"&&wvId===id)wvBackTo(wvUp(v));
   toast("تم الإنهاء",()=>wvCol().doc(id).update({done:false}))}
 async function wvRemove(id){
   if(wvPid===id)wvStop();   // first: the undo row below then has the place just saved
   const v=watchList.find(x=>x.id===id);if(!v)return;
   const {id:_,...row}=v;
   try{await wvCol().doc(id).delete()}catch(_e){toast("تعذّر الحذف. أعد المحاولة.");return}
-  if(view==="watch"&&wvId===id)wvGo(wvUp(v),true);
+  if(view==="watch"&&wvId===id)wvBackTo(wvUp(v));
   toast("تم الحذف، والملاحظات باقية في صفحة الملاحظات",()=>{const r=wvCol().doc(id);return (r.create||r.set)(row)})}
 
 /* ---------- the page */
 /* play: a press that asks for playing, not only for the page */
 function wvOpen(id,play){
   const v=watchList.find(x=>x.id===id);if(!v)return;
-  if(play&&wvPid!==id)wvAuto=true;
-  wvGo("item/"+id+(wvFull?"/full":""));
-  if(play&&!wvAuto)wvDo("playVideo");
+  const here=wvPid===id,other=wvFull&&id!==wvId;
+  wvAuto=!!play&&!here;
+  /* another item on the full screen takes the step of the one before: leaving the full screen stays on what is watched */
+  wvGo("item/"+id+(wvFull?"/full":""),other);
+  if(play&&here)wvDo("playVideo");
   wvCol().doc(id).update({openedAt:Date.now()}).catch(()=>{});
   if(!v.title)wvName(id,v)}
 /* what must be kept when the video is left, by any way: the words and the place */

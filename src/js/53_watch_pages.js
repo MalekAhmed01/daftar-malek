@@ -6,6 +6,18 @@ function wvGo(at,replace){
   const k="watch"+(at?":"+at:"");
   if(!replace){goView(k);return}
   routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false)}
+/* to the page above: a step back when it was opened from there, so that the next Back does not show the same page again */
+function wvBackTo(at){
+  const h="#/"+("watch"+(at?"/"+at:"")).split("/").map(encodeURIComponent).join("/");
+  if(!history.state||history.state.from!==h){wvGo(at,true);return}
+  if(wvGoing)return;
+  wvGoing=true;const there=()=>{wvGoing=false};
+  addEventListener("popstate",there,{once:true});setTimeout(there,600);history.back()}
+/* after Back or Forward: the page as it was left, with its search, its tab and its place */
+function wvAgain(){
+  const s=wvScroll[wvRoute()]||{y:0};
+  if(s.q||s.tab){wvQ=s.q;wvTab=s.tab;render()}
+  scrollTo(0,s.y)}
 /* null: another section of the app */
 function wvAt(at){
   const [a,b,c]=(at||"").split("/"),id=a==="item"&&b||"";
@@ -34,8 +46,10 @@ async function wvNewList(name){
   if(!wvLists.some(l=>l.id===id))wvLists.push({id,...row});
   return id}
 async function wvListMove(id,by){
-  const i=wvLists.findIndex(l=>l.id===id),a=wvLists[i],b=wvLists[i+by];if(!a||!b)return;
-  try{await Promise.all([wvCol().doc(a.id).update({order:b.order}),wvCol().doc(b.id).update({order:a.order})])}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}}
+  const l=[...wvLists],i=l.findIndex(x=>x.id===id);if(i<0||!l[i+by])return;
+  l.splice(i+by,0,...l.splice(i,1));
+  /* each its place, not the two numbers swapped: two devices can leave two lists with one number */
+  try{await Promise.all(l.map((x,n)=>x.order===n+1?0:wvCol().doc(x.id).update({order:n+1})))}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}}
 async function wvListRemove(id){
   const l=wvLists.find(x=>x.id===id);if(!l)return;
   const {id:_,...row}=l;
@@ -60,12 +74,12 @@ function wvIcon(k){return wvSvg({plus:'<path d="M12 5v14M5 12h14"/>',more:'<circ
   check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',spotify:'<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'}[k])}
 /* the same words again change nothing: pictures do not flash, and the cursor and the scroll place stay */
 function wvPut(el,html){
-  if(el.wvHtml===html&&el.firstChild)return;
+  if(el.wvHtml===html&&el.wvFirst&&el.wvFirst===el.firstChild)return;   // the first element too: another section may have drawn over it
   /* a menu that is open gives the focus back to its button: that button is drawn again too */
-  const hung=menuAnchor&&el.contains(menuAnchor),f=hung?menuAnchor:focusEl(),had=f&&el.contains(f),id=had&&f.id,at=had&&["wvOpen","wvMenu","wvGo","wvTab","wvLmenu","wvMove","wvPin","wvDone"].find(k=>f.dataset[k]!==undefined);
+  const hung=menuAnchor&&el.contains(menuAnchor),f=hung?menuAnchor:focusEl(),had=f&&el.contains(f),id=had&&f.id,at=had&&["wvOpen","wvMenu","wvGo","wvTab","wvLmenu","wvMove","wvPin","wvDone","wvAdd"].find(k=>f.dataset[k]!==undefined);
   const attr=at&&"data-"+at.replace(/[A-Z]/g,c=>"-"+c.toLowerCase()),val=at&&f.dataset[at];
   const sel=id&&f.setSelectionRange?[f.selectionStart,f.selectionEnd]:null,tabs=el.querySelector(".wv-tabs"),x=tabs?tabs.scrollLeft:0;
-  el.innerHTML=html;el.wvHtml=html;
+  el.innerHTML=html;el.wvHtml=html;el.wvFirst=el.firstChild;
   if(x)el.querySelector(".wv-tabs").scrollLeft=x;
   const again=id?document.getElementById(id):at?el.querySelector(`[${attr}="${CSS.escape(val)}"]`):null;
   if(hung){if(again)menuAnchor=again}
@@ -96,8 +110,8 @@ function wvResults(){
     return l.length?grid(l):none(q?"لا توجد نتيجة لهذا البحث.":wvTab==="done"?"لم تنتهِ من شيء في هذه القائمة بعد.":wvIn(wvList).length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة. اضغط «إضافة رابط» لتضيف إليها أول رابط.")}
   const open=watchList.filter(x=>!x.done),last=(a,b)=>(b.openedAt||0)-(a.openedAt||0);
   const pins=open.filter(x=>x.pin).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)),now=open.filter(x=>!x.pin&&x.openedAt).sort(last).slice(0,4);
-  const part=(key,name,body,more)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${esc(name)}</h2>${more?`<button type="button" class="wv-more" data-wv-go="list/${esc(key)}" aria-label="عرض كل ما في ${esc(name)}">عرض الكل <small>${more}</small>${wvIcon("left")}</button>`:""}</div>${body}</section>`;
-  const list=id=>{const l=wvIn(id),o=l.filter(x=>!x.done);return part(id,wvListName(id),o.length?grid(o.slice(0,4),true):none(l.length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة."),l.length)};
+  const part=(key,name,body,more)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${esc(name)}</h2>${more?`<button type="button" class="wv-more" data-wv-go="list/${esc(key)}" aria-label="عرض كل ما في ${esc(name)}">عرض الكل ${more.n?`<small>${more.n}</small>`:""}${wvIcon("left")}</button>`:""}</div>${body}</section>`;
+  const list=id=>{const l=wvIn(id),o=l.filter(x=>!x.done);return part(id,wvListName(id),o.length?grid(o.slice(0,4),true):none(l.length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة."),l.length&&{n:o.length})};
   return (pins.length?part("pin","المثبت",`<div class="wv-pins">${pins.map(x=>`<button type="button" class="wv-pin" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvThumb(x)}<b dir="auto">${esc(wvTitle(x))}</b>${wvIcon("play")}</button>`).join("")}</div>`):"")
     +(now.length?part("now","أكمل من حيث توقفت",grid(now,true)):"")
     +wvLists.map(l=>list(l.id)).join("")+(wvIn("none").length?list("none"):"")}
@@ -151,23 +165,25 @@ function wvPlayerPage(v,x){
 /* ---------- the layout: the notes beside the video or under it (remembered on this device), or the two on the whole screen */
 function wvLay(){try{return localStorage.getItem("wvLay")==="under"?"under":"beside"}catch(_){return "beside"}}
 function wvSetLay(k){
-  if(k==="full"){wvInApp=true;wvGo("item/"+wvId+"/full");
+  if(k==="full"){wvGo("item/"+wvId+"/full");
     /* the browser's own full screen too, where there is one (not on an iPhone) */
     const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().then(()=>{if(wvFull)wvBig=true;else document.exitFullscreen()}).catch(()=>{});
     return}
   try{localStorage.setItem("wvLay",k)}catch(_){}
   if(wvFull)wvUnfull();else{render();wvPlace()}}
 /* back to the page it was opened from, so that Back afterwards does not open it again */
-function wvUnfull(){if(!wvFull)return;if(wvInApp){wvInApp=false;history.back()}else wvGo("item/"+wvId,true)}
+function wvUnfull(){if(wvFull)wvBackTo("item/"+wvId)}
 function wvFullPaint(){
-  if(!wvFull){const big=wvBig;wvBig=wvInApp=false;if(big&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})}
+  if(!wvFull){const big=wvBig;wvBig=false;if(big&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})}
   if(document.body.classList.contains("wv-full")===wvFull)return;
   document.body.classList.toggle("wv-full",wvFull);wvFit();wvPlace()}
 /* the phone's keyboard makes the screen shorter: the writing stays above it */
-function wvFit(){const v=window.visualViewport;if(wvFull&&v)document.documentElement.style.setProperty("--wv-vh",v.height+"px");else document.documentElement.style.removeProperty("--wv-vh")}
+function wvFit(){const v=window.visualViewport;if(wvFull&&v)document.documentElement.style.setProperty("--wv-vh",v.height/ctZoom()+"px");else document.documentElement.style.removeProperty("--wv-vh")}
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(wvFull){wvFit();wvPlace()}});
-document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreenElement){wvBig=false;wvUnfull()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvFull&&!e.defaultPrevented&&!wvCovered()&&!menuEl)wvUnfull()});
+document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreenElement){wvBig=false;if(!wvCovered())wvUnfull()}});
+/* the key that closes a window does not leave the full screen too: whether one was open is asked before it closes */
+{let was=false;document.addEventListener("keydown",e=>{if(e.key==="Escape")was=wvCovered()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvFull&&!e.defaultPrevented&&!was&&!wvCovered()&&!menuEl)wvUnfull()})}
 
 /* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
 function wvControls(k){
@@ -219,6 +235,7 @@ function wvListMenu(b){
 
 /* ---------- the window: adding links, or a name (of a new list, a list, an item) */
 function wvShow(win){
+  closeMenu(true);   // or it closes a moment later, and takes the focus back from the box
   const el=document.querySelector("#wv-ov");wvWin={...win,opener:win.opener||document.activeElement};wvErr="";
   const add=win.kind==="add",name=win.kind==="list"?"قائمة جديدة":"إعادة التسمية";
   el.innerHTML=`<form class="wv-win" role="dialog" aria-modal="true" aria-label="${add?"إضافة رابط":name}" autocomplete="off"><h3>${add?"إضافة رابط":name}</h3>
@@ -233,7 +250,10 @@ function wvShow(win){
 function wvShut(then){
   const el=document.querySelector("#wv-ov");if(el.hidden){if(then)then();return}
   const o=wvWin&&wvWin.opener;wvWin=null;el.hidden=true;el.innerHTML="";
-  if(o&&document.contains(o)&&o.focus)o.focus({preventScroll:true});
+  /* saving drew the page again: the button that is there now for the same thing */
+  const k=o&&["wvMenu","wvLmenu","wvMove"].find(x=>o.dataset&&o.dataset[x]!==undefined);
+  const to=!o||document.contains(o)?o:k&&document.querySelector(`#view [data-${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}="${CSS.escape(o.dataset[k])}"]`)||$("#view-title");
+  if(to&&to.focus)to.focus({preventScroll:true});
   if(!then)return;
   let went=false;const go=()=>{if(went)return;went=true;removeEventListener("popstate",go);then()};
   addEventListener("popstate",go);setTimeout(go,400)}

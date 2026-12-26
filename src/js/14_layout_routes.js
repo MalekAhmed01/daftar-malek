@@ -25,7 +25,8 @@ let routeLock=false;
 const ovStep=()=>!!(history.state&&history.state.ov);
 function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURIComponent).join("/");
   /* a window's own step (below) is taken by the page that was opened from it: closing it then has no step to take back */
-  if(location.hash!==h){try{push&&!ovStep()?history.pushState({v:1},"",h):history.replaceState({v:1},"",h)}catch(_){}}
+  const st={v:1,from:push?location.hash:(history.state||{}).from};   // from: the page this one was opened from, for wvBackTo (53_watch_pages.js)
+  if(location.hash!==h){try{push&&!ovStep()?history.pushState(st,"",h):history.replaceState(st,"",h)}catch(_){}}
   const t=document.getElementById("view-title");if(t&&t.textContent)document.title=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك")}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
@@ -42,7 +43,7 @@ addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
       /* only a menu inside the window closed: it still takes one «back» */
       if(!ovDepth&&ovOpen()){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}},0);return}
   const k=keyFromHash(location.hash);if(!k){routeSync(false);return}
-  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")scrollTo(0,wvScroll[wvRoute()]||0)});
+  routeLock=true;try{goView(k)}finally{routeLock=false}routeSync(false);if(view==="watch")wvAgain()});
 {const _g=goView;let t=0;goView=function(k){document.body.classList.add("v-enter");clearTimeout(t);t=setTimeout(()=>document.body.classList.remove("v-enter"),450);_g(k)}}
 document.body.classList.add("v-enter");setTimeout(()=>document.body.classList.remove("v-enter"),900);
 const TASKV=k=>["today","upcoming","all","clients","team","proj"].includes(k)||String(k).startsWith("area:");
@@ -194,7 +195,7 @@ function paintLighter(){
   const q=document.getElementById("qa-title");if(q&&!isDesk())q.placeholder="ضيف تاسك…";
   const mt=document.querySelector('#tabs [data-view="more"]');if(mt)mt.classList.toggle("has-dot",claudeNotes()>0)}
 {const _ri=renderInner;renderInner=function(){const r=_ri.apply(this,arguments);try{paintLighter()}catch(_){}return r}}
-{const _g=goView;goView=function(){closeHdMenu();return _g.apply(this,arguments)}}
+{const _g=goView;goView=function(){closeHdMenu();closeMenu(true);return _g.apply(this,arguments)}}
 let tourEl=null,tourKeys=null;
 function startTour(o){o=o||{};if(tourEl)return;
   if(typeof view==="string"&&view!=="today"){try{goView("today")}catch(_){}}

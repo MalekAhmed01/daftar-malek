@@ -13,7 +13,7 @@ function wvStart(v){
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
-  wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvWait=null;
+  wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvWait=null;
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
@@ -52,15 +52,16 @@ function wvPlace(){
   const box=document.querySelector("#wv-player");if(!box)return;
   const v=wvPid&&wvItem();
   const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
-  if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvStop();return}
+  if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvAuto=false;wvStop();return}
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
   const mini=!!wvPid&&(!slot||over);box.classList.toggle("wv-yt",!!v&&wvKind(v)!=="spotify");
   box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
   document.body.classList.toggle("has-wvmini",mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
   /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
-  const r=slot&&!over&&slot.getBoundingClientRect();
-  const to=r?{top:r.top+scrollY+"px",left:r.left+scrollX+"px",width:r.width+"px",height:r.height+"px"}:{top:"",left:"",width:"",height:""};
+  /* a very wide screen draws the page larger: what is measured is of the screen, what is written is of the page (ctZoom) */
+  const r=slot&&!over&&slot.getBoundingClientRect(),z=r?ctZoom():1;
+  const to=r?{top:(r.top+scrollY)/z+"px",left:(r.left+scrollX)/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
   for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
@@ -117,10 +118,13 @@ function wvNewer(){
   if(Math.floor(pos)===Math.floor(wvPosSaved)&&idx===wvIdxSaved)return;
   wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
   if(wvKind(v)==="list"){
-    wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
+    /* not played yet at the new place, but it was here: it stays on the other pages */
+    wvUsed=wvUsed||wvStarted;wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
     if(wvIds.length){wvDo("cuePlaylist",wvListAt(v,idx,pos));wvFind(v)}else wvCue=wvListAt(v,idx,pos)}
   else if(wvStarted){wvWait=pos;wvDo("seekTo",pos,true);wvDo("pauseVideo")}
-  else wvDo("cueVideoById",{videoId:v.ytId,startSeconds:Math.floor(pos)})}
+  else{
+    const cue={videoId:v.ytId,startSeconds:Math.floor(pos)};
+    if(wvLive)wvDo("cueVideoById",cue);else wvCue=cue}}   // it does not listen yet: told with its first answer
 /* the player gave the list as it is now: the video of the place is found in it. When it was taken out, the one that has its number starts from its beginning.
    YouTube gives the first 200 at most, so in a long list one that is not seen may still be there */
 function wvFind(v){
@@ -160,12 +164,13 @@ addEventListener("message",e=>{
   const f=wvFrame();if(e.origin!==WV_HOST||!f||e.source!==f.contentWindow)return;
   clearInterval(wvHi);
   let m;try{m=JSON.parse(e.data)}catch(_){return}
-  const v=wvItem();
+  const v=wvItem();wvLive=true;
   if(v&&wvKind(v)==="list"){
     if(wvWant&&wvAuto)wvWant.play=true;
     if(wvCue){const cue=wvCue;wvCue=null;wvDo(wvAuto?"loadPlaylist":"cuePlaylist",cue)}
     else if(wvAuto)wvDo("playVideo")
     if(v.loop&&m&&m.event==="onReady")wvDo("setLoop",true)}
+  else if(wvCue){const cue=wvCue;wvCue=null;wvDo(wvAuto?"loadVideoById":"cueVideoById",cue)}
   else if(wvAuto)wvDo("playVideo");
   wvAuto=false;
   if(m&&m.info&&typeof m.info==="object"){wvHeard(m.info);wvCtl()}});

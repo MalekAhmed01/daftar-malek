@@ -2287,7 +2287,7 @@ html body .chip.wv-new{background:none;border:1px dashed var(--line);color:var(-
 .wv-side{min-width:0}
 .wv-slot{width:100%;aspect-ratio:16/9;min-height:200px;background:#000;border-radius:var(--ct-r-lg)}
 .wv-slot.sp{aspect-ratio:auto;height:352px;background:none}.wv-slot.sp.low{height:232px}
-.wv-ctl{display:flex;align-items:center;gap:2px;margin-top:8px;padding:2px 6px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);color:var(--ink)}
+.wv-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:8px;padding:2px 6px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);color:var(--ink)}
 .wv-ctl button,.wv-mini-b{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:40px;height:44px;flex:none;border-radius:var(--ct-r-sm)}
 .wv-ctl button:hover,.wv-mini-b:hover{background:var(--accent-soft)}.wv-ctl button[aria-pressed="true"],.wv-mini-b[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
 .wv-ctl svg text{font:600 8px var(--f-body);fill:currentColor;stroke:none;text-anchor:middle}
@@ -2416,8 +2416,14 @@ body.wv-short{--wv-h:198px}body.wv-short #wv-player.wv-float .wv-screen{height:1
   .wv-grid:not(.wv-row) .wv-card{position:relative}.wv-grid:not(.wv-row) .wv-go{display:grid;grid-template-columns:136px minmax(0,1fr);gap:0 10px;align-items:start;min-height:78px}
   .wv-grid:not(.wv-row) .wv-go b{margin:0;padding-inline-end:4px}.wv-grid:not(.wv-row) .wv-meta{position:absolute;bottom:0;inset-inline:146px 0;pointer-events:none}.wv-grid:not(.wv-row) .wv-dots{pointer-events:auto}
   .wv-tools{gap:6px}.wv-tools .btn{padding-inline:10px}.wv-tools .btn small{display:none}
-  .wv-exit{font-size:0;gap:0!important;width:44px;padding:0!important}.wv-ctl{padding-inline:2px}.wv-ctl button{width:38px}.wv-time{padding-inline:2px;font-size:12px}
+  .wv-exit{font-size:0;gap:0!important;width:44px;padding:0!important}.wv-ctl{padding-inline:2px;justify-content:center}.wv-ctl button{width:44px}.wv-time{font-size:12px}
+  /* two lines: what moves in the video, then the time, sound, speed and repeat */
+  .wv-ctl .wv-gap{flex:1 0 100%}.wv-ctl :is(.wv-time,.wv-gap~*){order:1}
   html body #view .wv-ctl #wv-vol{display:none}.wv-full .wv-slot:not(.sp){height:max(200px,calc(var(--wv-vh,100dvh)*.3))}}
-@media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
+/* the full screen: no tabs under the timer, and on a phone on its side the writing is beside the video */
+@media (max-width:959px){html body.wv-full #pomo.pomo{bottom:0!important}}
+@media (max-width:959px) and (max-height:500px){.wv-full .wv-cols{flex-direction:row}.wv-full .wv-side{flex:1.4;min-width:0;display:flex;flex-direction:column}
+  .wv-full :is(.wv-slot:not(.sp),.wv-slot.sp){flex:1;height:auto;min-height:200px}.wv-full .wv-notes{flex:1;min-width:0}}
+@media (pointer:coarse){.wv-hint{display:none}.wv-ctl button,.wv-mini-b{width:44px}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
   html body #view .wv-ctl #wv-vol{display:none}
   .wv .btn,.wv-tabs .chip,.wv-picks .chip,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots{width:44px;height:44px}.wv-path button{display:inline-flex;align-items:center}}

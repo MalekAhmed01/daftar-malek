@@ -138,3 +138,5 @@
 30 t_watch_keeps
 45 t_watch_keeps_supabase
 60 t_watch_player
+60 t_watch_moves
+50 t_watch_screens
