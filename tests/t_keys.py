@@ -21,6 +21,9 @@ def video_keys(pg):
     ok(press(pg, "ArrowRight") == ["seekTo"] and pg.evaluate("wvTime") == 10, "the right arrow goes 10 seconds on")
     ok(press(pg, "ArrowLeft") == ["seekTo"] and pg.evaluate("wvTime") == 0, "the left arrow goes 10 seconds back")
     ok(press(pg, "m") == ["mute"], "M mutes"); ok(press(pg, "m") == ["unMute"], "and brings the sound back")
+    ok(press(pg, "ArrowDown") == ["setVolume"] and pg.evaluate("wvVol") == 95, "the down arrow lowers the sound: %s" % pg.evaluate("wvVol")); ok(pg.input_value("#wv-vol") == "95" and pg.evaluate("scrollY") == y, "the slider shows it, and the page does not scroll")
+    ok(press(pg, "ArrowUp") == ["setVolume"] and pg.evaluate("wvVol") == 100, "the up arrow raises it"); press(pg, "ArrowUp"); ok(pg.evaluate("wvVol") == 100, "and not past the top")
+    press(pg, "m"); ok(press(pg, "ArrowUp") == ["unMute", "setVolume"] and not pg.evaluate("wvMute"), "the up arrow brings back a muted sound")
     pg.keyboard.press("f"); ok(until(pg, "wvFull"), "F opens the full screen"); pg.wait_for_timeout(400); ok(press(pg, "Space") == ["playVideo"], "space works there too"); pg.keyboard.press("f"); ok(until(pg, "!wvFull"), "F again leaves it")
 
 def after_the_mouse(pg):

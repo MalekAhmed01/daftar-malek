@@ -246,6 +246,8 @@ function wvPress(k){
     return}
   if(k==="play"){wvDo(wvOn?"pauseVideo":"playVideo");wvOn=!wvOn}
   else if(k==="mute"){wvDo(wvMute?"unMute":"mute");wvMute=!wvMute}
+  else if(k==="up"||k==="down"){   // the arrows of the keyboard, by 5 as the slider goes. Only «up» brings a muted sound back
+    wvVol=Math.max(0,Math.min(100,wvVol+(k==="up"?5:-5)));if(k==="up"&&wvMute){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol)}
   else if(k==="prev"||k==="next"){wvWant=null;wvDo(k==="prev"?"previousVideo":"nextVideo")}
   else{
     wvTime=Math.max(0,wvTime+(k==="back"?-10:10));if(wvDur)wvTime=Math.min(wvTime,wvDur);

@@ -1,6 +1,6 @@
 /* ===== the keyboard: the video's keys, and «Escape» on the page of a video =====
    A key is known by its place (e.code), so an Arabic keyboard and an English one do the same.
-   On the video's page: space or K plays and pauses, the arrows go 10 seconds back or on, M mutes, F is the full screen.
+   On the video's page: space or K plays and pauses, the left and right arrows go 10 seconds back or on, up and down are the sound, M mutes, F is the full screen.
    On the other pages only K, for the small player: the other keys stay the page's (space starts the focus timer there). */
 let keysTab=false,keysDown=0,keysEsc=false,keysSpace=false;   // keysTab: what has the cursor was reached with Tab, and space is its own
 addEventListener("pointerdown",()=>{keysTab=false},true);
@@ -23,9 +23,9 @@ function keysDo(e){
   if(e.code==="Space"){
     if(keysTab&&el.closest("button,a,input,summary,[role=button],[role=link],[role=checkbox]"))return null;
     return e.repeat?()=>{}:play}
-  /* the arrows move inside a row of choices, the volume, and the small player's bar */
-  if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&!el.closest("input,.md-bar,.wv-mini,[role=toolbar],[role=radiogroup],[role=slider]"))
-    return ()=>wvPress(e.key==="ArrowLeft"?"back":"fwd");
+  /* the arrows move inside a row of choices, the volume, and the small player's bar. Up and down are the sound, as on YouTube */
+  const arrow={ArrowLeft:"back",ArrowRight:"fwd",ArrowUp:"up",ArrowDown:"down"}[e.key];
+  if(arrow&&!el.closest("input,.md-bar,.wv-mini,[role=toolbar],[role=radiogroup],[role=slider]"))return ()=>wvPress(arrow);
   return null}
 addEventListener("keydown",e=>{
   if(e.defaultPrevented)return;
