@@ -45,7 +45,7 @@ def template(page):
         "script-src %s %s %s" % (SLOT, MAMMOTH, VENDOR),
         "style-src 'unsafe-inline' https://fonts.googleapis.com",   # the page writes style="..." attributes
         "font-src https://fonts.gstatic.com data:",
-        "img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://*.spotifycdn.com",   # the watch page's pictures (50_watch.js)
+        "img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com",   # the watch page's pictures (50_watch.js)
         "connect-src " + " ".join(CONNECT + supabase(page)),
         "frame-src blob: https://www.youtube-nocookie.com https://open.spotify.com",   # the players (52_player.js)
         "object-src blob:",          # a PDF from the library, in the browser's own viewer

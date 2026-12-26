@@ -36,6 +36,7 @@ function wvParse(word){
   const yt=host==="youtube.com"||host==="youtube-nocookie.com";
   const list=WV_LIST.test(u.searchParams.get("list")||"")?u.searchParams.get("list"):"";
   if(yt&&(parts[1]==="playlist"||parts[1]==="embed"&&(!parts[2]||parts[2]==="videoseries")))return list?{kind:"list",id:"l"+list,ref:list,at:0}:null;
+  if(yt&&list&&parts[1]==="watch"&&!u.searchParams.get("v"))return {kind:"list",id:"l"+list,ref:list,at:0};
   let id="";
   if(host==="youtu.be")id=parts[1];
   else if(yt)id=parts[1]==="watch"?u.searchParams.get("v"):["shorts","live","embed"].includes(parts[1])?parts[2]:"";
@@ -67,6 +68,8 @@ async function wvAddLinks(){
   if(!fresh.length)toast("الرابط موجود في القائمة");
   else if(wvList&&wvList!==list)wvList="";   // the list being shown would hide what was just added
   render();
+  /* an address copied while a list plays names one video of it */
+  if(fresh.some(p=>p.list)&&![...found.values()].some(p=>p.kind==="list"))toast("تمت إضافة الفيديو وحده. لإضافة القائمة كاملة، الصق رابط صفحة القائمة.");
   let i=0;
   for(const p of fresh){
     const row={ytId:p.ytId||"",title:"",channel:"",list,done:false,pos:p.at,dur:0,addedAt:Date.now()-i++,openedAt:0};
@@ -87,18 +90,20 @@ async function wvName(id,row){
     await wvCol().doc(id).update(got);
   }catch(_){}}   // no title: the card says so, and the next opening asks again
 function wvTitle(v){return v.title||{video:"فيديو بدون عنوان",list:"قائمة تشغيل",spotify:"من Spotify"}[wvKind(v)]}
+/* false when it was not saved */
 async function wvFlag(id,key){
-  const v=watchList.find(x=>x.id===id);if(!v)return;
-  try{await wvCol().doc(id).update({[key]:!v[key]})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}}
+  const v=watchList.find(x=>x.id===id);if(!v)return false;
+  try{await wvCol().doc(id).update({[key]:!v[key]});return true}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return false}}
 async function wvSetDone(){
   const v=wvVideo();if(!v)return;
   const done=!v.done;
   try{await wvCol().doc(v.id).update({done})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.");return}
-  if(done){wvStop();wvClose();toast("تم الإنهاء",()=>wvCol().doc(v.id).update({done:false}))}else render()}
+  /* what is open may be another one by now */
+  if(done){if(wvPid===v.id)wvStop();if(wvId===v.id)wvClose();toast("تم الإنهاء",()=>wvCol().doc(v.id).update({done:false}))}else render()}
 async function wvRemove(id){
+  if(wvPid===id)wvStop();   // first: the undo row below then has the place just saved
   const v=watchList.find(x=>x.id===id);if(!v)return;
   const {id:_,...row}=v;
-  if(wvPid===id)wvStop();
   try{await wvCol().doc(id).delete()}catch(_e){toast("تعذّر الحذف. أعد المحاولة.");return}
   toast("تم الحذف، والملاحظات باقية في صفحة الملاحظات",()=>{const r=wvCol().doc(id);return (r.create||r.set)(row)})}
 
@@ -131,6 +136,8 @@ function watchDraw(v){
     +shelf("new","لم أبدأها",rest.filter(x=>!x.done&&!x.openedAt).sort(by("addedAt")))
     +shelf("done","انتهيت منها",rest.filter(x=>x.done).sort(by("openedAt")))
     ||`<div class="empty wv-empty">لا يوجد شيء بعد. الصق رابطًا من YouTube أو Spotify في الخانة أعلاه.</div>`;
+  /* a redraw, after pinning for one, keeps the focus on the same card's button */
+  const pinning=v.contains(focusEl())&&focusEl().dataset.wvPin;
   v.innerHTML=`<div class="wv"><form class="wv-add" id="wv-add" autocomplete="off">
       <input id="wv-url" dir="auto" inputmode="url" value="${esc(wvAdd)}" placeholder="رابط YouTube أو Spotify" aria-label="الروابط">
       <input id="wv-addlist" list="wv-lists-add" maxlength="40" dir="auto" value="${esc(wvAddList)}" placeholder="القائمة (اختياري)" aria-label="القائمة التي تضاف إليها">
@@ -139,7 +146,8 @@ function watchDraw(v){
     <p class="wv-err" role="alert" ${wvErr?"":"hidden"}>${esc(wvErr)}</p>
     ${lists.length?`<div class="chips" role="group" aria-label="القوائم">${["",...lists].map(l=>
       `<button type="button" class="chip" data-wv-list="${esc(l)}" aria-pressed="${l===wvList}">${esc(l||"الكل")}</button>`).join("")}</div>`:""}
-    ${body}</div>`}
+    ${body}</div>`;
+  const again=pinning&&v.querySelector(`[data-wv-pin="${CSS.escape(pinning)}"]`);if(again)again.focus()}
 function wvPic(x){return wvKind(x)==="spotify"?WV_THUMB.test(x.thumb||"")?x.thumb:"":WV_YT.test(x.ytId||"")?"https://i.ytimg.com/vi/"+x.ytId+"/mqdefault.jpg":""}
 function wvCard(x){
   const k=wvKind(x),part=k==="video"&&x.dur&&x.pos?Math.min(100,Math.round(x.pos/x.dur*100)):0,pic=wvPic(x);
@@ -179,7 +187,11 @@ function wvPlayerPage(v,video){
   root.querySelector(".wv-title").textContent=wvTitle(video);
   root.querySelector("[data-wv-done]").textContent=video.done?"الإرجاع إلى القائمة":"تم الإنهاء";
   const loop=root.querySelector("[data-wv-loop]");if(loop)loop.setAttribute("aria-pressed",!!video.loop);
-  const pinned=root.querySelector(".wv-pinned"),pin=wvPinButton(video);if(pinned.painted!==pin){const had=pinned.contains(focusEl());pinned.painted=pin;pinned.innerHTML=pin;if(had)pinned.firstChild.focus()}
+  const pinned=root.querySelector(".wv-pinned"),pin=wvPinButton(video);
+  if(pinned.painted!==pin){
+    const had=pinned.contains(focusEl());
+    pinned.painted=pin;pinned.innerHTML=pin;
+    if(had)pinned.firstChild.focus()}
   root.querySelector("#wv-lists").innerHTML=[...new Set(watchList.map(x=>x.list).filter(Boolean))].map(l=>`<option value="${esc(l)}"></option>`).join("");
   const name=root.querySelector("#wv-listname");if(focusEl()!==name)name.value=video.list||"";
   wvStart(video);
@@ -189,11 +201,11 @@ function wvBox(video){
   const at=document.querySelector("#view .wv-box");if(!at||!video.id)return;
   const n=notes.find(x=>x.id==="n"+video.id);
   /* a note that was turned into a list has no text: words typed here would not be seen there */
-  if(n&&n.items){at.innerHTML=`<div class="empty">ملاحظة هذا الفيديو أصبحت قائمة. <button type="button" class="btn" data-wv-note="${esc(n.id)}">فتح الملاحظة</button></div>`;return}
+  if(n&&n.items){at.innerHTML=`<div class="empty">هذه الملاحظة أصبحت قائمة. <button type="button" class="btn" data-wv-note="${esc(n.id)}">فتح الملاحظة</button></div>`;return}
   if(at.querySelector("#w-text")){wvSync();return}
   if(!wvLoaded("notes")){at.innerHTML=weekWait("notes")||`<div class="empty">جارٍ التحميل…</div>`;return}
   wvText=wvBase=(n&&n.text)||"";
-  at.innerHTML=`<textarea id="w-text" data-v="${esc(video.id)}" maxlength="20000" placeholder="فكرة خطرت لك؟ اكتبها هنا" aria-label="ملاحظات الفيديو">${esc(wvText)}</textarea>`;
+  at.innerHTML=`<textarea id="w-text" data-v="${esc(video.id)}" maxlength="20000" placeholder="فكرة خطرت لك؟ اكتبها هنا" aria-label="الملاحظات">${esc(wvText)}</textarea>`;
   mdMount()}
 /* words from another device, when nothing typed here is waiting */
 function wvSync(){

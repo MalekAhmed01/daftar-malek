@@ -434,6 +434,7 @@ function btAsk(id,html,onForm){const w=document.createElement("div");w.className
   const f=w.querySelector("form");if(f&&onForm)f.addEventListener("submit",e=>{e.preventDefault();onForm(w,e)});return w}
 function sbLoginScreen(){return new Promise(res=>{
   if(document.getElementById("bt-login"))return;
+  wvStop(false);   // nothing plays on behind the wall, where it could not be closed; the session cannot write the place
   const w=btAsk("bt-login",`<form class="wl-card" id="bt-form" autocomplete="on"><div class="wl-top"><span class="wl-logo" aria-hidden="true">${BT_LOGO}</span><h2>دفتري</h2><p class="bt-sub">ادخل بالإيميل والباسورد اللي اتبعتولك.</p></div>
     <label>الإيميل<input class="bt-in" id="bt-email" type="email" inputmode="email" autocomplete="username" required dir="ltr" autocapitalize="off" spellcheck="false"></label>
     <label>الباسورد<input class="bt-in" id="bt-pw" type="password" autocomplete="current-password" required dir="ltr"></label>
