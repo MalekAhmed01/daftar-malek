@@ -2085,3 +2085,18 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
 .moved p{margin:0}.mv-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;width:100%}.mv-top p{flex:1 1 260px}.moved .btn,#bt-old a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .moved ul,#bt-late ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li,#bt-late li{overflow-wrap:anywhere}.moved small,#bt-late small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}
+
+/* «تحتاج إلى موعد» (48_needs_a_day.js): the name opens the task, the three choices sit beside it and drop under it on a phone */
+.nd h2 .h-t{font-size:15px}
+.nd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line)}
+.nd-t{all:unset;cursor:pointer;flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:right}
+.nd-t .title{overflow-wrap:anywhere}
+.nd-t small{color:var(--muted);font-size:12px}
+.nd-t:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:6px}
+.nd-acts{display:flex;gap:6px;margin-inline-start:auto}
+.ed-count{color:var(--muted);font-size:13px}
+.ed-count[hidden]{display:none}
+@media (pointer:coarse){
+  .nd-acts .mini,.nd .fold,.nd-t{min-height:44px;min-width:44px}
+  .nd-row .check{min-width:44px;min-height:44px}
+}

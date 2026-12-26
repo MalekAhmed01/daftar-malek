@@ -30,10 +30,10 @@ def old_tab_switch(ctx):
     pg.evaluate("db.collection('daysheet').doc('%s').update({dayAsked:true})" % day(1)); ok(day(1) not in pg.evaluate(LISTS), "an answer on a morning card"); sb.offline = False
 
 def login_again(ctx):
-    eventlog(); closed_days(); late(n=4); pg = start(ctx); pg.evaluate("evAutoLog()"); until(pg, lambda: len(events()) == 4); idle(pg); n = len(events())
+    eventlog(); closed_days(); late(n=4); pg = start(ctx); pg.evaluate("evAutoLog()"); until(pg, lambda: len(events()) == 3); idle(pg); n = len(events())
     pg.evaluate("()=>{const old=Date.now()-9*864e5;localStorage.setItem(db.sk+':events-2020-01-zzz',JSON.stringify({a:old}))}")
     pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.click('[data-bt="logout"]'); pg.wait_for_selector("#bt-login"); login(pg, "sara@example.com", "pass-a-123"); pg.evaluate("evAutoLog()"); pg.wait_for_timeout(3500); idle(pg)
-    ok(n == 4 and len(events()) == 4, f"after logging out and in, the same late days are not written again: {n} then {len(events())}"); ok(not pg.evaluate("Object.keys(localStorage).some(k=>k.endsWith('events-2020-01-zzz'))"), "and old lists of sent edits are cleared")
+    ok(n == 3 and len(events()) == 3, f"after logging out and in, the same late days are not written again: {n} then {len(events())}"); ok(not pg.evaluate("Object.keys(localStorage).some(k=>k.endsWith('events-2020-01-zzz'))"), "and old lists of sent edits are cleared")
 
 def clock_back(ctx):
     """no network, the clock is put back, the page is opened again, the same task is edited again"""

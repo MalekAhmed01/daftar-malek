@@ -34,7 +34,7 @@ function renderInner(){
   if(view==="today"){
     v.innerHTML=todayView(todayList,doneToday);
   }else if(view==="all"){
-    const open=tasks.filter(isOpen);
+    const open=tasks.filter(t=>isOpen(t)&&(!ndNoDay||(!t.planDate&&!t.due&&!t.repeat)));
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
     v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{let l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));if(areaFilter&&a==="work")l=wtFilter(l);return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
   }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);

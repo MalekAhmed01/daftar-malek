@@ -86,7 +86,9 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${esc(k)}" aria-pressed="${k===pk}" class="p-${esc(k)}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
   const due=$("#f-due").value;$("#ed-due-t").textContent=due?"ديدلاين "+edDay(due):"ديدلاين";$("#ed-due").classList.toggle("on",!!due);
   $("#ed-due").classList.toggle("late",!!due&&!done&&due<today());$("#ed-due-x").hidden=!due;
-  if(sync&&!edT&&t){$("#f-today").checked=!!(t.planDate&&t.planDate<=today());$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
+  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
+  {const n=t&&!done?ndCount(t):0,c=$("#ed-count");c.hidden=!n;
+    c.textContent=!n?"":needsDay(t)?"تحتاج إلى موعد":n===1?"تأجلت مرة":n===2?"تأجلت مرتين":"تأجلت "+n+" مرات"}
   const on=$("#f-today").checked;{const pd=t&&!t.repeat&&!edT?t.planDate:"";const fut=!on&&pd&&pd>today();
   $("#ed-today").setAttribute("aria-pressed",on||!!fut);$("#ed-today").textContent=on?"✓ النهارده":fut?"✓ "+dayLabel(pd):t&&!t.repeat?"اختار يوم":"النهارده";
   if(t&&!t.repeat){$("#ed-today").setAttribute("aria-haspopup","menu")}else $("#ed-today").removeAttribute("aria-haspopup")}$("#ed-today").hidden=done;
@@ -336,15 +338,16 @@ function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=t.planDa
     `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${esc(id)}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
-async function setDay(id,d){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
+async function setDay(id,d,picked){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
   const inEd=editing&&editing.id===id&&!$("#overlay").hidden;if(inEd){try{edFlush()}catch(_){}}
   toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))):"اتشال من يومه",undoMove(t),id);
-  if(!await write(id,{planDate:d},false))return;
+  /* a day chosen from the calendar is a new appointment: the count starts again */
+  if(!await write(id,picked&&d?{planDate:d,ppFrom:ndFresh(d)}:{planDate:d},false))return;
   if(inEd){const c=$("#f-today");if(c)c.checked=!!(d&&d<=today());try{paintEd()}catch(_){}}
   render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setday]");if(!b)return;e.preventDefault();e.stopPropagation();
   const i=b.dataset.setday.indexOf("|");setDay(b.dataset.setday.slice(0,i),b.dataset.setday.slice(i+1))},true);
-document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||!el.dataset.setdayin||!el.value)return;setDay(el.dataset.setdayin,el.value)});
+document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||!el.dataset.setdayin||!el.value)return;setDay(el.dataset.setdayin,el.value,true)});
 document.addEventListener("click",async e=>{
   const dy=e.target.closest("[data-dayother]");if(dy){e.preventDefault();e.stopPropagation();const a=menuAnchor;const id=dy.dataset.dayother;
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}

@@ -30,12 +30,12 @@ with page(1280,800,build="site_full.html",site=LIVE) as pg:
         pg.screenshot(path=S+"/evui_day%d_after.png"%day)
         tx=pg.evaluate("document.querySelector('#toast').innerText")
         # 15 Dec (#91): «أجّل» now moves to tomorrow with «رجوع»; the count warning joins that toast from the 2nd time on
-        exp={1:"بكره",2:"المرة الجاية هتحتاج قرار",3:"لازم قرار"}[day]
+        exp={1:"بكره",2:"بكره",3:"تحتاج إلى موعد"}[day]
         ok(exp in tx and not pg.evaluate("document.querySelector('#toast').hidden"),"real click %d: visible toast says '%s' (got: %s)"%(day,exp,tx))
         ok(i["n"]==day,"real click %d: counter = %d"%(day,day))
-        if day==3: until(pg,"!!document.getElementById('ev-sheet')",9000)
-        else: pg.wait_for_timeout(5600)
-        ok(pg.locator("#ev-sheet").count()==(1 if day==3 else 0),"real click %d: forced sheet %s"%(day,"opens" if day==3 else "does not open"))
+        pg.wait_for_timeout(1500)
+        ok(pg.locator("#ev-sheet").count()==0,"real click %d: no decision window"%day)
+        ok((i["pd"]=="")==(day==3) and pg.evaluate("needsDay(tasks.find(x=>x.id==='uitask'))")==(day==3),"real click %d: %s"%(day,"it waits in the box" if day==3 else "moved to tomorrow"))
         ok("يوم صعب" not in pg.inner_text("body") and pg.locator("[data-evhard]").count()==0,"no «يوم صعب» button/text on screen")
         # next day: shift the task's recorded miss one day back to emulate a day passing
         pg.evaluate("(()=>{const t=tasks.find(x=>x.id==='uitask');const sh=d=>{const x=new Date(d);x.setDate(x.getDate()-1);return x.toLocaleDateString('sv')};return writeRaw('uitask',{pp:(t.pp||[]).map(sh)})})()"); pg.wait_for_timeout(300)

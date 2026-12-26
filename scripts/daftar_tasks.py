@@ -219,6 +219,11 @@ def in_today(t):
 def edit(acc, a):
     new = fields(acc, a); all_ = tasks(acc); t = one(all_, a.id)
     if not new and not a.append_notes: raise Stop("nothing to change")
+    if "planDate" in new and new["planDate"] != (t.get("planDate") or "") and not t.get("repeat"):
+        # as the page's ndFresh: a day chosen, or removed, on purpose starts the count of postponements again («تحتاج إلى موعد»)
+        day_ = new["planDate"]
+        before = (datetime.date.fromisoformat(day_) - datetime.timedelta(days=1)).isoformat() if day_ else today()
+        new["ppFrom"] = min(before, today())
     if t.get("repeat") and "planDate" in new:
         # `skip` keeps it out of today, whatever its day is: the page writes the two together
         if new["planDate"] == today(): new["skip"] = ""
