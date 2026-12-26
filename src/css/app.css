@@ -2171,7 +2171,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .cl-note:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 @media (pointer:coarse){.k-client select,.cl-note{min-height:44px}}
 
-/* analytics page (49_analytics.js): cards of its own, charts drawn here. Every chart also writes its numbers */
+/* analytics page (49_analytics.js): cards of its own, charts drawn here. A day or a month writes its numbers when pressed */
 .an{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
 .an>*{grid-column:1/-1;min-width:0}
 @media (min-width:1100px){.an>.an-days{grid-column:span 8}.an>.an-areas{grid-column:span 4}.an>.an-money,.an>.an-habits{grid-column:span 6}}
@@ -2195,8 +2195,8 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .an-grid{stroke:var(--grid);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
 .an-area{fill:var(--accent);opacity:.14}
 .an-hits{position:absolute;inset:0;display:flex}
-.an-hits i{flex:1}
-.an-hits i:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+html body #view .an-hits button{all:unset;flex:1;cursor:pointer}
+html body #view .an-hits button:is(:hover,[aria-pressed=true],:focus-visible){background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .an-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
 .an-donut{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
 .an-ring{position:relative;width:150px;height:150px;flex:none}
@@ -2209,12 +2209,13 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .an-donut li span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:right}
 .an-donut li i,.an-key{display:inline-block;width:10px;height:10px;border-radius:var(--ct-r-pill);flex:none}
 .an-key{background:var(--accent);margin-inline:6px 4px}
-.an-key.out{background:var(--yellow)}
 .an-money-cols{display:flex;gap:8px;text-align:center;font-size:12px;color:var(--muted)}
-.an-money-cols>div{flex:1;display:flex;flex-direction:column;gap:6px}
+html body #view .an-money-cols button{all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;border-radius:var(--ct-r-sm)}
+html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .an-pair{height:140px;display:flex;justify-content:center;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
 .an-col{width:min(18px,40%);background:var(--accent);border-radius:var(--ct-r-xs) var(--ct-r-xs) 0 0}
-.an-col.out{background:var(--yellow)}
+/* striped, so money out is told apart without its colour */
+.an-col.out,.an-key.out{background:repeating-linear-gradient(45deg,var(--yellow) 0 3px,var(--sheet) 3px 5px)}
 .an-row,.an-hab{display:flex;align-items:center;gap:10px;margin-block:8px;font-size:13px}
 .an-hab{flex-wrap:wrap;gap:4px 10px}
 .an-nm{flex:0 0 34%;min-width:0;overflow-wrap:anywhere;text-align:right}
@@ -2223,6 +2224,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .an-track i{display:block;height:100%;background:var(--accent);border-radius:var(--ct-r-pill)}
 .an-row b{flex:0 0 5.5em;font-weight:600}
 .an-dots{flex:0 0 100%;display:flex;gap:4px}
-.an-dots i{flex:1;height:22px;border-radius:var(--ct-r-xs);background:var(--grid)}
-.an-dots i.on{background:var(--accent)}
+.an-dots i{flex:1;height:22px;box-sizing:border-box;border:1px solid var(--muted);border-radius:var(--ct-r-xs)}
+.an-dots i.on{background:var(--accent);border-color:var(--accent)}
+.an:not(:has(.an-money))>.an-habits{grid-column:1/-1}
 .an-note{display:block;margin-top:8px}

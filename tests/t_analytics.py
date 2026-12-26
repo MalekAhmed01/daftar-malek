@@ -1,9 +1,9 @@
-# 26 Dec: a page of charts from the notebook's own data (#56): totals, done per week, focus by area, habits, money by month.
+# 26 Dec: a page of charts from the notebook's own data (#56): totals, done per day, focus by area, habits, money by month.
 from harness import *
 
 SEED = """()=>{const d=n=>plusDays(-n);
   tasks=[...Array(5)].map((_,i)=>({id:'an'+i,title:'t'+i,area:'work',status:'done',doneDate:d(i)}))
-    .concat([{id:'old',title:'old',area:'work',status:'done',doneDate:d(45)},{id:'old2',title:'old',area:'work',status:'done',doneDate:d(46)}]);
+    .concat([{id:'old',title:'old',area:'work',status:'done',doneDate:d(45)},{id:'old2',title:'old',area:'work',status:'done',doneDate:d(46)},{id:'old3',title:'old',area:'work',status:'done',doneDate:d(70)}]);
   sessions=[{id:'a',area:'work',min:90,date:d(1)},{id:'b',area:'study',min:30,date:d(2)},{id:'c',area:'work',min:600,date:d(45)}];
   routineItems=[{id:'x',t:'رياضة'}];routineDays={[d(0)]:{done:{x:true}},[d(1)]:{done:{x:true}}};
   mnyOn=false;render()}"""
@@ -21,7 +21,7 @@ for build in (None, SB_BUILD):
         ok(stat("focus") == "2", f"focus hours: {stat('focus')}")
         ok(pg.locator("#view [data-an='days'] svg .an-line").count() == 1 and pg.locator("#view .an-day").count() == 30, "done tasks are a line over 30 days")
         ok(pg.locator("#view [data-an='areas'] svg .an-arc").count() == 2, "focus is a ring, one arc a section")
-        ok("+" in pg.inner_text("#view [data-an='done']"), "the total is compared with the 30 days before")
+        ok("أكثر" in pg.inner_text("#view [data-an='done']"), "the total is compared with the 30 days before")
         ok("1.5" in pg.inner_text("#view [data-an='areas']"), "focus is split by area")
         ok("2 من 14" in pg.inner_text("#view [data-an='habits']"), "each habit says how many of the last 14 days")
         ok(pg.locator("#view [data-an='money']").count() == 0, "no money card while the money page is off")
@@ -67,4 +67,26 @@ with page(390,844) as pg:
     pg.evaluate("dsDocs={};render()")
     ok(pg.locator("#view [data-an='sleep']").count()==0,"no sleep card when no night was ever recorded")
     ok("آخر 30" in pg.inner_text("#view [data-an='done']"),"the total says which days it counts")
+# found by the review of the redraw: which way the line runs, reading a value by touch, and an honest comparison
+for store in ({},{"build":SB_BUILD}):
+    with page(390,844,**store) as pg:
+        pg.evaluate("""()=>{goView('analytics');const d=n=>plusDays(-n);
+          tasks=[0,1,2,3,4,5,6,7,8].map(i=>({id:'t'+i,title:'t',area:'work',status:'done',doneDate:d(0)})).concat([{id:'p',title:'p',area:'work',status:'done',doneDate:d(31)}]);
+          sessions=[];mnyOn=true;arrived.moneymonths=true;
+          mnyM={[mnyShift(today().slice(0,7),-1)]:{jobs:[{id:'j',price:500,paid:321}],exp:[]}};render()}""")
+        peak=pg.evaluate("""()=>{const l=document.querySelector('#view .an-line'),m=l.getScreenCTM(),p=[...l.points].sort((a,b)=>a.y-b.y)[0];
+          return new DOMPoint(p.x,p.y).matrixTransform(m).x}""")
+        label=pg.locator("#view .an-axis span").last.bounding_box(); first=pg.locator("#view .an-axis span").first.bounding_box()
+        ok(abs(peak-label["x"])<abs(peak-first["x"]),f"today's tasks are drawn on the side that says today: {peak}")
+        day=pg.locator(f"#view .an-day[data-anpick]").last
+        box=pg.locator("#view .an-day").evaluate_all("l=>l.map(e=>[e.dataset.anpick,e.getBoundingClientRect().x]).sort((a,b)=>a[1]-b[1])[0][0]")
+        ok(box.endswith(pg.evaluate("today()")),"the strip on that side is today's")
+        pg.locator(f"#view [data-anpick='day:{pg.evaluate('today()')}']").click()
+        ok("9" in pg.inner_text("#view [data-an='days'] .an-lead"),"a press on a day writes its number")
+        pg.keyboard.press("ArrowRight"); ok(pg.evaluate("document.activeElement.dataset.anpick")=="day:"+pg.evaluate("plusDays(-1)"),"arrows move between days")
+        pg.locator(f"#view [data-anpick='month:{pg.evaluate('mnyShift(today().slice(0,7),-1)')}']").click()
+        ok("321" in pg.inner_text("#view [data-an='money'] .an-lead"),"a press on a month writes its money")
+        pg.evaluate("render()"); ok("321" in pg.inner_text("#view [data-an='money'] .an-lead"),"and a redraw keeps the choice")
+        ok(pg.locator("#view [data-an='done'] .an-delta").count()==0,"no comparison when the records do not cover the 30 days before")
+        ok(not pg.errs, f"no script errors {pg.errs[:2]}")
 done()

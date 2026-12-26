@@ -4,15 +4,16 @@ function anDays(n){return [...Array(n)].map((_,i)=>plusDays(-i))}
 function anNum(n){return (Math.round(n*10)/10).toLocaleString("ar-EG-u-nu-latn")}
 function anCard(key,title,note,body){
   return `<section class="an-card an-${esc(key)}" data-an="${esc(key)}"><h2>${esc(title)}${note?`<small>${esc(note)}</small>`:""}</h2><div class="an-body">${body}</div></section>`}
-// prev: the same count in the 30 days before; said only when there is something to compare with
-function anStat(key,label,value,now,prev,spark=""){
-  const d=prev?Math.round((now-prev)/prev*100):null;
-  const delta=d===null?"":`<small class="an-delta">${d>0?"▲ +":d<0?"▼ ":""}${anNum(d)}% عن الشهر السابق</small>`;
+// prev: the same count in the 30 days before. Said only when the records go back over all of those days
+function anStat(key,label,value,now,prev,since,spark=""){
+  const d=prev&&since&&since<=plusDays(-59)?Math.round((now-prev)/prev*100)||0:null;
+  const delta=d===null?"":`<small class="an-delta">${d?(d>0?"أكثر":"أقل")+" بنسبة "+anNum(Math.abs(d))+"% من":"مثل"} الـ30 يومًا السابقة</small>`;
   return `<div class="an-stat" data-an="${esc(key)}"><span>${esc(label)}</span><b>${value}</b>${delta}${spark}</div>`}
-// a small line with no axis; the newest day is on the left, as the page reads
+function anFirst(dates){return dates.filter(Boolean).sort()[0]||""}
+// a small line with no axis. list[0] is today and is drawn on the left, as the page reads: SVG does not turn by itself
 function anPoints(list,w,h){
   const max=Math.max(1,...list),n=list.length-1;
-  return list.map((v,i)=>`${(w-i*w/n).toFixed(1)},${(h-3-v/max*(h-8)).toFixed(1)}`).reverse().join(" ")}
+  return list.map((v,i)=>`${(i*w/n).toFixed(1)},${(h-3-v/max*(h-8)).toFixed(1)}`).reverse().join(" ")}
 function anSpark(list){
   return `<svg class="an-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${anPoints(list,100,28)}"/></svg>`}
 function anEmpty(text){return `<div class="empty">${esc(text)}</div>`}
@@ -21,48 +22,68 @@ function anBar(name,value,max,fmt=anNum){
   return `<div class="an-row"><span class="an-nm" dir="auto">${esc(name)}</span><span class="an-track"><i style="width:${max?value/max*100:0}%"></i></span><b>${fmt(value)}</b></div>`}
 
 function anStats(days,per){
-  const cells=[],before=days.map((_,i)=>plusDays(-(i+30)));
+  const cells=[],before=days.map((_,i)=>plusDays(-(i+30))),sum=(list,map)=>list.reduce((a,d)=>a+(map[d]||0),0);
   if(arrived.tasks===true){
-    const now=days.reduce((a,d)=>a+(per[d]||0),0);
-    cells.push(anStat("done","مهام منجزة، آخر 30 يومًا",anNum(now),now,before.reduce((a,d)=>a+(per[d]||0),0),anSpark(days.map(d=>per[d]||0))));
+    const now=sum(days,per);
+    cells.push(anStat("done","مهام منجزة، آخر 30 يومًا",anNum(now),now,sum(before,per),anFirst(Object.keys(per)),anSpark(days.map(d=>per[d]||0))));
     if(evOn()&&evCfg.since)cells.push(anStat("late","مؤجلة 3 مرات أو أكثر",anNum(tasks.filter(t=>isOpen(t)&&evCount(t)>=3).length)));
   }
   if(arrived.focus===true){
-    const min=list=>sumMin(sessions.filter(s=>list.includes(s.date)));
-    cells.push(anStat("focus","ساعات التركيز، آخر 30 يومًا",anNum(min(days)/60),min(days),min(before),anSpark(days.map(d=>min([d])))));
+    const min={};sessions.forEach(s=>{min[s.date]=(min[s.date]||0)+(s.min||0)});
+    const now=sum(days,min);
+    cells.push(anStat("focus","ساعات التركيز، آخر 30 يومًا",anNum(now/60),now,sum(before,min),anFirst(Object.keys(min)),anSpark(days.map(d=>min[d]||0))));
   }
   if(arrived.routine===true&&routineItems.length){
     const two=anDays(14),n=routineItems.reduce((a,it)=>a+two.filter(d=>hbDone(d,it.id)).length,0),p=Math.round(n/(routineItems.length*14)*100);
-    cells.push(anStat("adherence","التزام العادات (14 يومًا)",anNum(p)+"%",0,0,`<span class="an-meter"><i style="width:${p}%"></i></span>`));
+    cells.push(anStat("adherence","التزام العادات (14 يومًا)",anNum(p)+"%",0,0,"",`<span class="an-meter"><i style="width:${p}%"></i></span>`));
   }
   return cells.length?`<div class="an-stats">${cells.join("")}</div>`:""}
+
+// the day and the month that were pressed: a phone has no hover, so their numbers are written above the chart
+var anPick={};
+function anChoose(el){
+  const [kind,id]=el.dataset.anpick.split(":");anPick[kind]=id;render();
+  const again=document.querySelector(`#view [data-anpick="${kind}:${id}"]`);if(again)again.focus({preventScroll:true})}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-anpick]");if(el)anChoose(el)});
+// one Tab stop in each chart; the arrows walk it, the newer one is to the left
+document.addEventListener("keydown",e=>{
+  const el=e.target.closest&&e.target.closest("[data-anpick]");if(!el||(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"))return;
+  const next=e.key==="ArrowLeft"?el.nextElementSibling||null:el.previousElementSibling||null;
+  e.preventDefault();if(next)anChoose(next.closest("[data-anpick]"))});
 
 // done tasks, day by day: the area under the line, the busiest day named, and each day says its number on hover
 function anTrend(days,per){
   if(arrived.tasks!==true)return weekWait("tasks");
   const list=days.map(d=>per[d]||0),max=Math.max(...list);
   if(!max)return anEmpty("لا توجد مهام منجزة في آخر 30 يومًا.");
-  const pts=anPoints(list,600,160),best=days[list.indexOf(max)];
-  return `<p class="an-lead">أفضل يوم: <b>${esc(fmtShort(best))}</b> (${anNum(max)})، والمتوسط ${anNum(list.reduce((a,v)=>a+v,0)/30)} في اليوم.</p>
-    <div class="an-plot"><svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="المهام المنجزة يوميًا في آخر 30 يومًا، أعلى يوم ${anNum(max)}">
-      <path class="an-grid" d="M0 5H600M0 81H600M0 157H600"/><polygon class="an-area" points="0,160 ${pts} 600,160"/><polyline class="an-line" points="${pts}"/></svg>
-    <div class="an-hits">${days.map((d,i)=>`<i class="an-day" title="${esc(fmtShort(d))}: ${anNum(list[i])}"></i>`).join("")}</div></div>
+  const pts=anPoints(list,600,160),best=days[list.indexOf(max)],at=days.indexOf(anPick.day),pick=at<0?0:at;
+  const lead=at<0?`أفضل يوم: <b>${esc(fmtShort(best))}</b> (${anNum(max)})، والمتوسط ${anNum(list.reduce((a,v)=>a+v,0)/30)} في اليوم.`
+    :`<b>${esc(fmtShort(days[at]))}</b>: المهام المنجزة <b>${anNum(list[at])}</b>`;
+  // oldest first: the page reads from the right, so the last button, today, is on the left
+  const hits=days.map((d,i)=>`<button type="button" class="an-day" data-anpick="day:${esc(d)}" tabindex="${i===pick?0:-1}" aria-pressed="${i===at}"
+    title="${esc(fmtShort(d))}: ${anNum(list[i])}" aria-label="${esc(fmtShort(d))}: ${anNum(list[i])}"></button>`).reverse().join("");
+  return `<p class="an-lead" aria-live="polite">${lead}</p>
+    <div class="an-plot"><svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+      <path class="an-grid" d="M0 5H600M0 81H600M0 157H600"/><polygon class="an-area" points="600,160 ${pts} 0,160"/><polyline class="an-line" points="${pts}"/></svg>
+    <div class="an-hits">${hits}</div></div>
     <div class="an-axis"><span>${esc(fmtShort(days[29]))}</span><span>${esc(fmtShort(days[15]))}</span><span>اليوم</span></div>`}
 
 function anAreas(days){
   if(arrived.focus!==true)return weekWait("focus");
-  const list=sessions.filter(s=>days.includes(s.date)),known=new Set(AREAS.map(a=>a[0]));
-  const rows=AREAS.map(([k,n],i)=>[n,sumMin(list.filter(s=>s.area===k))/60,`var(--ct-s-${i%5+1})`]);
-  // a timer with no task, or a section that was removed: still part of the total above
-  rows.push(["بدون قسم",sumMin(list.filter(s=>!known.has(s.area)))/60,"var(--ct-s-0)"]);
+  const list=sessions.filter(s=>days.includes(s.date));
+  const main=AREAS.slice(0,5),known=new Set(main.map(a=>a[0]));
+  const rows=main.map(([k,n],i)=>[n,sumMin(list.filter(s=>s.area===k))/60,`var(--ct-s-${i+1})`]);
+  // a timer with no task, a removed section, or a sixth one and later: still part of the total above
+  rows.push([AREAS.length>5?"أقسام أخرى":"بدون قسم",sumMin(list.filter(s=>!known.has(s.area)))/60,"var(--ct-s-0)"]);
   const shown=rows.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]),total=shown.reduce((a,r)=>a+r[1],0);
   if(!total)return anEmpty("لا يوجد وقت تركيز مسجل في آخر 30 يومًا.");
   let at=0;
   const arcs=shown.map(r=>{const len=r[1]/total*100,gap=shown.length>1?Math.min(1,len/2):0,off=-at;at+=len;
     return `<circle class="an-arc" r="42" cx="60" cy="60" pathLength="100" style="stroke:${r[2]}" stroke-dasharray="${len-gap} ${100-len+gap}" stroke-dashoffset="${off}"/>`}).join("");
   return `<div class="an-donut"><div class="an-ring"><svg viewBox="0 0 120 120" aria-hidden="true">${arcs}</svg><span><b>${anNum(total)}</b>ساعة</span></div>
-    <ul>${shown.map(r=>`<li><i style="background:${r[2]}"></i><span dir="auto">${esc(r[0])}</span><b>${anNum(r[1])}</b></li>`).join("")}</ul></div>`}
+    <ul>${shown.map(r=>`<li><i style="background:${r[2]}"></i><span dir="auto">${esc(r[0])}</span><b>${r[1]<0.05?"أقل من 0.1":anNum(r[1])}</b></li>`).join("")}</ul></div>`}
 
+// minutes slept: the calendar's own count (broken nights), else from bed to waking
 function anSlept(d){const s=(dsDocs[d]||{}).sleep||{};return +s.min||slSpan(s.from,s.to)}
 // done tasks on days of short, middle and long sleep; a group is shown only from 3 days up.
 // A sheet's day starts at 06:00, so tasks are counted by dsDoneDay, and the day still running is left out
@@ -81,14 +102,16 @@ function anSleep(){
 function anMoney(){
   if(arrived.moneymonths!==true&&!Object.keys(mnyM).length)return weekWait("moneymonths");
   const now=today().slice(0,7);
-  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:mnyIncome(m).paid,out:mnyExpense(m).paid}});
+  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:Math.max(0,mnyIncome(m).paid),out:Math.max(0,mnyExpense(m).paid)}});
   const max=Math.max(...rows.map(r=>Math.max(r.inc,r.out)));
   if(!max)return anEmpty("لا توجد مبالغ مدفوعة في آخر 6 أشهر.");
-  const last=rows[5];
-  const col=(v,cls,label)=>`<i class="an-col ${cls}" style="height:${v/max*100}%" title="${label}: ${mnyFmt(v)}"></i>`;
-  return `<p class="an-lead">هذا الشهر: <i class="an-key"></i>الداخل <b>${mnyFmt(last.inc)}</b> <i class="an-key out"></i>الخارج <b>${mnyFmt(last.out)}</b></p>
-    <div class="an-money-cols">${rows.map(r=>`<div><span class="an-pair">${col(r.inc,"","الداخل")}${col(r.out,"out","الخارج")}</span><span>${esc(mnyMName(r.m))}</span></div>`).join("")}</div>
-    <table class="sr-only"><caption>المالية بالشهر</caption>${rows.map(r=>`<tr><th>${esc(mnyMName(r.m,"long"))}</th><td>الداخل ${mnyFmt(r.inc)}</td><td>الخارج ${mnyFmt(r.out)}</td></tr>`).join("")}</table>`}
+  const at=rows.findIndex(r=>r.m===anPick.month),r=rows[at<0?5:at];
+  const col=(v,cls)=>`<i class="an-col ${cls}" style="height:${v/max*100}%;min-height:${v?2:0}px"></i>`;
+  const said=x=>`${mnyMName(x.m,"long")}: الداخل ${mnyFmt(x.inc)}، الخارج ${mnyFmt(x.out)}`;
+  const cols=rows.map((x,i)=>`<button type="button" data-anpick="month:${esc(x.m)}" tabindex="${x===r?0:-1}" aria-pressed="${i===at}" title="${esc(said(x))}" aria-label="${esc(said(x))}">
+    <span class="an-pair">${col(x.inc,"")}${col(x.out,"out")}</span><span>${esc(mnyMName(x.m))}</span></button>`).join("");
+  return `<p class="an-lead" aria-live="polite">${at<0?"هذا الشهر":esc(mnyMName(r.m,"long"))}: <i class="an-key"></i>الداخل <b>${mnyFmt(r.inc)}</b>
+    <i class="an-key out"></i>الخارج <b>${mnyFmt(r.out)}</b></p><div class="an-money-cols">${cols}</div>`}
 
 function anHabits(){
   if(arrived.routine!==true)return weekWait("routine");
@@ -96,7 +119,8 @@ function anHabits(){
   const two=anDays(14).reverse();
   return routineItems.map(it=>{const n=two.filter(d=>hbDone(d,it.id)).length;
     return `<div class="an-hab"><span class="an-nm" dir="auto">${esc(it.t)}</span><b>${n} من 14</b>
-      <span class="an-dots" aria-hidden="true">${two.map(d=>`<i class="${hbDone(d,it.id)?"on":""}" title="${esc(fmtShort(d))}"></i>`).join("")}</span></div>`}).join("")}
+      <span class="an-dots" aria-hidden="true">${two.map(d=>`<i class="${hbDone(d,it.id)?"on":""}" title="${esc(fmtShort(d))}: ${hbDone(d,it.id)?"تم":"لم يتم"}"></i>`).join("")}</span></div>`}).join("")+
+    `<div class="an-axis"><span>${esc(fmtShort(two[0]))}</span><span>اليوم</span></div>`}
 
 function analyticsView(){
   const days=anDays(30),per={};
