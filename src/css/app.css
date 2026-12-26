@@ -65,7 +65,7 @@ html body .pj-bh .pj-go{margin-inline-start:auto}
 html body .rd-bar .rd-t{order:3;flex:1 1 100%}
 html body .rd-bar .rd-t b{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere;word-break:break-word}
 html body .mny-t th,html body .mny-t td{padding-inline:8px}}
-@media (max-width:440px){
+@media (max-width:640px){
 html body header #sync-t{display:inline-block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html body header #sync.err{min-width:32px;min-height:32px;justify-content:center}
 html body header #sync.err i{width:18px;height:18px;display:grid;place-items:center}
@@ -1177,14 +1177,17 @@ body .s-it.done .s-t{color:var(--muted)}
 body .s-t{font-size:15px;line-height:1.45}
 body .s-s{font-size:13px;color:var(--muted);line-height:1.4}
 body .s-it mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;border-radius:3px;padding:0 1px}
-@media (min-width:960px){body header .s-open{display:none!important}}
+@media (min-width:960px){body header :is(.s-open,.th-b){display:none!important}}
 body .h-row{display:flex;align-items:center;gap:10px;min-width:0}
-body .s-title{all:unset;cursor:pointer;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;color:var(--muted);border:1px solid var(--line)}
-body .s-title:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
-body .s-title:focus-visible{box-shadow:0 0 0 2px var(--accent)}
-@media (max-width:959px){body .s-title{display:none}}
+body :is(.s-title,.th-t){all:unset;cursor:pointer;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;color:var(--muted);border:1px solid var(--line)}
+body :is(.s-title,.th-t):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+body :is(.s-title,.th-t):focus-visible{box-shadow:0 0 0 2px var(--accent)}
+@media (max-width:959px){body :is(.s-title,.th-t){display:none}}
 @media (max-width:640px){body header .h-row{display:contents}}
-@media (max-width:640px){body header{grid-template-columns:1fr auto auto auto auto!important}body header .s-open{grid-row:1}}
+@media (max-width:640px){body header{grid-template-columns:1fr auto auto auto auto auto!important}body header :is(.s-open,.th-b){grid-row:1}
+  /* a long name the user typed goes under the four buttons, not beside them. A long word breaks before it pushes a button off the screen */
+  body header #view-title{min-width:0;overflow-wrap:anywhere}
+  body header #view-title.long{grid-column:1/-1;grid-row:2}body header .h-row:has(.long)+.h-sub{grid-row:3}body header:has(.long)::before{content:"";grid-column:1;grid-row:1}}
 @media (min-width:600px){body #search-ov{align-items:flex-start;padding-top:12vh}}
 body .app-home{all:unset;display:flex;align-items:center;gap:inherit;min-width:0;cursor:pointer;border-radius:8px}
 body .app-home:focus-visible{box-shadow:0 0 0 2px var(--accent)}
@@ -2157,9 +2160,9 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 @media (pointer:coarse){
   html body #segs button,html body .chip,html body .lab-chip,html body .kb-chip,html body .hint-chip,html body .fold,html body .h-link,html body .mini,
   html body .c-today,html body .rt,html body .rt-done,html body .sub-tg,html body .dnav button,html body .sw,html body .jp-nav,html body .hb-seg button,
-  html body .rt-strip .rt-l,html body .qa-t,html body .ai-fab,html body .kc.add,html body #kc .k-ic,html body header .s-open,html body header #hd-more,
+  html body .rt-strip .rt-l,html body .qa-t,html body .ai-fab,html body .kc.add,html body #kc .k-ic,html body header .s-open,html body header #hd-more,html body [data-theme-flip],
   html body .late-all,html body #view summary,html body .set-page .set-card button:not(.kx),html body #set-news button{min-height:44px!important;box-sizing:border-box}
-  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .qa-t.qa-pri,html body header .s-open,html body header #hd-more{min-width:44px}
+  html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .qa-t.qa-pri,html body header .s-open,html body header #hd-more,html body [data-theme-flip]{min-width:44px}
   html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .rt-strip .rt-l,html body header .s-open,html body header #hd-more{height:44px!important}
   html body #view .ar-btns .x{width:44px!important;height:44px!important}
 }
@@ -2198,7 +2201,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .an-plot svg{width:100%;height:100%;display:block}
 .an-grid{stroke:var(--grid);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
 .an-area{fill:var(--accent);opacity:.14}
-.an-hits{position:absolute;inset:0;display:flex}
+.an-hits{position:absolute;inset:0;display:flex;touch-action:pan-y}
 html body #view .an-hits button{all:unset;flex:1;cursor:pointer}
 html body #view .an-hits button:is(:hover,[aria-pressed=true],:focus-visible){background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .an-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}

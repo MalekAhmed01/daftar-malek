@@ -66,7 +66,7 @@ function evPrep(id,data,isNew,old){
   if(old.repeat){if("skip" in data&&data.skip&&data.skip!==(old.skip||""))evs.push(mk("skipped",{}));return {data:d,evs}}
   const from=old.planDate||"";
   if("planDate" in data&&(data.planDate||"")!==from){
-    const to=data.planDate||"",missed=ndMissed(from,to);
+    const to=data.planDate||"",missed=ndMissedBy(old,to);
     if(missed.length){const pp=[...new Set([...(old.pp||[]),...missed])].sort().slice(-60);d={...d,pp};
       evs.push(mk("rescheduled",{from,to,n:evCountFrom({...old,planDate:to,pp,status:"open"}),reasonText:""}))}
     else evs.push(mk("planned",{from,to}));
@@ -86,7 +86,7 @@ async function write(id,data,isNew){
   if(evActive()){try{const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs}catch(_){d=data;evs=[]}}
   /* with the log off the days missed are still counted: the box (48_needs_a_day.js) works without it */
   else if(old&&!old.repeat&&"planDate" in data&&src!=="undo"&&src!=="decision"){
-    const missed=ndMissed(old.planDate||"",data.planDate||"");
+    const missed=ndMissedBy(old,data.planDate||"");
     if(missed.length)d={...data,pp:[...new Set([...(old.pp||[]),...missed])].sort().slice(-60)}}
   const before=d.planDate;d=ndAfter(id,d,old);
   if(before&&!d.planDate){
@@ -133,9 +133,3 @@ async function evAutoLog(){
     e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)});
   const k=Object.keys(p.seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete p.seen[x]);
   try{localStorage.setItem("ev-auto",JSON.stringify(p.seen))}catch(_){}}
-const THEME_KEY="daftar-theme";
-function themeGet(){try{const v=localStorage.getItem(THEME_KEY);return v==="light"||v==="dark"?v:"auto"}catch(_){return"auto"}}
-const DARK_KEY="daftar-dark";
-function darkGet(){try{return localStorage.getItem(DARK_KEY)==="graphite"?"graphite":"black"}catch(_){return"black"}}
-const LOOK_KEY="daftar-look";
-function lookGet(){try{return localStorage.getItem(LOOK_KEY)==="sand"?"sand":"sage"}catch(_){return"sage"}}

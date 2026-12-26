@@ -18,7 +18,10 @@ def rep(old, new): cut(old, "", new)
 for name, own in (("localStorage", "trLS"), ("indexedDB", "trDB")):
     src, n = re.subn(r"\b%s\b" % name, own, src)
     if n < 5: sys.exit("patch_trial.py: expected at least 5 uses of %s, found %d" % (name, n))
-cut("const AT=", "\n", r'''const AT=new URL("./",location.href).pathname, TRIAL="trial:"+AT+":";
+# They go in the page's first script (index.html): it reads the look before anything is drawn.
+cut("const AT=", "\n", "/* AT is in the first script here: scripts/patch_trial.py */")
+rep('<script id="look">\n', r'''<script id="look">
+const AT=new URL("./",location.href).pathname, TRIAL="trial:"+AT+":";
 const trLS=(()=>{const real=()=>window.localStorage,own=()=>Object.keys(real()).filter(k=>k.startsWith(TRIAL)).map(k=>k.slice(TRIAL.length));
   const as={getItem:k=>real().getItem(TRIAL+k),setItem:(k,v)=>real().setItem(TRIAL+k,v),removeItem:k=>real().removeItem(TRIAL+k),key:i=>own()[i]??null};
   return new Proxy({},{get:(_,k)=>k==="length"?own().length:as[k],ownKeys:own,getOwnPropertyDescriptor:()=>({enumerable:true,configurable:true})})})();
@@ -27,7 +30,8 @@ const trDB={open:(n,v)=>window.indexedDB.open(TRIAL+n,v),deleteDatabase:n=>windo
 addEventListener("storage",e=>{if(!e.isTrusted)return;e.stopImmediatePropagation();
   if(e.key&&e.key.startsWith(TRIAL))dispatchEvent(new StorageEvent("storage",{key:e.key.slice(TRIAL.length),oldValue:e.oldValue,newValue:e.newValue}))});
 /* the trial page before 26 Dec 2026 kept a copy of its GitHub rows, and nothing reads it any more */
-try{Object.keys(window.localStorage).filter(k=>k.startsWith("test:gh-")).forEach(k=>window.localStorage.removeItem(k))}catch(_){}''')
+try{Object.keys(window.localStorage).filter(k=>k.startsWith("test:gh-")).forEach(k=>window.localStorage.removeItem(k))}catch(_){}
+''')
 # the browser opens the folder window where it was left under this id: never on the real notebook's Obsidian folder
 rep('showDirectoryPicker({id:"obsidian",', 'showDirectoryPicker({id:"daftar-trial",')
 

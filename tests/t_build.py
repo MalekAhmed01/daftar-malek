@@ -63,7 +63,7 @@ def fake(files, args=(), env=None, old_out=False):
         out = rd(f"{t}/out.html") if os.path.exists(f"{t}/out.html") else None
         return r.returncode, r.stdout + r.stderr, out, os.listdir(t)
     finally: shutil.rmtree(t)
-STAGE_NEEDS = 'constructor(cfg){this.cfg=cfg;<meta name="apple-mobile-web-app-title" content="دفتر مالك"><link rel="manifest" href="manifest.webmanifest">' + 'localStorage.a;' * 11
+STAGE_NEEDS = '<script id="look">\n</script>constructor(cfg){this.cfg=cfg;<meta name="apple-mobile-web-app-title" content="دفتر مالك"><link rel="manifest" href="manifest.webmanifest">' + 'localStorage.a;' * 11
 BASE = {
     "index.html": "@@notest@@<title>A</title>\n@@test@@<title>B</title>\n<style>@@css/base.css@@</style><style>@@css/app.css@@</style>\n<script>\n@@js@@</script>\n",
     "css/base.css": "b{}", "css/app.css": "a{}",

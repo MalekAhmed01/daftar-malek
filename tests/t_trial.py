@@ -134,6 +134,12 @@ def old_trial(ctx):
     pages(ctx); other = keep(ctx); other.evaluate("()=>{for(const k of ['test:gh-cache','test:gh-pending','test:gh-patches:me/data','test:another'])localStorage.setItem(k,'{}')}"); at(ctx, TEST)
     ok(other.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('test:'))") == ["test:another"], "only that page's rows go"); ok(other.evaluate("localStorage.getItem('gh-cfg')!==null&&localStorage.getItem('gh-pending')!==null"), "the old notebook's own stay")
 
+def look_first(ctx):
+    """the look kept for this copy is on the page before it is drawn, as at /; and another copy's look is not taken"""
+    pages(ctx); keep(ctx); pg = at(ctx, TEST); ok(pg.evaluate("lookGet()") == "sage", "the notebook's «sand» is not this copy's"); pg.evaluate("()=>{LS.setItem(THEME_KEY,'dark');LS.setItem(DARK_KEY,'graphite')}")
+    ctx.add_init_script("new MutationObserver((l,o)=>{if(!document.querySelector('.wrap'))return;o.disconnect();const d=document.documentElement.dataset;window.first=[d.theme,d.dark]}).observe(document,{childList:true,subtree:true})")
+    pg.reload(); loaded(pg); ok(pg.evaluate("first") == ["dark", "graphite"], "the look is there before the page is drawn: %s" % pg.evaluate("first")); ok(pg.errs == [], "no page errors: %s" % pg.errs)
+
 def big_page(ctx):
     """the shared-countdown page beside it finds the pictures under this copy's name"""
     out = tempfile.mkdtemp() + "/index.html"; subprocess.run([sys.executable, ROOT + "/scripts/build_share.py", out, "trial"], check=True)
@@ -152,7 +158,7 @@ def says_so(ctx):
     page = at(ctx, MAIN, False); login(page, "nameless@example.com", "pass-m-123"); page.evaluate("()=>goView('week')"); ok(page.title().endswith("· دفتري"), "an account that gave its notebook no name does not get the owner's in the tab: " + page.title())
 
 PARTS = (alone, survives, many_rows, two_tabs_of_it, own_names, not_offered, start_over, start_over_unsaved, start_over_refused,
-         start_over_two_tabs, unknown_asks, offline_and_refused, obsidian, old_trial, big_page, says_so)
+         start_over_two_tabs, unknown_asks, offline_and_refused, obsidian, old_trial, look_first, big_page, says_so)
 if __name__ == "__main__":
     # python3 t_trial.py start_over: only these parts
     with sync_playwright() as p:

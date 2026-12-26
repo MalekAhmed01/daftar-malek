@@ -17,8 +17,10 @@ for name in ("stage_full.html", "site_full.html", "demo_full.html", "beta_full.h
     if not p: continue
     ok(html.index("Content-Security-Policy") < html.index("<style"), name + ": the policy comes before anything it governs")
     scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
-    sha = "'sha256-%s'" % base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode()
-    ok(len(scripts) == 1 and sha in p.get("script-src", []), name + ": the script's own hash")
+    look = re.findall(r'<script id="look">(.*?)</script>', html, re.S)   # the small one at the top, that puts light or dark on the page before it is drawn
+    sha = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() for s in look + scripts]
+    ok(len(scripts) == len(look) == 1 and html.count("<script") == html.count("<script>") + 1 and [x for x in p.get("script-src", []) if "sha" in x] == sha, name + ": the hashes of its own two scripts, and no other")
+    ok(html.index('<script id="look">') < html.index("<link rel=\"stylesheet\""), name + ": the look does not wait for the font")
     ok(not {"'unsafe-inline'", "'unsafe-eval'", "*", "https:"} & set(p.get("script-src", [])), name + ": nothing else may run")
     ok(p.get("default-src") == ["'none'"] and p.get("base-uri") == ["'none'"] and p.get("form-action") == ["'none'"], name + ": closed by default")
     con = p.get("connect-src", [])
@@ -42,6 +44,10 @@ ok(refused('<script>const SL_URL="https://example.org/s";</script>') and refused
 try: csp.template('<script>const SL_URL="https://example.org/s";</script>'); why = ""
 except SystemExit as e: why = str(e)
 ok("APPSCRIPT_SLEEP_URL" in why and "https://script.google.com/" in why, "and the message names the secret to correct: " + why)
+def hashes(page):
+    try: return csp.script_hash(page).count("'sha256-")
+    except SystemExit: return 0
+ok((hashes('<script id="look">1</script><script>2</script>'), hashes('<script id="look">1</script><script id="look">1</script><script>2</script>'), hashes("<script>2</script><script>3</script>")) == (2, 0, 0), "a third script stops the build")
 ok(not refused('<script>const SL_URL="";const DEMO_AI_URL="https://script.google.com/macros/s/x/exec";</script>'), "an Apps Script link or none is fine")
 
 for name in ("stage_full.html", "site_full.html", "demo_full.html", "beta_full.html", "trial_full.html"):

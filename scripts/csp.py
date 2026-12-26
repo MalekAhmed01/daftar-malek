@@ -1,5 +1,5 @@
 # The Content-Security-Policy of the built pages (#47). wrap.py puts it in every page as a <meta>.
-# Only the page's one script (by its hash) and the pinned mammoth file may run, and the page talks only to the places below:
+# Only the page's own two scripts (by their hashes: the look, at the top, and the app) and the pinned mammoth file may run, and the page talks only to the places below:
 # an HTML hole that slips past esc() can then neither run a script nor make a background request elsewhere with the GitHub key or the
 # account's session. (A <meta> policy does not stop a link or a redirect from leaving the page.)
 # A new outside address in src/ has to be added here, or the browser refuses it.
@@ -52,11 +52,13 @@ def template(page):
         "base-uri 'none'", "form-action 'none'"])
 
 def script_hash(page):
-    scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
+    """The hashes of the page's scripts: the app's, and before it the small one that puts the look on the page (index.html)."""
+    scripts = re.findall(r"<script>(.*?)</script>", page, re.S); look = re.findall(r'<script id="look">(.*?)</script>', page, re.S)
     if len(scripts) != 1: raise SystemExit("csp.py: the page must have exactly one <script>, found %d" % len(scripts))
-    return "'sha256-%s'" % base64.b64encode(hashlib.sha256(scripts[0].encode("utf8")).digest()).decode()
+    if len(look) > 1: raise SystemExit('csp.py: the page must have one <script id="look">, found %d' % len(look))
+    return " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode("utf8")).digest()).decode() for s in look + scripts)
 
 def rehash(page):
     """A page whose script was changed after the build (the tests do this) gets the new script's hash."""
     new = script_hash(page)
-    return re.sub(r"(http-equiv=\"Content-Security-Policy\" content=\"[^\"]*?script-src [^;\"]*?)'sha256-[^']*'", lambda m: m[1] + new, page, count=1)
+    return re.sub(r"(http-equiv=\"Content-Security-Policy\" content=\"[^\"]*?script-src [^;\"]*?)'sha256-[^']*'(?: 'sha256-[^']*')*", lambda m: m[1] + new, page, count=1)
