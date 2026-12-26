@@ -123,7 +123,6 @@
 2 t_sec_docx
 1 t_build
 20 gh
-12 stage_test
 1 parser
 3 t_suite
 25 t_ios
@@ -135,3 +134,4 @@
 60 t_stale_sheet_supabase
 70 t_moved_notebook
 50 t_moved_words
+60 t_trial

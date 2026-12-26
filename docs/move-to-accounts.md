@@ -466,7 +466,8 @@ Do these only when all of this is true:
 - [ ] Last night's backup is green, and has the rows and the files.
 - [ ] One restore was tried from a **nightly** backup into an empty test account (below).
 - [ ] Nothing on your computer reads the data repo any more (1.4).
-- [ ] The trial copy (`/test/` and the previews of pull requests) has another place for its data. Today it is the branch `test` of the same data repo, and an archived repo takes no edits.
+- [ ] `/test/` opens on examples and asks for no key. Since 26 December 2026 the trial copy and the previews of pull requests keep their data in the browser, not in the branch `test` of the data repo.
+- [ ] No open pull request has a preview from before that change: an old one still saves in that branch. A new push to the pull request, or closing it, replaces the old preview.
 
 **The restore.** Add a test account (1.3). Open a **new** Terminal window and do steps 1 to 3 of the rehearsal, with the email and password of the **test** account. In the real account this would undo
 everything since that night. Then get the newest backup, and do the dry run:

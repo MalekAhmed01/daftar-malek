@@ -1,6 +1,6 @@
 # 19 Dec 2026 (#46): the page is built from src/ by scripts/build.py. Two things to guard:
 # 1. Owner-only code (src/js/*.owner.js and @@owner@@ lines; and the private sleep-script link) reaches only Malek's own copies,
-#    and the trial banner only the trial copy. Checked on the pages build_pages.sh made.
+#    and the lines for the tests' own copy of the GitHub notebook (stage.html) only that one. Checked on the pages build_pages.sh made.
 # 2. build.py refuses broken sources loudly (a missing final newline, a misplaced marker, a badly named file, an unknown mode)
 #    and names the file and line. Checked on a tiny fake src/ in a temporary folder, so nothing here touches the real one.
 import os, re, shutil, subprocess, sys, tempfile
@@ -10,8 +10,8 @@ def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
 rd = lambda p: open(p, encoding="utf8").read()
 
 # ---- 1. the built pages
-site, stage, beta, demo = (rd(f"{ROOT}/build/{f}") for f in ("site.html", "stage.html", "beta_full.html", "demo.html"))
-# every owner-only line in src/ (a *.owner.js file, or a line after @@owner@@), and every trial-only line (@@test@@)
+site, stage, beta, demo, trial = (rd(f"{ROOT}/build/{f}") for f in ("site.html", "stage.html", "beta_full.html", "demo.html", "trial_full.html"))
+# every owner-only line in src/ (a *.owner.js file, or a line after @@owner@@), and every line of the tests' copy (@@test@@)
 SRC = f"{ROOT}/src"; owner_lines, test_lines = [], []
 PAGE = [f"{SRC}/index.html"] + [os.path.join(SRC, d, f) for d in ("css", "js") for f in sorted(os.listdir(f"{SRC}/{d}"))]   # what build.py joins
 for root, fn in map(os.path.split, PAGE):
@@ -24,29 +24,29 @@ shared = "".join(rd(f) for f in PAGE if not f.endswith(".owner.js"))
 distinct = lambda ls: [l for l in ls if len(l.strip()) >= 25 and shared.count(l) <= 1]
 OWN, TST = distinct(owner_lines), distinct(test_lines)
 # 25 Dec (#45): the two .owner.js files became general, so only the @@owner@@ lines are left to look for
-ok(len(OWN) >= 3 and len(TST) >= 2, "found owner-only (%d) and trial-only (%d) lines to look for" % (len(OWN), len(TST)))
-# Malek's own notebook (the deployed live page): owner parts, no trial parts. Built here into a temporary folder.
+ok(len(OWN) >= 3 and len(TST) >= 2, "found owner-only (%d) and test-only (%d) lines to look for" % (len(OWN), len(TST)))
+# Malek's own notebook (the deployed live page): owner parts, no test parts. Built here into a temporary folder.
 t = tempfile.mkdtemp()
 try:
     subprocess.run([sys.executable, f"{SCR}/build.py", f"{t}/own.html"], check=True, env={**os.environ, "DAFTAR_OWN": "1"})
     own = rd(f"{t}/own.html")
 finally: shutil.rmtree(t)
-for name, page in (("plain build", site), ("demo", demo), ("beta", beta)):
+for name, page in (("plain build", site), ("demo", demo), ("beta", beta), ("trial", trial)):
     # named by hand too: if a marker or a .owner suffix is lost, the source no longer says the line is owner-only
     # the sleep calendar is for every account (25 Dec, #45); the owner's own script address stays in his builds
     ok('const SL_URL="";' in page, f"{name}: no private sleep-script address")
-    ok('class="test-flag" title=' not in page and "دفتر مالك تجربة" not in page, f"{name}: no trial banner or title")
+    ok('class="test-flag" title=' not in page and "دفتر مالك تجربة" not in page, f"{name}: no banner or title of the tests' copy")
     leak = [l for l in OWN if l in page]
     ok(not leak, f"{name}: no owner-only line" + (": " + leak[0].strip()[:80] if leak else ""))
-for name, page in (("plain build", site), ("demo", demo), ("beta", beta), ("owner build", own)):
+for name, page in (("plain build", site), ("demo", demo), ("beta", beta), ("trial", trial), ("owner build", own)):
     leak = [l for l in TST if l in page]
-    ok(not leak, f"{name}: no trial-only line" + (": " + leak[0].strip()[:80] if leak else ""))
+    ok(not leak, f"{name}: no test-only line" + (": " + leak[0].strip()[:80] if leak else ""))
 ok(all(l in own for l in OWN), "owner build: has every owner-only line")
-ok("slSettingsRow()," in stage and 'const SL_URL=' in stage, "trial: has the owner-only code")
-ok('class="test-flag" title=' in stage and "<title>دفتر مالك تجربة</title>" in stage, "trial: has its banner and title")
-ok('branch:"test"' in stage, "trial: reads the test data branch")
+ok("slSettingsRow()," in stage and 'const SL_URL=' in stage, "stage: has the owner-only code")
+ok('class="test-flag" title=' in stage and "<title>دفتر مالك تجربة</title>" in stage, "stage: has its banner and title")
+ok('branch:"test"' in stage, "stage: reads the test data branch")
 ok("<title>دفتر مالك</title>" in site and "<title>دفتر مالك</title>" in own, "plain and owner builds: normal title")
-for name, page in (("plain build", site), ("owner build", own), ("trial", stage), ("beta", beta)):
+for name, page in (("plain build", site), ("owner build", own), ("stage", stage), ("beta", beta), ("trial", trial)):
     ok("@@" not in page, f"{name}: no build marker left")
     ok("module.exports" not in page, f"{name}: no node test hook")
 
@@ -93,11 +93,11 @@ for name, body, want in (("2026-12-22-old.md", "x\n\n## news\n- a\n", "2026-12-2
     code, msg, out, _ = fake({**NEWS, "../changes/" + name: body}); ok(code != 0 and out is None and want in msg, f"refused: a change file that is not right ({msg.strip()[-140:]})")
 code, msg, out, _ = fake(BASE, env={"DAFTAR_OWN": "1"})
 out = out or ""
-ok(code == 0 and "let own=1;" in out and 'const SL_URL="";' in out and "<title>A</title>" in out, "DAFTAR_OWN=1: owner parts in, no trial title")
+ok(code == 0 and "let own=1;" in out and 'const SL_URL="";' in out and "<title>A</title>" in out, "DAFTAR_OWN=1: owner parts in, no test title")
 tb = dict(BASE); tb["index.html"] = BASE["index.html"].replace("<script>", STAGE_NEEDS + "<script>")
 code, msg, out, left = fake(tb, ("test",))
 out = out or ""
-ok(code == 0 and "<title>B</title>" in out and "<title>A</title>" not in out and "let own=1;" in out, "test: trial title and owner parts: " + msg[-200:])
+ok(code == 0 and "<title>B</title>" in out and "<title>A</title>" not in out and "let own=1;" in out, "test: its title and owner parts: " + msg[-200:])
 ok('branch:"test"' in out and "LS." in out, "test: patch_stage.py ran (its own storage and data branch)")
 ok(sorted(left) == ["out.html", "scripts", "src"], "test: no temporary file left behind: %s" % sorted(left))
 
@@ -121,13 +121,13 @@ nosl = dict(BASE); del nosl["js/02_two.owner.js"]
 refused(nosl, (), ["SL_URL"], "an owner build with no SL_URL slot", env={"DAFTAR_OWN": "1"})
 for f in ("build.py", "patch_stage.py", "patch_demo.py", "patch_beta.py", "wrap.py"):
     ok(not re.search(r"\bassert\b", rd(f"{SCR}/{f}")), f"{f} does not rely on assert (python -O drops them)")
-refused(BASE, ("test",), ["patch_stage.py"], "a trial build whose patch_stage.py step fails")
+refused(BASE, ("test",), ["patch_stage.py"], "a stage build whose patch_stage.py step fails")
 code, msg, out, left = fake(BASE, ("test",))
-ok(sorted(left) == ["scripts", "src"], "failed trial build leaves no file behind: %s" % sorted(left))
+ok(sorted(left) == ["scripts", "src"], "failed stage build leaves no file behind: %s" % sorted(left))
 nh = dict(BASE); nh["js/03_three.js"] = "let three=3;\n"
 refused(nh, (), ["node hook"], "the meet.js node hook missing")
 refused(nh, (), ["node hook"], "a failed build removes the old output, so no stale page is used", old_out=True)
-refused(BASE, ("test",), ["patch_stage.py"], "a failed trial build removes the old output too", old_out=True)
+refused(BASE, ("test",), ["patch_stage.py"], "a failed stage build removes the old output too", old_out=True)
 # the shared clients' Supabase project (43_account.js) comes from the environment, both parts or none
 ACC = {**BASE, "js/04_account.js": 'const SB_URL="", SB_KEY="", SB_SESS="s";\n'}; PROJ = {"DAFTAR_SB_URL": "https://x.supabase.co/", "DAFTAR_SB_KEY": "k"}
 code, msg, out, _ = fake(ACC); ok(code == 0 and 'SB_URL="", SB_KEY=""' in out, "no project given: the page has none " + msg[-100:])
@@ -135,7 +135,7 @@ code, msg, out, _ = fake(ACC, env=PROJ); ok(code == 0 and 'const SB_URL="https:/
 refused(ACC, (), ["DAFTAR_SB_KEY"], "an address with no key", env={**PROJ, "DAFTAR_SB_KEY": ""})
 refused(BASE, (), ["SB_URL"], "a project with no place for it", env=PROJ)
 site_sh = open(f"{SCR}/build_site.sh", encoding="utf8").read()
-ok("env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY sh $S/build.sh stage.html test" in site_sh, "the published trial copy is built without the project: nothing tried there reaches the real shared clients")
+ok("stage" not in site_sh, "the copy that saves in the data repo's test branch is for the tests: it is not published")
 refused(BASE, (), ["DAFTAR_OWN"], "DAFTAR_OWN set to something other than 1", env={"DAFTAR_OWN": "true"})
 dh = dict(BASE); dh["js/04_four.js"] = BASE["js/03_three.js"]
 refused(dh, (), ["node hook"], "the meet.js node hook twice")

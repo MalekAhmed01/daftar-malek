@@ -1,5 +1,5 @@
 """Builds the shared-countdown page (published as c/ next to every copy of the notebook).
-  python3 scripts/build_share.py OUT.html
+  python3 scripts/build_share.py OUT.html [trial]     trial: the one next to a trial copy, whose pictures are under its own name (patch_trial.py)
 The date code and the backgrounds come from the notebook's own source, so the two pages cannot drift apart:
   @@shared@@       src/js/29_countdown.js, between «share:start» and «share:end»
   @@backgrounds@@  src/css/app.css, between «share:start» and «share:end»: the pen colours and the small posters
@@ -19,7 +19,11 @@ assert len(backgrounds) == 1, "build_share: share:start/share:end not found once
 def put(page, mark, text):
     assert page.count(mark) == 1, f"build_share: {mark} must be there once"
     return page.replace(mark, text)
-page = put(page, "@@shared@@", shared[0].strip())
+code = shared[0].strip()
+if sys.argv[2:] == ["trial"]:
+    assert code.count('"daftar-cdn"') == 1, "build_share: the store of the pictures must be named once"
+    code = code.replace('"daftar-cdn"', '"trial:"+new URL("../",location.href).pathname+":daftar-cdn"')
+page = put(page, "@@shared@@", code)
 font = base64.b64encode(open(os.path.join(src, "share/readex-pro.woff2"), "rb").read()).decode()
 page = put(page, "@@font@@", "data:font/woff2;base64," + font)
 page = put(page, "@@backgrounds@@", backgrounds[0].strip())

@@ -9,8 +9,9 @@ from urllib.parse import urlsplit
 MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"   # .docx files, loaded on first use (06_markdown_journal.js)
 VENDOR = "https://malekahmed01.github.io/daftar-malek/"   # pdf.js and CodeMirror, files next to each copy and preview (src/vendor/, 40_book_reader.js, 47_md_editor.js)
 APPS = ["https://script.google.com", "https://script.googleusercontent.com"]   # Calendar, sleep and demo assistant scripts (the answer comes from the second)
+GITHUB = "https://api.github.com"   # the data of the notebook at /old/
 CONNECT = ["'self'",                                   # the «new version» check reads the page itself
-           "https://api.github.com",                   # the notebook's data (owner and trial)
+           GITHUB,
            *APPS,
            "https://generativelanguage.googleapis.com", "https://openrouter.ai"]  # the assistant
 SLOT = "'sha256-SCRIPT'"
@@ -44,7 +45,8 @@ def template(page):
         "style-src 'unsafe-inline' https://fonts.googleapis.com",   # the page writes style="..." attributes
         "font-src https://fonts.gstatic.com data:",
         "img-src 'self' data: blob:",
-        "connect-src " + " ".join(CONNECT + supabase(page)),
+        # the trial copy has its rows in the browser: it may not ask GitHub, and it has no project to ask
+        "connect-src " + " ".join([c for c in CONNECT if c != GITHUB or 'TRIAL="trial:"' not in page] + supabase(page)),
         "frame-src blob:", "object-src blob:",          # a PDF from the library, in the browser's own viewer
         "worker-src 'self'", "manifest-src 'self'",
         "base-uri 'none'", "form-action 'none'"])

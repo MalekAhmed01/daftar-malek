@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 cd build
 S=../scripts
-# trial build (harness.py default)                       -> stage.html, stage_full.html
+# the notebook on GitHub, for the tests only (harness.py default) -> stage.html, stage_full.html
 # with the shared clients, on an invented Supabase project (sb_mock.py, shared_mock.py)
 DAFTAR_SB_URL=https://example-project.supabase.co DAFTAR_SB_KEY=sb_publishable_EXAMPLE_KEY_REPLACE_WITH_YOURS sh $S/build.sh stage.html test >/dev/null
 python3 $S/wrap.py stage.html stage_full.html
@@ -22,4 +22,7 @@ python3 $S/wrap.py demo.html demo_full.html
 # The tests expect the placeholder Supabase URL/key that patch_beta.py uses by default, so the real ones must not leak in.
 env -u DAFTAR_SB_URL -u DAFTAR_SB_KEY python3 $S/patch_beta.py demo.html _sbeta.html >/dev/null
 python3 $S/wrap.py _sbeta.html beta_full.html
-rm -f _sbeta.html
+# the trial copy (/test/ and previews) = that page with its rows in the browser -> trial_full.html (t_trial, t_csp, t_build)
+python3 $S/patch_trial.py _sbeta.html _trial.html >/dev/null
+python3 $S/wrap.py _trial.html trial_full.html
+rm -f _sbeta.html _trial.html

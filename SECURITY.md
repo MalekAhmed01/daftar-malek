@@ -24,5 +24,5 @@ If a secret was committed: revoke it first (the history is public and may alread
 - Everything that goes into HTML passes through `esc()`, including ids, colours and dates read from data.
 - Links read from data are checked before use (for example `okScriptUrl` for Apps Script).
 - Keys travel in headers, not in URLs.
-- Each build keeps its own `localStorage` keys (the trial copy uses the `test:` prefix).
-- Pull-request previews use the trial build and the `test` data branch, never real data.
+- Each build keeps its own `localStorage` keys (the trial copy and each preview put `trial:` and their own address before every name).
+- The trial copy and pull-request previews keep invented rows in the visitor's browser. They have no key and no Supabase project, and their policy refuses GitHub.
