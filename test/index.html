@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-flO2tnQ9y/w1O77WvkacQOqgthT4LZUPTtfVPHNIeFU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VlhuRwdWvy9YX2xPn99eOxdfy6hBTQALMWanYPWSjd8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2400,6 +2400,15 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 }
 /* room under the last countdown card, so it can be scrolled clear of the message */
 @media (max-width:959px){#cdn{padding-bottom:72px}}
+
+/* a note's client: in the note, and the client's notes on its card (13_keep.js, 34_clients.js) */
+.k-client{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.k-client select{min-height:36px;max-width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:99px;padding:0 12px}
+.cl-notes{border-top:1px solid var(--line)}
+.cl-notes-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px;font-size:15px}
+.cl-note{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:10px 16px;border-top:1px solid var(--line);font-size:15px;text-align:right;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.cl-note:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+@media (pointer:coarse){.k-client select,.cl-note{min-height:44px}}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -2566,7 +2575,9 @@ let notes=[], notesCol=null;
 let clients=[], clientsCol=null, clEdit=null;
 const cname=s=>String(s||"").trim();
 function clientNames(){const s=new Set(clients.map(c=>cname(c.name)));
-  tasks.forEach(t=>{if(t.area==="work"&&t.kind!=="leads"&&!t.parentId&&cname(t.client))s.add(cname(t.client))});return [...s].filter(Boolean)}
+  tasks.forEach(t=>{if(t.area==="work"&&t.kind!=="leads"&&!t.parentId&&cname(t.client))s.add(cname(t.client))});
+  notes.forEach(n=>{if(!n.resolved&&cname(n.client))s.add(cname(n.client))});   // a client known only from a note keeps a card
+  return [...s].filter(Boolean)}
 function clientStats(name){const n=cname(name);const c=clients.find(x=>cname(x.name)===n)||null;
   const ts=tasks.filter(t=>!t.parentId&&cname(t.client)===n);
   const open=ts.filter(t=>t.status!=="done"), done=ts.filter(t=>t.status==="done");
@@ -4089,7 +4100,7 @@ function searchHits(raw){const q=sNorm(raw.trim());if(q.length<2)return null;con
   const cfg=ctCfg(),scr=v=>vscripts[v.id]?ctBlocksOf(vscripts[v.id],cfg).map(b=>b.x).filter(Boolean).join(" "):"";
   const vs=videos.map(v=>{const t=has(v.title);return {v,t,x:t?"":scr(v)}}).filter(o=>o.t||has(o.x)).sort((a,b)=>!!a.v.arch-!!b.v.arch||b.t-a.t);   // the archive last, titles first
   if(vs.length)g.push(["المحتوى",vs.length,vs.slice(0,8).map(({v,t,x})=>({k:"video:"+v.id,title:t?sSnip(v.title,q):esc(v.title||"بدون عنوان"),sub:(v.arch?"في الأرشيف · ":"")+(t?esc(ctStObj(v.status,cfg).name):sSnip(x,q)),done:!!v.arch}))]);
-  const ns=notes.filter(n=>has(kPlain(n))||nLabelsOf(n).some(has));
+  const ns=notes.filter(n=>has(kPlain(n))||has(n.client||"")||nLabelsOf(n).some(has));
   if(ns.length)g.push(["النوتس",ns.length,ns.slice(0,6).map(n=>({k:"note:"+n.id,title:sSnip(kPlain(n),q),sub:n.resolved?"في الأرشيف":"",done:!!n.resolved}))]);
   const js=Object.values(journal).filter(j=>j&&j.d&&has(j.text)).sort((a,b)=>a.d<b.d?1:-1);
   if(js.length)g.push(["اليوميات",js.length,js.slice(0,6).map(j=>({k:"journal:"+j.d,title:esc(dayName(j.d))+" "+esc(fmtShort(j.d)),sub:sSnip(jStrip(j.text),q)}))]);
@@ -4297,13 +4308,16 @@ const KI={
   check:'<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>'};
 let kc={open:false,title:"",text:"",list:false,items:[],color:"",pinned:false,area:""},kmId="",kmD=null,kMenu=null;
 let kmO=null,kmRead=false,kQ="",kFind=false;   // kmO: the note as the window opened it, so only what was typed is written; kmRead: shown formatted; kQ: the search box of the page; kFind: a phone shows that box
-const kDocked=()=>matchMedia("(min-width:900px)").matches;
+const kDocked=()=>view==="notes"&&matchMedia("(min-width:900px)").matches;   // beside the list only where the list is
 const kHasMd=s=>!String(s||"").startsWith("---")&&/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```)|\*\*[^*\n]+\*\*|https?:\/\/|\[[^\]\n]+\]\(/m.test(String(s||""));
 // a card shows the words, not the marks
 const kPreview=s=>String(s||"").replace(/^#{1,6}\s+/gm,"").replace(/^(\s*)[-*+]\s+\[[xX]\]\s*/gm,"$1☑ ").replace(/^(\s*)[-*+]\s+\[ \]\s*/gm,"$1☐ ").replace(/^(\s*)[-*+]\s+/gm,"$1• ").replace(/^>\s?/gm,"").replace(/\[\[(?:[^\]|\n]+\|)?([^\]\n]+)\]\]/g,"$1").replace(/\[([^\]\n]+)\]\(https?:[^)\s]+\)/g,"$1").replace(/\*\*|~~|==|`/g,"");
 function kDate(n){const t=n.editedAt||n.createdAt;if(!t)return "";const d=new Date(t),ds=ymd(d);return ds===today()?fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):fmtShort(ds)}
 const kPlain=n=>[n.title||"",n.text||"",...(n.items||[]).map(i=>i.t)].filter(Boolean).join("\n");
 const kIc=(name,attrs,raw,pressed,label=esc(raw))=>`<button type="button" class="k-ic" ${attrs} aria-label="${label}" title="${label}"${pressed===undefined?"":` aria-pressed="${pressed}"`}>${KI[name]}</button>`;
+/* the client a note belongs to (one at most): chosen in the note, listed on the client's card (34_clients.js) */
+function kClientSel(id,cur){const names=clientNames().sort((a,b)=>a.localeCompare(b,"ar"));cur=cname(cur);if(cur&&!names.includes(cur))names.unshift(cur);
+  return names.length?`<label class="k-client">العميل <select data-kclient="${esc(id)}"><option value="">بدون عميل</option>${names.map(n=>`<option value="${esc(n)}" ${n===cur?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}
 function kTools(n,scope){const id=n?n.id:"kc",arch=n&&n.resolved;
   return `<div class="k-tools">${kIc("color",`data-kmenu="color|${esc(id)}|${scope}"`,"لون النوت")}${kIc("label",`data-kmenu="label|${esc(id)}|${scope}"`,"تصنيف")}
     ${n?kIc("task",`data-ntask="${esc(id)}"`,"اعملها تاسك")+(arch?kIc("unarch",`data-nreopen="${esc(id)}"`,"رجّعها من الأرشيف"):kIc("arch",`data-nresolve="${esc(id)}"`,"أرشفها")):kIc("list",`data-kclist="1"`,kc.list?"شيل المربعات":"لستة بمربعات",kc.list)}
@@ -4323,6 +4337,7 @@ function kComposer(){if(!kc.open)return `<div class="kcomp" id="kc"><button type
   return `<div class="kcomp on" id="kc" data-c="${esc(kc.color)}">
     <div class="k-top"><input type="text" id="kc-title" class="k-title-in" maxlength="120" dir="auto" placeholder="العنوان" value="${esc(kc.title)}" aria-label="العنوان">${kIc(kc.pinned?"pinOn":"pin",`data-kcpin="1"`,kc.pinned?"شيل التثبيت":"ثبّت",kc.pinned)}</div>
     ${kc.list?kListEd("kc",kc.items):`<textarea id="n-text" class="k-body-in" dir="auto" maxlength="20000" placeholder="اكتب نوت…" aria-label="النوت">${esc(kc.text)}</textarea>`}
+    ${kClientSel("kc",kc.client)}
     ${nNewLabels.length?`<div class="k-labs">${nNewLabels.map(l=>labChip(l,`data-labtog="new|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="k-bar">${kTools(null,"kc")}<button type="button" class="k-close" data-kcclose="1">قفل</button></div>${kPop(null,"kc")}</div>`}
 function noteCard3(n){const its=n.items||[],open=its.filter(i=>!i.done),done=its.length-open.length,ls=nLabelsOf(n),menu=kMenu&&kMenu.scope==="card"&&kMenu.id===n.id;
@@ -4331,11 +4346,11 @@ function noteCard3(n){const its=n.items||[],open=its.filter(i=>!i.done),done=its
     ${n.title?`<div class="k-title" dir="auto">${esc(n.title)}</div>`:""}
     ${n.items?`<div class="k-cl">${open.slice(0,10).map(i=>`<div class="k-it"><button type="button" class="k-cb" data-kcheck="${esc(n.id)}|${esc(i.id)}" aria-pressed="false" aria-label="علّم: ${esc(i.t)}"></button><span dir="auto">${esc(i.t)}</span></div>`).join("")}${open.length>10?`<div class="k-more">+ ${open.length-10}</div>`:""}${done?`<div class="k-more">+ ${done} ${done===1?"عنصر متعلّم":"عناصر متعلّمة"}</div>`:""}</div>`
       :n.text?`<div class="k-text" dir="auto">${esc(kPreview(n.text.slice(0,400)))}</div>`:(n.title?"":`<div class="k-text k-empty">نوت فاضية</div>`)}
-    ${(()=>{const tk=n.resolved&&(n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task"));const dt=kDate(n);return n.by==="claude"||ls.length||tk||dt?`<div class="k-labs">${dt?`<span class="k-date">${esc(dt)}</span>`:""}${tk?`<span class="k-by">اتعملت تاسك</span>`:""}${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${ls.map(l=>labChip(l,`data-labfilter="${esc(l)}" title="اعرض «${esc(l)}» بس"`)).join("")}</div>`:""})()}
+    ${(()=>{const tk=n.resolved&&(n.taskId||tasks.some(t=>t.noteId===n.id&&t.noteKind==="task"));const dt=kDate(n);return n.by==="claude"||n.client||ls.length||tk||dt?`<div class="k-labs">${dt?`<span class="k-date">${esc(dt)}</span>`:""}${n.client?`<span class="k-by">${esc(n.client)}</span>`:""}${tk?`<span class="k-by">اتعملت تاسك</span>`:""}${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${ls.map(l=>labChip(l,`data-labfilter="${esc(l)}" title="اعرض «${esc(l)}» بس"`)).join("")}</div>`:""})()}
     ${kTools(n,"card")}${menu?kPop(n,"card"):""}</article>`}
 function notesView3(){document.body.classList.add("v-keep");return `<div class="kwrap">${knav()}<div class="kmain">${notesView3in()}</div></div>`}
 function kResults(){const arch=nFilter==="__arch",pass=n=>!nFilter||arch||(nFilter==="__none"?!nLabelsOf(n).length:nLabelsOf(n).includes(nFilter));
-  const q=sNorm(kQ.trim()),hit=n=>!q||sNorm(kPlain(n)+"\n"+nLabelsOf(n).join("\n")).includes(q);
+  const q=sNorm(kQ.trim()),hit=n=>!q||sNorm(kPlain(n)+"\n"+(n.client||"")+"\n"+nLabelsOf(n).join("\n")).includes(q);
   const list=notes.filter(n=>(arch?!!n.resolved:!n.resolved)&&pass(n)&&hit(n)).sort(arch?(a,b)=>(b.resolvedAt||b.createdAt||0)-(a.resolvedAt||a.createdAt||0):(a,b)=>kOrd(a)-kOrd(b));
   const pin=arch?[]:list.filter(n=>n.pinned),rest=arch?list:list.filter(n=>!n.pinned);
   const grid=(key,arr)=>`<div class="kgrid${kListView?" klist":""}" data-kgrid="${esc(key)}">${arr.map(noteCard3).join("")}</div>`;
@@ -4356,11 +4371,17 @@ function kGrow(){document.querySelectorAll(".k-body-in").forEach(t=>{if(t.md)ret
 // composer
 function kcOpen(list){if(movedOn()){movedSay();return}kc={open:true,title:"",text:"",list:!!list,items:[],color:"",pinned:false,area:""};nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];kMenu=null;render();
   const f=list?document.querySelector('[data-klnew="kc"]'):$("#n-text");if(f)f.focus()}
-async function kcClose(){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
+async function kcClose(done){if(!kc.open)return;const d=kc;kc={...kc,open:false};kMenu=null;
   const items=d.list?d.items.filter(i=>i.t.trim()):null;const has=d.title.trim()||(d.list?items.length:d.text.trim());
-  if(has){kQ="";const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
+  if(has){kQ="";const data={title:d.title.trim(),text:d.list?"":d.text.trim(),...(d.list?{items}:{}),color:d.color,pinned:d.pinned,area:d.area,...(d.client?{client:d.client}:{}),labels:[...nNewLabels],order:-Date.now(),review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()};
     nNewLabels=nFilter&&!nFilter.startsWith("__")?[nFilter]:[];if(await writeNote("n"+sid(),data,true))toast("النوت اتحفظت");else if(!kc.open){if(!movedOn()){kc=d;nNewLabels=data.labels}render()}}   // not saved: open it again as it was
-  else render()}
+  else render();
+  // opened from a client's card and closed on purpose: back to it once saved. A press elsewhere stays where it pressed
+  if(done===true&&d.back&&!kc.open&&!kmId&&view==="notes"&&notesMode==="notes")goView(d.back)}
+// a new note from a client's card
+function kNewFor(name){goView("notes");nFilter="";render();
+  if(kc.open){toast("لديك ملاحظة لم تُحفظ بعد");return}
+  kcOpen(false);if(!kc.open)return;kc.client=name;kc.back="clients";render();const f=$("#n-text");if(f)f.focus()}
 // the note window: beside the list on a wide screen, the whole screen on a phone
 const kDraft=n=>({title:n.title||"",text:n.text||"",items:n.items?JSON.parse(JSON.stringify(n.items)):null});
 function kMark(){document.querySelectorAll(".kcard[data-nid]").forEach(c=>c.dataset.nid===kmId?c.setAttribute("aria-current","true"):c.removeAttribute("aria-current"))}
@@ -4379,6 +4400,7 @@ function kmPaint(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const a
   $("#kmodal").innerHTML=`<div class="kmod" data-c="${esc(n.color||"")}" role="dialog" aria-modal="${!kDocked()}" aria-label="النوت">
     <div class="k-top"><button type="button" class="k-ic k-back" data-kmclose="1" aria-label="رجوع" title="رجوع">${KI.back}</button><input type="text" id="km-title" class="k-title-in" dir="auto" maxlength="120" placeholder="العنوان" value="${esc(kmD.title)}" aria-label="العنوان">${n.resolved?"":kIc(n.pinned?"pinOn":"pin",`data-npin="${esc(n.id)}"`,n.pinned?"شيل التثبيت":"ثبّت",!!n.pinned)}</div>
     ${kmD.items?kListEd("km",kmD.items):md&&kmRead?`<div class="md km-read" dir="auto">${mdToHtml(kmD.text)}</div>`:`<textarea id="km-text" class="k-body-in" dir="auto" maxlength="20000" placeholder="اكتب نوت…" aria-label="النوت">${esc(kmD.text)}</textarea>`}
+    ${kClientSel(n.id,n.client)}
     ${n.by==="claude"||nLabelsOf(n).length?`<div class="k-labs">${n.by==="claude"?`<span class="k-by">كلود</span>`:""}${nLabelsOf(n).map(l=>labChip(l,`data-labtog="${esc(n.id)}|${esc(l)}" title="شيل «${esc(l)}»"`)).join("")}</div>`:""}
     <div class="km-meta">${esc(kEdited(n))}${n.area&&AREA[n.area]?` · ${esc(AREA[n.area])}`:""}</div>
     <div class="k-bar">${kTools(n,"km")}${md?`<button type="button" class="k-close" data-kmedit="1">${kmRead?"تعديل":"عرض"}</button>`:""}</div>${kPop(n,"km")}</div>`;
@@ -4402,13 +4424,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-nresolve],
 function kSync(){const n=notes.find(x=>x.id===kmId);if(!n||!kmD)return;const fresh=kDraft(n);let hit=false;
   for(const k of ["title","text","items"]){if(JSON.stringify(kmD[k])!==JSON.stringify(kmO[k]))continue;
     if(!kChanges({...kmD,[k]:fresh[k]},kmD).editedAt)continue;kmD[k]=fresh[k];kmO[k]=JSON.parse(JSON.stringify(fresh[k]));hit=true}
+  const sel=$("#kmodal select[data-kclient]");if(sel&&sel.value!==cname(n.client))hit=true;
   if(hit)kmPaint()}
+// over another page than the notes, every redraw looks: the note may have changed or gone on another device
+function kFollow(){if(!kmId||view==="notes")return;if(notes.some(n=>n.id===kmId))kSync();else kClose(false)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")kSave()});
 async function kClose(save=true){if(!kmId)return;const id=kmId,d=kmD,o=kmO;kmId="";kmD=null;kMenu=null;$("#kmodal").hidden=true;$("#kmodal").innerHTML="";document.body.classList.remove("k-docked");kMark();
   const n=notes.find(x=>x.id===id);if(!save||!n){render();return}
   const ch=kChanges(d,o);
-  if(ch.editedAt){if(!await writeNote(id,ch)&&!movedOn()&&kmId!==id&&view==="notes"&&notesMode==="notes"){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
-  const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"]`);if(c&&!kmId)c.focus()}
+  if(ch.editedAt){if(!await writeNote(id,ch)&&!movedOn()&&kmId!==id&&(view==="clients"||view==="notes"&&notesMode==="notes")){kOpen(id);if(kmId===id){kmD=d;kmO=o;kmRead=false;kmPaint()}return}}else render();   // not saved: the window opens again with what was typed
+  const c=document.querySelector(`.kcard[data-nid="${CSS.escape(id)}"],[data-clnote="${CSS.escape(id)}"]`);if(c&&!kmId)c.focus()}
 addEventListener("resize",()=>{if(kmId)document.body.classList.toggle("k-docked",kDocked())});
 // list editing (composer or window)
 const kItems=s=>s==="kc"?kc.items:kmD&&kmD.items;
@@ -4424,13 +4449,13 @@ document.addEventListener("keydown",e=>{const el=e.target;if(!el.dataset)return;
   if(el.dataset.kli){const [s,i]=el.dataset.kli.split("|"),it=kItems(s);if(!it)return;
     if(e.key==="Enter"){e.preventDefault();it.splice(+i+1,0,{id:"i"+sid(),t:"",done:false});kRepaint(s);kItemFocus(s,+i+1);return}
     if(e.key==="Backspace"&&!el.value){e.preventDefault();it.splice(+i,1);kRepaint(s);if(+i>0)kItemFocus(s,+i-1);else{const n=document.querySelector(`[data-klnew="${s}"]`);if(n)n.focus()}return}}
-  if((e.key==="Enter")&&(e.ctrlKey||e.metaKey)&&(el.closest&&(el.closest("#kc")||el.closest("#kmodal")))){e.preventDefault();el.closest("#kc")?kcClose():kClose()}});
+  if((e.key==="Enter")&&(e.ctrlKey||e.metaKey)&&(el.closest&&(el.closest("#kc")||el.closest("#kmodal")))){e.preventDefault();el.closest("#kc")?kcClose(true):kClose()}});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   if(kDocked()&&["#overlay","#search-ov","#klab","#paper-ov","#cap-back","#ct-ov"].some(s=>$(s)&&!$(s).hidden))return;   // a window over the page closes first
   if(e.target.id==="k-q"&&kQ){e.preventDefault();e.stopPropagation();kQ=e.target.value="";$("#k-res").innerHTML=kResults();kAfter();return}
   if(kMenu){e.preventDefault();e.stopPropagation();const s=kMenu.scope;kMenu=null;s==="km"?kmPaint():kRender();return}
   if(kmId){e.preventDefault();e.stopPropagation();kClose();return}
-  if(kc.open&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kc")){e.preventDefault();e.stopPropagation();kcClose()}},true);
+  if(kc.open&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kc")){e.preventDefault();e.stopPropagation();kcClose(true)}},true);
 // clicks
 document.addEventListener("pointerdown",e=>{if(kc.open&&!e.target.closest("#kmodal")&&!e.target.closest("#kc")&&!e.target.closest(".k-pop")&&!e.target.closest(".toast,#toast")&&$("#kc"))kcClose()},true);
 document.addEventListener("click",async e=>{const t=e.target;
@@ -4438,7 +4463,7 @@ document.addEventListener("click",async e=>{const t=e.target;
   if(kmId&&kmD&&(t.closest("[data-kmedit]")||(t.closest(".km-read")&&!t.closest("a")&&!String(getSelection())))){e.preventDefault();kmRead=!$("#kmodal .km-read");kmPaint();if(!kmRead){const f=$("#km-text");if(f)f.focus()}return}
   if(t.closest(".km-read a.wl")){e.preventDefault();return}
   const ko=t.closest("[data-kcopen]");if(ko){kcOpen(ko.dataset.kcopen==="list");return}
-  if(t.closest("[data-kcclose]")){kcClose();return}
+  if(t.closest("[data-kcclose]")){kcClose(true);return}
   if(t.closest("[data-kmclose]")){kClose();return}
   if(t.closest("[data-kcpin]")){kc.pinned=!kc.pinned;kRender();return}
   if(t.closest("[data-kclist]")){kc.list=!kc.list;if(kc.list){kc.items=kc.text.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>({id:"i"+sid(),t:x,done:false}));kc.text=""}else{kc.text=kc.items.map(i=>i.t).join("\n");kc.items=[]}kRender();return}
@@ -4460,6 +4485,9 @@ document.addEventListener("click",async e=>{const t=e.target;
   const card=t.closest(".kcard");if(card&&!t.closest("button,a,input,select,label,.k-pop")){kOpen(card.dataset.nid);return}
   if(kMenu&&!t.closest(".k-pop")){const s=kMenu.scope;kMenu=null;s==="km"?kmPaint():kRender()}});
 document.addEventListener("keydown",e=>{const c=e.target;if(c.classList&&c.classList.contains("kcard")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();kOpen(c.dataset.nid)}});
+document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset||el.dataset.kclient===undefined)return;const id=el.dataset.kclient;
+  if(id==="kc"){kc.client=el.value;return}
+  const n=notes.find(x=>x.id===id);if(!n)return;const was=n.client||"";n.client=el.value;if(!await writeNote(id,{client:el.value})){n.client=was;if(kmId===id)kmPaint()}});
 document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset||el.dataset.karea===undefined)return;const id=el.dataset.karea;
   if(id==="kc"){kc.area=el.value;return}await writeNote(id,{area:el.value});if(kmId===id)kmPaint()});
 // labels in the composer and the window repaint them in place
@@ -7813,6 +7841,7 @@ const NEWS=[
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
 ,{id:"2026-12-26-markdown-writing-box",items:["في الملاحظات واليوميات يظهر التنسيق أثناء الكتابة: العناوين والقوائم والخط العريض ومربعات الإنجاز، ولها أزرار فوق مكان الكتابة.","صفحة اليوميات أصبحت بدون خطوط بين السطور."]}
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
+,{id:"2026-12-26-note-client",items:["يمكنك الآن ربط الملاحظة بعميل، وتظهر ملاحظاته كلها في بطاقته في صفحة العملاء."]}
 ,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
 ,{id:"2026-12-26-ux-review-p3",items:["العنوان أعلى الصفحة يوضح الآن أي قائمة مفتوحة: اليوم أو القادم أو الكل.","على الهاتف: الأزرار أكبر.","على الهاتف: زر نقل المهام المتأخرة إلى اليوم يعرض اسمه."]}
 ];
@@ -7854,7 +7883,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="116591231215";
+const NV_ID="160033274201";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7892,7 +7921,7 @@ function render(){
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepDay=keepId?ae.dataset.day:undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
-  renderInner();mdMount();try{paintShell()}catch(_){}
+  renderInner();mdMount();kFollow();try{paintShell()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){const same=el.dataset.day===keepDay;if(same)el.value=keepVal;/* the journal box of another day keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
 }
@@ -8825,7 +8854,8 @@ function clientInfo(){courseBox();const el=$("#client-info");const n=cname($("#f
 let fromNote=null;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ntask]");if(!b)return;const n=notes.find(x=>x.id===b.dataset.ntask);if(!n)return;
   openEditor(null);fromNote=n.id;$("#ed-title").textContent="تاسك من نوت";
-  const nt=kPlain(n);$("#f-title").value=nt.replace(/\s+/g," ").slice(0,160);if(n.area&&AREA[n.area])$("#f-area").value=n.area;fillKinds("");
+  const nt=kPlain(n);$("#f-title").value=nt.replace(/\s+/g," ").slice(0,160);if(n.client)$("#f-area").value="work";else if(n.area&&AREA[n.area])$("#f-area").value=n.area;fillKinds("");
+  if(n.client){$("#f-client").value=n.client;clientInfo()}
   $("#f-notes").value=nt.length>160?nt:"";$("#notes-wrap").open=nt.length>160;$("#f-today").checked=false;});
 let edRep=[];
 function paintRep(){const all=edRep.length===7;
@@ -8974,10 +9004,17 @@ function clientCard2(name){
     <div class="note">${sub}${pkg||dl.length?"":" · بالقطعة"}</div>
     ${shutC?"":pkgHtml+form}${dealBlock(name,shutC)}
     ${open.length&&!shutC?`<div class="cl-tasks">${sortTasks(open).map(t=>row(t,{noArea:true,noClient:true,extra:dl.length&&dealFor(dl,today())?x=>canDeliver(x)?dlvBtn(x):"":null})).join("")}</div>`:""}
+    ${shutC?"":clNotes(name)}
   </article>`;
 }
+/* the notes tied to this client, all of them but the archived ones */
+function clNotes(name){if(mnHidden("notes"))return "";const list=notes.filter(n=>!n.resolved&&cname(n.client)===name).sort((a,b)=>kOrd(a)-kOrd(b));
+  return `<div class="cl-notes"><div class="cl-notes-h"><b>ملاحظات العميل${list.length?` (${list.length})`:""}</b><button class="mini" type="button" data-clnew="${esc(name)}">+ ملاحظة</button></div>
+    ${list.length?"":`<p class="note">لا ملاحظات بعد.</p>`}${list.map(n=>`<button type="button" class="cl-note" data-clnote="${esc(n.id)}" dir="auto">${esc(clip((n.title||kPreview((n.text||"").slice(0,200))||(n.items||[]).map(i=>i.t).join("، ")||"ملاحظة فارغة").split("\n")[0],90))}</button>`).join("")}</div>`}
 let clMode="";
 document.addEventListener("click",async e=>{
+  const cn=e.target.closest("[data-clnote]");if(cn){kOpen(cn.dataset.clnote);return}
+  const nw=e.target.closest("[data-clnew]");if(nw){kNewFor(nw.dataset.clnew);return}
   const o=e.target.closest("[data-clopen]");if(o){clOpen=o.dataset.clopen;render();return}
   const ed=e.target.closest("[data-cledit]");if(ed){clEdit=ed.dataset.cledit;clMode="";render();const el=$("#cl-name");el&&el.focus();return}
   const md=e.target.closest("[data-clmode]");if(md){clMode=md.dataset.clmode;const keep=$("#cl-name").value;render();$("#cl-name").value=keep;return}
@@ -8988,16 +9025,18 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.
   const pkgOn=!!$("#cl-target"), hasDeal=dealsOf(old).length>0;
   const data=hasDeal?{name:nw}:pkgOn?{mode:"package",target:parseInt($("#cl-target").value,10)||null,since:$("#cl-since").value||""}:{mode:"single",target:null,since:""};
   if(pkgOn&&!(data.target>0))return;
+  let lost=0;
   if(nw!==old){
     const rows=clients.filter(x=>cname(x.name)===old), nc=clients.find(x=>cname(x.name)===nw);   // a client can have two rows, one from each device
     if(nc&&!dlReady()){toast("لم تُحمَّل الاتفاقات بعد، فلا يمكن دمج عميلين الآن.");return}
     if(nc&&hasDeal&&dealsOf(nw).length){toast("لكل من العميلين اتفاق، فلا يمكن دمجهما.");return}
     for(const t of tasks.filter(x=>cname(x.client)===old))await write(t.id,{client:nw});
     for(const x of sessions.filter(x=>cname(x.client)===old))try{await sesCol.doc(x.id).update({client:nw})}catch(_){}
+    for(const x of notes.filter(x=>cname(x.client)===old))if(await writeNote(x.id,{client:nw}))x.client=nw;else lost++;
     for(const oc of rows)if(!nc){try{await clientsCol.doc(oc.id).update({name:nw})}catch(_){}}else{try{for(const d of deals.filter(x=>x.clientId===oc.id))await dealsCol.doc(d.id).update({clientId:nc.id});await clientsCol.doc(oc.id).delete()}catch(_){}}
     if(dlForm&&dlForm.client===old)dlForm.client=nw;
   }
-  if(await writeClient(nw,data)){clEdit=null;clMode="";if(clOpen===old)clOpen=nw;toast(nw!==old?`اتغير لـ«${nw}» في كل التسكات`:"اتحفظ");render()}
+  if(await writeClient(nw,data)){clEdit=null;clMode="";if(clOpen===old)clOpen=nw;toast(lost?`تغيّر الاسم، وبقيت ${lost} من الملاحظات بالاسم القديم. اختر العميل فيها من جديد.`:nw!==old?`اتغير لـ«${nw}» في كل التسكات`:"اتحفظ");render()}
 });
 async function writeClient(name,data){
   if(!clientsCol){toast("الحفظ مش متاح هنا");return false}
@@ -10213,7 +10252,7 @@ addEventListener("pagehide",lwLeave);
 function lwBack(){if(lwDone||kc.open||lwGone()||["__arch","__trash"].includes(nFilter))return;lwDone=true;const d=lwRead();
   if(!d)return;const s=x=>typeof x==="string"?x:"",k=d.kc||{},items=(Array.isArray(k.items)?k.items:[]).filter(i=>i&&s(i.t).trim()).map(i=>({id:"i"+sid(),t:i.t,done:!!i.done}));
   if(d.of!==vOwner()||!(Date.now()-d.at<7*864e5)||!(s(k.title).trim()||s(k.text).trim()||items.length)){lwDrop();return}
-  kc={open:true,title:s(k.title),text:s(k.text),list:!!k.list,items,color:KC.some(c=>c[0]===k.color)?k.color:"",pinned:!!k.pinned,area:Object.hasOwn(AREA,s(k.area))?k.area:""};
+  kc={open:true,title:s(k.title),text:s(k.text),list:!!k.list,items,color:KC.some(c=>c[0]===k.color)?k.color:"",pinned:!!k.pinned,area:Object.hasOwn(AREA,s(k.area))?k.area:"",client:s(k.client)};
   nNewLabels=(Array.isArray(d.labels)?d.labels:[]).filter(l=>s(l).trim());lwId=s(d.id)||"d"+sid()}
 {const _v=notesView3;notesView3=function(){lwBack();return _v.apply(this,arguments)}}
 {const _c=kcClose;kcClose=async function(){const ro=movedOn();if(ro)lwKeep();await _c.apply(this,arguments);if(!kc.open&&!ro)lwDrop()}}   // still open: it was not saved, the draft stays
