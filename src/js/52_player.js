@@ -19,11 +19,16 @@ function wvStart(v,keep){
   if(v.id===wvPid&&wvFrame())return;
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
+  /* back after a reload: the place this tab had may not have reached the store. Its own page asks for it too, and it stays used */
+  const back=wvKeptOpen&&wvKeptOpen.id===v.id?wvKeptOpen:null,stored=v;wvKeptOpen=null;
+  if(back){keep=true;v={...v,pos:back.pos,idx:back.idx,vid:back.vid||v.vid}}
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
+  /* what the store has, not what is shown: else wvNewer takes it for another device's place */
+  if(back){wvPosSaved=stored.pos||0;wvIdxSaved=stored.idx||0}
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
@@ -39,10 +44,20 @@ function wvStart(v,keep){
   if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvDead=true;wvQuiet(true);wvCtl();
     if(!document.querySelector("#view .wv-noans"))toast("لم يستجب مشغل YouTube. تحقق من الاتصال، ثم اضغط عليه مرة أخرى.")},wvWait)}
   wvPlace()}
+/* the page is being left, maybe for a reload: only a player that would follow to another page is kept */
+function wvRemember(){
+  const v=wvPid&&wvItem();if(!v||!wvStarted&&!wvUsed)return;
+  const vid=wvKind(v)==="list"?wvListVid()||(wvWant&&wvWant.vid)||v.vid||"":"";
+  try{sessionStorage.setItem("wvOpen",JSON.stringify({id:v.id,pos:Math.floor(wvTime),idx:wvIdx,vid}))}catch(_){}}
+/* the rows are here: what was open before the reload opens again, without playing */
+function wvResume(){
+  const v=wvKeptOpen&&!wvPid&&watchList.find(x=>x.id===wvKeptOpen.id);
+  if(v&&!document.querySelector("#bt-login"))wvStart(v,true)}
 function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
+  try{sessionStorage.removeItem("wvOpen")}catch(_){}
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
   clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvTo=null;
