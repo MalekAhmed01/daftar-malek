@@ -19,11 +19,20 @@ function wvStart(v,keep){
   if(v.id===wvPid&&wvFrame())return;
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
+  /* back after a reload: the place this tab had may not have reached the store. Its own page asks for it too, and it stays used */
+  const back=wvKeptOpen&&wvKeptOpen.id===v.id&&wvKeptOpen.of===vOwner()?wvKeptOpen:null,stored=v,at=wvKey(v.pos,v.idx);wvKeptOpen=null;
+  /* the store has a place this tab knew: its own last one is as new or newer. Any other was written elsewhere, and wins */
+  const mine=!!back&&back.was.includes(at);
+  if(back)keep=true;
+  if(mine)v={...v,pos:back.pos,idx:back.idx,vid:back.vid||v.vid};
+  wvKnown=mine?back.was.slice():[at];
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
   wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
+  /* what the store has, not what is shown: else wvNewer takes it for another device's place */
+  if(mine){wvPosSaved=stored.pos||0;wvIdxSaved=stored.idx||0}
   /* the address cannot say which video of a list to start at: the player is told once it listens */
   wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
@@ -39,10 +48,24 @@ function wvStart(v,keep){
   if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvDead=true;wvQuiet(true);wvCtl();
     if(!document.querySelector("#view .wv-noans"))toast("لم يستجب مشغل YouTube. تحقق من الاتصال، ثم اضغط عليه مرة أخرى.")},wvWait)}
   wvPlace()}
+/* the page is being left, maybe for a reload: only a player that would follow to another page is kept */
+function wvRemember(){
+  const v=wvPid&&wvItem();if(!v||!wvStarted&&!wvUsed)return;
+  const list=wvKind(v)==="list",over=wvState===0&&(!list||wvIds.length>0&&wvIdx>=wvIds.length-1);   // played to the end: it starts over
+  const vid=list&&!over?wvListVid()||(wvWant&&wvWant.vid)||v.vid||"":"";
+  try{sessionStorage.setItem("wvOpen",JSON.stringify({id:v.id,pos:over?0:Math.floor(wvTime),idx:over?0:wvIdx,vid,of:vOwner(),was:wvKnown}))}
+  catch(_){try{sessionStorage.removeItem("wvOpen")}catch(_e){}}}
+function wvKey(pos,idx){return Math.floor(pos||0)+":"+(idx||0)}
+function wvKnow(pos,idx){const k=wvKey(pos,idx);if(!wvKnown.includes(k))wvKnown=[...wvKnown,k].slice(-20)}
+/* the rows are here: what was open before the reload opens again, without playing */
+function wvResume(){
+  const v=wvKeptOpen&&!wvPid&&wvKeptOpen.of===vOwner()&&watchList.find(x=>x.id===wvKeptOpen.id);
+  if(v&&!document.querySelector("#bt-login"))wvStart(v,true)}
 function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
+  try{sessionStorage.removeItem("wvOpen")}catch(_){}
   /* the place is read now and written last: a store can redraw the page from inside the write */
   const write=keep&&wvPlaceToKeep(true);
   clearInterval(wvHi);clearTimeout(wvDeaf);wvPid="";wvStarted=wvUsed=false;wvCue=wvWant=wvTo=null;
@@ -179,7 +202,7 @@ async function wvLoop(){
 function wvPlaceToKeep(now){
   const v=wvItem();if(!v||wvKind(v)==="spotify"||!wvStarted)return null;
   if(Math.abs(wvTime-wvPosSaved)<5&&wvIdx===wvIdxSaved||!now&&Date.now()-wvPosAt<30000)return null;
-  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();
+  wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvPosAt=Date.now();wvKnow(wvTime,wvIdx);
   const id=v.id,place={pos:Math.floor(wvTime),dur:Math.floor(wvDur),...wvKind(v)==="list"?{idx:wvIdx,vid:wvListVid()}:{}};
   return ()=>wvCol().doc(id).update(place).catch(()=>{})}
 function wvListVid(){const id=wvIds[wvIdx]||wvVid;return WV_YT.test(id||"")?id:""}
@@ -189,7 +212,7 @@ function wvNewer(){
   const v=wvItem();if(!v||!wvFrame()||wvKind(v)==="spotify"||[0,1,3].includes(wvState))return;
   const pos=v.pos||0,idx=v.idx||0;
   if(Math.floor(pos)===Math.floor(wvPosSaved)&&idx===wvIdxSaved)return;
-  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
+  wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();wvKnow(pos,idx);
   if(wvKind(v)==="list"){
     /* not played yet at the new place, but it was here: it stays on the other pages */
     wvUsed=wvUsed||wvStarted;wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
@@ -230,7 +253,7 @@ function wvHeard(i){
   if(i.playerState===0){
     if(!list&&v.loop){wvDo("seekTo",0,true);wvDo("playVideo")}
     if((!list||wvIds.length&&wvIdx>=wvIds.length-1)&&(wvPosSaved!==wvTime||wvIdxSaved!==wvIdx)){
-      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
+      wvPosSaved=wvTime;wvIdxSaved=wvIdx;wvKnow(0,0);wvCol().doc(v.id).update({pos:0,dur:Math.floor(wvDur),...list?{idx:0,vid:""}:{}}).catch(()=>{})}
     return}
   wvKeepPos(i.playerState===2)}
 addEventListener("message",e=>{

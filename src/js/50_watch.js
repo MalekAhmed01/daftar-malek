@@ -15,6 +15,7 @@ function watchCame(snap){
   if(wvId&&!list.some(v=>v.id===wvId))wvSave();
   watchList=list;
   if(wvPid&&!list.some(v=>v.id===wvPid))wvStop(false);else{wvNewer();wvPlace()}
+  if(wvKeptOpen)setTimeout(wvResume);   // later: a store can deliver while the script is still running
   if(view!=="watch")return;
   /* its place is stored while it plays: only what changed is written. A redraw would move the page and the cursor */
   if(wvVideo()&&document.querySelector("#wv-root")){wvPlayerPage($("#view"),wvVideo());routeTitle()}else render()}
@@ -142,7 +143,7 @@ function wvOpen(id,play){
   wvCol().doc(id).update({openedAt:Date.now()}).catch(()=>{});
   if(!v.title)wvName(id,v)}
 /* what must be kept when the video is left, by any way: the words and the place */
-function wvLeave(){wvSave();wvKeepPos(true)}
+function wvLeave(){wvSave();wvKeepPos(true);wvRemember()}
 /* the notes' box appears when the notes are here: an empty box over a note that is still on its way would be written over it */
 function wvBox(video){
   const at=document.querySelector("#view .wv-box");if(!at||!video.id)return;
