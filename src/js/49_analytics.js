@@ -42,8 +42,8 @@ function anStats(days,per){
 // the day and the month that were pressed: a phone has no hover, so their numbers are written above the chart
 var anPick={};
 function anChoose(el){
-  const [kind,id]=el.dataset.anpick.split(":");anPick[kind]=id;render();
-  const again=document.querySelector(`#view [data-anpick="${kind}:${id}"]`);if(again)again.focus({preventScroll:true})}
+  const key=el.dataset.anpick,[kind,value]=key.split(":");anPick[kind]=value;render();
+  const again=[...document.querySelectorAll("#view [data-anpick]")].find(b=>b.dataset.anpick===key);if(again)again.focus({preventScroll:true})}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-anpick]");if(el)anChoose(el)});
 // one Tab stop in each chart; the arrows walk it, the newer one is to the left
 document.addEventListener("keydown",e=>{
