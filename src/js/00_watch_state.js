@@ -22,5 +22,7 @@ function wvOpenRead(){
   let b=null;try{b=JSON.parse(sessionStorage.getItem("wvOpen"))}catch(_){}
   if(!b||typeof b.id!=="string")return null;
   const n=x=>Number.isFinite(x)&&x>0?Math.floor(x):0;
-  return {id:b.id,pos:n(b.pos),idx:n(b.idx),vid:typeof b.vid==="string"&&WV_YT.test(b.vid)?b.vid:""}}
-var wvKeptOpen=wvOpenRead();
+  return {id:b.id,pos:n(b.pos),idx:n(b.idx),vid:typeof b.vid==="string"&&WV_YT.test(b.vid)?b.vid:"",of:String(b.of||""),was:Array.isArray(b.was)?b.was.map(String):[]}}
+/* wvKnown: the places («second:number») this player found or wrote in the store. Another one there later is another device's */
+var wvKeptOpen=wvOpenRead(),wvKnown=[];
+if(wvKeptOpen)setTimeout(()=>{wvKeptOpen=null},60000);   // a row that did not come by then: the player must not appear out of nowhere later

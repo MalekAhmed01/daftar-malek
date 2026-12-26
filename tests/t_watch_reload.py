@@ -40,4 +40,35 @@ print("== opened, never played")
 with page(1280, 800) as pg:
     outside(pg); pg.evaluate("goView('watch')"); add(pg, f"https://youtu.be/{V[0]}"); open_(pg, "w" + V[0]); pg.evaluate("goView('today')")
     reload(pg); ok(not pg.is_visible(P) and frames(pg) == 0, "no player appears after a reload")
+KEY = "JSON.parse(sessionStorage.getItem('wvOpen'))"
+kept = lambda pg, js: pg.evaluate("j=>{const k=JSON.parse(sessionStorage.getItem('wvOpen'));(new Function('k',j))(k);sessionStorage.setItem('wvOpen',JSON.stringify(k));window.wvRemember=()=>{}}", js)
+stored_pos = lambda pg, n: pg.evaluate("n=>db.collection('watch').doc('w%s').update({pos:n})" % V[0], n)
+src = lambda pg: pg.evaluate("document.querySelector('#wv-player iframe.wv-frame')?.src||''")
+for build in (None, SB_BUILD):
+    print("== places that differ,", "account" if build else "GitHub")
+    kw = {"build": build} if build else {}
+    with page(1280, 800, **kw) as pg:
+        play(pg); pg.evaluate("goView('today')"); until(pg, FLOAT)
+        # the last write never arrived: the store still has an older place that this tab knows
+        stored_pos(pg, 0); until(pg, "watchList[0].pos===0&&!db.busy()"); kept(pg, "k.pos=42")
+        reload(pg); until(pg, FLOAT, 9000); ok("start=42" in src(pg), "a write that did not arrive: the tab's place: " + src(pg))
+    with page(1280, 800, **kw) as pg:
+        play(pg); pg.evaluate("goView('today')"); until(pg, FLOAT)
+        stored_pos(pg, 300); until(pg, "watchList[0].pos===300&&!db.busy()"); kept(pg, "k.pos=42")
+        reload(pg); until(pg, FLOAT, 9000); ok("start=300" in src(pg), "watched further on another device: the store's place: " + src(pg))
+    with page(1280, 800, **kw) as pg:
+        play(pg); pg.evaluate("goView('today')"); until(pg, FLOAT)
+        player(pg).evaluate("say({playerState:0,currentTime:600})"); until(pg, "watchList[0].pos===0&&!db.busy()")
+        reload(pg); until(pg, FLOAT, 9000); ok("start=0" in src(pg), "played to the end, it starts over: " + src(pg))
+    with page(1280, 800, **kw) as pg:
+        play(pg); pg.evaluate("goView('today')"); until(pg, FLOAT)
+        kept(pg, "k.of='someone else'"); reload(pg); ok(frames(pg) == 0 and not pg.is_visible(P), "what another account left is not opened")
+with page(1280, 800, build=SB_BUILD) as pg:
+    play(pg); pg.evaluate("goView('today')"); until(pg, FLOAT); pg.evaluate("wvRemember()"); pg.evaluate("btWipeLocal()")
+    ok(pg.evaluate("sessionStorage.getItem('wvOpen')") is None, "signing out removes it")
+print("== still on its page, never played")
+with page(1280, 800) as pg:
+    outside(pg); pg.evaluate("goView('watch')"); add(pg, f"https://youtu.be/{V[0]}"); open_(pg, "w" + V[0])
+    reload(pg, "typeof wvId!=='undefined'&&document.querySelector('#wv-player iframe.wv-frame')"); pg.evaluate("goView('today')"); pg.wait_for_timeout(300)
+    ok(not pg.is_visible(P) and frames(pg) == 0, "it does not follow")
 done()
