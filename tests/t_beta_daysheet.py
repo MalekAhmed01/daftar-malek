@@ -6,7 +6,7 @@ from daysheet_kit import *
 def off_for_friends(ctx):
     sb.drop(A, "config", "eventlog"); sb.put(A, "tasks", "t1", T("متأخرة", planDate=day(5), createdAt=1)); pg = start(ctx); pg.wait_for_timeout(3000)
     ok(not pg.evaluate("evOn()") and "اتأجل" not in pg.inner_text("#view") and pg.locator(".ds-bar,#dsheet,#ev-sheet").count() == 0, "a friend's notebook: no counter, no sheet, no bar")
-    pg.evaluate("write('t1',{planDate:plusDays(1)})"); idle(pg); ok(events() == [] and row("eventlog", "config") is None, "nothing is recorded, and no setting is written by itself"); ok(len(row("t1").get("pp") or []) == 6, "only the task keeps its missed days, for «تحتاج إلى موعد» (#77)")
+    pg.evaluate("write('t1',{planDate:plusDays(1)})"); idle(pg); ok(events() == [] and row("eventlog", "config") is None, "nothing is recorded, and no setting is written by itself"); ok(len(row("t1").get("pp") or []) == 3, "only the task keeps the days that put it in the line (not those it waited there), for «تحتاج إلى موعد» (#77)")
     settings(pg); ok(not pg.is_checked("#ds-on") and pg.locator("#ds-time").count() == 0, "Settings has the switch, off, and nothing else of the sheet"); ok(pg.errs == [], str(pg.errs))
 
 def switch(ctx):

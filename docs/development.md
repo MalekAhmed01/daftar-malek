@@ -362,7 +362,11 @@ task with no deadline, not repeating, not marked «لاحقاً» (`park`), with
 start at `since` and does not skip the switched-off days); a main task that holds others whose day passed; a main task made from `ND_FROM` on that never had a day. `ppFrom` is where the
 count starts again: a day given to a task in the box, a day chosen from the calendar, and a day removed by hand set it (`ndPrep`). The third
 «أجّل» takes the day off (`ndAfter`). A task with a deadline never leaves «اليوم» by itself, and one due today, tomorrow or earlier shows there with no
-day (`dueSoon`), unless it was given a later day up to the deadline. There is no decision window at 3 postponements any more.
+day (`dueSoon`), unless it was given a later day up to the deadline. Three exceptions: a main task that
+holds others shows on its day only, so once that day passed it waits in the line until its deadline is near; a task put off to «لاحقاً» when its deadline had come
+already does not come back for it; and somebody else's task (`assignee`) shows only when it was given a day here (`dueQuiet`). The days a task waits in the line are not
+days it missed: when it gets a day, only the days that put it there are stored in `pp` (`ndMissedBy`), so yesterday's sheet stays as it was.
+There is no decision window at 3 postponements any more.
 
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
