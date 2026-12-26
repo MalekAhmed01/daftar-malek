@@ -36,11 +36,11 @@ In more detail:
     **The look goes on before the page is drawn:** a small script at the top of `index.html` (`<script id="look">`) holds the three keys, reads them and marks `<html>`.
     The trial and accounts copies put their own storage (`LS`) in it, so it has to stay the first script. Everything else is in `21_theme.js`.
     The font's link comes after the styles: the page is drawn in its own colours while a slow font is still on its way.
-    **The light/dark switch** (`data-theme-flip`) is on every page: beside the title from 960px, with the round buttons under it, like the search button, and on
-    the sign-in screen. It writes the same setting as Settings. A press goes to the opposite of what is on screen, and a second press brings back the setting from
+    **The light/dark switch** (`data-theme-flip`) is on every page: beside the title from 960px, with the round buttons under it, like the search button.
+    It writes the same setting as Settings. A press goes to the opposite of what is on screen, and a second press brings back the setting from
     before (or «تلقائي», when the page was opened since then and the device shows that look), so trying it does not stop the page from following the device. It does not call `render()`, does not take the cursor, and is
     not a press «outside» for what closes on one, so nothing typed is lost. A new page without the header needs its own: add the button and call `themePaint()`.
-    Windows over the page (a task, a note on a phone, the first-run card, the tour) have none, and the book reader has its own three papers. Tests: `t_theme_switch.py`.
+    Windows over the page (sign-in, a task, a note on a phone, the first-run card, the tour) have none, and the book reader has its own three papers. Tests: `t_theme_switch.py`.
     **One filled button in a page:** `.btn.primary` (`.ct-btn.pri` in content) is for the page's main action only; when a form or a bar opens with its
     own, the other turns plain (`tests/t_main_action.py`). The side panel and windows over the page count on their own. Nothing floats over the page on a computer: the assistant is in the header.
   - `js/NN_<feature>.js` — the script, one file per feature (two-digit number, lowercase name), joined in name order into one

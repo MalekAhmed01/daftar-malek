@@ -125,12 +125,8 @@ with screen(390, True) as pg:
     pg.evaluate("ghConnectView('')"); ok(pg.evaluate(ON_TOP, RAW), "the GitHub connect screen has it")
     if pg.locator(BTN).count(): pg.click(BTN); ok(paper(pg) == PAPER["black"] and pg.is_visible("#gh-form"), "and it works there")
 with screen(390, True, build=SB_BUILD) as pg:
-    pg.evaluate("()=>{sbNeedLogin()}"); pg.wait_for_selector("#bt-login"); IN = "#bt-login [data-theme-flip]"
-    ok(pg.locator(IN).count() == 1 and pg.evaluate(ON_TOP, IN), "the sign-in screen has its own")
-    if pg.locator(IN).count():
-        pg.fill("#bt-email", "sara@example.com"); pg.click(IN)
-        ok(paper(pg) == PAPER["black"] and name(pg, IN) == TO_LIGHT and pg.input_value("#bt-email") == "sara@example.com", "it works there, and the typed email stays")
-        r = pg.locator(IN).bounding_box(); ok(r["width"] >= 44 and r["height"] >= 44, f"finger size there too {r}")
+    pg.evaluate("()=>{sbNeedLogin()}"); pg.wait_for_selector("#bt-login")
+    ok(pg.locator("#bt-login [data-theme-flip]").count() == 0, "the sign-in window has none: the page's own is right behind it, and two looked like a mistake")
 
 # no flash: the first part of the page arrives, the script at its end does not. What is drawn by then already has the chosen look
 class Slow(http.server.BaseHTTPRequestHandler):

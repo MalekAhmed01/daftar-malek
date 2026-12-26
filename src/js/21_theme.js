@@ -7,7 +7,7 @@ function themeApply(){lookPut();
   themePaint();
 }
 const themeShows=m=>m==="auto"?devDark.matches:m==="dark";   // is it dark on screen with this setting
-/* The switch in the header (and on the sign-in screen), and «المظهر» in Settings when it is open: both show the one setting. The icon is where a press
+/* The switch in the header, and «المظهر» in Settings when it is open: both show the one setting. The icon is where a press
    goes, like the name. No redraw of the page: what is being typed in it stays */
 const TH_IC={dark:'<path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/>',
   light:'<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4"/>'};
