@@ -166,7 +166,8 @@ function clientInfo(){courseBox();const el=$("#client-info");const n=cname($("#f
 let fromNote=null;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ntask]");if(!b)return;const n=notes.find(x=>x.id===b.dataset.ntask);if(!n)return;
   openEditor(null);fromNote=n.id;$("#ed-title").textContent="تاسك من نوت";
-  const nt=kPlain(n);$("#f-title").value=nt.replace(/\s+/g," ").slice(0,160);if(n.area&&AREA[n.area])$("#f-area").value=n.area;fillKinds("");
+  const nt=kPlain(n);$("#f-title").value=nt.replace(/\s+/g," ").slice(0,160);if(n.client)$("#f-area").value="work";else if(n.area&&AREA[n.area])$("#f-area").value=n.area;fillKinds("");
+  if(n.client){$("#f-client").value=n.client;clientInfo()}
   $("#f-notes").value=nt.length>160?nt:"";$("#notes-wrap").open=nt.length>160;$("#f-today").checked=false;});
 let edRep=[];
 function paintRep(){const all=edRep.length===7;

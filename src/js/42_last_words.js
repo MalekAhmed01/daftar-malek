@@ -22,7 +22,7 @@ addEventListener("pagehide",lwLeave);
 function lwBack(){if(lwDone||kc.open||lwGone()||["__arch","__trash"].includes(nFilter))return;lwDone=true;const d=lwRead();
   if(!d)return;const s=x=>typeof x==="string"?x:"",k=d.kc||{},items=(Array.isArray(k.items)?k.items:[]).filter(i=>i&&s(i.t).trim()).map(i=>({id:"i"+sid(),t:i.t,done:!!i.done}));
   if(d.of!==vOwner()||!(Date.now()-d.at<7*864e5)||!(s(k.title).trim()||s(k.text).trim()||items.length)){lwDrop();return}
-  kc={open:true,title:s(k.title),text:s(k.text),list:!!k.list,items,color:KC.some(c=>c[0]===k.color)?k.color:"",pinned:!!k.pinned,area:Object.hasOwn(AREA,s(k.area))?k.area:""};
+  kc={open:true,title:s(k.title),text:s(k.text),list:!!k.list,items,color:KC.some(c=>c[0]===k.color)?k.color:"",pinned:!!k.pinned,area:Object.hasOwn(AREA,s(k.area))?k.area:"",client:s(k.client)};
   nNewLabels=(Array.isArray(d.labels)?d.labels:[]).filter(l=>s(l).trim());lwId=s(d.id)||"d"+sid()}
 {const _v=notesView3;notesView3=function(){lwBack();return _v.apply(this,arguments)}}
 {const _c=kcClose;kcClose=async function(){const ro=movedOn();if(ro)lwKeep();await _c.apply(this,arguments);if(!kc.open&&!ro)lwDrop()}}   // still open: it was not saved, the draft stays
