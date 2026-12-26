@@ -87,7 +87,7 @@ async function wvAddLinks(){
       const was=v.list||"";
       try{await wvCol().doc(v.id).update({list})}catch(_){toast("الرابط موجود بالفعل، وتعذّر نقله");return}
       toast("الرابط موجود بالفعل، وتم نقله"+to,()=>wvCol().doc(v.id).update({list:was}))}
-    else toast(`الرابط موجود بالفعل في «${clip(wvListName(wvListOf(v)||"none"),30)}»`+(v.done?"، ضمن ما انتهيت منه":""))}}
+    else toast(`الرابط موجود بالفعل في «${clip(wvListName(wvListOf(v)||"none"),30)}»`+(wvDoneIs(v)?"، ضمن ما انتهيت منه":""))}}
 /* where it is on its own site */
 function wvPage(v){const k=wvKind(v);return k==="spotify"?"https://open.spotify.com/"+v.ref:k==="list"?"https://www.youtube.com/playlist?list="+v.ref:"https://www.youtube.com/watch?v="+v.ytId}
 /* the name (and, for a list or a Spotify link, the picture) as its own site gives it, or null. Asked once: the window that adds a link shows it first */
