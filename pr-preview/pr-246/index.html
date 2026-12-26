@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RNdyPYMbWlMYD1Hg+YJmKPjLPoInDtvwbQ4FHyyQhEs=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8vfilFuS10AziqBuFp9i4UQ4mEHAQUptyNaJk0iquC8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -4591,14 +4591,14 @@ let kComposing=false;
 document.addEventListener("compositionstart",e=>{if(kmId&&e.target.closest("#kmodal"))kComposing=true});
 document.addEventListener("compositionend",e=>{if(!kComposing||e.target.closest(".cm-content"))return;   // the editor tells it again, when it has read the word
   kComposing=false;setTimeout(kSync)});   // Firefox gives the box its last letters after this event
-const kLines=d=>d.items?d.items.map(i=>i.t).filter(t=>t.trim()).join("\n"):d.text;
+const kAsText=d=>d.items?d.items.map(i=>i.t).filter(t=>t.trim()).join("\n"):d.text;
 function kSync(){
   const n=notes.find(x=>x.id===kmId);if(!n||!kmD||kComposing)return;
   const now=kDraft(n),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);let hit=false;
   if(kmD.title.trim()===kmO.title.trim()&&now.title.trim()!==kmO.title.trim()){kmD.title=kmO.title=now.title;hit=true}
   if(!now.items!==!kmD.items){   // made a list, or a text, on another device: what is typed here goes along
     if(kmD.items)lwItem("km");
-    const t=kMerge(kLines(kmO),kLines(kmD),kLines(now)),left=now.items||[];
+    const t=kMerge(kAsText(kmO),kAsText(kmD),kAsText(now)),left=now.items||[];
     kmD.items=now.items&&t.split("\n").filter(x=>x.trim()).map(x=>{const i=left.findIndex(y=>y.t.trim()===x.trim());return i<0?{id:"i"+sid(),t:x,done:false}:left.splice(i,1)[0]});
     kmD.text=now.items?now.text:t;Object.assign(kmO,{...kDraft(n),title:kmO.title});hit=true
   }else if(now.items&&!same(now.items,kmO.items)){
@@ -8083,7 +8083,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="983896821745";
+const NV_ID="513825820325";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -11143,20 +11143,19 @@ function mdTyped(box,u){
   box.write(u.state.doc.toString());
   box.ta.dispatchEvent(new Event("input",{bubbles:true}))}
 
-/* written by the page: only the lines that differ change, each place on its own, so the cursor stays and undo still finds what was typed between them;
-   undo does not take these back, they were not typed here */
+/* written by the page: only the parts that differ change, each by itself, so the cursor and what undo knows of the lines between them stay in place.
+   Undo does not take it back, it was not typed here */
 function mdTake(box,t){
   const old=box.view.state.doc.toString();if(old===t)return;
-  const A=old.split("\n"),at=[0];for(const l of A)at.push(at[at.length-1]+l.length+1);   // where each line starts
-  const changes=lineHunks(A,t.split("\n")).map(([s,e,add])=>{
-    const x=add.join("\n");
-    /* whole lines come and go with the line break before them, or after them at the top */
-    if(s===e)return s?{from:at[s]-1,insert:"\n"+x}:{from:0,insert:x+"\n"};
-    if(!add.length)return s?{from:at[s]-1,to:at[e]-1}:{from:0,to:at[e]};
-    const o=old.slice(at[s],at[e]-1),n=Math.min(o.length,x.length);let a=0,b=0;
-    while(a<n&&o[a]===x[a])a++;
-    while(b<n-a&&o[o.length-1-b]===x[x.length-1-b])b++;
-    return {from:at[s]+a,to:at[e]-1-b,insert:x.slice(a,x.length-b)}});
+  const A=old.split("\n"),at=[0];for(const l of A)at.push(at[at.length-1]+l.length+1);
+  const changes=lineHunks(A,t.split("\n")).map(([s,e,put])=>{
+    /* whole lines, with the line break before them, or after them at the top */
+    let from=at[s],to=at[e],ins=put.map(l=>l+"\n").join("");
+    if(e===A.length){to=old.length;ins=ins.slice(0,-1);if(s&&!put.length)from--;else if(s===e){from=to;ins="\n"+ins}}
+    const was=old.slice(from,to),n=Math.min(was.length,ins.length);let a=0,b=0;
+    while(a<n&&was[a]===ins[a])a++;
+    while(b<n-a&&was[was.length-1-b]===ins[ins.length-1-b])b++;
+    return {from:from+a,to:to-b,insert:ins.slice(a,ins.length-b)}});
   box.view.dispatch({changes,annotations:[mdSet.fromPage.of(true),mdCm.Transaction.addToHistory.of(false)]})}
 
 /* as a textarea does at its maxlength: what fits goes in. Here it also says why */
