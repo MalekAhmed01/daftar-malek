@@ -95,7 +95,7 @@ for build in (None, SB_BUILD):
         ok(not pg.evaluate(ov), "notes beside the video")
         pg.click("[data-wv-lay=under]"); ok(until(pg, ov) and over_slot(pg), "or under it, the player follows")
         n = f.evaluate("got.length"); pg.click("[data-wv-lay=full]")
-        ok(until(pg, "document.body.classList.contains('wv-full')") and until(pg, ov) and over_slot(pg), "the full screen: the video above, the notes under it")
+        ok(until(pg, "document.body.classList.contains('wv-full')") and until(pg, ov) and until(pg, "document.querySelector('#wv-player.wv-float')"), "a wide full screen: the writing fills it and the video floats over it")
         ok(pg.locator("#side:visible").count() == 0 and pg.locator("header:visible").count() == 0, "with no menu")
         ok(until(pg, "document.querySelector('#view .wv-notes').getBoundingClientRect().bottom<=innerHeight+1&&document.documentElement.scrollHeight<=innerHeight+1"), "all of it on one screen")
         pg.click("#w-text"); pg.keyboard.type("in full "); ok("in full" in pg.input_value("#w-text"), "writing works there")

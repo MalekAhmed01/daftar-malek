@@ -2,7 +2,7 @@
 from watchmock import *
 
 def big(pg):
-    pg.set_viewport_size({"width": 2560, "height": 1300}); seed(pg); item(pg, 0); ok(pg.evaluate("ctZoom()") > 1 and over_slot(pg), "on a very wide screen the player is over its place: %s %s" % (box(pg, "#view .wv-slot"), box(pg, "#wv-player"))); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.wait_for_timeout(400); b = box(pg, "#view .wv-notes"); ok(b["y"] + b["height"] <= 1301 and over_slot(pg), "and in the full screen the notes end on the screen: %s" % b)
+    pg.set_viewport_size({"width": 2560, "height": 1300}); seed(pg); item(pg, 0); ok(pg.evaluate("ctZoom()") > 1 and over_slot(pg), "on a very wide screen the player is over its place: %s %s" % (box(pg, "#view .wv-slot"), box(pg, "#wv-player"))); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.wait_for_timeout(400); b, p = box(pg, "#view .wv-notes"), box(pg, "#wv-player"); ok(b["y"] + b["height"] <= 1301 and p["y"] + p["height"] <= 1300 and apart(p, box(pg, "#view .wv-ctl")), "and in the full screen the notes end on the screen, and the player floats clear of its buttons: %s %s" % (b, p))
 
 def windows(pg):
     seed(pg); go(pg, "list/c_a"); act = "document.activeElement.id"
