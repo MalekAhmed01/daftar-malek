@@ -198,7 +198,8 @@ function wvFullPaint(){
 /* the phone's keyboard makes the screen shorter: the writing stays above it */
 function wvFit(){const v=window.visualViewport;if(wvFull&&v)document.documentElement.style.setProperty("--wv-vh",v.height+"px");else document.documentElement.style.removeProperty("--wv-vh");
   /* a phone on its side, or with its keyboard open */
-  document.body.classList.toggle("wv-low",wvFull&&(v?v.height:innerHeight)<540)}
+  document.body.classList.toggle("wv-low",wvFull&&(v?v.height:innerHeight)<540);
+  if(wvPid)wvPlace()}
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(wvFull){wvFit();wvPlace()}});
 document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreenElement){wvBig=false;wvUnfull()}});
 /* asked before any window has closed itself: the same Escape does not also leave the full screen */

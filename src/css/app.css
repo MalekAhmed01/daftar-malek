@@ -2372,9 +2372,15 @@ html body.k-docked:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--kpane) +
 html body.has-wvmini :is(.overlay,.ct-scrim,.ai-ov){padding-bottom:calc(var(--wv-h) + 24px);box-sizing:border-box}
 html body.has-wvmini :is(.overlay,.ct-scrim)>*{max-height:100%}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
-body{--wv-wide:min(var(--wv-w,356px),100vw - 32px,(100dvh - 140px)*16/9);--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+body{--wv-wide:min(var(--wv-w,var(--wv-def,356px)),100vw - 32px,(100dvh - 140px)*16/9);--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
+/* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
+body.wv-afloat{--wv-def:520px}
+.wv-afloat.wv-full .wv-side{order:1}.wv-afloat.wv-full .wv-slot{display:none}.wv-afloat.wv-full .wv-notes{max-width:none}.wv-afloat.wv-full .wv-ctl{margin-top:0}
+html body.wv-afloat.wv-afloat #wv-player.wv-float{--wv-l:16px;--wv-b:calc(72px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + 72px + env(safe-area-inset-bottom,0px))}
+.wv-afloat #wv-player .wv-mini-shut{display:none}
 @media (min-width:960px){
   html:has(body.has-wvmini){scroll-padding-bottom:calc(var(--wv-h,246px) + 24px)}
   html body.dz.has-wvmini .wrap>.maincol{padding-bottom:calc(var(--wv-h) + 24px)!important}

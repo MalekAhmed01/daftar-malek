@@ -44,14 +44,18 @@ function wvPlace(){
   const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
   if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvStop();return}
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
-  const mini=!!wvPid&&(!slot||over);box.classList.toggle("wv-yt",!!v&&wvKind(v)!=="spotify");
-  box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
+  /* a wide full screen is all writing, and the video floats over it */
+  const afloat=!!slot&&wvAfloat();document.body.classList.toggle("wv-afloat",afloat);
+  const mini=!!wvPid&&(!slot||over||afloat);box.classList.toggle("wv-yt",!!v&&wvKind(v)!=="spotify");
+  box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!mini);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
   wvSpot(mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
   /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
-  const r=slot&&!over&&slot.getBoundingClientRect();
+  const r=slot&&!mini&&slot.getBoundingClientRect();
   const to=r?{top:r.top+scrollY+"px",left:r.left+scrollX+"px",width:r.width+"px",height:r.height+"px"}:{top:"",left:"",width:"",height:""};
   for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
+/* a narrow or a low screen has no room to float it over the writing: the two stay apart there */
+function wvAfloat(){return wvFull&&innerWidth>=960&&!document.body.classList.contains("wv-low")}
 /* the small player where it was put (app.css does the sums). A window over the page has it in its own corner, at its own size */
 function wvSpot(mini){
   const over=mini&&wvCovered();
