@@ -72,7 +72,9 @@ with page(390,844) as pg:
 # a computer: the longest title takes three lines at most, and the line under it stays
 PHONE[0]=False
 with page(1280,720) as pg:
-    pg.evaluate("()=>{pomo={id:'',title:'x',kind:'focus',start:Date.now(),len:1500000};goView('today');paintPomo()}"); line=pg.evaluate("document.querySelector('.pomo-nm').offsetHeight")
+    pg.evaluate("()=>{pomo={id:'',title:'x',kind:'focus',start:Date.now(),len:1500000};goView('today');paintPomo()}")
+    # the font of this weight may still be on its way, and a line is lower in the one that stands in until it arrives: 20 and not 22, so three lines looked like more
+    line=pg.evaluate("async()=>{const e=document.querySelector('.pomo-nm');e.offsetHeight;await document.fonts.ready;return e.offsetHeight}")
     for done_ in (False,True):
         pg.evaluate("d=>{pomo={id:'',title:'Prepare the long lesson about networks and routers '.repeat(4).slice(0,160),kind:'focus',start:Date.now(),len:1500000,...(d?{doneAt:Date.now()}:{})};goView('today');paintPomo()}",done_); pg.wait_for_timeout(150)
         m=pg.evaluate("(()=>{const e=document.querySelector('.pomo-nm'),w=document.querySelector('.pomo-what'),s=w.querySelector('small');return [e.offsetHeight,s.getBoundingClientRect().bottom<=w.getBoundingClientRect().bottom+1]})()")

@@ -1,4 +1,5 @@
-# A trial build of every pull request at /pr-preview/pr-<number>/, removed when the pull request closes.
+# A trial build of every pull request at /pr-preview/pr-<number>/, removed when the pull request closes, or by the next deploy when that did not happen
+# (scripts/old_previews.sh).
 # A preview is the trial copy (scripts/patch_trial.py): the page people use at /, with invented rows kept in the visitor's own browser.
 # It has no key and no Supabase project, so this build gets no secret. Pull requests from forks get no preview (no write token for them).
 name: Preview
