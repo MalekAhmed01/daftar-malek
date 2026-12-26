@@ -2361,9 +2361,11 @@ body #wv-ov{align-items:flex-start;padding-top:12vh}
 #wv-player.wv-float .wv-screen{height:calc(var(--wv-h) - 46px);background:#000;border-radius:0 0 calc(var(--ct-r-lg) - 1px) calc(var(--ct-r-lg) - 1px)}
 .wv-float .wv-mini{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.wv-float .wv-mini .wv-mini-title{cursor:inherit}
 body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}body.wv-held iframe{pointer-events:none}
-.wv-edge{position:absolute;touch-action:none;width:10px;top:10px;bottom:10px}.wv-edge[data-e="l"]{left:-11px;cursor:ew-resize}.wv-edge[data-e="r"]{right:-11px;cursor:ew-resize}
-.wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:16px;height:16px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
-.wv-edge:is([data-e="tl"],[data-e="bl"]){left:-11px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-11px}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
+.wv-edge{position:absolute;touch-action:none;width:12px;top:10px;bottom:10px}.wv-edge[data-e="l"]{left:-13px;cursor:ew-resize}.wv-edge[data-e="r"]{right:-13px;cursor:ew-resize}
+/* above, it may take a few pixels of the bar; the other sides stay wholly outside the video */
+.wv-edge:is([data-e="t"],[data-e="b"]){width:auto;height:14px;left:10px;right:10px;cursor:ns-resize}.wv-edge[data-e="t"]{top:-10px;bottom:auto}.wv-edge[data-e="b"]{bottom:-15px;top:auto}
+.wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:18px;height:18px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
+.wv-edge:is([data-e="tl"],[data-e="bl"]){left:-19px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-19px}.wv-edge:is([data-e="bl"],[data-e="br"]){bottom:-19px!important}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
 .wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
 .wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-size{display:grid}
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}

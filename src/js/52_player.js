@@ -116,8 +116,8 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
     const dx=e.clientX-h.x,dy=e.clientY-h.y;
     if(!h.on){if(Math.hypot(dx,dy)<5)return;h.on=true;p.setPointerCapture(h.id);document.body.classList.add("wv-held")}
     if(!h.e){wvDragTo(h.r.left+dx,h.r.top+dy);return}
-    const x=h.e.includes("l")?-dx:dx,y=(h.e[0]==="t"?-dy:dy)*16/9;
-    wvWide(h.r.width+(h.e.length>1&&Math.abs(y)>Math.abs(x)?y:x));
+    const x=h.e.includes("l")?-dx:dx,y=(h.e[0]==="t"?-dy:dy)*16/9;   // the height follows the width, in the shape of the video
+    wvWide(h.r.width+(h.e==="t"||h.e==="b"||h.e.length>1&&Math.abs(y)>Math.abs(x)?y:x));
     const r=p.getBoundingClientRect();   // the opposite side stays where it was
     wvDragTo(h.e.includes("l")?h.r.right-r.width:h.r.left,h.e[0]==="t"?h.r.bottom-r.height:h.r.top)});
   const drop=e=>{
