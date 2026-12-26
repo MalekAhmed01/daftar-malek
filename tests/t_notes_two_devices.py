@@ -138,7 +138,8 @@ def both_kinds(kw):
         k = notes(pg)["k1"]; ok(items(pg) == [*OLD.split("\n"), "كلام هنا", "بعدها"] and k["text"] == "", f"the next save makes it one list: {items(pg)} {k['text']!r}")
     with page(*LAPTOP, **kw) as pg:   # an item added here, a text there
         start(pg, text="", items=ITEMS); pg.fill('[data-klnew="km"]', "كلام هنا"); other(pg, text="لبن\nعيش\nجبنة\nمن هناك", items=None); close(pg); asks(pg)
-        t = pg.inner_text('.kcard[data-nid="k1"]'); ok(all(x in t for x in ("كلام هنا", "لبن", "عيش", "جبنة", "من هناك")), f"a list here, a text there: the card shows all of it: {t!r}")
+        CARD = """document.querySelector('.kcard[data-nid="k1"]').innerText"""   # drawn a moment after the answer arrives
+        ok(until(pg, "['كلام هنا','لبن','عيش','جبنة','من هناك'].every(x=>" + CARD + ".includes(x))"), f"a list here, a text there: the card shows all of it: {pg.evaluate(CARD)!r}")
     with page(*LAPTOP, **kw) as pg:   # both devices show the joined list, and each adds an item to it
         start(pg, text="", items=ITEMS); other(pg, text="سطر هناك"); asks(pg); takes(pg, "document.querySelectorAll('#kmodal [data-kli]').length===4", "a list with a line beside it: both show")
         pg.fill('[data-klnew="km"]', "من هنا"); other(pg, text="", items=[*ITEMS, {"id": pg.evaluate(JOINED, "سطر هناك"), "t": "سطر هناك", "done": False}, {"id": "x9", "t": "من هناك", "done": False}]); close(pg)
