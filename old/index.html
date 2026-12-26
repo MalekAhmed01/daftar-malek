@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IVnDjFD1qd4nYZVAB49Y1ChlrHliUy/pxLo5og5RxIM=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4eZAC79OHUQ14wusYt4AT0VLpomEnmHWrbxC7RjK5tU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob:; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -397,15 +397,11 @@ html body .ds-c[aria-pressed="true"]{background:var(--accent-soft);color:var(--a
 .skip-link:focus{transform:none;outline:3px solid var(--accent)}
 #view:focus{outline:none}
 
-.task .meta .tag.ev-n,.sub .meta .tag.ev-n{color:var(--muted)}
-.task .meta .tag.ev-n.hot,.sub .meta .tag.ev-n.hot{color:var(--red)}
 .ev-back{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
 .ev-sheet{background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto}
 .ev-sheet h2{font-size:17px;margin:0}.ev-sheet p{margin:0;color:var(--muted);font-size:13px}
 .ev-sheet .btn{width:100%;min-height:44px}.ev-sheet .btn[disabled]{opacity:.5}
 .ev-sheet label{display:flex;flex-direction:column;gap:4px;font-size:13px}.ev-sheet input,.ev-sheet select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
-.ev-sheet .ev-chips{display:flex;flex-wrap:wrap;gap:6px}.ev-sheet .ev-chips .ds-c{font:inherit;font-size:13px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
-.ev-sheet .ev-row{display:flex;gap:8px}.ev-sheet .ev-row .btn{flex:1}
 body .qa-kindnew{font:inherit;font-size:13px;padding:0 10px;min-height:32px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;width:120px}
 /* 3 Dec: tabs inside Work */
 .wt-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 0 10px}
@@ -1517,10 +1513,10 @@ body header .ai-fab .lbl{display:none}
 body header .ai-fab:hover{background:var(--paper)}body header .ai-fab:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 /* round 5: priority shape, run labels, header line, late decisions */
 /* no inset here: on finger screens ::before is also the 44px tap area (body .check::before above) */
-body :is(.task,.sub).p-red:not(.is-done,.ticking)>.check::before,html body #editor .ed-check.p-red:not(.is-done)::before{content:"!";content:"!"/"";display:grid;place-items:center;font:600 13px/1 var(--f-body);color:var(--red)}
-@media (hover:hover){body :is(.task,.sub).p-red:not(.is-done,.ticking)>.check:hover::before{content:none}}
-body .task.p-red>.check,body .sub.p-red>.check{border-width:2.5px;background:color-mix(in srgb,var(--red) 16%,transparent)}
-body .task.p-black>.check,body .sub.p-black>.check{border-style:dashed}
+body :is(.task,.sub,.nd-row).p-red:not(.is-done,.ticking)>.check::before,html body #editor .ed-check.p-red:not(.is-done)::before{content:"!";content:"!"/"";display:grid;place-items:center;font:600 13px/1 var(--f-body);color:var(--red)}
+@media (hover:hover){body :is(.task,.sub,.nd-row).p-red:not(.is-done,.ticking)>.check:hover::before{content:none}}
+body .task.p-red>.check,body .sub.p-red>.check,body .nd-row.p-red>.check{border-width:2.5px;background:color-mix(in srgb,var(--red) 16%,transparent)}
+body .task.p-black>.check,body .sub.p-black>.check,body .nd-row.p-black>.check{border-style:dashed}
 body .task.is-done .check{border-style:solid}
 .pri-run{display:flex;align-items:center;gap:6px;padding:8px 16px 0;line-height:16px;font-size:13px;font-weight:600;color:var(--muted);border-top:1px solid var(--line)}
 body .pri-run+.task{border-top:0;padding-top:6px}
@@ -2325,6 +2321,21 @@ body.sh-alone :is(#side,#segs,#tabs,#ai-fab,#hd-more,#counts,.s-menu,header [dat
 .moved ul,#bt-late ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;width:100%}.moved li,#bt-late li{overflow-wrap:anywhere}.moved small,#bt-late small{font-size:13px;color:var(--muted)}
 .nb-moved .jp-prompts{display:none}
 
+/* «تحتاج إلى موعد» (48_needs_a_day.js): the name opens the task, the three choices sit beside it and drop under it on a phone */
+.nd h2 .h-t{font-size:15px}
+.nd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line)}
+.nd-t{all:unset;cursor:pointer;flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:right}
+.nd-t .title{overflow-wrap:anywhere}
+.nd-t small{color:var(--muted);font-size:12px}
+.nd-t:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:6px}
+.nd-acts{display:flex;gap:6px;margin-inline-start:auto}
+.ed-count{color:var(--muted);font-size:13px}
+.ed-count[hidden]{display:none}
+@media (pointer:coarse){
+  .nd-acts .mini,.nd-t{min-height:44px;min-width:44px}
+  /* the finger rule above gives .fold 40px with !important */
+  html body #view .nd .fold{min-height:44px!important}
+}
 /* the arrows of the habits and money months are drawn, like the date picker's */
 .hb-nav .btn svg,.mny-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 /* a content card's title is its button */
@@ -2401,6 +2412,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
       <div class="ed-pop" id="ed-pripop" hidden></div>
     </div>
     <span class="ed-crumb" id="ed-crumb"></span>
+    <small class="ed-count" id="ed-count" hidden></small>
     <div class="ed-par" id="ed-par-row" hidden><div class="note parent-of" id="ed-parent" hidden></div><button class="mini" type="button" id="ed-promote">خليه تاسك أساسي</button></div>
     <div class="field ed-tf"><label for="f-title">التاسك</label><textarea id="f-title" rows="1" required maxlength="160" placeholder="مثلاً: تسليم فيديو الطعمية"></textarea></div>
     <div class="field ed-nf" id="notes-wrap"><label for="f-notes" class="ed-sr">ملاحظات</label><textarea id="f-notes" maxlength="1000" rows="1" placeholder="ملاحظات"></textarea></div>
@@ -2529,7 +2541,7 @@ const isTop=t=>!parentOf(t)&&!(t.lessonOf&&t.status!=="done"&&!t.planDate);
 const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;
 /* «لـ» + a word: «الأحد» → «للأحد», «بكره» → «لبكره», «20 ديسمبر» → «لـ20 ديسمبر» */
 const lTo=x=>/^ال/.test(x)?"لل"+x.slice(2):/^[0-9٠-٩]/.test(x)?"لـ"+x:"ل"+x;
-function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])]};
+function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])],ppFrom:t.ppFrom||"",park:t.park||null};
   return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;await p;render()}}
 let expanded=new Set();try{localStorage.removeItem("expanded")}catch(_){}
 
@@ -2539,7 +2551,7 @@ const isOpen=t=>t.status!=="done";
 const DOW=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const repDue=t=>!!(t.repeat&&(t.repeat.days||[]).includes(new Date().getDay()));
 const isLong=t=>!!t&&!t.parentId&&(!!t.long||!!t.course||!!t.book||tasks.some(x=>x.parentId===t.id));
-const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())));
+const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
 const repText=r=>{const d=(r&&r.days)||[];if(d.length===7)return "كل يوم";return "كل "+[6,0,1,2,3,4,5].filter(x=>d.includes(x)).map(x=>DOW[x]).join(" و")};
 
 function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=false,lateRow=false,inProj=false,extra=null}={}){
@@ -2568,11 +2580,15 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   if(late&&!t.repeat&&view!=="today")meta.push(`<span class="tag">من ${esc(fmtDay(t.planDate).split("،")[0])}</span>`);
   if(!done&&view!=="today"&&!late&&t.planDate&&t.planDate>today())meta.push(`<span class="tag day">${esc(dayLabel(t.planDate))}</span>`);
   if(t.repeat&&!done)meta.push(`<span class="tag rep">↻ ${esc(repText(t.repeat))}</span>`);
-  {const ec=evChip(t);if(ec)meta.push(ec)}
+  if(t.park&&!done)meta.push(`<span class="tag">لاحقاً</span>`);
+  if(view!=="today"&&needsDay(t))meta.push(`<span class="tag day">تحتاج إلى موعد</span>`);
   const fm=focusOf(t);if(fm)meta.push(`<span class="tag" title="وقت التركيز">⏱ ${fmtMin(fm)}</span>`);
   const planned=t.planDate&&t.planDate>=today();
-  const onT=t.repeat?inToday(t):(planned||late);
-  const planBtn=(!done&&showPlan)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&t.planDate&&t.planDate<=today()&&!(t.noteId&&t.noteKind!=="task")?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
+  /* in the box it is not «today» whatever its old day says; with a deadline at hand it is, with no day at all */
+  const onT=t.repeat?inToday(t):!needsDay(t)&&(planned||late||(view==="today"&&dueSoon(t)));
+  /* shown by its deadline while given a later day: nothing to press would change the page */
+  const held=view==="today"&&!t.repeat&&t.planDate>today()&&dueSoon(t);
+  const planBtn=(!done&&showPlan&&!held)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
     ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
@@ -2580,15 +2596,15 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
 }
 function subRow(s){
   const done=s.status==="done";
-  const planned=!done&&s.planDate&&s.planDate>=today(), late=!done&&s.planDate&&s.planDate<today();
+  const planned=!done&&s.planDate&&s.planDate>=today(), late=!done&&s.planDate&&s.planDate<today(), onS=(planned||late)&&!needsDay(s);
   const meta=[];
   if(s.due)meta.push(`<span class="tag ${!done&&s.due<today()?"late":""}">ديدلاين ${esc(fmtDay(s.due))}</span>`);
   if(late)meta.push(`<span class="tag late">متأجل من ${esc(fmtDay(s.planDate))}</span>`);
-  {const ec=evChip(s);if(ec)meta.push(ec)}
+  if(s.park&&!done)meta.push(`<span class="tag">لاحقاً</span>`);
   return `<div class="sub p-${esc(s.pri||"black")} ${done?"is-done":""}">
     <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(s.id)}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
-    ${done?"<span></span>":`<button class="mini ${planned||late?"on":""}" ${(planned||late)&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}"`} type="button">${planned||late?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
+    ${done?"<span></span>":`<button class="mini ${onS?"on":""}" ${onS&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}"`} type="button">${onS?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
 }
 function subsBlock(t,subs){
   return `<div class="subs">${subs.map(subRow).join("")}
@@ -2987,7 +3003,7 @@ function aiContext(){
   const rank=t=>(inToday(t)?0:1)*10+({red:0,blue:1,black:2}[t.pri]??3)+(t.due?-.5:0);
   const allOpen=tasks.filter(t=>t.status!=="done").sort((a,b)=>rank(a)-rank(b)||(a.due||"9").localeCompare(b.due||"9"));
   const open=allOpen.slice(0,120), more=allOpen.length-open.length;
-  const line=t=>{const p=parentOf(t);return [t.id,t.title,AREA[t.area]||t.area,t.pri,t.client||"",t.due?"ديدلاين "+t.due:"",inToday(t)?"في النهارده":(t.planDate?"متحط "+t.planDate:""),p?"فرعي تحت "+p.id:"",t.repeat?"بيتكرر "+repText(t.repeat):"",subsOf(t.id).length?`${subsOf(t.id).filter(s=>s.status==="done").length}/${subsOf(t.id).length} فرعي`:""].filter(Boolean).join(" | ")};
+  const line=t=>{const p=parentOf(t);return [t.id,t.title,AREA[t.area]||t.area,t.pri,t.client||"",t.due?"ديدلاين "+t.due:"",inToday(t)?"في النهارده":needsDay(t)?"تحتاج إلى موعد":(t.planDate?"متحط "+t.planDate:""),p?"فرعي تحت "+p.id:"",t.repeat?"بيتكرر "+repText(t.repeat):"",subsOf(t.id).length?`${subsOf(t.id).filter(s=>s.status==="done").length}/${subsOf(t.id).length} فرعي`:""].filter(Boolean).join(" | ")};
   const d7=plusDays(-6);
   const done=tasks.filter(t=>t.status==="done"&&t.doneDate>=d7&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,40).map(t=>`${t.doneDate} | ${t.title} | ${AREA[t.area]||""}`);
   const rd=(routineDays[today()]||{}).done||{};
@@ -3880,8 +3896,9 @@ function todayView(todayList,doneToday){
   return dsBar()+dsCards()+meetStrip()+quickAdd2()+
     `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${esc(i.id)}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
       </div>`+
-    goalsBox("today")+
+    goalsBox("today")+ndBox()+
     (todayList.length?"":doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">عرض القادم</button></div>`
+      :tasks.some(needsDay)?`<div class="empty big-empty">لا مهام لليوم. اختر من «تحتاج إلى موعد»، أو اكتب مهمة جديدة.</div>`
       :`<div class="empty big-empty">يومك فاضي. اكتب أول تاسك فوق<span class="kbd-hint"> ودوس Enter</span>.</div>`)+
     grp("t:late","متأخر",sortTasks(late),{timer:true,lateRow:true},"",`<button type="button" class="late-all" data-lateall="1">كلهم للنهارده</button>`)+
     grp("t:plan","النهارده",plan,{timer:true})+
@@ -3891,16 +3908,18 @@ function todayView(todayList,doneToday){
       return dl.length?foldSection("t:drop",`<span class="h-t">اتشالت النهارده</span>`,dl,{showPlan:false},""):""})()+cdnPin()}   // the sheet's reminder and the countdown show here only without the side panel (app.css); with it they are in dockSummary
 
 document.addEventListener("click",async e=>{
-  const rm=e.target.closest("[data-rowmenu]");if(rm){const t=tasks.find(x=>x.id===rm.dataset.rowmenu);if(!t)return;const onT=inToday(t)||(t.planDate&&t.planDate>today());
+  const rm=e.target.closest("[data-rowmenu]");if(rm){const t=tasks.find(x=>x.id===rm.dataset.rowmenu);if(!t)return;const onT=planOn(t);
+    /* no «remove from today» for a task its deadline holds there */
+    const stuck=view==="today"&&onT&&dueHolds(t)&&!(t.planDate>today());
     openMenu(rm,`<button type="button" role="menuitem" data-pomo="${esc(t.id)}">${IC.play}<span>ابدأ التايمر</span></button>
-      <button type="button" role="menuitem" data-plan="${esc(t.id)}"><span>${onT?(view==="today"?"شيله من النهارده (من غير يوم)":"شيله من يومه"):"حطه النهارده"}</span></button>
+      ${stuck?"":`<button type="button" role="menuitem" data-plan="${esc(t.id)}"><span>${onT?(view==="today"?"شيله من النهارده (من غير يوم)":"شيله من يومه"):"حطه النهارده"}</span></button>`}
       ${!t.repeat&&t.planDate&&t.planDate<today()&&!isLong(t)?`<button type="button" role="menuitem" data-keeptoday="${esc(t.id)}"><span>النهارده</span></button>`:""}
       ${t.repeat?"":`<button type="button" role="menuitem" data-tomorrow="${esc(t.id)}"><span>بكره</span></button>`}
       ${t.repeat?"":`<button type="button" role="menuitem" data-dayother="${esc(t.id)}"><span>يوم تاني…</span></button>`}
       <button type="button" role="menuitem" data-edit="${esc(t.id)}"><span>افتح التفاصيل</span></button>
       <button type="button" role="menuitem" class="pop-del" data-rowdel="${esc(t.id)}"><span>امسح</span></button>`,"حاجات تانية");return}
-  const tm=e.target.closest("[data-tomorrow]");if(tm){const t=tasks.find(x=>x.id===tm.dataset.tomorrow);if(!t)return;if((t.planDate||"")===plusDays(1)){toast("هو أصلاً بكره");return}const was=t.planDate||"";
-    toast(was&&was<=today()?"اتأجل لبكره":"اتنقل لبكره",undoMove(t),t.id);if(!await write(t.id,{planDate:plusDays(1)}))return;render()}});
+  const tm=e.target.closest("[data-tomorrow]");if(tm){const t=tasks.find(x=>x.id===tm.dataset.tomorrow);if(!t)return;if((t.planDate||"")===plusDays(1)){toast("هو أصلاً بكره");return}const was=needsDay(t)?"":t.planDate||(dueSoon(t)?today():"");
+    toast(dueStays(t)?"نُقلت إلى الغد، وتبقى ظاهرة لأن موعدها النهائي حلّ":was&&was<=today()?"اتأجل لبكره":"اتنقل لبكره",undoMove(t),t.id);if(!await write(t.id,{planDate:plusDays(1)}))return;render()}});
 
 document.addEventListener("change",e=>{if(e.target.id==="snd-on"){tickOn=e.target.checked;try{localStorage.setItem("tickSound",tickOn?"1":"0")}catch(_){}if(tickOn)sndDone()}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-sndtest]")){const o=tickOn;tickOn=true;sndDone();setTimeout(sndUndo,700);tickOn=o}});
@@ -3914,13 +3933,13 @@ function foldSectionP(key,title,list,opts,act=""){const shut=key==="t:late"?late
 {const hs=document.querySelector("header .h-sub"),c=document.getElementById("counts");if(hs&&c)hs.append(c)}
 
 document.addEventListener("click",async e=>{
-  const k=e.target.closest("[data-keeptoday]");if(k){const t=tasks.find(x=>x.id===k.dataset.keeptoday);if(!t)return;const was=t.planDate;
-    await write(t.id,{planDate:today()});render();toast("اتحط في النهارده",async()=>{await write(t.id,{planDate:was});render()});return}
+  const k=e.target.closest("[data-keeptoday]");if(k){const t=tasks.find(x=>x.id===k.dataset.keeptoday);if(!t)return;const undo=undoMove(t);
+    await write(t.id,{planDate:today()});render();toast("اتحط في النهارده",undo);return}
   if(!e.target.closest("[data-lateall]"))return;
   const late=tasks.filter(t=>inToday(t)&&!t.repeat&&!isLong(t)&&t.planDate&&t.planDate<today());if(!late.length)return;
-  const was=late.map(t=>[t.id,t.planDate]);
+  const was=late.map(undoMove);
   window.evSrc="bulk";try{for(const t of late)await write(t.id,{planDate:today()})}finally{window.evSrc=null}
-  render();toast(late.length===1?"اتحط في النهارده":`اتحطوا في النهارده (${late.length})`,async()=>{for(const [id,d] of was)await write(id,{planDate:d});render()})});
+  render();toast(late.length===1?"اتحط في النهارده":`اتحطوا في النهارده (${late.length})`,async()=>{for(const undo of was)await undo()})});
 
 let rtOpen=false;
 const rtFold=()=>{if(rtOpen||!routineItems.length)return false;const rd=(routineDays[today()]||{}).done||{};return routineItems.every(i=>rd[i.id])};
@@ -3935,12 +3954,12 @@ const isDesk=()=>matchMedia("(min-width:960px)").matches;
 addEventListener("resize",()=>{try{paintShell()}catch(_){}});
 
 const lessonTask=(tid,cid,lid)=>{const all=tasks.filter(x=>x.lessonOf===tid&&x.lesson===cid+"|"+lid);return all.find(x=>x.status!=="done")||all[0]||null};
-function lesTodayBtn(t,ch,l){const lt=lessonTask(t.id,ch.id,l.id);const on=!!lt&&lt.status!=="done"&&!!lt.planDate&&lt.planDate<=today();
+function lesTodayBtn(t,ch,l){const lt=lessonTask(t.id,ch.id,l.id);const on=!!lt&&lt.status!=="done"&&onDay(lt);
   return `<button type="button" class="c-today ${on?"on":""}" data-lestoday="${esc(t.id)}|${esc(ch.id)}|${esc(l.id)}" aria-pressed="${on}" aria-label="${esc(l.t)}: ${on?"شيله من النهارده":"حطه النهارده"}">${on?"✓ النهارده":"+ النهارده"}</button>`}
 async function lessonToToday(tid,cid,lid){const c=tasks.find(x=>x.id===tid);if(!c||!c.course)return;
   const ch=c.course.chapters.find(h=>h.id===cid),l=ch&&ch.lessons.find(y=>y.id===lid);if(!l)return;
   const lt=lessonTask(tid,cid,lid);
-  if(lt&&lt.status!=="done"){const on=lt.planDate&&lt.planDate<=today();await write(lt.id,{planDate:on?"":today()});render();toast(on?"اتشال من النهارده":"اتحط في النهارده");return}
+  if(lt&&lt.status!=="done"){const on=onDay(lt);await write(lt.id,{planDate:on?"":today()});render();toast(on?"اتشال من النهارده":"اتحط في النهارده");return}
   if(lt){await applyDone(lt,false,{closeNote:""});await write(lt.id,{planDate:today()});render();toast("اتحط في النهارده");return}
   await write("t"+sid(),{title:l.t,area:c.area,kind:c.kind||"",pri:c.pri||"blue",client:"",stage:"",due:"",notes:"",status:"open",planDate:today(),createdAt:Date.now(),doneAt:null,doneDate:null,lessonOf:tid,lesson:cid+"|"+lid},true);
   render();toast("اتحط في النهارده")}
@@ -3967,7 +3986,7 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
   const p=projProg(t);const pct=p.n?Math.round(p.d/p.n*100):0;
   let nextBtn="";
   if(t.course){const nx=courseNext(t.course);if(nx){const ch=t.course.chapters.find(h=>h.lessons.includes(nx.l));nextBtn=lesTodayBtn(t,ch,nx.l)}}
-  else{const nx=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"))[0];if(nx){const on=nx.planDate&&nx.planDate<=today();nextBtn=`<button type="button" class="c-today ${on?"on":""}" data-plan="${esc(nx.id)}" aria-pressed="${!!on}">${on?"✓ النهارده":"+ النهارده"}</button>`}}
+  else{const nx=sortTasks(subsOf(t.id).filter(x=>x.status!=="done"))[0];if(nx){const on=onDay(nx);nextBtn=`<button type="button" class="c-today ${on?"on":""}" data-plan="${esc(nx.id)}" aria-pressed="${!!on}">${on?"✓ النهارده":"+ النهارده"}</button>`}}
   const subs=subsOf(t.id),open=sortTasks(subs.filter(x=>x.status!=="done")),done=subs.filter(x=>x.status==="done");
   return `<button type="button" class="h-link pj-back" data-nav="proj">‹ المشاريع</button>
     <section class="section pj-head"><div class="pj-meta"><span>${esc(AREA[t.area]||"")}${t.client?" · "+esc(t.client):""}</span>${p.n?`<span class="pj-n">${p.d} من ${p.n}${p.unit?" "+p.unit:""}</span>`:""}</div>
@@ -4531,7 +4550,9 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${esc(k)}" aria-pressed="${k===pk}" class="p-${esc(k)}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
   const due=$("#f-due").value;$("#ed-due-t").textContent=due?"ديدلاين "+edDay(due):"ديدلاين";$("#ed-due").classList.toggle("on",!!due);
   $("#ed-due").classList.toggle("late",!!due&&!done&&due<today());$("#ed-due-x").hidden=!due;
-  if(sync&&!edT&&t){$("#f-today").checked=!!(t.planDate&&t.planDate<=today());$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
+  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-today").dataset.was=$("#f-today").checked?"1":"";$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
+  {const n=t&&!done?ndCount(t):0,c=$("#ed-count");c.hidden=!n;
+    c.textContent=!n?"":needsDay(t)?"تحتاج إلى موعد":n===1?"تأجلت مرة":n===2?"تأجلت مرتين":"تأجلت "+n+" مرات"}
   const on=$("#f-today").checked;{const pd=t&&!t.repeat&&!edT?t.planDate:"";const fut=!on&&pd&&pd>today();
   $("#ed-today").setAttribute("aria-pressed",on||!!fut);$("#ed-today").textContent=on?"✓ النهارده":fut?"✓ "+dayLabel(pd):t&&!t.repeat?"اختار يوم":"النهارده";
   if(t&&!t.repeat){$("#ed-today").setAttribute("aria-haspopup","menu")}else $("#ed-today").removeAttribute("aria-haspopup")}$("#ed-today").hidden=done;
@@ -4775,21 +4796,22 @@ document.addEventListener("change",async e=>{
   if(old)await syncParent(old);if(nw)await syncParent(nw);
   toast(p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده");
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
-function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=t.planDate||"";
-  const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
+function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay(t)?"":t.planDate||"";
+  const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||!!(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
   return it(today(),"النهارده")+
     `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${esc(id)}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
-async function setDay(id,d){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
+async function setDay(id,d,picked){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
   const inEd=editing&&editing.id===id&&!$("#overlay").hidden;if(inEd){try{edFlush()}catch(_){}}
   toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))):"اتشال من يومه",undoMove(t),id);
-  if(!await write(id,{planDate:d},false))return;
-  if(inEd){const c=$("#f-today");if(c)c.checked=!!(d&&d<=today());try{paintEd()}catch(_){}}
+  /* a day chosen from the calendar is a new appointment: the count starts again */
+  if(!await write(id,picked&&d?{planDate:d,ppFrom:ndFresh(d)}:{planDate:d},false))return;
+  if(inEd){const c=$("#f-today");if(c){c.checked=!!(d&&d<=today());c.dataset.was=c.checked?"1":""}try{paintEd()}catch(_){}}
   render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setday]");if(!b)return;e.preventDefault();e.stopPropagation();
   const i=b.dataset.setday.indexOf("|");setDay(b.dataset.setday.slice(0,i),b.dataset.setday.slice(i+1))},true);
-document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||!el.dataset.setdayin||!el.value)return;setDay(el.dataset.setdayin,el.value)});
+document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||!el.dataset.setdayin||!el.value)return;setDay(el.dataset.setdayin,el.value,true)});
 document.addEventListener("click",async e=>{
   const dy=e.target.closest("[data-dayother]");if(dy){e.preventDefault();e.stopPropagation();const a=menuAnchor;const id=dy.dataset.dayother;
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}
@@ -6158,7 +6180,7 @@ async function ctAddToToday(id){
   const existing=ctFindOpenTask(v,cfg);
   if(existing){
     // same button, both ways: in today -> take it out; postponed or never planned -> put it back (no duplicate task)
-    if(inToday(existing)){await write(existing.id,{planDate:""});toast("اتشال من النهارده")}
+    if(inToday(existing)){await write(existing.id,{planDate:""});toast(dueHolds(existing)?"تبقى ظاهرة في «اليوم» لأن موعدها النهائي قريب":"اتشال من النهارده")}
     else{await write(existing.id,{planDate:today()});toast("اتحط في النهارده")}
     if(view==="content")ctPaintDetail();
     return;
@@ -7010,11 +7032,11 @@ function evDays(a,b){const o=[];if(!a||!b||a>b)return o;let d=a;while(d<=b&&o.le
 function evBoot(d){
   evRow=d.exists?d.data()||{}:null;
   const turned=evAcc()&&(evWas!==evOn()||!evSeen);evWas=evOn();evSeen=true;
-  if(turned){if(!evWas){evReady=false;const e=document.getElementById("ev-sheet");if(e)e.remove();if(document.getElementById("dsheet"))dsClose()}setTimeout(render,0)}
+  if(turned){if(!evWas){evReady=false;if(document.getElementById("dsheet"))dsClose()}setTimeout(render,0)}
   if(!evOn())return;
   if(d.exists){const x=d.data()||{};evCfg={since:x.since||"",reasons:Array.isArray(x.reasons)&&x.reasons.length?x.reasons:EV_DEF,hardDays:x.hardDays&&typeof x.hardDays==="object"?x.hardDays:{},
       sheetTime:x.sheetTime||"21:00",hd:x.hd||{min:3,pct:25},offs:Array.isArray(x.offs)?x.offs:[]};evReady=true;
-    if(view==="today")render();setTimeout(()=>{evAutoSoon(0);if(view==="today")evCheckSheet()},2500)}
+    if(view==="today")render();setTimeout(()=>evAutoSoon(0),2500)}
   /* 12 Dec 2026 (review 3.2): the defaults are written only when GitHub itself says the doc is missing, never from the saved copy
      (an old copy on this device would reset `since` for every device); and with create, which a replay drops when the doc exists by then. */
   else if(!evInit&&!d.fromCache){evInit=true;evCfg={since:today(),reasons:EV_DEF,hardDays:{}};evReady=true;try{const r=db.collection("config").doc("eventlog");(r.create||r.set)(evCfg)}catch(_){}}
@@ -7046,34 +7068,26 @@ function evCountFrom(t){
   if(s0&&s0<today()&&!isLong(t))evDays(s0,evAdd(today(),-1)).forEach(d=>s.add(d));
   const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d))n++});return n}
 const evCount=t=>evOn()&&evCfg.since?evCountFrom(t):0;
-function evChip(t){
-  if(!evOn()||!evReady||!evCfg.since||!t||t.status==="done")return "";
-  if(t.park)return `<span class="tag ev-n" title="اتركن بقرار">مركون</span>`;
-  const n=evCount(t);if(!n)return "";
-  return `<span class="tag ev-n ${n>=3?"hot":""}">${n===1?"اتأجل مرة":n===2?"اتأجل مرتين":"اتأجل "+n+" مرات"}</span>`}
 function evPrep(id,data,isNew,old){
   const evs=[];let d=data;const src=window.evSrc||"ui";
-  if(src==="decision")return {data:d,evs,push:false};
+  if(src==="decision")return {data:d,evs};
   const mk=(type,x)=>evBase(type,{...(old||{}),...data,id},x);
-  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:data.planDate||""}));return {data:d,evs,push:false}}
+  if(src==="undo"){if(old)evs.push(mk("undone",{from:old.planDate||"",to:data.planDate||""}));return {data:d,evs}}
   if(isNew){
-    if(data.repeatOf){evs.push(mk("done",{task:data.repeatOf}));return {data:d,evs,push:false}}
+    if(data.repeatOf){evs.push(mk("done",{task:data.repeatOf}));return {data:d,evs}}
     evs.push(mk("created",{}));if(data.planDate)evs.push(mk("planned",{from:"",to:data.planDate}));if(data.status==="done")evs.push(mk("done",{}));
-    return {data:d,evs,push:false}}
-  if(!old)return {data:d,evs,push:false};
-  let push=false;
-  if(old.repeat){if("skip" in data&&data.skip&&data.skip!==(old.skip||""))evs.push(mk("skipped",{}));return {data:d,evs,push}}
+    return {data:d,evs}}
+  if(!old)return {data:d,evs};
+  if(old.repeat){if("skip" in data&&data.skip&&data.skip!==(old.skip||""))evs.push(mk("skipped",{}));return {data:d,evs}}
   const from=old.planDate||"";
   if("planDate" in data&&(data.planDate||"")!==from){
-    const to=data.planDate||"",T=today();let missed=[];
-    if(from&&to&&to>from){push=true;missed=[from,...evDays(evAdd(from,1),evAdd(to,-1)).filter(x=>x<=T)]}
-    else if(from&&!to&&from<=T){push=true;missed=evDays(from,T)}
-    if(push){const pp=[...new Set([...(old.pp||[]),...missed])].sort().slice(-60);d={...d,pp};
+    const to=data.planDate||"",missed=ndMissed(from,to);
+    if(missed.length){const pp=[...new Set([...(old.pp||[]),...missed])].sort().slice(-60);d={...d,pp};
       evs.push(mk("rescheduled",{from,to,n:evCountFrom({...old,planDate:to,pp,status:"open"}),reasonText:""}))}
     else evs.push(mk("planned",{from,to}));
     if(to&&old.park)d={...d,park:null}}
   if("status" in data&&data.status!==old.status){if(data.status==="done")evs.push(mk(data.closeNote?"dropped":"done",{}));else evs.push(mk("reopened",{}))}
-  return {data:d,evs,push}}
+  return {data:d,evs}}
 async function write(id,data,isNew){
   // a task that is opened again was not delivered (#167): every way of opening it comes through here
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
@@ -7081,19 +7095,26 @@ async function write(id,data,isNew){
   if(data.status==="done"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
   /* a parked task that gets a day is not parked any more (with the log on, evPrep does it) */
   if(!isNew&&data.planDate&&!("park" in data)&&!evActive()){const o=tasks.find(x=>x.id===id);if(o&&o.park)data={...data,park:null}}
-  let d=data,evs=[],push=false;
-  if(evActive()){try{const old=isNew?null:tasks.find(x=>x.id===id);const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs;push=r.push}catch(_){d=data;evs=[]}}
+  let d=data,evs=[];
+  const old=isNew?null:tasks.find(x=>x.id===id),src=window.evSrc||"ui";
+  d=data=ndPrep(id,data,isNew);
+  if(evActive()){try{const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs}catch(_){d=data;evs=[]}}
+  /* with the log off the days missed are still counted: the box (48_needs_a_day.js) works without it */
+  else if(old&&!old.repeat&&"planDate" in data&&src!=="undo"&&src!=="decision"){
+    const missed=ndMissed(old.planDate||"",data.planDate||"");
+    if(missed.length)d={...data,pp:[...new Set([...(old.pp||[]),...missed])].sort().slice(-60)}}
+  const before=d.planDate;d=ndAfter(id,d,old);
+  if(before&&!d.planDate){
+    /* the log says what is stored: no day, and why */
+    evs.forEach(e=>{if(e.type==="rescheduled"){e.to="";e.boxed=true}});
+    const u=window.toastUndo&&window.toastUndo.tid===id?window.toastUndo:null;
+    toast("تأجلت 3 مرات، فانتقلت إلى «تحتاج إلى موعد»",u&&u.fn,id)}
   const okk=await writeRaw(id,d,isNew);
-  if(okk&&evs.length){evs.forEach(evSave);if(push){const u=window.toastUndo&&window.toastUndo.tid===id?window.toastUndo:null;setTimeout(evCheckSheet,300);
-    if((window.evSrc||"ui")==="ui")try{const t=tasks.find(x=>x.id===id),n=evCount(t);
-      if(n&&u){if(n>=2)toast(u.m+" · "+(n===2?"المرة الجاية هتحتاج قرار":"دي المرة رقم "+n+"، لازم قرار"),u.fn,id)}
-      else if(n)toast(n===1?"اتأجل مرة — اتسجلت":n===2?"اتأجل مرتين — المرة الجاية هتحتاج قرار":"اتأجل "+n+" مرات — لازم قرار")}catch(_){}}}
+  if(okk)evs.forEach(evSave);
   return okk}
 function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
 /* the reason for a postponement is NOT asked here: it is a line in the end-of-day sheet (M3), saved as a `reason_set` event */
 /* «يوم صعب» has NO button anywhere. evCfg.hardDays is filled later from the data (analytics, M4); until then it stays empty. */
-/* forced decision at 3 postponements (max 2 sheets a day, the rest wait for tomorrow) */
-function evSheetCap(){try{const x=JSON.parse(localStorage.getItem("ev-sheets")||"null");return x&&x.d===today()?x.n:0}catch(_){return 0}}
 /* 10 Dec: a day that passed with the task planned/due and not done IS a postponement, even if nobody pressed «أجّل».
    Counted at read time (evCountFrom) and ALSO written once as a `rescheduled` event {auto:true,src:"auto"}, id ea_<task>_<day>, so the log and the analytics see it.
    Analytics: one rescheduled per (task, from-day); prefer the explicit one when both exist. */
@@ -7111,7 +7132,7 @@ function evAutoPlan(){
     const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d)).length;
     evDays(s0,y).forEach(d=>{
       if(d<evCfg.since||d<fl||evOff(d)||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
-      const hard=!!evCfg.hardDays[d];if(!hard)c++;
+      const hard=!!evCfg.hardDays[d];if(!t.due&&c>=ND_DAYS&&!hard)return;if(!hard)c++;
       const id="ea_"+t.id+"_"+d;if(seen[id]||miss.length>=40)return;seen[id]=1;miss.push({t,d,c,hard,id})})});
   return {drop,miss,seen}}
 async function evAutoLog(){
@@ -7127,61 +7148,6 @@ async function evAutoLog(){
     e.id=id;e.ts=new Date(d+"T23:59:00").getTime();e.wd=d;e.src="auto";e.hardDay=hard;evSave(e)});
   const k=Object.keys(p.seen);if(k.length>3000)k.slice(0,k.length-3000).forEach(x=>delete p.seen[x]);
   try{localStorage.setItem("ev-auto",JSON.stringify(p.seen))}catch(_){}}
-function evCheckSheet(){const tu=window.toastUndo,te=document.getElementById("toast");
-  if(tu&&te&&!te.hidden){setTimeout(evCheckSheet,800);return}
-  if(!evActive()||movedOn()||document.getElementById("ev-sheet")||document.getElementById("dsheet"))return;
-  if(evSheetCap()>=2)return;
-  const c=tasks.filter(t=>t.status!=="done"&&!t.park&&!t.repeat&&evCount(t)>=3).sort((a,b)=>evCount(b)-evCount(a))[0];
-  if(!c)return;
-  try{localStorage.setItem("ev-sheets",JSON.stringify({d:today(),n:evSheetCap()+1}))}catch(_){}
-  evSheet(c,"menu")}
-function evSheet(t,mode,keep){
-  let el=document.getElementById("ev-sheet");
-  if(!el){el=document.createElement("div");el.id="ev-sheet";el.className="ev-back";document.body.appendChild(el)}
-  const n=evCount(t),openSubs=subsOf(t.id).some(s=>s.status!=="done");
-  const head=`<h2 id="ev-h">«${esc(clip(t.title,60))}» اتأجل ${n} مرات</h2>`;
-  let body="";
-  if(mode==="menu")body=`<p>اختار حاجة تحركه:</p>
-    <button type="button" class="btn" data-evd="split">يتقسم لخطوة أصغر</button>
-    <button type="button" class="btn" data-evd="hour">يتحدد له ساعة</button>
-    <button type="button" class="btn" data-evd="drop" ${openSubs?"disabled":""}>يتشال${openSubs?" (عنده خطوات مفتوحة)":""}</button>
-    <button type="button" class="btn" data-evd="park">يتركن بقرار</button>
-    <button type="button" class="btn" data-evd="nodate">أجّله وشيل الديدلاين</button>
-`;
-  else if(mode==="split")body=`<label>أصغر خطوة تبدأ بيها؟<input id="ev-in" maxlength="160" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="split">ضيف الخطوة النهارده</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
-  else if(mode==="hour")body=`<label>اليوم<select id="ev-day"><option value="0">النهارده</option><option value="1">بكره</option></select></label><label>الساعة<input id="ev-time" type="time" value="${keep&&keep.time||"20:00"}"></label><div class="ev-row"><button type="button" class="btn" data-evgo="hour">ثبّت</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
-  else if(mode==="drop")body=`<label>ليه بتشيله؟ (لازم سبب قصير)<input id="ev-in" maxlength="200" autocomplete="off" placeholder="اكتب السبب بكلامك"></label><p>التاسك بيتقفل بالسبب ده ومش بيتمسح. ومش بيتحسب إنه خلص النهارده.</p><div class="ev-row"><button type="button" class="btn" data-evgo="drop">شيله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
-  else if(mode==="nodate")body=`<p>التاسك بيفضل مفتوح بس من غير يوم ولا ديدلاين، والعدّاد بيبدأ من صفر.</p><div class="ev-row"><button type="button" class="btn" data-evgo="nodate">أجّله</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
-  else if(mode==="park")body=`<label>ليه بتركنه؟ (اختياري)<input id="ev-in" maxlength="120" autocomplete="off"></label><div class="ev-row"><button type="button" class="btn" data-evgo="park">اركنه</button><button type="button" class="btn" data-evd="menu">رجوع</button></div>`;
-  el.innerHTML=`<div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-h">${head}${body}</div>`;
-  el.dataset.tid=t.id;const f=el.querySelector("input,select,button");if(f)f.focus()}
-async function evDecide(t,kind){
-  const n=evCount(t),T=today();window.evSrc="decision";let ok=false;const dropWhy=kind==="drop"?(($("#ev-in")||{}).value||"").trim():"";
-  try{
-    if(kind==="split"){const title=($("#ev-in")||{}).value.trim();if(!title)return false;
-      ok=await write("t"+sid(),{title:title.slice(0,160),area:t.area,kind:t.kind||"",pri:t.pri||"blue",client:t.client||"",stage:"",due:"",notes:"",status:"open",planDate:T,createdAt:Date.now(),doneAt:null,doneDate:null,parentId:t.parentId||t.id},true)
-        &&await write(t.id,{planDate:"",ppFrom:T})}
-    else if(kind==="hour"){const date=$("#ev-day").value==="1"?plusDays(1):T,tm=$("#ev-time").value||"20:00";
-      const [h,m]=tm.split(":").map(Number),e=String(Math.min(23,h+1)).padStart(2,"0")+":"+String(m).padStart(2,"0");
-      ok=await write(t.id,{planDate:date,slot:{date,start:tm,end:e},ppFrom:T})}
-    else if(kind==="drop"){const why=($("#ev-in")||{}).value.trim();if(!why){toast("اكتب سبب قصير الأول");return false}
-      /* 11 Dec: a dropped task is closed but is NOT «done today»: doneDate stays empty so no done list / counter / chart counts it; droppedDate keeps the day */
-      ok=await applyDone(t,true,{closeNote:"اتشال بعد "+n+" تأجيلات: "+why,dropped:true,droppedDate:T,dropReason:why,doneDate:null,doneAt:null,ppFrom:T})}
-    else if(kind==="nodate"){ok=await write(t.id,{planDate:"",due:"",ppFrom:T})}
-    else if(kind==="park"){const why=($("#ev-in")||{}).value.trim();ok=await write(t.id,{planDate:"",park:{at:Date.now(),why},ppFrom:T})}
-  }finally{window.evSrc=null}
-  if(ok){evSave(evBase({split:"split",hour:"slot",drop:"dropped",park:"parked",nodate:"deadline_cleared"}[kind],t,{decision:kind,n,src:"sheet",...(kind==="drop"?{reasonText:dropWhy}:{})}));
-    const s=document.getElementById("ev-sheet");if(s)s.remove();render();toast({split:"اتضافت الخطوة",hour:"اتثبتت الساعة",drop:"اتقفل بنوت",park:"اتركن",nodate:"اتأجّل من غير ديدلاين"}[kind]);setTimeout(evCheckSheet,400)}
-  return ok}
-document.addEventListener("click",async e=>{
-  const sh=e.target.closest("#ev-sheet");if(!sh)return;
-  const t=tasks.find(x=>x.id===sh.dataset.tid);if(!t){sh.remove();render();return}   // deleted on another device while the window was open
-  const b=e.target.closest("[data-evd]");
-  if(b){const k=b.dataset.evd;
-    evSheet(t,k);return}
-  const g=e.target.closest("[data-evgo]");if(g)await evDecide(t,g.dataset.evgo)});
-/* forced: no Escape, no backdrop click */
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("ev-sheet")){e.preventDefault();e.stopPropagation()}},true);
 const THEME_KEY="daftar-theme";
 function themeGet(){try{const v=localStorage.getItem(THEME_KEY);return v==="light"||v==="dark"?v:"auto"}catch(_){return"auto"}}
 const DARK_KEY="daftar-dark";
@@ -7312,7 +7278,7 @@ function dsShowBar(){
 /* the day to open by itself now, or "" */
 function dsDueOpen(){
   const d=dsTarget(),s=dsSnz(d);
-  if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.getElementById("ev-sheet")||document.querySelector(".welcome"))return "";
+  if(!d||s.n>=2||Date.now()<s.until||document.getElementById("dsheet")||document.querySelector(".welcome"))return "";
   if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return "";/* not on top of something being typed */
   let seen="";try{seen=localStorage.getItem("ds-opened")||""}catch(_){}
   return seen===d+":"+s.n?"":d}
@@ -7336,7 +7302,7 @@ function dsCards(){
     h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
-  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة والعصبية، وعن مصروف اليوم إذا كانت «الفلوس» مفتوحة، وعدد مرات تأجيل كل مهمة. المهمة التي تتأجل 3 مرات يسألك الدفتر ماذا تفعل بها. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
+  const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم عن المزاج والطاقة والعصبية، وعن مصروف اليوم إذا كانت «الفلوس» مفتوحة، وعدد مرات تأجيل كل مهمة. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
   if(!dsOn())return sw;const h=dsHd();
   return sw+`<label class="set-row">${setText("يظهر الساعة","")}<input type="time" id="ds-time" value="${esc(evCfg.sheetTime||"21:00")}"></label>`
   +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
@@ -7345,7 +7311,7 @@ function dsOpen(d){
   if(!dsOn()||document.getElementById("dsheet"))return;
   d=d||dsTarget()||evWd();dsSpentBad=null;dsWhyOpen=false;dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set();dsDraft.openedFrom=document.activeElement;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
-function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;setTimeout(()=>{try{evCheckSheet()}catch(_){}},400);if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 /* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
 function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true);if(dsSpentBad!==null&&mnyOn)setTimeout(m=>toast(m),0,"المبلغ «"+clip(dsSpentBad,20)+"» لم يُحفظ، لأنه ليس مبلغاً صحيحاً.")}
 /* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
@@ -7793,6 +7759,7 @@ const NEWS=[
 ,{id:"2026-12-25-shared-clients-review",items:["في «المشتركون» تظهر رسالة الخطأ بجانب السطر الذي تعدّله، لا في أعلى الصفحة.","رابط الدعوة الذي قبلته يفتح لك المساحة إذا ضغطته مرة أخرى.","قبل إزالة عضو أو المغادرة، ترى عدد الأعمال التي ستبقى بلا مسؤول."]}
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
+,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
 ,{id:"2026-12-26-one-address",items:["الدفتر له الآن رابط واحد للجميع، والروابط القديمة تنقلك إليه وحدها.","إن كان الدفتر على شاشة جهازك من الرابط القديم، افتح الرابط الجديد وأضفه من جديد. قبل حذف الأيقونة القديمة افتحها مرة وأنت متصل، وانتظر حتى يتم الحفظ. وعلى الآيفون أضف ملفات الكتب من جديد.","إن كتبت شيئاً في النسخة التجريبية القديمة، يعرض عليك الدفتر إضافته إلى حسابك."]}
 ,{id:"2026-12-26-ux-review-p3",items:["العنوان أعلى الصفحة يوضح الآن أي قائمة مفتوحة: اليوم أو القادم أو الكل.","على الهاتف: الأزرار أكبر.","على الهاتف: زر نقل المهام المتأخرة إلى اليوم يعرض اسمه."]}
 ];
@@ -7834,7 +7801,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="528810675117";
+const NV_ID="941849441101";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -7891,9 +7858,11 @@ function renderInner(){
   if(view==="today"){
     v.innerHTML=todayView(todayList,doneToday);
   }else if(view==="all"){
-    const open=tasks.filter(isOpen);
+    const open=tasks.filter(t=>isOpen(t)&&(!ndNoDay||(!t.planDate&&!t.due&&!t.repeat)));
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);
-    v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{let l=sortTasks(open.filter(t=>t.area===a&&isTop(t)));if(areaFilter&&a==="work")l=wtFilter(l);return areaFilter?section(esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا."):foldSection(a,esc(AREA[a]),l,{noArea:true},"مفيش تسكات مفتوحة هنا.")}).join("");
+    v.innerHTML=quickAdd2()+wtStrip()+areas.map(a=>{/* «بدون يوم» lists sub-tasks and lessons too: «لاحقاً» can be put on them */
+      let l=sortTasks(open.filter(t=>t.area===a&&(ndNoDay||isTop(t))));if(areaFilter&&a==="work")l=wtFilter(l);const none=ndNoDay?"لا مهام بدون يوم هنا.":"مفيش تسكات مفتوحة هنا.";
+      return areaFilter?section(esc(AREA[a]),l,{noArea:true},none):foldSection(a,esc(AREA[a]),l,{noArea:true},none)}).join("");
   }else if(view==="notes"){v.innerHTML=(notesMode==="journal"?journalView():notesMode==="files"?filesView():notesView3());if(notesMode==="journal")jAfter();else if(notesMode==="notes")kAfter();else fGrow(true);
   }else if(view==="clients"){
     const names=clientNames();
@@ -8678,7 +8647,8 @@ document.addEventListener("click",async e=>{
     try{await notesCol.doc(nd.dataset.ndel).delete();if(kmId===nd.dataset.ndel)kClose(false);toast("اتمسحت، تقدر ترجّعها من الإعدادات لمدة أسبوع")}catch(_){toast("ماتمسحش")}}
 });
 function renderChips(){
-  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${esc(k)}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
+  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${esc(k)}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("")+
+    `<button class="chip" data-noday="1" aria-pressed="${ndNoDay}">بدون يوم</button>`;
 }
 
 async function writeRaw(id,data,isNew){
@@ -8776,10 +8746,10 @@ document.addEventListener("click",e=>{
   if(pl){const t=tasks.find(x=>x.id===pl.dataset.plan);if(!t)return;
     const un=undoMove(t);
     if(t.repeat){if(inToday(t)){write(t.id,{skip:today(),planDate:""});toast("اتشال النهارده بس، وراجع في يومه",un,t.id)}else{write(t.id,{skip:"",planDate:today()});toast("اتحط في خطة النهارده",un,t.id)}return}
-    const on=(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today()))||t.planDate>today();
-    if(on&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
+    const on=planOn(t);
+    if(on&&!dueHolds(t)&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
       (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);const back=await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
-    toast(on?(t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
+    toast(on?(dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
   const ch=e.target.closest("[data-area]");
@@ -8829,7 +8799,7 @@ function openEditor(t){
    w.innerHTML=`<option value="">أنا</option>`+team.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")+(cur&&!team.some(p=>p.id===cur)?`<option value="${esc(cur)}">حد اتشال من الفريق</option>`:"");w.value=cur}
   $("#f-notes").value=t?.notes||"";$("#notes-wrap").open=!!(t&&t.notes);
   $("#f-done").value=t?.status==="done"?(t.doneDate||""):"";$("#f-done").max=today();$("#done-field").hidden=!(t&&t.status==="done");$("#done-field").open=false;paintDoneSum();
-  $("#f-today").checked=t?!!(t.planDate&&t.planDate<=today()):view==="today";
+  $("#f-today").checked=t?onDay(t):view==="today";$("#f-today").dataset.was=$("#f-today").checked?"1":"";
   edPri=t?.pri||"blue";paintPri();edRep=t&&t.repeat?[...(t.repeat.days||[])]:[];paintRep();
   $("#rep-field").hidden=!!(t&&(t.parentId||subsOf(t.id).length||t.status==="done"||t.repeatOf));fillKinds(t?.kind||"");
   $("#ed-pomo").hidden=!t||t.status==="done";$("#ed-ai").hidden=!t||!!t.parentId||t.status==="done"||!!t.repeatOf;
@@ -8872,10 +8842,12 @@ $("#editor").addEventListener("submit",async e=>{
     if(!was)Object.assign(data,{status:"done",doneDate:doneOn,doneAt:doneOn===today()?Date.now():new Date(doneOn+"T20:00").getTime()});}
   else if(editing&&editing.status==="done"){Object.assign(data,{status:"open",doneDate:null,doneAt:null,closeNote:""});}
   if(editing){
-    const was=!!(editing.planDate&&editing.planDate<=today());
+    /* as the box was when it was filled: after midnight the same stored day can read differently */
+    const was=$("#f-today").dataset.was==="1";
     if(wantToday!==was)data.planDate=wantToday?today():"";
     const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status);if(!quiet)closeEditor();
     if(await write(id,data,false)){
+      $("#f-today").dataset.was=wantToday?"1":"";
       for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind)await write(s.id,{area:data.area,client:data.client,kind:data.kind});
       if(par&&_stCh)await syncParent(par.id);
       if(needResolve)openResolve(id);else if(!quiet)toast("اتحفظ");else render()}
@@ -10736,7 +10708,7 @@ function movedPaint(){const b=$("#moved");if(!b)return;const on=movedOn();b.hidd
   document.body.classList.toggle("nb-moved",on);const ct=$("#ct-blocks");if(ct)ct.contentEditable=String(!on);   // the script of a video is no box
   if(!on){document.querySelectorAll("[data-movedro]").forEach(e=>{e.readOnly=false;delete e.dataset.movedro});b.innerHTML="";return}
   document.querySelectorAll("input,textarea").forEach(movedShut);
-  const q=$("#ev-sheet");if(q)q.remove();newsClose();   // a question that only an edit can answer
+  newsClose();   // a question that only an edit can answer
   const l=movedShown=ghLoad(GH_LATE_KEY)||[],to=/\/old\/$/.test(location.pathname)?"../":"beta/";
   b.innerHTML=`<div class="mv-top"><p><b>انتقل دفترك إلى حسابك.</b> هذه النسخة القديمة للقراءة فقط، ولا يُحفظ فيها أي تعديل.</p><a class="btn" href="${esc(to)}">فتح الدفتر الجديد</a></div>
     ${l.length?`<p>وصلت من هذا الجهاز تعديلات بعد إغلاق الدفتر القديم. إن لم تجدها في الدفتر الجديد، فأضفها هناك:</p>
@@ -10758,6 +10730,111 @@ document.addEventListener("click",e=>{if(movedOn()&&e.target.closest("#ct-blocks
 /* a form that was open when the mark was seen stays open with its words, to be copied. The task window also saves by itself (edQuiet): that goes on to refuse() */
 addEventListener("submit",e=>{if(!movedOn()||edQuiet||e.target.closest(MOVED_FREE))return;e.preventDefault();e.stopImmediatePropagation();movedSay()},true);
 movedPaint();
+/* ===== «تحتاج إلى موعد» (#77): tasks that wait for the user to give them a day =====
+   Nothing is moved or written for this: where a task belongs is worked out when the page is drawn, from what is stored. So two devices
+   can never disagree, and a task comes back as soon as it gets a day. var and function: the first draw can come before this file runs.
+   In the box: an open task with no deadline, not repeating, not marked «لاحقاً», with no day ahead of it, and one of
+     - put off 3 days or more (the count restarts from ppFrom);
+     - a main task that holds others (a project, a course, a book) whose day passed: «اليوم» shows those on their day only;
+     - a main task created from ND_FROM on that never had a day. */
+var ND_DAYS=3, ND_FROM="2026-12-26", ndOpenBox=false, ndNoDay=false;
+/* the days a task was planned and not done. Unlike evCountFrom it starts neither at the event log's first day nor skips the days the log
+   was off: the rule is the same with the log on or off, before its settings arrive, and for tasks from before it. «enough» stops the
+   count there: this runs for every task at every draw, and a task can wait for months */
+function ndCount(t,enough=Infinity){
+  if(!t||t.status==="done"||t.repeat)return 0;
+  const after=t.ppFrom||"",floor=evFloor(t),seen=new Set();let n=0;
+  const add=d=>{if(d>after&&d>=floor&&!seen.has(d)){seen.add(d);n++}};
+  (t.pp||[]).forEach(add);
+  const s0=t.planDate||t.due;
+  if(n<enough&&s0&&s0<today()&&!isLong(t)){
+    let d=after>=s0?evAdd(after,1):s0;if(floor>d)d=floor;
+    for(let i=0;i<60&&n<enough&&d<today();i++,d=evAdd(d,1))add(d)}
+  return n}
+function needsDay(t){
+  /* a day of today or later is one that was chosen: the third «أجّل» takes the day off, and a day given by hand always shows */
+  if(!t||t.status==="done"||t.repeat||t.due||t.park||(t.planDate&&t.planDate>=today()))return false;
+  if(ndCount(t,ND_DAYS)>=ND_DAYS)return true;
+  if(t.parentId)return false;
+  if(t.planDate)return isLong(t)&&!subsOf(t.id).some(s=>s.status!=="done"&&s.planDate>=today());
+  return !t.ppFrom&&!(t.pp||[]).length&&!t.lessonOf&&!t.assignee&&!!t.createdAt&&ymd(new Date(t.createdAt))>=ND_FROM&&!isLong(t)}
+/* a deadline today, tomorrow or past puts a task in «اليوم» by itself, unless it was given a day of its own up to the deadline */
+function dueSoon(t){return !!t.due&&t.due<=plusDays(1)&&!(t.planDate&&t.planDate>today()&&t.planDate<=t.due)}
+/* a deadline today or past keeps a task in «اليوم» whatever day it is given: the message after putting it off says so */
+function dueStays(t){return !t.repeat&&!!t.due&&t.due<=today()}
+/* its deadline alone keeps it in «اليوم»: taking its day off would change nothing on that page */
+function dueHolds(t){return !t.repeat&&!!t.due&&t.due<=plusDays(1)}
+/* «it is on a day»: what the «today» buttons and the row menu show and undo, so that each does what its words say */
+function planOn(t){
+  if(needsDay(t))return false;
+  if(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today()))return true;
+  return t.planDate>today()||(view==="today"&&dueSoon(t))}
+/* the days missed by moving a task from one day to another (or to none): kept in task.pp */
+function ndMissed(from,to){
+  const T=today();
+  if(from&&to&&to>from)return [from,...evDays(evAdd(from,1),evAdd(to,-1)).filter(x=>x<=T)];
+  if(from&&!to&&from<=T)return evDays(from,T);
+  return []}
+/* where the count starts again for a task given the day «to» on purpose */
+function ndFresh(to){const before=evAdd(to,-1);return before<today()?before:today()}
+/* on its day, today or earlier, and not waiting for a new one */
+function onDay(t){return !!t.planDate&&t.planDate<=today()&&!needsDay(t)}
+/* every change of a task's day passes here (write(), 20_eventlog.js) */
+function ndPrep(id,data,isNew){
+  if(isNew||window.evSrc==="undo"||window.evSrc==="decision")return data;
+  const old=tasks.find(x=>x.id===id);if(!old)return data;
+  /* a deadline is an appointment too: it takes «لاحقاً» off */
+  if(data.due&&data.due!==(old.due||"")&&old.park&&!("park" in data))data={...data,park:null};
+  if(old.repeat||!("planDate" in data))return data;
+  const to=data.planDate||"",from=old.planDate||"";
+  if(to&&!("ppFrom" in data)&&needsDay(old))return {...data,ppFrom:ndFresh(to)};
+  /* a day removed by hand is a decision: the task does not come back to the box for it */
+  if(!to&&from&&!("ppFrom" in data)&&needsDay({...old,planDate:"",pp:[...(old.pp||[]),...ndMissed(from,"")]}))return {...data,ppFrom:today()};
+  return data}
+/* after the days missed are on the row: the third postponement of today's work takes the day off, and the task is in the box */
+function ndAfter(id,data,old){
+  if(!old||old.repeat||!data.planDate||window.evSrc==="undo")return data;
+  const from=old.planDate||"";
+  if(!from||from>today()||data.planDate<=from||data.planDate<=today())return data;
+  const t={...old,...data};
+  if(t.due||t.status==="done"||ndCount(t)<ND_DAYS)return data;
+  return {...data,planDate:""}}
+
+function ndRow(t){
+  const p=parentOf(t),where=p?"↳ "+clip(p.title):t.client||AREA[t.area]||"";
+  const b=(k,l)=>`<button type="button" class="mini" data-nd="${esc(k)}" data-ndid="${esc(t.id)}">${l}</button>`;
+  return `<div class="nd-row p-${esc(t.pri||"black")}" data-ndrow="${esc(t.id)}">
+    <button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="خلص، ${PRI_N[PRI_KEY(t)]}، ${esc(t.title)}"></button>
+    <button type="button" class="nd-t" data-edit="${esc(t.id)}"><span class="title" dir="auto">${esc(t.title)}</span><small dir="auto">${esc(where)}</small></button>
+    <div class="nd-acts" role="group" aria-label="موعد «${esc(clip(t.title,30))}»">${b("today","اليوم")}${b("tomorrow","غداً")}${b("later","لاحقاً")}</div></div>`}
+function ndBox(){
+  const l=sortTasks(tasks.filter(needsDay));if(!l.length)return "";
+  return `<section class="section nd ${ndOpenBox?"":"folded"}"><h2><button type="button" class="fold" data-ndfold="1" aria-expanded="${ndOpenBox}">${ARR}<span class="h-t">تحتاج إلى موعد: ${l.length}</span></button></h2>${ndOpenBox?l.map(ndRow).join(""):""}</section>`}
+async function ndGive(id,kind){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  const undo=undoMove(t),at=[...document.querySelectorAll("#view [data-ndrow]")].findIndex(e=>e.dataset.ndrow===id);
+  let ok=false,said="";
+  if(kind==="later"){
+    said="انتقلت إلى «لاحقاً»، وتجدها في «الكل» تحت «بدون يوم»";
+    window.evSrc="decision";
+    try{const p=write(id,{planDate:"",park:{at:Date.now(),why:""},ppFrom:today()});window.evSrc=null;ok=await p}finally{window.evSrc=null}
+    if(ok)evSave(evBase("parked",t,{src:"ui"}))}
+  else{
+    said=kind==="today"?"انتقلت إلى «اليوم»":"انتقلت إلى الغد";
+    ok=await write(id,{planDate:kind==="today"?today():plusDays(1)})}
+  render();
+  if(!ok)return;
+  toast(said+capHeld(),undo,id);
+  /* the keyboard stays where it was: on the task that took this one's place */
+  if(at<0||document.activeElement!==document.body)return;
+  const rows=[...document.querySelectorAll("#view [data-ndrow]")],next=rows[Math.min(at,rows.length-1)];
+  const to=next?next.querySelector('[data-nd="'+kind+'"]'):document.querySelector("#view [data-ndfold]");
+  if(to)to.focus({preventScroll:true})}
+document.addEventListener("click",e=>{
+  const f=e.target.closest("[data-ndfold]");
+  if(f){ndOpenBox=!ndOpenBox;render();const n=document.querySelector("[data-ndfold]");if(n)n.focus({preventScroll:true});return}
+  const b=e.target.closest("[data-nd]");if(b){ndGive(b.dataset.ndid,b.dataset.nd);return}
+  if(e.target.closest("[data-noday]")){ndNoDay=!ndNoDay;renderChips();render();const n=document.querySelector("#chips [data-noday]");if(n)n.focus({preventScroll:true})}});
 </script>
 </body>
 </html>
