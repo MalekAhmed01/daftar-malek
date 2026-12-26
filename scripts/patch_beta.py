@@ -521,7 +521,7 @@ async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)retur
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
    sheets and money months were dropped without a word). «files» stays out: a file's contents are not in the JSON, and its row alone would point at nothing. A new db.collection("…") in the
    app needs its name here; anything else in the file is left out and the message names it. */
-const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits","watch"]);
+const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","ledger","deals","dealpays","dealedits","watch"]);
 const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=20*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
@@ -535,6 +535,7 @@ const BT_ROW={
   focus:v=>btIs(v.date,BT_DAY)&&btNum(v.min)&&btStr(v.title),
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
   moneymonths:v=>btObjs(v.jobs)&&btObjs(v.exp),
+  ledger:v=>Array.isArray(v.tx)&&btObjs(v.tx)&&v.tx.every(r=>typeof r.id==="string"&&BT_DAY.test(r.d)&&typeof r.a==="number"&&isFinite(r.a)&&btNum(r.a2)&&btNum(r.fee)&&btIs(r.k,/^(exp|inc|move|lend|borrow)$/)&&btStr(r.cat)&&btStr(r.note)&&btStr(r.who)),
   tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
   notes:v=>btStr(v.title)&&btStr(v.text)&&btStr(v.client)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,BT_DAY)&&btIs(v.time,/^\d\d:\d\d$/),

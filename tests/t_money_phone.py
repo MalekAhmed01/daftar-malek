@@ -2,7 +2,7 @@
 from harness import *
 T=testclock.today(); M=T.isoformat()[:7]
 prev=(T.replace(day=1)-__import__("datetime").timedelta(days=1)).isoformat()[:7]
-SEED="""async([m,p])=>{mnyOn=true;await db.collection('moneymonths').doc(m).set({m,avail:5000,jobs:[{id:'n1',name:'ريلز شهر',client:'عميل أول',price:9000,paid:4000},{id:'n2',name:'إعلان موشن <b>',client:'عميل تاني',price:3500,paid:3500},{id:'n3',name:'مونتاج حلقة بودكاست طويلة',client:'Client Three',price:12500,paid:0},{id:'n4',name:'',client:'',price:0,paid:0}],
+SEED="""async([m,p])=>{mnyOn=true;ldTab='sheets';await db.collection('moneymonths').doc(m).set({m,avail:5000,jobs:[{id:'n1',name:'ريلز شهر',client:'عميل أول',price:9000,paid:4000},{id:'n2',name:'إعلان موشن <b>',client:'عميل تاني',price:3500,paid:3500},{id:'n3',name:'مونتاج حلقة بودكاست طويلة',client:'Client Three',price:12500,paid:0},{id:'n4',name:'',client:'',price:0,paid:0}],
   exp:[{id:'e1',name:'Internet',amount:570,day:5,done:false},{id:'e2',name:'إيجار',amount:4000,day:1,done:true}]});goView('money')}"""
 sees=lambda pg,k:pg.locator(f'[data-mf="{k}"]').is_visible()
 for mode in ("light","dark"):
