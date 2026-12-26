@@ -59,7 +59,7 @@ def the_video_itself(pg):
     at(pg); pg.locator("#wv-player iframe.wv-frame").click(); pg.wait_for_timeout(700)
     ok(pg.evaluate("document.activeElement!==wvFrame()"), "after a press on the video the keyboard comes back to the page: %s" % pg.evaluate(FOCUS))
     ok(press(pg, "Space") == ["playVideo"], "and space plays")
-    pg.mouse.move(1, 1); pg.focus("#view [data-wv-back]"); pg.keyboard.press("Tab"); pg.keyboard.press("Enter"); pg.wait_for_timeout(700)
+    pg.focus("#view [data-wv-back]"); pg.keyboard.press("Tab"); pg.keyboard.press("Enter"); pg.wait_for_timeout(700)
     ok(pg.evaluate("document.activeElement===wvFrame()"), "«skip to the player» with the keyboard still goes into it, and stays")
 
 def escape_back(pg):
@@ -92,7 +92,37 @@ def focus_back(pg):
     many(pg); pg.wait_for_timeout(400)
     pg.focus("#view .task [data-rowmenu]"); key = pg.evaluate("document.activeElement.dataset.rowmenu"); pg.keyboard.press("Enter"); pg.wait_for_timeout(200); pg.locator(".pop button", has_text="التفاصيل").click(); until(pg, "!document.querySelector('#overlay').hidden"); pg.wait_for_timeout(300)
     pg.keyboard.press("Escape"); ok(until(pg, f"document.activeElement.dataset.rowmenu==='{key}'", 2000), "after a task closes, the keyboard is where it was: %s" % pg.evaluate(FOCUS))
-    pg.focus("#view .task [data-rowmenu]"); pg.keyboard.press("Control+k"); until(pg, "!document.querySelector('#search-ov').hidden"); pg.keyboard.press("Escape")
+    pg.focus("#view .task [data-rowmenu]"); pg.keyboard.press("Control+k"); until(pg, "!document.querySelector('#search-ov').hidden"); pg.evaluate("render()"); pg.wait_for_timeout(200); pg.keyboard.press("Escape")
     ok(until(pg, f"document.activeElement.dataset.rowmenu==='{key}'", 2000), "and after the search: %s" % pg.evaluate(FOCUS))
 
-run(video_keys, after_the_mouse, writing, minutes, small_player, the_video_itself, escape_back, slash, back_menu, (back_sheet, (390, 844)), place, focus_back)
+def review(pg):
+    """from the review: a press of a key just before the video, a held key, other popovers, the news card, a reload"""
+    at(pg); press(pg, "k"); press(pg, "k"); pg.locator("#wv-player iframe.wv-frame").click(); pg.wait_for_timeout(700)
+    ok(pg.evaluate("document.activeElement!==wvFrame()"), "a key pressed a moment before does not leave the keyboard in the video")
+    pg.click("#view .wv-box .cm-content"); f = player(pg); n = len(f.evaluate("got")); K = pg.keyboard; K.down("Control"); K.down("Enter"); K.down("Enter"); K.up("Enter"); K.up("Control"); pg.wait_for_timeout(300)
+    ok(len(f.evaluate("got")) - n == 1, "Ctrl+Enter held down plays once: %s" % f.evaluate("got")[n:])
+    pg.evaluate("document.activeElement.blur();const d=document.createElement('div');d.className='ct-pop';d.textContent='x';document.body.append(d)"); ok(press(pg, "k") == [], "K does nothing under an open popover"); pg.evaluate("document.querySelector('.ct-pop').remove()")
+    pg.evaluate("const d=document.createElement('div');d.id='news';d.innerHTML='<button>x</button>';document.body.append(d);d.firstChild.focus()"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300); ok(pg.evaluate("wvId") == W0, "«Escape» in the news card does not leave the video")
+    pg.evaluate("dispatchEvent(new Event('pagehide'))"); pg.evaluate("goView('today')"); pg.evaluate("dispatchEvent(new Event('pagehide'))"); ok(pg.evaluate("history.scrollRestoration") == "auto", "a reload keeps the place, as before")
+
+def spotify(pg):
+    outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#view [data-wv-add]')"); add(pg, f"https://open.spotify.com/track/{SP}"); until(pg, "document.querySelector('#view .wv-card')"); pg.locator("#view .wv-card [data-wv-open]").first.click(); until(pg, "document.querySelector('#view [data-wv-pin]')")
+    pin = lambda: any(v.get("pin") for v in rows(pg).values())
+    pg.click("#view [data-wv-pin]"); ok(stored(pg, lambda: pin()), "setup: pinned"); pg.wait_for_timeout(300); pg.keyboard.press("Space"); ok(stored(pg, lambda: not pin()), "a Spotify page takes no space: it still presses the button that has the cursor")
+
+def back_first(w, h):
+    """the app was just opened: there is no page before this one"""
+    with page(w, h, build=SB_BUILD) as pg:
+        pg.wait_for_timeout(500); pg.evaluate("openSide()"); pg.wait_for_timeout(400); pg.go_back(); pg.wait_for_timeout(700)
+        ok(pg.evaluate("typeof view!=='undefined'&&!document.body.classList.contains('side-open')"), "phone, first page: «back» closes the sheet and does not leave the app")
+
+def back_in_window(pg):
+    many(pg); pg.wait_for_timeout(400); pg.evaluate("openEditor(tasks[0])"); pg.wait_for_timeout(500); pg.evaluate("openMenu(document.querySelector('#ed-delete'),'<button>x</button>')"); pg.wait_for_timeout(200); pg.go_back(); pg.wait_for_timeout(600)
+    ok(pg.evaluate("!menuEl&&!document.querySelector('#overlay').hidden"), "a menu inside a window: «back» closes the menu only"); pg.go_back(); pg.wait_for_timeout(600); ok(pg.evaluate("document.querySelector('#overlay').hidden&&view==='today'"), "and then the window")
+
+def header_menu(w, h):
+    with page(w, h, build=SB_BUILD) as pg:
+        many(pg); pg.wait_for_timeout(400); pg.evaluate("goView('today')"); pg.focus("#hd-more"); pg.keyboard.press("Enter"); pg.wait_for_timeout(200); pg.focus("#hd-menu [data-paper]"); pg.keyboard.press("Enter"); until(pg, "!document.querySelector('#paper-ov').hidden"); pg.wait_for_timeout(300); pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
+        ok(pg.evaluate("document.activeElement.id") == "hd-more", "a window opened from the header's menu gives the cursor back to its button: %s" % pg.evaluate(FOCUS))
+
+run(video_keys, after_the_mouse, writing, minutes, small_player, the_video_itself, escape_back, slash, back_menu, (back_sheet, (390, 844)), place, focus_back, review, spotify, (back_first, (390, 844)), back_in_window, (header_menu, (390, 844)))

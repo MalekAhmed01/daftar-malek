@@ -29,14 +29,22 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   if(location.hash!==h){try{push&&!ovStep()?history.pushState(st,"",h):history.replaceState(st,"",h)}catch(_){}}
   /* a page is drawn after the browser would have put the scroll back, so the app does that itself */
   try{history.scrollRestoration="manual"}catch(_){}
-  routeTitle()}
+  routeLast=routeKey();routeTitle()}
 function routeTitle(){
   const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
-const routeY={};   // where each page was left, for «back» (the watch page keeps its own, wvKept)
-{const _go=goView;goView=function(k){routeY[routeKey()]=scrollY;_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+/* where each page was left, for «back» (the watch page keeps its own, wvKept). routeLast: the page on screen, as last written in the address:
+   on «back» the address has already changed things by the time the page is left (keyFromHash) */
+const routeY={};let routeLast="";
+function routeLeft(){routeY[routeLast||routeKey()]=scrollY}
+/* a reload keeps the place by the browser's own doing, as it did */
+addEventListener("pagehide",()=>{try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}});
+addEventListener("pageshow",()=>{try{history.scrollRestoration="manual"}catch(_){}});
+{const _go=goView;goView=function(k){routeLeft();_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
+/* a menu and the phone's sections sheet take a step of «back» too, so that it closes them and nothing else */
+const ovSmall=()=>!!(menuEl||hdMenuEl||document.body.classList.contains("side-open"));
 /* after a window closes, the cursor goes back to what had it. ovLast is followed outside windows and menus; a press on plain text forgets it */
 let ovLast=null,ovFrom=null;
-const ovOut=el=>el&&el.closest&&!el.closest(OVS.join()+",.pop");
+const ovOut=el=>el&&el.closest&&!el.closest(OVS.join()+",.pop,#hd-menu");
 addEventListener("focusin",e=>{if(ovOut(e.target))ovLast=e.target},true);
 addEventListener("pointerdown",e=>{if(ovOut(e.target))ovLast=e.target.closest("button,a,input,textarea,select,[tabindex]")},true);
 function ovReturn(from){
@@ -54,11 +62,12 @@ function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hid
 new MutationObserver(()=>{const o=ovOpen();
   if(o&&!ovFrom&&ovLast)ovFrom={el:ovLast,key:routeKey()};
   else if(!o&&ovFrom){const from=ovFrom;ovFrom=null;setTimeout(()=>{if(!ovOpen())ovReturn(from)},60)}
-  if(o&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
-  else if(!o&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+  const any=o||ovSmall();
+  if(any&&!(ovDepth&&ovStep())){ovDepth=1;try{history.pushState({ov:1},"",location.hash)}catch(_){}}
+  else if(!any&&ovDepth){ovDepth=0;if(!ovStep())return;ovIgnore++;try{history.back()}catch(_){ovIgnore--}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"],childList:true});   // childList: menus are added and removed
 addEventListener("popstate",()=>{if(ovIgnore){ovIgnore--;return}
-  /* a menu, or the phone's sections sheet, takes one «back» and nothing else: it closes, and the step is taken again forward */
-  if(!ovDepth&&(menuEl||hdMenuEl||document.body.classList.contains("side-open"))){closeMenu();closeHdMenu();closeSide();ovIgnore++;history.forward();return}
+  /* a menu or the sheet closes alone. A window under it stays, and the watcher above gives it its step again */
+  if(ovDepth&&ovSmall()){ovDepth=0;closeMenu();closeHdMenu();closeSide();return}
   if(ovDepth&&ovOpen()){ovDepth=0;document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
     setTimeout(()=>{ovShut();
       /* only a menu inside the window closed: it still takes one «back» */
