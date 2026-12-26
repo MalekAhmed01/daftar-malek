@@ -308,7 +308,7 @@ function mdParts(cm){
     const at=v.state.selection.main.head;let n=syntaxTree(v.state).resolveInner(at,-1);
     while(n&&!/^(Link|URL)$/.test(n.name))n=n.parent;
     const u=n&&(n.name==="URL"?n:n.getChild("URL")),href=u?v.state.sliceDoc(u.from,u.to).split(/[،؛؟»…]/)[0]:"";
-    if(web(href)){if(!wvGo(v.dom,href))window.open(href,"_blank","noopener");return true}
+    if(web(href)){if(!wvHref(v.dom,href))window.open(href,"_blank","noopener");return true}
     return !v.state.readOnly&&mdTick(v,at)};
   const all=[cm.history(),keyed,EditorView.lineWrapping,
     /* what a point under «1.» needs; two spaces would be saved and move nothing */

@@ -47,7 +47,7 @@ def template(page):
         "font-src https://fonts.gstatic.com data:",
         "img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com",   # the watch page's pictures (50_watch.js)
         "connect-src " + " ".join(CONNECT + supabase(page)),
-        "frame-src blob: https://www.youtube-nocookie.com https://open.spotify.com",   # the players (52_player.js)
+        "frame-src blob: https://www.youtube.com https://open.spotify.com",   # the players (52_player.js)
         "object-src blob:",          # a PDF from the library, in the browser's own viewer
         "worker-src 'self'", "manifest-src 'self'",
         "base-uri 'none'", "form-action 'none'"])

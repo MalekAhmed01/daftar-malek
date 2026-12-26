@@ -2,6 +2,9 @@
 # on playing on the other pages, and Spotify links.
 from watchmock import *
 
+def rename(pg, name):
+    pg.click("#view #wv-root [data-wv-menu]"); pg.click(".pop [data-wv-ren]"); pg.fill("#wv-name", name); pg.press("#wv-name", "Enter")
+
 for build in (None, SB_BUILD):
     kw = {"build": build} if build else {}
     print("==", "account" if build else "GitHub", "- shelf, lists, playlists")
@@ -10,20 +13,21 @@ for build in (None, SB_BUILD):
         outside(pg); pg.evaluate("goView('watch')")
         until(pg, "document.querySelector('#view .wv-empty')")
         add(pg, "https://www.youtube.com/playlist?list=RDaaaaaaaaaaa https://www.youtube.com/playlist?list=WL")
-        ok(pg.locator("#view .wv-err:visible").count() == 1 and pg.locator("#view .wv-card").count() == 0, "a mix or a private list cannot be played here: refused")
+        ok(pg.locator("#wv-ov .wv-err:visible").count() == 1 and pg.locator("#view .wv-card").count() == 0, "a mix or a private list cannot be played here: refused")
         add(pg, f"https://www.youtube.com/playlist?list={PL}&si=x https://youtube.com/embed/videoseries?list={PL}", "القرآن")
         lid = "l" + PL
         ok(until(pg, "document.querySelectorAll('#view .wv-card').length===1"), "a playlist's address adds one card")
         ok(stored(pg, lambda: rows(pg).get(lid, {}).get("title") == "A whole list"), "with the list's name: " + repr(rows(pg).get(lid)))
         row = rows(pg)[lid]
-        ok(row.get("kind") == "list" and row.get("ref") == PL and row.get("ytId") == V[0] and row.get("list") == "القرآن", "kept as a list, with its picture, in the chosen list: " + repr(row))
-        ok(pg.input_value("#wv-addlist") == "القرآن", "the chosen list stays for the next link")
+        ok(row.get("kind") == "list" and row.get("ref") == PL and row.get("ytId") == V[0] and rows(pg).get(row.get("list"), {}).get("title") == "القرآن", "kept as a list, with its picture, in the chosen list: " + repr(row))
+        pg.click("#view [data-wv-add]")
+        ok(pg.locator("#wv-ov [data-wv-pick][aria-pressed=true]").inner_text() == "القرآن", "the chosen list stays for the next link")
         add(pg, f"https://youtu.be/{YT}", "")
         ok(stored(pg, lambda: rows(pg).get("w" + YT, {}).get("title") == "One talk") and rows(pg)["w" + YT].get("list") == "", "no list chosen: none")
         # the pinned shelf
-        pg.click(card(pg, lid) + " [data-wv-pin]")
+        menu(pg, lid, "pin")
         ok(until(pg, f"document.querySelector('#view [data-wv-shelf=\"pin\"] [data-wv-open=\"{lid}\"]')"), "a pinned card goes to the pinned shelf")
-        ok(pg.locator(f"#view [data-wv-open='{lid}']").count() == 1, "and is not listed twice")
+        ok(pg.locator(f"#view .wv-card [data-wv-open='{lid}']").count() == 1, "and stays in its own list")
         ok(pg.evaluate("document.querySelector('#view [data-wv-shelf]').dataset.wvShelf") == "pin", "the pinned shelf is first")
         ok(stored(pg, lambda: rows(pg)[lid].get("pin") is True), "and it is stored")
         pg.reload(); pg.wait_for_timeout(600); pg.evaluate("goView('watch')")
@@ -31,7 +35,7 @@ for build in (None, SB_BUILD):
         # the playlist plays, and keeps the place: which video and which second
         open_(pg, lid)
         src = pg.get_attribute("#wv-player iframe", "src")
-        ok(src.startswith("https://www.youtube-nocookie.com/embed?") and "listType=playlist" in src and "list=" + PL in src, "the whole list is in the player: " + src)
+        ok(src.startswith("https://www.youtube.com/embed?") and "listType=playlist" in src and "list=" + PL in src, "the whole list is in the player: " + src)
         f = player(pg)
         ok(until(pg, "wvVid==='%s'" % V[0]), "the video that is on is known")
         f.evaluate("say({playerState:1,playlistIndex:2,currentTime:50})"); f.evaluate("say({playerState:2})")
@@ -53,7 +57,7 @@ for build in (None, SB_BUILD):
         print("==", "account" if build else "GitHub", "- the small player")
         pg.click("#view [data-wv-back]"); pg.wait_for_timeout(100)
         ok(frames(pg) == 0, "a video that was never played does not follow to the other pages")
-        open_(pg, "w" + YT); f = player(pg); n = len(loads)
+        pg.evaluate("goView('watch')"); open_(pg, "w" + YT); f = player(pg); n = len(loads)
         ok(over_slot(pg), "on its page the player sits in its place")
         f.evaluate("say({playerState:1,currentTime:100})")
         until(pg, "wvTime===100")
@@ -76,16 +80,16 @@ for build in (None, SB_BUILD):
         f.evaluate("got.length=0;say({playerState:1,currentTime:600});say({playerState:0})")
         ok(stored(pg, lambda: ["seekTo", [0, True]] in f.evaluate("got") and ["playVideo", []] in f.evaluate("got")), "a repeated video starts over by itself")
         # one player at a time
-        pg.evaluate("goView('today')"); pg.evaluate("goView('watch')"); pg.click("#view [data-wv-back]"); open_(pg, lid)
+        pg.evaluate("goView('today')"); pg.evaluate("goView('watch')"); open_(pg, lid)
         ok(frames(pg) == 1 and "listType=playlist" in pg.get_attribute("#wv-player iframe", "src"), "opening another takes the one player")
-        pg.click("#view [data-wv-back]")
+        pg.evaluate("goView('watch')")
         open_(pg, "w" + YT); f = player(pg); f.evaluate("say({playerState:1,currentTime:30})"); pg.evaluate("goView('today')")
         pg.click("#wv-player [data-wv-shut]")
         ok(frames(pg) == 0 and pg.evaluate("document.querySelector('#wv-player').hidden"), "the close button ends it")
         ok(stored(pg, lambda: rows(pg)["w" + YT].get("pos") == 30), "and the place is kept")
         # removed from the list while playing
-        pg.evaluate("goView('watch')"); pg.click("#view [data-wv-back]"); open_(pg, "w" + YT); player(pg).evaluate("say({playerState:1})")
-        pg.click("#view [data-wv-back]"); pg.click(card(pg, "w" + YT) + " [data-wv-del]")
+        pg.evaluate("goView('watch')"); open_(pg, "w" + YT); player(pg).evaluate("say({playerState:1})")
+        pg.evaluate("goView('watch')"); menu(pg, "w" + YT, "del")
         ok(until(pg, "!document.querySelector('iframe.wv-frame')"), "removing what is playing ends the player")
 
     print("==", "account" if build else "GitHub", "- Spotify")
@@ -93,9 +97,10 @@ for build in (None, SB_BUILD):
     with page(1280, 800, **kw) as pg:
         outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#view .wv-empty')")
         add(pg, "https://spotify.link/abc")
-        ok(pg.locator("#view .wv-err:visible").count() == 1 and "Spotify" in pg.inner_text("#view .wv-err"), "a short Spotify link: asks for the full one")
+        ok(pg.locator("#wv-ov .wv-err:visible").count() == 1 and "Spotify" in pg.inner_text("#wv-ov .wv-err"), "a short Spotify link: asks for the full one")
         add(pg, f"https://open.spotify.com/intl-ar/track/{SP}?si=1 https://open.spotify.com/track/{SP} https://open.spotify.com/album/{SP} "
                 f"https://open.spotify.com/playlist/{SP} https://open.spotify.com/episode/{SP} https://open.spotify.com/show/{SP}")
+        until(pg, "watchList.length===5"); pg.evaluate("goView('watch:list/none')")   # the first page shows four of a list
         ok(until(pg, "document.querySelectorAll('#view .wv-card').length===5"), "track, album, playlist, episode and show; one card each")
         sid = "s_track_" + SP
         ok(stored(pg, lambda: rows(pg).get(sid, {}).get("title") == "A <b>song</b>"), "the name comes from Spotify")
@@ -111,10 +116,10 @@ for build in (None, SB_BUILD):
         ok(pg.input_value("#w-text") == "words", "and an arrow adds no minute")
         ok(stored(pg, lambda: rows(pg, "notes").get("n" + sid, {}).get("text") == "words"), "its note is an ordinary note")
         src = pg.content()
-        ok(not re.search(r"<script[^>]+spotify", src) and "frame-src blob: https://www.youtube-nocookie.com https://open.spotify.com" in src, "no script of theirs, and their frame is allowed")
+        ok(not re.search(r"<script[^>]+spotify", src) and "frame-src blob: https://www.youtube.com https://open.spotify.com" in src, "no script of theirs, and their frame is allowed")
         pg.evaluate("goView('today')")
         ok(frames(pg) == 0, "an untouched Spotify player does not follow")
-        pg.evaluate("goView('watch')"); pg.click("#view [data-wv-back]"); open_(pg, sid)
+        pg.evaluate("goView('watch')"); open_(pg, sid)
         pg.frame_locator("#wv-player iframe").locator("button").click()
         ok(until(pg, "wvUsed===true"), "a press inside Spotify's player is noticed")
         pg.evaluate("goView('today')")
@@ -123,23 +128,23 @@ for build in (None, SB_BUILD):
         # 200 by 200 is YouTube's rule; Spotify draws 152 there, and a taller box is an empty strip under it
         ok(b["width"] >= 200 and abs(b["height"] - 152) < 1 and p["y"] + p["height"] - b["y"] - b["height"] < 3, "Spotify's own small height, nothing empty under it: " + repr(b))
         # a private playlist plays for its owner, but Spotify gives no name or picture for it
-        pg.evaluate("goView('watch')"); pg.click("#view [data-wv-back]")
+        pg.evaluate("goView('watch')"); pg.click("#view [data-wv-add]")
         ok(pg.evaluate("getComputedStyle(document.querySelector('#wv-url')).direction") == "rtl", "the empty box's Arabic hint reads right to left")
         add(pg, "https://open.spotify.com/playlist/" + PRIVATE); xid = "s_playlist_" + PRIVATE
         ok(until(pg, f"document.querySelector(\"#view [data-wv-open='{xid}'] .wv-th svg\")"), "no picture: a sign in its place, not an empty box")
-        open_(pg, xid); pg.fill("#wv-name", "My <i>list</i>"); pg.press("#wv-name", "Tab")
+        open_(pg, xid); rename(pg, "My <i>list</i>")
         ok(stored(pg, lambda: rows(pg).get(xid, {}).get("title") == "My <i>list</i>"), "a name can be written for it")
         ok(until(pg, "document.querySelector('#view .wv-title').textContent==='My <i>list</i>'"), "and shows as text")
-        pg.evaluate(f"wvName('{sid}',{{kind:'spotify',ref:'track/{SP}'}})"); pg.click("#view [data-wv-back]"); open_(pg, sid)
-        pg.fill("#wv-name", "Mine"); pg.press("#wv-name", "Tab"); stored(pg, lambda: rows(pg)[sid].get("title") == "Mine")
+        pg.evaluate(f"wvName('{sid}',{{kind:'spotify',ref:'track/{SP}'}})"); pg.evaluate("goView('watch')"); open_(pg, sid)
+        rename(pg, "Mine"); stored(pg, lambda: rows(pg)[sid].get("title") == "Mine")
         pg.evaluate(f"wvName('{sid}',{{kind:'spotify',ref:'track/{SP}'}})"); pg.wait_for_timeout(500)
         ok(rows(pg)[sid].get("title") == "Mine", "a name that comes late does not replace the written one")
         # a row that did not come from this page is not drawn
         pg.evaluate("watchCame({docs:[{id:'x1',data:()=>({kind:'spotify',ref:'track/../../evil'})},{id:'x2',data:()=>({kind:'list',ref:'a\"><img>'})},{id:'x3',data:()=>({kind:'other',ytId:'%s'})}]})" % YT)
         ok(pg.evaluate("watchList.length") == 0, "rows with a strange address are not used")
         if build:
-            good = [{"ytId": YT}, {"kind": "list", "ref": PL, "ytId": ""}, {"kind": "spotify", "ref": "show/" + SP, "thumb": "https://i.scdn.co/image/a1", "pin": True, "idx": 0, "loop": False}]
-            bad = [{}, {"kind": "list", "ref": "x y"}, {"kind": "spotify", "ref": "user/" + SP}, {"kind": "spotify", "ref": "show/" + SP, "thumb": "https://evil.example/a"}, {"kind": "nope", "ytId": YT}]
+            good = [{"kind": "shelf", "title": "A list", "order": 3, "addedAt": 3}, {"ytId": YT}, {"kind": "list", "ref": PL, "ytId": ""}, {"kind": "spotify", "ref": "show/" + SP, "thumb": "https://i.scdn.co/image/a1", "pin": True, "idx": 0, "loop": False}]
+            bad = [{}, {"kind": "shelf", "title": ""}, {"kind": "shelf", "title": 5}, {"kind": "list", "ref": "x y"}, {"kind": "spotify", "ref": "user/" + SP}, {"kind": "spotify", "ref": "show/" + SP, "thumb": "https://evil.example/a"}, {"kind": "nope", "ytId": YT}]
             ok(all(pg.evaluate("v=>BT_ROW.watch(v)", v) for v in good), "a downloaded file brings the new kinds back")
             ok(not any(pg.evaluate("v=>BT_ROW.watch(v)", v) for v in bad), "and refuses strange ones")
 done()

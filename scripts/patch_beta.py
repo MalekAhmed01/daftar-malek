@@ -542,7 +542,7 @@ const BT_ROW={
   dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btNum(v.egp)&&btIs(v.day,BT_DAY),
   dealedits:v=>btStr(v.dealId)&&btNum(v.at)&&btStr(v.note),
   clients:v=>btStr(v.name),
-  watch:v=>wvOk(v)&&btIs(v.ytId,WV_YT)&&btIs(v.thumb,WV_THUMB)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.idx)&&btNum(v.addedAt)&&btNum(v.openedAt)};
+  watch:v=>v.kind==="shelf"?wvListOk(v)&&btNum(v.order)&&btNum(v.addedAt):wvOk(v)&&btIs(v.ytId,WV_YT)&&btIs(v.thumb,WV_THUMB)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.idx)&&btNum(v.addedAt)&&btNum(v.openedAt)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من "+BT_MAXFILE/1048576+" ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}

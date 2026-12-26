@@ -2,7 +2,7 @@
    It lives in #wv-player, outside #view: an iframe that is moved or redrawn loads again and stops. On the page of what it plays
    it is laid over that page's .wv-slot; on every other page it is a small box in a corner, once something was played.
    There is never more than one, and it is never hidden while it plays: YouTube's rules forbid both that and sound alone.
-   YouTube's frame is the one without cookies, spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
+   YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
 function wvItem(){return watchList.find(v=>v.id===wvPid)}
 function wvFrame(){return document.querySelector("#wv-player iframe.wv-frame")}
 function wvStart(v){
@@ -10,10 +10,12 @@ function wvStart(v){
   wvStop();
   if(v.id===wvPid&&wvFrame())return;   // stopping saves, saving redraws, and the redraw may have started it already
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
+  if(sp)wvAuto=false;   // it takes no orders
+  wvOn=wvMute=false;wvVol=100;wvRate=1;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=wvUsed=false;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvWait=null;
   /* the address cannot say which video of a list to start at: the player is told once it listens */
-  wvCue=list&&(wvIdx||wvTime)?wvAt(v,wvIdx,wvTime):null;
+  wvCue=list&&(wvIdx||wvTime)?wvListAt(v,wvIdx,wvTime):null;
   /* the list may have changed since: its place is the video, and the number only says where that was */
   wvWant=list&&v.vid?{vid:v.vid,idx:wvIdx,pos:wvTime}:null;
   const common=`enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
@@ -25,7 +27,7 @@ function wvStart(v){
     allow="autoplay; encrypted-media; picture-in-picture; fullscreen${sp?"; clipboard-write":""}" allowfullscreen></iframe>`;
   if(!sp)wvFrame().addEventListener("load",wvHello);
   wvPlace()}
-function wvAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
+function wvListAt(v,index,pos){return {listType:"playlist",list:v.ref,index,startSeconds:Math.floor(pos)}}
 /* keep=false: the row is gone, there is no place to write */
 function wvStop(keep=true){
   if(!wvPid)return;
@@ -52,7 +54,7 @@ function wvPlace(){
   const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
   if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvStop();return}
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
-  const mini=!!wvPid&&(!slot||over);
+  const mini=!!wvPid&&(!slot||over);box.classList.toggle("wv-yt",!!v&&wvKind(v)!=="spotify");
   box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
   document.body.classList.toggle("has-wvmini",mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
   /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
@@ -64,8 +66,10 @@ function wvPlace(){
 {const again=()=>{
     if(wvPid){wvPlace();return}
     /* closed with its button while a window was over its own page: the page has a player again when the window goes */
-    const v=view==="watch"&&wvId&&document.querySelector("#view .wv-slot")&&!wvCovered()&&!document.querySelector("#bt-login")&&wvVideo();
-    if(v)wvStart(v)};
+    if(!wvReturn)return;
+    if(view!=="watch"||wvId!==wvReturn){wvReturn="";return}
+    const v=document.querySelector("#view .wv-slot")&&!wvCovered()&&!document.querySelector("#bt-login")&&wvVideo();
+    if(v){wvReturn="";wvStart(v)}};
   /* drawn again, something shown or hidden (a banner above the page, a window over it), a size, the end of the page's entrance */
   new MutationObserver(again).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
   const sized=new ResizeObserver(again);sized.observe(document.querySelector("#view"));sized.observe(document.body);
@@ -90,7 +94,7 @@ function wvSeek(s,ytId){
   if(other&&!wvIds.length){toast("جارٍ تحميل القائمة. أعد المحاولة بعد قليل.");return}
   if(i<0){toast("هذا الفيديو لم يعد في القائمة");return}
   wvCue=wvWant=wvWait=null;   // a minute that was asked for comes before the place kept from last time
-  if(other){wvTime=s;wvIdx=i;wvVid=ytId;wvStarted=true;wvDo("loadPlaylist",wvAt(v,i,s));return}
+  if(other){wvTime=s;wvIdx=i;wvVid=ytId;wvStarted=true;wvDo("loadPlaylist",wvListAt(v,i,s));return}
   wvTime=s;wvStarted=true;wvDo("seekTo",s,true);wvDo("playVideo")}
 /* a video repeats by being started again at its end; a list is told to go round */
 async function wvLoop(){
@@ -114,17 +118,17 @@ function wvNewer(){
   wvTime=wvPosSaved=pos;wvIdx=wvIdxSaved=idx;wvPosAt=Date.now();
   if(wvKind(v)==="list"){
     wvStarted=false;wvWant=v.vid?{vid:v.vid,idx,pos}:null;
-    if(wvIds.length){wvDo("cuePlaylist",wvAt(v,idx,pos));wvFind(v)}else wvCue=wvAt(v,idx,pos)}
+    if(wvIds.length){wvDo("cuePlaylist",wvListAt(v,idx,pos));wvFind(v)}else wvCue=wvListAt(v,idx,pos)}
   else if(wvStarted){wvWait=pos;wvDo("seekTo",pos,true);wvDo("pauseVideo")}
   else wvDo("cueVideoById",{videoId:v.ytId,startSeconds:Math.floor(pos)})}
 /* the player gave the list as it is now: the video of the place is found in it. When it was taken out, the one that has its number starts from its beginning.
    YouTube gives the first 200 at most, so in a long list one that is not seen may still be there */
 function wvFind(v){
-  const w=wvWant;wvWant=null;if(!w||wvStarted)return;
+  const w=wvWant;wvWant=null;if(!w||wvStarted&&!w.play)return;
   const at=wvIds.indexOf(w.vid);
   if(at===w.idx||at<0&&wvIds.length>=200)return;
   wvIdx=at<0?Math.min(w.idx,wvIds.length-1):at;wvTime=at<0?0:w.pos;
-  wvDo("cuePlaylist",wvAt(v,wvIdx,wvTime))}
+  wvDo(w.play?"loadPlaylist":"cuePlaylist",wvListAt(v,wvIdx,wvTime))}
 function wvKeepPos(now){const write=wvPlaceToKeep(now);if(write)write()}
 /* what the player says about itself. Before it plays it may say 0, which is not the place */
 function wvHeard(i){
@@ -132,6 +136,10 @@ function wvHeard(i){
   const list=wvKind(v)==="list";
   if(Number.isInteger(i.playerState))wvState=i.playerState;
   if(i.playerState===1)wvStarted=true;
+  if(Number.isInteger(i.playerState))wvOn=i.playerState===1||i.playerState===3;
+  if(typeof i.muted==="boolean")wvMute=i.muted;
+  if(Number.isFinite(i.volume))wvVol=i.volume;
+  if(Number.isFinite(i.playbackRate))wvRate=i.playbackRate;
   if(Number.isFinite(i.duration)&&i.duration>0)wvDur=i.duration;
   if(Array.isArray(i.playlist)){wvIds=i.playlist;if(list&&wvIds.length)wvFind(v)}
   if(list&&i.videoData&&WV_YT.test(i.videoData.video_id||""))wvVid=i.videoData.video_id;
@@ -154,6 +162,10 @@ addEventListener("message",e=>{
   let m;try{m=JSON.parse(e.data)}catch(_){return}
   const v=wvItem();
   if(v&&wvKind(v)==="list"){
-    if(wvCue){const cue=wvCue;wvCue=null;wvDo("cuePlaylist",cue)}
+    if(wvWant&&wvAuto)wvWant.play=true;
+    if(wvCue){const cue=wvCue;wvCue=null;wvDo(wvAuto?"loadPlaylist":"cuePlaylist",cue)}
+    else if(wvAuto)wvDo("playVideo")
     if(v.loop&&m&&m.event==="onReady")wvDo("setLoop",true)}
-  if(m&&m.info&&typeof m.info==="object")wvHeard(m.info)});
+  else if(wvAuto)wvDo("playVideo");
+  wvAuto=false;
+  if(m&&m.info&&typeof m.info==="object"){wvHeard(m.info);wvCtl()}});

@@ -3,7 +3,7 @@
 from watchmock import *
 WID = "w" + YT; LID = "l" + PL
 def play(pg, vid=YT, at=9):
-    outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#wv-url')"); add(pg, f"https://youtu.be/{vid}"); until(pg, f"document.querySelector(\"#view [data-wv-open='w{vid}']\")"); open_(pg, "w" + vid); player(pg).evaluate("t=>say({playerState:1,currentTime:t})", at); until(pg, f"wvTime==={at}")
+    outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#view [data-wv-add]')"); add(pg, f"https://youtu.be/{vid}"); until(pg, f"document.querySelector(\"#view [data-wv-open='w{vid}']\")"); open_(pg, "w" + vid); player(pg).evaluate("t=>say({playerState:1,currentTime:t})", at); until(pg, f"wvTime==={at}")
 top = lambda pg: box(pg, "#wv-player")["y"]
 def row(pg, vid): return rows(pg).get(vid, {})
 def place(pg, vid): return {k: row(pg, vid).get(k) for k in ("pos", "idx", "vid")}
@@ -29,8 +29,8 @@ def sideways():
 def changed_list():
     for now, want in ((["nnnnnnnnnnn"] + V, (2, 600)), ([V[0], V[2]], (1, 0))):
         with page(1280, 800, build=SB_BUILD) as pg:
-            outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#wv-url')"); add(pg, f"https://www.youtube.com/playlist?list={PL}"); until(pg, f"document.querySelector(\"#view [data-wv-open='{LID}']\")"); open_(pg, LID); f = player(pg); until(pg, "wvVid!==''"); f.evaluate("say({playerState:1,playlistIndex:1,currentTime:600});say({playerState:2})"); stored(pg, lambda: row(pg, LID).get("pos") == 600); ok(place(pg, LID) == {"pos": 600, "idx": 1, "vid": V[1]}, "the place in a list knows its video: %s" % place(pg, LID))
-            pg.click("#view [data-wv-back]"); pg.evaluate("wvStop()"); pg.context.unroute("https://www.youtube-nocookie.com/**"); pg.context.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body=FRAME.replace(json.dumps(V), json.dumps(now)))); open_(pg, LID); f = player(pg); pg.wait_for_timeout(900)
+            outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#view [data-wv-add]')"); add(pg, f"https://www.youtube.com/playlist?list={PL}"); until(pg, f"document.querySelector(\"#view [data-wv-open='{LID}']\")"); open_(pg, LID); f = player(pg); until(pg, "wvVid!==''"); f.evaluate("say({playerState:1,playlistIndex:1,currentTime:600});say({playerState:2})"); stored(pg, lambda: row(pg, LID).get("pos") == 600); ok(place(pg, LID) == {"pos": 600, "idx": 1, "vid": V[1]}, "the place in a list knows its video: %s" % place(pg, LID))
+            pg.click("#view [data-wv-back]"); pg.evaluate("wvStop()"); pg.context.unroute("https://www.youtube.com/embed**"); pg.context.route("https://www.youtube.com/embed**", lambda r: r.fulfill(status=200, content_type="text/html", body=FRAME.replace(json.dumps(V), json.dumps(now)))); open_(pg, LID); f = player(pg); pg.wait_for_timeout(900)
             cue = [a[0] for n, a in f.evaluate("got") if n == "cuePlaylist"]; ok(cue and (cue[-1]["index"], cue[-1]["startSeconds"]) == want, "the list changed (%s): it goes on at the right video, or at the start of the next one: %s" % (len(now), cue[-1:]))
             f.evaluate("say({playerState:1,playlistIndex:%d,currentTime:%d})" % (want[0], want[1] + 40)); f.evaluate("say({playerState:2})"); ok(stored(pg, lambda: row(pg, LID).get("vid") == now[want[0]]), "and that is what is stored: %s" % place(pg, LID))
 
@@ -48,8 +48,8 @@ def closed_and_back():
         # a minute before the list has loaded keeps the place
         pg.evaluate("db.collection('watch').doc('%s').set({kind:'list',ref:'%s',ytId:'%s',title:'l',list:'',done:false,pos:70,idx:2,vid:'%s',dur:0,addedAt:1,openedAt:0})" % (LID, PL, V[0], V[2])); until(pg, "watchList.some(v=>v.kind==='list')"); pg.evaluate(f"wvOpen('{LID}')"); pg.evaluate("()=>{wvIds=[];wvSeek(5,'%s')}" % V[0]); ok("تحميل" in pg.inner_text("#toast"), "setup: pressed too early"); f = player(pg); pg.wait_for_timeout(700); ok([a[0]["index"] for n, a in f.evaluate("got") if n == "cuePlaylist"][-1:] == [2], "a minute pressed too early does not forget the place in the list")
         # its title, from under a window
-        pg.evaluate("wvClose()"); open_(pg, WID); player(pg).evaluate("say({playerState:1,currentTime:20})"); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.evaluate("openEditor(null)"); pg.wait_for_timeout(200); pg.click("#wv-player [data-wv-full]"); ok(over_slot(pg) and pg.evaluate("document.querySelector('#overlay').hidden"), "its title goes back to its page, and the window over it closes")
-        pg.wait_for_timeout(500); ok(pg.evaluate("location.hash") == "#/watch", "the address is of this page: %s" % pg.evaluate("location.hash"))
+        pg.evaluate("wvGo('')"); open_(pg, WID); player(pg).evaluate("say({playerState:1,currentTime:20})"); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.evaluate("openEditor(null)"); pg.wait_for_timeout(200); pg.click("#wv-player [data-wv-full]"); ok(over_slot(pg) and pg.evaluate("document.querySelector('#overlay').hidden"), "its title goes back to its page, and the window over it closes")
+        pg.wait_for_timeout(500); ok(pg.evaluate("location.hash") == "#/watch/item/" + WID, "the address is of this page: %s" % pg.evaluate("location.hash"))
         pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.evaluate("openEditor(null)"); pg.wait_for_timeout(200); pg.fill("#f-title", "words"); pg.click("#wv-player [data-wv-full]"); pg.wait_for_timeout(200); ok(pg.is_visible("#f-title") and pg.input_value("#f-title") == "words" and pg.evaluate("view") == "today" and "المهمة" in pg.inner_text("#toast"), "a task that is not saved stays open: %s" % pg.inner_text("#toast"))
 
 def back_steps():
@@ -61,10 +61,10 @@ def back_steps():
 
 def keyboard():
     with page(1500, 850, build=SB_BUILD) as pg:
-        play(pg); pg.focus("#view [data-wv-back]"); pg.keyboard.press("Tab"); ok(pg.evaluate("document.activeElement.dataset.wvGo") == "1" and pg.locator("#view [data-wv-go]").is_visible(), "after «back», the keyboard finds the way to the player"); pg.keyboard.press("Enter"); ok(pg.evaluate("document.activeElement===wvFrame()"), "and goes into it")
+        play(pg); pg.focus("#view [data-wv-back]"); pg.keyboard.press("Tab"); ok(pg.evaluate("document.activeElement.dataset.wvSkip") == "1" and pg.locator("#view [data-wv-skip]").is_visible(), "after «back», the keyboard finds the way to the player"); pg.keyboard.press("Enter"); ok(pg.evaluate("document.activeElement===wvFrame()"), "and goes into it")
         a = box(pg, "#view .wv-slot"); pg.evaluate("document.querySelector('[data-lists],#lists-btn,.lists-btn')?.click()"); pg.evaluate("()=>{document.body.classList.toggle('lists-on');paintShell()}"); pg.wait_for_timeout(600); ok(over_slot(pg), "the side list shown or hidden: the player is in its place: %s %s" % (box(pg, "#view .wv-slot"), box(pg, "#wv-player")))
         pg.click("#view [data-wv-back]"); player(pg).evaluate("say({playerState:1,currentTime:50})"); until(pg, "wvTime===50"); add(pg, f"https://youtu.be/{V[1]}", "دروس"); until(pg, "document.querySelectorAll('#view .wv-card').length===2")
-        for sel in (f"[data-wv-open='w{V[1]}']", f"[data-wv-del='w{V[1]}']", "[data-wv-list='دروس']"): pg.focus("#view " + sel); pg.evaluate("()=>{wvPosAt=0}"); t = pg.evaluate("wvTime") + 10; player(pg).evaluate("t=>say({playerState:1,currentTime:t})", t); stored(pg, lambda: row(pg, WID).get("pos") == t); pg.wait_for_timeout(300); ok(pg.evaluate("s=>document.activeElement.matches(s)", sel), "the place is stored while it plays: the keyboard stays on %s" % sel)
+        for sel in (f"[data-wv-open='w{V[1]}']", f"[data-wv-menu='w{V[1]}']", "[data-wv-go^='list/']"): pg.focus("#view " + sel); pg.evaluate("()=>{wvPosAt=0}"); t = pg.evaluate("wvTime") + 10; player(pg).evaluate("t=>say({playerState:1,currentTime:t})", t); stored(pg, lambda: row(pg, WID).get("pos") == t); pg.wait_for_timeout(300); ok(pg.evaluate("s=>document.activeElement.matches(s)", sel), "the place is stored while it plays: the keyboard stays on %s" % sel)
 
 only = sys.argv[1:]
 for f, a in ((windows, (360,)), (windows, (390,)), (windows, (1280,)), (sideways, ()), (changed_list, ()), (other_device, ()), (closed_and_back, ()), (back_steps, ()), (keyboard, ())):

@@ -28,7 +28,7 @@ def outside(pg):
     ctx.route("https://www.youtube.com/oembed**", lambda r: r.fulfill(status=200, headers={"access-control-allow-origin": "*"},
               content_type="application/json", body=json.dumps({"title": "Talk <b>one</b>", "author_name": "A channel"})))
     ctx.route("https://i.ytimg.com/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
-    ctx.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body=FRAME))
+    ctx.route("https://www.youtube.com/embed/**", lambda r: r.fulfill(status=200, content_type="text/html", body=FRAME))
 
 for build in (None, SB_BUILD):
     kw = {"build": build} if build else {}
@@ -40,11 +40,11 @@ for build in (None, SB_BUILD):
         ok(pg.evaluate("view") == "watch" and "المشاهدة" in pg.inner_text("#view-title"), "the page opens under its name")
         ok(until(pg, "location.hash==='#/watch'"), "it has its own address")
         ok(until(pg, "document.querySelector('#view .wv-empty')"), "nothing yet, with the first step")
-        pg.fill("#wv-url", "https://example.com/x"); pg.press("#wv-url", "Enter")
-        ok(pg.locator("#view .wv-err:visible").count() == 1 and pg.input_value("#wv-url") == "https://example.com/x", "not YouTube: said under the box, the words stay")
+        pg.click("#view [data-wv-add]"); pg.fill("#wv-url", "https://example.com/x"); pg.press("#wv-url", "Enter")
+        ok(pg.locator("#wv-ov .wv-err:visible").count() == 1 and pg.input_value("#wv-url") == "https://example.com/x", "not YouTube: said under the box, the words stay")
         pg.fill("#wv-url", f"https://youtu.be/{YT}?t=90 https://www.youtube.com/watch?v={YT}"); pg.press("#wv-url", "Enter")
         ok(until(pg, "document.querySelectorAll('#view .wv-card').length===1"), "two addresses of one video add one card")
-        ok(pg.input_value("#wv-url") == "", "the box is empty after adding")
+        ok(until(pg, "document.querySelector('#wv-ov').hidden"), "the window closes after adding")
         ok(until(pg, "document.querySelector('#view .wv-card b').textContent==='Talk <b>one</b>'"), "the title comes from YouTube, shown as text")
         def stored(js):
             for _ in range(80):
@@ -52,10 +52,10 @@ for build in (None, SB_BUILD):
                 pg.wait_for_timeout(150)
             return False
         ok(stored(lambda: rows("watch").get("w" + YT, {}).get("pos") == 90), "the address's time is where it starts")
-        pg.click("#view .wv-card [data-wv-open]")
+        pg.locator("#view .wv-card [data-wv-open]").first.click()
         ok(until(pg, "document.querySelector('#wv-player iframe.wv-frame')"), "the video plays in the page")
         src = pg.get_attribute("#wv-player iframe.wv-frame", "src")
-        ok(src.startswith(f"https://www.youtube-nocookie.com/embed/{YT}?") and "enablejsapi=1" in src and "start=90" in src, "from the address without cookies: " + src)
+        ok(src.startswith(f"https://www.youtube.com/embed/{YT}?") and "enablejsapi=1" in src and "start=90" in src, "from YouTube's ordinary address, which knows a Premium account: " + src)
         ok(until(pg, "document.querySelector('.mdx-box[data-md=\"w-text\"] .cm-content')"), "the notes are the app's Markdown editor")
         # a note is plain words; an arrow on an empty line brings the minute
         pg.click("#w-text"); pg.keyboard.type("general thought")
@@ -92,12 +92,14 @@ for build in (None, SB_BUILD):
         before = pg.input_value("#w-text")
         pg.click("#view [data-wv-back]")
         ok(stored(lambda: rows("notes").get("nw" + YT, {}).get("text") == before), "leaving saves what was typed")
-        pg.click("#view .wv-card [data-wv-open]")
+        pg.locator("#view .wv-card [data-wv-open]").first.click()
         ok(until(pg, "document.querySelector('#w-text')&&document.querySelector('#w-text').value.length>0") and pg.input_value("#w-text") == before, "and it is there again")
         pg.click("#view [data-wv-done]")
-        ok(until(pg, "document.querySelector('#view [data-wv-shelf=\"done\"] .wv-card')"), "finished videos have their own shelf")
+        ok(until(pg, "!wvId"), "finishing goes back")
+        pg.click("#view [data-wv-go='list/none']"); pg.click("#view [data-wv-tab='done']")
+        ok(until(pg, "document.querySelector('#view .wv-card')"), "finished videos have their own place in the list")
         ok(stored(lambda: rows("watch")["w" + YT].get("done") is True), "and it is stored")
-        pg.click("#view .wv-card [data-wv-del]")
+        pg.click("#view .wv-card [data-wv-menu]"); pg.click(".pop [data-wv-del]")
         ok(until(pg, "document.querySelectorAll('#view .wv-card').length===0"), "removing takes the card away")
         ok("nw" + YT in rows("notes"), "its notes stay in Notes")
         pg.click("#toast button")
@@ -105,7 +107,7 @@ for build in (None, SB_BUILD):
 
 with page(390, 844) as pg:
     outside(pg); pg.evaluate("goView('watch')")
-    pg.fill("#wv-url", f"https://youtu.be/{YT}"); pg.press("#wv-url", "Enter")
-    until(pg, "document.querySelector('#view .wv-card')"); pg.click("#view .wv-card [data-wv-open]")
+    pg.click("#view [data-wv-add]"); pg.fill("#wv-url", f"https://youtu.be/{YT}"); pg.press("#wv-url", "Enter")
+    until(pg, "document.querySelector('#view .wv-card')"); pg.locator("#view .wv-card [data-wv-open]").first.click()
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "a phone: nothing sticks out")
 done()
