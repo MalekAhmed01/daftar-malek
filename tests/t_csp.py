@@ -25,7 +25,7 @@ for name in ("stage_full.html", "site_full.html", "demo_full.html", "beta_full.h
     ok(p.get("default-src") == ["'none'"] and p.get("base-uri") == ["'none'"] and p.get("form-action") == ["'none'"], name + ": closed by default")
     con = p.get("connect-src", [])
     ok(not {"*", "https:"} & set(con), name + ": no open connect-src")
-    want = {"'self'", "https://api.github.com", "https://script.google.com", "https://script.googleusercontent.com", "https://generativelanguage.googleapis.com", "https://openrouter.ai"}
+    want = {"'self'", "https://api.github.com", "https://script.google.com", "https://script.googleusercontent.com", "https://generativelanguage.googleapis.com", "https://openrouter.ai", "https://www.youtube.com", "https://open.spotify.com"}
     ok(set(con) == want | ({"https://example-project.supabase.co"} if name in ("stage_full.html", "beta_full.html") else set()), name + ": exactly the places the app uses, Supabase only where the build was given a project: %s" % con)
 
 # the policy's Supabase address comes from a secret typed by hand: a stray space, newline or path must not silently drop it

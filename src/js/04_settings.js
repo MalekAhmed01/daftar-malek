@@ -2,8 +2,23 @@
 let trash=[], trashCol=null;
 async function toTrash(kind,item,subs){if(!trashCol||!item)return;const {id,...data}=item;
   try{await trashCol.doc("x"+sid()).set({kind,id,data,subs:(subs||[]).map(({id,...d})=>({id,data:d})),title:kind==="note"?item.text:item.title,deletedAt:Date.now()+siteOff})}catch(_){}}
+/* the note of a video is made again under the same id (50_watch.js), so there can be a newer one: its words stay, and the old ones come above them, with
+   what the newer one lacks. false: the notes have not come, so nobody knows */
+async function restoreNote(x){
+  if(arrived.notes!==true){toast("لم تُحمَّل الملاحظات بعد. حاول بعد لحظة.");return false}
+  const now=notes.find(n=>n.id===x.oid),old=x.data||{};
+  if(!now){await notesCol.doc(x.oid).set(old);return true}
+  const was=now.text||"",o=old.text||"",text=!was.trim()||o.includes(was)?o:!o.trim()||was.includes(o)?was:o.replace(/\s+$/,"")+"\n\n"+was;
+  if(now.items||old.items||text.length>20000){await notesCol.doc("n"+sid()).set(old);return true}
+  const more={},own=watchList.find(v=>"n"+v.id===x.oid);
+  for(const k of ["client","color","area"])if(old[k]&&!now[k])more[k]=old[k];
+  if(old.title&&old.title!==now.title&&(!now.title||own&&now.title===wvTitle(own)))more.title=old.title;
+  if(old.labels&&old.labels.length)more.labels=[...new Set([...(now.labels||[]),...old.labels])];
+  if(now.resolved&&!old.resolved)more.resolved=false;
+  await notesCol.doc(x.oid).patch({text,editedAt:Date.now(),...more},{text:{was}});
+  return true}
 async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
-  try{if(x.kind==="note")await notesCol.doc(x.oid).set(x.data);
+  try{if(x.kind==="note"){if(!await restoreNote(x))return}
     else if(x.kind==="video"){await ctRestoreVideo(x)}
     else{if(x.data&&x.data.parentId&&!tasks.some(t=>t.id===x.data.parentId))x.data=Object.assign({},x.data,{parentId:""});
       await col.doc(x.oid).set(x.data);for(const s of x.subs||[])await col.doc(s.id).set(s.data);

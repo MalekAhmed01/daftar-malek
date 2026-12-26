@@ -16,6 +16,7 @@ function lwItem(s){const a=document.querySelector(`[data-klnew="${s}"]`),t=a?a.v
 function lwLeave(){if(lwGone()){lwDrop();return}
   if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
   try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too
+  try{wvLeave()}catch(_){}
   lwKeep()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")lwLeave()});
 addEventListener("pagehide",lwLeave);

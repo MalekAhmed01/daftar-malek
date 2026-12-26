@@ -81,7 +81,7 @@ a = src.index("const sbLS={"); b = src.index("\n", a); src = src[:a] + src[a:b].
 rep('let sbSess=sbLS.get(SB_SESS);', '''let sbSess=sbLS.get(SB_SESS),btShared=/^#\\/shared/.test(location.hash)||!!LS.getItem("shared-first");   // btShared: they came for the shared clients. Kept until the tour is done
 {const k="daftar-share-session",s=sbLS.get(k);if(s){if(!sbSess&&sbLS.set(SB_SESS,s)){sbSess=s;btShared=true}sbLS.set(k,null)}if(btShared)try{LS.setItem("shared-first","1")}catch(_){}}''')
 # the page opens where it was left, also at the shared clients: for a partner they are all there is
-rep('["today","upcoming","focus","all","clients","notes","content","week","analytics"].includes(v)', '["today","upcoming","focus","all","clients","notes","content","week","analytics","shared"].includes(v)')
+rep('["today","upcoming","focus","all","clients","notes","content","week","analytics","watch"].includes(v)', '["today","upcoming","focus","all","clients","notes","content","week","analytics","watch","shared"].includes(v)')
 beta = r'''/* ===== beta: accounts and storage on Supabase =====
    one generic table docs(user_id, col, id, data): every collection of the app is a set of rows. Writes show on screen at once,
    then go out per collection (debounced): new rows in one request, changed rows one by one; unsent changes stay in this browser and go out on the next open.
@@ -434,6 +434,7 @@ function btAsk(id,html,onForm){const w=document.createElement("div");w.className
   const f=w.querySelector("form");if(f&&onForm)f.addEventListener("submit",e=>{e.preventDefault();onForm(w,e)});return w}
 function sbLoginScreen(){return new Promise(res=>{
   if(document.getElementById("bt-login"))return;
+  wvStop(false);   // nothing plays on behind the wall, where it could not be closed; the session cannot write the place
   const w=btAsk("bt-login",`<form class="wl-card" id="bt-form" autocomplete="on"><div class="wl-top"><span class="wl-logo" aria-hidden="true">${BT_LOGO}</span><h2>دفتري</h2><p class="bt-sub">ادخل بالإيميل والباسورد اللي اتبعتولك.</p></div>
     <label>الإيميل<input class="bt-in" id="bt-email" type="email" inputmode="email" autocomplete="username" required dir="ltr" autocapitalize="off" spellcheck="false"></label>
     <label>الباسورد<input class="bt-in" id="bt-pw" type="password" autocomplete="current-password" required dir="ltr"></label>
@@ -490,7 +491,7 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
     <div class="bt-err" id="bt-ae" role="status"></div>
     <button class="btn" type="button" data-bt="tour">شوف الجولة التعريفية</button>
     <div class="bt-row"><button class="btn" type="button" data-bt="export">نزّل داتاي</button><button class="btn" type="button" data-bt="import">رجّع داتا من ملف</button><input type="file" id="bt-imp" accept=".json,application/json" hidden></div>
-    <p class="bt-note" id="bt-expnote">ملف الداتا لا يحتوي على الملفات وصور العد التنازلي: نزّلها من الملاحظات، ثم الملفات.</p>
+    <p class="bt-note" id="bt-expnote">ملف الداتا لا يحتوي على الملفات وصور العد التنازلي ولا صور الملاحظات. الملفات تنزّلها من الملاحظات، ثم الملفات.</p>
     <div class="bt-row"><button class="btn" type="button" data-bt="logout">اخرج</button></div>
     <div class="bt-danger-zone"><button class="btn bt-danger" type="button" data-bt="del">امسح حسابي وكل داتاي</button>
       <div class="bt-delbox" id="bt-delbox" hidden><p id="bt-delwarn">هيتمسح الحساب وكل الداتا اللي فيه (تاسكات، نوتس، عملاء، يوميات…)، ومش هترجع. لو عايز نسخة، دوس «نزّل داتاي» الأول.</p><p id="bt-delsh">العملاء المشتركون ليسوا في الملف، ولا يتم حذفهم مع الحساب. المساحة التي فيها شريك تبقى عند شريكك، ويبقى اسمك على عملك القديم فيها. والمساحة التي ليس فيها غيرك يتم إغلاقها، ولا يمكن فتحها بعد ذلك.</p>
@@ -510,9 +511,9 @@ function btAccount(){if(document.getElementById("bt-acc"))return;
 const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"var(--accent)"}};
 /* waits up to 6 s for the queue to go out, with the unsent edits of every open tab in it. "" = all sent, else what to tell the user. */
 /* a library file or a countdown picture on its way: it is not in the queue */
-const btSendingFile=()=>fBusy||fSaving||cdnSending?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
+const btSendingFile=()=>fBusy||fSaving||cdnSending||picBusy?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
 /* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
-function btPut(){return Promise.allSettled([ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
+function btPut(){return Promise.allSettled([wvLeave,ctFlush,slFlush,()=>kc.open&&kcClose(),kSave,()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
 const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);
 async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&(calBusy||db.busy()&&!db.held());i++){if(!calBusy&&db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   return calBusy?"لم يرد التقويم بعد. انتظر لحظة ثم حاول من جديد.":!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
@@ -520,7 +521,7 @@ async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)retur
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
    sheets and money months were dropped without a word). «files» stays out: a file's contents are not in the JSON, and its row alone would point at nothing. A new db.collection("…") in the
    app needs its name here; anything else in the file is left out and the message names it. */
-const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits"]);
+const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits","watch"]);
 const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=20*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
@@ -540,7 +541,8 @@ const BT_ROW={
   deals:v=>btStr(v.clientId)&&btNum(v.count)&&btIs(v.start,BT_DAY)&&btIs(v.end,BT_DAY)&&btNum(v.price)&&btIs(v.cur,/^[A-Z]{3}$/)&&btNum(v.bdone)&&btNum(v.bpaid),
   dealpays:v=>btStr(v.dealId)&&btNum(v.amount)&&btNum(v.egp)&&btIs(v.day,BT_DAY),
   dealedits:v=>btStr(v.dealId)&&btNum(v.at)&&btStr(v.note),
-  clients:v=>btStr(v.name)};
+  clients:v=>btStr(v.name),
+  watch:v=>v.kind==="shelf"?wvListOk(v)&&btNum(v.order)&&btNum(v.addedAt):wvOk(v)&&btIs(v.ytId,WV_YT)&&btIs(v.thumb,WV_THUMB)&&btStr(v.title)&&btStr(v.channel)&&btStr(v.list)&&btNum(v.pos)&&btNum(v.dur)&&btNum(v.idx)&&btNum(v.addedAt)&&btNum(v.openedAt)};
 document.addEventListener("change",async e=>{if(e.target.id!=="bt-imp"||!e.target.files||!e.target.files[0])return;
   if(e.target.files[0].size>BT_MAXFILE){btMsg("الملف كبير أوي (أكتر من "+BT_MAXFILE/1048576+" ميجا).",true);return}
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch(_){btMsg("الملف ده مش ملف داتا للدفتر.",true);return}
