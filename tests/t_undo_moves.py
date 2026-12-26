@@ -161,6 +161,8 @@ def meeting(pg):
     ok("ماتضافش" in said(pg) and "بكره 5:00" in said(pg) and undo(pg) and not pg.evaluate("meetings.some(m=>m.title==='اجتماع التجربة')"), "a meeting its calendar did not take: «رجوع» takes the meeting away")
     pg.context.unroute("https://script.google.com/**"); pg.context.route("https://script.google.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok":false,"err":"key"}', headers={"access-control-allow-origin": "*"}))
     quiet(pg); pg.fill("#qa-title", "اجتماع المفتاح بكره الساعة 5"); pg.press("#qa-title", "Enter"); until(pg, "meetings.some(m=>m.title==='اجتماع المفتاح')"); until(pg, "!calBusy", 15000)
+    pg.set_viewport_size({"width": 390, "height": 844}); b = pg.evaluate("(()=>{const r=document.querySelector('#toast').getBoundingClientRect();return [r.left,r.right,r.height]})()"); pg.set_viewport_size({"width": 1100, "height": 900})
+    ok(b[0] >= 8 and b[1] <= 382 and b[2] < 100, "on a phone a long message uses the width of the screen, not half of it: %s" % b)
     ok("تم تسجيل الاجتماع" in said(pg) and undo(pg) and not pg.evaluate("meetings.some(m=>m.title==='اجتماع المفتاح')"), "…also when the calendar's key is wrong, and the message says the meeting is there")
     pg.context.unroute("https://script.google.com/**"); pg.context.route("https://script.google.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok":true,"id":"ev1"}', headers={"access-control-allow-origin": "*"}))
     quiet(pg); pg.fill("#qa-title", "اجتماع التقويم بكره الساعة 5"); pg.press("#qa-title", "Enter"); until(pg, "/اتضاف على الكالندر/.test(document.querySelector('#toast').textContent)", 15000)
