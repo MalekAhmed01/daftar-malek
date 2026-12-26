@@ -59,6 +59,8 @@ modes, usability and UI/UX) and fix what it finds, test-first.
 - UI changes: screenshots (phone 400px and laptop, light and dark when relevant).
 - Update `docs/development.md` and, when the app changes, add a file in `changes/` in the same PR.
 - CI must be green (`tests`). Try the change on the PR preview: `https://malekahmed01.github.io/daftar-malek/pr-preview/pr-<N>/`.
+  It is the page people use at `/`, with invented rows kept in your browser: no key and no sign-in. It has no shared clients, no welcome and no account window, so try
+  those with the tests.
 
 ## 6. Merge and deploy
 

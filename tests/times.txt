@@ -124,7 +124,6 @@
 2 t_sec_docx
 1 t_build
 20 gh
-12 stage_test
 1 parser
 3 t_suite
 25 t_ios
@@ -141,3 +140,4 @@
 60 t_watch_player
 60 t_watch_moves
 50 t_watch_screens
+80 t_trial

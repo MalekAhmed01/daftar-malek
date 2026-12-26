@@ -31,7 +31,7 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   try{history.scrollRestoration=view==="watch"?"manual":"auto"}catch(_){}
   routeTitle()}
 function routeTitle(){
-  const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||"دفتر مالك");if(document.title!==n)document.title=n}}
+  const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
 {const _go=goView;goView=function(k){_go(k);if(!routeLock&&k!=="more")routeSync(true)}}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
 const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov"];let ovDepth=0,ovIgnore=0;

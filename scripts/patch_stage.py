@@ -1,5 +1,5 @@
-# the trial copy (daftar-malek/test/): data from the "test" branch of the data repo, and its own browser storage,
-# so nothing done there can reach the real notebook. The GitHub key (gh-cfg) is shared so it doesn't ask again.
+# the notebook that keeps its data in GitHub, as the tests open it (stage_full.html, tests/harness.py): the "test" branch and storage names of its own.
+# It was the published trial copy until 26 Dec 2026; that one is patch_trial.py now. This goes when /old/ goes.
 import sys
 src = open(sys.argv[1], encoding="utf8").read()
 def rep(old, new, count=1):

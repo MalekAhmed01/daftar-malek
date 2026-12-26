@@ -1,5 +1,5 @@
 import subprocess, json, os
-C={"live":("#2747A0","#1B3478","دفتر مالك","./"),"test":("#E07A1F","#B35A10","دفتر مالك تجربة","./"),"demo":("#18A058","#117040","دفتري","./")}
+C={"live":("#2747A0","#1B3478","دفتر مالك","./"),"test":("#E07A1F","#B35A10","دفتري (تجربة)","./"),"demo":("#18A058","#117040","دفتري","./")}
 def tab(c1,c2):  # favicon: notebook, spine on the right (Arabic binding), red ribbon, white tick
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="7" y="4" width="50" height="56" rx="10" fill="{c2}"/>'
             f'<rect x="7" y="4" width="40" height="56" rx="10" fill="{c1}"/><rect x="37" y="4" width="10" height="56" fill="{c1}"/>'

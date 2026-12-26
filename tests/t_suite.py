@@ -4,7 +4,7 @@ S = os.path.dirname(os.path.abspath(__file__)); fails = []
 def ok(c, m): print(("PASS " if c else "FAIL ") + m); c or fails.append(m)
 def plan(**env): return subprocess.run(["sh", f"{S}/suite.sh"], env={**os.environ, "PLAN": "1", **env}, capture_output=True, text=True).stdout.split()
 whole = plan(SHARD=""); files = {os.path.basename(f)[:-3] for f in glob.glob(f"{S}/t_*.py")}
-ok(files <= set(whole) and {"stage_test", "gh", "parser"} <= set(whole) and len(whole) == len(set(whole)), "every t_*.py is in the list, once %s" % sorted(files - set(whole)))
+ok(files <= set(whole) and {"gh", "parser"} <= set(whole) and len(whole) == len(set(whole)), "every t_*.py is in the list, once %s" % sorted(files - set(whole)))
 ci = open(f"{S}/../.github/workflows/ci.yml", encoding="utf8").read(); shards = re.search(r"shard: \[([\d, ]+)\]", ci)[1].split(", "); n = len(shards)
 ok(shards == [str(i + 1) for i in range(n)] and ci.count(f"/{n}") >= 2 and "/4" not in ci.replace("4 at a time", ""), "ci.yml: %d machines, named the same everywhere" % n)
 parts = [plan(SHARD=f"{k}/{n}") for k in shards]
