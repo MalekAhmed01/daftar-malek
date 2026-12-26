@@ -43,7 +43,7 @@ function wvPlace(){
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
   const mini=!!wvPid&&(!slot||over);
   box.hidden=!wvPid;box.classList.toggle("wv-inpage",!!slot&&!over);box.classList.toggle("wv-float",mini);   // not «mini»: that class is the app's small button
-  document.body.classList.toggle("has-wvmini",mini);
+  document.body.classList.toggle("has-wvmini",mini);document.body.classList.toggle("wv-short",mini&&!!v&&wvKind(v)==="spotify");
   /* written only when it changes: a write is itself a change the observer sees, and would call this again forever */
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
   const r=slot&&!over&&slot.getBoundingClientRect();

@@ -84,11 +84,13 @@ async function wvName(id,row){
   const page=sp?"https://open.spotify.com/"+row.ref:k==="list"?"https://www.youtube.com/playlist?list="+row.ref:"https://www.youtube.com/watch?v="+row.ytId;
   try{
     const r=await fetch((sp?"https://open.spotify.com/oembed?url=":"https://www.youtube.com/oembed?format=json&url=")+encodeURIComponent(page),{signal:inTime(15000)});
+    if(!r.ok)return;   // a private Spotify playlist: it plays for its owner, but has no name here. The page has a box to write one
     const j=await r.json(),got={title:String(j.title||"").slice(0,200),channel:String(j.author_name||"").slice(0,100)};
     const pic=String(j.thumbnail_url||"");
     if(sp&&WV_THUMB.test(pic))got.thumb=pic;
     const first=k==="list"&&/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\//.exec(pic);
     if(first)got.ytId=first[1];
+    const now=watchList.find(x=>x.id===id);if(now&&now.title)delete got.title;   // written by hand meanwhile
     await wvCol().doc(id).update(got);
   }catch(_){}}   // no title: the card says so, and the next opening asks again
 function wvTitle(v){return v.title||{video:"فيديو بدون عنوان",list:"قائمة تشغيل",spotify:"من Spotify"}[wvKind(v)]}
@@ -156,7 +158,7 @@ function wvCard(x){
   const has=notes.some(n=>n.id==="n"+x.id&&(n.text||"").trim());
   const what={video:"",list:"قائمة تشغيل",spotify:"Spotify"}[k];
   return `<article class="wv-card"><button type="button" class="wv-go" data-wv-open="${esc(x.id)}">
-      <span class="wv-th${k==="spotify"?" sq":""}">${pic?`<img src="${esc(pic)}" alt="" loading="lazy">`:""}${part?`<i style="width:${part}%"></i>`:""}</span>
+      <span class="wv-th${k==="spotify"?" sq":""}">${pic?`<img src="${esc(pic)}" alt="" loading="lazy">`:NI.watch}${part?`<i style="width:${part}%"></i>`:""}</span>
       <b dir="auto">${esc(wvTitle(x))}</b></button>
     <div class="wv-meta"><small dir="auto">${esc([what,x.list,x.channel,has?"فيها ملاحظات":""].filter(Boolean).join(" · "))}</small>
       <span class="wv-acts">${wvPinButton(x)}
@@ -178,6 +180,7 @@ function wvPlayerPage(v,video){
           <span class="wv-acts"><span class="wv-pinned"></span>
           ${sp?"":`<button type="button" class="btn" data-wv-loop="1">تكرار</button>`}
           <button type="button" class="btn" data-wv-done="1"></button></span></div>
+        <label class="wv-list">الاسم<input id="wv-name" maxlength="200" dir="auto" placeholder="اكتب اسمًا"></label>
         <label class="wv-list">القائمة<input id="wv-listname" list="wv-lists" maxlength="40" dir="auto"></label><datalist id="wv-lists"></datalist>
       </div><div class="wv-notes">
         ${sp?"":`<div class="wv-bar"><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>
@@ -195,7 +198,8 @@ function wvPlayerPage(v,video){
     pinned.painted=pin;pinned.innerHTML=pin;
     if(had)pinned.firstChild.focus()}
   root.querySelector("#wv-lists").innerHTML=[...new Set(watchList.map(x=>x.list).filter(Boolean))].map(l=>`<option value="${esc(l)}"></option>`).join("");
-  const name=root.querySelector("#wv-listname");if(focusEl()!==name)name.value=video.list||"";
+  const list=root.querySelector("#wv-listname");if(focusEl()!==list)list.value=video.list||"";
+  const name=root.querySelector("#wv-name");if(focusEl()!==name)name.value=video.title||"";
   wvStart(video);
   wvBox(video)}
 /* the notes' box appears when the notes are here: an empty box over a note that is still on its way would be written over it */
@@ -294,5 +298,5 @@ document.addEventListener("input",e=>{
   else if(e.target.id==="wv-addlist")wvAddList=e.target.value;
   else if(e.target.id==="w-text")wvTyped(e.target)});
 document.addEventListener("change",async e=>{
-  if(e.target.id!=="wv-listname")return;
-  const v=wvVideo();if(v)try{await wvCol().doc(v.id).update({list:e.target.value.trim().slice(0,40)})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}});
+  const id=e.target.id,said=(e.target.value||"").trim();if(id!=="wv-listname"&&id!=="wv-name")return;
+  const v=wvVideo();if(v)try{await wvCol().doc(v.id).update(id==="wv-name"?{title:said.slice(0,200)}:{list:said.slice(0,40)})}catch(_){toast("تعذّر الحفظ. أعد المحاولة.")}});
