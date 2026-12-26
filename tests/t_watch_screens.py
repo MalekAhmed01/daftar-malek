@@ -26,5 +26,7 @@ def fits(w, h):
 def low():
     with page(844, 390, build=SB_BUILD) as pg:
         seed(pg); item(pg, 0); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.wait_for_timeout(400); b = box(pg, "#view .wv-box"); ok(b["height"] >= 100 and apart(b, box(pg, "#wv-player")) and over_slot(pg), "a phone on its side, full screen: there is room to write: %s" % b)
+        pg.evaluate("()=>{wvUnfull()}"); pg.wait_for_timeout(500); pg.evaluate("r=>db.collection('watch').doc('%s').set(r)" % LID, {"kind": "list", "ref": PL, "ytId": V[0], "title": "قائمة", "list": "", "done": False, "pos": 0, "dur": 0, "addedAt": 5, "openedAt": 0}); until(pg, "watchList.length===4"); go(pg, "item/" + LID); player(pg).evaluate("say({playerState:1,playlistIndex:0,currentTime:754,duration:2706})"); pg.click("#view [data-wv-lay=full]"); until(pg, "wvFull"); pg.wait_for_timeout(400)
+        out = pg.evaluate("[...document.querySelectorAll('#view .wv-ctl button')].filter(b=>b.getBoundingClientRect().bottom>innerHeight).map(b=>b.getAttribute('aria-label'))"); ok(out == [] and box(pg, "#view .wv-slot")["height"] >= 199 and over_slot(pg), "and every button of a list's player is on the screen: %s" % out)
 
 run(big, windows, numbers, (fits, (390, 844)), (fits, (360, 740)), (fits, (1024, 768)), (low, ()))
