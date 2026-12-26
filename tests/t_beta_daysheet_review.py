@@ -5,7 +5,7 @@ def off_days(ctx):
     """turned off for a while: those days are not postponements, not even afterwards"""
     eventlog(on=False, offAt=day(6), since=day(30)); late(pp=[day(20)]); pg = start(ctx); press(pg); until(pg, lambda: row("eventlog", "config")["on"] is True)
     ok(pg.evaluate(COUNT) == 1 + 3, f"only the days it was on are counted, the earlier ones too: {pg.evaluate(COUNT)}"); pg.evaluate("evAutoLog()"); idle(pg); pg.wait_for_timeout(500); idle(pg)
-    ok({e["wd"] for e in events()} == {day(9), day(8), day(7)}, f"and only they are written: {sorted(e['wd'] for e in events())}")
+    ok({e["wd"] for e in events()} == {day(9), day(8)}, f"and only they are written, up to the third postponement: {sorted(e['wd'] for e in events())}")
     ok(pg.evaluate("dsPending()") == [] and pg.evaluate("dsUnclosed()") == [], "no sheet is asked for, or closed, for those days")
     n = pg.evaluate(COUNT); press(pg); ok(until(pg, lambda: row("eventlog", "config")["on"] is False), "turned off"); press(pg); until(pg, lambda: row("eventlog", "config")["on"] is True); idle(pg); pg.wait_for_timeout(300); ok(pg.evaluate(COUNT) == n and row("eventlog", "config")["on"] is True, "off and on again on the same day changes nothing")
 
@@ -44,9 +44,6 @@ def finish_offline(ctx):
 def parked_while_off(ctx):
     eventlog(on=False, offAt=TODAY); sb.put(A, "tasks", "t1", T("مركونة", planDate="", park={"at": 1, "why": ""})); pg = start(ctx); pg.evaluate("write('t1',{planDate:today()})"); idle(pg); ok(row("t1")["park"] is None and row("t1")["planDate"] == TODAY, "a parked task that gets a day while the sheet is off is no longer parked")
 
-def dead_window(ctx):
-    eventlog(); closed_days(); late(n=4); pg = start(ctx); pg.evaluate("LS.removeItem('ev-sheets');evCheckSheet()"); ok(until(pg, lambda: pg.locator("#ev-sheet").count() == 1), "setup: the decision window is open"); sb.drop(A, "tasks", "t1"); pg.evaluate("db.poll()"); until(pg, lambda: pg.evaluate("tasks.length") == 0)
-    pg.click('#ev-sheet [data-evd="park"]'); ok(until(pg, lambda: pg.locator("#ev-sheet").count() == 0, 1500), "its task was deleted on another device: a tap closes the window")
 
 def before_loaded(ctx):
     eventlog(); sb.hold = lambda m, p, q: m == "GET" and "col=eq.config" in q; pg = open_page(ctx); pg.fill("#bt-email", "sara@example.com"); pg.fill("#bt-pw", "pass-a-123"); pg.click("#bt-go"); until(pg, lambda: sb.held); pg.wait_for_timeout(300); settings(pg)
@@ -60,4 +57,4 @@ def full_storage(ctx):
     eventlog(); closed_days(); sb.put(A, "tasks", "t1", T("مهمة", createdAt=1)); pg = start(ctx); pg.evaluate("()=>{LS.removeItem('ev-dev');window.evId='';const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.endsWith('ev-dev'))throw new Error('full');return s.call(this,k,v)}}")
     pg.evaluate("write('t1',{planDate:plusDays(1)})"); idle(pg); ok(row("t1").get("pp") == [TODAY] and any(e["type"] == "rescheduled" for e in events()), "a browser with no room left: the postponement is still counted and written")
 
-run_parts((off_days, off_in_the_night, two_switches, typing_meanwhile, off_elsewhere, odd_days, finish_offline, parked_while_off, dead_window, before_loaded, bar_stays, full_storage))
+run_parts((off_days, off_in_the_night, two_switches, typing_meanwhile, off_elsewhere, odd_days, finish_offline, parked_while_off, before_loaded, bar_stays, full_storage))

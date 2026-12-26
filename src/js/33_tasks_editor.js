@@ -41,7 +41,8 @@ document.addEventListener("click",async e=>{
     try{await notesCol.doc(nd.dataset.ndel).delete();if(kmId===nd.dataset.ndel)kClose(false);toast("اتمسحت، تقدر ترجّعها من الإعدادات لمدة أسبوع")}catch(_){toast("ماتمسحش")}}
 });
 function renderChips(){
-  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${esc(k)}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("");
+  $("#chips").innerHTML=`<button class="chip" data-area="" aria-pressed="${!areaFilter}">الكل</button>`+AREAS.map(([k,n])=>`<button class="chip" data-area="${esc(k)}" aria-pressed="${areaFilter===k}">${esc(n)}</button>`).join("")+
+    `<button class="chip" data-noday="1" aria-pressed="${ndNoDay}">بدون يوم</button>`;
 }
 
 async function writeRaw(id,data,isNew){
@@ -139,10 +140,10 @@ document.addEventListener("click",e=>{
   if(pl){const t=tasks.find(x=>x.id===pl.dataset.plan);if(!t)return;
     const un=undoMove(t);
     if(t.repeat){if(inToday(t)){write(t.id,{skip:today(),planDate:""});toast("اتشال النهارده بس، وراجع في يومه",un,t.id)}else{write(t.id,{skip:"",planDate:today()});toast("اتحط في خطة النهارده",un,t.id)}return}
-    const on=(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today()))||t.planDate>today();
-    if(on&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
+    const on=planOn(t);
+    if(on&&!dueHolds(t)&&t.noteId&&t.noteKind!=="task"&&t.status!=="done"&&notes.some(n=>n.id===t.noteId)){
       (async()=>{try{await col.doc(t.id).delete();tasks=tasks.filter(x=>x.id!==t.id);const back=await writeNote(t.noteId,{resolved:false,resolvedAt:null});render();if(back)toast("رجعت للنوتس")}catch(_){toast("ماتأجلتش، جرّب تاني")}})();return}
-    toast(on?(t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
+    toast(on?(dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":t.planDate>today()?"اتشال من يومه":"اتشال من النهارده، ومالوش يوم"):"اتحط في خطة النهارده",un,t.id);write(t.id,{planDate:on?"":today()});return}
   const ed=e.target.closest("[data-edit]");
   if(ed){openEditor(tasks.find(x=>x.id===ed.dataset.edit));return}
   const ch=e.target.closest("[data-area]");
@@ -192,7 +193,7 @@ function openEditor(t){
    w.innerHTML=`<option value="">أنا</option>`+team.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")+(cur&&!team.some(p=>p.id===cur)?`<option value="${esc(cur)}">حد اتشال من الفريق</option>`:"");w.value=cur}
   $("#f-notes").value=t?.notes||"";$("#notes-wrap").open=!!(t&&t.notes);
   $("#f-done").value=t?.status==="done"?(t.doneDate||""):"";$("#f-done").max=today();$("#done-field").hidden=!(t&&t.status==="done");$("#done-field").open=false;paintDoneSum();
-  $("#f-today").checked=t?!!(t.planDate&&t.planDate<=today()):view==="today";
+  $("#f-today").checked=t?onDay(t):view==="today";$("#f-today").dataset.was=$("#f-today").checked?"1":"";
   edPri=t?.pri||"blue";paintPri();edRep=t&&t.repeat?[...(t.repeat.days||[])]:[];paintRep();
   $("#rep-field").hidden=!!(t&&(t.parentId||subsOf(t.id).length||t.status==="done"||t.repeatOf));fillKinds(t?.kind||"");
   $("#ed-pomo").hidden=!t||t.status==="done";$("#ed-ai").hidden=!t||!!t.parentId||t.status==="done"||!!t.repeatOf;
@@ -235,10 +236,12 @@ $("#editor").addEventListener("submit",async e=>{
     if(!was)Object.assign(data,{status:"done",doneDate:doneOn,doneAt:doneOn===today()?Date.now():new Date(doneOn+"T20:00").getTime()});}
   else if(editing&&editing.status==="done"){Object.assign(data,{status:"open",doneDate:null,doneAt:null,closeNote:""});}
   if(editing){
-    const was=!!(editing.planDate&&editing.planDate<=today());
+    /* as the box was when it was filled: after midnight the same stored day can read differently */
+    const was=$("#f-today").dataset.was==="1";
     if(wantToday!==was)data.planDate=wantToday?today():"";
     const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status);if(!quiet)closeEditor();
     if(await write(id,data,false)){
+      $("#f-today").dataset.was=wantToday?"1":"";
       for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind)await write(s.id,{area:data.area,client:data.client,kind:data.kind});
       if(par&&_stCh)await syncParent(par.id);
       if(needResolve)openResolve(id);else if(!quiet)toast("اتحفظ");else render()}

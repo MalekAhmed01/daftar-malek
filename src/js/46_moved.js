@@ -53,7 +53,7 @@ function movedPaint(){const b=$("#moved");if(!b)return;const on=movedOn();b.hidd
   document.body.classList.toggle("nb-moved",on);const ct=$("#ct-blocks");if(ct)ct.contentEditable=String(!on);   // the script of a video is no box
   if(!on){document.querySelectorAll("[data-movedro]").forEach(e=>{e.readOnly=false;delete e.dataset.movedro});b.innerHTML="";return}
   document.querySelectorAll("input,textarea").forEach(movedShut);
-  const q=$("#ev-sheet");if(q)q.remove();newsClose();   // a question that only an edit can answer
+  newsClose();   // a question that only an edit can answer
   const l=movedShown=ghLoad(GH_LATE_KEY)||[],to=/\/old\/$/.test(location.pathname)?"../":"beta/";
   b.innerHTML=`<div class="mv-top"><p><b>انتقل دفترك إلى حسابك.</b> هذه النسخة القديمة للقراءة فقط، ولا يُحفظ فيها أي تعديل.</p><a class="btn" href="${esc(to)}">فتح الدفتر الجديد</a></div>
     ${l.length?`<p>وصلت من هذا الجهاز تعديلات بعد إغلاق الدفتر القديم. إن لم تجدها في الدفتر الجديد، فأضفها هناك:</p>

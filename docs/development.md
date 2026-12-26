@@ -319,7 +319,15 @@ The daily sheet, the postponement counter and the event history (`events-YYYY-MM
 - In the owner's notebook on GitHub they are always on.
 - In an account (Supabase) they are a switch, Settings → «الشيت اليومي», kept as `on` in `config/eventlog`. Off until someone turns it on, and nothing is
   recorded before that. A notebook moved from GitHub has the row without `on` and stays on. Turning it off keeps what was recorded and the first day (`since`).
-  The days it was off are kept as `offs: [[from, on again], …]`: no postponement is counted or written for them, and no sheet is asked for.
+  The days it was off are kept as `offs: [[from, on again], …]`: the event log counts and writes no postponement for them, and no sheet is asked for. («تحتاج إلى موعد» does count them: below.)
+
+**«تحتاج إلى موعد»** (#77, `48_needs_a_day.js`): the line above «اليوم» holds the tasks that wait for a day. Where a task belongs is worked out
+when the page is drawn (`needsDay(t)`), so the page moves and writes nothing by itself, and it works with the switch above off too. In it: an open
+task with no deadline, not repeating, not marked «لاحقاً» (`park`), with no day ahead, and one of: put off 3 days or more (`ndCount`, which does not
+start at `since` and does not skip the switched-off days); a main task that holds others whose day passed; a main task made from `ND_FROM` on that never had a day. `ppFrom` is where the
+count starts again: a day given to a task in the box, a day chosen from the calendar, and a day removed by hand set it (`ndPrep`). The third
+«أجّل» takes the day off (`ndAfter`). A task with a deadline never leaves «اليوم» by itself, and one due today, tomorrow or earlier shows there with no
+day (`dueSoon`), unless it was given a later day up to the deadline. There is no decision window at 3 postponements any more.
 
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
@@ -633,7 +641,7 @@ Only the session is kept, in the Mac's Keychain (item `daftar-tasks`), never the
 the row as it is now; the notes too: `--append-notes` adds to what is stored at that moment, and `--notes` is refused when another device
 wrote some meanwhile. When no answer comes, it looks whether the save arrived before it says that it failed. When the second task of a command
 fails (a main task, sub-tasks), it says what to run. It deletes nothing and writes no event log, so moving a task to a later day here is not counted as a
-postponement. Any program running as you can read the Keychain item, and the session in it can do everything the account can,
+postponement: a day set or removed here starts the count again (`ppFrom`). Any program running as you can read the Keychain item, and the session in it can do everything the account can,
 not only what this tool does. A task tied to a project, note, video, book or lesson is finished in
 the app, which updates the other side too. The open page shows a change after its next check. Tests: `tests/t_sb_tasks.py`.
 
