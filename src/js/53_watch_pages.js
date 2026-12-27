@@ -105,7 +105,7 @@ function watchDraw(v){
   if(wvId||wvList&&wvList!=="none"&&!wvLists.some(l=>l.id===wvList)){
     wvPut(v,`<div class="wv"><div class="empty wv-gone">${wvId?"هذا الرابط لم يعد موجودًا في دفترك.":"هذه القائمة لم تعد موجودة."}<br><button type="button" class="btn" data-wv-go="">العودة إلى المشاهدة</button></div></div>`);return}
   const two=wvView()==="cols";
-  const seg=(k,n)=>`<button type="button" data-wv-view="${k}" aria-pressed="${wvView()===k}">${n}</button>`;
+  const seg=(k,n)=>`<button type="button" data-wv-view="${esc(k)}" aria-pressed="${wvView()===k}">${n}</button>`;
   const views=watchList.length||wvLists.length?`<div class="wv-views"><div class="wv-seg" role="group" aria-label="طريقة العرض">${seg("cards","بطاقات")}${seg("cols","عمودان")}</div></div>`:"";
   const back=!two&&wvList?`<button type="button" class="wv-more wv-home" data-wv-go="" data-wv-home="1">${wvIcon("right")}كل القوائم</button>`:"";
   const main=`${back}${wvList?wvListHead():""}<div class="wv-results"></div>`;
