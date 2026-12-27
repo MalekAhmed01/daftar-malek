@@ -16,6 +16,12 @@ function wvSeatRead(){
   const part=x=>Number.isFinite(x)&&x>=0&&x<=1?x:0;
   return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0,moved:!!(b&&(b.moved||b.fx||b.up))}}
 var wvSeat=wvSeatRead(),wvHold=null;
+/* the sound a person set: every player starts with it, after a reload too. null: nothing was set, the player keeps its own */
+function wvSoundRead(){
+  let b=null;try{b=JSON.parse(localStorage.getItem("wvSound"))}catch(_){}
+  return b&&Number.isFinite(b.v)&&b.v>=0&&b.v<=100&&typeof b.m==="boolean"?{v:b.v,m:b.m}:null}
+/* wvSoundDue: until then the player was told the sound and has not said it back. wvSoundSeen: it has said its sound once, so another one is a change */
+var wvSound=wvSoundRead(),wvSoundDue=0,wvSoundSeen=false;
 var wvPid="",wvTime=0,wvDur=0,wvPosAt=0,wvPosSaved=0,wvIdxSaved=0,wvStarted=false,wvUsed=false,wvHi=0,wvVid="",wvIdx=0,wvIds=[],wvCue=null,wvWant=null,wvTo=null,wvState=-1,wvLive=false,wvReturn="",wvAuto=false,wvDeaf=0,wvDead=false,wvWait=12000,wvOn=false,wvMute=false,wvVol=100,wvRate=1;
 /* what the player held when the page was left, for a reload: this browser tab only, so a tab that was closed starts clean */
 function wvOpenRead(){

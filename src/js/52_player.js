@@ -28,7 +28,7 @@ function wvStart(v,keep){
   wvKnown=mine?back.was.slice():[at];
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
-  wvOn=wvMute=false;wvVol=100;wvRate=1;
+  wvOn=false;wvRate=1;wvMute=!!wvSound&&wvSound.m;wvVol=wvSound?wvSound.v:100;wvSoundDue=0;wvSoundSeen=false;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
   /* what the store has, not what is shown: else wvNewer takes it for another device's place */
@@ -235,6 +235,23 @@ function wvListFix(v){
   wvIdx=at<0?Math.min(w.idx,wvIds.length-1):at;wvTime=at<0?0:w.pos;
   wvDo(w.play?"loadPlaylist":"cuePlaylist",wvListAt(v,wvIdx,wvTime))}
 function wvKeepPos(now){const write=wvPlaceToKeep(now);if(write)write()}
+function wvSoundKeep(){
+  wvSound={v:wvVol,m:wvMute};try{localStorage.setItem("wvSound",JSON.stringify(wvSound))}catch(_){}}
+/* told to a player with its first answer, before it is told to play */
+function wvSoundTell(){
+  if(!wvSound)return;
+  wvDo("setVolume",wvSound.v);wvDo(wvSound.m?"mute":"unMute");wvSoundDue=Date.now()+3000}
+/* also a change made on the player's own speaker, inside the frame */
+function wvHeardSound(i){
+  const vol=Number.isFinite(i.volume)?i.volume:wvVol,mute=typeof i.muted==="boolean"?i.muted:wvMute;
+  if(!Number.isFinite(i.volume)&&typeof i.muted!=="boolean")return;
+  if(wvSoundDue){
+    /* what it says before it has heard is not a change. One that never says it back (a phone's volume cannot be set) is heard again later */
+    if(Date.now()<wvSoundDue){if(vol===wvSound.v&&mute===wvSound.m){wvSoundDue=0;wvSoundSeen=true}return}
+    wvSoundDue=0;wvSoundSeen=false}
+  const changed=wvSoundSeen&&(vol!==wvVol||mute!==wvMute);
+  wvVol=vol;wvMute=mute;wvSoundSeen=true;
+  if(changed)wvSoundKeep()}
 /* what the player says about itself. Before it plays it may say 0, which is not the place */
 function wvHeard(i){
   const v=wvItem();if(!v)return;
@@ -242,8 +259,7 @@ function wvHeard(i){
   if(Number.isInteger(i.playerState))wvState=i.playerState;
   if(i.playerState===1)wvStarted=true;
   if(Number.isInteger(i.playerState))wvOn=i.playerState===1||i.playerState===3;
-  if(typeof i.muted==="boolean")wvMute=i.muted;
-  if(Number.isFinite(i.volume))wvVol=i.volume;
+  wvHeardSound(i);
   if(Number.isFinite(i.playbackRate))wvRate=i.playbackRate;
   if(Number.isFinite(i.duration)&&i.duration>0)wvDur=i.duration;
   if(Array.isArray(i.playlist)){wvIds=i.playlist;if(list&&wvIds.length)wvListFix(v)}
@@ -265,7 +281,7 @@ addEventListener("message",e=>{
   const f=wvFrame();if(e.origin!==WV_HOST||!f||e.source!==f.contentWindow)return;
   clearInterval(wvHi);wvDead=false;if(wvDeaf){clearTimeout(wvDeaf);wvDeaf=0;wvQuiet(false)}
   let m;try{m=JSON.parse(e.data)}catch(_){return}
-  const v=wvItem();wvLive=true;
+  const v=wvItem();if(!wvLive)wvSoundTell();wvLive=true;
   if(v&&wvKind(v)==="list"){
     if(wvWant&&wvAuto)wvWant.play=true;
     if(wvCue){const cue=wvCue;wvCue=null;wvDo(wvAuto?"loadPlaylist":"cuePlaylist",cue)}
