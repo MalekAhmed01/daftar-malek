@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mSFajRv1S+/8Epg73cjkGe0GSNQrtuY5k+ZkY3c2Xxg=' 'sha256-rT6fUAzYS6RIBtbb7cXG5PKNmPefE3ENuwFAbPr4Pjg=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mSFajRv1S+/8Epg73cjkGe0GSNQrtuY5k+ZkY3c2Xxg=' 'sha256-pKY+h+rrJZ+U+8HJZPq7uFpaR5coJ/oTFOwo0RInHgI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai https://hgdyqlymivglrbmduaeq.supabase.co; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -1400,7 +1400,7 @@ body .bk-item>small{font-size:12px;color:var(--muted)}
 body .bk-hero{display:flex;gap:20px;align-items:flex-start;padding:12px 16px}body .bk-hero .bk-cover{width:132px;flex:none}
 body .bk-hinfo{display:flex;flex-direction:column;gap:10px;align-items:flex-start;min-width:0}body .bk-go{min-height:48px;padding:0 24px}
 @media (max-width:600px){body .bk-hero{gap:14px}body .bk-hero .bk-cover{width:96px}}
-body .insights ul{margin:0;padding:0 16px 12px;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.8}body .insights small{display:block;font-size:12px;color:var(--muted)}
+body .an-insights ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.8}body .an-insights li small{display:block;font-size:12px;color:var(--muted)}
 /* books */
 body .bk-add input[type=number]{flex:0 0 7em;width:7em}
 body .bk input{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
@@ -2473,6 +2473,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 /* analytics page (49_analytics.js): cards of its own, charts drawn here. A day or a month writes its numbers when pressed */
 .an{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
 .an>*{grid-column:1/-1;min-width:0}
+.an-tabs{padding:4px 4px 10px}
 @media (min-width:1100px){.an>.an-days{grid-column:span 8}.an>.an-areas{grid-column:span 4}.an>.an-money,.an>.an-habits{grid-column:span 6}}
 .an-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 .an-stat,.an-card{background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-lg)}
@@ -3009,6 +3010,7 @@ document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{cons
    iOS 16 and Chrome 103, where calling it stops the script */
 function inTime(ms){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
 let tasks=[], loaded=false, db=null, col=null, view="today", areaFilter="", editing=null, edPri="blue";
+let anTab="week";   // the tab of «التحليلات»: "week" or "month" (49_analytics.js)
 
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
 /* a press on «رجوع» leaves the cursor in the box being written in, or the redraw after it would empty that box */
@@ -4296,7 +4298,6 @@ const NI={ // nav icons, 18px strokes
   today:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/></svg>',
   clients:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.6-3.4 3.2-5.5 6.2-5.5s5.6 2.1 6.2 5.5"/><path d="M15.5 5.3a3.3 3.3 0 0 1 0 6.4M17.6 14.8c2 .8 3.3 2.6 3.7 5.2"/></svg>',
   focus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4"/></svg>',
-  week:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
   watch:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>',
   analytics:'<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/></svg>',
   money:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
@@ -4313,6 +4314,8 @@ function goView(k){if(k==="more"){openSide();return}closeMenu(true);if(kmId)kClo
   if(k!=="notes")kcShutEmpty();   // an empty new note does not wait, tied to the client it was opened for
   if(k==="habits")hbBack=0;   // the card opens on today
   if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
+  if(k==="week"){anTab="week";k="analytics"}   // «week» is the old page of the first tab
+  else if(k==="analytics"&&!routeLock)anTab="week";   // the menu opens the week tab; Back returns to the tab that was open
   if(k==="work")k=workKeys()[0]||"today";closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
   if(k.startsWith("project:")){projId=k.slice(8);k="project"}
   if(k.startsWith("area:")){view="all";areaFilter=k.slice(5)}else if(k==="all"){view="all";areaFilter=""}
@@ -4342,7 +4345,7 @@ function navCounts(){const open=tasks.filter(isOpen);
    places of a group are switched between at the top of the page (#segs). */
 const NV_DAY=["today","upcoming","all"],NV_NOTES=["notes","journal","files"];
 const NV_NAME={today:"اليوم",upcoming:"القادم",all:"الكل",work:"العمل",clients:"العملاء",proj:"المشاريع",team:"الفريق",notes:"الملاحظات",journal:"اليوميات",files:"الملفات",
-  focus:"التركيز",week:"الأسبوع",analytics:"التحليلات",watch:"المشاهدة",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
+  focus:"التركيز",analytics:"التحليلات",watch:"المشاهدة",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
 const workKeys=()=>["clients","proj",...(team.length||view==="team"?["team"]:[])].filter(k=>!mnHidden(k));
 const noteKeys=()=>NV_NOTES.filter(k=>!mnHidden(k));
 const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","shared","proj","team"].includes(k)?"work":"more";
@@ -4357,7 +4360,7 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   const it=(key,nav,ic,on,extra="")=>`<button type="button" class="nv" data-nav="${esc(nav)}" ${on?'aria-current="page"':""}><span class="ni">${NI[ic]}</span><span class="nn">${NV_NAME[key]}</span>${extra}</button>`;
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
-    ["focus","week","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
+    ["focus","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
   const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
@@ -5372,7 +5375,7 @@ function startTour(o){o=o||{};if(tourEl)return;
     {sel:'#segs [data-nav="all"]',t:"الكل",b:"كل المهام المفتوحة مقسّمة على الأقسام."},
     {sel:desk?nav("clients"):nav("work"),t:"العمل",b:"العملاء والمشاريع."},
     desk?{sel:nav("focus"),t:"التركيز",b:"مؤقت للعمل: اختيار مهمة ثم البدء، والوقت يُسجّل تلقائياً."}
-        :{sel:nav("more"),t:"المزيد",b:"الملاحظات، والتركيز، والأسبوع، والإعدادات."},
+        :{sel:nav("more"),t:"المزيد",b:"الملاحظات، والتركيز، والتحليلات، والإعدادات."},
     desk?{sel:nav("notes"),t:"الملاحظات",b:"الملاحظات واليوميات في مكان واحد. لا يلزم استخدام كل شيء."}:null,
     desk?null:{sel:"#hd-more",t:"النقط التلاتة",b:"فيها الإعدادات و«انسخ للورقة»، اللي بتطلّع خطة يومك كنص تنقله على ورقة."},
     {sel:"#ai-fab",t:"المساعد",b:"قوله مثلاً «صحيت 10 الصبح وقدامي 8 ساعات، رتّبلي اليوم» وهو يقترح عليك خطة."},
@@ -7616,7 +7619,8 @@ document.addEventListener("beforeinput",e=>{
   if(t==="historyUndo"){e.preventDefault();ctUndo(-1)}else if(t==="historyRedo"){e.preventDefault();ctUndo(1)}
 },true);
 let menuHide=new Set();
-const mnHidden=k=>k==="habits"?!hbOn:k==="money"?!mnyOn:k==="countdown"?!cdnOn:menuHide.has(k);
+const mnHidden=k=>k==="habits"?!hbOn:k==="money"?!mnyOn:k==="countdown"?!cdnOn:
+  k==="analytics"?menuHide.has("analytics")&&menuHide.has("week"):menuHide.has(k);   // whoever kept the old week page keeps this one
 function mnApply(d){
   const x=d&&d.exists&&d.data?d.data():null,h=x&&Array.isArray(x.hidden)?x.hidden.filter(k=>typeof k==="string"):[];
   menuHide=new Set(h);
@@ -7896,11 +7900,11 @@ addEventListener("mousedown",e=>{if(onFlip(e))e.preventDefault()});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set],[data-dark-set]");if(!b)return;
   try{if(b.dataset.darkSet)LS.setItem(DARK_KEY,b.dataset.darkSet);else if(b.dataset.lookSet)LS.setItem(LOOK_KEY,b.dataset.lookSet);else LS.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
-const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["analytics", "التحليلات"], ["watch", "المشاهدة"], ["journal", "اليوميات"], ["files", "الملفات"]];
-{const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
+const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["analytics", "التحليلات"], ["watch", "المشاهدة"], ["journal", "اليوميات"], ["files", "الملفات"]];
+{const _mnGo2=goView;goView=function(k){if(k==="week"){anTab="week";k="analytics"}if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
 document.addEventListener("change",async e=>{
   const k=e.target&&e.target.dataset&&e.target.dataset.mn;if(!k)return;
-  if(e.target.checked)menuHide.delete(k);else menuHide.add(k);
+  for(const x of k==="analytics"?["analytics","week"]:[k])if(e.target.checked)menuHide.delete(x);else menuHide.add(x);
   if(mnHidden(view))goView("today");else render();
   try{await db.collection("config").doc("menu").set({hidden:[...menuHide]})}catch(_){toast("ماتحفظش، جرّب تاني")}
 });
@@ -8500,6 +8504,7 @@ const NEWS=[
 ,{id:"2026-12-26-watch-float-listen",items:["المشغل الصغير أصبح يتحرك: اسحبه من شريطه إلى أي مكان، وكبّره أو صغّره من أطرافه.","في ملء الشاشة على الكمبيوتر تملأ الملاحظات الشاشة ويطفو الفيديو فوقها.","اجعل القائمة «للاستماع»، مثل القرآن أو الموسيقى: ضغطة واحدة تشغّل منها، ولا تظهر في «أكمل من حيث توقفت»."]}
 ,{id:"2026-12-26-watch-listen",items:["أنشئ قوائمك في صفحة «المشاهدة» مثل: قرآن، تعليم، موسيقى، واختر القائمة عند إضافة أي رابط.","لكل قائمة وفيديو صفحة، فيعمل زر الرجوع في المتصفح والهاتف.","اكتب ملاحظاتك بجانب الفيديو أو تحته، أو افتح الاثنين بملء الشاشة.","تحكم في فيديو YouTube من دفترك: كتم الصوت، ومستواه (على الكمبيوتر)، والسرعة، والتقديم والترجيع والتكرار.","ألصق رابط قائمة تشغيل من YouTube، أو أغنية أو ألبوم أو بودكاست من Spotify، وشغّله داخل دفترك.","ما يعمل يستمر في مشغل صغير وأنت تتنقل بين الصفحات."]}
 ,{id:"2026-12-26-watch-page",items:["صفحة جديدة «المشاهدة»: ألصق رابط فيديو من YouTube وشاهده داخل دفترك، وتجده في القائمة بجانب «التحليلات».","اكتب ملاحظتك أثناء المشاهدة، واضغط سهمًا على سطر فارغ أو زر «إضافة الدقيقة» لتسجيل دقيقة الفيديو.","اسحب صورة وأفلتها على أي ملاحظة، أو الصقها."]}
+,{id:"2026-12-26-week-inside-analytics",items:["صفحة «الأسبوع» أصبحت داخل «التحليلات»: تبويب للأسبوع، وتبويب لآخر 30 يومًا."]}
 ,{id:"2026-12-27-player-room",items:["المشغل الصغير يبقى حيث وضعته عند فتح مهمة بجانب القائمة، ولا يغطي النوافذ التي تفتحها."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -8540,7 +8545,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="351164461972";
+const NV_ID="473760229229";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8630,45 +8635,25 @@ function renderInner(){
   }else if(view==="watch"){
     watchDraw(v);
   }else if(view==="analytics"){
-    v.innerHTML=analyticsView();
+    v.innerHTML=analyticsPage();
   }else if(view==="money"){
     v.innerHTML=mnyPage();
   }else if(view==="countdown"){
     v.innerHTML=countdownView();
   }else if(view==="habits"){
     hbDraw(v);
-  }else if(view==="week"){
-    const since=plusDays(-6);
-    const days=[...Array(7)].map((_,i)=>plusDays(-i));
-    const routineRows=routineItems.map(i=>[i.t,days.filter(d=>((routineDays[d]||{}).done||{})[i.id]).length]);
-    const done=tasks.filter(t=>t.status==="done"&&t.doneDate&&t.doneDate>=since&&!subsOf(t.id).length);
-    const counts=AREAS.map(([k,n])=>{const ds=done.filter(t=>t.area===k);const by={};
-      ds.forEach(t=>{const key=k==="work"?(t.client||"من غير عميل"):(kindName(t)||"بدون نوع");by[key]=(by[key]||0)+1});return [k,n,ds.length,by]});
-    const max=Math.max(1,...counts.map(c=>c[2]));
-    const marked=Object.values(routineDays).some(x=>Object.values((x||{}).done||{}).some(Boolean));
-    // one button to the Today page is enough: the empty tasks chart has its own
-    const chartToday=trendMode!=="focus"&&arrived.tasks===true&&!anyDone();
-    // the goals are counted from the focus time: without it they would all say 0
-    const goalsTop=!goals.length||arrived.focus===true?goalsBox("week"):trendMode==="focus"?"":weekMiss("أهداف الأسبوع","focus");
-    const doneTop=arrived.tasks===true?insightsBox()+doneDayView():trendMode==="focus"?weekMiss("اللي خلص","tasks"):"";
-    v.innerHTML=goalsTop+(trendMode==="focus"?focusChart(true):trendChart(true))+(arrived.tasks!==true||!anyDone()?"":`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
-      <div class="week">${counts.map(([k,n,c,by])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>${c?`<div class="wby">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([x,y])=>`<span>${esc(x)} ${y}</span>`).join("")}</div>`:""}`).join("")}</div>
-      ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>`)+`
-      ${routineItems.length?`<section class="section"><h2>الروتين الثابت<small>آخر 7 أيام</small></h2>
-      ${weekWait("routine")||(!marked?weekStart("لم يتم تعليم أي عنصر بعد. يمكنك التعليم من صفحة اليوم.",chartToday?"":"today","فتح صفحة اليوم"):`<div class="week">${routineRows.map(([n,c])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/7*100}%;background:var(--done)"></div></div><span>${c}/7</span></div>`).join("")}</div>`)}</section>`:""}`+doneTop;
   }else{
     const done=tasks.filter(t=>t.status==="done"&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,60);
     v.innerHTML=section("آخر اللي خلص",done,{showPlan:false},"لسه مفيش حاجة خلصت.");
   }
 }
 
-function trendChips(){return `<span class="chips" style="padding:0">${[["tasks","التسكات"],["focus","وقت التركيز"]].map(([k,n])=>`<button type="button" class="chip" data-trend="${esc(k)}" aria-pressed="${trendMode===k}">${n}</button>`).join("")}</span>`}
 // a parent that closed because its subtasks closed is not counted twice
 function doneLeaves(){return tasks.filter(t=>t.status==="done"&&t.doneDate&&!subsOf(t.id).length)}
 function anyDone(){return doneLeaves().length>0}
-// the first step of an empty part of the week page; no nav, no button
+// the first step of an empty part of the week tab; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
-// a part of the week page whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
+// a part of the week tab or of a chart whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
 const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",ledger:"المعاملات",config:"المحافظ",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
 function weekWait(col){
   if(arrived[col]===true)return "";
@@ -8678,30 +8663,26 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["week","analytics","clients","watch","money"].includes(view))render()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money"].includes(view))render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   arrived[col]=false;render();
   $("#view-title").focus({preventScroll:true});
   if(db.load)db.load(col);else location.reload()});
-function trendChart(toggle){
-  if(arrived.tasks!==true)return weekMiss("التطور","tasks",toggle?trendChips():"");
-  const counted=doneLeaves();
-  if(!counted.length)return `<section class="section"><h2>التطور${toggle?trendChips():""}</h2>${weekStart("لا توجد مهام منجزة بعد. أنجز أول مهمة، ويظهر تقدمك هنا.","today","فتح صفحة اليوم")}</section>`;
-  const days=[...Array(14)].map((_,i)=>plusDays(i-13));
-  const per=days.map(d=>counted.filter(t=>t.doneDate===d).length);
-  const max=Math.max(1,...per), top=per.lastIndexOf(Math.max(...per));
-  const thisWeek=per.slice(7).reduce((a,b)=>a+b,0), lastWeek=per.slice(0,7).reduce((a,b)=>a+b,0);
-  const diff=thisWeek-lastWeek;
-  const verdict=!thisWeek&&!lastWeek?"لسه مفيش حاجة خلصت في الأسبوعين دول.":
-    diff>0?`أكتر من الأسبوع اللي قبله بـ <b>${diff}</b>.`:diff<0?`أقل من الأسبوع اللي قبله بـ <b>${-diff}</b>.`:"نفس الأسبوع اللي قبله.";
-  const wd=d=>new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"});
-  return `<section class="section"><h2>التطور${toggle?trendChips():"<small>آخر 14 يوم</small>"}</h2>
-    <div class="trend">
-      <div class="trend-sum">آخر 7 أيام <b>${thisWeek}</b> تاسك، ${verdict}</div>
-      <div class="tb-bars" role="group" aria-label="عدد التسكات اللي خلصت كل يوم آخر 14 يوم">${per.map((c,i)=>{const h=c?Math.max(4,Math.round(c/max*90)):2;return `<div class="tb ${i===13?"now":""} ${(i===13||(i===top&&c))?"show":""}" role="img" tabindex="0" title="${esc(wd(days[i]))}: ${c}" aria-label="${esc(wd(days[i]))}: ${c}"><b style="bottom:${h+4}px">${c}</b><i style="height:${h}px;${c?"":"opacity:.3"}"></i></div>`}).join("")}</div>
-      <div class="tb-days" aria-hidden="true">${days.map((d,i)=>`<span class="${i===13?"now":""}">${+d.slice(8)}</span>`).join("")}</div>
-    </div></section>`;
+// the week tab of «التحليلات»: the goals, what was finished in the last 7 days by section, and day by day
+function weekView(){
+  const since=plusDays(-6);
+  const done=doneLeaves().filter(t=>t.doneDate>=since);
+  const counts=AREAS.map(([k,n])=>{const ds=done.filter(t=>t.area===k);const by={};
+    ds.forEach(t=>{const key=k==="work"?(t.client||"من غير عميل"):(kindName(t)||"بدون نوع");by[key]=(by[key]||0)+1});return [k,n,ds.length,by]});
+  const max=Math.max(1,...counts.map(c=>c[2]));
+  // the goals are counted from the focus time: without it they would all say 0
+  const goalsTop=!goals.length||arrived.focus===true?goalsBox("week"):weekMiss("أهداف الأسبوع","focus");
+  if(arrived.tasks!==true)return goalsTop+weekMiss("اللي خلص","tasks");
+  if(!anyDone()&&!tasks.some(t=>t.status==="done"&&t.doneDate))return goalsTop+`<section class="section"><h2>اللي خلص</h2>${weekStart("لا توجد مهام منجزة بعد. أنجز أول مهمة، ويظهر تقدمك هنا.","today","فتح صفحة اليوم")}</section>`;
+  return goalsTop+`<section class="section"><h2>اللي خلص آخر 7 أيام<small>${done.length} تاسك</small></h2>
+    <div class="week">${counts.map(([k,n,c,by])=>`<div class="wrow ${c?"":"zero"}"><span class="name">${esc(n)}</span><div class="track"><div class="fill" style="width:${c/max*100}%"></div></div><span>${c}</span></div>${c?`<div class="wby">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([x,y])=>`<span>${esc(x)} ${y}</span>`).join("")}</div>`:""}`).join("")}</div>
+    ${counts.some(c=>!c[2])?`<div class="empty">${counts.filter(c=>!c[2]).map(c=>esc(c[1])).join(" و")}: مخلصش فيه ولا تاسك آخر 7 أيام.</div>`:""}</section>`+doneDayView();
 }
 document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{LS.setItem("qaArea",e.target.value)}catch(_){}});
 /* One save path for today's box and the «+» sheet (#121). qaRead takes what was typed: «!», a day word, a meeting.
@@ -9103,8 +9084,7 @@ new MutationObserver(()=>{pkSync();if(pkEl&&!pkLive())pkClose(false)}).observe(d
 /* ===== pomodoro =====
    sessions: one db document per logged block of focus (task, minutes, day) — the source for every total.
    the running timer lives in this browser (localStorage), settings live in the db. */
-let sessions=[], sesCol=null, setCol=null, trendMode="tasks";
-try{trendMode=LS.getItem("trendMode")||"tasks"}catch(_){}
+let sessions=[], sesCol=null, setCol=null;
 let pset={focus:25,brk:5,long:15,every:4,auto:false,autoFocus:false,vol:80};
 let fmode="focus";
 const fmtMin=m=>m<60?`${m} د`:`${Math.floor(m/60)} س${m%60?` ${m%60} د`:""}`;
@@ -9277,7 +9257,7 @@ function focusView(){
     ${maTask?`<form class="fman" id="f-manual"><span class="note">سجّل وقت بإيدك:</span><select id="ma-task" aria-label="التاسك">${taskOptions(maTask)}</select>
       <input id="ma-min" type="number" min="1" max="600" placeholder="دقايق" aria-label="الدقايق"><button class="btn" type="submit">سجّل</button></form>`:""}</section>`;
   const mode=pomo?(pomo.kind==="break"?"break":"focus"):(fmode==="focus"?"focus":"break");
-  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}${flCan()?`<div class="frow-btns">${floatBtn()}</div>`:""}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart(false)+focusBySection();
+  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}${flCan()?`<div class="frow-btns">${floatBtn()}</div>`:""}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart()+focusBySection();
 }
 function pomoSetHtml(){
   return setNum("التركيز","",`id="ps-focus" min="1" max="600" value="${esc(pset.focus)}"`,"دقيقة")
@@ -9287,16 +9267,14 @@ function pomoSetHtml(){
   +setSwitch("الاستراحة تبدأ لوحدها","",'id="ps-auto"',pset.auto)
   +setSwitch("التركيز يبدأ لوحده بعد الاستراحة","",'id="ps-autoFocus"',pset.autoFocus)
   +setRow("صوت المنبّه","",`<input id="ps-vol" type="range" min="0" max="100" step="10" value="${esc(pset.vol??80)}" aria-label="صوت المنبّه"><span class="set-u">${esc(pset.vol??80)}%</span><button class="mini" type="button" data-ptest="1">جرّب الصوت</button>`,"set-vol")}
-function focusChart(toggle){
+function focusChart(){
   const days=[...Array(14)].map((_,i)=>daysAgo(13-i));
   const per=days.map(d=>sumMin(sessions.filter(s=>s.date===d)));
   const max=Math.max(1,...per), top=per.lastIndexOf(Math.max(...per));
   const thisW=per.slice(7).reduce((a,b)=>a+b,0), lastW=per.slice(0,7).reduce((a,b)=>a+b,0), diff=thisW-lastW;
   const verdict=!thisW&&!lastW?"لسه مفيش وقت تركيز متسجل.":diff>0?`أكتر من الأسبوع اللي قبله بـ <b>${fmtMin(diff)}</b>.`:diff<0?`أقل من الأسبوع اللي قبله بـ <b>${fmtMin(-diff)}</b>.`:"نفس الأسبوع اللي قبله.";
   const wd=d=>new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"});
-  if(toggle&&arrived.focus!==true)return weekMiss("التطور","focus",trendChips());
-  if(toggle&&!sessions.some(s=>s.min))return `<section class="section"><h2>التطور${trendChips()}</h2>${weekStart("لا يوجد وقت تركيز مسجل بعد.",mnHidden("focus")?"":"focus","فتح صفحة التركيز")}</section>`;
-  return `<section class="section"><h2>${toggle?"التطور":"وقت التركيز"}${toggle?trendChips():"<small>آخر 14 يوم</small>"}</h2><div class="trend">
+  return `<section class="section"><h2>وقت التركيز<small>آخر 14 يوم</small></h2><div class="trend">
     <div class="trend-sum">آخر 7 أيام <b>${fmtMin(thisW)}</b> تركيز، ${verdict}</div>
     <div class="tb-bars" role="group" aria-label="دقايق التركيز كل يوم آخر 14 يوم">${per.map((c,i)=>{const h=c?Math.max(4,Math.round(c/max*90)):2;return `<div class="tb ${i===13?"now":""} ${(i===13&&c)||(i===top&&c)?"show":""}" role="img" tabindex="0" title="${esc(wd(days[i]))}: ${fmtMin(c)}" aria-label="${esc(wd(days[i]))}: ${fmtMin(c)}"><b style="bottom:${h+4}px">${shortMin(c)}</b><i style="height:${h}px;background:var(--done);${c?"":"opacity:.3"}"></i></div>`}).join("")}</div>
     <div class="tb-days" aria-hidden="true">${days.map((d,i)=>`<span class="${i===13?"now":""}">${+d.slice(8)}</span>`).join("")}</div></div></section>`;
@@ -9326,7 +9304,6 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-pomo-endbreak]")){pomo=null;savePomo();paintPomo();render();return}
   if(e.target.closest("[data-pomo-again]")){againPomo();return}
   if(e.target.closest("[data-pomo-close]")){pomo=null;savePomo();paintPomo();render();return}
-  const tr=e.target.closest("[data-trend]");if(tr){trendMode=tr.dataset.trend;try{LS.setItem("trendMode",trendMode)}catch(_){}render();return}
   const sd=e.target.closest("[data-sesdel]");if(sd){if(sd.dataset.sure!=="1"){sd.dataset.sure="1";sd.textContent="؟";setTimeout(()=>{sd.dataset.sure="";sd.textContent="×"},2500);return}
     try{await sesCol.doc(sd.dataset.sesdel).delete();toast("الجلسة اتمسحت")}catch(_){toast("ماتمسحتش")}return}
 });
@@ -9664,6 +9641,7 @@ try{const v=LS.getItem("view");if(v&&["today","upcoming","focus","all","clients"
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk.startsWith("watch:")){view="watch";wvAt(rk.slice(6))}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
+if(view==="week")view="analytics";   // the old week page, saved here or in an address
 setTimeout(()=>routeSync(false),0);
 setTabs();renderChips();render();
 
@@ -10069,8 +10047,8 @@ function demoWelcome(){const w=document.createElement("div");w.className="welcom
   document.body.appendChild(w);setTimeout(()=>{const n=document.getElementById("wl-name");if(n)n.focus()},50);
   w.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const nm=document.getElementById("wl-name").value.trim();const st="empty";
     db.collection("config").doc("app").update(Object.assign({welcomed:true},nm?{name:"دفتر "+nm}:{}));
-    /* 9 Dec: a new account starts with a smaller menu (week + journal are one tick away in Settings), so the first screen is not crowded */
-    try{if(!menuHide.size){menuHide=new Set(["week","journal"]);db.collection("config").doc("menu").set({hidden:[...menuHide]});render()}}catch(_){}
+    /* 9 Dec: a new account starts with a smaller menu (the journal is one tick away in Settings), so the first screen is not crowded */
+    try{if(!menuHide.size){menuHide=new Set(["journal"]);db.collection("config").doc("menu").set({hidden:[...menuHide]});render()}}catch(_){}
     w.remove();setTimeout(betaIntro,250)})}
 setTimeout(()=>{if(LS.getItem("welcomed")&&!LS.getItem("toured")&&typeof startTour==="function"){LS.setItem("toured","1");startTour()}},900);
 /* ===== beta: accounts and storage on Supabase =====
@@ -11034,7 +11012,7 @@ document.addEventListener("click",e=>{
   col.onSnapshot(snap=>{
     tasks=snap.docs.map(d=>{const x=safeDays(normArea({id:d.id,...d.data()}));if(x.pri==="yellow")x.pri="blue";if(x.pri&&!PRI.some(p=>p[0]===x.pri))x.pri="blue";if(x.book&&typeof x.book==="object")x.book={...x.book,total:Math.max(0,parseInt(x.book.total,10)||0),page:Math.max(0,parseInt(x.book.page,10)||0)};return x});const first=!loaded;loaded=true;weekCame("tasks");render();if(first&&pomo)paintPomo();
   },()=>{const first=!loaded;loaded=true;weekFail("tasks");
-    if(first&&view!=="week"&&view!=="analytics")$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
+    if(first&&view!=="analytics")$("#view").innerHTML=`<div class="empty">مقدرتش أجيب التسكات. اتأكد إن النت شغال، أو دوس على الترس فوق ← «الاتصال بـ GitHub».</div>`});
   const keepTyping=()=>{const a=focusEl();return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&(view==="notes"||view==="content")};
   routCol=db.collection("routine");
   routCol.onSnapshot(snap=>{
@@ -11615,21 +11593,21 @@ let bkRe=0;
 addEventListener("resize",()=>{if(!bkOpen)return;const wide=innerWidth>=900;if(bkWide&&!wide)$("#bkread .br").classList.remove("br-open");bkWide=wide;   // turned upright: the panel does not cover the page
   clearTimeout(bkRe);bkRe=setTimeout(()=>{if(bkOpen&&bkDoc)bkShow(bkPageNow())},150)});
 document.addEventListener("input",e=>{if(e.target.id==="br-range"&&bkOpen)$("#bkread .br-count").textContent=e.target.value+" من "+e.target.max});
-// the weekly review's look at the last 30 days (#56): plain sentences from what is already in the notebook, nothing sent anywhere
-function insightsBox(){
-  const days=[...Array(30)].map((_,i)=>{const d=new Date(today()+"T12:00");d.setDate(d.getDate()-i-1);return ymd(d)});   // full days only: today is not over
+// the wider look of the 30-day tab (#56): plain sentences from what is already in the notebook, nothing sent anywhere
+function insightsList(){
+  const days=anDays(30);   // today too, like the totals above it
   const per={};tasks.forEach(t=>{if(t.status==="done"&&t.doneDate&&!subsOf(t.id).length)per[t.doneDate]=(per[t.doneDate]||0)+1});
   const total=days.reduce((a,d)=>a+(per[d]||0),0),lines=[];
   if(total){const wd={};days.forEach(d=>{const k=new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long"});wd[k]=(wd[k]||0)+(per[d]||0)});
     const top=Object.entries(wd).sort((a,b)=>b[1]-a[1])[0];lines.push(`أنجزت <b>${total}</b> مهمة. أكثر يوم إنجازًا: <b>${esc(top[0])}</b> (${top[1]}).`);
     const idle=AREAS.filter(([k])=>!tasks.some(t=>t.area===k&&t.status==="done"&&days.includes(t.doneDate)));
     if(idle.length&&idle.length<AREAS.length)lines.push(`لم يُنجز شيء في: <b>${idle.map(a=>esc(a[1])).join("، ")}</b>.`)}
-  // routine and finished tasks, joined by date: only when both kinds of day happened enough to say anything
-  if(routineItems.length){const good=[],other=[];days.forEach(d=>{const done=(routineDays[d]||{}).done;if(!done)return;
+  // routine and finished tasks, joined by date, full days only (today is not over): only when both kinds of day happened enough to say anything
+  if(routineItems.length){const good=[],other=[];anDays(31).slice(1).forEach(d=>{const done=(routineDays[d]||{}).done;if(!done)return;
       (routineItems.filter(i=>done[i.id]).length*2>=routineItems.length?good:other).push(per[d]||0)});
     const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10;
     if(good.length>=3&&other.length>=3)lines.push(`متوسط المهام في أيام الروتين (نصفه على الأقل): <b>${avg(good)}</b>، وفي الأيام الأخرى: <b>${avg(other)}</b>. <small>هذا ارتباط فقط، ولا يعني أن أحدهما سبب الآخر.</small>`)}
-  return `<section class="section insights"><h2>نظرة أوسع<small>آخر 30 يومًا</small></h2>${lines.length?`<ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul>`:`<div class="empty">تظهر الملاحظات بعد تسجيل أيام أكثر.</div>`}</section>`}
+  return lines.length?`<ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul>`:anEmpty("تظهر الملاحظات بعد تسجيل أيام أكثر.")}
 // what was typed a moment before the page goes away is kept (#14). A phone may drop a page the second you leave it, with no other warning than «hidden».
 const LW_KEY="note-draft:"+AT;
 // the note being written in «اكتب نوت…» is not a note yet: it is kept on this device, for this notebook only, and its box comes back with it
@@ -12867,10 +12845,17 @@ function anHabits(){
       <span class="an-dots" aria-hidden="true">${two.map(d=>`<i class="${hbDone(d,it.id)?"on":""}" title="${esc(fmtShort(d))}: ${hbDone(d,it.id)?"تم":"لم يتم"}"></i>`).join("")}</span></div>`}).join("")+
     `<div class="an-axis"><span>${esc(fmtShort(two[0]))}</span><span>اليوم</span></div>`}
 
+// one page, two tabs: the week (28_render.js) and the last 30 days
+function analyticsPage(){
+  const tab=(k,n)=>`<button type="button" class="chip" data-antab="${esc(k)}" aria-pressed="${anTab===k}">${n}</button>`;
+  return `<div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}</div>`+(anTab==="week"?weekView():analyticsView())}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-antab]");if(!el)return;anTab=el.dataset.antab;render();
+  const again=document.querySelector(`#view [data-antab="${anTab}"]`);if(again)again.focus({preventScroll:true})});
 function analyticsView(){
   const days=anDays(30),per={};
   doneLeaves().forEach(t=>{per[t.doneDate]=(per[t.doneDate]||0)+1});
   return `<div class="an">${anStats(days,per)}
+    ${arrived.tasks===true?anCard("insights","نظرة أوسع","آخر 30 يومًا",insightsList()):""}
     ${anCard("days","المهام المنجزة يومًا بيوم","آخر 30 يومًا",anTrend(days,per))}
     ${anCard("areas","ساعات التركيز حسب القسم","آخر 30 يومًا",anAreas(days))}
     ${dsOn()&&(!dsLoaded||Object.keys(dsDocs).some(d=>anSlept(d)>0))?anCard("sleep","النوم والإنجاز","آخر 30 يومًا",anSleep()):""}
