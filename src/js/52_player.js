@@ -28,7 +28,8 @@ function wvStart(v,keep){
   wvKnown=mine?back.was.slice():[at];
   const k=wvKind(v),sp=k==="spotify",list=k==="list";
   if(sp)wvAuto=false;   // it takes no orders
-  wvOn=false;wvRate=1;wvMute=!!wvSound&&wvSound.m;wvVol=wvSound?wvSound.v:100;wvSoundDue=0;wvSoundSeen=false;
+  wvSound=wvSoundRead()||wvSound;   // another tab may have set it
+  wvOn=false;wvRate=1;wvMute=!!wvSound&&wvSound.m;wvVol=wvSound?wvSound.v:100;wvSaidVol=wvSaidMute=null;
   wvPid=v.id;wvTime=v.pos||0;wvDur=v.dur||0;wvPosSaved=wvTime;wvPosAt=Date.now();wvStarted=false;wvUsed=!!keep;
   wvVid=k==="video"?v.ytId:"";wvIdx=wvIdxSaved=v.idx||0;wvIds=[];wvState=-1;wvLive=false;wvTo=null;
   /* what the store has, not what is shown: else wvNewer takes it for another device's place */
@@ -47,7 +48,7 @@ function wvStart(v,keep){
   clearTimeout(wvDeaf);wvDead=false;wvQuiet(false);
   if(!sp){wvFrame().addEventListener("load",wvHello);wvDeaf=setTimeout(()=>{wvOn=false;wvDead=true;wvQuiet(true);wvCtl();
     if(!document.querySelector("#view .wv-noans"))toast("لم يستجب مشغل YouTube. تحقق من الاتصال، ثم اضغط عليه مرة أخرى.")},wvWait)}
-  wvPlace()}
+  wvPlace();wvCtl()}
 /* the page is being left, maybe for a reload: only a player that would follow to another page is kept */
 function wvRemember(){
   const v=wvPid&&wvItem();if(!v||!wvStarted&&!wvUsed)return;
@@ -240,17 +241,19 @@ function wvSoundKeep(){
 /* told to a player with its first answer, before it is told to play */
 function wvSoundTell(){
   if(!wvSound)return;
-  wvDo("setVolume",wvSound.v);wvDo(wvSound.m?"mute":"unMute");wvSoundDue=Date.now()+3000}
-/* also a change made on the player's own speaker, inside the frame */
+  wvDo("setVolume",wvSound.v);wvDo(wvSound.m?"mute":"unMute")}
+/* also a change made on the player's own speaker, inside the frame. A change is what differs both from what the player said before and from what is set here:
+   so its first words, what it says before it has heard, its answer to what it was told, and a volume that cannot be set (a phone) are none */
 function wvHeardSound(i){
-  const vol=Number.isFinite(i.volume)?i.volume:wvVol,mute=typeof i.muted==="boolean"?i.muted:wvMute;
-  if(!Number.isFinite(i.volume)&&typeof i.muted!=="boolean")return;
-  if(wvSoundDue){
-    /* what it says before it has heard is not a change. One that never says it back (a phone's volume cannot be set) is heard again later */
-    if(Date.now()<wvSoundDue){if(vol===wvSound.v&&mute===wvSound.m){wvSoundDue=0;wvSoundSeen=true}return}
-    wvSoundDue=0;wvSoundSeen=false}
-  const changed=wvSoundSeen&&(vol!==wvVol||mute!==wvMute);
-  wvVol=vol;wvMute=mute;wvSoundSeen=true;
+  let changed=false;
+  if(Number.isFinite(i.volume)){
+    if(wvSaidVol===null){if(!wvSound)wvVol=i.volume}
+    else if(i.volume!==wvSaidVol&&i.volume!==wvVol){wvVol=i.volume;changed=true}
+    wvSaidVol=i.volume}
+  if(typeof i.muted==="boolean"){
+    if(wvSaidMute===null){if(!wvSound)wvMute=i.muted}
+    else if(i.muted!==wvSaidMute&&i.muted!==wvMute){wvMute=i.muted;changed=true}
+    wvSaidMute=i.muted}
   if(changed)wvSoundKeep()}
 /* what the player says about itself. Before it plays it may say 0, which is not the place */
 function wvHeard(i){
