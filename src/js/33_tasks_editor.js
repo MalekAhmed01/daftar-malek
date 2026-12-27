@@ -185,9 +185,12 @@ function paintRep(){const all=edRep.length===7;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rp]");if(!b)return;const v=b.dataset.rp;
   if(v==="none")edRep=[];else if(v==="all")edRep=edRep.length===7?[]:[0,1,2,3,4,5,6];else{const d=+v;if(edRep.length===7)edRep=[d];else edRep=edRep.includes(d)?edRep.filter(x=>x!==d):[...edRep,d]}
   paintRep()});
+/* the state of an existing task when its window opened (#147), and any in-flight save from the window */
+let edWas=null,edWrite=Promise.resolve();
 function openEditor(t){
   editing=t||null;fromNote=null;
   const par=parentOf(t);
+  edWas=t&&t.id?{id:t.id,ok:true,undo:undoOf(t.id,...(par?[par.id]:subsOf(t.id).map(s=>s.id)))}:null;
   $("#ed-title").textContent=par?"تعديل تاسك فرعي":(t?"تعديل التاسك":"تاسك جديد");
   $("#ed-parent").hidden=!par;$("#ed-parent").textContent=par?`↳ تحت: ${par.title}`:"";$("#ed-par-row").hidden=!par;
   $("#area-row").hidden=!!par;$("#client-field").hidden=!!par;
@@ -212,7 +215,17 @@ function openEditor(t){
   $("#clients-list").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
   $("#overlay").hidden=false;setTimeout(()=>$("#f-title").focus(),30);
 }
-function closeEditor(){$("#overlay").hidden=true;editing=null}
+function closeEditor(silent){
+  const was=!$("#overlay").hidden&&editing?edWas:null;
+  edWas=null;$("#overlay").hidden=true;editing=null;
+  if(!silent&&was){
+    const wait=edWrite;
+    wait.then(()=>{
+      if(!was.ok||editing&&editing.id===was.id&&!$("#overlay").hidden)return;
+      const fn=was.undo();
+      if(fn.changed)toast("اتحفظ",fn,was.id)});
+  }
+}
 
 $("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");
 $("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${esc(k)}" data-p="${esc(k)}" aria-pressed="false"><i class="dot"></i>${n}</button>`).join("");
@@ -229,7 +242,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeEditor();close
 $("#ed-delete").addEventListener("click",async()=>{
   const b=$("#ed-delete");const subs=subsOf(editing.id);
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=subs.length?`متأكد؟ هيتمسح معاه ${subs.length} فرعي`:"متأكد؟ اضغط تاني";setTimeout(()=>{b.dataset.sure="";b.textContent="امسح"},3000);return}
-  const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);closeEditor();await toTrash("task",gone,subs);
+  const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);closeEditor(true);await toTrash("task",gone,subs);
   try{for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});if(pid)await syncParent(pid);else render()}catch(e){toast("ماتمسحش، جرّب تاني")}
 });
 let edAdding=false;   // a new task on its way: a second press must not add it twice
@@ -250,13 +263,22 @@ $("#editor").addEventListener("submit",async e=>{
     /* as the box was when it was filled: after midnight the same stored day can read differently */
     const was=$("#f-today").dataset.was==="1";
     if(wantToday!==was)data.planDate=wantToday?today():"";
-    const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status);if(!quiet)closeEditor();
-    if(await write(id,data,false)){
+    const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status), snap=edWas;
+    if(!quiet)closeEditor(true);
+    const run=(async()=>{
+      const saved=await write(id,data,false);
+      if(snap)snap.ok=saved;
+      if(!saved){
+        if(quiet&&movedOn()){const t=tasks.find(x=>x.id===id);if(t&&editing&&editing.id===id&&!$("#overlay").hidden)openEditor(t)}
+        return}
       $("#f-today").dataset.was=wantToday?"1":"";
       for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind)await write(s.id,{area:data.area,client:data.client,kind:data.kind});
       if(par&&_stCh)await syncParent(par.id);
-      if(needResolve)openResolve(id);else if(!quiet)toast("اتحفظ");else render()}
-    else if(quiet&&movedOn()){const t=tasks.find(x=>x.id===id);if(t&&editing&&editing.id===id&&!$("#overlay").hidden)openEditor(t)}   // the window shows what is stored
+      if(needResolve)openResolve(id);
+      else if(!quiet){const fn=snap&&snap.undo();if(!fn||fn.changed)toast("اتحفظ",fn&&fn.changed?fn:undefined,id)}
+      else render();
+    })();
+    edWrite=Promise.allSettled([edWrite,run]);
   }else{
     Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
     const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -292,7 +314,7 @@ $("#paper-copy").addEventListener("click",()=>{
 });
 
 document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
-  const id=editing.id,p=parentOf(editing);if(!p)return;closeEditor();
+  const id=editing.id,p=parentOf(editing);if(!p)return;closeEditor(true);
   /* as it is now: closing the window saves what was typed last */
   const s=tasks.find(x=>x.id===id),undo=undoOf(id,p.id),shut=shutBy(p.id);
   if(s&&await write(id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){await syncParent(p.id);render();toast("بقى تاسك أساسي"+shut(),undo(),id)}});

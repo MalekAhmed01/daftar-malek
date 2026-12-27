@@ -146,7 +146,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
 let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_){}
 {const _o=openEditor;openEditor=function(t){clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
   if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
-{const _c=closeEditor;closeEditor=function(){edFlush();_c()}}
+{const _c=closeEditor;closeEditor=function(...a){edFlush();return _c(...a)}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
   const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
@@ -393,7 +393,7 @@ document.addEventListener("click",async e=>{
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}
   const del=e.target.closest("[data-rowdel]");if(!del)return;e.preventDefault();e.stopPropagation();
   const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu(true);if(!t)return;
-  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id)closeEditor();
+  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id)closeEditor(true);
   try{await toTrash("task",t,subs);for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();
     tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);
     toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});

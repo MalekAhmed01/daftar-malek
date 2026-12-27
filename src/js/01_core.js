@@ -85,19 +85,23 @@ function undoOf(...ids){
   const copy=()=>ids.map(id=>{const t={...task(id)},{resolved,resolvedAt}=note(t);return {t,n:{resolved,resolvedAt}}}),was=copy();
   const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])).map(k=>[k,w[k]??null]));
   const inEd=()=>!!editing&&ids.includes(editing.id)&&!$("#overlay").hidden;
-  return()=>{const now=copy();return async()=>{
-    if(inEd())edFlush();
-    for(let i=0;i<ids.length;i++){
-      const c=task(ids[i]),w=was[i],n=now[i];if(!c.id||!w.t.id)continue;
-      const t=back(w.t,n.t,c),x=back(w.n,n.n,note(c));
-      if(Object.keys(t).length){window.evSrc="undo";const p=write(c.id,t);window.evSrc=null;undone(await p)}
-      if(Object.keys(x).length)undone(await writeNote(c.noteId,x))}
-    render();
-    /* the task window fills its boxes when it opens */
-    if(inEd())openEditor(task(editing.id))}}}
+  return()=>{
+    const now=copy();
+    const fn=async()=>{
+      if(inEd())edFlush();
+      for(let i=0;i<ids.length;i++){
+        const c=task(ids[i]),w=was[i],n=now[i];if(!c.id||!w.t.id)continue;
+        const t=back(w.t,n.t,c),x=back(w.n,n.n,note(c));
+        if(Object.keys(t).length){window.evSrc="undo";const p=write(c.id,t);window.evSrc=null;undone(await p)}
+        if(Object.keys(x).length)undone(await writeNote(c.noteId,x))}
+      render();
+      /* the task window fills its boxes when it opens */
+      if(inEd())openEditor(task(editing.id))};
+    fn.changed=ids.some((_,i)=>was[i].t.id&&now[i].t.id&&(Object.keys(back(was[i].t,now[i].t,now[i].t)).length||Object.keys(back(was[i].n,now[i].n,now[i].n)).length));
+    return fn}}
 /* «رجوع» for a task this action added: it goes away. back: the undo of what adding it changed (its main task opened again) */
 function undoAdd(id,back){return async()=>{const t=tasks.find(x=>x.id===id);
-  if(t){if(editing&&editing.id===id)closeEditor();
+  if(t){if(editing&&editing.id===id)closeEditor(true);
     await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id);
     try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}}
   if(back)await back();render()}}
