@@ -81,9 +81,9 @@ function shArchive(p){
   if(p.role!=="owner")return "";const a=shS.arch;
   return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
 
-function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
+function shStage(id,to,msg,saved){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
   /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
-  const ok=()=>{if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
+  const ok=()=>{if(saved)saved();if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
 function shGoTo(id){routeLeft();shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone

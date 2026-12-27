@@ -19,6 +19,8 @@ def undo(pg): pg.click("#toast .toast-undo"); pg.wait_for_timeout(150)
 
 def window(pg):
     pg.tab("today")
+    pg.set_viewport_size({"width": 1100, "height": 860}); pg.wait_for_timeout(100); pg.set_viewport_size({"width": 1280, "height": 860}); pg.wait_for_timeout(100)
+    ok(pg.errs == [], "a screen resized before the inbox was ever opened breaks nothing %s" % pg.errs[:1])
     ok(pg.locator("#side [data-ibx]").is_visible(), "«الإنبوكس» is in the side list")
     ok(pg.evaluate("document.querySelector('#side [data-nav=\"clients\"],#side [data-nav=\"proj\"],#side [data-nav=\"team\"]').nextElementSibling===document.querySelector('#side [data-ibx]')"), "…right under «العمل»")
     ok(pg.locator("#side [data-ibx] .nc").count() == 0, "no number while nothing needs me")
@@ -93,6 +95,36 @@ def phone(pg):
     ok(min(h) >= 44, "every button in it is 44px: %s" % h)
     pg.tap("#ibx [data-ibxclose]"); ok(not is_open(pg), "it has a close button")
 
+def review_fixes(pg):
+    # found by the full review
+    put(pg, "f1"); pg.tab("today")
+    pg.evaluate("document.body.insertAdjacentHTML('beforeend','<input id=probe style=\"position:fixed;left:20px;bottom:20px;z-index:50\">')")
+    open_side(pg); pg.click("#probe")
+    ok(not is_open(pg) and pg.evaluate("document.activeElement.id") == "probe", "a press outside closes it, and the focus stays in what was pressed")
+    pg.evaluate("document.getElementById('probe').remove()")
+    pg.tab("all"); open_side(pg); act(pg, "f1", "edits").click(); until(pg, "tasks.find(t=>t.id==='f1').stage==='edits'"); pg.wait_for_timeout(150)
+    ok(pg.evaluate("!!document.activeElement.closest('#ibx')"), "the focus stays in the window when the task's word is on the page")
+    pg.keyboard.press("Escape")
+    pg.evaluate("async()=>{for(const t of tasks.filter(x=>x.stage==='review'))await db.collection('tasks').doc(t.id).delete()}")
+    put(pg, "f2"); pg.tab("today"); open_side(pg); pg.keyboard.press("Control+k")
+    ok(until(pg, "!document.querySelector('#search-ov').hidden"), "search opens over it")
+    pg.keyboard.press("Tab"); ok(pg.evaluate("!document.activeElement.closest('#ibx')"), "…and Tab is the search's")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(100); pg.evaluate("ibxClose()")
+    pg.click("[data-sidewide]"); pg.click("#ibx-top")
+    was = pg.evaluate("document.getElementById('ibx').getBoundingClientRect().y")
+    act(pg, "f2", "done").click(); until(pg, "tasks.find(t=>t.id==='f2').status==='done'"); pg.wait_for_timeout(150)
+    now = pg.evaluate("document.getElementById('ibx').getBoundingClientRect().y")
+    ok(abs(now - was) < 2 and pg.locator("#ibx-top").is_visible(), "the last one answered from the header: the window stays put %s %s" % (was, now))
+    pg.keyboard.press("Escape"); ok(pg.locator("#ibx-top").is_hidden(), "…and the button goes when it closes")
+    pg.click("[data-sidewide]")
+    # the task window beside the list (a wide screen) is not a window over the inbox
+    put(pg, "f3"); put(pg, "f4", stage="", planDate="@today"); pg.tab("today"); pg.set_viewport_size({"width": 1440, "height": 860}); pg.wait_for_timeout(150)
+    pg.evaluate("openEditor(tasks.find(t=>t.id==='f4'))"); pg.wait_for_timeout(150)
+    if pg.evaluate("document.body.classList.contains('dock-on')&&!document.getElementById('overlay').hidden"):
+        open_side(pg); pg.keyboard.press("Escape"); ok(not is_open(pg), "with a task open beside the list, Escape still closes the inbox")
+    else: ok(False, "the task did not open beside the list")
+    pg.evaluate("closeEditor()"); pg.set_viewport_size({"width": 1280, "height": 860})
+
 def import_check(pg):
     ok(pg.evaluate("BT_ROW.tasks({askOn:'2026-01-02'})&&!BT_ROW.tasks({askOn:'<b>'})"), "a downloaded file keeps the next ask day, and refuses a strange one")
     ok(pg.evaluate("BT_ROW.config({shared:{x:'2026-01-02',y:null}},'inbox')&&!BT_ROW.config({shared:{x:'<b>'}},'inbox')&&BT_ROW.config({name:'x'},'app')"), "…and the shared ones")
@@ -123,12 +155,16 @@ def shared(p):
     act(pg, v3, "done").click(); ok(wait_db(pg, lambda: stored(v3)["stage"] == "delivered" and stored(v3)["done_on"]), "«وافق» delivers it")
     ok(until(pg, "!!document.querySelector('#toast .toast-undo')"), "with a way back"); undo(pg)
     ok(wait_db(pg, lambda: stored(v3)["stage"] == "draft" and not stored(v3)["done_on"]), "…which makes it a draft again")
+    ok(wait_db(pg, lambda: cfg().get(v3) == T(pg)) and until(pg, "!!document.querySelector('#ibx [data-ibxid=\"%s\"] [data-ibxa]')" % v3), "…and it needs me again, today: %s" % cfg().get(v3))
+    # the change is saved but the list cannot be read after it: still «saved»
+    pg.evaluate("()=>{toastUndo=null;document.querySelector('#toast').hidden=true}"); w.sb.fail["project_state"] = 500
+    act(pg, v3, "edits").click(); ok(wait_db(pg, lambda: stored(v3)["stage"] == "changes") and until(pg, "document.getElementById('toast').innerText.includes('تعديلات')"), "saved, and said so: %s" % pg.inner_text("#toast"))
     w.end("shared inbox")
 
 for build in ("stage_full.html", SB_BUILD):
     print("==", build)
     with page(1280, 860, build=build) as pg:
-        window(pg); answers(pg); choosing(pg); hidden_list(pg)
+        window(pg); answers(pg); choosing(pg); hidden_list(pg); review_fixes(pg)
         if build == SB_BUILD: import_check(pg)
 from playwright.sync_api import Browser
 _new = Browser.new_context

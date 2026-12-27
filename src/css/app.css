@@ -2538,3 +2538,5 @@ body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 @media (pointer:coarse){#ibx .ibx-acts button,#ibx .x{min-height:var(--ct-ctl-touch,44px);min-width:var(--ct-ctl-touch,44px)}body .ibx-t{min-width:44px;height:44px}}
 /* the phone's header has one column more while the inbox's button is there, so nothing drops to a second line */
 @media (max-width:640px){body header:has(#ibx-top:not([hidden])){grid-template-columns:1fr auto auto auto auto auto auto!important}body header .ibx-t{grid-row:1}}
+#ibx .ibx-note button{min-height:32px;padding:3px 12px;border:1px solid var(--line);border-radius:var(--ct-r-pill);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+@media (pointer:coarse){#ibx .ibx-note button{min-height:var(--ct-ctl-touch,44px)}}
