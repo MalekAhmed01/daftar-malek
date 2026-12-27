@@ -2153,7 +2153,7 @@ html body textarea.md-src.md-src.md-src{position:absolute!important;width:1px!im
   html body #view .nd .fold{min-height:44px!important}
 }
 /* the arrows of the habits and money months are drawn, like the date picker's */
-.hb-nav .btn svg,.mny-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.hb-nav .btn svg,.mny-mn .btn svg,.ld-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 /* a content card's title is its button */
 html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:500;color:inherit;text-align:right;cursor:pointer}
 /* fingers: tabs, filters, group titles and small buttons are 44px */
@@ -2327,7 +2327,8 @@ html body.wv-full.wv-full #view{margin:0!important;padding:0!important;border:0;
 @media (orientation:landscape){.wv-full.wv-low .wv-cols{flex-direction:row}.wv-full.wv-low .wv-side{flex:1.2 1 0;overflow-y:auto;display:flex;flex-direction:column}.wv-full.wv-low .wv-slot:not(.sp){flex:1 1 0;height:auto;min-height:200px}.wv-full.wv-low .wv-side>:not(.wv-slot){flex:none}
   .wv-full.wv-low .wv-notes{flex:1 1 0;width:auto;max-width:none;height:100%}}
 .wv-full .wv-notes{flex:1;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:960px;margin-inline:auto}
-.wv-full .wv-box{flex:1;min-height:0;overflow-y:auto}.wv-full .wv-box .cm-scroller{max-height:none}.wv-full .wv-box .cm-content,.wv-full .wv-box textarea{min-height:100%}
+/* the row of buttons is 7px wider than the words on each side */
+.wv-full .wv-box{flex:1;min-height:0;overflow-y:auto;margin-inline:-8px;padding-inline:8px}.wv-full .wv-box .cm-scroller{max-height:none}.wv-full .wv-box .cm-content,.wv-full .wv-box textarea{min-height:100%}
 /* the window */
 body #wv-ov{align-items:flex-start;padding-top:12vh}
 .wv-win{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:80vh;overflow-y:auto;display:grid;gap:12px;padding:20px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--ct-r-lg)}
@@ -2389,10 +2390,12 @@ body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1)
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
-body.wv-afloat{--wv-def:520px}
+body.wv-afloat:not(.wv-over){--wv-def:520px}
+/* the timer raises its lowest place: its largest size leaves room for that, or its bar would be above the window */
+body.wv-afloat.has-pomo{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px - var(--pomo-h,64px))*16/9))}
 .wv-afloat.wv-full .wv-side{order:1}.wv-afloat.wv-full .wv-slot{display:none}.wv-afloat.wv-full .wv-notes{max-width:none}.wv-afloat.wv-full .wv-ctl{margin-top:0}
-html body.wv-afloat.wv-afloat #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
-html body.wv-afloat.wv-afloat.has-pomo #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat:not(.wv-over) #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
+html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
 .wv-afloat #wv-player .wv-mini-shut{display:none}
 .wv-afloat.wv-full .wv-box .cm-content{padding-bottom:60vh}   /* or the last lines cannot be scrolled out from under the video */
 @media (min-width:960px){
@@ -2462,6 +2465,35 @@ html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-
 @media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
   html body #view .wv-ctl #wv-vol{display:none}
   .wv .btn,.wv-lists .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
+
+/* money ledger */
+.ld-tabs{margin-bottom:12px}
+.ld-tabs .ds-c[aria-pressed="true"],.ld-cats .ds-c[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.ld-mn{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;text-align:center;margin-bottom:12px}.ld-mn .btn{min-height:44px;padding:0}
+.ld-day{margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);overflow:hidden}
+.ld-day h3{display:flex;justify-content:space-between;gap:8px;margin:0;padding:8px 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.ld-day ul,.ld-same{list-style:none;margin:0;padding:0}.ld-day li+li{border-top:1px solid var(--line)}
+.ld-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:6px 12px;font-size:15px;color:var(--ink)}
+.ld-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.ld-row small{font-size:12px;color:var(--muted)}
+.ld-row .mny-who{flex:1}.ld-row b{white-space:nowrap}.ld-in{color:var(--accent)}.ld-mute{color:var(--muted)}.ld-none{margin:16px 0}
+.ld-wals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.ld-wal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:72px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.ld-wal b{font-size:20px}
+html body .ld-fab{position:fixed;inset-inline-end:16px;bottom:24px;z-index:40;min-height:52px;padding:0 20px;border-radius:999px;font-size:17px}
+body.has-pomo .ld-fab{bottom:calc(var(--pomo-h,64px) + 24px)}
+@media (max-width:959px){html body .ld-fab{bottom:calc(140px + env(safe-area-inset-bottom,0px))}html body.has-pomo .ld-fab{bottom:calc(140px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
+body.has-wvmini .ld-fab{margin-bottom:calc(var(--wv-h) + 8px)}
+.ld-foot{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:120px}
+.ld-row .mny-who>*{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media (min-width:600px){.cap-back .ld-form{max-width:480px;margin:auto;border-radius:18px}}
+.ld-form label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;font-size:15px}
+.ld-form label[hidden]{display:none}
+.ld-form input:not([type=checkbox]),.ld-form select{font:inherit;font-size:17px;min-height:44px;width:65%;min-width:0;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.ld-form input.ld-amt{width:100%;min-height:56px;font-size:26px;text-align:center}
+.ld-form .cap-kinds{justify-content:center;flex-wrap:wrap}.ld-cats{display:flex;flex-wrap:wrap;gap:6px}.ld-cats[hidden]{display:none}
+.ld-acts .btn{min-height:52px}.ld-acts .primary{flex:1}
+.ld-same label{justify-content:flex-start;min-height:44px}.ld-same input{width:22px;height:22px}.ld-same b{margin-inline-start:auto}
+
 /* the timer's window over other programs (54_float_timer.js): the page's styles are in it too, so body is put back to plain */
 html body.fl{margin:0!important;padding:10px!important;min-height:0;background:var(--sheet)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100vh;box-sizing:border-box;text-align:center}
 .fl-t{font-weight:600;font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}

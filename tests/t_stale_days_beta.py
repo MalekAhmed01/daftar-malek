@@ -27,7 +27,7 @@ with sync_playwright() as p:
     ok(not got.get("walk") and got.get("read") is True and got.get("other") is True, "routine: an untick keeps the other device's ticks %s" % got)
 
     # ---------- money: one cell
-    pg.evaluate("mnyMonth='';goView('money')"); pg.wait_for_selector('[data-mf="job|j1|price"]')
+    pg.evaluate("mnyMonth='';ldTab='sheets';goView('money')"); pg.wait_for_selector('[data-mf="job|j1|price"]')
     sb.put(A, "moneymonths", M, {"m": M, "upd": 2, "avail": 900, "jobs": [job("j1", "أول", 100), job("j2", "تاني", 250), job("j3", "من الموبايل", 300)], "exp": []})
     pg.fill('[data-mf="job|j1|price"]', "150"); pg.dispatch_event('[data-mf="job|j1|price"]', "change"); sent(pg)
     m = row("moneymonths", M); jobs = {j["id"]: j for j in m.get("jobs", [])}

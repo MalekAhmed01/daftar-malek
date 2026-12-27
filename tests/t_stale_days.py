@@ -58,7 +58,7 @@ with page(1280,900,build=B) as pg:
     other(pg,"config",lambda d:d.__setitem__("money",{"on":True,"charity":15}))
     pg.gh.put_text("data/moneymonths.json",json.dumps({M:{"m":M,"upd":1,"avail":1000,"jobs":[job("j1","أول",100),job("j2","تاني",200)],"exp":[exp("e1","نت",50)]}},ensure_ascii=False),"seed")
     pg.reload(); pg.wait_for_timeout(900); idle(pg)
-    pg.evaluate("mnyMonth='';goView('money')"); pg.wait_for_selector('[data-mf="job|j1|price"]')
+    pg.evaluate("mnyMonth='';ldTab='sheets';goView('money')"); pg.wait_for_selector('[data-mf="job|j1|price"]')
     def laptop(d):
         m=d[M]; m["jobs"].append(job("j3","من اللابتوب",300)); m["jobs"][1]["paid"]=80; m["exp"].append(exp("e2","كهربا",70)); m["avail"]=2500; m["upd"]=2
     other(pg,"moneymonths",laptop)

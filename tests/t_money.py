@@ -8,6 +8,7 @@ def fill(pg,key,v):
 with page(1280,800,build=B) as pg:
     pg.wait_for_timeout(600)
     ok(pg.evaluate("mnyOn")==False,"off by default")
+    pg.evaluate("ldTab='sheets'")   # 26 Dec: the page opens on the ledger, the sheets are its third tab
     ok(pg.locator('[data-nav="money"]').count()==0,"no menu entry while off")
     pg.tab("settings"); pg.wait_for_timeout(300)
     pg.check("#mny-on"); pg.wait_for_timeout(500)
@@ -39,7 +40,7 @@ with page(1280,800,build=B) as pg:
     # saved to the month doc
     ok(pg.evaluate("Object.keys((db.files['moneymonths']||{docs:{}}).docs).length")==1,"one doc per month in moneymonths")
     # reload keeps it
-    pg.reload(); pg.wait_for_timeout(1500); pg.evaluate("goView('money')"); pg.wait_for_timeout(500)
+    pg.reload(); pg.wait_for_timeout(1500); pg.evaluate("ldTab='sheets';goView('money')"); pg.wait_for_timeout(500)
     ok(pg.evaluate("mnyDoc(today().slice(0,7)).jobs.length")==1 and pg.evaluate("mnyDoc(today().slice(0,7)).exp.length")==2,"kept after reload")
     # next month: copy expenses
     nm=pg.evaluate("mnyShift(today().slice(0,7),1)")
@@ -62,7 +63,7 @@ with page(1280,800,build=B) as pg:
     ok(pg.evaluate("mnyDoc(today().slice(0,7)).jobs.length")==1,"…and keeps the data")
 with page(390,800,build=B) as pg:
     pg.wait_for_timeout(600)
-    pg.evaluate("mnyOn=true;mnyCfg={charity:15};const m=today().slice(0,7);mnyM[m]={m,avail:2600,jobs:[{id:'a',name:'Software Update',client:'Acme',price:400,paid:200,gave:false,note:''}],exp:[{id:'e1',name:'Internet',amount:570,day:1,done:true,note:''},{id:'e2',name:'Adobe',amount:500,day:9,done:false,note:'ابعت الفلوس'}]};goView('money')"); pg.wait_for_timeout(500)
+    pg.evaluate("ldTab='sheets';mnyOn=true;mnyCfg={charity:15};const m=today().slice(0,7);mnyM[m]={m,avail:2600,jobs:[{id:'a',name:'Software Update',client:'Acme',price:400,paid:200,gave:false,note:''}],exp:[{id:'e1',name:'Internet',amount:570,day:1,done:true,note:''},{id:'e2',name:'Adobe',amount:500,day:9,done:false,note:'ابعت الفلوس'}]};goView('money')"); pg.wait_for_timeout(500)
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),"no page-level horizontal scroll on a phone")
     pg.screenshot(path=S+"/money_phone.png",full_page=True)
 done()

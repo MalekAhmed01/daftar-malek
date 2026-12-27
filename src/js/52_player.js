@@ -72,10 +72,13 @@ function wvStop(keep=true){
   document.querySelector("#wv-player .wv-screen").innerHTML="";
   wvPlace();
   if(write)write()}
-/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. The add sheet is at the bottom, away from it,
-   and a note beside the list is not a window */
-function wvCovered(){return [...OVS,"#ai-ov"].some(s=>{const e=document.querySelector(s);
-  return s!=="#cap-back"&&e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))})}
+/* a window over the page: the player moves to its corner, above it, so that what plays stays in sight. A phone's add sheet is at the bottom, away from it,
+   and a note or a task beside the list is not a window */
+function wvCovered(){return [...OVS,"#ai-ov","#resolve-ov"].some(s=>{const e=document.querySelector(s),beside={"#kmodal":"k-docked","#overlay":"dock-on"}[s];
+  return s!=="#cap-back"&&e&&!e.hidden&&!(beside&&document.body.classList.contains(beside))})}
+/* the small player is in its first corner, whatever place was chosen: a window, the add window of a computer (at the top), the phone's sections sheet, which comes up
+   from the bottom */
+function wvCorner(){return wvCovered()||innerWidth>=960&&capIsOpen()||matchMedia("(max-width:959px)").matches&&document.body.classList.contains("side-open")}
 /* out from under the windows, before going to the player's own page. false: a task has words that are not saved, so it stays open */
 function wvUncover(){
   if(!$("#overlay").hidden&&edDirty){toast("احفظ المهمة أو ألغِها أولًا");return false}
@@ -104,11 +107,10 @@ function wvPlace(){
 function wvAfloat(){return wvFull&&innerWidth>=960&&!document.body.classList.contains("wv-low")}
 /* the small player where it was put (app.css does the sums). A window over the page has it in its own corner, at its own size */
 function wvSpot(mini){
-  /* the phone's sections sheet comes up from the bottom, like a window */
-  const over=mini&&(wvCovered()||matchMedia("(max-width:959px)").matches&&document.body.classList.contains("side-open"));
+  const over=mini&&wvCorner();
   const b=document.body,to=mini&&!over?{"--wv-fx":wvSeat.fx,"--wv-up":wvSeat.up,"--wv-w":wvSeat.w?wvSeat.w+"px":""}:{"--wv-fx":"","--wv-up":"","--wv-w":""};
   for(const k in to)if(b.style.getPropertyValue(k)!==String(to[k]))b.style.setProperty(k,to[k]);
-  b.classList.toggle("wv-moved",mini&&!over&&!!wvSeat.moved);
+  b.classList.toggle("wv-moved",mini&&!over&&!!wvSeat.moved);b.classList.toggle("wv-over",over);
   /* the page and its messages make room for it only while it is near the bottom */
     /* the wide full screen: the card starts above the controls, however high they are */
   const side=b.classList.contains("wv-afloat")&&document.querySelector("#view .wv-side"),foot=side?side.offsetHeight+8+"px":"";
@@ -130,8 +132,9 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");
   p.addEventListener("pointerdown",e=>{
+    if(wvHold&&wvHold.on)return;   // a second finger
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
-    if(e.button||!p.classList.contains("wv-float")||wvCovered()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
   addEventListener("pointermove",e=>{
     const h=wvHold;if(!h||e.pointerId!==h.id)return;
@@ -151,13 +154,15 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
   addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
   p.addEventListener("keydown",e=>{
     const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
-    if(!d||!e.target.closest(".wv-mini-title")||wvCovered()||wvSide())return;
+    if(!d||!e.target.closest(".wv-mini-title")||wvCorner()||wvSide())return;
     e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
   p.addEventListener("click",e=>{
-    if(!e.target.closest("[data-wv-size]")||wvCovered())return;
+    if(!e.target.closest("[data-wv-size]")||wvCorner())return;
     const r=p.getBoundingClientRect(),w=[356,520,720].find(x=>x>r.width+8)||356;
     wvWide(w);if(w>356&&p.getBoundingClientRect().width<=r.width+8)wvWide(356);   // no room for a larger one
-    const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height);wvSeatKeep()})}
+    /* one that was never moved keeps its first corner, beside an open side panel */
+    if(wvSeat.moved){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
+    wvSeatKeep()})}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
     if(wvPid){wvPlace();return}
