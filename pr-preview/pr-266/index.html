@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-y6v18l0BMhZdNlf7Lk6kZsMegLvim53xjoI3gCrhJUs=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-Xry7fOPnj/T8K/am8wTDzUTvrhneH5rU1xRjnktWYlE=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2675,6 +2675,12 @@ body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
 .wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
 .wv-mini-shut{flex:none;width:44px}
+/* a narrow screen keeps the controls in the bar; a computer stands them beside the video (never over it), and the bar is left to the name and to drag by */
+.wv-rail{display:contents}
+@media (min-width:960px){
+  #wv-player.wv-float .wv-rail{display:flex;flex-direction:column;align-items:center;position:absolute;top:46px;left:0;width:44px}
+  #wv-player.wv-float .wv-rail button{width:40px}
+  #wv-player.wv-float .wv-screen{margin-left:44px;border-bottom-left-radius:0}}
 /* its first corner is beside an open side panel; where it was dragged to is the user's choice */
 html body.dz.dock-on:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--dockw,440px) + 16px)}
 html body.k-docked:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--kpane) + 16px)}
@@ -2689,6 +2695,8 @@ html body.has-wvmini .ct-pop{z-index:80}
 .wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
 body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9));--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+/* the video is what the controls beside it leave of the width */
+@media (min-width:960px){body{--wv-h:calc(46px + max(200px,(var(--wv-wide) - 46px)*9/16))}}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
@@ -2956,7 +2964,7 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
 <div class="ct-scrim" id="ct-arch" hidden></div>
 <div class="ct-ask" id="ct-ask" hidden role="status" aria-live="polite"></div>
 <div class="toast" id="toast" hidden></div>
-<div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة. اسحب الشريط لتحريك المشغل" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button><button type="button" class="wv-mini-b wv-mini-back" data-wv-full="1" aria-label="العودة إلى صفحة الفيديو" title="العودة إلى صفحة الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h16v14h-8M5 19l7-7M7 12h5v5"/></svg></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button><button type="button" class="wv-mini-b wv-mini-size" data-wv-size="1" aria-label="تغيير حجم المشغل" title="تغيير الحجم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div><i class="wv-edge" data-e="l"></i><i class="wv-edge" data-e="r"></i><i class="wv-edge" data-e="t"></i><i class="wv-edge" data-e="b"></i><i class="wv-edge" data-e="tl"></i><i class="wv-edge" data-e="tr"></i><i class="wv-edge" data-e="bl"></i><i class="wv-edge" data-e="br"></i></div>
+<div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة. اسحب الشريط لتحريك المشغل" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button><span class="wv-rail"><button type="button" class="wv-mini-b wv-mini-back" data-wv-full="1" aria-label="العودة إلى صفحة الفيديو" title="العودة إلى صفحة الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h16v14h-8M5 19l7-7M7 12h5v5"/></svg></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button><button type="button" class="wv-mini-b wv-mini-size" data-wv-size="1" aria-label="تغيير حجم المشغل" title="تغيير الحجم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></span><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div><i class="wv-edge" data-e="l"></i><i class="wv-edge" data-e="r"></i><i class="wv-edge" data-e="t"></i><i class="wv-edge" data-e="b"></i><i class="wv-edge" data-e="tl"></i><i class="wv-edge" data-e="tr"></i><i class="wv-edge" data-e="bl"></i><i class="wv-edge" data-e="br"></i></div>
 
 <script>
 /* ===== what the watch page (50_watch.js) its player (52_player.js) and its pages (53_watch_pages.js) remember =====
@@ -8553,7 +8561,7 @@ const NEWS=[
 ,{id:"2026-12-26-week-inside-analytics",items:["صفحة «الأسبوع» أصبحت داخل «التحليلات»: تبويب للأسبوع، وتبويب لآخر 30 يومًا."]}
 ,{id:"2026-12-27-player-room",items:["المشغل الصغير يبقى حيث وضعته عند فتح مهمة بجانب القائمة، ولا يغطي النوافذ التي تفتحها."]}
 ,{id:"2026-12-27-player-volume",items:["مستوى الصوت وكتمه يبقيان كما اخترتهما، حتى بعد تحديث الصفحة."]}
-,{id:"2026-12-27-watch-phone",items:["أثناء الكتابة على الهاتف يبقى الفيديو ظاهرًا فوق لوحة المفاتيح، ولإنهاء الكتابة اضغط «إنهاء الكتابة».","زر «+» في صفحة المشاهدة على الهاتف يضيف رابطًا.","في المشغل المصغر زر جديد للعودة إلى صفحة الفيديو."]}
+,{id:"2026-12-27-watch-phone",items:["أثناء الكتابة على الهاتف يبقى الفيديو ظاهرًا فوق لوحة المفاتيح، ولإنهاء الكتابة اضغط «إنهاء الكتابة».","زر «+» في صفحة المشاهدة على الهاتف يضيف رابطًا.","في المشغل المصغر زر جديد للعودة إلى صفحة الفيديو.","على الكمبيوتر صارت أزرار المشغل المصغر بجانب الفيديو، ويمكن سحبه من شريطه بسهولة."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -8593,7 +8601,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="402015586514";
+const NV_ID="338160876701";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
