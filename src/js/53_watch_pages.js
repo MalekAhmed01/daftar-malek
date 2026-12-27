@@ -281,9 +281,9 @@ function wvPress(k){
     if(wvVideo()){wvAuto=k==="play";wvStart(wvVideo())}
     return}
   if(k==="play"){wvDo(wvOn?"pauseVideo":"playVideo");wvOn=!wvOn}
-  else if(k==="mute"){wvDo(wvMute?"unMute":"mute");wvMute=!wvMute}
+  else if(k==="mute"){wvDo(wvMute?"unMute":"mute");wvMute=!wvMute;wvSoundKeep()}
   else if(k==="up"||k==="down"){   // the arrows of the keyboard, by 5 as the slider goes. Only «up» brings a muted sound back
-    wvVol=Math.max(0,Math.min(100,wvVol+(k==="up"?5:-5)));if(k==="up"&&wvMute){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol)}
+    wvVol=Math.max(0,Math.min(100,wvVol+(k==="up"?5:-5)));if(k==="up"&&wvMute){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol);wvSoundKeep()}
   else if(k==="prev"||k==="next"){wvWant=null;wvDo(k==="prev"?"previousVideo":"nextVideo")}
   else{
     wvTime=Math.max(0,wvTime+(k==="back"?-10:10));if(wvDur)wvTime=Math.min(wvTime,wvDur);
@@ -440,7 +440,7 @@ document.addEventListener("input",e=>{
   if(id==="wv-url"){wvAdd=e.target.value;if(wvErr)wvSaid("");clearTimeout(wvLookT);wvLookT=setTimeout(wvLook,250)}
   else if(id==="wv-name"){if(wvErr)wvSaid("")}
   else if(id==="wv-q"){wvQ=e.target.value;wvShown=20;wvFind()}
-  else if(id==="wv-vol"){wvVol=+e.target.value;if(wvMute&&wvVol){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol);wvCtl()}
+  else if(id==="wv-vol"){wvVol=+e.target.value;if(wvMute&&wvVol){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol);wvSoundKeep();wvCtl()}
   else if(id==="w-text")wvTyped(e.target)});
 document.addEventListener("compositionstart",()=>{wvComposing=true});
 document.addEventListener("compositionend",()=>{wvComposing=false;if(view==="watch"&&!wvId)render()});
