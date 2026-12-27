@@ -530,6 +530,16 @@ The page has three tabs (`ldTab`): transactions (the one it opens on), wallets, 
 
 Above the month's tables: what is still owed (from every month) and the month's unpaid expenses; on a phone each table row is one short line that opens its form (`mnyOpen`, `mnyLine`), and the month is a single line (`#mny-ms`) (`src/js/24_money.js`). Tests: `t_money_overview.py`, `t_money_phone.py`.
 
+## Status of a client's work (#263)
+
+`src/js/59_client_status.js`. A client task (`stJob`: work area, a client, `canDeliver`) has `stage`: `""` in progress, `"review"`, `"edits"`;
+any other value shows as in progress. Delivered is done with `deliveredOn`. `sentOn` is the day it went to review.
+
+- In review (`inReview`) it is not in «اليوم» or «تحتاج إلى موعد», and no day counts as a postponement. Sending it takes its day off and sets `ppFrom`.
+  Back from review or to edits: today, counted from today. A day given by hand also puts it back in progress.
+- A status is written with `window.evSrc="decision"`: no event in the log. «أكمل غداً» moves the day to tomorrow and keeps only the days missed before today.
+- `scripts/daftar_tasks.py` does the same when it finishes a task or gives it a day. Tests: `t_client_status.py`, `t_sb_tasks.py`.
+
 ## Client agreements (#167)
 
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
@@ -547,7 +557,8 @@ The agreement on a client's card («العمل» ← «العملاء»), for th
   to correct it, delete it and add it again.
 - **History:** every edit writes one row in `dealedits` (`dealId`, `at`, `from` and `to` = the whole agreement before and after, `note` = the
   optional reason). It is shown under «التفاصيل», the latest first and the first agreement last. A payment is not an edit.
-- **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
+- **Delivered** = a finished task with `deliveredOn`. Finishing a client's work sets it that day (`stPrep`, below), unless it was closed with a
+  note; `write()` clears it when a task is opened again. Tasks finished before #263 without it are still listed as waiting to be delivered.
 - **The first day splits:** a delivery belongs to the last agreement that had started by that day (`dealFor`), as in `project_deals` below.
   Before the first one it belongs to none. Deleting a delivered task takes it off the count. So a new agreement starts by default after the
   last one, or on a day that takes no delivery from it (`dlFirst`), and the form says what another first day would move (`dlWarn`).

@@ -48,7 +48,7 @@ function evBase(type,t,extra){const ts=Date.now();
 /* 13 Dec: days before the task was created can never be postponements (a task added today with an old due date started at 0) */
 const evFloor=t=>t&&t.createdAt?evWd(t.createdAt):"";
 function evCountFrom(t){
-  if(!t||t.status==="done"||t.repeat)return 0;const s=new Set(t.pp||[]);
+  if(!t||t.status==="done"||t.repeat||inReview(t))return 0;const s=new Set(t.pp||[]);
   const s0=t.planDate||t.due;/* 10 Dec: a task with only a due date counts from that day (its due day passed without it being done) */
   if(s0&&s0<today()&&!isLong(t))evDays(s0,evAdd(today(),-1)).forEach(d=>s.add(d));
   const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d))n++});return n}
@@ -76,6 +76,7 @@ function evPrep(id,data,isNew,old){
 async function write(id,data,isNew){
   // a task that is opened again was not delivered (#167): every way of opening it comes through here
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
+  data=stPrep(id,data,isNew);
   // when it was marked finished, for a client with an agreement: doneAt can be an earlier day. An undo gives it its old state back, so it keeps its old time
   if(data.status==="done"&&window.evSrc!=="undo"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
   /* a parked task that gets a day is not parked any more (with the log on, evPrep does it) */
@@ -113,7 +114,7 @@ function evAutoPlan(){
   let seen={};try{seen=JSON.parse(localStorage.getItem("ev-auto")||"{}")}catch(_){}
   const y=evAdd(today(),-1),miss=[];
   tasks.forEach(t=>{
-    if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
+    if(!t||t.status==="done"||t.repeat||t.park||inReview(t)||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
     const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d)).length;
     evDays(s0,y).forEach(d=>{
       if(d<evCfg.since||d<fl||evOff(d)||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;

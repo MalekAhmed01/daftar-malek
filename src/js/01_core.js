@@ -109,7 +109,7 @@ const isOpen=t=>t.status!=="done";
 const DOW=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const repDue=t=>!!(t.repeat&&(t.repeat.days||[]).includes(new Date().getDay()));
 const isLong=t=>!!t&&!t.parentId&&(!!t.long||!!t.course||!!t.book||tasks.some(x=>x.parentId===t.id));
-const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
+const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!inReview(t)&&!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
 const repText=r=>{const d=(r&&r.days)||[];if(d.length===7)return "كل يوم";return "كل "+[6,0,1,2,3,4,5].filter(x=>d.includes(x)).map(x=>DOW[x]).join(" و")};
 
 function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=false,lateRow=false,inProj=false,extra=null}={}){
@@ -132,6 +132,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
     meta.push(`<button type="button" class="subprog" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}"><span class="track"><span class="fill" style="width:${d/subs.length*100}%"></span></span>${d}/${subs.length}</button>`)}
   if(!noArea&&!(view==="today"&&t.client&&!parent))meta.push(`<span class="tag">${esc(AREA[t.area]||"")}</span>`);
   if(t.client&&!parent&&!noClient)meta.push(`<span class="tag">${esc(t.client)}</span>`);
+  meta.push(stWord(t));
   if(kindName(t)&&!parent&&view!=="today")meta.push(`<span class="tag">${esc(kindName(t))}</span>`);
   if(t.due)meta.push(`<span class="tag ${overdue?"late":""}">ديدلاين ${esc(fmtDay(t.due))}</span>`);
   if(done&&t.doneDate&&t.doneDate!==today()&&!noDone)meta.push(`<span class="tag">خلص ${esc(fmtDay(t.doneDate))}</span>`);
@@ -146,7 +147,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const onT=t.repeat?inToday(t):!needsDay(t)&&(planned||late||(view==="today"&&dueSoon(t)));
   /* shown by its deadline while given a later day: nothing to press would change the page */
   const held=view==="today"&&!t.repeat&&t.planDate>today()&&dueSoon(t);
-  const planBtn=(!done&&showPlan&&!held)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
+  const planBtn=(!done&&showPlan&&!held&&!inReview(t))?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
     ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>

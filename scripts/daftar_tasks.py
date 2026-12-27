@@ -226,6 +226,7 @@ def edit(acc, a):
         new["ppFrom"] = min(before, today())
     # a deadline is an appointment too: it takes «later» off, as in the page
     if new.get("due") and new["due"] != (t.get("due") or "") and t.get("park"): new["park"] = None
+    if new.get("planDate") and t.get("stage") == "review" and t.get("status") != "done": new["stage"] = ""   # worked on again
     if t.get("repeat") and "planDate" in new:
         # `skip` keeps it out of today, whatever its day is: the page writes the two together
         if new["planDate"] == today(): new["skip"] = ""
@@ -258,10 +259,16 @@ def after(saved, job, then="Run the command again"):
     # the error's first sentence: the rest can say to run it again, which add must not
     except Stop as e: raise Stop("%s was saved, but not the task that goes with it (%s). %s, or finish it in the app" % (saved, str(e).split(". ")[0], then)) from None
 
+def client_job(t):
+    """a client's work, as the page's stJob: finishing it delivers it"""
+    return (t.get("area") or "work") == "work" and bool((t.get("client") or "").strip()) and t.get("kind") != "leads" and \
+        not any(t.get(k) for k in ("parentId", "repeat", "repeatOf", "course", "book"))
+
 def set_done(acc, rid, t, done):
     if done:
         new = {"status": "done", "doneAt": now_ms(), "doneDate": today()}
         if t.get("client"): new["closedAt"] = now_ms()      # what a client's agreement counts from
+        if client_job(t): new["deliveredOn"] = today()      # as the page's stPrep (59_client_status.js)
     else:
         new = {"status": "open", "doneAt": None, "doneDate": None, "dropped": False, "droppedDate": None, "closeNote": ""}
         if t.get("deliveredOn"): new["deliveredOn"] = None
