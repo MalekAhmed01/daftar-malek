@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-H98M7Ry84QwgI1LOXj+OTUbqWte+VBuHs3BGqQSph7Q=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-JMmB0mYbv41RnattP/9/pw1vM811muT3UcEcJj16yI0=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2455,7 +2455,7 @@ html body textarea.md-src.md-src.md-src{position:absolute!important;width:1px!im
   html body #view .nd .fold{min-height:44px!important}
 }
 /* the arrows of the habits and money months are drawn, like the date picker's */
-.hb-nav .btn svg,.mny-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.hb-nav .btn svg,.mny-mn .btn svg,.ld-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 /* a content card's title is its button */
 html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:500;color:inherit;text-align:right;cursor:pointer}
 /* fingers: tabs, filters, group titles and small buttons are 44px */
@@ -2766,6 +2766,35 @@ html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-
 @media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
   html body #view .wv-ctl #wv-vol{display:none}
   .wv .btn,.wv-lists .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
+
+/* money ledger */
+.ld-tabs{margin-bottom:12px}
+.ld-tabs .ds-c[aria-pressed="true"],.ld-cats .ds-c[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.ld-mn{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;text-align:center;margin-bottom:12px}.ld-mn .btn{min-height:44px;padding:0}
+.ld-day{margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);overflow:hidden}
+.ld-day h3{display:flex;justify-content:space-between;gap:8px;margin:0;padding:8px 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.ld-day ul,.ld-same{list-style:none;margin:0;padding:0}.ld-day li+li{border-top:1px solid var(--line)}
+.ld-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:6px 12px;font-size:15px;color:var(--ink)}
+.ld-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.ld-row small{font-size:12px;color:var(--muted)}
+.ld-row .mny-who{flex:1}.ld-row b{white-space:nowrap}.ld-in{color:var(--accent)}.ld-mute{color:var(--muted)}.ld-none{margin:16px 0}
+.ld-wals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.ld-wal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:72px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.ld-wal b{font-size:20px}
+html body .ld-fab{position:fixed;inset-inline-end:16px;bottom:24px;z-index:40;min-height:52px;padding:0 20px;border-radius:999px;font-size:17px}
+body.has-pomo .ld-fab{bottom:calc(var(--pomo-h,64px) + 24px)}
+@media (max-width:959px){html body .ld-fab{bottom:calc(140px + env(safe-area-inset-bottom,0px))}html body.has-pomo .ld-fab{bottom:calc(140px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}}
+body.has-wvmini .ld-fab{margin-bottom:calc(var(--wv-h) + 8px)}
+.ld-foot{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:120px}
+.ld-row .mny-who>*{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media (min-width:600px){.cap-back .ld-form{max-width:480px;margin:auto;border-radius:18px}}
+.ld-form label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;font-size:15px}
+.ld-form label[hidden]{display:none}
+.ld-form input:not([type=checkbox]),.ld-form select{font:inherit;font-size:17px;min-height:44px;width:65%;min-width:0;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.ld-form input.ld-amt{width:100%;min-height:56px;font-size:26px;text-align:center}
+.ld-form .cap-kinds{justify-content:center;flex-wrap:wrap}.ld-cats{display:flex;flex-wrap:wrap;gap:6px}.ld-cats[hidden]{display:none}
+.ld-acts .btn{min-height:52px}.ld-acts .primary{flex:1}
+.ld-same label{justify-content:flex-start;min-height:44px}.ld-same input{width:22px;height:22px}.ld-same b{margin-inline-start:auto}
+
 /* the timer's window over other programs (54_float_timer.js): the page's styles are in it too, so body is put back to plain */
 html body.fl{margin:0!important;padding:10px!important;min-height:0;background:var(--sheet)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100vh;box-sizing:border-box;text-align:center}
 .fl-t{font-weight:600;font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
@@ -2874,6 +2903,9 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
 
 <div class="overlay" id="kmodal" hidden></div>
 <div class="overlay" id="klab" hidden></div>
+<div class="cap-back" id="ldov" role="dialog" aria-modal="true" aria-labelledby="ld-title" hidden></div>
+<div class="cap-back" id="ldimp" role="dialog" aria-modal="true" aria-labelledby="ld-imp-title" hidden></div>
+<input type="file" id="ld-file" accept=".csv,text/csv" hidden>
 <div class="overlay" id="bkread" hidden></div>
 
 <div class="overlay" id="search-ov" hidden>
@@ -5166,7 +5198,7 @@ function ovReturn(from){
     el=d&&document.querySelector(el.tagName+d)}
   if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov"];let ovDepth=0,ovIgnore=0;
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
 /* the windows that «Escape» left open */
 function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose()}
@@ -8461,10 +8493,12 @@ const NEWS=[
 ,{id:"2026-12-25-two-devices-calendar-trash",items:["تعديل ملف في المكتبة لا يمحو تعديلًا حفظته من جهاز آخر.","تعديل الاجتماع بعد إضافته مباشرة لا يكرره في التقويم."]}
 ,{id:"2026-12-25-ux-review-p2",items:["في الهاتف، أصبح الأرشيف والمحذوفات وتعديل التصنيفات أيقونات فوق الملاحظات، فتأخذ مساحة أقل.","صفحة الأسبوع في الدفتر الجديد تعرض أول خطوة بدلاً من الأصفار."]}
 ,{id:"2026-12-26-analytics-charts",items:["صفحة «التحليلات» أصبحت أوضح: رسوم بيانية للمهام ووقت التركيز والمالية، ومقارنة بالشهر السابق."]}
+,{id:"2026-12-26-analytics-money-ledger",items:["كارت المالية في «التحليلات» يحسب من معاملاتك اليومية في دفتر الفلوس."]}
 ,{id:"2026-12-26-analytics-page",items:["صفحة «التحليلات» الجديدة في القائمة: رسوم للمهام المنجزة ووقت التركيز والعادات، وكذلك المالية والنوم لو كنت تسجلها."]}
 ,{id:"2026-12-26-float-timer",items:["التايمر يقدر يفضل ظاهراً فوق كل البرامج: اضغط «نافذة عائمة» على شريط التايمر (في Chrome أو Edge على الكمبيوتر)."]}
 ,{id:"2026-12-26-keyboard",items:["في صفحة الفيديو: المسافة للتشغيل والإيقاف، وسهما اليمين واليسار للترجيع والتقديم، وسهما فوق وتحت لرفع الصوت وخفضه، وحرف M لكتم الصوت، وحرف F لملء الشاشة.","حرف K يشغّل الفيديو ويوقفه من أي صفحة فيها المشغل الصغير.","أثناء كتابة الملاحظات، اضغط Ctrl أو ⌘ مع Enter للتشغيل والإيقاف.","لتسجيل دقيقة الفيديو من لوحة المفاتيح، اضغط الآن Ctrl أو ⌘ مع السهم على سطر فارغ.","زر الرجوع يغلق القائمة المفتوحة أولًا، ويعيدك إلى موضعك في الصفحة."]}
 ,{id:"2026-12-26-markdown-writing-box",items:["في الملاحظات واليوميات يظهر التنسيق أثناء الكتابة: العناوين والقوائم والخط العريض ومربعات الإنجاز، ولها أزرار فوق مكان الكتابة.","صفحة اليوميات أصبحت بدون خطوط بين السطور."]}
+,{id:"2026-12-26-money-ledger",items:["في صفحة المالية سجّل مصاريفك ودخلك يومًا بيوم بالزر «+ معاملة»، ووزّعها على محافظك.","يمكنك استيراد ملف CSV من تطبيق خازن أمين، ولن تتكرر المعاملة نفسها.","جدولا الشغل والمصاريف انتقلا إلى تبويب «الشغل والمصاريف» في الصفحة نفسها."]}
 ,{id:"2026-12-26-needs-a-day",items:["المهمة التي تأجلت 3 أيام تنتقل من «اليوم» إلى سطر «تحتاج إلى موعد» أعلى الصفحة، وتختار لها: اليوم، أو غداً، أو لاحقاً.","المشروع أو الكورس الذي فات يومه يظهر في السطر نفسه من اليوم التالي.","المهمة الجديدة بلا يوم تظهر في السطر نفسه حتى تعطيها موعداً.","المهمة التي لها موعد نهائي لا تنتقل، وتظهر في «اليوم» إذا كان موعدها اليوم أو غداً.","لم تعد تظهر نافذة تطلب منك قراراً بعد التأجيل."]}
 ,{id:"2026-12-26-note-client",items:["يمكنك الآن ربط الملاحظة بعميل، وتظهر ملاحظاته كلها في بطاقته في صفحة العملاء."]}
 ,{id:"2026-12-26-note-two-devices",items:["إذا كتبت في ملاحظة واحدة من جهازين، يبقى كلام الجهازين، ويظهر الجديد في الملاحظة المفتوحة ومكان الكتابة ثابت.","ما تكتبه في خانة «عنصر جديد» يُحفظ مع القائمة عند إغلاق الملاحظة، حتى قبل إضافته."]}
@@ -8517,7 +8551,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="884888293853";
+const NV_ID="861295441864";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8609,7 +8643,7 @@ function renderInner(){
   }else if(view==="analytics"){
     v.innerHTML=analyticsView();
   }else if(view==="money"){
-    v.innerHTML=moneyView();
+    v.innerHTML=mnyPage();
   }else if(view==="countdown"){
     v.innerHTML=countdownView();
   }else if(view==="habits"){
@@ -8646,7 +8680,7 @@ function anyDone(){return doneLeaves().length>0}
 // the first step of an empty part of the week page; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
 // a part of the week page whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
-const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",ledger:"المعاملات",config:"المحافظ",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
 function weekWait(col){
   if(arrived[col]===true)return "";
   if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
@@ -8655,7 +8689,7 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["week","analytics","clients","watch"].includes(view))render()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["week","analytics","clients","watch","money"].includes(view))render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   arrived[col]=false;render();
@@ -10488,7 +10522,7 @@ async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)retur
 /* 12 Dec (review 3.8): the list is every collection the beta notebook writes, so a file from «نزّل داتاي» comes back whole (projects, daily
    sheets and money months were dropped without a word). «files» stays out: a file's contents are not in the JSON, and its row alone would point at nothing. A new db.collection("…") in the
    app needs its name here; anything else in the file is left out and the message names it. */
-const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","deals","dealpays","dealedits","watch"]);
+const BT_COLS=new Set(["tasks","notes","clients","focus","routine","meetings","journal","config","settings","trash","videos","videoscripts","projects","daysheet","moneymonths","ledger","deals","dealpays","dealedits","watch"]);
 const BT_ID=/^[A-Za-z0-9_.:-]{1,80}$/, BT_MAXFILE=20*1024*1024, BT_MAXROWS=5000, BT_MAXLOGS=30000;
 /* 12 Dec (review 1.1): a row is taken only when the fields the page reads as text, enums or dates have that shape.
    Before, any object passed, so a crafted file could store HTML in pri / colour / date / time. A row that fails is skipped, like a bad id. */
@@ -10502,6 +10536,7 @@ const BT_ROW={
   focus:v=>btIs(v.date,BT_DAY)&&btNum(v.min)&&btStr(v.title),
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
   moneymonths:v=>btObjs(v.jobs)&&btObjs(v.exp),
+  ledger:v=>Array.isArray(v.tx)&&btObjs(v.tx)&&v.tx.every(r=>typeof r.id==="string"&&BT_DAY.test(r.d)&&typeof r.a==="number"&&isFinite(r.a)&&btNum(r.a2)&&btNum(r.fee)&&btIs(r.k,/^(exp|inc|move|lend|borrow)$/)&&btStr(r.cat)&&btStr(r.note)&&btStr(r.who)),
   tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
   notes:v=>btStr(v.title)&&btStr(v.text)&&btStr(v.client)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,BT_DAY)&&btIs(v.time,/^\d\d:\d\d$/),
@@ -11033,6 +11068,8 @@ document.addEventListener("click",e=>{
   db.doc("config/eventlog").onSnapshot(d=>{evBoot(d)},()=>{});
   db.doc("config/money").onSnapshot(d=>{const x=d.exists?d.data():{};const on=!!x.on;const chv=x.charity==null?15:Math.max(0,Math.min(100,+x.charity||0)),chg=on!==mnyOn||chv!==mnyCfg.charity;mnyCfg={charity:chv};if(on!==mnyOn){mnyOn=on;if(!on&&view==="money")view="today"}if(chg&&!mnyBusy())render()},()=>{});
   db.collection("moneymonths").onSnapshot(s=>{const first=arrived.moneymonths!==true;weekCame("moneymonths");let ch=false;s.docs.forEach(x=>{const dd=x.data(),sig=y=>y&&JSON.stringify([y.avail,y.jobs,y.exp]);if(sig(dd)!==sig(mnyM[x.id]))ch=true;mnyM[x.id]=dd});if(ch&&view==="money"&&!mnyBusy()||(first||ch)&&view==="analytics")render()},()=>weekFail("moneymonths"));
+  db.collection("ledger").onSnapshot(s=>ldCame(s),()=>weekFail("ledger"));
+  db.doc("config/wallets").onSnapshot(d=>ldWalletsCame(d),()=>weekFail("config"));
   db.doc("config/countdowns").onSnapshot(d=>{cdnBoot(d)},()=>{});
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
@@ -12197,9 +12234,9 @@ async function movedLastWords(){
   do{t=Date.now();await movedWords();while(busy()&&Date.now()<end)await movedSleep(500)}while(Date.now()-t>1000&&Date.now()<end)}
 
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
-const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",watch:"فيديو للمشاهدة",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
+const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",ledger:"المعاملات",watch:"فيديو للمشاهدة",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
   deals:"اتفاق",dealpays:"دفعة",routine:"الروتين",focus:"جلسة تركيز"};
-const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
+const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",wallets:"المحافظ",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
   routine:"الروتين",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
 function movedTitle(c,id,d){
   if(c==="config"||c==="settings")return MOVED_SET[id]||"";if(!d)return "";
@@ -12856,8 +12893,11 @@ function anSleep(){
 
 function anMoney(){
   if(arrived.moneymonths!==true)return weekWait("moneymonths");
+  if(arrived.ledger!==true||arrived.config!==true)return ldWait();
   const now=today().slice(0,7);
-  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);return {m,inc:Math.max(0,mnyIncome(m).paid),out:Math.max(0,mnyExpense(m).paid)}});
+  const rows=[5,4,3,2,1,0].map(i=>{const m=mnyShift(now,-i);// a month with daily transactions is counted from them alone: adding the sheets would count the same money twice
+    const l=ldSum(m),d=l.inc||l.out?l:{inc:mnyIncome(m).paid,out:mnyExpense(m).paid};
+    return {m,inc:Math.max(0,d.inc),out:Math.max(0,d.out)}});
   const max=Math.max(...rows.map(r=>Math.max(r.inc,r.out)));
   if(!max)return anEmpty("لا توجد مبالغ مدفوعة في آخر 6 أشهر.");
   const at=rows.findIndex(r=>r.m===anPick.month),r=rows[at<0?5:at];
@@ -14044,6 +14084,318 @@ addEventListener("blur",()=>setTimeout(()=>{
   if(!v||wvKind(v)==="spotify"||document.activeElement!==f||document.fullscreenElement===f||Date.now()-keysDown<1000)return;
   if(!document.querySelector("#wv-player:hover")||!matchMedia("(pointer:fine)").matches)return;
   keysTab=false;f.blur();window.focus()},300));
+/* ===== money ledger: what was spent and earned, day by day, in wallets =====
+   One document per month (ledger/YYYY-MM: {m, tx:[rows]}) changed row by row (docPatch), and the wallets in config/wallets.
+   A row: {id, d, k: exp|inc|move|lend|borrow, a, w, to, a2, fee, cat, note, who, at}. «a» is always positive, the kind says the
+   direction; a2 is what arrived when a transfer changes currency; the fee leaves «w» on top of «a». Imported rows have no «at».
+   The first draw, and data already on the device, can come before this file has run: so what they read is a var that keeps what
+   is there, and what they call is a function. */
+var ldM=ldM||{},ldW=ldW||[],ldTab="tx",ldEdit=null;
+function ldCame(s){ldM=ldM||{};weekCame("ledger");let ch=false;s.docs.forEach(x=>{const d=x.data(),sig=y=>y&&JSON.stringify(y.tx);if(sig(d)!==sig(ldM[x.id]))ch=true;ldM[x.id]=d});
+  if(ldTab&&view==="money"&&(!ldCame.seen||(ch&&ldTab!=="sheets"))||view==="analytics"&&(!ldCame.seen||ch))render();ldCame.seen=true}
+function ldWalletsCame(d){const first=arrived.config!==true;weekCame("config");const l=d.exists&&d.data().list;const next=Array.isArray(l)?l.filter(w=>w&&w.id):[];
+  const same=JSON.stringify(next)===JSON.stringify(ldW);ldW=next;if((first||!same)&&(ldTab&&ldTab!=="sheets"&&view==="money"||view==="analytics"))render()}
+const LD_CUR={EGP:"ج.م",SAR:"ر.س",USD:"$",AED:"د.إ",KWD:"د.ك",QAR:"ر.ق"};
+const LD_KIND={exp:"مصروف",inc:"دخل",move:"تحويل",lend:"سلفة",borrow:"سلفة"};
+const LD_CATS={exp:["طعام","مواصلات","فواتير","اشتراكات","صدقة","صحة","تسوق"],inc:["دخل من العمل","هدية"]};
+// before the first wallet there is one to write in; it is stored with the first thing that uses it
+const LD_FIRST={id:"cash",name:"المحفظة",cur:"EGP",open:0};
+function ldWallets(){return ldW.length?ldW:[LD_FIRST]}
+const ldWallet=id=>ldWallets().find(w=>w.id===id);
+const ldCur=id=>(ldWallet(id)||{}).cur||"EGP";
+const ldRound=n=>Math.round(n*1000)/1000;
+const ldNum=(n,cur)=>(+n||0).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:cur==="KWD"?3:2});
+const ldAll=()=>Object.keys(ldM).sort().flatMap(m=>((ldM[m]||{}).tx||[]).map(r=>({m,r})));
+function ldBalance(id){let s=+(ldWallet(id)||{}).open||0;
+  ldAll().forEach(({r})=>{if(r.w===id)s+=(r.k==="inc"||r.k==="borrow"?r.a:-r.a)-(+r.fee||0);if(r.k==="move"&&r.to===id)s+=+r.a2||r.a});
+  return ldRound(s)}
+// the month in pounds: transfers and loans are neither income nor spending, a fee is spending
+function ldSum(m){let inc=0,out=0;((ldM[m]||{}).tx||[]).forEach(r=>{if(ldCur(r.w)!=="EGP")return;
+  if(r.k==="inc")inc+=r.a;if(r.k==="exp")out+=r.a;out+=+r.fee||0});return {inc:ldRound(inc),out:ldRound(out)}}
+// «not loaded» is not «no wallets» or «no rows» (code rules 2)
+const ldWait=()=>weekWait("ledger")||weekWait("config");
+// the sheets share the chosen month and go into the future; the ledger stops at today, or at its own last row
+const ldLast=()=>{const now=today().slice(0,7),has=Object.keys(ldM).filter(m=>((ldM[m]||{}).tx||[]).length).sort().pop();return has>now?has:now};
+const ldMonth=()=>{const m=mnyMonth||today().slice(0,7),last=ldLast();return m>last?last:m};
+
+/* ---- saving ---- */
+async function ldPatch(m,changes){
+  const was=ldM[m],d={m,tx:changes},how={tx:"rows"};ldM[m]=docMerge(was||{m,tx:[]},d,how);
+  try{await db.collection("ledger").doc(m).patch(d,how,{m,tx:[]});return true}
+  catch(_){if(was)ldM[m]=was;else delete ldM[m];render();toast("تعذّر الحفظ، أعد المحاولة");return false}}
+async function ldPatchWallets(changes){
+  const was=ldW,d={list:changes},how={list:"rows"};ldW=docMerge({list:was},d,how).list;
+  try{await db.collection("config").doc("wallets").patch(d,how,{list:[]});return true}
+  catch(_){ldW=was;render();toast("تعذّر الحفظ، أعد المحاولة");return false}}
+const ldKeepFirst=()=>ldW.length?Promise.resolve(true):ldPatchWallets([{...LD_FIRST,_add:0}]);
+
+/* ---- the page ---- */
+function mnyPage(){
+  if(!ldTab)return `<div id="mny"><p class="note">جارٍ التحميل…</p></div>`;
+  const tab=(k,l)=>`<button type="button" class="ds-c" data-ldtab="${esc(k)}" aria-pressed="${ldTab===k}">${l}</button>`;
+  const tabs=`<div class="ds-chips ld-tabs" role="group" aria-label="أقسام المالية">${tab("tx","المعاملات")}${tab("wal","المحافظ")}${tab("sheets","الشغل والمصاريف")}</div>`;
+  if(ldTab==="sheets")return tabs+moneyView();
+  const wait=ldWait();
+  return `<div id="mny">${tabs}${wait||(ldTab==="wal"?ldWalletsView():ldTxView())}</div>`}
+const ldImportBtn=`<button type="button" class="btn" data-ldimport="1">استيراد ملف</button>`;
+function ldRowHtml(m,r){
+  const out=r.k==="exp"||r.k==="lend",move=r.k==="move",w=ldWallet(r.w),to=ldWallet(r.to),cur=ldCur(r.w||r.to);
+  const title=r.note||r.cat||LD_KIND[r.k]||"";
+  const sub=[r.note?r.cat:"",(r.k==="lend"||r.k==="borrow"||move)&&LD_KIND[r.k]!==title?LD_KIND[r.k]:"",r.who,move?[w&&w.name,to&&to.name].filter(Boolean).join(" ← "):w&&w.name,+r.fee?"رسوم "+ldNum(r.fee,cur):""].filter(Boolean).join(" · ");
+  return `<li><button type="button" class="ld-row" id="${esc("ldr-"+r.id)}" data-ldrow="${esc(m+"|"+r.id)}"><span class="mny-who"><span dir="auto">${esc(title)}</span><small dir="auto">${esc(sub)}</small></span>
+    <b class="${move||r.k==="lend"||r.k==="borrow"?"ld-mute":out?"":"ld-in"}" dir="ltr">${move?"":out?"−":"+"}${ldNum(r.a,cur)}${cur==="EGP"?"":" "+esc(LD_CUR[cur]||cur)}</b></button></li>`}
+function ldTxView(){
+  const m=ldMonth(),s=ldSum(m),rows=((ldM[m]||{}).tx||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)||(b.at||0)-(a.at||0));
+  const days=[...new Set(rows.map(r=>r.d))].map(d=>{const list=rows.filter(r=>r.d===d),spent=list.reduce((t,r)=>t+(ldCur(r.w)==="EGP"?(r.k==="exp"?r.a:0)+(+r.fee||0):0),0);
+    return `<section class="ld-day"><h3><span>${esc(fmtDay(d))}</span>${spent?`<b dir="ltr">−${ldNum(spent)}</b>`:""}</h3><ul>${list.map(r=>ldRowHtml(m,r)).join("")}</ul></section>`}).join("");
+  const nav=`<div class="ld-mn"><button type="button" class="btn" data-ldmv="-1" aria-label="الشهر السابق">${pkArr(-1)}</button><b aria-live="polite">${esc(mnyMName(m,"long")+" "+m.slice(0,4))}</b><button type="button" class="btn" data-ldmv="1" aria-label="الشهر التالي" ${m>=ldLast()?"disabled":""}>${pkArr(1)}</button></div>`;
+  return `${nav}<div class="hb-sum">${mnyCard(ldNum(s.inc),"الداخل")}${mnyCard(ldNum(s.out),"الخارج")}${mnyCard(ldNum(s.inc-s.out),"الفرق")}</div>
+    ${days||`<p class="note ld-none">${ldAll().length?"لا توجد معاملات في هذا الشهر.":"أضف أول معاملة بالزر «+ معاملة»، أو استورد ملفًا من تطبيق آخر."}</p>`}
+    ${ldWallets().some(w=>w.cur!=="EGP")?`<p class="note">المجاميع بالجنيه فقط.</p>`:""}
+    <div class="ld-foot">${ldImportBtn}</div><button type="button" class="btn primary ld-fab" id="ld-add">+ معاملة</button>`}
+function ldWalletsView(){
+  const cards=ldWallets().map(w=>`<button type="button" class="ld-wal" id="${esc("ldw-"+w.id)}" data-ldwal="${esc(w.id)}"><span dir="auto">${esc(w.name)}</span><b><bdi dir="ltr">${ldNum(ldBalance(w.id),w.cur)}</bdi> ${esc(LD_CUR[w.cur]||w.cur)}</b></button>`).join("");
+  return `<div class="ld-wals">${cards}</div><div class="ld-foot"><button type="button" class="btn primary" id="ld-wadd">+ محفظة</button>${ldImportBtn}</div>`}
+
+/* ---- the form, for a row or a wallet ---- */
+function ldShut(){const el=$("#ldov");if(el.hidden)return;el.hidden=true;document.body.classList.remove("cap-on");
+  const o=ldEdit&&ldEdit.opener;ldEdit=null;const back=o&&(document.contains(o)?o:o.id&&document.getElementById(o.id));if(back)back.focus()}
+function ldShow(html,edit){const el=$("#ldov");ldEdit={...edit,opener:document.activeElement};
+  el.innerHTML=`<form class="cap ld-form" id="ld-form" novalidate><div class="cap-head"><b id="ld-title">${esc(edit.title)}</b><button type="button" class="cap-x" data-ldshut="1" aria-label="إغلاق">×</button></div>${html}<p class="cap-err" id="ld-err" role="alert" hidden></p></form>`;
+  el.hidden=false;document.body.classList.add("cap-on");ldFit()}
+function ldFit(){["#ldov","#ldimp"].forEach(s=>{const el=$(s),v=window.visualViewport;if(el&&!el.hidden&&v){el.style.top=v.offsetTop+"px";el.style.height=v.height+"px"}})}
+if(window.visualViewport){visualViewport.addEventListener("resize",ldFit);visualViewport.addEventListener("scroll",ldFit)}
+// a row may have one side only, or a wallet that is gone: it keeps what it has, never the first of the list
+const ldOpts=(sel,keep)=>(keep&&!ldWallet(sel)?`<option value="${esc(sel||"")}" selected>غير محددة</option>`:"")+ldWallets().map(w=>`<option value="${esc(w.id)}"${w.id===sel?" selected":""}>${esc(w.name)}${w.cur==="EGP"?"":" ("+esc(LD_CUR[w.cur]||w.cur)+")"}</option>`).join("");
+function ldLastWallet(){let best=null;ldAll().forEach(({r})=>{if(r.at&&ldWallet(r.w)&&(!best||r.at>best.at))best=r});return best?best.w:ldWallets()[0].id}
+// the categories most used come first
+function ldCats(kind){const n={};ldAll().forEach(({r})=>{if(r.k===kind&&r.cat)n[r.cat]=(n[r.cat]||0)+1});
+  return [...new Set([...Object.keys(n).sort((a,b)=>n[b]-n[a]),...(LD_CATS[kind]||[])])].slice(0,14)}
+function ldOpenRow(m,id){
+  const r=id?((ldM[m]||{}).tx||[]).find(x=>x.id===id):null;if(id&&!r)return;
+  const t=today(),w=r?r.w||"":ldLastWallet();
+  const kind=r?(r.k==="borrow"?"lend":r.k):"exp";
+  const kinds=["exp","inc","move","lend"].map(k=>`<button type="button" data-ldk="${esc(k)}" aria-pressed="${k===kind}">${LD_KIND[k]}</button>`).join("");
+  ldShow(`<div class="cap-kinds" role="group" aria-label="نوع المعاملة">${kinds}</div>
+    <input id="ld-amt" class="ld-amt" type="text" inputmode="decimal" autocomplete="off" aria-label="المبلغ" placeholder="0" value="${r?esc(r.a):""}">
+    <label data-for="lend">الاتجاه <select id="ld-dir"><option value="lend">أعطيت</option><option value="borrow"${r&&r.k==="borrow"?" selected":""}>استلمت</option></select></label>
+    <label data-for="lend">الشخص <input id="ld-who" type="text" dir="auto" maxlength="60" value="${esc(r&&r.who||"")}"></label>
+    <div class="ld-cats" data-for="exp inc" role="group" aria-label="التصنيف"></div>
+    <label><span id="ld-wl">المحفظة</span> <select id="ld-w">${ldOpts(w,!!r)}</select></label>
+    <label data-for="move">إلى <select id="ld-to">${ldOpts(r&&r.to,r&&r.k==="move")}</select></label>
+    <label data-for="move" id="ld-a2l">المبلغ المستلم <input id="ld-a2" type="text" inputmode="decimal" value="${r&&r.a2?esc(r.a2):""}"></label>
+    <label data-for="move">رسوم التحويل <input id="ld-fee" type="text" inputmode="decimal" value="${r&&r.fee?esc(r.fee):""}"></label>
+    <label>التاريخ <input id="ld-d" type="date" value="${esc(r?r.d:ldMonth()===t.slice(0,7)?t:ldMonth()+"-01")}"></label>
+    <label>ملاحظة <input id="ld-note" type="text" dir="auto" maxlength="120" value="${esc(r&&r.note||"")}"></label>
+    <div class="cap-row ld-acts"><button type="submit" class="btn primary" id="ld-save">حفظ</button>${r?`<button type="button" class="btn" id="ld-del">حذف</button>`:""}</div>`,
+    {title:r?"تعديل المعاملة":"معاملة جديدة",row:true,m,id,kind,cat:r&&r.cat||""});
+  if(!r&&ldWallets().length>1){const to=$("#ld-to");const other=ldWallets().find(x=>x.id!==w);if(other)to.value=other.id}
+  ldPaint();$("#ld-amt").focus()}
+function ldPaint(){const k=ldEdit.kind,el=$("#ldov");
+  el.querySelectorAll("[data-ldk]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ldk===k));
+  el.querySelectorAll("[data-for]").forEach(x=>x.hidden=!x.dataset.for.split(" ").includes(k));
+  $("#ld-wl").textContent=k==="move"?"من":"المحفظة";
+  $("#ld-a2l").hidden=k!=="move"||ldCur($("#ld-w").value)===ldCur($("#ld-to").value);
+  const c=el.querySelector(".ld-cats"),list=ldCats(k);if(ldEdit.cat&&!list.includes(ldEdit.cat))list.unshift(ldEdit.cat);
+  c.innerHTML=list.map(n=>`<button type="button" class="ds-c" data-ldcat="${esc(n)}" aria-pressed="${n===ldEdit.cat}" dir="auto">${esc(n)}</button>`).join("")}
+function ldOpenWallet(id){
+  const w=id?ldWallet(id):null;if(id&&!w)return;
+  const used=w&&ldAll().some(({r})=>r.w===id||r.to===id);
+  ldShow(`<label>اسم المحفظة <input id="ld-wname" type="text" dir="auto" maxlength="40" value="${esc(w?w.name:"")}"></label>
+    <label>العملة <select id="ld-wcur" ${used?"disabled":""}>${Object.keys(LD_CUR).map(c=>`<option value="${c}"${(w?w.cur:"EGP")===c?" selected":""}>${esc(LD_CUR[c])} · ${c}</option>`).join("")}</select></label>
+    <label>الرصيد الافتتاحي <input id="ld-wopen" type="text" inputmode="decimal" value="${w&&w.open?esc(w.open):""}" placeholder="0"></label>
+    <div class="cap-row ld-acts"><button type="submit" class="btn primary" id="ld-wsave">حفظ</button>${w&&!used&&ldW.length?`<button type="button" class="btn" id="ld-wdel">حذف</button>`:""}</div>`,
+    {title:w?"تعديل المحفظة":"محفظة جديدة",id});
+  $("#ld-wname").focus()}
+function ldErr(id,text){const e=$("#ld-err");e.textContent=text;e.hidden=false;$("#"+id).focus()}
+// a box that may stay empty; false when what is in it is not a number
+function ldOptional(id){const v=$("#"+id).value.trim();if(!v)return 0;const n=dsNum(v);return n===null||n<0?false:n}
+
+async function ldSaveWallet(){
+  const id=ldEdit.id,name=$("#ld-wname").value.trim(),cur=$("#ld-wcur").value;
+  if(!name)return ldErr("ld-wname","اكتب اسم المحفظة.");
+  const raw=$("#ld-wopen").value.trim(),neg=/^[-−]/.test(raw),n=raw?dsNum(raw.replace(/^[-−]/,"")):0;
+  if(n===null)return ldErr("ld-wopen","اكتب الرصيد بالأرقام.");
+  const w={name,cur,open:neg?-n:n};ldShut();
+  if(!id){await ldKeepFirst();await ldPatchWallets([{id:"w"+sid(),...w,_add:ldW.length}])}
+  else{await ldKeepFirst();await ldPatchWallets([{id,...w}])}
+  render();toast("حُفظت المحفظة"+capHeld())}
+
+async function ldSaveRow(){
+  const e=ldEdit,amt=$("#ld-amt").value.trim(),a=amt?dsNum(amt):null;
+  if(a===null||!(a>0))return ldErr("ld-amt","اكتب المبلغ.");
+  const d=$("#ld-d").value;if(!/^\d{4}-\d\d-\d\d$/.test(d))return ldErr("ld-d","اختر التاريخ.");
+  const k=e.kind==="lend"?$("#ld-dir").value:e.kind,w=$("#ld-w").value,move=k==="move";
+  let to="",a2=0,fee=0;
+  const old=e.id?((ldM[e.m]||{}).tx||[]).find(x=>x.id===e.id):null;
+  if(e.id&&!old)return ldErr("ld-amt","حُذفت هذه المعاملة أو انتقلت من جهاز آخر. أغلق النافذة.");
+  const oneSide=old&&old.k==="move"&&(!old.w||!old.to);
+  if(move){to=$("#ld-to").value;
+    if((!oneSide&&(!to||!w))||to===w)return ldErr("ld-to",ldWallets().length<2?"أضف محفظة أخرى أولًا.":"اختر محفظة أخرى للتحويل.");
+    fee=ldOptional("ld-fee");if(fee===false)return ldErr("ld-fee","اكتب الرسوم بالأرقام.");
+    if(to&&w&&ldCur(w)!==ldCur(to)){a2=ldOptional("ld-a2");if(!a2)return ldErr("ld-a2","اكتب المبلغ المستلم بعملة المحفظة الأخرى.")}}
+  // a fee that came with an imported expense stays with it
+  if(!move&&old&&old.k===k)fee=+old.fee||0;
+  const row={id:e.id||"t"+sid(),d,k,a,w,to,a2,fee,cat:k==="exp"||k==="inc"?e.cat:"",note:$("#ld-note").value.trim(),who:k==="lend"||k==="borrow"?$("#ld-who").value.trim():""};
+  // what the form does not show for this kind (an imported payee or category) stays
+  if(old&&old.k===k){if(k!=="exp"&&k!=="inc")row.cat=old.cat||"";if(k!=="lend"&&k!=="borrow")row.who=old.who||""}
+  if(!old||old.at)row.at=old?old.at:Date.now();
+  const m=d.slice(0,7),from=e.m;ldShut();await ldKeepFirst();
+  let ok;
+  if(!old){const p=ldPatch(m,[{...row,_add:((ldM[m]||{}).tx||[]).length}]);mnyMonth=m;render();ok=await p}
+  // only what was changed, so another device's change to another field stays
+  else if(m===from){const diff={id:row.id};for(const k in row)if((old[k]||"")!==(row[k]||""))diff[k]=row[k];const p=ldPatch(m,[diff]);render();ok=await p}
+  // the new one is saved before the old one goes
+  else{ok=await ldPatch(m,[{...row,_add:((ldM[m]||{}).tx||[]).length}]);if(ok)ok=await ldPatch(from,[{id:row.id,_del:true}]);mnyMonth=m;render()}
+  if(!ok)return;
+  render();
+  toast("حُفظت المعاملة"+capHeld(),old?null:async()=>{undone(await ldPatch(m,[{id:row.id,_del:true}]));render()})}
+
+async function ldDelete(){
+  const {m,id}=ldEdit,list=(ldM[m]||{}).tx||[],i=list.findIndex(r=>r.id===id);if(i<0)return ldShut();
+  const gone=list[i];ldShut();const p=ldPatch(m,[{id,_del:true}]);render();
+  if(await p)toast("حُذفت المعاملة"+capHeld(),async()=>{undone(await ldPatch(m,[{...gone,_add:i}]));render()})}
+
+document.addEventListener("click",async e=>{
+  if(e.target.id==="ldov"||e.target.closest("[data-ldshut]")){ldShut();return}
+  let b;
+  if((b=e.target.closest("[data-ldk]"))){ldEdit.kind=b.dataset.ldk;ldEdit.cat="";ldPaint();return}
+  if((b=e.target.closest("[data-ldcat]"))){const n=b.dataset.ldcat;ldEdit.cat=ldEdit.cat===n?"":n;
+    b.parentNode.querySelectorAll("[data-ldcat]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.ldcat===ldEdit.cat));return}
+  if(e.target.closest("#ld-del"))return ldDelete();
+  if(e.target.closest("#ld-wdel")){const i=ldW.findIndex(w=>w.id===ldEdit.id),gone=ldW[i];ldShut();if(!gone)return;
+    if(await ldPatchWallets([{id:gone.id,_del:true}]))toast("حُذفت المحفظة"+capHeld(),async()=>{undone(await ldPatchWallets([{...gone,_add:i}]));render()});
+    render();return}
+  if(view!=="money")return;
+  if((b=e.target.closest("[data-ldtab]"))){ldTab=b.dataset.ldtab;render();const t=document.querySelector('[data-ldtab="'+ldTab+'"]');if(t)t.focus();return}
+  if((b=e.target.closest("[data-ldmv]"))){const v=b.dataset.ldmv;mnyMonth=mnyShift(ldMonth(),+v);render();const n=document.querySelector('[data-ldmv="'+(v==="1"?1:-1)+'"]');if(n&&!n.disabled)n.focus();return}
+  if((b=e.target.closest("[data-ldrow]"))){const [m,id]=b.dataset.ldrow.split("|");ldOpenRow(m,id);return}
+  if(e.target.closest("#ld-add")){ldOpenRow(ldMonth());return}
+  if(e.target.closest("#ld-wadd")){ldOpenWallet();return}
+  if((b=e.target.closest("[data-ldwal]"))){ldOpenWallet(b.dataset.ldwal);return}});
+document.addEventListener("submit",e=>{if(e.target.id!=="ld-form")return;e.preventDefault();if(ldEdit)(ldEdit.row?ldSaveRow:ldSaveWallet)()});
+document.addEventListener("change",e=>{if(ldEdit&&ldEdit.row&&(e.target.id==="ld-w"||e.target.id==="ld-to"))ldPaint()});
+document.addEventListener("input",e=>{if(e.target.closest("#ld-form")){const x=$("#ld-err");if(x)x.hidden=true}});
+// while a window of the ledger is open the keyboard stays in it, and Escape closes it
+document.addEventListener("keydown",e=>{
+  const el=["#ldov","#ldimp"].map(s=>$(s)).find(x=>x&&!x.hidden);if(!el)return;e.stopPropagation();
+  if(e.key==="Escape"){e.preventDefault();ldShut();ldImpShut()}
+  else if(e.key==="Tab"){const f=[...el.querySelectorAll("input,select,button")].filter(x=>!x.disabled&&x.getClientRects().length),i=f.indexOf(document.activeElement);
+    e.preventDefault();if(f.length)f[e.shiftKey?(i<=0?f.length-1:i-1):(i+1)%f.length].focus()}},true);
+/* ===== money ledger: importing the CSV that Khazen Ameen exports =====
+   A row's id comes from what the row says (and which one it is among equal rows), so the same file, or a later export that holds
+   the same rows, adds nothing twice. A transfer is two rows in the file (out and in) and one row here. */
+let ldPlan=null;
+function ldCsv(text){
+  const rows=[];let row=[],v="",q=false;const s=text.replace(/^\uFEFF/,"");
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(q){if(c!=='"')v+=c;else if(s[i+1]==='"'){v+='"';i++}else q=false}
+    else if(c==='"')q=true;else if(c===","){row.push(v);v=""}else if(c==="\n"){row.push(v.replace(/\r$/,""));rows.push(row);row=[];v=""}else v+=c}
+  if(v||row.length){row.push(v.replace(/\r$/,""));rows.push(row)}
+  return rows}
+// two 32-bit FNV hashes: short, the same everywhere, and it needs nothing from the browser
+function ldHash(s){let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}
+  return (a>>>0).toString(36)+(b>>>0).toString(36)}
+/* the file as its own lines: {no, d, acc, cur, type, cat, note, who, fee, a (signed)}; null when it is not this kind of file */
+function ldRead(text){
+  const all=ldCsv(text),h=all.findIndex(r=>["التاريخ","الحساب","نوع المعاملة","المبلغ"].every(n=>r.includes(n)));if(h<0)return null;
+  const col=n=>all[h].indexOf(n),C={no:col("#"),d:col("التاريخ"),acc:col("الحساب"),cur:col("العملة/الأصل"),type:col("نوع المعاملة"),cat:col("التصنيف"),
+    note:col("البيان / الوصف"),who:col("المستفيد / الدافع"),fee:col("رسوم التحويل"),a:col("المبلغ")};
+  const out=[];let bad=0;
+  for(const r of all.slice(h+1)){
+    if(r.length<all[h].length){if(/^\d+$/.test((r[0]||"").trim()))bad++;continue}const get=k=>(r[C[k]]||"").trim();
+    const a=Number(get("a")),d=get("d");// a currency the notebook does not know is not read as pounds
+    if(!/^\d{4}-\d\d-\d\d$/.test(d)||!isFinite(a)||!a||!get("acc")||(get("cur")&&!LD_CUR[get("cur")])){bad++;continue}
+    out.push({no:+get("no")||0,d,acc:get("acc").slice(0,40),cur:get("cur")||"EGP",type:get("type"),cat:get("cat").slice(0,40),
+      note:get("note").slice(0,120),who:get("who").slice(0,60),fee:Math.abs(Number(get("fee"))||0),a})}
+  return {lines:out,bad}}
+/* what the file would add: {rows, same (typed by hand, probably), have, wallets (new)} */
+function ldPlanFile(text){
+  const f=ldRead(text);if(!f||!f.lines.length)return null;
+  const wallets=[],byName=new Map(ldW.map(w=>[w.name,w]));
+  // an account name in a second currency is a wallet of its own
+  const walletOf=l=>{let name=l.acc,w=byName.get(name);if(w&&w.cur!==l.cur){name=l.acc+" ("+l.cur+")";w=byName.get(name)}
+    if(!w){w={id:"w"+ldHash(name),name,cur:l.cur,open:0};byName.set(name,w);wallets.push(w)}return w};
+  const seen={},keyed=f.lines.map(l=>{const k=[l.d,l.acc,l.a,l.type,l.note,l.who].join("|");seen[k]=(seen[k]||0)+1;return {...l,key:k+"|"+seen[k]}});
+  const moves=keyed.filter(l=>l.type==="تحويل"),used=new Set(),found=[];
+  const pairOf=out=>{const can=moves.filter(x=>x.a>0&&!used.has(x)&&x.d===out.d&&x.acc!==out.acc);
+    const near=(a,b)=>Math.abs(a.no-out.no)-Math.abs(b.no-out.no);
+    return can.filter(x=>x.cur===out.cur&&x.a===-out.a).sort(near)[0]||can.find(x=>Math.abs(x.no-out.no)===1&&x.cur!==out.cur)};
+  for(const l of keyed){
+    const base={d:l.d,a:Math.abs(l.a),fee:l.fee,cat:l.cat,note:l.note,who:l.who,to:"",a2:0};
+    if(l.type==="تحويل"){
+      if(l.a>0)continue;
+      const into=pairOf(l);if(into)used.add(into);
+      found.push({...base,id:"i"+ldHash(l.key),in:into?"i"+ldHash(into.key):"",k:"move",w:walletOf(l).id,to:into?walletOf(into).id:"",a2:into&&into.cur!==l.cur?into.a:0});continue}
+    const k=l.type==="دين / سلفة"?(l.a<0?"lend":"borrow"):l.a<0?"exp":"inc";
+    found.push({...base,id:"i"+ldHash(l.key),k,w:walletOf(l).id,cat:l.type==="تعجيل زكاة"?"زكاة":l.cat})}
+  // money that came into an account with no «out» line beside it
+  for(const l of moves)if(l.a>0&&!used.has(l))found.push({d:l.d,a:l.a,fee:0,cat:"",note:l.note,who:"",a2:0,id:"i"+ldHash(l.key),k:"move",w:"",to:walletOf(l).id});
+  const all=ldAll(),stored=all.map(x=>x.r),ids=new Set(stored.flatMap(r=>[r.id,r.in].filter(Boolean)));
+  const typed=stored.filter(r=>r.at),taken=new Set();
+  const rows=[],same=[],drop=[];let have=0;
+  for(const r of found){
+    if(ids.has(r.id)){
+      // only its «out» line was imported before: the whole transfer takes its place
+      const half=r.in&&all.find(x=>x.r.id===r.id&&!x.r.to);if(half){drop.push(half);rows.push(r)}else have++;continue}
+    // only its «in» line was imported before
+    if(r.in&&ids.has(r.in)){const half=all.find(x=>x.r.id===r.in);if(half){drop.push(half);rows.push(r)}else have++;continue}
+    const t=typed.find(x=>!taken.has(x)&&x.d===r.d&&x.k===r.k&&x.a===r.a&&x.w===r.w&&(r.k!=="move"||x.to===r.to));
+    if(t){taken.add(t);same.push(r)}else rows.push(r)}
+  return {rows,same,have,drop,wallets,bad:f.bad}}
+
+let ldImpOpener=null;
+function ldImpShut(){const el=$("#ldimp");if(el.hidden)return;el.hidden=true;document.body.classList.remove("cap-on");ldPlan=null;
+  if(ldImpOpener&&document.contains(ldImpOpener))ldImpOpener.focus()}
+function ldImpCount(){const n=ldPlan.rows.length+$("#ldimp").querySelectorAll("[data-ldsame]:checked").length,b=$("#ld-imp-go");
+  b.textContent=n?"استيراد "+n+" معاملة":"لا توجد معاملات جديدة";b.disabled=!n}
+function ldImpShow(p){
+  ldPlan=p;const el=$("#ldimp"),days=[...p.rows,...p.same].map(r=>r.d).sort();
+  const same=p.same.map((r,i)=>`<li><label><input type="checkbox" data-ldsame="${i}"> <span dir="auto">${esc(r.note||r.cat||LD_KIND[r.k])}</span> <small>${esc(fmtShort(r.d))}</small> <b dir="ltr">${ldNum(r.a)}</b></label></li>`).join("");
+  el.innerHTML=`<div class="cap ld-form"><div class="cap-head"><b id="ld-imp-title">استيراد ملف</b><button type="button" class="cap-x" data-ldimpshut="1" aria-label="إغلاق">×</button></div>
+    ${days.length?`<p class="note">من ${esc(fmtShort(days[0]))} إلى ${esc(fmtShort(days[days.length-1]))}</p>`:""}
+    <div class="hb-sum">${mnyCard(p.rows.length,"جديدة")}${mnyCard(p.have,"موجودة من قبل")}${mnyCard(p.same.length,"تحتاج مراجعتك")}</div>
+    ${p.wallets.length?`<p class="note">محافظ جديدة: <span dir="auto">${esc(p.wallets.map(w=>w.name).join("، "))}</span></p>`:""}
+    ${p.bad?`<p class="note">${p.bad} سطر في الملف لم يُقرأ.</p>`:""}
+    ${same?`<p>تشبه معاملات كتبتها بنفسك. اختر ما تريد إضافته أيضًا:</p><ul class="ld-same">${same}</ul>`:""}
+    <div class="cap-row ld-acts"><button type="button" class="btn primary" id="ld-imp-go"></button></div></div>`;
+  ldImpOpener=document.querySelector("[data-ldimport]");el.hidden=false;document.body.classList.add("cap-on");ldImpCount();ldFit();el.querySelector(".cap-x").focus()}
+async function ldImport(){
+  const p=ldPlan,picked=[...$("#ldimp").querySelectorAll("[data-ldsame]:checked")].map(x=>p.same[+x.dataset.ldsame]),add=[...p.rows,...picked];ldImpShut();
+  const used=new Set(add.flatMap(r=>[r.w,r.to])),wallets=p.wallets.filter(w=>used.has(w.id));
+  if(wallets.length&&!await ldPatchWallets(wallets.map((w,i)=>({...w,_add:ldW.length+i}))))return;
+  const byMonth=(list,change)=>{const o={};list.forEach(x=>(o[x.m]=o[x.m]||[]).push(change(x)));return Object.entries(o).sort()};
+  const added=byMonth(add.map(r=>({m:r.d.slice(0,7),r})),x=>({...x.r,_add:1e6}));
+  // the halves go after the whole rows are saved
+  const halves=p.drop.filter(x=>add.some(r=>r.id===x.r.id||r.in===x.r.id));
+  const same=new Set(halves.filter(x=>add.some(r=>r.id===x.r.id&&r.d.slice(0,7)===x.m)).map(x=>x.r.id));
+  for(const [m,list] of added)if(!await ldPatch(m,list.map(r=>same.has(r.id)?(({_add,...f})=>f)(r):r))){render();return}
+  for(const [m,list] of byMonth(halves.filter(x=>!add.some(r=>r.id===x.r.id&&r.d.slice(0,7)===x.m)),x=>({id:x.r.id,_del:true})))if(!await ldPatch(m,list)){render();return}
+  if(added.length)mnyMonth=added[added.length-1][0];ldTab="tx";render();
+  // the whole import can be taken back: its rows, the halves it replaced, and the wallets it made
+  toast("تم استيراد "+add.length+" معاملة"+capHeld(),async()=>{
+    for(const [m,list] of added)undone(await ldPatch(m,list.map(r=>({id:r.id,_del:true}))));
+    for(const [m,list] of byMonth(halves,x=>({...x.r,_add:1e6})))undone(await ldPatch(m,list));
+    const still=new Set(ldAll().flatMap(x=>[x.r.w,x.r.to])),gone=wallets.filter(w=>!still.has(w.id));
+    if(gone.length)undone(await ldPatchWallets(gone.map(w=>({id:w.id,_del:true}))));
+    render()})}
+document.addEventListener("click",e=>{
+  if(e.target.id==="ldimp"||e.target.closest("[data-ldimpshut]")){ldImpShut();return}
+  if(e.target.closest("#ld-imp-go"))return ldImport();
+  if(view==="money"&&e.target.closest("[data-ldimport]")){
+    // «not loaded» is not «not there»: without the stored rows a row typed by hand could not be found
+    if(ldWait()){toast("جارٍ التحميل…");return}
+    $("#ld-file").click()}});
+document.addEventListener("change",async e=>{
+  if(e.target.matches("[data-ldsame]")){ldImpCount();return}
+  if(e.target.id!=="ld-file")return;const f=e.target.files[0];if(!f)return;
+  if(f.size>5*1048576){e.target.value="";toast("الملف أكبر من 5 ميجابايت.");return}
+  let p=null;try{p=ldPlanFile(await f.text())}catch(err){console.error(err)}
+  e.target.value="";
+  if(!p){toast("تعذّرت قراءة الملف. اختر ملف CSV المصدَّر من خازن أمين.");return}
+  if(view==="money")ldImpShow(p)});
+// a page opened on «المالية» was drawn before the ledger's files had run
+if(view==="money")render();
 </script>
 </body>
 </html>
