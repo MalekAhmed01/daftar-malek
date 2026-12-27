@@ -9,7 +9,7 @@ for build in ("stage_full.html",SB_BUILD):
           mnyM={[m]:{jobs:[{id:'j',price:900,paid:700}],exp:[{id:'e',amount:222,done:true}]},[p]:{jobs:[{id:'k',price:650,paid:650}],exp:[]}};
           ldW=[{id:'cash',name:'المحفظة',cur:'EGP',open:0}];
           ldM={[m]:{m,tx:[{id:'a',d:m+'-01',k:'inc',a:4321,w:'cash'},{id:'b',d:m+'-01',k:'exp',a:135,fee:5,w:'cash'},{id:'c',d:m+'-01',k:'lend',a:999,w:'cash'}]}};
-          goView('analytics')}""",M)
+          goView('analytics');anTab='month';render()}""",M)
         lead=pg.inner_text("#view [data-an='money'] .an-lead")
         ok("4,321" in lead and "140" in lead,f"{build}: this month comes from the transactions, a loan left out, the fee counted {lead!r}")
         ok("700" not in lead and "222" not in lead,f"{build}: the sheets of that month are not added again {lead!r}")

@@ -20,6 +20,6 @@ for (w,h,tag) in [(1280,900,"d"),(390,844,"m")]:
     else:
         pg.click('#tabs button[data-view="more"]'); pg.wait_for_timeout(300)
         ok(pg.is_visible("#side"),"more opens the sheet"); pg.screenshot(path=f"{S}/sh_m_more.png")
-        pg.click('#side [data-nav="week"]'); pg.wait_for_timeout(200)
-        ok(not pg.is_visible("#side") and pg.inner_text("#view-title")=="الأسبوع","sheet closes and goes")
+        pg.click('#side [data-nav="analytics"]'); pg.wait_for_timeout(200)
+        ok(not pg.is_visible("#side") and pg.inner_text("#view-title")=="التحليلات","sheet closes and goes")
 done()

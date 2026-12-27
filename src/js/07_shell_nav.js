@@ -2,7 +2,6 @@ const NI={ // nav icons, 18px strokes
   today:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/></svg>',
   clients:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.6-3.4 3.2-5.5 6.2-5.5s5.6 2.1 6.2 5.5"/><path d="M15.5 5.3a3.3 3.3 0 0 1 0 6.4M17.6 14.8c2 .8 3.3 2.6 3.7 5.2"/></svg>',
   focus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4"/></svg>',
-  week:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
   watch:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>',
   analytics:'<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/></svg>',
   money:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
@@ -19,6 +18,8 @@ function goView(k){if(k==="more"){openSide();return}closeMenu(true);if(kmId)kClo
   if(k!=="notes")kcShutEmpty();   // an empty new note does not wait, tied to the client it was opened for
   if(k==="habits")hbBack=0;   // the card opens on today
   if(jSaveT){clearTimeout(jSaveT);jSave()}   // typed in the journal a moment ago: save it while its box is still there
+  if(k==="week"){anTab="week";k="analytics"}   // «week» is the old page of the first tab
+  else if(k==="analytics"&&!routeLock)anTab="week";   // the menu opens the week tab; Back returns to the tab that was open
   if(k==="work")k=workKeys()[0]||"today";closeSide();expanded.clear();document.body.classList.remove("v-keep","v-content");
   if(k.startsWith("project:")){projId=k.slice(8);k="project"}
   if(k.startsWith("area:")){view="all";areaFilter=k.slice(5)}else if(k==="all"){view="all";areaFilter=""}
@@ -48,7 +49,7 @@ function navCounts(){const open=tasks.filter(isOpen);
    places of a group are switched between at the top of the page (#segs). */
 const NV_DAY=["today","upcoming","all"],NV_NOTES=["notes","journal","files"];
 const NV_NAME={today:"اليوم",upcoming:"القادم",all:"الكل",work:"العمل",clients:"العملاء",proj:"المشاريع",team:"الفريق",notes:"الملاحظات",journal:"اليوميات",files:"الملفات",
-  focus:"التركيز",week:"الأسبوع",analytics:"التحليلات",watch:"المشاهدة",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
+  focus:"التركيز",analytics:"التحليلات",watch:"المشاهدة",content:"المحتوى",habits:"العادات",money:"المالية",countdown:"العد التنازلي",settings:"الإعدادات"};
 const workKeys=()=>["clients","proj",...(team.length||view==="team"?["team"]:[])].filter(k=>!mnHidden(k));
 const noteKeys=()=>NV_NOTES.filter(k=>!mnHidden(k));
 const navGroup=k=>NV_DAY.includes(k)||k.startsWith("area:")?"today":["clients","shared","proj","team"].includes(k)?"work":"more";
@@ -63,7 +64,7 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   const it=(key,nav,ic,on,extra="")=>`<button type="button" class="nv" data-nav="${esc(nav)}" ${on?'aria-current="page"':""}><span class="ni">${NI[ic]}</span><span class="nn">${NV_NAME[key]}</span>${extra}</button>`;
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
-    ["focus","week","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
+    ["focus","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
   const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;

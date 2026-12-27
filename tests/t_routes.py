@@ -16,7 +16,7 @@ with page(390,844) as pg:
     ok(pg.evaluate("view")=="today" and pg.evaluate("location.hash")=="#/today","closing the window normally doesn't move the page")
     pg.go_back(); pg.wait_for_timeout(300); ok(pg.evaluate("view")=="notes","and back after that still goes to the page before")
     # refresh keeps the page; a link opens it
-    pg.tab("week"); pg.reload(); pg.wait_for_timeout(900); ok(pg.evaluate("view")=="week","refresh stays on the page")
+    pg.tab("week"); pg.reload(); pg.wait_for_timeout(900); ok(pg.evaluate("view")=="analytics","refresh stays on the page")
     pg.goto(SITE+"#/clients"); pg.wait_for_timeout(900); ok(pg.evaluate("view")=="clients","a link opens that page")
     pg.goto(SITE+"#/nothing-here"); pg.wait_for_timeout(900); ok(pg.evaluate("view")!="nothing-here","a wrong address doesn't break anything")
 done()

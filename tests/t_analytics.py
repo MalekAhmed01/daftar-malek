@@ -12,7 +12,7 @@ for build in (None, SB_BUILD):
     kw = {"build": build} if build else {}
     print("==", "account" if build else "GitHub")
     with page(390, 844, **kw) as pg:
-        pg.evaluate("goView('analytics')")
+        pg.evaluate("goView('analytics');anTab='month';render()")
         ok(pg.evaluate("view") == "analytics" and "التحليلات" in pg.inner_text("#view-title"), "the page opens under its name")
         ok(until(pg, "location.hash==='#/analytics'"), "it has its own address")
         pg.evaluate(SEED)
@@ -46,7 +46,7 @@ for store in ({},{"build":SB_BUILD}):
                 hit=lambda u:"/rest/v1/" in u and "eq."+col in u
                 pg.route(hit,lambda r:r.fulfill(status=500,headers={"access-control-allow-origin":"*"},body="{}"))
             else: pg.gh.fail(500,"GET",col+r"[./]",times=None)
-            pg.evaluate("goView('analytics')"); pg.reload(); until(pg,"loaded"); pg.evaluate("mnyOn=true;goView('analytics')")
+            pg.evaluate("goView('analytics')"); pg.reload(); until(pg,"loaded"); pg.evaluate("mnyOn=true;goView('analytics');anTab='month';render()")
             ok(until(pg,f"arrived.{col}==='bad'"),f"{name}: {col} failed to load")
             pg.wait_for_timeout(300)
             ok(pg.locator("#view .an").count()==1 and pg.locator(f"#view [data-weekretry={col}]").count()>=1,f"{name}, {col}: the page stays and offers to try again")
@@ -56,7 +56,7 @@ for store in ({},{"build":SB_BUILD}):
             pg.evaluate("db.until=0"); pg.locator(f"#view [data-weekretry={col}]").first.click()
             ok(until(pg,f"arrived.{col}===true&&!document.querySelector('#view').innerText.includes('جارٍ التحميل')"),f"{name}, {col}: it arrives and is drawn, also when empty")
 with page(390,844) as pg:
-    pg.evaluate("""()=>{goView('analytics');const d=n=>plusDays(-n);
+    pg.evaluate("""()=>{goView('analytics');anTab='month';render();const d=n=>plusDays(-n);
       tasks=[1,2,3,4,5,6].map(n=>({id:'s'+n,title:'s',area:'work',status:'done',doneDate:d(n)}));
       sessions=[{id:'n',area:'',min:120,date:d(1)}];
       const day=(min)=>({sleep:{from:'23:00',to:'07:00',min}});
@@ -70,7 +70,7 @@ with page(390,844) as pg:
 # found by the review of the redraw: which way the line runs, reading a value by touch, and an honest comparison
 for store in ({},{"build":SB_BUILD}):
     with page(390,844,**store) as pg:
-        pg.evaluate("""()=>{goView('analytics');const d=n=>plusDays(-n);
+        pg.evaluate("""()=>{goView('analytics');anTab='month';render();const d=n=>plusDays(-n);
           tasks=[0,1,2,3,4,5,6,7,8].map(i=>({id:'t'+i,title:'t',area:'work',status:'done',doneDate:d(0)})).concat([{id:'p',title:'p',area:'work',status:'done',doneDate:d(31)}]);
           sessions=[];mnyOn=true;arrived.moneymonths=true;
           mnyM={[mnyShift(today().slice(0,7),-1)]:{jobs:[{id:'j',price:500,paid:321}],exp:[]}};render()}""")
@@ -91,7 +91,7 @@ for store in ({},{"build":SB_BUILD}):
         ok(not pg.errs, f"no script errors {pg.errs[:2]}")
 # the review of #240 and #241
 with page(390, 844, build=SB_BUILD) as pg:
-    pg.evaluate("goView('analytics')"); pg.evaluate("""()=>{const d=n=>plusDays(-n);arrived.tasks=arrived.routine=true;tasks=[0,1,2].flatMap(n=>[1,2,3,4,5].map(i=>({id:n+'t'+i,title:'t',area:'work',status:'done',doneDate:d(n)})));routineItems=[{id:'x',t:'أ'},{id:'y',t:'ب'}];
+    pg.evaluate("goView('analytics');anTab='month';render()"); pg.evaluate("""()=>{const d=n=>plusDays(-n);arrived.tasks=arrived.routine=true;tasks=[0,1,2].flatMap(n=>[1,2,3,4,5].map(i=>({id:n+'t'+i,title:'t',area:'work',status:'done',doneDate:d(n)})));routineItems=[{id:'x',t:'أ'},{id:'y',t:'ب'}];
       routineDays=Object.fromEntries([0,1,2].map(n=>[d(n),{done:{x:true,y:true}}]));sessions=[];mnyOn=true;arrived.moneymonths=false;mnyM={[today().slice(0,7)]:{jobs:[{id:'j',price:900,paid:700}],exp:[]}};render()}""")
     lead = pg.inner_text("#view [data-an='days'] .an-lead"); ok("المتوسط 5 " in lead and "3" in lead, "a notebook of 3 days: the average is over those days, and it says so: " + lead); ok(pg.inner_text("#view [data-an='adherence'] b") == "100%" and "3 من 3" in pg.inner_text("#view [data-an='habits']"), "the habits too: " + pg.inner_text("#view [data-an='adherence']"))
     ok("التحميل" in pg.inner_text("#view [data-an='money']"), "money that has not come is not zero because of one row added here: " + pg.inner_text("#view [data-an='money']")[:80])

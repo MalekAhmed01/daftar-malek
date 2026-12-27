@@ -17,7 +17,7 @@ paper = lambda pg: pg.evaluate("getComputedStyle(document.body).backgroundColor"
 name = lambda pg, s=BTN: pg.get_attribute(s, "aria-label")
 kept = lambda pg: pg.evaluate("LS.getItem('daftar-theme')||'auto'")
 marked = lambda pg: pg.evaluate("[...document.querySelectorAll('[data-theme-set][aria-pressed=true]')].map(b=>b.dataset.themeSet)")
-VIEWS = ["today", "upcoming", "all", "work", "clients", "proj", "team", "notes", "journal", "files", "content", "focus", "week", "analytics", "settings", "habits", "money", "countdown", "shared"]
+VIEWS = ["today", "upcoming", "all", "work", "clients", "proj", "team", "notes", "journal", "files", "content", "focus", "week", "analytics", "analytics30", "settings", "habits", "money", "countdown", "shared"]
 PROJECT = "goView('project:'+tasks.find(t=>!t.parentId&&subsOf(t.id).length).id)"
 # the button is on screen, and nothing lies over it
 SEEN = "s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length)"
@@ -29,7 +29,7 @@ for store, B in (("GitHub", "stage_full.html"), ("account", SB_BUILD)):
         if not pg.locator(BTN).count(): continue
         missing = []
         for v in VIEWS + ["project"]:
-            pg.evaluate(PROJECT) if v == "project" else pg.evaluate("v=>goView(v)", v); pg.wait_for_timeout(60)
+            pg.evaluate(PROJECT) if v == "project" else pg.evaluate("v=>{if(v==='analytics30'){goView('analytics');anTab='month';render()}else goView(v)}", v); pg.wait_for_timeout(60)
             if not pg.evaluate(ON_TOP, RAW): missing.append(v)
         ok(not missing, f"{store}: the switch can be pressed on every page {missing}")
 

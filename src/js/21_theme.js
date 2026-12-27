@@ -34,11 +34,11 @@ addEventListener("mousedown",e=>{if(onFlip(e))e.preventDefault()});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-theme-set],[data-look-set],[data-dark-set]");if(!b)return;
   try{if(b.dataset.darkSet)localStorage.setItem(DARK_KEY,b.dataset.darkSet);else if(b.dataset.lookSet)localStorage.setItem(LOOK_KEY,b.dataset.lookSet);else localStorage.setItem(THEME_KEY,b.dataset.themeSet)}catch(_){toast("ماتحفظش، جرّب تاني")}
   themeApply();render()});
-const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["week", "الأسبوع"], ["analytics", "التحليلات"], ["watch", "المشاهدة"], ["journal", "اليوميات"], ["files", "الملفات"]];
-{const _mnGo2=goView;goView=function(k){if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
+const MN_OPT=[["clients", "العملاء"], ["proj", "المشاريع"], ["focus", "التركيز"], ["notes", "الملاحظات"], ["analytics", "التحليلات"], ["watch", "المشاهدة"], ["journal", "اليوميات"], ["files", "الملفات"]];
+{const _mnGo2=goView;goView=function(k){if(k==="week"){anTab="week";k="analytics"}if(mnHidden(k)&&MN_OPT.some(o=>o[0]===k))k="today";return _mnGo2.call(this,k)}}
 document.addEventListener("change",async e=>{
   const k=e.target&&e.target.dataset&&e.target.dataset.mn;if(!k)return;
-  if(e.target.checked)menuHide.delete(k);else menuHide.add(k);
+  for(const x of k==="analytics"?["analytics","week"]:[k])if(e.target.checked)menuHide.delete(x);else menuHide.add(x);
   if(mnHidden(view))goView("today");else render();
   try{await db.collection("config").doc("menu").set({hidden:[...menuHide]})}catch(_){toast("ماتحفظش، جرّب تاني")}
 });

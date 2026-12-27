@@ -1,5 +1,6 @@
 let menuHide=new Set();
-const mnHidden=k=>k==="habits"?!hbOn:k==="money"?!mnyOn:k==="countdown"?!cdnOn:menuHide.has(k);
+const mnHidden=k=>k==="habits"?!hbOn:k==="money"?!mnyOn:k==="countdown"?!cdnOn:
+  k==="analytics"?menuHide.has("analytics")&&menuHide.has("week"):menuHide.has(k);   // whoever kept the old week page keeps this one
 function mnApply(d){
   const x=d&&d.exists&&d.data?d.data():null,h=x&&Array.isArray(x.hidden)?x.hidden.filter(k=>typeof k==="string"):[];
   menuHide=new Set(h);

@@ -48,8 +48,8 @@ rep('if(LS.getItem("welcomed"))return;', '')
 rep('''const st=w.querySelector('input[name="wl-start"]:checked').value;''', 'const st="empty";')
 a = src.index('if(st==="empty")'); e = "location.reload()})}"; b = src.index(e, a) + len(e)
 src = src[:a] + '''db.collection("config").doc("app").update(Object.assign({welcomed:true},nm?{name:"دفتر "+nm}:{}));
-    /* 9 Dec: a new account starts with a smaller menu (week + journal are one tick away in Settings), so the first screen is not crowded */
-    try{if(!menuHide.size){menuHide=new Set(["week","journal"]);db.collection("config").doc("menu").set({hidden:[...menuHide]});render()}}catch(_){}
+    /* 9 Dec: a new account starts with a smaller menu (the journal is one tick away in Settings), so the first screen is not crowded */
+    try{if(!menuHide.size){menuHide=new Set(["journal"]);db.collection("config").doc("menu").set({hidden:[...menuHide]});render()}}catch(_){}
     w.remove();setTimeout(betaIntro,250)})}''' + src[b:]
 src = re.sub(r'<div class="wl-pick".*?</div>', '', src, count=1, flags=re.S)
 rep("setTimeout(demoWelcome,0);\n", "")

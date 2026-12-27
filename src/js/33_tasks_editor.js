@@ -300,6 +300,7 @@ try{const v=localStorage.getItem("view");if(v&&["today","upcoming","focus","all"
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk.startsWith("watch:")){view="watch";wvAt(rk.slice(6))}
   else if(rk==="notes"||rk==="journal"||rk==="files"){view="notes";notesMode=rk}else{view=rk;if(rk==="all")areaFilter=""}}}
+if(view==="week")view="analytics";   // the old week page, saved here or in an address
 setTimeout(()=>routeSync(false),0);
 setTabs();renderChips();render();
 
