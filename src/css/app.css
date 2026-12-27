@@ -2445,6 +2445,21 @@ html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(-
   html body.has-wvmini .toast{left:calc(50% + 186px);max-width:calc(100vw - 396px);bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 /* messages keep off the video wherever it is (52_player.js measures it) */
 html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-msg)!important}
+/* writing on a phone (55_watch_writing.js): the page holds still, the video stays at its smallest allowed height, the writing takes the rest */
+.wv-bar [data-wv-written]{display:none}
+html body.wv-writing{overflow:hidden}
+html body.wv-writing .wv-bar [data-wv-written]{display:inline-flex;margin-inline-start:0;min-height:44px;min-width:44px}
+html body.wv-writing #view .wv-one{position:fixed;inset-inline:0;top:var(--wv-top,0px);height:var(--wv-vh,100dvh);z-index:68;box-sizing:border-box;display:flex;flex-direction:column;padding:8px 12px;background:var(--paper)}
+html body.wv-writing .wv-one :is(.wv-crumb,.wv-title,.wv-tools,.wv-drop,.wv-noans){display:none}
+html body.wv-writing .wv-one .wv-cols{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+html body.wv-writing .wv-one .wv-side{display:block;flex:none}
+html body.wv-writing .wv-one .wv-slot:not(.sp){aspect-ratio:auto;height:200px}
+html body.wv-writing .wv-one .wv-notes{flex:1;min-height:0;display:flex;flex-direction:column}
+html body.wv-writing .wv-one .wv-box{flex:1;min-height:0;overflow-y:auto}
+html body.wv-writing .wv-one .wv-box .cm-scroller{max-height:none}
+html body.wv-kb .wv-one .wv-ctl{display:none}
+html body.wv-writing #wv-player.wv-inpage{position:fixed;z-index:69}
+.wv-afloat #wv-player .wv-mini-back{display:none}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:1180px){.wv-row{grid-template-columns:repeat(3,minmax(0,1fr))}.wv-row>:nth-child(4){display:none}.wv-lays span,.wv-hint{display:none}}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}

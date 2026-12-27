@@ -166,7 +166,7 @@ function wvPlayerPage(v,x){
         <h2 class="wv-title" dir="auto"></h2>
         <div class="wv-tools"></div>
       </div><div class="wv-notes">
-        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
+        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button><button type="button" class="btn" data-wv-written="1">إنهاء الكتابة</button>`}</div>
         <div class="wv-box"></div>
         <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
       </div></div></div>`;
@@ -220,6 +220,9 @@ document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreen
 /* asked before any window has closed itself: the same Escape does not also leave the full screen */
 addEventListener("keydown",e=>{if(e.key==="Escape")wvEsc=wvFull&&!wvCovered()&&!menuEl},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvEsc&&wvFull&&!e.defaultPrevented)wvUnfull()});
+
+/* the window of a new link, with the open list chosen: from the page's button, and from a phone's «+» (07_shell_nav.js) */
+function wvAddOpen(){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
 
 /* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
 function wvControls(k){
@@ -368,7 +371,7 @@ document.addEventListener("click",e=>{
   else if(has("wvDone"))wvSetDone(d.wvDone);
   else if(has("wvDel"))wvRemove(d.wvDel);
   else if(has("wvNewlist"))wvShow({kind:"list"});
-  else if(has("wvAdd")){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
+  else if(has("wvAdd"))wvAddOpen();
   else if(has("wvPick")){wvAddList=d.wvPick;wvWin.typing=false;wvPicks();const c=document.querySelector('#wv-ov [data-wv-pick][aria-pressed="true"]');if(c)c.focus()}
   else if(has("wvNewin")){wvWin.typing=true;wvPicks();document.querySelector("#wv-newlist").focus()}
   else if(has("wvWinshut"))wvShut();

@@ -90,6 +90,7 @@ function wvPlace(){
   const box=document.querySelector("#wv-player");if(!box)return;
   const v=wvPid&&wvItem();
   const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
+  if(wvTyping&&!slot)wvWriting(false);
   if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvAuto=false;wvStop();return}
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
   /* a wide full screen is all writing, and the video floats over it */
@@ -101,7 +102,7 @@ function wvPlace(){
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
   /* a very wide screen draws the page larger: what is measured is of the screen, what is written is of the page (ctZoom) */
   const r=slot&&!mini&&slot.getBoundingClientRect(),z=r?ctZoom():1;
-  const to=r?{top:(r.top+scrollY)/z+"px",left:(r.left+scrollX)/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
+  const to=r?{top:(r.top+(wvTyping?0:scrollY))/z+"px",left:(r.left+(wvTyping?0:scrollX))/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
   for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
 /* a narrow or a low screen has no room to float it over the writing: the two stay apart there */
 function wvAfloat(){return wvFull&&innerWidth>=960&&!document.body.classList.contains("wv-low")}

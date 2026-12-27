@@ -74,13 +74,18 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
     vt.textContent=pt?pt.title:g==="today"?NV_NAME[NV_DAY.includes(cur)?cur:"all"]:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.classList.toggle("long",!!pt&&pt.title.length>10);vt.tabIndex=-1}
   const tl=document.getElementById("today-label");if(tl)tl.textContent=view==="today"?fmtDay(today()):view==="all"?`${areaFilter?c.areas[areaFilter]||0:c.all} مفتوح`:"";
   const cn=document.getElementById("counts");if(cn)cn.hidden=view!=="today";
+  const add=document.querySelector("#tabs .tab-add");if(add){add.title=view==="watch"?"إضافة رابط":"إضافة";add.setAttribute("aria-label",add.title)}
   document.querySelectorAll("#tabs [data-view]").forEach(b=>{const v=b.dataset.view;if(v===g)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(v==="work")b.hidden=!work.length});
   document.querySelectorAll("#tabs .ti").forEach(s=>{if(!s.firstChild)s.innerHTML=NI[s.dataset.ic]})}
 function sideState(open){document.body.classList.toggle("side-open",open);const o=$("#side-ov");if(o)o.hidden=!open;const m=$('#tabs [data-view="more"]');if(m)m.setAttribute("aria-expanded",open)}
 function openSide(){sideState(true);const f=document.querySelector("#side .nv");if(f)f.focus()}
 function closeSide(){sideState(false)}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();e.stopPropagation();goView(n.dataset.nav);return}
-  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();capOpen();return}
+  const qa=e.target.closest("[data-quickadd]");
+  if(qa){e.preventDefault();e.stopPropagation();
+    /* on the watch page a phone's «+» adds what that page holds */
+    if(view==="watch"&&qa.classList.contains("tab-add"))wvAddOpen();else capOpen();
+    return}
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);
