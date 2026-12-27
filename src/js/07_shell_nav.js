@@ -12,7 +12,7 @@ const NI={ // nav icons, 18px strokes
   add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
-function goView(k){if(k==="more"){openSide();return}closeMenu(true);if(kmId)kClose();   // a menu does not stay over another page; an open note is saved and closed before the page changes
+function goView(k){if(k==="more"){openSide();return}closeMenu(true);ibxClose();if(kmId)kClose();   // a menu does not stay over another page; an open note is saved and closed before the page changes
   if(view==="watch"){wvKeep();wvLeave()}
   if(k==="watch"||k.startsWith("watch:")){wvAt(k.slice(6));k="watch"}else wvAt(null);
   if(k!=="notes")kcShutEmpty();   // an empty new note does not wait, tied to the client it was opened for
@@ -65,10 +65,11 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
     ["focus","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
-  const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
+  const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work")+ibxNav():"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
-  if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
+  if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&(a.dataset.ibx?"[data-ibx]":a.dataset.nav&&`[data-nav="${a.dataset.nav}"]`);box.innerHTML=html;if(had){const b=box.querySelector(had);if(b)b.focus({preventScroll:true})}}
+  ibxTop();
   paintSegs(cur);
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
     vt.textContent=pt?pt.title:g==="today"?NV_NAME[NV_DAY.includes(cur)?cur:"all"]:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.classList.toggle("long",!!pt&&pt.title.length>10);vt.tabIndex=-1}

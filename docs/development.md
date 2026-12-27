@@ -540,6 +540,17 @@ any other value shows as in progress. Delivered is done with `deliveredOn`. `sen
 - A status is written with `window.evSrc="decision"`: no event in the log. «أكمل غداً» moves the day to tomorrow and keeps only the days missed before today.
 - `scripts/daftar_tasks.py` does the same when it finishes a task or gives it a day. Tests: `t_client_status.py`, `t_sb_tasks.py`.
 
+**The inbox** (`src/js/60_client_inbox.js`): «الإنبوكس» under «العمل» in the side list, or `#ibx-top` in the header while the side list is not on
+the screen (only when there is something in it). It opens a 340px window (`#ibx`, in `OVS`), never by itself.
+
+- A task in review is asked about on `askOn`, or a day after `sentOn` when there is none (`ibxNext`). «ليس بعد» sets `askOn` two days ahead; sending
+  to review again clears it. The number on the item is what needs an answer today. No device notifications.
+- **Shared drafts** (accounts only): my videos (assigned to me) in stage `draft`. The server keeps no day for them and needs no change:
+  `config/inbox` = `{shared:{<item id>: day to ask}}`, counted from the first time this account's page saw the draft, and cleared when it is seen in
+  another stage. «وافق» delivers the item, «تعديلات» sets its stage to `changes`.
+- The shared space is read when the notebook opens, when the inbox opens, when the page is looked at again, and every 5 minutes (`ibxPull`).
+- Tests: `t_client_inbox.py`.
+
 ## Client agreements (#167)
 
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.

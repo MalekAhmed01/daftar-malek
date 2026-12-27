@@ -533,11 +533,12 @@ const btIds=(v,d)=>{if(d>8)return false;if(Array.isArray(v))return v.every(x=>bt
 const btNum=x=>x==null||x===""||(typeof x==="number"&&isFinite(x));
 const BT_DAY=/^\d{4}-\d\d-\d\d$/, btObjs=x=>x==null||(Array.isArray(x)&&x.every(r=>r&&typeof r==="object"&&!Array.isArray(r)));
 const BT_ROW={
+  config:(v,id)=>id!=="inbox"||(v.shared==null||(typeof v.shared==="object"&&Object.values(v.shared).every(x=>x===null||(typeof x==="string"&&BT_DAY.test(x))))),
   focus:v=>btIs(v.date,BT_DAY)&&btNum(v.min)&&btStr(v.title),
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
   moneymonths:v=>btObjs(v.jobs)&&btObjs(v.exp),
   ledger:v=>Array.isArray(v.tx)&&btObjs(v.tx)&&v.tx.every(r=>typeof r.id==="string"&&BT_DAY.test(r.d)&&typeof r.a==="number"&&isFinite(r.a)&&btNum(r.a2)&&btNum(r.fee)&&btIs(r.k,/^(exp|inc|move|lend|borrow)$/)&&btStr(r.cat)&&btStr(r.note)&&btStr(r.who)),
-  tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&btIs(v.sentOn,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
+  tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&btIs(v.sentOn,BT_DAY)&&btIs(v.askOn,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
   notes:v=>btStr(v.title)&&btStr(v.text)&&btStr(v.client)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,BT_DAY)&&btIs(v.time,/^\d\d:\d\d$/),
   deals:v=>btStr(v.clientId)&&btNum(v.count)&&btIs(v.start,BT_DAY)&&btIs(v.end,BT_DAY)&&btNum(v.price)&&btIs(v.cur,/^[A-Z]{3}$/)&&btNum(v.bdone)&&btNum(v.bpaid),

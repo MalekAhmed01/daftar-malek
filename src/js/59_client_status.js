@@ -49,7 +49,7 @@ async function stSet(id,to){
   else{
     const s=to==="doing"?"":to;if(s===stKey(t))return;
     said=`${name}: ${ST_N[s]}`;
-    if(s==="review"){data={stage:s,sentOn:T,planDate:"",pp:stMissed(t,""),ppFrom:T,skip:"",park:null};if(shown)said+="، وخرجت من «اليوم»"}
+    if(s==="review"){data={stage:s,sentOn:T,askOn:null,planDate:"",pp:stMissed(t,""),ppFrom:T,skip:"",park:null};if(shown)said+="، وخرجت من «اليوم»"}
     /* back from the client, or edits asked for: today's work, counted from today */
     else data=was||(s==="edits"&&!onDay(t))?{stage:s,planDate:T,ppFrom:T,park:null}:{stage:s}}
   const undo=undoOf(id),at=[...document.querySelectorAll("#view [data-st]")].findIndex(e=>e.dataset.st===id);

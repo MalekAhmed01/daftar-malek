@@ -2511,3 +2511,30 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
 .st-w:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 44px for a finger without making the row taller */
 @media (pointer:coarse){.st-w::after{content:"";position:absolute;inset-inline:-8px;top:50%;height:44px;transform:translateY(-50%)}}
+
+/* #263: the inbox of work that is with the client (60_client_inbox.js) */
+#ibx{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--ct-r-md);box-shadow:var(--ct-shadow);padding:8px 14px 10px;font-family:var(--f-body)}
+#ibx:focus{outline:none}
+#ibx .ibx-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ibx h2{margin:0;font-size:15px;font-weight:600}
+#ibx h3{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
+#ibx ul{list-style:none;margin:0;padding:0}
+#ibx li{padding:8px 0;border-bottom:1px solid var(--line)}
+#ibx li:last-child{border-bottom:0}
+#ibx li b{display:block;font-size:15px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+#ibx small,#ibx .ibx-note{color:var(--muted);font-size:13px}
+#ibx .ibx-note{margin:8px 0}
+#ibx .ibx-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#ibx .ibx-acts button{min-height:32px;padding:3px 14px;border:1px solid var(--line);border-radius:var(--ct-r-pill);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+#ibx .ibx-acts button[data-ibxa=done]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+#ibx .ibx-acts button:hover{background:var(--grid)}
+#ibx .x{min-width:32px;min-height:32px}
+#ibx button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body .ibx-t{all:unset;box-sizing:border-box;position:relative;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:34px;height:34px;padding:0 6px;border:1px solid var(--line);border-radius:var(--ct-r-sm);color:var(--muted)}
+body .ibx-t[hidden]{display:none}
+body .ibx-t svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body .ibx-t i{font-style:normal;font-size:13px;font-weight:600;color:var(--ink)}
+body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+@media (pointer:coarse){#ibx .ibx-acts button,#ibx .x{min-height:var(--ct-ctl-touch,44px);min-width:var(--ct-ctl-touch,44px)}body .ibx-t{min-width:44px;height:44px}}
+/* the phone's header has one column more while the inbox's button is there, so nothing drops to a second line */
+@media (max-width:640px){body header:has(#ibx-top:not([hidden])){grid-template-columns:1fr auto auto auto auto auto auto!important}body header .ibx-t{grid-row:1}}
