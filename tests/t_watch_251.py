@@ -55,6 +55,6 @@ with page(1280, 800) as pg:
     pg.context.unroute("https://www.youtube.com/embed**"); pg.context.route("https://www.youtube.com/embed**", lambda r: (loads.append(1), r.fulfill(status=200, content_type="text/html", body="<p>nothing</p>")))
     pg.evaluate("goView('watch')"); pg.click("#view [data-wv-newlist]"); pg.fill("#wv-name", "Hear"); pg.click("#wv-ov [data-wv-kind=listen]"); pg.click("#wv-ov [type=submit]"); until(pg, "wvLists.length===2&&wvList")
     add(pg, f"https://youtu.be/{V[1]}"); until(pg, "watchList.length===1"); pg.evaluate("goView('watch')"); pg.evaluate("wvWait=500"); del loads[:]
-    pg.click("#view .wv-pin"); ok(until(pg, "!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('YouTube')"), "YouTube does not answer a one-press play: said")
-    pg.click("#view .wv-pin"); ok(stored(pg, lambda: len(loads) == 2), "and a second press tries again: %d" % len(loads))
+    pg.click("#view .wv-hplay"); ok(until(pg, "!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('YouTube')"), "YouTube does not answer a one-press play: said")
+    pg.click("#view .wv-hplay"); ok(stored(pg, lambda: len(loads) == 2), "and a second press tries again: %d" % len(loads))
 done()

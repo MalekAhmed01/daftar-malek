@@ -67,10 +67,15 @@ def add(pg, words, lst=None):
     pg.fill("#wv-url", words); pg.press("#wv-url", "Enter")
 def menu(pg, vid, act):
     """a line of a card's «more» menu"""
-    pg.locator(card(pg, vid) + " [data-wv-menu]").first.click(); pg.click(f".pop [data-wv-{act}]")
+    until(pg, f"document.querySelector(\"#view [data-wv-menu='{vid}']\")")
+    at = pg.locator(card(pg, vid) + " [data-wv-menu]")
+    (at if at.count() else pg.locator(f"#view [data-wv-menu='{vid}']")).first.click(); pg.click(f".pop [data-wv-{act}]")
 def card(pg, vid): return f"#view .wv-card:has([data-wv-open='{vid}'])"
 def open_(pg, vid):
-    pg.locator(f"#view .wv-card [data-wv-open='{vid}']").first.click()
+    # a pinned one has no card on the first page: it is opened from the pinned shelf
+    until(pg, f"document.querySelector(\"#view [data-wv-open='{vid}']\")")
+    at = pg.locator(f"#view .wv-card [data-wv-open='{vid}']")
+    (at if at.count() else pg.locator(f"#view [data-wv-open='{vid}']")).first.click()
     until(pg, "document.querySelector('#wv-player:not([hidden]) iframe.wv-frame')")
 def box(pg, sel): return pg.locator(sel).first.bounding_box()
 def apart(a, b): return a["x"] + a["width"] <= b["x"] + 1 or b["x"] + b["width"] <= a["x"] + 1 or a["y"] + a["height"] <= b["y"] + 1 or b["y"] + b["height"] <= a["y"] + 1
