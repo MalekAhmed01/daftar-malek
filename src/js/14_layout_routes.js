@@ -96,8 +96,8 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-aiopen]")){e.preventDefault();openAi();return}},true);
 // the detail panel: switching to another task saves the open one first
 let edDirty=false;
-document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#editor"))edDirty=true});
-document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#editor"))edDirty=true});
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#editor")&&e.target.id!=="ed-subin")edDirty=true});
+document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#editor")&&e.target.id!=="ed-subin")edDirty=true});
 document.addEventListener("submit",e=>{if(e.target.id==="editor")edDirty=false},true);
 {const _o=openEditor;openEditor=function(t){
   if(document.body.classList.contains("dock-on")&&!$("#overlay").hidden&&edDirty&&$("#f-title").value.trim()&&!(t&&editing&&t.id===editing.id)){
@@ -144,16 +144,30 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   edGrow()}
 // 1 Nov (Malek): the details behind ⋯ show open from the start; ⋯ hides them and the choice is remembered
 let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_){}
-{const _o=openEditor;openEditor=function(t){clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
+{const _o=openEditor;openEditor=function(t){
+  if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id))edFlush();
+  clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
   if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
 {const _c=closeEditor;closeEditor=function(...a){edFlush();return _c(...a)}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
-  const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
-  render()}
+  const ses=edSes;
+  const run=(async()=>{
+    const id="t"+sid(),was=undoOf(p.id);
+    const saved=await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+    if(!saved){if(ses)ses.failed=true;return}
+    if(p.status==="done"){
+      const ok=await applyDone(p,false);
+      if(!ok&&ses)ses.failed=true;
+      const fn=undoAdd(id,was());
+      edRec(ses,fn);
+      if(ok)toast("التاسك الأساسي رجع مفتوح",async()=>{await fn();if(ses)ses.undos=ses.undos.filter(x=>x!==fn)},id);
+    }else edRec(ses,undoAdd(id));
+    render()})();
+  edWrite=Promise.allSettled([edWrite,run]);
+  return run}
 document.addEventListener("input",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-notes")edGrow();if(editing)edSave(false)});
-document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="INPUT"||e.target.type!=="text")});
+document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="TEXTAREA"&&(e.target.tagName!=="INPUT"||e.target.type!=="text"))});
 document.addEventListener("keydown",e=>{if(e.target.id==="ed-subin"&&e.key==="Enter"){e.preventDefault();const v=e.target.value.trim();if(!v)return;if(movedOn()){movedSay();return}e.target.value="";edAddSub(v)}
   else if(e.target.id==="f-title"&&e.key==="Enter"&&editing){e.preventDefault();edSave(true);e.target.blur()}});
 document.addEventListener("click",e=>{
@@ -366,11 +380,12 @@ document.addEventListener("change",async e=>{
   if(e.target.id!=="f-proj"||!editing)return;const t=tasks.find(x=>x.id===editing.id);if(!t)return;
   const old=t.parentId||"",nw=e.target.value;if(old===nw)return;
   try{edFlush()}catch(_){}
+  await edWrite;
   const p=nw?tasks.find(x=>x.id===nw):null,undo=undoOf(t.id,old,nw),shut=shutBy(old,nw);
   const ok=await write(t.id,p?{parentId:nw,area:p.area,client:p.client||"",kind:p.kind||""}:{parentId:""},false);if(!ok)return;
   if(old)await syncParent(old);if(nw)await syncParent(nw);
   toast((p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده")+shut(),undo(),t.id);
-  const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
+  const fresh=tasks.find(x=>x.id===t.id);if(fresh&&editing&&editing.id===t.id&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay(t)?"":t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||!!(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
   return it(today(),"النهارده")+
@@ -393,7 +408,7 @@ document.addEventListener("click",async e=>{
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}
   const del=e.target.closest("[data-rowdel]");if(!del)return;e.preventDefault();e.stopPropagation();
   const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu(true);if(!t)return;
-  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id)closeEditor(true);
+  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id){if(edSes)edSes.own=true;closeEditor(true)}
   try{await toTrash("task",t,subs);for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();
     tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);
     toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});

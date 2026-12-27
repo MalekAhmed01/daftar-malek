@@ -371,7 +371,7 @@ its own task, back to the notes, a lesson or a video's task put in «اليوم�
 the assistant applied, all of it at once.
 It puts back only the fields that action changed, and leaves one that was changed again since. A project that closed because its last open step left it opens
 again. A failed undo says «تعذّر التراجع» and can be pressed again. The helpers are in `01_core.js` (rule 6 of `code-rules.md`), the tests are
-`t_postpone.py` and `t_undo_moves.py`. Closing an edited existing task's window also shows «اتحفظ» with «رجوع» to put back only the fields changed while it was open (#147, `t_undo_edit.py`). Without «رجوع»: deleting a section in Settings, which asks first where its tasks go.
+`t_postpone.py` and `t_undo_moves.py`. Closing an edited existing task's window, or switching from it to another task, also shows «اتحفظ» with «رجوع» (or «تعذّر حفظ بعض التعديلات» with «رجوع» when a later save failed) to put back only the writes made by that window — including subtasks added from it and edits made before promoting it (#147, `t_undo_edit.py`). Actions in the window with their own undo toast (done toggle, delete) keep theirs unless a later write is recorded. Without «رجوع»: deleting a section in Settings, which asks first where its tasks go.
 
 ## Redraws while data arrives (#12)
 
