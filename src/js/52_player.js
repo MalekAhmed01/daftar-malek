@@ -5,6 +5,7 @@
    YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
 /* one press on something from a listening list: it plays in the small card, where the press was */
 function wvListen(v){
+  wvCol().doc(v.id).update({openedAt:Date.now()}).catch(()=>{});
   if(v.id===wvPid&&wvFrame()){
     if(!wvDead){if(!wvOn&&wvKind(v)!=="spotify")wvPress("play");return}
     wvStop()}

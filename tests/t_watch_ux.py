@@ -25,7 +25,7 @@ for build in (None, SB_BUILD):
         until(pg, CARDS + "===20"); pg.wait_for_timeout(250); ok(abs(pg.evaluate("scrollY") - 700) < 5, "Back returns to the place in the list: %s" % pg.evaluate("scrollY"))
         pg.fill("#wv-q", "Video 2"); until(pg, CARDS + "===11"); open_(pg, vid(21)); pg.go_back()
         ok(until(pg, "document.querySelector('#wv-q')?.value==='Video 2'&&" + CARDS + "===11"), "and to the search")
-        pg.click("#view [data-wv-view=cols]"); pg.click("#view .wv-tabs [data-wv-go='list/c_0']"); ok(pg.input_value("#wv-q") == "", "a press on the list starts it afresh")
+        pg.click("#view [data-wv-view=cols]"); pg.click("#view .wv-tabs [data-wv-go='list/c_0']"); ok(pg.input_value("#wv-q") == "", "a press on the list starts it afresh"); pg.evaluate("wvSetView('cards')")
         # typing in the search is never redrawn under the keyboard
         pg.evaluate("window.box=document.querySelector('#wv-q')"); pg.fill("#wv-q", "Video 1"); until(pg, CARDS + "===11")
         ok(pg.evaluate("box===document.querySelector('#wv-q')"), "the search box is not drawn again while typing: a phone's keyboard composes in it")
@@ -34,11 +34,12 @@ for build in (None, SB_BUILD):
         pg.go_back(); until(pg, "location.hash!=='#/watch/list/c_0'||true"); pg.evaluate("goView('watch:list/c_0')"); pg.locator("#view [data-wv-menu]").first.click(); pg.go_back(); pg.wait_for_timeout(200)
         ok(pg.locator(".pop").count() == 0, "Back closes an open menu")
         # finishing and removing from the item's page: Back afterwards is not a dead step
-        pg.evaluate("goView('watch')"); pg.click("#view .wv-tabs [data-wv-go='list/c_0']"); open_(pg, vid(0)); pg.click("#wv-root [data-wv-done]")
+        pg.evaluate("goView('watch')"); pg.click("#view .wv-tiles [data-wv-go='list/c_0']"); open_(pg, vid(0)); pg.click("#wv-root [data-wv-done]")
         ok(until(pg, "location.hash==='#/watch/list/c_0'&&!wvId"), "finishing returns to the list"); pg.wait_for_timeout(150); pg.go_back(); ok(until(pg, "location.hash==='#/watch'"), "and Back then goes to the page before it")
         pg.evaluate("goView('watch:list/c_0')"); pg.click("#view [data-wv-tab=done]"); until(pg, CARDS + "===1"); open_(pg, vid(0)); pg.go_back()
         ok(until(pg, "document.querySelector('#view [data-wv-tab=done]')?.getAttribute('aria-pressed')==='true'&&" + CARDS + "===1"), "Back returns to the finished tab")
-        ok(pg.evaluate("document.querySelector(\"#view .wv-tabs [data-wv-go='list/c_0'] small\").textContent") == "29", "the count is of what is left"); pg.evaluate("goView('watch')")
+        pg.evaluate("goView('watch')")
+        ok(pg.inner_text("#view .wv-tiles [data-wv-go='list/c_0'] small") == "29", "the count is of what is left")
         pg.fill("#wv-q", "Video 0"); ok(until(pg, "document.querySelector('#view .wv-card small')?.textContent.includes('انتهيت')"), "a finished one says so in a search"); pg.fill("#wv-q", "")
         # the browser's tab
         pg.evaluate(f"goView('watch:item/{vid(1)}')"); pg.evaluate(f"wvCol().doc('{vid(1)}').update({{title:'Renamed'}})"); ok(until(pg, "document.title.startsWith('Renamed')"), "a new name reaches the browser's tab")
