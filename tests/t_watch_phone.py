@@ -98,4 +98,14 @@ def narrow():
         start(pg); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.evaluate("wvWide(10)"); pg.wait_for_timeout(200)
         t = box(pg, "#wv-player .wv-mini-title"); ok(t["width"] >= 44, "at its narrowest the small player still has a name to drag it by: %s" % t)
 
-run((typing, (390, 844, 460)), (typing, (360, 740, 400)), (desk, ()), (plus, ()), (back, (390, 844)), (back, (1280, 800)), (stays, ()), (put_away, ()), (small, ()), (iphone, ()), (spotify, ()), (narrow, ()))
+# 27 Dec, Malek on a laptop: the bar is all buttons, so there was nowhere left to hold the card by
+def anywhere():
+    with page(1280, 800, build=SB_BUILD) as pg:
+        start(pg); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.wait_for_timeout(300)
+        a = box(pg, "#wv-player"); b = box(pg, "#wv-player [data-wv-do=play]"); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2; before = len(told(pg))
+        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 100, y - 100, steps=5); pg.mouse.move(x + 200, y - 200, steps=5); pg.mouse.up(); pg.wait_for_timeout(300)
+        c = box(pg, "#wv-player"); ok(abs(c["x"] - a["x"] - 200) < 8 and abs(c["y"] - a["y"] + 200) < 8, "the card is dragged by a button too: %s %s" % (a, c))
+        ok(len(told(pg)) == before, "and the drag does not press it: %s" % told(pg)[before:])
+        pg.click("#wv-player [data-wv-do=play]"); pg.wait_for_timeout(300); ok(len(told(pg)) == before + 1, "a press still presses: %s" % told(pg)[before:])
+
+run((typing, (390, 844, 460)), (typing, (360, 740, 400)), (desk, ()), (plus, ()), (back, (390, 844)), (back, (1280, 800)), (stays, ()), (put_away, ()), (small, ()), (iphone, ()), (spotify, ()), (narrow, ()), (anywhere, ()))

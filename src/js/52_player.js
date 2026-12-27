@@ -135,7 +135,8 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
   p.addEventListener("pointerdown",e=>{
     if(wvHold&&wvHold.on)return;   // a second finger
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
-    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    /* a mouse moves it from anywhere on the bar, buttons too: they leave little else to hold. A finger's small slip on a button stays a press */
+    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.pointerType!=="mouse"&&e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
   addEventListener("pointermove",e=>{
     const h=wvHold;if(!h||e.pointerId!==h.id)return;
