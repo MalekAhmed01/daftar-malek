@@ -239,7 +239,7 @@ A page left open moves to the new day by itself (`dayTurn` in `28_render.js`). T
 
 `src/js/41_insights.js`: plain sentences from tasks and routine days, computed in the page. A comparison is shown only with at least 3 days on each side. Tests: `t_insights.py`.
 
-`src/js/49_analytics.js`: the analytics page (`#/analytics`). Totals compared with the 30 days before, a line of done tasks (SVG, today on the left), a ring of focus by section, six months of money and a habits grid; pressing a day or a month writes its numbers. Sleep is shown as bars. Nothing is sent anywhere. Sleep and money appear only when those sections are on. Tests: `t_analytics.py`.
+`src/js/49_analytics.js`: the analytics page (`#/analytics`). Totals compared with the 30 days before, a line of done tasks (SVG, today on the left), a ring of focus by section, six months of money (a month with daily transactions is counted from the ledger alone, any other from the sheets) and a habits grid; pressing a day or a month writes its numbers. Sleep is shown as bars. Nothing is sent anywhere. Sleep and money appear only when those sections are on. Tests: `t_analytics.py`, `t_analytics_ledger.py`.
 
 ## The watch page and pictures in notes
 
@@ -517,6 +517,14 @@ the row security.
   `t_stale_sheet_supabase.py`, `t_sheet_nerves_spend_supabase.py`).
 
 ## Money page
+
+The page has three tabs (`ldTab`): transactions (the one it opens on), wallets, and the work and expense sheets.
+
+**The ledger** (`src/js/57_ledger.js`): one document per month, `ledger/<YYYY-MM>` = `{m, tx:[…]}`, changed row by row with `patch()`, and the wallets in `config/wallets` (`{list:[{id,name,cur,open}]}`). A row is `{id, d, k, a, w, to, a2, fee, cat, note, who, at}`: `k` is `exp`, `inc`, `move`, `lend` or `borrow`; `a` is positive; `a2` is what arrived when a transfer changes currency; the fee leaves `w` on top of `a`. The month's totals count pound wallets only, and leave transfers and loans out (a fee is spending). A new entry starts with the wallet of the newest hand-typed row. Imported rows have no `at`.
+
+**Import** (`src/js/58_ledger_import.js`): the CSV that Khazen Ameen exports, found by its column names. A row's id is a hash of its date, account, amount, type and words (and its place among equal rows), so importing again adds nothing; the two lines of a transfer become one row. A row that looks like one typed by hand is offered unticked. Rows deleted here come back on the next import of a file that holds them. Tests: `t_ledger.py`, `t_ledger_import.py`.
+
+**The sheets:**
 
 Above the month's tables: what is still owed (from every month) and the month's unpaid expenses; on a phone each table row is one short line that opens its form (`mnyOpen`, `mnyLine`), and the month is a single line (`#mny-ms`) (`src/js/24_money.js`). Tests: `t_money_overview.py`, `t_money_phone.py`.
 

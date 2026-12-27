@@ -15,6 +15,6 @@ with page(390,844) as pg:
     pg.click('[data-hbm="-1"]'); pg.tab("today"); pg.tab("habits"); ok(pg.evaluate("hbMonth===today().slice(0,7)") and pg.evaluate(IN),"even after I left it on another month")
     EAST="/[٠-٩۰-۹]/.test(document.querySelector('#view').innerText+[...document.querySelectorAll('#view [aria-label]')].map(e=>e.ariaLabel).join())"
     ok(not pg.evaluate(EAST),"habits: digits are 0-9")
-    pg.evaluate("()=>{const m=today().slice(0,7);mnyM[m]={m,upd:1,avail:1234.5,exp:[{id:'e',name:'إيجار',amount:1000,done:true}],jobs:[{id:'j',name:'فيديو',price:2500,paid:0}]};goView('money')}"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{ldTab='sheets';const m=today().slice(0,7);mnyM[m]={m,upd:1,avail:1234.5,exp:[{id:'e',name:'إيجار',amount:1000,done:true}],jobs:[{id:'j',name:'فيديو',price:2500,paid:0}]};goView('money')}"); pg.wait_for_timeout(300)
     ok(not pg.evaluate(EAST) and "2,500" in pg.inner_text("#view"),"money: digits are 0-9")
 done()

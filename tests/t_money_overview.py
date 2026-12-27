@@ -7,7 +7,7 @@ def seed(pg):
     pg.evaluate("""async([m,p,day])=>{await db.collection('moneymonths').doc(p).set({m:p,avail:0,exp:[],jobs:[{id:'o1',name:'إعلان قديم',client:'عميل <أ>',price:1000,paid:400}]});
       await db.collection('moneymonths').doc(m).set({m,avail:5000,jobs:[{id:'n1',name:'ريلز',client:'عميل ب',price:500,paid:500},{id:'n2',name:'مونتاج',client:'',price:300,paid:0}],
         exp:[{id:'e1',name:'نت',amount:200,day:day,done:false},{id:'e2',name:'إيجار',amount:900,day:1,done:false},{id:'e3',name:'مدفوع',amount:50,day:1,done:true}]})}""",[M,prev,min(T.day+1,31)])
-    pg.wait_for_timeout(900); pg.evaluate("()=>{mnyOn=true;goView('money')}"); pg.wait_for_timeout(500)
+    pg.wait_for_timeout(900); pg.evaluate("()=>{mnyOn=true;ldTab='sheets';goView('money')}"); pg.wait_for_timeout(500)
 with page(400,850) as pg:
     seed(pg)
     owed=pg.inner_text(".mny-owed")
@@ -18,7 +18,7 @@ with page(400,850) as pg:
     ok(pg.evaluate("[...document.querySelectorAll('.mny-in')].every(t=>t.closest('.hb-wrap').scrollWidth<=t.closest('.hb-wrap').clientWidth+1)"),"phone: no sideways scroll in the tables")
     ok(pg.evaluate("document.documentElement.scrollWidth<=401"),"nothing wider than the phone")
     pg.click(f".mny-owed [data-mnym='{prev}']"); pg.wait_for_timeout(300); ok(pg.evaluate("mnyMonth")==prev,"an owed line opens its month")
-SEED="""async([m,p])=>{mnyOn=true;await db.collection('moneymonths').doc(m).set({m,avail:5000,jobs:[{id:'n1',name:'ريلز شهر',client:'عميل أول',price:9000,paid:4000},{id:'n2',name:'إعلان موشن <b>',client:'عميل تاني',price:3500,paid:3500},{id:'n3',name:'مونتاج حلقة بودكاست طويلة',client:'Client Three',price:12500,paid:0},{id:'n4',name:'',client:'',price:0,paid:0}],
+SEED="""async([m,p])=>{mnyOn=true;ldTab='sheets';await db.collection('moneymonths').doc(m).set({m,avail:5000,jobs:[{id:'n1',name:'ريلز شهر',client:'عميل أول',price:9000,paid:4000},{id:'n2',name:'إعلان موشن <b>',client:'عميل تاني',price:3500,paid:3500},{id:'n3',name:'مونتاج حلقة بودكاست طويلة',client:'Client Three',price:12500,paid:0},{id:'n4',name:'',client:'',price:0,paid:0}],
   exp:[{id:'e1',name:'Internet',amount:570,day:5,done:false},{id:'e2',name:'إيجار',amount:4000,day:1,done:true}]});goView('money')}"""
 # names: an English one starts at the right like the rest, and is cut at its end
 NAMES="""()=>[...document.querySelectorAll('.mny-who>*,.mny-open .mny-who>*')].filter(e=>e.offsetParent&&e.textContent).map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect();return {t:e.textContent,cut:t.width>b.width+1,right:Math.round(b.right-t.right),left:Math.round(t.left-b.left)}})"""

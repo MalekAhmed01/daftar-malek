@@ -12,7 +12,7 @@ for w in (320,400):
         ok(short and all(x[1] for x in short),f"{w}px: short project names are shown whole: {short}")
         ok(r and all(x[2]>=60 for x in r),f"{w}px: a project name gets most of the row width")
         ok(lng and lng[0][3]==2,f"{w}px: a long project name takes two lines: {lng}")
-        pg.tab("money"); until(pg,"document.querySelectorAll('.mny-t th').length>0")
+        pg.evaluate("ldTab='sheets'"); pg.tab("money"); until(pg,"document.querySelectorAll('.mny-t th').length>0")
         th=pg.evaluate("[...document.querySelectorAll('.mny-t th')].map(e=>parseFloat(getComputedStyle(e).paddingInlineStart))")
         ok(th and all(x>=6 for x in th),f"{w}px: money table headers keep space between them")
         pg.tab("files")
