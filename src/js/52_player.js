@@ -128,7 +128,7 @@ function wvDragTo(left,top){
   if(Math.abs(left-r.left)>1&&innerWidth-2*m>r.width)wvSeat.fx=part(left-m,innerWidth-2*m-r.width);
   if(Math.abs(top-r.top)>1&&innerHeight-2*m>r.height)wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);
   wvSeat.moved=true;wvPlace()}
-function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(320,w/ctZoom())));wvPlace()}
+function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(402,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");
@@ -157,14 +157,7 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
   p.addEventListener("keydown",e=>{
     const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
     if(!d||!e.target.closest(".wv-mini-title")||wvCorner()||wvSide())return;
-    e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
-  p.addEventListener("click",e=>{
-    if(!e.target.closest("[data-wv-size]")||wvCorner())return;
-    const r=p.getBoundingClientRect(),w=[356,520,720].find(x=>x>r.width+8)||356;
-    wvWide(w);if(w>356&&p.getBoundingClientRect().width<=r.width+8)wvWide(356);   // no room for a larger one
-    /* one that was never moved keeps its first corner, beside an open side panel */
-    if(wvSeat.moved){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
-    wvSeatKeep()})}
+    e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
     if(wvPid){wvPlace();return}

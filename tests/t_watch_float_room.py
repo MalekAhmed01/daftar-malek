@@ -15,7 +15,7 @@ seat = lambda pg, fx, up, w=0: (pg.evaluate("s=>{wvSeat=s;wvPlace()}", {"fx": fx
 
 def side_panel(pg):
     play(pg); drag(pg, 380, -200); a = box(pg, P); pg.evaluate("openEditor(tasks.find(t=>t.id==='m'))"); pg.wait_for_timeout(400); ok(pg.evaluate("document.body.classList.contains('dock-on')&&!document.querySelector('#overlay').hidden"), "setup: a task beside the list"); b = box(pg, P); ok(near(a["x"], b["x"]) and near(a["y"], b["y"]), "a task in the side panel does not move it: %s %s" % (a, b)); drag(pg, 40, 60); c = box(pg, P); ok(near(c["x"], b["x"] + 40) and near(c["y"], b["y"] + 60), "and it can still be dragged: %s" % c)
-    seat(pg, 0, 0); a = box(pg, P); pg.click(P + " [data-wv-size]"); pg.wait_for_timeout(150); b = box(pg, P); ok(b["width"] > a["width"] + 50 and near(a["x"], b["x"]), "made larger in its first place, it stays beside the panel: %s %s" % (a, b))
+    seat(pg, 0, 0); a = box(pg, P); pg.evaluate("wvWide(600)"); pg.wait_for_timeout(150); b = box(pg, P); ok(b["width"] > a["width"] + 50 and near(a["x"], b["x"]), "made larger in its first place, it stays beside the panel: %s %s" % (a, b))
 
 def windows(pg):
     play(pg); seat(pg, .5, .5); pg.evaluate("openResolve('m')"); pg.wait_for_timeout(300); ok(apart(box(pg, P), box(pg, "#resolve-ov .editor")), "the window of open steps is not under it: %s %s" % (box(pg, P), box(pg, "#resolve-ov .editor"))); pg.evaluate("closeResolve()"); seat(pg, .5, .9); pg.evaluate("capOpen()"); pg.wait_for_timeout(300); ok(apart(box(pg, P), box(pg, "#cap-back .cap")), "the add window is not over the video: %s %s" % (box(pg, P), box(pg, "#cap-back .cap"))); pg.evaluate("capClose()")
