@@ -26,8 +26,8 @@ with page(400,900) as pg:
     print("== finished late, on an earlier day")
     pg.click('[data-dlnew="الواحة"]'); fill(pg,5,day(-3),day(20)); save(pg); put(pg,"tasks","w1",task("خلص أمس","الواحة"))
     pg.evaluate("([d])=>write('w1',{status:'done',doneDate:d,doneAt:Date.parse(d+'T20:00')})",[day(-1)]); pg.wait_for_timeout(150)
-    ok(pg.locator('.dl-wait [data-dlv="w1"]').count()==1,"a task marked finished «yesterday» still waits for delivery")
-    pg.evaluate("openEditor(tasks.find(t=>t.id==='w1'))"); ok("تم تسليم 0 من 5" in pg.inner_text("#overlay"),"the task's editor says where the agreement stands"); pg.evaluate("document.querySelector('#overlay').hidden=true")
+    ok(pg.evaluate("tasks.find(t=>t.id==='w1').deliveredOn")==day(-1) and num(pg,"done")=="1","a task marked finished «yesterday» is delivered that day (#263)")
+    pg.evaluate("openEditor(tasks.find(t=>t.id==='w1'))"); ok("تم تسليم 1 من 5" in pg.inner_text("#overlay"),"the task's editor says where the agreement stands"); pg.evaluate("document.querySelector('#overlay').hidden=true")
 
     print("== an edit loses nothing")
     client(pg,"m","ورق"); deal(pg,"m1","m",-60,-20,bdone=2); deal(pg,"m2","m",-10,30,price=400,bdone=1,bpaid=100,createdAt=pg.evaluate("Date.now()")); until(pg,"document.querySelector('[data-dl=\"m2\"]')")

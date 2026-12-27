@@ -77,11 +77,61 @@ def editor(pg):
     pg.evaluate("document.querySelector('#editor').requestSubmit()"); until(pg, "tasks.find(t=>t.id==='e1').title==='اسم جديد'")
     ok(get(pg, "e1")["stage"] == "review", "saving the task window keeps the status")
 
+def found(pg):
+    # found by the full review
+    put(pg, "r1", stage="review", planDate="", sentOn="2026-01-01", pri="red"); pg.tab("all")
+    pg.evaluate("()=>{toastUndo=null}"); pg.evaluate("async()=>{await setDay('r1',today())}"); undo(pg)
+    t = get(pg, "r1"); ok(t["stage"] == "review" and not t["planDate"], "«رجوع» after giving a task in review a day brings the review back: %s" % t)
+
+    put(pg, "r2", planDate="@ago", pri="red", park={"at": 1, "why": ""})
+    pg.evaluate("async()=>{await stSet('r2','tomorrow')}")
+    ok(not get(pg, "r2").get("park"), "«أكمل غداً» takes «لاحقاً» off")
+
+    put(pg, "r3", planDate="@ago", pp=["x"], pri="red")
+    pg.evaluate("async()=>{await db.collection('tasks').doc('r3').update({planDate:plusDays(-4),createdAt:Date.now()-9*864e5,pp:[]})}")
+    until(pg, "needsDay(tasks.find(t=>t.id==='r3'))")
+    pg.evaluate("async()=>{await stSet('r3','tomorrow')}")
+    t = get(pg, "r3"); ok(t["planDate"] == T(pg, 1) and len(t.get("pp", [])) == 3, "…and a task waiting for a day really gets tomorrow, with only its three real misses kept: %s" % t)
+
+    put(pg, "r4", planDate="@ago", pri="red"); pg.evaluate("async()=>{await stSet('r4','review')}")
+    t = get(pg, "r4"); ok(t.get("pp") == [T(pg, -2), T(pg, -1)], "sent to review late: the days before today stay in the past sheets: %s" % t.get("pp"))
+
+    put(pg, "r5", stage="review", planDate="", status="done", deliveredOn="2026-01-01", doneDate="2026-01-01", doneAt=1)
+    pg.evaluate("async()=>{await applyDone(tasks.find(t=>t.id==='r5'),false)}")
+    ok(not get(pg, "r5")["stage"], "reopened on a later day, it is not back in review")
+
+    put(pg, "r6", stage="review", planDate=""); pg.evaluate("async()=>{await write('r6',{client:''})}")
+    t = get(pg, "r6"); ok(not t["stage"] and t["planDate"] == T(pg), "a task in review that loses its client comes back to today: %s" % t)
+
+    put(pg, "r7", planDate="@ago")
+    pg.evaluate("async()=>{await db.collection('clients').doc('cl1').set({name:'عميل تجريبي'});await db.collection('deals').doc('dl1').set({clientId:'cl1',count:4,start:plusDays(-10),end:plusDays(20),price:null,cur:'EGP',bdone:0,bpaid:0,createdAt:1})}")
+    until(pg, "dealsOf('عميل تجريبي').length===1")
+    n = "dealNums(dealsOf('عميل تجريبي')[0],dealsOf('عميل تجريبي'),'عميل تجريبي').done"; was = pg.evaluate(n)
+    pg.evaluate("async()=>{await applyDone(tasks.find(t=>t.id==='r7'),true)}")
+    ok(pg.evaluate(n) == was + 1, "finishing it counts in the agreement")
+    put(pg, "r8"); pg.evaluate("async()=>{await write('r8',{status:'done',doneDate:plusDays(-30),doneAt:Date.now()-30*864e5})}")
+    ok(not get(pg, "r8").get("deliveredOn"), "finished on a day before the first agreement: left to be delivered by hand")
+
+    pg.evaluate("async()=>{for(const t of tasks.filter(x=>/^[cdmer][0-9]$/.test(x.id)))await db.collection('tasks').doc(t.id).delete()}")
+    put(pg, "r9", planDate=T(pg, 1), pri="red"); pg.tab("all"); word(pg, "r9").click()
+    ok(pg.locator('.pop [data-stset="tomorrow"]').count() == 0, "a task already on tomorrow is not offered «أكمل غداً»")
+    word(pg, "r9").click(); ok(pg.locator(".pop").count() == 0, "a second press on the word closes the menu")
+
+def phone(pg):
+    put(pg, "p1", pri="red"); put(pg, "p2", client="", pri="red"); pg.tab("today")
+    ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "no sideways scroll on a phone")
+    h = "i=>document.querySelector('#view [data-toggle=\"'+i+'\"]').closest('.task').getBoundingClientRect().height"
+    a, b = pg.evaluate(h, "p1"), pg.evaluate(h, "p2")
+    ok(a - b < 8, "the word does not make the row taller: %s %s" % (a, b))
+    r = pg.evaluate("()=>{const w=document.querySelector('#view [data-st=\"p1\"]'),r=w.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [-20,20].map(d=>document.elementFromPoint(x,y+d)===w)}")
+    ok(all(r), "…and a finger has 44px to press it: %s" % r)
+
 for build in ("stage_full.html", SB_BUILD):
     print("==", build)
     with page(1200, 900, build=build) as pg:
-        states(pg); delivered(pg); tomorrow(pg); editor(pg)
-with page(390, 844) as pg:
-    put(pg, "p1"); pg.tab("today")
-    ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "no sideways scroll on a phone")
+        states(pg); delivered(pg); tomorrow(pg); editor(pg); found(pg)
+from playwright.sync_api import Browser
+_new = Browser.new_context
+Browser.new_context = lambda self, **k: _new(self, **{**k, "has_touch": True, "is_mobile": True})
+with page(390, 844) as pg: phone(pg)
 done()

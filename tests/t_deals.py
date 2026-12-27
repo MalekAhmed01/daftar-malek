@@ -26,6 +26,10 @@ with page(400,900) as pg:
     ok(pg.locator('[data-dlv="s02"]').count()==0,"work finished before the agreement was written here is not offered again")
     put(pg,"tasks","v1",task("فيديو أول","الواحة")); put(pg,"tasks","v2",task("فيديو ثانٍ","الواحة")); until(pg,"document.querySelector('[data-dlv=\"v2\"]')")
     pg.click('[data-toggle="v2"]'); until(pg,"tasks.find(t=>t.id==='v2').status==='done'")
+    # #263: finishing a client's task is delivering it
+    ok(num(pg,"done")=="3" and saved(pg,"tasks")["v2"]["deliveredOn"]==day(0),"ticking a client's task delivers it")
+    # one finished without a delivery (before #263, or by an older copy) still waits on the card
+    pg.evaluate("db.collection('tasks').doc('v2').update({deliveredOn:null})"); until(pg,"document.querySelector('.dl-wait [data-dlv=\"v2\"]')")
     ok(num(pg,"done")=="2","a task that is only done is not counted")
     w=pg.inner_text(".dl-wait"); ok("فيديو ثانٍ" in w and "بانتظار التسليم" in w,"and it waits for delivery on the card")
     pg.click('.dl-wait [data-dlv="v2"]'); until(pg,"tasks.find(t=>t.id==='v2').deliveredOn")
@@ -39,8 +43,8 @@ with page(400,900) as pg:
     pg.evaluate("toggleTask(tasks.find(t=>t.id==='v1'))"); until(pg,"tasks.find(t=>t.id==='v1').status==='open'")
     ok(num(pg,"left")=="14","opening a delivered task again takes it off")
     pg.evaluate("toggleTask(tasks.find(t=>t.id==='v1'))"); until(pg,"tasks.find(t=>t.id==='v1').status==='done'")
-    ok(num(pg,"left")=="14","and finishing it later does not bring the old delivery back")
-    pg.click('[data-dlv="v1"]'); until(pg,"tasks.find(t=>t.id==='v1').deliveredOn"); pg.click(f'[data-fold="dl-open:{did}"]')
+    ok(num(pg,"left")=="13" and pg.evaluate("tasks.find(t=>t.id==='v1').deliveredOn")==day(0),"finishing it again delivers it again (#263)")
+    pg.click(f'[data-fold="dl-open:{did}"]')
     pg.click('[data-dlback="v1"]'); until(pg,"!tasks.find(t=>t.id==='v1').deliveredOn"); ok(num(pg,"left")=="14","a delivery can be taken back later from the list")
 
     print("== what has no delivery button")

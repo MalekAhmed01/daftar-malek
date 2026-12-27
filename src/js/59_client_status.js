@@ -17,41 +17,52 @@ function stPrep(id,data,isNew){
   if(window.evSrc==="undo")return data;
   const old=isNew?null:tasks.find(x=>x.id===id),t={...old,...data};
   /* finishing a client's work is delivering it, unless it was closed with a note */
-  if(data.status==="done"&&(!old||old.status!=="done")&&!("deliveredOn" in data)&&!data.closeNote&&!data.dropped&&stJob(t))return {...data,deliveredOn:data.doneDate||today()};
+  if(data.status==="done"&&(!old||old.status!=="done")&&!("deliveredOn" in data)&&!data.closeNote&&!data.dropped&&stJob(t)){
+    const day=data.doneDate||today(),list=dealsOf(t.client);
+    /* finished before the first agreement started: it would count in none, so it is left to be delivered by hand */
+    return list.length&&!dealFor(list,day)&&dealFor(list,today())?data:{...data,deliveredOn:day}}
+  if(!old||old.stage!=="review"||"stage" in data)return data;
+  /* opened again: a tick taken back the same day goes back to review, a later opening is new work */
+  if(old.status==="done")return data.status==="open"&&(data.planDate||old.doneDate<today())?{...data,stage:""}:data;
+  if(!inReview(old))return data;
   /* given a day by hand while with the client: it is being worked on again */
-  if(old&&data.planDate&&!("stage" in data)&&inReview(old))return {...data,stage:""};
+  if(data.planDate)return {...data,stage:""};
+  /* no longer a client's work: it must not stay with no day and no status */
+  if(!stJob(t))return {...data,stage:"",planDate:today()};
   return data}
 function stMenu(anchor,id){
-  const t=tasks.find(x=>x.id===id);if(!t)return;const k=stKey(t);
+  const t=tasks.find(x=>x.id===id);if(!t)return;const k=stKey(t),later=k!=="review"&&!(t.planDate>today());
   openMenu(anchor,["","review","edits","done"].map(s=>mi(`data-stset="${s||"doing"}" data-stid="${esc(id)}"`,ST_N[s],{checked:s===k})).join("")+
-    (k==="review"?"":`<button type="button" role="menuitem" data-stset="tomorrow" data-stid="${esc(id)}"><span>أكمل غداً</span></button>`),"حالة العمل")}
-/* «رجوع» puts the status and the day back as they were */
-function stUndo(t){
-  const back={stage:t.stage||"",sentOn:t.sentOn||"",planDate:t.planDate||"",ppFrom:t.ppFrom||"",pp:[...(t.pp||[])],skip:t.skip||"",park:t.park||null};
-  return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;undone(await p);render()}}
+    (later?`<button type="button" role="menuitem" data-stset="tomorrow" data-stid="${esc(id)}"><span>أكمل غداً</span></button>`:""),"حالة العمل")}
+/* the days a task was planned and not done before today: kept on the row, so the sheets of those days do not change */
+function stMissed(t,to){return [...new Set([...(t.pp||[]),...ndMissedBy(t,to).filter(d=>d<today())])].sort().slice(-60)}
 async function stSet(id,to){
   const t=tasks.find(x=>x.id===id);if(!t||t.status==="done")return;
   if(to==="done"){await dealDeliver(t);return}
-  const T=today(),name=`«${clip(t.title,30)}»`,was=inReview(t);let data,said;
+  const T=today(),name=`«${clip(t.title,30)}»`,was=inReview(t),shown=inToday(t);let data,said;
   if(to==="tomorrow"){
-    /* the days missed before today stay counted; today is not one of them */
-    const pp=[...new Set([...(t.pp||[]),...ndMissed(t.planDate||"",plusDays(1)).filter(d=>d<T)])].sort().slice(-60);
-    data={planDate:plusDays(1),pp};said=`تكمل ${name} غداً`}
+    const from={...t,planDate:t.planDate||t.due||""},next=plusDays(1);
+    data={planDate:next,pp:stMissed(from,next),park:null};
+    /* three days or more counted already: the count starts again, or the day just chosen would be taken off */
+    if(needsDay(t)||ndCount({...t,...data})>=ND_DAYS)data.ppFrom=ndFresh(next);
+    said=dueStays(t)?`${name}: تكملها غداً، وتبقى ظاهرة لأن موعدها النهائي حلّ`:`تكمل ${name} غداً`}
   else{
     const s=to==="doing"?"":to;if(s===stKey(t))return;
     said=`${name}: ${ST_N[s]}`;
-    if(s==="review")data={stage:s,sentOn:T,planDate:"",ppFrom:T,skip:""};
+    if(s==="review"){data={stage:s,sentOn:T,planDate:"",pp:stMissed(t,""),ppFrom:T,skip:"",park:null};if(shown)said+="، وخرجت من «اليوم»"}
     /* back from the client, or edits asked for: today's work, counted from today */
     else data=was||(s==="edits"&&!onDay(t))?{stage:s,planDate:T,ppFrom:T,park:null}:{stage:s}}
-  const undo=stUndo(t);
+  const undo=undoOf(id),at=[...document.querySelectorAll("#view [data-st]")].findIndex(e=>e.dataset.st===id);
   /* «decision»: a status chosen is not a postponement, and nothing about it goes in the log */
   window.evSrc="decision";let p;try{p=write(id,data)}finally{window.evSrc=null}
   if(!await p)return;
-  render();toast(said+capHeld(),undo,id);
-  const b=document.querySelector(`#view [data-st="${CSS.escape(id)}"]`);if(b)b.focus({preventScroll:true})}
+  render();toast(said+capHeld(),undo(),id);
+  /* the keyboard stays where it was: on this task's word, or on the one that took its place */
+  const words=[...document.querySelectorAll("#view [data-st]")],b=words.find(e=>e.dataset.st===id)||words[Math.min(at,words.length-1)];
+  if(at>=0&&b)b.focus({preventScroll:true})}
 /* capture: the word sits inside the row, and a press on the row opens the task */
 document.addEventListener("click",e=>{
   const w=e.target.closest&&e.target.closest("[data-st]");
-  if(w){e.preventDefault();e.stopPropagation();stMenu(w,w.dataset.st);return}
+  if(w){e.preventDefault();e.stopPropagation();if(menuAnchor===w)closeMenu();else stMenu(w,w.dataset.st);return}
   const b=e.target.closest&&e.target.closest("[data-stset]");
   if(b){e.preventDefault();e.stopPropagation();const {stid,stset}=b.dataset;closeMenu();stSet(stid,stset)}},true);
