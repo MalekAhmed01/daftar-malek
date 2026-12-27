@@ -2369,7 +2369,7 @@ body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important
 .wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:18px;height:18px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
 .wv-edge:is([data-e="tl"],[data-e="bl"]){left:-19px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-19px}.wv-edge:is([data-e="bl"],[data-e="br"]){bottom:-19px!important}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
 .wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
-.wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-size{display:grid}
+.wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-size,.wv-mini-back{display:grid}
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
 .wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
 .wv-mini-shut{flex:none;width:44px}
@@ -2450,7 +2450,15 @@ html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-
 html body.wv-writing{overflow:hidden}
 html body.wv-writing .wv-bar [data-wv-written]{display:inline-flex;margin-inline-start:0;min-height:44px;min-width:44px}
 html body.wv-writing #view .wv-one{position:fixed;inset-inline:0;top:var(--wv-top,0px);height:var(--wv-vh,100dvh);z-index:68;box-sizing:border-box;display:flex;flex-direction:column;padding:8px 12px;background:var(--paper)}
-html body.wv-writing .wv-one :is(.wv-crumb,.wv-title,.wv-tools,.wv-drop,.wv-noans){display:none}
+html body.wv-writing .wv-one :is(.wv-crumb,.wv-title,.wv-tools,.wv-drop){display:none}
+/* the writing's buttons stay while its lines move under them */
+html body.wv-writing .wv-one .wv-box .md-bar{position:sticky;top:0;z-index:2;background:var(--sheet)}
+/* very little height: the line being written before the heading and its buttons */
+html body.wv-tight .wv-one{padding-block:4px}
+html body.wv-tight .wv-one .wv-cols{gap:4px}
+html body.wv-tight .wv-one .wv-notes{padding:2px 8px}
+html body.wv-tight .wv-one .wv-bar{margin:0}
+html body.wv-tight .wv-one :is(.wv-bar h2,.md-bar){display:none}
 html body.wv-writing .wv-one .wv-cols{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
 html body.wv-writing .wv-one .wv-side{display:block;flex:none}
 html body.wv-writing .wv-one .wv-slot:not(.sp){aspect-ratio:auto;height:200px}

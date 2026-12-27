@@ -128,7 +128,7 @@ function wvDragTo(left,top){
   if(Math.abs(left-r.left)>1&&innerWidth-2*m>r.width)wvSeat.fx=part(left-m,innerWidth-2*m-r.width);
   if(Math.abs(top-r.top)>1&&innerHeight-2*m>r.height)wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);
   wvSeat.moved=true;wvPlace()}
-function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w/ctZoom())));wvPlace()}
+function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(320,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");

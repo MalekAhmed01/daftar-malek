@@ -46,4 +46,56 @@ def back(w, h):
         r = b.bounding_box(); ok(r["width"] >= 40 and r["height"] >= 44, f"{w}: big enough to press: {r}")
         b.click(); ok(until(pg, "location.hash==='#/watch/item/%s'" % W[0]) and over_slot(pg), f"{w}: it goes back to the video")
 
-run((typing, (390, 844, 460)), (typing, (360, 740, 400)), (desk, ()), (plus, ()), (back, (390, 844)), (back, (1280, 800)))
+# found by the full review
+SPK = "s_track_" + SP
+active = "document.activeElement&&!!document.activeElement.closest('#view .wv-box')"
+def start(pg, kb=460, **more):
+    seed(pg, **more); f = item(pg, 0); f.evaluate("say({playerState:1,currentTime:240,duration:600})"); until(pg, "wvTime===240")
+def type_(pg, words, kb=460):
+    pg.click("#view .wv-box .cm-content"); pg.set_viewport_size({"width": 390, "height": kb}); pg.keyboard.type(words); until(pg, writing); pg.wait_for_timeout(300)
+def done_tap(pg):
+    pg.locator("#view [data-wv-written]").tap(); pg.set_viewport_size({"width": 390, "height": 844}); until(pg, "!" + writing); pg.wait_for_timeout(300)
+LINES = "\n".join("line%d" % i for i in range(14))
+
+def stays():
+    with page(390, 844, build=SB_BUILD) as pg:
+        start(pg); type_(pg, LINES)
+        ok(box(pg, "#view .wv-box .md-bar")["y"] >= box(pg, "#view .wv-box")["y"] - 2, "the writing's buttons stay in sight after many lines: %s" % box(pg, "#view .wv-box .md-bar"))
+        pg.locator("#wv-player iframe").tap(); pg.wait_for_timeout(400); ok(pg.evaluate(writing), "a press on the video keeps the writing page")
+        pg.click("#view .wv-box .cm-content"); pg.locator("#view .wv-bar h2").tap(); pg.wait_for_timeout(400); ok(pg.evaluate(writing) and pg.evaluate(active), "a press beside a button keeps the keyboard")
+        pg.evaluate("wvDead=true;wvQuiet(true)"); ok(pg.locator("#view .wv-noans").is_visible(), "a player that does not answer is said while writing too")
+        pg.evaluate("wvQuiet(false)"); pg.evaluate("document.activeElement.blur()"); ok(until(pg, "!" + writing), "the keyboard put away by its own key ends it")
+
+def put_away():
+    with page(390, 844, build=SB_BUILD) as pg:
+        start(pg); pg.evaluate("scrollTo(0,300)"); at = pg.evaluate("scrollY"); type_(pg, "one")
+        pg.set_viewport_size({"width": 390, "height": 844}); ok(until(pg, "!" + writing), "the screen back at its height (Android's Back closes the keyboard) ends it")
+        ok(not pg.evaluate(active), "and the box lets go, so a press starts again")
+        pg.evaluate("scrollTo(0,300)"); at = pg.evaluate("scrollY"); pg.evaluate("document.querySelector('#view .wv-box .cm-content').focus({preventScroll:true})"); until(pg, writing); done_tap(pg)
+        ok(at > 0 and abs(pg.evaluate("scrollY") - at) < 3, "the page is where it was: %s %s" % (at, pg.evaluate("scrollY")))
+        type_(pg, "two"); pg.set_viewport_size({"width": 844, "height": 300}); ok(until(pg, "!" + writing), "turned on its side, the page is as usual")
+
+def small():
+    with page(390, 844, build=SB_BUILD) as pg:
+        start(pg); type_(pg, "one", 310); b = box(pg, "#view .wv-box"); ok(b["height"] >= 30 and b["y"] + b["height"] <= 311, "a very low screen still shows the line being written: %s" % b)
+
+def iphone():
+    with page(390, 844, build=SB_BUILD) as pg:
+        start(pg); pg.click("#view .wv-box .cm-content"); until(pg, writing)
+        pg.evaluate("()=>{const v=visualViewport;Object.defineProperty(v,'height',{configurable:true,get:()=>420});Object.defineProperty(v,'offsetTop',{configurable:true,get:()=>90});v.dispatchEvent(new Event('resize'))}"); pg.wait_for_timeout(300)
+        one = box(pg, "#view .wv-one"); ok(abs(one["y"] - 90) < 2 and abs(one["height"] - 420) < 2 and over_slot(pg), "a keyboard that covers the page without shortening it: the writing is in what is seen: %s" % one)
+
+def spotify():
+    with page(390, 844, build=SB_BUILD) as pg:
+        seed(pg, **{SPK: {"kind": "spotify", "ref": "track/" + SP, "title": "mix", "list": "", "done": False, "pos": 0, "dur": 0, "addedAt": 4, "openedAt": 0}})
+        go(pg, "item/" + SPK); until(pg, "document.querySelector('#view .wv-box .cm-content')"); pg.click("#view .wv-box .cm-content"); pg.wait_for_timeout(300)
+        ok(not pg.evaluate(writing), "Spotify's page does not change while typing")
+        pg.evaluate("document.activeElement.blur();wvUsed=true;goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')")
+        ok(pg.locator("#wv-player .wv-mini-back").is_visible(), "Spotify's small player has the button back too")
+
+def narrow():
+    with page(1280, 800, build=SB_BUILD) as pg:
+        start(pg); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.evaluate("wvWide(10)"); pg.wait_for_timeout(200)
+        t = box(pg, "#wv-player .wv-mini-title"); ok(t["width"] >= 44, "at its narrowest the small player still has a name to drag it by: %s" % t)
+
+run((typing, (390, 844, 460)), (typing, (360, 740, 400)), (desk, ()), (plus, ()), (back, (390, 844)), (back, (1280, 800)), (stays, ()), (put_away, ()), (small, ()), (iphone, ()), (spotify, ()), (narrow, ()))
