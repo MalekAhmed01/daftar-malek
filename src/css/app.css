@@ -2373,6 +2373,12 @@ body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
 .wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
 .wv-mini-shut{flex:none;width:44px}
+/* a narrow screen keeps the controls in the bar; a computer stands them beside the video (never over it), and the bar is left to the name and to drag by */
+.wv-rail{display:contents}
+@media (min-width:960px){
+  #wv-player.wv-float .wv-rail{display:flex;flex-direction:column;align-items:center;position:absolute;top:46px;left:0;width:44px}
+  #wv-player.wv-float .wv-rail button{width:40px}
+  #wv-player.wv-float .wv-screen{margin-left:44px;border-bottom-left-radius:0}}
 /* its first corner is beside an open side panel; where it was dragged to is the user's choice */
 html body.dz.dock-on:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--dockw,440px) + 16px)}
 html body.k-docked:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--kpane) + 16px)}
@@ -2387,6 +2393,8 @@ html body.has-wvmini .ct-pop{z-index:80}
 .wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
 body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9));--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+/* the video is what the controls beside it leave of the width */
+@media (min-width:960px){body{--wv-h:calc(46px + max(200px,(var(--wv-wide) - 46px)*9/16))}}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */

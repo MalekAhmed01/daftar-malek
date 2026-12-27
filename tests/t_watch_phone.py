@@ -108,4 +108,18 @@ def anywhere():
         ok(len(told(pg)) == before, "and the drag does not press it: %s" % told(pg)[before:])
         pg.click("#wv-player [data-wv-do=play]"); pg.wait_for_timeout(300); ok(len(told(pg)) == before + 1, "a press still presses: %s" % told(pg)[before:])
 
-run((typing, (390, 844, 460)), (typing, (360, 740, 400)), (desk, ()), (plus, ()), (back, (390, 844)), (back, (1280, 800)), (stays, ()), (put_away, ()), (small, ()), (iphone, ()), (spotify, ()), (narrow, ()), (anywhere, ()))
+# 27 Dec, Malek on a laptop: too crowded above the video. The controls stand beside it
+def rail():
+    with page(1280, 800, build=SB_BUILD) as pg:
+        start(pg); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.wait_for_timeout(300)
+        for w in (356, 320, 720):
+            pg.evaluate("w=>wvWide(w)", w); pg.wait_for_timeout(200); f = box(pg, "#wv-player iframe")
+            side = [box(pg, "#wv-player " + s) for s in ("[data-wv-full].wv-mini-back", "[data-wv-do=play]", "[data-wv-do=mute]", "[data-wv-size]")]
+            ok(all(apart(b, f) and b["x"] + b["width"] <= f["x"] + 1 and b["y"] >= f["y"] - 1 and b["y"] + b["height"] <= f["y"] + f["height"] + 1 for b in side), f"{w}: back, play, sound and size are beside the video: {side} {f}")
+            ok(f["width"] >= 200 and f["height"] >= 199, f"{w}: the video is at least 200 by 200: {f}")
+            t = box(pg, "#wv-player .wv-mini-title"); ok(t["width"] >= w - 80, f"{w}: the top holds only the name and the close button: {t}")
+    with page(390, 844, build=SB_BUILD) as pg:
+        start(pg); pg.evaluate("goView('today')"); until(pg, "document.querySelector('#wv-player.wv-float')"); pg.wait_for_timeout(300)
+        b, f = box(pg, "#wv-player [data-wv-do=play]"), box(pg, "#wv-player iframe"); ok(b["y"] + b["height"] <= f["y"] + 1 and f["width"] >= 388, f"a phone keeps its bar above a full-width video: {b} {f}")
+
+run((typing, (390, 844, 460)), (typing, (360, 740, 400)), (desk, ()), (plus, ()), (back, (390, 844)), (back, (1280, 800)), (stays, ()), (put_away, ()), (small, ()), (iphone, ()), (spotify, ()), (narrow, ()), (anywhere, ()), (rail, ()))
