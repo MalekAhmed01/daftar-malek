@@ -477,7 +477,9 @@ html body.dz.dock-off #dk-show{display:block;position:fixed;left:14px;top:12px;z
 html body .ds-top .dk-hide{float:left;margin-inline-start:8px}
 html body #editor #f-title{display:block;width:100%;resize:none;overflow:hidden;min-height:0;font-family:inherit;line-height:1.4;word-break:break-word}
 html body .task.long-line .pj-link{cursor:pointer;color:var(--accent);background:transparent;border:0;font:inherit;font-size:inherit;padding:0 2px}
-html body .pj-nx1{font-size:13px;color:var(--muted);margin-inline-start:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+html body .pj-nx1{display:inline-flex;gap:4px;font-size:13px;color:var(--muted);margin-inline-start:8px;white-space:nowrap;overflow:hidden;max-width:40%}
+/* the name in a box of its own: an English one is cut at its end, not at its start (#148) */
+.pj-nx1 i{flex:none;font-style:normal}.pj-nx1 bdi{min-width:0;overflow:hidden;text-overflow:ellipsis}.pj-nx b{unicode-bidi:isolate}
 html body .pj-learn .pj-lhint{font-size:13px;color:var(--muted);padding:2px 4px 6px}
 html body .pop .pop-date{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;min-height:40px}
 html body .pop .pop-date input{width:auto;min-height:34px;font-size:15px}
@@ -1428,6 +1430,7 @@ header{flex-wrap:wrap!important}
 .nc{font-style:normal;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 header .h-title{flex:1;min-width:0}
 header #view-title{margin:0;font-size:26px;line-height:1.25;outline:none}
+@media (max-width:600px){header #view-title.longer{font-size:20px}}
 header .date:empty{display:none}
 .test-flag{align-self:flex-start;font-size:13px!important;padding:4px 12px!important;border-radius:99px!important}
 .h-date{font-size:13px;color:var(--muted);font-weight:400;margin-inline-start:8px}
@@ -1820,7 +1823,7 @@ body:has(#ct-ask:not([hidden])) .toast{bottom:calc(var(--ask-top,140px) + 8px)}
 .cdn-form .btn{min-height:44px}
 .cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
 .cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}.cdn-pin.cdn-photo{color:#FBF8F1}
-.cdn-pt{flex:1;min-width:0}.cdn-pt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
+.cdn-pt{flex:1;min-width:0}.cdn-pt b{text-align:right;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
 /* the main column is for the tasks: with the side panel open these are in it */
 body.dock-on #view :is(.ds-bar,.ds-card,.cdn-pin){display:none}html body aside#dock-empty .ds-card[role=region]{flex-wrap:wrap}#view .cdn-pin{margin-top:18px}#dock-empty :is(.ds-bar,.cdn-pin){margin:0}
 /* the number and its words, first from the right; the width is held so the name does not move as it counts */

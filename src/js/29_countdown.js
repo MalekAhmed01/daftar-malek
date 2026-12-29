@@ -123,7 +123,7 @@ function cdnPinIn(it){
   const T=today(),d=cdnNext(it,T),n=cdnLeft(it,T),end=cdnEnd(it,d),now=Date.now(),l=it.time&&end>now?cdnNear(cdnParts(now,end)):null;
   const when=n===0||n===1?(n?"بكره":"النهارده")+(it.time?" "+fmtTime(it.time):""):cdnDate(end,it.time),past=!n&&it.time&&!l;
   const num=l?`<span class="cdn-u"><b>${esc(l[0])}</b> <small>${l[1]}</small></span>`:past?`<b class="cdn-now">جه وقته</b>`:cdnNum(it,n),word=l||n>0?"باقي":n<0?"عدّى":"";
-  return {html:`<span class="cdn-pk"><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>${l&&l[2]?`<span class="cdn-ps">${l[2]}</span>`:""}</span><span class="cdn-pt"><b>${esc(it.t)}</b>${n||it.time?`<small>${esc(when)}</small>`:""}</span>`,
+  return {html:`<span class="cdn-pk"><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>${l&&l[2]?`<span class="cdn-ps">${l[2]}</span>`:""}</span><span class="cdn-pt"><b dir="auto">${esc(it.t)}</b>${n||it.time?`<small>${esc(when)}</small>`:""}</span>`,
     say:[it.t,l?word+" "+l[3]:past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
 function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
   const b=cdnBack(cdnEl("button","cdn-pin"+(it.bg?" cdn-pic cdn-"+it.bg:"")),it);b.type="button";b.dataset.nav="countdown";b.setAttribute("aria-label",p.say);b.innerHTML=p.html;return b.outerHTML}
