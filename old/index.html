@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-Pzaq86YkdM+4bJJ7i0TkKqUXbuO6g+n2ZzYYKWr4ZDU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-MlJeLgHh7cZymZV44pPb96Q6pCHxJI6mwLDGFPTD+W8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -1068,7 +1068,7 @@ body .rd-t .fbadge{font-size:12px}
   body .qa-more,body .k-viewrow .k-ic{min-width:44px!important;min-height:44px!important}
   body .ar-btns .x{width:40px!important;height:40px!important}
   body .kx{min-width:32px!important;min-height:32px!important;position:relative}
-  body .subprog::before{content:"";position:absolute;inset:-8px}
+  body .subprog::before{content:"";position:absolute;inset:0 -8px -8px}   /* not upwards: the title is there */
   body .subprog{position:relative}
   /* an iPhone zooms in on any box with text under 16px and stays zoomed, cutting the page: 16px everywhere on a finger screen */
   body input:not([type=checkbox]):not([type=radio]):not([type=range]),body textarea,body select{font-size:17px!important}
@@ -2818,7 +2818,7 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
 .st-w.st-review::before{background:var(--ct-s-3)}.st-w.st-edits::before{background:var(--ct-s-2)}
 .st-w:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 44px for a finger without making the row taller */
-@media (pointer:coarse){.st-w::after{content:"";position:absolute;inset-inline:-8px;top:50%;height:44px;transform:translateY(-50%)}}
+@media (pointer:coarse){.st-w::after{content:"";position:absolute;inset-inline:-8px;top:-2px;height:43px}html body #view .task:has(>.body .st-w){padding-bottom:20px}.task .subs{position:relative}}
 
 /* #263: the inbox of work that is with the client (60_client_inbox.js) */
 #ibx{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--ct-r-md);box-shadow:var(--ct-shadow);padding:8px 14px 10px;font-family:var(--f-body)}
@@ -2848,6 +2848,19 @@ body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 @media (max-width:640px){body header:has(#ibx-top:not([hidden])){grid-template-columns:1fr auto auto auto auto auto auto!important}body header .ibx-t{grid-row:1}}
 #ibx .ibx-note button{min-height:32px;padding:3px 12px;border:1px solid var(--line);border-radius:var(--ct-r-pill);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 @media (pointer:coarse){#ibx .ibx-note button{min-height:var(--ct-ctl-touch,44px)}}
+
+/* #16: the keyboard and fingers. A title follows its own language (dir=auto) and stays on the right, as the rest of the row */
+.task .title,.sub .title{text-align:right}
+.title[role=button]{cursor:pointer}
+.title[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+#editor:focus,.welcome:focus{outline:none}
+.pj-t,.meet-n,.ed-st,.k-title{text-align:right}
+@media (pointer:coarse){
+  .task .meta{align-items:center}
+  /* a real height, not a bigger area around it: that one covered the title above, and opened the project instead of the task */
+  body #view .pj-wbtn,html body #view .task .meta .tag.parent-of[data-crumb],html body #view .task.long-line .pj-link{display:inline-flex;align-items:center;min-height:var(--ct-ctl-touch,44px);min-width:var(--ct-ctl-touch,44px);box-sizing:border-box;margin-bottom:-8px}
+  html body #editor .ed-chip,html body #editor .ed-due>button,html body #editor #ed-rep-add,html body #editor #ed-delete,html body #editor .ed-sadd input,html body #editor #f-title,html body #editor #f-notes{min-height:var(--ct-ctl-touch,44px)}
+}
 </style>
 <!-- after the styles: what follows this link waits for the font, and the page would stay white meanwhile -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2970,6 +2983,7 @@ body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 <div class="ct-scrim" id="ct-arch" hidden></div>
 <div class="ct-ask" id="ct-ask" hidden role="status" aria-live="polite"></div>
 <div class="toast" id="toast" hidden></div>
+<span class="sr-only" id="toast-say" role="status"></span>
 <div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة. اسحب الشريط لتحريك المشغل" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button><span class="wv-rail"><button type="button" class="wv-mini-b wv-mini-back" data-wv-full="1" aria-label="العودة إلى صفحة الفيديو" title="العودة إلى صفحة الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h16v14h-8M5 19l7-7M7 12h5v5"/></svg></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button></span><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div><i class="wv-edge" data-e="l"></i><i class="wv-edge" data-e="r"></i><i class="wv-edge" data-e="t"></i><i class="wv-edge" data-e="b"></i><i class="wv-edge" data-e="tl"></i><i class="wv-edge" data-e="tr"></i><i class="wv-edge" data-e="bl"></i><i class="wv-edge" data-e="br"></i></div>
 
 <script>
@@ -3076,7 +3090,9 @@ let anTab="week";   // the tab of «التحليلات»: "week" or "month" (49_
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
 /* a press on «رجوع» leaves the cursor in the box being written in, or the redraw after it would empty that box */
 function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>toastBack(undo,tid);b.onmousedown=e=>e.preventDefault();b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
-  t.hidden=false;flSay(m);clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+  t.hidden=false;flSay(m);toastSay(m);clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+/* read aloud from a place that is always in the page: a box that was hidden a moment ago is often not read. Emptied first, or the same words are not said twice */
+function toastSay(m){const s=$("#toast-say");if(!s)return;s.textContent="";clearTimeout(toastSay.t);toastSay.t=setTimeout(()=>{s.textContent=m},60)}
 /* «رجوع» was pressed. An undo that could not be saved throws: it is said, and can be pressed again */
 async function toastBack(undo,tid){window.toastUndo=null;$("#toast").hidden=true;
   try{await undo()}catch(_){toast("تعذّر التراجع",undo,tid)}}
@@ -3187,8 +3203,8 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const held=view==="today"&&!t.repeat&&t.planDate>today()&&dueSoon(t);
   const planBtn=(!done&&showPlan&&!held&&!inReview(t))?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
-    ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
+    ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}: ${esc(t.title)}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(t.id)}"><div class="title" role="button" tabindex="0" dir="auto">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
     ${done?(nightFix(t)||"<span></span>"):`<div class="tools">${lateRow?`<button class="mini keep-today" type="button" data-keeptoday="${esc(t.id)}" aria-label="${esc(t.title)}: النهارده">النهارده</button>`:""}${timer||pomo&&pomo.id===t.id?`<button class="mini pomo-go ${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?"live":""}" type="button" data-pomo="${esc(t.id)}" aria-label="ابدأ التايمر على ${esc(t.title)}" title="ابدأ التايمر">${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?(pomo.pausedAt?"واقف":"● شغال"):IC.play}</button>`:""}${planBtn}<button class="mini row-more" type="button" data-rowmenu="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(t.title)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`}${!parent&&expanded.has(t.id)?subsBlock(t,subs):""}${t.course&&expanded.has("c:"+t.id)?courseBlock2(t):""}</div>`;
 }
 function subRow(s){
@@ -3200,8 +3216,8 @@ function subRow(s){
   if(!done&&s.planDate&&s.planDate>today())meta.push(`<span class="tag">${esc(dayLabel(s.planDate))}</span>`);
   if(s.park&&!done)meta.push(`<span class="tag">لاحقاً</span>`);
   return `<div class="sub p-${esc(s.pri||"black")} ${done?"is-done":""}">
-    <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${esc(s.id)}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
+    <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(s.id)}"><div class="title" role="button" tabindex="0" dir="auto">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
     ${done?"<span></span>":`<button class="mini ${onS?"on":""}" ${onS&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}" data-plan-on="${onS?1:0}"`} type="button">${onS?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
 }
 function subsBlock(t,subs){
@@ -3428,7 +3444,7 @@ function meetStrip(){const up=upcoming().filter(m=>m.date<=plusDays(6));if(!up.l
   return `<section class="section meets"><h2>الميتنجات<small>${up.length}</small></h2>${up.map(m=>meetRow(m,true)).join("")}</section>`}
 function meetRow(m,showDay){const at=meetAt(m),now=Date.now(),live=at<=now;
     if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${esc(m.id)}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
-    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${esc(m.id)}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
+    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${esc(m.id)}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n" dir="auto">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
       <button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}
 function askNotify(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(_){}}
 let alerted=new Set();try{alerted=new Set(JSON.parse(localStorage.getItem("meetAlerted")||"[]"))}catch(_){}
@@ -3536,7 +3552,7 @@ function calSetupView(msg){
       <li>خلي <b>Execute as: Me</b>، و<b>Who has access: Anyone</b>، ودوس Deploy.</li>
       <li>هيطلب إذن: Authorize ← اختار حسابك ← Advanced ← Go to … (unsafe) ← Allow. ده سكريبتك انت، محدش غيرك يقدر يستخدمه من غير المفتاح اللي جواه.</li>
       <li>انسخ الـ <b>Web app URL</b> وحطه هنا:</li></ol>
-    <textarea id="cal-code" readonly style="direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:12px;height:110px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px">${esc(calScript(calDraftKey))}</textarea>
+    <textarea id="cal-code" aria-label="كود التقويم" readonly style="direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:12px;height:110px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px">${esc(calScript(calDraftKey))}</textarea>
     <label>Web app URL<input id="cal-url" value="${esc(calCfg?calCfg.url:"")}" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"></label>
     ${msg?`<div class="err">${esc(msg)}</div>`:""}
     <div class="actions"><div class="grow"><button class="btn primary" type="submit">${calCfg?"احفظ":"اربط"}</button><button class="btn" type="button" data-goto="today">رجوع</button></div>
@@ -3924,10 +3940,15 @@ async function aiSend(text){text=String(text||"").trim();if(!text||aiBusy)return
   try{const r=await aiCall(text);aiMsgs.push({role:"ai",text:r.reply,actions:r.actions})}
   catch(e){aiMsgs.push({role:"ai",text:e.message==="key"?"المفتاح مش شغال. افتح «إعدادات المساعد» وحط مفتاح جديد.":e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":e.message==="model"?"الموديل ده مش متاح على حسابك. غيّره من «إعدادات المساعد».":"مقدرتش أوصل للخدمة. جرّب تاني، ولو فضلت ابعت الرسالة دي لكلود."+(e.detail?"\n("+e.detail+")":""),actions:[]})}
   aiBusy=false;aiKeep();paintAi()}
-function openAi(q,focusId){aiOpen=true;aiShowSet=false;aiFocus=focusId||"";paintAi();if(q&&aiCfg&&aiCfg.key)aiSend(q);else setTimeout(()=>{const t=$("#ai-text")||$("#ai-key");t&&t.focus()},30)}
+/* closed: the cursor goes back to what opened it, or to the assistant's button when that is gone (it was in a menu) */
+let aiFrom=null;
+function aiShut(){aiOpen=false;const a=document.activeElement,lost=!a||a===document.body||!!a.closest("#ai-ov");paintAi();
+  if(lost){const b=aiFrom&&aiFrom!==document.body&&aiFrom.getClientRects().length?aiFrom:$("#ai-fab");if(b)b.focus({preventScroll:true})}
+  aiFrom=null}
+function openAi(q,focusId){if(!aiOpen)aiFrom=document.activeElement;aiOpen=true;aiShowSet=false;aiFocus=focusId||"";paintAi();if(q&&aiCfg&&aiCfg.key)aiSend(q);else setTimeout(()=>{const t=$("#ai-text")||$("#ai-key");t&&t.focus()},30)}
 document.addEventListener("click",async e=>{
-  if(e.target.closest("#ai-fab")){aiOpen?(aiOpen=false,paintAi()):openAi();return}
-  if(e.target.closest("[data-aiclose]")||e.target.id==="ai-ov"){aiOpen=false;paintAi();return}
+  if(e.target.closest("#ai-fab")){aiOpen?aiShut():openAi();return}
+  if(e.target.closest("[data-aiclose]")||e.target.id==="ai-ov"){aiShut();return}
   const q=e.target.closest("[data-aiq]");if(q){aiSend(q.dataset.aiq);return}
   const ap=e.target.closest("[data-aiapply]");if(ap){aiApply(+ap.dataset.aiapply);return}
   if(e.target.closest("[data-aiclear]")){aiMsgs=[];aiKeep();paintAi();return}
@@ -3940,7 +3961,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",e=>{const c=e.target.closest("[data-aiact]");if(!c)return;const [i,j]=c.dataset.aiact.split("|").map(Number);const a=aiMsgs[i]&&aiMsgs[i].actions[j];if(a){a.on=c.checked;aiKeep()}});
 document.addEventListener("keydown",e=>{if(e.target.id==="ai-text"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#ai-in").requestSubmit()}
-  if(e.key==="Escape"&&aiOpen){aiOpen=false;paintAi()}});
+  if(e.key==="Escape"&&aiOpen)aiShut()});
 document.addEventListener("submit",async e=>{
   if(e.target.id==="ai-in"){e.preventDefault();aiSend($("#ai-text").value);return}
   if(e.target.id!=="ai-form")return;e.preventDefault();
@@ -4623,7 +4644,8 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("side-open"))closeSide()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!document.body.classList.contains("side-open"))return;
+  closeSide();const m=$('#tabs [data-view="more"]');if(m)m.focus({preventScroll:true})});
 
 let menuEl=null,menuAnchor=null;
 function openMenu(anchor,html,label){closeMenu(true);menuEl=document.createElement("div");menuEl.className="pop";menuEl.dir="rtl";menuEl.setAttribute("role","menu");if(label)menuEl.setAttribute("aria-label",label);
@@ -5371,7 +5393,7 @@ function knav(){const labs=allLabels(),it=(v,ic,name)=>`<button type="button" cl
 function kTrashView(){const list=trash.filter(x=>x.kind==="note").sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
   return `<div class="k-trash-h"><span>النوتس اللي في المحذوفات بتتمسح لوحدها بعد أسبوع.</span>${list.length?`<button type="button" class="k-close" data-ktrashall="1">فضّي المحذوفات</button>`:""}</div>`+
     (list.length?`<div class="kgrid${kListView?" klist":""}" data-kgrid="trash">${list.map(x=>{const n=x.data||{};return `<article class="kcard ktr" data-tid="${esc(x.id)}" data-c="${esc(n.color||"")}">
-      ${n.title?`<div class="k-title">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):kPreview(n.text))}</div>
+      ${n.title?`<div class="k-title" dir="auto">${esc(n.title)}</div>`:""}<div class="k-text">${esc(n.items?n.items.map(i=>(i.done?"☑ ":"☐ ")+i.t).join("\n"):kPreview(n.text))}</div>
       <div class="k-tools">${kIc("restore",`data-krestore="${esc(x.id)}"`,"رجّعها")}${kIc("trash",`data-ktrashdel="${esc(x.id)}"`,"امسحها خالص")}</div></article>`}).join("")}</div>`
       :`<div class="k-emptyp">${KI.trash}<p>مفيش نوتس في المحذوفات</p></div>`)}
 function kLabelsWin(){const labs=allLabels();
@@ -5413,7 +5435,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
       const fresh=Date.now()-120000,shown=open.filter((x,i)=>i<6||(x.createdAt||0)>fresh);
       inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${esc(t.id)}">كمان ${open.length-shown.length} ›</button>`:"")+
         `<form class="inline pj-add pj-in" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
-  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
+  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t" dir="auto">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
 const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",analytics:"analytics",watch:"watch",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
@@ -5456,7 +5478,9 @@ function ovReturn(from){
   let el=from.el;
   if(!el.isConnected){   // drawn again: the same id, or the same data-… with the same value
     const d=el.id?"#"+CSS.escape(el.id):[...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
-    el=d&&document.querySelector(el.tagName+d)}
+    // a task's title has no name of its own: its row has
+    const own=!d&&el.closest("[data-edit]");
+    el=d?document.querySelector(el.tagName+d):own&&document.querySelector(`#view [data-edit="${CSS.escape(own.dataset.edit)}"] .title`)}
   if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
 const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp","#ibx"];let ovDepth=0,ovIgnore=0;
@@ -5543,7 +5567,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML="";box.dataset.of=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
     const keep=document.activeElement&&document.activeElement.id==="ed-subin",old=$("#ed-subin"),kv=old&&box.dataset.of===t.id?old.value:"";box.dataset.of=t.id;
     box.innerHTML=(subs.length?`<div class="ed-sh"><b>التسكات الفرعية</b><span>${nd}/${subs.length}</span></div>`:"")+
-      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
+      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" dir="auto" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
       `<div class="ed-sadd"><span aria-hidden="true">+</span><input id="ed-subin" maxlength="160" placeholder="تاسك فرعي" aria-label="تاسك فرعي جديد" enterkeyhint="done"></div>`;
     {const i=$("#ed-subin");i.value=kv;if(keep)i.focus()}}
   const m=t?focusOf(t):0;$("#ed-pomo-t").textContent="ابدأ التايمر"+(m?" · "+fmtMin(m)+" اتسجلت":"");
@@ -5555,7 +5579,7 @@ let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_)
 {const _o=openEditor;openEditor=function(t){
   if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id)){edSubKeep();edFlush()}
   clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
-  if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
+  if(t){setTimeout(()=>{const a=document.activeElement;if(a&&(a.id==="f-title"||a===document.body)&&!$("#overlay").hidden){const ed=$("#editor");ed.tabIndex=-1;ed.focus({preventScroll:true})}},40)}}}
 /* a sub-step that is still in its box counts, as an item of a list does */
 function edSubKeep(){const i=$("#ed-subin"),v=i&&!$("#overlay").hidden&&editing?i.value.trim():"";if(!v||movedOn())return;i.value="";edAddSub(v)}
 {const _c=closeEditor;closeEditor=function(...a){if(!a[0])edSubKeep();edFlush();return _c(...a)}}
@@ -5822,7 +5846,7 @@ document.addEventListener("click",async e=>{
   const dy=e.target.closest("[data-dayother]");if(dy){e.preventDefault();e.stopPropagation();const a=menuAnchor;const id=dy.dataset.dayother;
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}
   const del=e.target.closest("[data-rowdel]");if(!del)return;e.preventDefault();e.stopPropagation();
-  const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu(true);if(!t)return;
+  const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu();if(!t)return;   // the cursor goes to the row's button, and from it to the next row (kbReturn)
   const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id){if(edSes)edSes.own=true;closeEditor(true)}
   try{await toTrash("task",t,subs);for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();
     tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);
@@ -8222,7 +8246,7 @@ document.addEventListener("change",async e=>{
     const f=[...ed.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]')].filter(x=>!x.disabled&&x.offsetParent!==null);
     if(!f.length)return;const a=document.activeElement,first=f[0],last=f[f.length-1];
     if(!ed.contains(a)){e.preventDefault();first.focus()}
-    else if(e.shiftKey&&a===first){e.preventDefault();last.focus()}
+    else if(e.shiftKey&&(a===first||a===ed)){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&a===last){e.preventDefault();first.focus()}},true);
 })();
 /* ===== daily sheet: a few questions at the end of the day (on and off with the event log, 20_eventlog.js) ===== */
@@ -8816,6 +8840,7 @@ const NEWS=[
 ,{id:"2026-12-27-watch-home",items:["صفحة «المشاهدة» أصبحت أقصر: المثبت والاستماع أولًا، ثم ما توقفت عنده وما أضفته حديثًا، ثم قوائمك.","داخل القائمة يمكنك ترتيب الفيديوهات واختيار قناة واحدة، ويظهر 20 في كل مرة.","اختر طريقة العرض: «بطاقات» أو «عمودان»."]}
 ,{id:"2026-12-27-watch-phone",items:["أثناء الكتابة على الهاتف يبقى الفيديو ظاهرًا فوق لوحة المفاتيح، ولإنهاء الكتابة اضغط «إنهاء الكتابة».","زر «+» في صفحة المشاهدة على الهاتف يضيف رابطًا.","في المشغل المصغر زر جديد للعودة إلى صفحة الفيديو.","على الكمبيوتر صارت أزرار المشغل المصغر بجانب الفيديو، ويمكن سحبه من شريطه بسهولة."]}
 ,{id:"2026-12-29-draw-speed",items:["الدفتر أسرع عندما تكثر المهام: الصفحات تظهر في نحو ربع الوقت السابق."]}
+,{id:"2026-12-29-keyboard",items:["تستطيع الآن استخدام الدفتر كاملاً بلوحة المفاتيح: Enter على عنوان المهمة يفتحها، وEscape يغلق أي نافذة، والمؤشر يبقى في مكانه بعد إنجاز مهمة أو حذفها.","قارئ الشاشة يقرأ الرسائل واسم المهمة على زر الإنجاز.","الأزرار الصغيرة على الهاتف أسهل في الضغط."]}
 ,{id:"2026-12-29-ledger-review",items:["المالية: التعديل من جهازين على المعاملة نفسها أو المحفظة نفسها يبقى كله.","استيراد الملف يسألك عن المعاملات التي تشبه ما عندك، حتى لو تغيّر وصفها."]}
 ,{id:"2026-12-29-nothing-lost",items:["لو أغلق الهاتف الدفتر وأنت تعدّل ملفاً في المكتبة، يرجع تعديلك عندما تفتح الملف من جديد.","لو تغيّر ملف في Obsidian وهو مفتوح هنا، لا يُكتب فوقه، ونقول لك ذلك.","المهمة الفرعية التي كتبتها ولم تضغط Enter تُضاف عند إغلاق المهمة.","لو لم يرد التقويم عند حذف اجتماع أو تعديله، نعيد المحاولة وحدنا. ولمنع تكرار الموعد: افتح إعدادات التقويم، انسخ الكود من جديد، وضعه مكان القديم في Google ثم انشر نسخة جديدة منه."]}
 ,{id:"2026-12-29-quick-dates",items:["خانة الإضافة تفهم الآن «يوم 15» و«3 يناير» و«بعد 10 أيام» و«الأسبوع القادم»، للمهام والاجتماعات.","اكتب «قبل الخميس» ليصبح الخميس الموعد النهائي للمهمة.","لو كتبت تاريخاً لم نفهمه، نقول لك ذلك ونحفظ المهمة بدون يوم، ولا نضعها على اليوم."]}
@@ -8858,7 +8883,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="608722595406";
+const NV_ID="250976525892";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8896,9 +8921,11 @@ function render(){
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepOf=e=>e.dataset.day||e.dataset.v,keepDay=keepId?keepOf(ae):undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
+  const kb=kbPlace();
   drawing(()=>{renderInner();mdMount();kFollow();try{paintShell();ibxPaint()}catch(_){}});
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){const same=keepOf(el)===keepDay;if(same)el.value=keepVal;/* the box of another day, or of another video's notes, keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
+  kbReturn(kb);
 }
 function renderInner(){
   $("#today-label").textContent=fmtDay(today());
@@ -14449,6 +14476,71 @@ async function calRetry(){
 /* the link to the calendar was read, or the connection is back: a moment later, when the meetings are here too */
 function calRetrySoon(ms=4000){clearTimeout(calRetrySoon.t);calRetrySoon.t=setTimeout(calRetry,ms)}
 addEventListener("online",()=>calRetrySoon());
+/* #16: the page by keyboard. What draws the page calls these, also before this file has run, so they are functions. */
+
+/* A redraw makes new buttons, and the cursor falls to the top of the page. kbPlace notes the button it was on, kbReturn finds the same one again.
+   If it is gone: a tick button gives the cursor to the tick button of the row that came in its place, any other button to its row's title, so that
+   a second Enter never finishes a task by mistake. Only for who moves with the keyboard: :focus-visible */
+function kbPlace(){
+  const a=document.activeElement;
+  if(!a||!a.closest||!a.closest("#view")||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable||!a.matches(":focus-visible"))return null;
+  const tick=!!a.dataset.toggle,line=kbLine(a,tick),done=!!line&&line.classList.contains("is-done"),sel=kbSel(a);
+  return {sel,done,tick,id:line?kbId(line):"",
+    nth:sel?kbAll(sel).indexOf(a):-1,row:line?kbRows(tick,done).indexOf(line):-1}}
+/* the row a button is in. The box «needs a day» has rows of its own, and places the cursor itself except after a tick */
+function kbLine(e,tick){return e.closest(tick?".task,.sub,.nd-row":".task,.sub")}
+/* the first tick button is the row's own: a task has those of its steps inside it too */
+function kbId(row){const b=row.querySelector("[data-toggle]");return b?b.dataset.toggle:""}
+/* what names this button: its id, or its data-…, without those that only say its state. «today» and «tomorrow» are one button that changes */
+function kbSel(a){
+  if(a.id)return "#"+CSS.escape(a.id);
+  const plan=a.dataset.plan||a.dataset.tomorrow;if(plan)return `:is([data-plan="${CSS.escape(plan)}"],[data-tomorrow="${CSS.escape(plan)}"])`;
+  const d=[...a.attributes].filter(x=>x.name.startsWith("data-")&&!/^data-(sure|plan-on)$/.test(x.name));
+  if(d.length)return a.tagName.toLowerCase()+d.map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join("");
+  const own=a.closest("[data-edit]");return own&&a.matches(".title")?`[data-edit="${CSS.escape(own.dataset.edit)}"] .title`:""}
+function kbAll(sel){return [...document.querySelectorAll("#view "+sel)].filter(e=>e.getClientRects().length)}
+/* after a tick only rows of the same kind count: open after an open one, so that a second Enter does not open a finished task again */
+function kbRows(tick,done){const l=kbAll(tick?":is(.task,.sub,.nd-row)":":is(.task,.sub)");return tick?l.filter(r=>r.classList.contains("is-done")===done):l}
+function kbReturn(p){
+  if(!p||document.activeElement&&document.activeElement!==document.body)return;
+  // a finished task moves to another list with the same button: that is not where the cursor was
+  const line=e=>kbLine(e,p.tick),same=(p.sel?kbAll(p.sel):[]).filter(e=>!p.tick||!line(e)||line(e).classList.contains("is-done")===p.done);
+  let el=same[p.nth]||same[0];
+  if(!el&&p.row>=0){
+    const rows=kbRows(p.tick,p.done),mine=p.tick?null:rows.find(r=>kbId(r)===p.id),r=mine||rows[Math.min(p.row,rows.length-1)];
+    el=r?p.tick?r.querySelector("[data-toggle]"):r.querySelector(".title[role=button]")||r.querySelector("button"):kbAll(".title[role=button]")[0]}
+  if(el)el.focus({preventScroll:true})}
+
+/* the open window or menu that has no Tab of its own. The others (the task window, the quick add, notes, content, the ledger…) keep the cursor by themselves */
+function kbWin(){
+  const up=e=>e&&!e.hidden&&e.getClientRects().length?e:null;
+  const box=[...document.querySelectorAll(".welcome[role=dialog]")].filter(up).pop();
+  return up(menuEl)||up(hdMenuEl)||box||["#search-ov","#paper-ov","#klab"].map(s=>up($(s))).find(Boolean)||
+    // the assistant is beside the page, which can still be used: only the cursor that is in it stays
+    (aiOpen&&(document.activeElement===document.body||$("#ai-ov").contains(document.activeElement))?up($("#ai-ov")):null)||(document.body.classList.contains("side-open")?up($("#side")):null)}
+const KB_CAN='a[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])';
+addEventListener("keydown",e=>{
+  if(e.key!=="Tab"||e.defaultPrevented)return;
+  const w=kbWin(),a=document.activeElement;if(!w)return;
+  // the cursor is in another window, over this one
+  const other=a&&a.closest&&a.closest("[role=dialog],[role=alertdialog]");if(other&&!w.contains(a)&&!other.contains(w))return;
+  const can=[...w.querySelectorAll(KB_CAN)].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length&&getComputedStyle(x).visibility!=="hidden");
+  if(!can.length){e.preventDefault();return}
+  const i=can.indexOf(a),last=can.length-1;
+  if(e.shiftKey?i>0:i>=0&&i<last)return;
+  e.preventDefault();can[e.shiftKey?last:0].focus()});
+
+/* a title is a button: Enter or space opens its task, as a press on the row does */
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"&&e.key!==" "||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  const t=e.target;if(!t.matches||!t.matches(".title[role=button]"))return;
+  e.preventDefault();e.stopPropagation();t.click()},true);
+
+/* the account's boxes (patch_beta.py) that have a close button close with Escape too */
+addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||e.defaultPrevented||menuEl)return;
+  const w=[...document.querySelectorAll(".welcome[role=dialog]")].pop(),b=w&&w.querySelector('[data-bt^="close-"]');if(!b)return;
+  e.preventDefault();e.stopPropagation();b.click()},true);
 </script>
 </body>
 </html>
