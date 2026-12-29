@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-SFBgdHqkLg5ZQehgk7DmV63bQsKo1TT5SulOqU+ytLA=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-S03JH1N/Qm5xeFMc3fohh5pFUP18Wj575CyuhgyPUDc=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -3254,6 +3254,102 @@ function arDayWord(s){
   m=s.match(RE_TODAY);if(m){const p=parts(m),part=DAY_PART.test(p[1]);
     if(!NOT_TODAY.test(p[0])&&(part||!/^(ال|كله|كامل|[0-9٠-٩])/.test(p[1]))&&(free||!p[0]||ends(p[1])))return [0,join(p)]}
   return null}
+/* Written dates (#37), shared by the meeting reader and the quick boxes: «3 يناير», «15/1», «يوم 15», «بعد 3 أيام», «الأسبوع الجاي».
+   Returns {day, rest}, or {bad:true} for words that are a date we cannot place («يوم 45», «آخر الشهر», «من 3 إلى 10 يناير»), or null,
+   or {keep} for one that belongs to the title: the text with that number hidden (hideNum). rest can have hidden numbers too.
+   free: a meeting with its time, where any «3/4» is a date. Elsewhere it can be a fraction, so it needs «يوم» or a first number over 12. */
+const AR_NUM={"تلات":3,"تلاتة":3,"ثلاث":3,"ثلاثة":3,"اربع":4,"أربع":4,"اربعة":4,"أربعة":4,"خمس":5,"خمسة":5,"ست":6,"ستة":6,"سبع":7,"سبعة":7,
+  "تمن":8,"تمانية":8,"ثمان":8,"ثماني":8,"ثمانية":8,"تسع":9,"تسعة":9,"عشر":10,"عشرة":10};
+const AR_NEXT="(?:الجاي[ةه]?|الجي|اللي جاي[ةه]?|القادم[ةه]?|المقبل[ةه]?)",AR_MONTH=Object.keys(AR_MONTHS).join("|");
+/* a day name is sure with «ال»; «خميس» and «حد» alone are also a name and "someone" (#13), so they need «يوم» */
+const DAY_NAME="(?:(?:(?:ل|ال)?يوم )?("+AR_DAYS.flat().filter(w=>/^ال/.test(w)).join("|")+")|ل?يوم ("+AR_DAYS.flat().filter(w=>!/^ال/.test(w)).join("|")+"))";
+/* words whose «next week» or «3 December» says what they are about, not when to do them */
+const ABOUT="(?:^|\\s)[لوب]?(?:ال)?(?:خط[ةه]|جدول|تقرير|ملخص|محتوى|مهام|تسكات|أهداف|اهداف|ميزاني[ةه]|حساب|حسابات|"+
+  "فاتور[ةه]|فواتير|مصاريف|أحداث|احداث|أخبار|اخبار|مواعيد|فيديوهات)";
+const ABOUT_SPAN=/(^|\s)(ال)?(مراجع[ةه]|امتحان|امتحانات|حفل|حفل[ةه]|رحل[ةه]|تقييم|[إا]جاز[ةه]|عروض|تخفيضات|جرد|[إا]غلاق)$/;
+const ABOUT_DAY=new RegExp(ABOUT+"$"),ABOUT_PAST=new RegExp(ABOUT+"(?:\\s\\S+)?$");
+/* places and events named after a date: «شارع 26 يوليو», and 6 October is also a city */
+const NAMED_DATE=/(^|\s)(ال)?(ثور[ةه]|حرب|شارع|كوبري|محور|مدين[ةه]|ميدان|جامع[ةه]|مستشفى|طريق)$/;
+const NAMED_6OCT=/(^|\s)(ال)?(توصيل|[أا]وردر|معاين[ةه]|عن|مشوار|زيار[ةه]|معرض|فرع|مكتب|مصنع|سكن|شق[ةه]|عياد[ةه]|مول|سفر|جنب)(?=\s|$)/;
+/* after «يوم 5»: it counts something, or is a day of a challenge, or a month we do not read */
+const NOT_A_DAY=new RegExp("^(?:من(?! (?:فضلك|غير|الساع[ةه]|[0-9٠-٩]))|دقيق[ةه]|دقائق|دقايق|ساع[ةه]|ساعات|يوم|أيام|صفح[ةه]|صفحات|كيلو|كم|لتر|مر[ةه]|مرات|"+
+  "في (?:ال)?(?:تحدي|كورس|برنامج|رحل[ةه]|سلسل[ةه])|رمضان|شوال|شعبان|رجب|محرم|صفر|ربيع|جمادى|ذو|اللي فات|الماضي|السابق)(?=\\s|$)");
+const RANGE_BEFORE=/(^|\s)(من|بين|بعد|إلى|الى|حتى|لحد|لغاي[ةه])$/,RANGE_AFTER=new RegExp("^(?:(?:إلى|الى|حتى|لحد|لغاي[ةه]|ليوم)(?=\\s|$)|"+
+  "[-–]\\s*(?:يوم )?[0-9٠-٩]+(?:\\s+(?:"+AR_MONTH+")|/|\\s*$))");
+/* «بعد يوم طويل», «بعد يوم الخميس», «بعد شهر رمضان»: not one day or one month from now */
+const AFTER_DAY=new RegExp("^(?:ال|(?:"+AR_DAYS.flat().join("|")+"|طويل|شاق|صعب|متعب|كامل|عمل|شغل|تصوير|سفر)(?=\\s|$)|[0-9٠-٩])");
+const AFTER_MONTH=new RegExp("^(?:ال|(?:رمضان|شعبان|رجب|شوال|محرم|صفر|عسل|طويل|كامل|"+AR_MONTH+")(?=\\s|$)|[0-9٠-٩])");
+/* a number that stays in the title is hidden while the rest is read, so it is not taken for the hour or for another date */
+const hideNum=s=>s.replace(/[0-9٠-٩]/g,d=>String.fromCharCode(0xE000+d.charCodeAt(0)));
+const showNum=s=>s.replace(/[\uE030-\uE039\uE660-\uE669]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xE000));
+/* the text says an hour: only then is «3/4» of a meeting a date and not a fraction */
+const HOUR_SAID=/ساع[ةه]\s*[\d٠-٩]|[\d٠-٩][:.][\d٠-٩]{2}|[\d٠-٩]\s*(?:ص|م|صباح|الصبح|الضهر|الظهر|العصر|المغرب|بالليل|بليل|مساءً?|am|pm)(?=[\s،,.؟?!！]|$)|[\d٠-٩]\/[\d٠-٩]+(?:\s.*)?\s[\d٠-٩]{1,2}(?:\s|$)/i;
+const meetDate=(s,now)=>arDate(s,now,MEET_RE.test(s)&&HOUR_SAID.test(s));
+function arDate(s,now,free){
+  const n=s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const at=re=>n.match(new RegExp("(^|[\\s(])"+re+"(?=[\\s،,.:؟?!！)]|$)[،,.:؟?]*"));
+  const plus=k=>new Date(base.getFullYear(),base.getMonth(),base.getDate()+k);
+  const real=(y,mo,d)=>{const x=new Date(y,mo-1,d);return x.getMonth()===mo-1&&x.getDate()===d?x:null};
+  const before=m=>(s.slice(0,m.index)+(m[1]==="("?"(":"")).trim(),after=m=>s.slice(m.index+m[0].length).trim();
+  const found=(m,day)=>({day,rest:(before(m)+" "+after(m).replace(/^[-–]\s+/,"")).replace(/\(\s*\)/g," ").replace(/\s+/g," ").trim()});
+  const keep=m=>{const t=s.slice(0,m.index)+hideNum(s.slice(m.index,m.index+m[0].length))+s.slice(m.index+m[0].length);return arDate(t,now,free)||{keep:t}};
+  const range=m=>RANGE_BEFORE.test(before(m))||RANGE_AFTER.test(after(m));
+  let m=at("(?:(?:في|بتاريخ) )?(20\\d\\d)[/-](\\d{1,2})[/-](\\d{1,2})");
+  if(m){const day=real(+m[2],+m[3],+m[4]);
+    if(day&&day<base&&ABOUT_PAST.test(before(m)))return keep(m);
+    return day&&day>=base&&!range(m)?found(m,day):{bad:true}}
+  // «3 يناير», «يوم 3 يناير 2027», «15/1», «15/1/27», «يوم 15 شهر 1», with the day's name before it or not
+  m=at("((?:في|بتاريخ) )?(?:"+DAY_NAME+" )?(ل?يوم )?(\\d{1,2})(?:\\s*(?:من )?("+AR_MONTH+")(?:\\s+(20\\d\\d))?| شهر (\\d{1,2})|"+
+    "\\s*([/-])\\s*(\\d{1,2})(?:\\s*[/-]\\s*((?:20)?\\d\\d))?)");
+  if(m){
+    const d=+m[6],mo=m[7]?AR_MONTHS[m[7]]:+(m[9]||m[11]),y=+(m[8]||m[12]||0),year=y&&y<100?2000+y:y;
+    const said=!!(m[2]||m[3]||m[4]||m[5]),pre=before(m),slash=!!m[10]&&!said&&!year;
+    const other=m[7]&&((!said&&NAMED_DATE.test(pre))||(d===6&&!m[4]&&!m[5]&&mo===10&&NAMED_6OCT.test(pre)));
+    // «الخميس 5-6» is five to six o'clock
+    const hours=m[10]==="-"&&!year&&!m[2]&&!m[5]&&!(free&&/الساع[ةه]/.test(after(m)));
+    const plain=hours||(slash&&!free&&(d<=12||mo>12||["24/7","16/9","21/9"].includes(d+"/"+mo)));
+    if(other||plain)return keep(m);
+    {
+      let day=null;
+      if(year)day=real(year,mo,d);
+      else for(let i=0;i<9&&!day;i++){const x=real(base.getFullYear()+i,mo,d);if(x&&x>=base)day=x}
+      if(!day)return {bad:true};
+      // nothing is planned in the past, and a day that has just passed is not one a year from now
+      const last=year?day:real(day.getFullYear()-1,mo,d);
+      if(year?day<base:last&&last>plus(-90))return ABOUT_PAST.test(pre)?keep(m):{bad:true};
+      return range(m)?{bad:true}:found(m,day)}}
+  // «يوم 15»: the next 15th. «يوم 5 من التحدي» and «كل يوم 30 دقيقة» are not days
+  m=at("(?:(?:في|بتاريخ) )?ل?يوم (\\d{1,3})( (?:(?:من|في) )?(?:هذا )?الشهر(?: "+AR_NEXT+"| ده| دا| الحالي| هذا)?)?");
+  if(m){
+    if(/(^|\s)كل$/.test(before(m))||NOT_A_DAY.test(after(m)))return keep(m);
+    // «يوم 5 من 30» counts days; in a meeting «يوم 15 من 3 ل 5» is its hours
+    if(!MEET_RE.test(s)&&/^من [0-9٠-٩]/.test(after(m)))return keep(m);
+    const mon=m[3]||"",next=new RegExp(AR_NEXT).test(mon),only=next||/هذا|ده|دا$|الحالي/.test(mon);
+    if(!range(m))for(let i=next?1:0;i<(next?2:only?1:12);i++){
+      const f=new Date(base.getFullYear(),base.getMonth()+i,1),x=real(f.getFullYear(),f.getMonth()+1,+m[2]);
+      if(x&&x>=base)return found(m,x)}
+    return {bad:true}}
+  // «بعد 3 أيام», «بعد يومين», «بعد أسبوع», «بعد شهرين»; not «بعد 3 أيام من التسليم», «بعد يوم الخميس», «بعد شهر رمضان»
+  m=at("بعد (?:(\\d{1,3}|"+Object.keys(AR_NUM).join("|")+") )?(يومين|يوما|يوماً|يومًا|يوم|[أا]يام|تيام|[أا]سبوعين|[أا]سبوع(?:اً|ًا|ا)?|[أا]سابيع|شهرين|شهور|[أا]شهر|شهر(?:اً|ًا|ا)?)");
+  if(m){
+    const next=after(m),two=/ين$/.test(m[3]),one=!m[2]&&!two,week=/سبوع|سابيع/.test(m[3]),month=/شه/.test(m[3]);
+    const ends=!next||/[،,.:]$/.test(m[0])||/^[!！)]/.test(next)||DAY_PART.test(next);
+    const alone=one?/^(يوم|[أا]سبوع|شهر)$/.test(m[3])&&(ends||!(week?/^(ال|طويل|صعب|كامل)/:month?AFTER_MONTH:AFTER_DAY).test(next)&&(week||month||!before(m))):true;
+    if(alone&&!/^(من|ما)(\s|$)/.test(next)){
+      const k=(m[2]?+m[2]||AR_NUM[m[2]]||0:1)*(two?2:1);
+      if(!k)return {bad:true};
+      if(!month)return found(m,plus(week?7*k:k));
+      const f=new Date(base.getFullYear(),base.getMonth()+k,1),len=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();
+      return found(m,new Date(f.getFullYear(),f.getMonth(),Math.min(base.getDate(),len)))}}
+  // «الأسبوع الجاي»: the same day next week, or the day named beside it (a week starts on Saturday)
+  const wk="(?:في )?(?:ال|لل)[أا]سبوع "+AR_NEXT,dow=()=>AR_DAYS.findIndex(a=>a.includes(m[2]||m[3]));
+  m=at(DAY_NAME+" "+wk)||at(wk+" "+DAY_NAME);if(m)return found(m,plus(7-(base.getDay()+1)%7+(dow()+1)%7));
+  m=at(wk);if(m)return ABOUT_DAY.test(before(m))?null:found(m,plus(7));
+  // «الخميس الجاي»: never today
+  m=at(DAY_NAME+" "+AR_NEXT);if(m)return found(m,plus((dow()-base.getDay()+7)%7||7));
+  const span="(?:الشهر|ال[أا]سبوع|السن[ةه])";
+  m=at("(?:في )?(?:(?:[آا]خر|نهاي[ةه]|[أا]ول|بداي[ةه]) "+span+"(?: "+AR_NEXT+")?|(?:ال|لل)(?:شهر|سن[ةه]) "+AR_NEXT+")");
+  return m&&!ABOUT_DAY.test(before(m))&&!ABOUT_SPAN.test(before(m))?{bad:true}:null}
 function parseMeet(raw,now){
   now=now||new Date();
   let s=String(raw).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g," ").trim();
@@ -3263,8 +3359,9 @@ function parseMeet(raw,now){
   const addD=n=>new Date(base.getFullYear(),base.getMonth(),base.getDate()+n);
   let day=null,h=null,mi=0,ampm="",m;
   // dates with numbers first, so their numbers aren't read as the time
-  {m=cut(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);if(m){day=new Date(base.getFullYear(),+m[2]-1,+m[1]);if(day<base)day.setFullYear(day.getFullYear()+1)}}
-  if(!day){m=cut(new RegExp("(\\d{1,2})\\s*("+Object.keys(AR_MONTHS).join("|")+")"));if(m){day=new Date(base.getFullYear(),AR_MONTHS[m[2]]-1,+m[1]);if(day<base)day.setFullYear(day.getFullYear()+1)}}
+  const w=meetDate(s,now);if(w&&w.day){day=w.day;s=w.rest}else if(w&&w.keep)s=w.keep;
+  // «3 - 4» is from three to four: not one hour, so it stays in the title
+  s=s.replace(/(ساع[ةه]\s*)?\d{1,2}\s+[-–]\s+\d{1,2}(?=\s|$)/g,(x,at)=>at?x:hideNum(x));
   const T="(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:و\\s*(نص|ربع|تلت|ثلث))?\\s*(?:(إلا|الا)\\s*(ربع|تلت|ثلث))?";
   const AP="(صباحاً|صباحا|الصبح|الصبحية|صباح|ص|الضهر|الظهر|ضهر|ظهر|العصر|عصر|المغرب|مغرب|بالليل|بليل|الليل|مساءً|مساء|م|pm|am)";
   m=cut(new RegExp("(?:ال)?(?:الساعه|الساعة|ساعة|ساعه)\\s*"+T+"\\s*"+AP+"?(?=\\s|$)","i"))||cut(new RegExp("(?:^|\\s)"+T+"\\s*"+AP+"(?=\\s|$)","i"))||cut(new RegExp("(?:^|\\s)"+T+"(?=\\s|$)"));
@@ -3281,13 +3378,15 @@ function parseMeet(raw,now){
   if(cut(/بعد\s*(بكره|بكرة|بكرا)/))day=addD(2);
   else if(cut(/(بكره|بكرة|بكرا)/))day=addD(1);
   else if(cut(/(النهارده|النهاردة|انهارده|اليوم ده|النهار ده)/))day=addD(0);
-  else if(!day){const w=arDayWord(s);if(w){day=addD(w[0]);s=w[1]}}
+  else if(!day){const d=arDayWord(s);if(d){day=addD(d[0]);s=d[1]}}
   if(!day){for(let i=0;i<7&&!day;i++)for(const w of AR_DAYS[i]){const r=new RegExp("(?:(?:^|\\s)(?:ال)?يوم)"+(BARE_DAY.test(w)?"":"?")+"(?:^|\\s)"+w+"(?=\\s|$)","g");
     const x=[...s.matchAll(r)].find(x=>!(NAME_DAY.test(w)&&!/يوم/.test(x[0])&&/(^|\s)(مع|و|عند)$/.test(s.slice(0,x.index))));
     if(x){s=(s.slice(0,x.index)+" "+s.slice(x.index+x[0].length)).replace(/\s+/g," ").trim();day=addD((i-base.getDay()+7)%7);break}}}
-  cut(/(?:^|\s)يوم(?=\s|$)/);
+  cut(/(?:^|\s)يوم(?=\s|$)(?! [\uE030-\uE039])/);
+  // a date that was not understood: no meeting on a guessed day, the text stays a task (#37)
+  if(!day&&w&&w.bad)return null;
   if(!day){day=addD(0);if(!noTime&&h*60+mi<=now.getHours()*60+now.getMinutes())day=addD(1)}
-  const title=s.replace(/\s+(في|على|الساعة|الساعه)$/,"").trim()||"ميتنج";
+  const title=showNum(s).replace(/\s+(في|على|الساعة|الساعه)$/,"").trim()||"ميتنج";
   const p2=n=>String(n).padStart(2,"0");
   const date=`${day.getFullYear()}-${p2(day.getMonth()+1)}-${p2(day.getDate())}`;
   if(noTime)return {title,date,time:"",partial:true};
@@ -3418,15 +3517,20 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.target.id==="qm-t
 document.addEventListener("click",e=>{if(e.target.closest("[data-qmsave]"))$("#quick-add").requestSubmit()});
 // quick box: understand meetings as you type
 let qaState={t:"",d:"",tm:""};
-function meetPreview(){const m=parseMeet(qaState.t);if(!m)return "";
+function meetPreview(){const m=parseMeet(qaState.t),r=qaDates(qaState.t);
+  // with a deadline it is a task: no meeting fields
+  if(!m||(m.partial&&r.due))return qaNote(r,qaPicked);
   const to=`<span class="qm-to">${calCfg?"هيتضاف على الكالندر لوحده":`هيفتح الكالندر متكتب · <a href="#" data-calsetup="1">اربطه عشان يتضاف لوحده</a>`}</span>`;
   if(m.partial)return `<b>ميتنج:</b> <span>${esc(m.title)}</span> <span class="qm-need">الساعة (اختياري):</span><input type="date" id="qm-date" value="${qaState.d||m.date}" min="${today()}" aria-label="يوم الميتنج"><input type="time" id="qm-time" value="${qaState.tm}" aria-label="ساعة الميتنج"><button class="mini" type="button" data-qmsave="1">ضيف</button><span class="qm-to">من غير ساعة هيتضاف تاسك عادي، وبالساعة هيتسجل ميتنج.</span>${to}`;
   return `<b>ميتنج:</b> ${meetLine(m)}${to}`}
+/* the line under the box after a day is picked from the button; the meeting fields, if they are there, stay as they are */
+function qaMeetLine(){const el=$("#qa-meet");if(!el||$("#qm-time"))return;const h=meetPreview();el.hidden=!h;el.innerHTML=h}
 document.addEventListener("input",e=>{const id=e.target.id;
   if(id==="qm-date"){qaState.d=e.target.value;return}if(id==="qm-time"){qaState.tm=e.target.value;return}
-  if(id!=="qa-title")return;const was=parseMeet(qaState.t);qaState.t=e.target.value;const m=parseMeet(qaState.t);if(!m){qaState.d="";qaState.tm=""}
-  const el=$("#qa-meet");if(!el)return;el.hidden=!m;
-  if(!m||!(was&&was.partial&&m.partial&&$("#qm-time")))el.innerHTML=meetPreview();});
+  if(id!=="qa-title")return;const was=parseMeet(qaState.t);qaState.t=e.target.value;const m=parseMeet(qaState.t);if(!MEET_RE.test(qaState.t)){qaState.d="";qaState.tm=""}
+  const el=$("#qa-meet");if(!el)return;const h=meetPreview();el.hidden=!h;
+  if(!h.includes("qm-time")||!(was&&was.partial&&$("#qm-time")))el.innerHTML=h;
+  else if(!qaState.d)$("#qm-date").value=m.date;});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nreopen]");if(!b)return;if(await writeNote(b.dataset.nreopen,{resolved:false,resolvedAt:null}))toast("رجعت للنوتس")});
 /* ---- trash ---- */
 let trash=[], trashCol=null;
@@ -4473,19 +4577,44 @@ const mi=(attrs,label,{checked,dot,hint}={})=>`<button type="button" role="menui
 
 const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"};
 let qaAreaSel="", qaDaySel=null, qaCtx="";
+let qaPicked=false;   // the day was chosen from the button, not filled in by the page
 const DAYW=[["الحد","الأحد"],["الاتنين","الإثنين","الاثنين"],["التلات","الثلاثاء","التلاتاء"],["الأربع","الأربعاء","الاربع","الاربعاء"],["الخميس"],["الجمعة","الجمعه"],["السبت"]];
-function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
+function qaParseDay(s,now){const W="(^|\\s)(%s)(?=[\\s،,.:؟?!！]|$)[،,.:؟?]*";
+  now=now||new Date(today()+"T12:00");
+  const plusDays=n=>ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+n)),today0=plusDays(0);
   const tryW=(re,day)=>{const r=new RegExp(W.replace("%s",re));if(r.test(s)){return [day,s.replace(r," ").replace(/\s+/g," ").trim()]}return null};
   const ar=()=>{const w=arDayWord(s);return w&&[plusDays(w[0]),w[1]]};
-  return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
-    DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
+  const written=()=>{const w=arDate(s,now);return w&&w.day?[ymd(w.day),showNum(w.rest)]:null};
+  return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today0)||ar()||written()||
+    DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")(?! (?:اللي فات|الماضي|السابق))",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
+/* What the quick boxes read in a title (#37): the day, a deadline («قبل الخميس»), and the title without them.
+   unread: the words are a date but not one we can place, so the task gets no day and the page says so. */
+function qaDates(s,now){
+  now=now||new Date(today()+"T12:00");
+  let due="",rest=s;
+  const b=s.match(/(^|\s)قبل\s+/);
+  if(b){
+    // the longest words right after «قبل» that are nothing but a date
+    const tail=s.slice(b.index+b[0].length).trim().split(/\s+/),head=s.slice(0,b.index).trim(),t0=ymd(now);
+    for(let k=Math.min(tail.length,6);k&&!due;k--){
+      const words=tail.slice(0,k).join(" "),[d,left]=qaParseDay(words,now),after=tail.slice(k).join(" ");
+      const stop=/^ل?يوم [\d٠-٩]+$/.test(words)?NOT_A_DAY:/^(اللي فات|الماضي|السابق)(?=\s|$)/;
+      if(d&&d>t0&&!left&&(head||after)&&!stop.test(after)){due=d;rest=(head+" "+after).trim()}}}
+  const [day,title]=qaParseDay(rest,now);
+  const w=day||due?null:meetDate(rest,now);
+  return {day:day||"",due,rest:day&&title?title:rest,unread:!!(w&&w.bad)}}
+/* the day the new task gets: the one written, the one chosen in the box, or none when a date was written but not read */
+const qaDayFor=(r,chosen,picked)=>r.day||(r.unread&&!picked?"":chosen);
+/* the line under the box about a deadline or a date that was not read */
+const qaNote=(r,picked)=>r.due?`<b>الموعد النهائي:</b> <span>${esc(fmtDay(r.due))}</span>`:
+  r.unread?`<span>لم نفهم التاريخ، ${picked?"وسيبقى اليوم الذي اخترته":"فستُحفظ المهمة بدون يوم. اختر اليوم من الزر"}.</span>`:"";
 function qaDefaults(){const k=navKey()+"|"+today();if(qaCtx===k)return;qaCtx=k;
-  qaDaySel=qaDayDefault();qaAreaSel=qaAreaDefault()}
+  qaDaySel=qaDayDefault();qaPicked=false;qaAreaSel=qaAreaDefault()}
 /* where I am decides the day and the section: today's box and the «+» sheet (#121) share this */
 const qaDayDefault=()=>view==="today"?today():view==="upcoming"?plusDays(1):"";
 function qaAreaDefault(){let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
   return view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
-function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day=pd||qaDaySel;const bang=qaBang(qaState.t||"");const pri=bang?"red":qaPick;
+function quickAdd2(){qaDefaults();const read=qaDates(qaState.t||"");const day=qaDayFor(read,qaDaySel,qaPicked);const bang=qaBang(qaState.t||"");const pri=bang?"red":qaPick;
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>
     <input id="qa-title" maxlength="160" placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !" aria-label="تاسك جديد" value="${esc(qaState.t)}">
@@ -4496,8 +4625,8 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
       <button type="button" class="qa-t ${day?"on":""}" id="qa-daybtn" aria-haspopup="menu" aria-expanded="false" title="اليوم"><span id="qa-daylbl">${esc(dayLabel(day))}</span></button>
       <button type="button" class="qa-t qa-more" data-qamore="1" aria-label="افتحه بكل التفاصيل" title="بكل التفاصيل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
       <button class="btn${meetEdit?"":" primary"} qa-go" type="submit">أضف</button></div>
-  </form><div class="qa-meet" id="qa-meet" ${parseMeet(qaState.t)?"":"hidden"}>${meetPreview()}</div>`}
-function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;const [pd]=qaParseDay(s);const day=pd||qaDaySel;const pri=qaBang(s)?"red":qaPick;
+  </form><div class="qa-meet" id="qa-meet" ${meetPreview()?"":"hidden"}>${meetPreview()}</div>`}
+function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;const read=qaDates(s),pd=read.day;const day=qaDayFor(read,qaDaySel,qaPicked);const pri=qaBang(s)?"red":qaPick;
   const pb=$("#qa-pri");if(pb){pb.className="qa-t qa-pri p-"+pri;pb.innerHTML=`<i class="pdot p-${pri}"></i>`;pb.setAttribute("aria-label","اللون: "+PRI_N[pri]);pb.title="اللون: "+PRI_N[pri]}
   const dl=$("#qa-daylbl");if(dl){dl.textContent=dayLabel(day);dl.parentElement.classList.toggle("on",!!day);dl.parentElement.classList.toggle("auto",!!pd)}
   const al=$("#qa-arealbl");if(al)al.textContent=AREA[qaAreaSel]||"";const kl=$("#qa-kindlbl");if(kl)kl.textContent=qaKindName()||"النوع";const sel=$("#qa-area");if(sel)sel.value=qaAreaSel;
@@ -4512,8 +4641,8 @@ document.addEventListener("click",e=>{
       `<label class="pop-date">يوم تاني<input type="date" id="qa-date-in" min="${today()}" value="${qaDaySel&&qaDaySel>today()?qaDaySel:""}"></label>`,"اليوم");return}
   const p=e.target.closest("[data-qapri]");if(p){qaPick=p.dataset.qapri;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}
   const a=e.target.closest("[data-qaarea]");if(a){qaAreaSel=a.dataset.qaarea;qaKindSel="";try{localStorage.setItem("qaArea",qaAreaSel)}catch(_){}paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}
-  const d=e.target.closest("[data-qaday]");if(d){qaDaySel=d.dataset.qaday;paintQa();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}},true);
-document.addEventListener("change",e=>{if(e.target.id==="qa-date-in"&&e.target.value){qaDaySel=e.target.value;paintQa();closeMenu(true);const i=$("#qa-title");if(i)i.focus()}});
+  const d=e.target.closest("[data-qaday]");if(d){qaDaySel=d.dataset.qaday;qaPicked=true;paintQa();qaMeetLine();setTimeout(()=>{const i=$("#qa-title");if(i)i.focus()},0);return}},true);
+document.addEventListener("change",e=>{if(e.target.id==="qa-date-in"&&e.target.value){qaDaySel=e.target.value;qaPicked=true;paintQa();qaMeetLine();closeMenu(true);const i=$("#qa-title");if(i)i.focus()}});
 
 function todayView(todayList,doneToday){
   const late=todayList.filter(t=>!t.repeat&&!isLong(t)&&t.planDate&&t.planDate<today());
@@ -8618,6 +8747,7 @@ const NEWS=[
 ,{id:"2026-12-27-watch-home",items:["صفحة «المشاهدة» أصبحت أقصر: المثبت والاستماع أولًا، ثم ما توقفت عنده وما أضفته حديثًا، ثم قوائمك.","داخل القائمة يمكنك ترتيب الفيديوهات واختيار قناة واحدة، ويظهر 20 في كل مرة.","اختر طريقة العرض: «بطاقات» أو «عمودان»."]}
 ,{id:"2026-12-27-watch-phone",items:["أثناء الكتابة على الهاتف يبقى الفيديو ظاهرًا فوق لوحة المفاتيح، ولإنهاء الكتابة اضغط «إنهاء الكتابة».","زر «+» في صفحة المشاهدة على الهاتف يضيف رابطًا.","في المشغل المصغر زر جديد للعودة إلى صفحة الفيديو.","على الكمبيوتر صارت أزرار المشغل المصغر بجانب الفيديو، ويمكن سحبه من شريطه بسهولة."]}
 ,{id:"2026-12-29-ledger-review",items:["المالية: التعديل من جهازين على المعاملة نفسها أو المحفظة نفسها يبقى كله.","استيراد الملف يسألك عن المعاملات التي تشبه ما عندك، حتى لو تغيّر وصفها."]}
+,{id:"2026-12-29-quick-dates",items:["خانة الإضافة تفهم الآن «يوم 15» و«3 يناير» و«بعد 10 أيام» و«الأسبوع القادم»، للمهام والاجتماعات.","اكتب «قبل الخميس» ليصبح الخميس الموعد النهائي للمهمة.","لو كتبت تاريخاً لم نفهمه، نقول لك ذلك ونحفظ المهمة بدون يوم، ولا نضعها على اليوم."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -8657,7 +8787,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="269297098341";
+const NV_ID="685255572321";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8800,14 +8930,16 @@ document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{localStora
 /* One save path for today's box and the «+» sheet (#121). qaRead takes what was typed: «!», a day word, a meeting.
    For a meeting with no time: date is the day the user picked in its date field, shown is what that field shows. With no time
    it is a task, and only a picked date moves it: the pre-filled one must not replace the chosen day. */
-function qaRead(title,{day,pri,date,shown,time}){
+function qaRead(title,{day,picked,pri,date,shown,time}){
   if(qaBang(title)&&!meetFull(title.replace(/[!！]/g,""))){pri="red";title=title.replace(/^\s*[!！]+\s*|\s*[!！]+\s*$/g,"").trim();if(!title)return null}
-  {const [pd,rest]=qaParseDay(title);if(pd&&rest&&!meetFull(title)){day=pd;title=rest}}
+  let due="",unread=false;
+  if(!meetFull(title)){const r=qaDates(title);day=qaDayFor(r,day,picked);title=r.rest;due=r.due;unread=r.unread}
   let meet=parseMeet(title);
+  if(meet&&meet.partial&&due)meet=null;
   if(meet&&meet.partial){
     if(!time){meet=null;if(date)day=date}
     else{const d=date||shown||meet.date;meet={title:meet.title,date:d,time:pmFix(d,time)}}}
-  return {title,day,pri,meet}}
+  return {title,day,due,unread,pri,meet}}
 /* null = not saved. Nothing may be awaited before window.open: the calendar page opens only inside the tap. */
 async function qaStore(r,{area,kind,client,extra}){
   const mt=r.meet;
@@ -8815,12 +8947,12 @@ async function qaStore(r,{area,kind,client,extra}){
     const id="m"+sid();try{await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()})}catch(_){return null}
     if(calCfg){calSave(id,true);return {meet:mt,undo:null}}
     return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
-  const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
+  const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:r.due||"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
   return {id:nid,undo:undoAdd(nid)}}
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="quick-add")return;e.preventDefault();
   const inp=$("#qa-title"),typed=inp.value.trim();if(!typed)return;
-  const read=qaRead(typed,{day:qaDaySel,pri:qaPick,date:qaState.d,shown:$("#qm-date")&&$("#qm-date").value,time:qaState.tm||($("#qm-time")&&$("#qm-time").value)});
+  const read=qaRead(typed,{day:qaDaySel,picked:qaPicked,pri:qaPick,date:qaState.d,shown:$("#qm-date")&&$("#qm-date").value,time:qaState.tm||($("#qm-time")&&$("#qm-time").value)});
   inp.value="";if(!read)return;
   qaPick="blue";justAdded=Date.now();
   qaState={t:"",d:"",tm:""};$("#qa-meet").hidden=true;$("#qa-meet").innerHTML="";
@@ -8828,7 +8960,8 @@ document.addEventListener("submit",async e=>{
   if(!saved){if(!inp.value)inp.value=qaState.t=typed;if(read.meet)toast("تعذّر الحفظ. أعد المحاولة.");return}
   if(saved.meet){if(saved.undo)toast(`الميتنج اتسجل: ${dayName(saved.meet.date)} ${fmtTime(saved.meet.time)}`,saved.undo);return}
   render();paintQa();const nid=saved.id,qaDay=read.day;
-  if(tasks.some(x=>x.id===nid))toast(qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[area]||"")+"»",saved.undo,nid);
+  const say=read.unread?" لم نفهم التاريخ المكتوب.":read.due?" · الموعد النهائي: "+fmtDay(read.due):"";
+  if(tasks.some(x=>x.id===nid))toast((qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[area]||"")+"»")+say,saved.undo,nid);
 });
 /* ===== countdown (#110): cards that count the days to or since a date =====
    Optional, off by default. One document holds everything: config/countdowns {on, items:[{id,t,d,time,rep,unit,look,bg,pin}]}. */
@@ -10582,7 +10715,7 @@ function capBuild(){
   el.addEventListener("input",e=>{if(e.target.id==="cap-title")capPaint();if(e.target.id==="cap-day-in")capTyped(e.target.value);if(e.target.id==="cap-date")cap.date=e.target.value;if(e.target.id==="cap-time")cap.time=e.target.value});
   return el}
 /* a typed date passes through years like 0002: only a day that has not passed counts, and nothing is rebuilt under the field */
-function capTyped(v){if(v<today())return;cap.day=v;cap.date="";$("#cap-daylbl").textContent=capDay(v);$("#cap-day").classList.add("on");$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(v));
+function capTyped(v){if(v<today())return;cap.day=v;cap.picked=true;cap.date="";$("#cap-daylbl").textContent=capDay(v);$("#cap-day").classList.add("on");$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(v));
   document.querySelectorAll("#cap [data-capday]").forEach(b=>b.setAttribute("aria-pressed","false"))}
 function capFit(){const el=$("#cap-back"),v=window.visualViewport;if(!el||el.hidden||!v)return;el.style.top=v.offsetTop+"px";el.style.height=v.height+"px"}
 if(window.visualViewport){visualViewport.addEventListener("resize",capFit);visualViewport.addEventListener("scroll",capFit)}
@@ -10591,7 +10724,7 @@ const capIsOpen=()=>{const el=$("#cap-back");return !!el&&!el.hidden};
 function capOpen(){if(ghScreen)return;if(!loaded){toast("جارٍ التحميل…");return}
   const el=$("#cap-back")||capBuild();if(!el.hidden){$("#cap-title").focus();return}
   const draft=!!$("#cap-title").value;   // words kept from last time keep their kind, day, meeting fields and error line
-  cap={...cap,...(draft?{}:{kind:"task",day:qaDayDefault(),date:"",time:""}),area:qaAreaDefault(),client:view==="clients"&&clOpen?clOpen:"",project:view==="project"?projId:"",opts:"",undo:null,opener:document.activeElement};
+  cap={...cap,...(draft?{}:{kind:"task",day:qaDayDefault(),picked:false,date:"",time:""}),area:qaAreaDefault(),client:view==="clients"&&clOpen?clOpen:"",project:view==="project"?projId:"",opts:"",undo:null,opener:document.activeElement};
   if(cap.client)cap.area="work";
   closeSide();$("#cap-done").hidden=true;if(!draft)$("#cap-err").hidden=true;el.hidden=false;document.body.classList.add("cap-on");
   capFit();capPaint();$("#cap-title").focus()}
@@ -10601,14 +10734,14 @@ function capPaint(){const inp=$("#cap-title"),text=inp.value,idea=cap.kind==="id
   inp.placeholder=idea?"اكتب الفكرة":"اكتب المهمة";inp.setAttribute("aria-label",inp.placeholder);inp.maxLength=idea?1000:160;
   document.querySelectorAll("#cap [data-capkind]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.capkind===cap.kind));
   document.querySelector('#cap [data-capkind="idea"]').hidden=mnHidden("notes");
-  const [pd]=idea?[null]:qaParseDay(text),day=pd||cap.day;
+  const read=qaDates(idea?"":text),pd=read.day,day=qaDayFor(read,cap.day,cap.picked),note=qaNote(read,cap.picked);
   $("#cap-day").hidden=idea;$("#cap-daylbl").textContent=capDay(day);$("#cap-day").classList.toggle("on",!!day);$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(day));$("#cap-day").setAttribute("aria-expanded",cap.opts==="day");
   $("#cap-area").hidden=idea||!!p;$("#cap-arealbl").textContent=AREA[cap.area]||"";$("#cap-area").setAttribute("aria-label","القسم: "+(AREA[cap.area]||""));$("#cap-area").setAttribute("aria-expanded",cap.opts==="area");
   const ctx=p?"المشروع: "+clip(p.title,28):cap.client&&cap.area==="work"?"العميل: "+clip(cap.client,28):"",cb=$("#cap-ctx");
   cb.hidden=idea||!ctx;cb.textContent=ctx?ctx+" ✕":"";cb.setAttribute("aria-label",ctx?"إزالة "+ctx:"");
   $("#cap-hint").textContent=idea?"تُحفظ في الملاحظات كما كتبتها.":"اكتب «غداً» لتحديد اليوم، و«!» للمهم.";
   const box=$("#cap-meet"),m=idea?null:parseMeet(text);
-  if(!m){cap.date="";cap.time="";box.hidden=true;box.innerHTML=""}
+  if(!m||(m.partial&&read.due)){if(idea||!MEET_RE.test(text)){cap.date="";cap.time=""}box.hidden=!note;box.innerHTML=note}
   else if(!m.partial){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> ${meetLine(m)}`}
   else{const d=cap.date||pd||cap.day||m.date;   // the field shows the day this would be saved on
     if(!$("#cap-time")){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> <label>اليوم <input type="date" id="cap-date" min="${today()}" value="${esc(d)}"></label> <label>الساعة (اختياري) <input type="time" id="cap-time" value="${esc(cap.time)}"></label>`}
@@ -10627,7 +10760,7 @@ function capClick(e){
   else if(b.id==="cap-area")cap.opts=cap.opts==="area"?"":"area";
   else if(b.id==="cap-ctx"){cap.client="";cap.project=""}
   else if(b.dataset.caparea){cap.area=b.dataset.caparea;cap.opts="";try{localStorage.setItem("qaArea",cap.area)}catch(_){}}
-  else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.date="";cap.opts=""}
+  else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.picked=true;cap.date="";cap.opts=""}
   capPaint();$("#cap-title").focus()}
 /* #92: never a plain «saved» while the words are only on this device. GitHub's store tells it in held(), an account in onlyHere(). */
 function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على الجهاز: لا تغلق الصفحة)";
@@ -10635,7 +10768,7 @@ function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على
   return db.authBad||(db.fatal&&db.fatal())?" (على هذا الجهاز فقط، راجع التنبيه أعلى الصفحة)":" (على هذا الجهاز، ويُرسل لاحقاً)"}
 async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!text)return;
   const idea=cap.kind==="idea";let r=null,p=null,read=null;
-  if(!idea){read=qaRead(idea?text:text.slice(0,160),{day:cap.day,pri:"blue",date:cap.date,shown:$("#cap-date")&&$("#cap-date").value,time:cap.time});if(!read)return;p=capProject()}
+  if(!idea){read=qaRead(idea?text:text.slice(0,160),{day:cap.day,picked:cap.picked,pri:"blue",date:cap.date,shown:$("#cap-date")&&$("#cap-date").value,time:cap.time});if(!read)return;p=capProject()}
   inp.value="";$("#cap-err").hidden=true;$("#cap-done").hidden=true;cap.opts="";
   const def=qaDayDefault();
   if(idea){const id="n"+sid();
@@ -10644,9 +10777,9 @@ async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!t
   else{const area=p?p.area:cap.area,k=wtKindFor(area);
     r=await qaStore(read,p?{area,kind:p.kind||"",client:p.client||"",extra:{parentId:p.id}}
       :{area,kind:k&&(KINDS[area]||[]).some(x=>x[0]===k)?k:"",client:area==="work"?cap.client||findClient(read.title):""});
-    if(r)r.label=r.meet?`اجتماع ${dayName(r.meet.date)} ${fmtTime(r.meet.time)}`:capDay(read.day)}
+    if(r)r.label=r.meet?`اجتماع ${dayName(r.meet.date)} ${fmtTime(r.meet.time)}`:capDay(read.day)+(read.unread?" (لم نفهم التاريخ المكتوب)":read.due?" · الموعد النهائي: "+fmtDay(read.due):"")}
   if(!r){inp.value=inp.value?text+" "+inp.value:text;$("#cap-err").hidden=false;capPaint();return}
-  cap.day=def;cap.date="";cap.time="";cap.undo=r.undo;
+  cap.day=def;cap.picked=false;cap.date="";cap.time="";cap.undo=r.undo;
   $("#cap-done-t").textContent="✓ تم الحفظ: "+r.label+capHeld();
   $("#cap-undo").hidden=!r.undo;$("#cap-done").hidden=false;
   render();capPaint()}
