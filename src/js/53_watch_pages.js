@@ -15,7 +15,7 @@ function wvAt(at){
   /* Back, or the page above an item: as it was left */
   const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab;wvSort=was.sort;wvChan=was.chan;wvShown=was.shown}
   if(at===null)wvFullPaint()}
-function wvKeep(){wvKept[wvRoute()]={ids:wvList?wvLine:[],y:wvTyping&&wvWas?wvWas.y:scrollY,q:wvQ,tab:wvTab,sort:wvSort,chan:wvChan,shown:wvShown}}
+function wvKeep(){wvKept[wvRoute()]={ids:wvList?wvShownIds:[],y:wvTyping&&wvWas?wvWas.y:scrollY,q:wvQ,tab:wvTab,sort:wvSort,chan:wvChan,shown:wvShown}}
 function wvRoute(){return wvId?"watch/item/"+wvId+(wvFull?"/full":""):wvList?"watch/list/"+wvList:"watch"}
 /* what the browser's tab and history call this page */
 function wvPageName(){const v=wvVideo(),l=wvLists.find(x=>x.id===wvList);return v?wvTitle(v):l?l.title:""}
@@ -155,7 +155,7 @@ function wvResults(){
     const all=(wvList?wvIn(wvList):[...watchList].sort(newest)).filter(x=>(!wvList||wvDoneIs(x)===(wvTab==="done"&&!wvHears(wvList)))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
     const chans=wvList?[...new Set(all.map(x=>x.channel).filter(Boolean))]:[],chan=chans.length>1&&chans.includes(wvChan)?wvChan:"";
     const l=wvList?wvOrder(all,wvSort,chan):all;
-    wvLine=l.map(x=>x.id);
+    wvShownIds=l.map(x=>x.id);
     const chip=(key,val,name,on)=>`<button type="button" class="chip" data-wv-${key}="${esc(val)}" aria-pressed="${on}" dir="auto">${esc(name)}</button>`;
     const sorts=wvList&&all.length>1?`<div class="wv-filter" role="group" aria-label="الترتيب">${[["new","الأحدث"],["old","الأقدم"],["short","الأقصر"]].map(([k,n])=>chip("sort",k,n,wvSort===k)).join("")}</div>`:"";
     const by=chans.length>1?`<div class="wv-filter" role="group" aria-label="القناة">${chip("chan","","كل القنوات",!chan)}${chans.map(c=>chip("chan",c,c,chan===c)).join("")}</div>`:"";
