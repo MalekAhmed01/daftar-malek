@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-MlJeLgHh7cZymZV44pPb96Q6pCHxJI6mwLDGFPTD+W8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-oTYFAXKDtkSbI5Onrwa2nHb/aVGJ1rVsADyPMqLnpj4=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -731,7 +731,9 @@ html body.dz.dock-off #dk-show{display:block;position:fixed;left:14px;top:12px;z
 html body .ds-top .dk-hide{float:left;margin-inline-start:8px}
 html body #editor #f-title{display:block;width:100%;resize:none;overflow:hidden;min-height:0;font-family:inherit;line-height:1.4;word-break:break-word}
 html body .task.long-line .pj-link{cursor:pointer;color:var(--accent);background:transparent;border:0;font:inherit;font-size:inherit;padding:0 2px}
-html body .pj-nx1{font-size:13px;color:var(--muted);margin-inline-start:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+html body .pj-nx1{display:inline-flex;gap:4px;font-size:13px;color:var(--muted);margin-inline-start:8px;white-space:nowrap;overflow:hidden;max-width:40%}
+/* the name in a box of its own: an English one is cut at its end, not at its start (#148) */
+.pj-nx1 i{flex:none;font-style:normal}.pj-nx1 bdi{min-width:0;overflow:hidden;text-overflow:ellipsis}.pj-nx b{unicode-bidi:isolate}
 html body .pj-learn .pj-lhint{font-size:13px;color:var(--muted);padding:2px 4px 6px}
 html body .pop .pop-date{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;min-height:40px}
 html body .pop .pop-date input{width:auto;min-height:34px;font-size:15px}
@@ -1682,6 +1684,7 @@ header{flex-wrap:wrap!important}
 .nc{font-style:normal;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 header .h-title{flex:1;min-width:0}
 header #view-title{margin:0;font-size:26px;line-height:1.25;outline:none}
+@media (max-width:600px){header #view-title.longer{font-size:20px}}
 header .date:empty{display:none}
 .test-flag{align-self:flex-start;font-size:13px!important;padding:4px 12px!important;border-radius:99px!important}
 .h-date{font-size:13px;color:var(--muted);font-weight:400;margin-inline-start:8px}
@@ -2074,7 +2077,7 @@ body:has(#ct-ask:not([hidden])) .toast{bottom:calc(var(--ask-top,140px) + 8px)}
 .cdn-form .btn{min-height:44px}
 .cdn-pin{font:inherit;width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--sheet);color:var(--ink);cursor:pointer;text-align:start}
 .cdn-pin.cdn-blue{background-color:#2557B8;color:#FBF8F1}.cdn-pin.cdn-red{background-color:#B83024;color:#FBF8F1}.cdn-pin.cdn-black{background-color:#2B2824;color:#FBF8F1}.cdn-pin.cdn-orange{background-color:#E07A2E;color:#24201B}.cdn-pin.cdn-photo{color:#FBF8F1}
-.cdn-pt{flex:1;min-width:0}.cdn-pt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
+.cdn-pt{flex:1;min-width:0}.cdn-pt b{text-align:right;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
 /* the main column is for the tasks: with the side panel open these are in it */
 body.dock-on #view :is(.ds-bar,.ds-card,.cdn-pin){display:none}html body aside#dock-empty .ds-card[role=region]{flex-wrap:wrap}#view .cdn-pin{margin-top:18px}#dock-empty :is(.ds-bar,.cdn-pin){margin:0}
 /* the number and its words, first from the right; the width is held so the name does not move as it counts */
@@ -3179,7 +3182,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   if(t.lessonOf&&!inProj){const lc=tasks.find(x=>x.id===t.lessonOf);if(lc)meta.push(`<span class="tag parent-of">↳ ${esc(clip(lc.title))}</span>`)}
   if(t.course){const [d,n]=courseCount(t.course);
     meta.push(`<button type="button" class="subprog" data-expand="c:${esc(t.id)}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
-    {const nx=courseNext(t.course);if(nx&&t.status!=="done")meta.push(`<span class="tag next-les">الجاي: ${esc(clip(nx.l.t,34))}</span>`)}}
+    {const nx=courseNext(t.course);if(nx&&t.status!=="done")meta.push(`<span class="tag next-les">الجاي: <bdi>${esc(clip(nx.l.t,34))}</bdi></span>`)}}
   {const p=personOf(t);if(p)meta.push(`<span class="tag who">مع ${esc(p.name)}</span>`)}
   if(t.book&&t.status!=="done"&&t.book.total)meta.push(`<span class="tag next-les">ص ${Math.min(t.book.page||0,t.book.total)} من ${t.book.total}</span>`);
   if(subs.length){const d=subs.filter(s=>s.status==="done").length;
@@ -4839,7 +4842,7 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
   return `<button type="button" class="h-link pj-back" data-nav="proj">‹ المشاريع</button>
     <section class="section pj-head"><div class="pj-meta"><span>${esc(AREA[t.area]||"")}${t.client?" · "+esc(t.client):""}</span>${p.n?`<span class="pj-n">${p.d} من ${p.n}${p.unit?" "+p.unit:""}</span>`:""}</div>
       ${p.n?`<span class="pj-bar big"><i style="width:${pct}%"></i></span>`:""}
-      ${p.next?`<div class="pj-nx"><span>الجاي: <b>${esc(p.next)}</b></span>${nextBtn}</div>`:""}
+      ${p.next?`<div class="pj-nx"><span>الجاي: <b dir="auto">${esc(p.next)}</b></span>${nextBtn}</div>`:""}
       ${pjMetaBlock(t)}
       ${t.notes?`<div class="pj-notes" dir="auto">${esc(t.notes)}</div>`:""}
       <div class="pj-acts"><button type="button" class="h-link" data-edit="${esc(t.id)}">${t.notes?"عدّل الهدف والتفاصيل":"اكتب الهدف والتفاصيل"}</button></div></section>
@@ -5436,7 +5439,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
       inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${esc(t.id)}">كمان ${open.length-shown.length} ›</button>`:"")+
         `<form class="inline pj-add pj-in" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
   return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t" dir="auto">${esc(t.title)}</span></button>
-      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
+      <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1"><i>الجاي:</i> <bdi>${esc(clip(p.next,50))}</bdi></span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
 const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",analytics:"analytics",watch:"watch",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
 /* the shared clients (44_shared.js): the token of an invite link that was opened (#/invite/…), and whether the page shows only them, with no notebook */
@@ -5457,7 +5460,8 @@ function routeSync(push){const h="#/"+routeKey().split("/").map(encodeURICompone
   try{history.scrollRestoration="manual"}catch(_){}
   routeLast=routeKey();routeTitle()}
 function routeTitle(){
-  const t=document.getElementById("view-title");if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
+  const t=document.getElementById("view-title");if(t)t.classList.toggle("longer",t.textContent.length>45);   // smaller on a phone (#148)
+  if(t&&t.textContent){const n=(view==="watch"&&wvPageName()||t.textContent)+" · "+(((typeof appName!=="undefined"&&appName)||"").trim()||APP_DEFAULT);if(document.title!==n)document.title=n}}
 /* where each page was left, for «back» (the watch page keeps its own, wvKept). routeLast: the page on screen, as last written in the address:
    on «back» the address has already changed things by the time the page is left (keyFromHash) */
 const routeY={};let routeLast="";
@@ -8844,6 +8848,7 @@ const NEWS=[
 ,{id:"2026-12-29-ledger-review",items:["المالية: التعديل من جهازين على المعاملة نفسها أو المحفظة نفسها يبقى كله.","استيراد الملف يسألك عن المعاملات التي تشبه ما عندك، حتى لو تغيّر وصفها."]}
 ,{id:"2026-12-29-nothing-lost",items:["لو أغلق الهاتف الدفتر وأنت تعدّل ملفاً في المكتبة، يرجع تعديلك عندما تفتح الملف من جديد.","لو تغيّر ملف في Obsidian وهو مفتوح هنا، لا يُكتب فوقه، ونقول لك ذلك.","المهمة الفرعية التي كتبتها ولم تضغط Enter تُضاف عند إغلاق المهمة.","لو لم يرد التقويم عند حذف اجتماع أو تعديله، نعيد المحاولة وحدنا. ولمنع تكرار الموعد: افتح إعدادات التقويم، انسخ الكود من جديد، وضعه مكان القديم في Google ثم انشر نسخة جديدة منه."]}
 ,{id:"2026-12-29-quick-dates",items:["خانة الإضافة تفهم الآن «يوم 15» و«3 يناير» و«بعد 10 أيام» و«الأسبوع القادم»، للمهام والاجتماعات.","اكتب «قبل الخميس» ليصبح الخميس الموعد النهائي للمهمة.","لو كتبت تاريخاً لم نفهمه، نقول لك ذلك ونحفظ المهمة بدون يوم، ولا نضعها على اليوم."]}
+,{id:"2026-12-30-long-names",items:["اسم المشروع الطويل لا يملأ شاشة الهاتف، والخطوة القادمة المكتوبة بالإنجليزية تظهر من أولها."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -8883,7 +8888,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="250976525892";
+const NV_ID="733905323892";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9186,7 +9191,7 @@ function cdnPinIn(it){
   const T=today(),d=cdnNext(it,T),n=cdnLeft(it,T),end=cdnEnd(it,d),now=Date.now(),l=it.time&&end>now?cdnNear(cdnParts(now,end)):null;
   const when=n===0||n===1?(n?"بكره":"النهارده")+(it.time?" "+fmtTime(it.time):""):cdnDate(end,it.time),past=!n&&it.time&&!l;
   const num=l?`<span class="cdn-u"><b>${esc(l[0])}</b> <small>${l[1]}</small></span>`:past?`<b class="cdn-now">جه وقته</b>`:cdnNum(it,n),word=l||n>0?"باقي":n<0?"عدّى":"";
-  return {html:`<span class="cdn-pk"><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>${l&&l[2]?`<span class="cdn-ps">${l[2]}</span>`:""}</span><span class="cdn-pt"><b>${esc(it.t)}</b>${n||it.time?`<small>${esc(when)}</small>`:""}</span>`,
+  return {html:`<span class="cdn-pk"><span class="cdn-pw">${word}</span><span class="cdn-n">${num}</span>${l&&l[2]?`<span class="cdn-ps">${l[2]}</span>`:""}</span><span class="cdn-pt"><b dir="auto">${esc(it.t)}</b>${n||it.time?`<small>${esc(when)}</small>`:""}</span>`,
     say:[it.t,l?word+" "+l[3]:past?"جه وقته":n?word+" "+Math.abs(n)+" "+cdnDayW(Math.abs(n)):"",when].filter(Boolean).join("، ")}}
 function cdnPin(){const it=cdnOn&&cdnItems.find(x=>x.pin);if(!it)return "";const p=cdnPinIn(it);
   const b=cdnBack(cdnEl("button","cdn-pin"+(it.bg?" cdn-pic cdn-"+it.bg:"")),it);b.type="button";b.dataset.nav="countdown";b.setAttribute("aria-label",p.say);b.innerHTML=p.html;return b.outerHTML}
