@@ -44,14 +44,14 @@ function capPaint(){const inp=$("#cap-title"),text=inp.value,idea=cap.kind==="id
   inp.placeholder=idea?"اكتب الفكرة":"اكتب المهمة";inp.setAttribute("aria-label",inp.placeholder);inp.maxLength=idea?1000:160;
   document.querySelectorAll("#cap [data-capkind]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.capkind===cap.kind));
   document.querySelector('#cap [data-capkind="idea"]').hidden=mnHidden("notes");
-  const [pd]=idea?[null]:qaParseDay(text),day=pd||cap.day;
+  const read=qaDates(idea?"":text),pd=read.day,day=qaDayFor(read,cap.day),note=qaNote(read,cap.day);
   $("#cap-day").hidden=idea;$("#cap-daylbl").textContent=capDay(day);$("#cap-day").classList.toggle("on",!!day);$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(day));$("#cap-day").setAttribute("aria-expanded",cap.opts==="day");
   $("#cap-area").hidden=idea||!!p;$("#cap-arealbl").textContent=AREA[cap.area]||"";$("#cap-area").setAttribute("aria-label","القسم: "+(AREA[cap.area]||""));$("#cap-area").setAttribute("aria-expanded",cap.opts==="area");
   const ctx=p?"المشروع: "+clip(p.title,28):cap.client&&cap.area==="work"?"العميل: "+clip(cap.client,28):"",cb=$("#cap-ctx");
   cb.hidden=idea||!ctx;cb.textContent=ctx?ctx+" ✕":"";cb.setAttribute("aria-label",ctx?"إزالة "+ctx:"");
   $("#cap-hint").textContent=idea?"تُحفظ في الملاحظات كما كتبتها.":"اكتب «غداً» لتحديد اليوم، و«!» للمهم.";
   const box=$("#cap-meet"),m=idea?null:parseMeet(text);
-  if(!m){cap.date="";cap.time="";box.hidden=true;box.innerHTML=""}
+  if(!m||(note&&m.partial&&!cap.time)){if(!m){cap.date="";cap.time=""}box.hidden=!note;box.innerHTML=note}
   else if(!m.partial){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> ${meetLine(m)}`}
   else{const d=cap.date||pd||cap.day||m.date;   // the field shows the day this would be saved on
     if(!$("#cap-time")){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> <label>اليوم <input type="date" id="cap-date" min="${today()}" value="${esc(d)}"></label> <label>الساعة (اختياري) <input type="time" id="cap-time" value="${esc(cap.time)}"></label>`}
@@ -87,7 +87,7 @@ async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!t
   else{const area=p?p.area:cap.area,k=wtKindFor(area);
     r=await qaStore(read,p?{area,kind:p.kind||"",client:p.client||"",extra:{parentId:p.id}}
       :{area,kind:k&&(KINDS[area]||[]).some(x=>x[0]===k)?k:"",client:area==="work"?cap.client||findClient(read.title):""});
-    if(r)r.label=r.meet?`اجتماع ${dayName(r.meet.date)} ${fmtTime(r.meet.time)}`:capDay(read.day)}
+    if(r)r.label=r.meet?`اجتماع ${dayName(r.meet.date)} ${fmtTime(r.meet.time)}`:capDay(read.day)+(read.unread?" (لم نفهم التاريخ المكتوب)":read.due?" · الموعد النهائي: "+fmtDay(read.due):"")}
   if(!r){inp.value=inp.value?text+" "+inp.value:text;$("#cap-err").hidden=false;capPaint();return}
   cap.day=def;cap.date="";cap.time="";cap.undo=r.undo;
   $("#cap-done-t").textContent="✓ تم الحفظ: "+r.label+capHeld();

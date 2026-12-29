@@ -122,12 +122,13 @@ document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{localStora
    it is a task, and only a picked date moves it: the pre-filled one must not replace the chosen day. */
 function qaRead(title,{day,pri,date,shown,time}){
   if(qaBang(title)&&!meetFull(title.replace(/[!！]/g,""))){pri="red";title=title.replace(/^\s*[!！]+\s*|\s*[!！]+\s*$/g,"").trim();if(!title)return null}
-  {const [pd,rest]=qaParseDay(title);if(pd&&rest&&!meetFull(title)){day=pd;title=rest}}
+  let due="",unread=false;
+  if(!meetFull(title)){const r=qaDates(title);day=qaDayFor(r,day);title=r.rest;due=r.due;unread=r.unread}
   let meet=parseMeet(title);
   if(meet&&meet.partial){
     if(!time){meet=null;if(date)day=date}
     else{const d=date||shown||meet.date;meet={title:meet.title,date:d,time:pmFix(d,time)}}}
-  return {title,day,pri,meet}}
+  return {title,day,due,unread,pri,meet}}
 /* null = not saved. Nothing may be awaited before window.open: the calendar page opens only inside the tap. */
 async function qaStore(r,{area,kind,client,extra}){
   const mt=r.meet;
@@ -135,7 +136,7 @@ async function qaStore(r,{area,kind,client,extra}){
     const id="m"+sid();try{await meetCol.doc(id).set({title:mt.title,date:mt.date,time:mt.time,calId:"",createdAt:Date.now()})}catch(_){return null}
     if(calCfg){calSave(id,true);return {meet:mt,undo:null}}
     return {meet:mt,undo:async()=>{await meetCol.doc(id).delete();toast("الميتنج اتشال من الدفتر. لو حفظته في جوجل كالندر، امسحه من هناك كمان")}}}
-  const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
+  const nid="t"+sid();if(!await write(nid,{title:r.title,area,kind,pri:r.pri,client,stage:"",due:r.due||"",notes:"",status:"open",planDate:r.day||"",createdAt:Date.now(),doneAt:null,doneDate:null,...extra},true))return null;
   return {id:nid,undo:undoAdd(nid)}}
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="quick-add")return;e.preventDefault();
@@ -148,5 +149,6 @@ document.addEventListener("submit",async e=>{
   if(!saved){if(!inp.value)inp.value=qaState.t=typed;if(read.meet)toast("تعذّر الحفظ. أعد المحاولة.");return}
   if(saved.meet){if(saved.undo)toast(`الميتنج اتسجل: ${dayName(saved.meet.date)} ${fmtTime(saved.meet.time)}`,saved.undo);return}
   render();paintQa();const nid=saved.id,qaDay=read.day;
-  if(tasks.some(x=>x.id===nid))toast(qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[area]||"")+"»",saved.undo,nid);
+  const say=read.unread?" لم نفهم التاريخ المكتوب.":read.due?" · الموعد النهائي: "+fmtDay(read.due):"";
+  if(tasks.some(x=>x.id===nid))toast((qaDay===today()?"اتضاف للنهارده":qaDay?"اتضاف "+lTo(dayLabel(qaDay)==="بكره"?"بكره":"يوم "+dayLabel(qaDay)):"اتضاف لـ«"+(AREA[area]||"")+"»")+say,saved.undo,nid);
 });

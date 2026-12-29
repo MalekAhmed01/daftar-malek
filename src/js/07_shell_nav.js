@@ -110,18 +110,39 @@ const mi=(attrs,label,{checked,dot,hint}={})=>`<button type="button" role="menui
 const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"};
 let qaAreaSel="", qaDaySel=null, qaCtx="";
 const DAYW=[["الحد","الأحد"],["الاتنين","الإثنين","الاثنين"],["التلات","الثلاثاء","التلاتاء"],["الأربع","الأربعاء","الاربع","الاربعاء"],["الخميس"],["الجمعة","الجمعه"],["السبت"]];
-function qaParseDay(s){const W="(^|\\s)(%s)(?=[\\s!！]|$)";let m;
+function qaParseDay(s,now){const W="(^|\\s)(%s)(?=[\\s!！]|$)";
+  now=now||new Date(today()+"T12:00");
+  const plusDays=n=>ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+n)),today0=plusDays(0);
   const tryW=(re,day)=>{const r=new RegExp(W.replace("%s",re));if(r.test(s)){return [day,s.replace(r," ").replace(/\s+/g," ").trim()]}return null};
   const ar=()=>{const w=arDayWord(s);return w&&[plusDays(w[0]),w[1]]};
-  return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today())||ar()||
-    DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
+  const written=()=>{const w=arDate(s,now,MEET_RE.test(s));return w&&w.day?[ymd(w.day),w.rest]:null};
+  return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today0)||ar()||written()||
+    DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")(?! (?:اللي فات|الماضي|السابق))",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
+/* What the quick boxes read in a title (#37): the day, a deadline («قبل الخميس»), and the title without them.
+   unread: the words are a date but not one we can place, so the task gets no day and the page says so. */
+function qaDates(s,now){
+  now=now||new Date(today()+"T12:00");
+  let due="",rest=s;
+  const b=s.match(/(^|\s)قبل\s+/);
+  if(b){
+    const tail=s.slice(b.index+b[0].length).replace(/\s+/g," ").trim(),[d,left]=qaParseDay(tail,now),head=s.slice(0,b.index).trim();
+    // the date comes right after «قبل»: what is left of the words after it is their end
+    if(d&&d>qaParseDay("النهارده",now)[0]&&tail.endsWith(left)&&(head||left)){due=d;rest=(head+" "+left).trim()}}
+  const [day,title]=qaParseDay(rest,now);
+  const w=day||due?null:arDate(rest,now,MEET_RE.test(rest));
+  return {day:day||"",due,rest:day&&title?title:rest,unread:!!(w&&w.bad)}}
+/* the day the new task gets: the one written, the one chosen in the box, or none when a date was written but not read */
+const qaDayFor=(r,chosen)=>r.day||(r.unread&&chosen===qaDayDefault()?"":chosen);
+/* the line under the box about a deadline or a date that was not read */
+const qaNote=(r,chosen)=>r.due?`<b>الموعد النهائي:</b> <span>${esc(fmtDay(r.due))}</span>`:
+  r.unread?`<span>لم نفهم التاريخ، ${qaDayFor(r,chosen)?"وسيبقى اليوم الذي اخترته":"فستُحفظ المهمة بدون يوم. اختر اليوم من الزر"}.</span>`:"";
 function qaDefaults(){const k=navKey()+"|"+today();if(qaCtx===k)return;qaCtx=k;
   qaDaySel=qaDayDefault();qaAreaSel=qaAreaDefault()}
 /* where I am decides the day and the section: today's box and the «+» sheet (#121) share this */
 const qaDayDefault=()=>view==="today"?today():view==="upcoming"?plusDays(1):"";
 function qaAreaDefault(){let a="work";try{a=localStorage.getItem("qaArea")||"work"}catch(_){}
   return view==="all"&&areaFilter?areaFilter:(AREA[a]?a:"work")}
-function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day=pd||qaDaySel;const bang=qaBang(qaState.t||"");const pri=bang?"red":qaPick;
+function quickAdd2(){qaDefaults();const read=qaDates(qaState.t||"");const day=qaDayFor(read,qaDaySel);const bang=qaBang(qaState.t||"");const pri=bang?"red":qaPick;
   return `<form class="qa2" id="quick-add" autocomplete="off">
     <span class="qa-plus" aria-hidden="true">+</span>
     <input id="qa-title" maxlength="160" placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !" aria-label="تاسك جديد" value="${esc(qaState.t)}">
@@ -132,8 +153,8 @@ function quickAdd2(){qaDefaults();const [pd]=qaParseDay(qaState.t||"");const day
       <button type="button" class="qa-t ${day?"on":""}" id="qa-daybtn" aria-haspopup="menu" aria-expanded="false" title="اليوم"><span id="qa-daylbl">${esc(dayLabel(day))}</span></button>
       <button type="button" class="qa-t qa-more" data-qamore="1" aria-label="افتحه بكل التفاصيل" title="بكل التفاصيل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
       <button class="btn${meetEdit?"":" primary"} qa-go" type="submit">أضف</button></div>
-  </form><div class="qa-meet" id="qa-meet" ${parseMeet(qaState.t)?"":"hidden"}>${meetPreview()}</div>`}
-function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;const [pd]=qaParseDay(s);const day=pd||qaDaySel;const pri=qaBang(s)?"red":qaPick;
+  </form><div class="qa-meet" id="qa-meet" ${meetPreview()?"":"hidden"}>${meetPreview()}</div>`}
+function paintQa(){const inp=$("#qa-title");if(!inp)return;const s=inp.value;const read=qaDates(s),pd=read.day;const day=qaDayFor(read,qaDaySel);const pri=qaBang(s)?"red":qaPick;
   const pb=$("#qa-pri");if(pb){pb.className="qa-t qa-pri p-"+pri;pb.innerHTML=`<i class="pdot p-${pri}"></i>`;pb.setAttribute("aria-label","اللون: "+PRI_N[pri]);pb.title="اللون: "+PRI_N[pri]}
   const dl=$("#qa-daylbl");if(dl){dl.textContent=dayLabel(day);dl.parentElement.classList.toggle("on",!!day);dl.parentElement.classList.toggle("auto",!!pd)}
   const al=$("#qa-arealbl");if(al)al.textContent=AREA[qaAreaSel]||"";const kl=$("#qa-kindlbl");if(kl)kl.textContent=qaKindName()||"النوع";const sel=$("#qa-area");if(sel)sel.value=qaAreaSel;
