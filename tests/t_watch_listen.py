@@ -27,13 +27,15 @@ for build in (None, SB_BUILD):
         # the pinned shelf
         menu(pg, lid, "pin")
         ok(until(pg, f"document.querySelector('#view [data-wv-shelf=\"pin\"] [data-wv-open=\"{lid}\"]')"), "a pinned card goes to the pinned shelf")
-        ok(pg.locator(f"#view .wv-card [data-wv-open='{lid}']").count() == 1, "and stays in its own list")
+        ok(pg.locator(f"#view .wv-card [data-wv-open='{lid}']").count() == 0 and pg.locator(f"#view [data-wv-shelf=pin] [data-wv-menu='{lid}']").count() == 1, "not shown twice, and its menu is beside it")
+        pg.evaluate("wvGo('list/'+watchList.find(v=>v.id==='%s').list)" % lid)
+        ok(until(pg, f"document.querySelector(\"#view .wv-card [data-wv-open='{lid}']\")"), "it stays in its own list"); pg.evaluate("wvGo('')")
         ok(pg.evaluate("document.querySelector('#view [data-wv-shelf]').dataset.wvShelf") == "pin", "the pinned shelf is first")
         ok(stored(pg, lambda: rows(pg)[lid].get("pin") is True), "and it is stored")
         pg.reload(); pg.wait_for_timeout(600); pg.evaluate("goView('watch')")
         ok(until(pg, f"document.querySelector('#view [data-wv-shelf=\"pin\"] [data-wv-open=\"{lid}\"]')", 8000), "it is there after opening the app again")
         # the playlist plays, and keeps the place: which video and which second
-        open_(pg, lid)
+        pg.click(f"#view [data-wv-shelf=pin] [data-wv-open='{lid}']"); until(pg, "document.querySelector('#wv-player:not([hidden]) iframe.wv-frame')")
         src = pg.get_attribute("#wv-player iframe", "src")
         ok(src.startswith("https://www.youtube.com/embed?") and "listType=playlist" in src and "list=" + PL in src, "the whole list is in the player: " + src)
         f = player(pg)

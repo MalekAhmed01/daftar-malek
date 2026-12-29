@@ -18,14 +18,14 @@ for build in (None, SB_BUILD):
         outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#view .wv-empty')")
         pg.evaluate("goView('today');goView('watch')"); ok(pg.locator("#view>.wv").count() == 1, "leaving and coming back with nothing changed: the page itself, not the one that was open")
         seed(pg, 3, 30); pg.wait_for_timeout(300)
-        pg.evaluate("goView('watch:list/c_0')"); until(pg, CARDS + "===30"); pg.evaluate("goView('notes')"); pg.go_back()
-        ok(until(pg, "location.hash==='#/watch/list/c_0'&&" + CARDS + "===30"), "Back from another section too")
+        pg.evaluate("goView('watch:list/c_0')"); until(pg, CARDS + "===20"); pg.evaluate("goView('notes')"); pg.go_back()
+        ok(until(pg, "location.hash==='#/watch/list/c_0'&&" + CARDS + "===20"), "Back from another section too")
         # the place, the search and the tab are there again
-        pg.evaluate("scrollTo(0,700)"); pg.wait_for_timeout(100); pg.locator(f"#view [data-wv-open='{vid(20)}']").evaluate("e=>e.click()"); until(pg, "document.querySelector('#wv-root')"); pg.go_back()
-        until(pg, CARDS + "===30"); pg.wait_for_timeout(250); ok(abs(pg.evaluate("scrollY") - 700) < 5, "Back returns to the place in the list: %s" % pg.evaluate("scrollY"))
+        pg.evaluate("scrollTo(0,700)"); pg.wait_for_timeout(100); pg.locator(f"#view [data-wv-open='{vid(18)}']").evaluate("e=>e.click()"); until(pg, "document.querySelector('#wv-root')"); pg.go_back()
+        until(pg, CARDS + "===20"); pg.wait_for_timeout(250); ok(abs(pg.evaluate("scrollY") - 700) < 5, "Back returns to the place in the list: %s" % pg.evaluate("scrollY"))
         pg.fill("#wv-q", "Video 2"); until(pg, CARDS + "===11"); open_(pg, vid(21)); pg.go_back()
         ok(until(pg, "document.querySelector('#wv-q')?.value==='Video 2'&&" + CARDS + "===11"), "and to the search")
-        pg.click("#view .wv-tabs [data-wv-go='list/c_0']"); ok(pg.input_value("#wv-q") == "", "a press on the list starts it afresh")
+        pg.click("#view [data-wv-view=cols]"); pg.click("#view .wv-tabs [data-wv-go='list/c_0']"); ok(pg.input_value("#wv-q") == "", "a press on the list starts it afresh"); pg.evaluate("wvSetView('cards')")
         # typing in the search is never redrawn under the keyboard
         pg.evaluate("window.box=document.querySelector('#wv-q')"); pg.fill("#wv-q", "Video 1"); until(pg, CARDS + "===11")
         ok(pg.evaluate("box===document.querySelector('#wv-q')"), "the search box is not drawn again while typing: a phone's keyboard composes in it")
@@ -34,12 +34,12 @@ for build in (None, SB_BUILD):
         pg.go_back(); until(pg, "location.hash!=='#/watch/list/c_0'||true"); pg.evaluate("goView('watch:list/c_0')"); pg.locator("#view [data-wv-menu]").first.click(); pg.go_back(); pg.wait_for_timeout(200)
         ok(pg.locator(".pop").count() == 0, "Back closes an open menu")
         # finishing and removing from the item's page: Back afterwards is not a dead step
-        pg.evaluate("goView('watch')"); pg.click("#view .wv-tabs [data-wv-go='list/c_0']"); open_(pg, vid(0)); pg.click("#wv-root [data-wv-done]")
+        pg.evaluate("goView('watch')"); pg.click("#view .wv-tiles [data-wv-go='list/c_0']"); open_(pg, vid(0)); pg.click("#wv-root [data-wv-done]")
         ok(until(pg, "location.hash==='#/watch/list/c_0'&&!wvId"), "finishing returns to the list"); pg.wait_for_timeout(150); pg.go_back(); ok(until(pg, "location.hash==='#/watch'"), "and Back then goes to the page before it")
         pg.evaluate("goView('watch:list/c_0')"); pg.click("#view [data-wv-tab=done]"); until(pg, CARDS + "===1"); open_(pg, vid(0)); pg.go_back()
         ok(until(pg, "document.querySelector('#view [data-wv-tab=done]')?.getAttribute('aria-pressed')==='true'&&" + CARDS + "===1"), "Back returns to the finished tab")
-        ok(pg.evaluate("document.querySelector(\"#view .wv-tabs [data-wv-go='list/c_0'] small\").textContent") == "29", "the count is of what is left"); pg.evaluate("goView('watch')")
-        ok("29" in pg.inner_text("#view [data-wv-shelf=c_0] .wv-more"), "the same number on the first page: " + pg.inner_text("#view [data-wv-shelf=c_0] .wv-more"))
+        pg.evaluate("goView('watch')")
+        ok(pg.inner_text("#view .wv-tiles [data-wv-go='list/c_0'] small") == "29", "the count is of what is left")
         pg.fill("#wv-q", "Video 0"); ok(until(pg, "document.querySelector('#view .wv-card small')?.textContent.includes('انتهيت')"), "a finished one says so in a search"); pg.fill("#wv-q", "")
         # the browser's tab
         pg.evaluate(f"goView('watch:item/{vid(1)}')"); pg.evaluate(f"wvCol().doc('{vid(1)}').update({{title:'Renamed'}})"); ok(until(pg, "document.title.startsWith('Renamed')"), "a new name reaches the browser's tab")
@@ -87,10 +87,11 @@ print("== phone, touch")
 with touch(390, 844) as pg:
     pg.evaluate("document.documentElement.requestFullscreen=undefined")   # as on an iPhone; the test also changes the window's size
     outside(pg); pg.evaluate("goView('watch')"); until(pg, "document.querySelector('#view .wv-empty')"); seed(pg, 9, 6)
-    pg.evaluate("goView('watch:list/c_7')"); until(pg, "wvList==='c_7'")
+    pg.evaluate("wvSetView('cols')"); pg.evaluate("goView('watch:list/c_7')"); until(pg, "wvList==='c_7'&&document.querySelector('#view .wv-tabs [aria-pressed=true]')")
     inside = lambda s: pg.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1}", s)
     ok(inside("#view .wv-tabs [aria-pressed=true]"), "the open list is in sight in the row of lists"); ok(inside("#view [data-wv-newlist]"), "so is «new list»")
     pg.click("[data-wv-lmenu]"); ok(pg.evaluate(SMALL) == [], "a finger's size: " + str(pg.evaluate(SMALL))); pg.keyboard.press("Escape")
+    pg.evaluate("goView('watch:list/c_0')"); until(pg, "document.querySelector('#view [data-wv-sort]')"); ok(pg.evaluate(SMALL) == [], "the order and channel buttons too: " + str(pg.evaluate(SMALL)))
     pg.evaluate("wvCol().doc('l" + PL + "').set({kind:'list',ref:'" + PL + "',ytId:'',title:'A list',list:'c_0',addedAt:5,openedAt:0,done:false})"); until(pg, "watchList.length===7")
     pg.evaluate("wvOpen('l" + PL + "')"); player(pg).evaluate("say({playerState:1,currentTime:3723,duration:7800})"); until(pg, "wvTime===3723")
     for where in ("page", "full"):

@@ -11,11 +11,11 @@ function wvAt(at){
   const [a,b,c]=(at||"").split("/"),id=a==="item"&&b||"";
   if(id!==wvId){wvId=id;wvText=wvBase=""}
   const list=a==="list"&&b||"";
-  wvList=list;wvQ="";wvTab="";wvFull=!!id&&c==="full";
+  wvList=list;wvQ="";wvTab="";wvSort="new";wvChan="";wvShown=20;wvFull=!!id&&c==="full";
   /* Back, or the page above an item: as it was left */
-  const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab}
+  const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab;wvSort=was.sort;wvChan=was.chan;wvShown=was.shown}
   if(at===null)wvFullPaint()}
-function wvKeep(){wvKept[wvRoute()]={y:scrollY,q:wvQ,tab:wvTab}}
+function wvKeep(){wvKept[wvRoute()]={ids:wvList?wvShownIds:[],y:wvTyping&&wvWas?wvWas.y:scrollY,q:wvQ,tab:wvTab,sort:wvSort,chan:wvChan,shown:wvShown}}
 function wvRoute(){return wvId?"watch/item/"+wvId+(wvFull?"/full":""):wvList?"watch/list/"+wvList:"watch"}
 /* what the browser's tab and history call this page */
 function wvPageName(){const v=wvVideo(),l=wvLists.find(x=>x.id===wvList);return v?wvTitle(v):l?l.title:""}
@@ -89,9 +89,10 @@ function wvPut(el,html){
   /* a menu that is open gives the focus back to its button: that button is drawn again too */
   const hung=menuAnchor&&el.contains(menuAnchor),f=hung?menuAnchor:focusEl(),had=f&&el.contains(f);
   if(had&&!hung&&wvComposing)return;   // a phone's keyboard is putting a word together in the box: drawn when it is done
-  const val=had&&f.id&&f.setSelectionRange?[f.value,f.selectionStart,f.selectionEnd]:null,tabs=el.querySelector(".wv-tabs"),x=tabs?tabs.scrollLeft:0;
+  const val=had&&f.id&&f.setSelectionRange?[f.value,f.selectionStart,f.selectionEnd]:null,side=()=>el.querySelectorAll(".wv-tabs,.wv-filter,.wv-row,.wv-pins"),
+    at=[...side()].map(r=>[r.getAttribute("aria-label")||r.parentElement.dataset.wvShelf||r.className,r.scrollLeft]);
   el.innerHTML=html;el.wvHtml=html;
-  if(x&&el.querySelector(".wv-tabs"))el.querySelector(".wv-tabs").scrollLeft=x;
+  for(const r of side()){const was=at.find(a=>a[0]===(r.getAttribute("aria-label")||r.parentElement.dataset.wvShelf||r.className));if(was&&was[1])r.scrollLeft=was[1]}
   const again=!had?null:f.id?document.getElementById(f.id):wvTwin(f,el);
   if(hung){if(again)menuAnchor=again}
   else if(again){again.focus({preventScroll:true});if(val){again.value=val[0];again.setSelectionRange(val[1],val[2])}}}
@@ -103,42 +104,82 @@ function watchDraw(v){
   if(wait){wvPut(v,`<div class="wv">${wait}</div>`);return}
   if(wvId||wvList&&wvList!=="none"&&!wvLists.some(l=>l.id===wvList)){
     wvPut(v,`<div class="wv"><div class="empty wv-gone">${wvId?"هذا الرابط لم يعد موجودًا في دفترك.":"هذه القائمة لم تعد موجودة."}<br><button type="button" class="btn" data-wv-go="">العودة إلى المشاهدة</button></div></div>`);return}
-  const loose=wvIn("none");
-  const tab=(at,name,n,hear)=>`<button type="button" class="chip" data-wv-go="${esc(at)}" aria-pressed="${at===(wvList?"list/"+wvList:"")}">${hear?wvIcon("listen"):""}<span dir="auto">${esc(name)}</span>${n===undefined?"":`<small>${n}</small>`}</button>`;
+  const two=wvView()==="cols";
+  const seg=(k,n)=>`<button type="button" data-wv-view="${esc(k)}" aria-pressed="${wvView()===k}">${n}</button>`;
+  const views=watchList.length||wvLists.length?`<div class="wv-views"><div class="wv-seg" role="group" aria-label="طريقة العرض">${seg("cards","بطاقات")}${seg("cols","عمودان")}</div></div>`:"";
+  const back=!two&&wvList?`<button type="button" class="wv-more wv-home" data-wv-go="" data-wv-home="1">${wvIcon("right")}كل القوائم</button>`:"";
+  const main=`${back}${wvList?wvListHead():""}<div class="wv-results"></div>`;
   wvPut(v,`<div class="wv"><div class="wv-top">${watchList.length?`<input type="search" id="wv-q" dir="auto" placeholder="${wvList?"بحث في القائمة":"بحث في كل القوائم"}" aria-label="بحث">`:""}
-      <button type="button" class="btn primary" data-wv-add="1">${wvIcon("plus")}إضافة رابط</button></div>
-    <div class="wv-lists"><div class="wv-tabs" role="group" aria-label="القوائم">${tab("","الكل")}${wvLists.map(l=>tab("list/"+l.id,l.title,wvIn(l.id).filter(x=>!wvDoneIs(x)).length,l.listen===true)).join("")}${wvLists.length&&loose.length||wvList==="none"?tab("list/none",wvListName("none"),loose.filter(x=>!wvDoneIs(x)).length):""}</div>
-      <button type="button" class="chip wv-new" data-wv-newlist="1" aria-label="قائمة جديدة">${wvIcon("plus")}<span>قائمة جديدة</span></button></div>
-    ${wvList?wvListHead():""}<div class="wv-results"></div></div>`);
+      <button type="button" class="btn primary" data-wv-add="1">${wvIcon("plus")}إضافة رابط</button></div>${views}
+    ${two?`<div class="wv-two"><div class="wv-lists">${wvNav()}</div><div class="wv-main">${main}</div></div>`:main}</div>`);
   const q=v.querySelector("#wv-q");if(q&&q.value!==wvQ&&!wvComposing)q.value=wvQ;
   wvFind();
-  /* the open list is in sight in the row of lists, when it is opened */
-  const row=v.querySelector(".wv-tabs"),on=row.querySelector('[aria-pressed="true"]');
+  /* on a phone the lists of the two columns are one row: the open one is in sight, when it is opened */
+  const row=v.querySelector(".wv-two .wv-tabs"),on=row&&row.querySelector('[aria-pressed="true"]');
   if(on&&wvTabAt!==wvList){const a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.left<b.left||a.right>b.right)row.scrollLeft+=a.left+a.width/2-b.left-b.width/2}
   wvTabAt=wvList}
+/* cards, or the lists in a column beside what is in them: remembered on this device */
+function wvView(){
+  let k=wvViewNow;if(!k)try{k=localStorage.getItem("wvView")}catch(_){}
+  return k==="cols"?"cols":"cards"}
+function wvSetView(k){wvViewNow=k;wvTabAt=null;try{localStorage.setItem("wvView",k)}catch(_){}render()}
+function wvTabBtn(at,name,n,hear){
+  return `<button type="button" class="chip" data-wv-go="${esc(at)}" aria-pressed="${at===(wvList?"list/"+wvList:"")}">${hear?wvIcon("listen"):""}<span dir="auto">${esc(name)}</span>${n===undefined?"":`<small>${n}</small>`}</button>`}
+function wvNewBtn(){return `<button type="button" class="chip wv-new" data-wv-newlist="1" aria-label="قائمة جديدة">${wvIcon("plus")}<span>قائمة جديدة</span></button>`}
+/* the lists as buttons: all of them beside what is open (two columns), or those to watch at the end of the first page (cards) */
+function wvNav(tiles){
+  const loose=wvIn("none"),left=id=>wvIn(id).filter(x=>!wvDoneIs(x)).length,one=l=>wvTabBtn("list/"+l.id,l.title,left(l.id),!tiles&&l.listen===true);
+  const none=loose.length||wvList==="none"?wvTabBtn("list/none",wvListName("none"),left("none")):"";
+  const add=wvNewBtn();
+  const l=tiles?wvLists.filter(x=>x.listen!==true):wvLists;
+  return `<div class="wv-tabs${tiles?" wv-tiles":""}" role="group" aria-label="القوائم">${tiles?"":wvTabBtn("","الرئيسية")}${l.map(one).join("")}${none}</div>${add}`}
 /* what the list and the search show. The search box is above it, and is not drawn again while it is typed in */
 function wvFind(){
   const at=document.querySelector("#view .wv-results");if(!at)return;
-  wvPut(at,watchList.length||wvLists.length?wvResults():`<div class="empty wv-empty">لا يوجد شيء بعد.<br>اضغط «إضافة رابط» والصق رابطًا من YouTube أو Spotify، أو أنشئ قائمة أولًا، مثل: قرآن، تعليم، موسيقى.</div>`)}
+  wvPut(at,watchList.length||wvLists.length?wvResults():`<div class="empty wv-empty">لا يوجد شيء بعد.<br>اضغط «إضافة رابط» والصق رابطًا من YouTube أو Spotify، أو أنشئ قائمة أولًا، مثل: قرآن، تعليم، موسيقى.</div>${wvView()==="cols"?"":`<div class="wv-lists wv-alone wv-first">${wvNewBtn()}</div>`}`)}
 function wvListHead(){
   const tab=(k,n)=>`<button type="button" data-wv-tab="${esc(k)}" aria-pressed="${wvTab===k}">${n}</button>`;
   return `<div class="wv-head"><h2 dir="auto">${esc(wvListName(wvList))}</h2>${wvList==="none"?"":`<button type="button" class="btn wv-ic" data-wv-lmenu="${esc(wvList)}" aria-haspopup="menu" aria-label="خيارات القائمة">${wvIcon("more")}</button>`}
     ${wvHears(wvList)?`<span class="wv-kind">${wvIcon("listen")}قائمة استماع</span>`:`<div class="wv-seg" role="group" aria-label="عرض">${tab("","للمشاهدة")}${tab("done","انتهيت منها")}</div>`}</div>`}
+/* a list (newest first) as it is shown: one channel, or all, in the chosen order */
+function wvOrder(all,sort,chan){
+  const l=all.filter(x=>!chan||x.channel===chan);
+  /* a length is known only after the first playing: those without one go last */
+  if(sort==="old")l.reverse();else if(sort==="short"){const len=x=>wvKind(x)==="video"&&x.dur||Infinity;l.sort((a,b)=>len(a)===len(b)?0:len(a)-len(b))}
+  return l}
 function wvResults(){
   const q=wvQ.trim().toLowerCase(),noted=new Set(notes.filter(n=>(n.text||"").trim()).map(n=>n.id));
   const grid=(l,row)=>`<div class="wv-grid${row?" wv-row":""}">${l.map(x=>wvCard(x,noted.has("n"+x.id))).join("")}</div>`,none=t=>`<div class="empty wv-empty">${t}</div>`;
+  const newest=(a,b)=>(b.addedAt||0)-(a.addedAt||0);
   if(wvList||q){
-    const l=(wvList?wvIn(wvList):[...watchList].sort((a,b)=>(b.addedAt||0)-(a.addedAt||0))).filter(x=>(!wvList||wvDoneIs(x)===(wvTab==="done"&&!wvHears(wvList)))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
-    return l.length?grid(l):none(q?"لا توجد نتيجة لهذا البحث.":wvTab==="done"&&!wvHears(wvList)?"لم تنتهِ من شيء في هذه القائمة بعد.":wvIn(wvList).length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة. اضغط «إضافة رابط» لتضيف إليها أول رابط.")}
+    const all=(wvList?wvIn(wvList):[...watchList].sort(newest)).filter(x=>(!wvList||wvDoneIs(x)===(wvTab==="done"&&!wvHears(wvList)))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
+    const chans=wvList?[...new Set(all.map(x=>x.channel).filter(Boolean))]:[],chan=chans.length>1&&chans.includes(wvChan)?wvChan:"";
+    const l=wvList?wvOrder(all,wvSort,chan):all;
+    wvShownIds=l.map(x=>x.id);
+    const chip=(key,val,name,on)=>`<button type="button" class="chip" data-wv-${key}="${esc(val)}" aria-pressed="${on}" dir="auto">${esc(name)}</button>`;
+    const sorts=wvList&&all.length>1?`<div class="wv-filter" role="group" aria-label="الترتيب">${[["new","الأحدث"],["old","الأقدم"],["short","الأقصر"]].map(([k,n])=>chip("sort",k,n,wvSort===k)).join("")}</div>`:"";
+    const by=chans.length>1?`<div class="wv-filter" role="group" aria-label="القناة">${chip("chan","","كل القنوات",!chan)}${chans.map(c=>chip("chan",c,c,chan===c)).join("")}</div>`:"";
+    const more=l.length>wvShown?`<button type="button" class="btn wv-showmore" data-wv-showmore="1">عرض المزيد (${l.length-wvShown})</button>`:"";
+    return l.length?sorts+by+grid(l.slice(0,wvShown))+more:none(q?"لا توجد نتيجة لهذا البحث.":wvTab==="done"&&!wvHears(wvList)?"لم تنتهِ من شيء في هذه القائمة بعد.":wvIn(wvList).length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة. اضغط «إضافة رابط» لتضيف إليها أول رابط.")}
+  /* the first page has a fixed size: a few of each, however many are kept */
   const open=watchList.filter(x=>!wvDoneIs(x)),last=(a,b)=>(b.openedAt||0)-(a.openedAt||0);
-  const pins=open.filter(x=>x.pin).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)),now=open.filter(x=>!x.pin&&x.openedAt&&!wvHears(x.list)).sort(last).slice(0,4);
-  const part=(key,name,body,more)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${wvHears(key)?wvIcon("listen"):""}${esc(name)}</h2>${more!==undefined?`<button type="button" class="wv-more" data-wv-go="list/${esc(key)}" aria-label="عرض كل ما في ${esc(name)}">عرض الكل <small>${more}</small>${wvIcon("left")}</button>`:""}</div>${body}</section>`;
-  const tiles=l=>`<div class="wv-pins">${l.map(x=>`<button type="button" class="wv-pin" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvThumb(x)}<b dir="auto">${esc(wvTitle(x))}</b>${wvIcon("play")}</button>`).join("")}</div>`;
-  const list=id=>{const l=wvIn(id),o=l.filter(x=>!wvDoneIs(x));return part(id,wvListName(id),o.length?wvHears(id)?tiles(o.slice(0,4)):grid(o.slice(0,4),true):none(l.length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة."),o.length)};
-  return (pins.length?part("pin","المثبت",tiles(pins)):"")
-    +wvLists.filter(l=>l.listen===true).map(l=>list(l.id)).join("")
+  const pins=open.filter(x=>x.pin).sort(newest),watch=open.filter(x=>!x.pin&&!wvHears(x.list));
+  const now=watch.filter(x=>x.openedAt).sort(last).slice(0,4),fresh=watch.filter(x=>!now.includes(x)).sort(newest).slice(0,4);
+  const part=(key,name,body)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${esc(name)}</h2></div>${body}</section>`;
+  const tile=x=>`<button type="button" class="wv-pin" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvThumb(x)}<b dir="auto">${esc(wvTitle(x))}</b>${wvIcon("play")}</button>`;
+  /* one card for a listening list: play what was played last, or open the list */
+  const hear=l=>{const all=wvIn(l.id),x=all.filter(y=>y.openedAt).sort(last)[0]||all[0];
+    return `<div class="wv-hear" data-wv-shelf="${esc(l.id)}">${x?`<button type="button" class="wv-hplay" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvIcon("play")}</button>`:""}<button type="button" class="wv-hname" data-wv-go="list/${esc(l.id)}">${wvIcon("listen")}<b dir="auto">${esc(l.title)}</b><small dir="auto">${x?esc(wvTitle(x)):"قائمة فارغة"}</small></button></div>`};
+  const hears=wvLists.filter(l=>l.listen===true),two=wvView()==="cols";
+  /* a pinned one is not under «new» or «continue»: its menu is here, to take the pin off */
+  const pinned=x=>`<div class="wv-pinw">${tile(x)}<button type="button" class="wv-dots" data-wv-menu="${esc(x.id)}" aria-haspopup="menu" aria-label="خيارات: ${esc(wvTitle(x))}">${wvIcon("more")}</button></div>`;
+  const nothing=pins.length||hears.length||now.length||fresh.length?"":none(watchList.length?"انتهيت من كل ما حفظته. اضغط «إضافة رابط» لتضيف جديدًا.":"لا توجد روابط بعد. اضغط «إضافة رابط» وأضف أول رابط.");
+  return nothing+(pins.length?part("pin","المثبت",`<div class="wv-pins">${pins.map(pinned).join("")}</div>`):"")
+    +(hears.length?`<section class="wv-part"><div class="wv-parth"><h2>استماع</h2></div><div class="wv-hears">${hears.map(hear).join("")}</div></section>`:"")
     +(now.length?part("now","أكمل من حيث توقفت",grid(now,true)):"")
-    +wvLists.filter(l=>l.listen!==true).map(l=>list(l.id)).join("")+(wvIn("none").length?list("none"):"")}
+    +(fresh.length?part("new","أضفتها حديثًا",grid(fresh,true)):"")
+    /* in two columns they are beside this already */
+    +(two?"":part("lists","قوائمك",`<div class="wv-lists wv-alone">${wvNav(true)}</div>`))}
 function wvPic(x){return wvKind(x)==="spotify"?WV_THUMB.test(x.thumb||"")?x.thumb:"":WV_YT.test(x.ytId||"")?"https://i.ytimg.com/vi/"+x.ytId+"/mqdefault.jpg":""}
 function wvThumb(x){
   const k=wvKind(x),pic=wvPic(x),part=k==="video"&&x.dur&&x.pos?Math.min(100,Math.round(x.pos/x.dur*100)):0,tag=k==="list"?"قائمة تشغيل":k==="video"&&x.dur?wvClock(x.dur):"";
@@ -166,12 +207,15 @@ function wvPlayerPage(v,x){
         <h2 class="wv-title" dir="auto"></h2>
         <div class="wv-tools"></div>
       </div><div class="wv-notes">
-        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
+        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button><button type="button" class="btn" data-wv-written="1">إنهاء الكتابة</button>`}</div>
         <div class="wv-box"></div>
         <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
       </div></div></div>`;
     root=v.querySelector("#wv-root")}
-  const list=wvListOf(x),l=wvIn(list||"none").filter(y=>!wvDoneIs(y)||y===x),i=l.indexOf(x),q=s=>root.querySelector(s);
+  const list=wvListOf(x),as=wvKept["watch/list/"+(list||"none")]||{},rest=wvIn(list||"none").filter(y=>!wvDoneIs(y)||y===x);
+  /* next and previous go as the list was last shown: a length that is learnt while it plays does not move it. What came since is at the end */
+  const line=as.ids&&as.ids.includes(x.id)?as.ids.map(id=>rest.find(y=>y.id===id)).filter(Boolean):null;
+  const l=line?[...line,...rest.filter(y=>!line.includes(y)&&(!as.chan||y.channel===as.chan))]:wvOrder(rest,as.sort,x.channel===as.chan?as.chan:""),i=l.indexOf(x),q=s=>root.querySelector(s);
   wvPut(q(".wv-path"),`<button type="button" data-wv-go="">المشاهدة</button>${list?`<i aria-hidden="true">/</i><button type="button" data-wv-go="list/${esc(list)}" dir="auto">${esc(wvListName(list))}</button>`:""}`);
   q("[data-wv-back]").setAttribute("aria-label","رجوع إلى "+(list?wvListName(list):"المشاهدة"));
   for(const [s,y] of [["[data-wv-prev]",l[i-1]],["[data-wv-next]",l[i+1]]]){q(s).dataset.to=y?y.id:"";q(s).disabled=!y}
@@ -220,6 +264,9 @@ document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreen
 /* asked before any window has closed itself: the same Escape does not also leave the full screen */
 addEventListener("keydown",e=>{if(e.key==="Escape")wvEsc=wvFull&&!wvCovered()&&!menuEl},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvEsc&&wvFull&&!e.defaultPrevented)wvUnfull()});
+
+/* the window of a new link, with the open list chosen: from the page's button, and from a phone's «+» (07_shell_nav.js) */
+function wvAddOpen(){if(weekWait("watch")){toast("جارٍ التحميل…");return}if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
 
 /* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
 function wvControls(k){
@@ -351,6 +398,7 @@ document.addEventListener("click",e=>{
   else if(has("wvPage"))wvOpen(d.wvPage);
   else if(has("wvKind"))document.querySelectorAll("#wv-ov [data-wv-kind]").forEach(k=>k.setAttribute("aria-pressed",String(k===b)));
   else if(has("wvLkind"))wvListKind(d.wvLkind);
+  else if(has("wvHome")){const st=history.state||{};if(st.v&&st.from==="#/watch")history.back();else wvGo("")}
   else if(has("wvGo"))wvGo(d.wvGo);
   else if(has("wvBack"))wvGoUp(v);
   else if(has("wvPrev")||has("wvNext")){
@@ -368,11 +416,18 @@ document.addEventListener("click",e=>{
   else if(has("wvDone"))wvSetDone(d.wvDone);
   else if(has("wvDel"))wvRemove(d.wvDel);
   else if(has("wvNewlist"))wvShow({kind:"list"});
-  else if(has("wvAdd")){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
+  else if(has("wvAdd"))wvAddOpen();
   else if(has("wvPick")){wvAddList=d.wvPick;wvWin.typing=false;wvPicks();const c=document.querySelector('#wv-ov [data-wv-pick][aria-pressed="true"]');if(c)c.focus()}
   else if(has("wvNewin")){wvWin.typing=true;wvPicks();document.querySelector("#wv-newlist").focus()}
   else if(has("wvWinshut"))wvShut();
-  else if(has("wvTab")){wvTab=d.wvTab;render()}
+  else if(has("wvTab")){wvTab=d.wvTab;wvShown=20;render()}
+  else if(has("wvView"))wvSetView(d.wvView);
+  else if(has("wvSort")){wvSort=d.wvSort;wvShown=20;wvFind()}
+  else if(has("wvChan")){wvChan=d.wvChan;wvShown=20;wvFind()}
+  else if(has("wvShowmore")){
+    const n=wvShown;wvShown+=20;wvFind();
+    /* the keyboard goes on from the first one that came, not from the button under them all */
+    const c=document.querySelectorAll("#view .wv-results .wv-go")[n];if(c)c.focus({preventScroll:true})}
   else if(has("wvLmenu"))wvListMenu(b);
   else if(has("wvLren")){const l=wvLists.find(x=>x.id===d.wvLren);if(l)wvShow({kind:"ren",id:l.id,val:l.title,opener:anchor})}
   else if(has("wvLmove"))wvListMove(wvList,+d.wvLmove);
@@ -395,7 +450,7 @@ document.addEventListener("input",e=>{
   const id=e.target.id;
   if(id==="wv-url"){wvAdd=e.target.value;if(wvErr)wvSaid("");clearTimeout(wvLookT);wvLookT=setTimeout(wvLook,250)}
   else if(id==="wv-name"){if(wvErr)wvSaid("")}
-  else if(id==="wv-q"){wvQ=e.target.value;wvFind()}
+  else if(id==="wv-q"){wvQ=e.target.value;wvShown=20;wvFind()}
   else if(id==="wv-vol"){wvVol=+e.target.value;if(wvMute&&wvVol){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol);wvSoundKeep();wvCtl()}
   else if(id==="w-text")wvTyped(e.target)});
 document.addEventListener("compositionstart",()=>{wvComposing=true});

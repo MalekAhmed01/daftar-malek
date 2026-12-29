@@ -13,7 +13,7 @@ def windows(pg):
     item(pg, 0); pg.click("#view .wv-tools [data-wv-menu]"); ok(pg.locator(".pop").count() == 1, "setup: a menu"); pg.evaluate("history.back()"); pg.wait_for_timeout(400); ok(pg.locator(".pop").count() == 0, "Back closes the menu")
 
 def numbers(pg):
-    seed(pg); go(pg, ""); ok("عرض الكل 2" in pg.inner_text("#view [data-wv-shelf=c_a]").replace("\n", " ") and pg.inner_text("#view .wv-tabs [data-wv-go='list/c_a'] small") == "2", "«show all» counts what its page shows: %r" % pg.inner_text("#view [data-wv-shelf=c_a] .wv-parth"))
+    seed(pg); go(pg, ""); n = pg.inner_text("#view .wv-tabs [data-wv-go='list/c_a'] small"); go(pg, "list/c_a"); ok(n == "2" and pg.locator("#view .wv-card").count() == 2, "a list's count is what its page shows: %r" % n)
 
 def fits(w, h):
     with page(w, h, build=SB_BUILD) as pg:

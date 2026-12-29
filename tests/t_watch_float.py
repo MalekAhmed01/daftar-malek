@@ -38,8 +38,7 @@ for build in (None, SB_BUILD):
         drag(pg, b["x"] + b["width"] / 2, b["y"] - 6, 0, -90); c = box(pg, P); ok(near(c["width"], b["width"] + 160, 6) and near(c["y"] + c["height"], b["y"] + b["height"]), f"larger from its top edge, the bottom stays: {b} {c}")
         drag(pg, c["x"] + c["width"] / 2, c["y"] + c["height"] + 7, 0, -90); d = box(pg, P); ok(near(d["width"], c["width"] - 160, 6) and near(d["y"], c["y"]), f"smaller from its bottom edge, the top stays: {c} {d}")
         ok(pg.evaluate("[...document.querySelectorAll('#wv-player .wv-edge')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>=12&&r.height>=12).length") == 8, "four sides and four corners")
-        # a button and the keyboard do the same
-        w = box(pg, P)["width"]; pg.click(P + " [data-wv-size]"); w2 = box(pg, P)["width"]; pg.click(P + " [data-wv-size]"); w3 = box(pg, P)["width"]; ok(len({round(w), round(w2), round(w3)}) == 3, f"a button goes through the sizes: {w} {w2} {w3}")
+        # 27 Dec, at Malek's word: no size button, the edges do that. The keyboard moves it
         pg.evaluate("wvSeat={fx:.5,up:.5,w:356};wvPlace()"); b = box(pg, P); pg.focus(P + " .wv-mini-title"); pg.keyboard.press("ArrowUp"); pg.keyboard.press("ArrowLeft"); c = box(pg, P); ok(c["x"] < b["x"] and c["y"] < b["y"], "the arrows move it")
         # a message is still seen, and a window over the page has it in its corner
         pg.evaluate("wvSeat={fx:.5,up:0,w:600};wvPlace();toast('hello')"); ok(apart(box(pg, P), box(pg, "#toast")), "at the bottom, messages go above it")
