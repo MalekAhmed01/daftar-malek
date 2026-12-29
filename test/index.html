@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-aBPqXFEEBiAmVOXSBT8E1HQ4X0hkeNiVCGsplW4/D/E=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-ZmIIRczBIoI9i2hPdUBg6Ju9rcJ+pgqcDdN0/5MZk8k=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2550,7 +2550,10 @@ html body #view .an-money-cols button:is([aria-pressed=true],:focus-visible){bac
 .wv-top{display:flex;align-items:center;gap:8px}.wv-top .btn{margin-inline-start:auto;flex:none}
 #wv-q,#wv-ov input{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);padding:8px 12px;text-align:right;min-width:0;min-height:44px;box-sizing:border-box}
 #wv-q{flex:0 1 340px;min-height:40px}#wv-q:placeholder-shown,#wv-ov input:placeholder-shown{direction:rtl}
-.wv-lists{display:flex;align-items:center;gap:8px;margin-top:12px}.wv-lists>.chip{flex:none}
+.wv-two{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
+.wv-two .wv-lists{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0}.wv-two .wv-main{min-width:0}
+.wv-two .wv-lists .wv-tabs{flex-direction:column;overflow:visible}.wv-two .wv-lists .chip{justify-content:flex-start;max-width:none}.wv-two .wv-tabs .chip small{margin-inline-start:auto}
+.wv-two .wv-main>:first-child{margin-top:0}
 .wv-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px;min-width:0}
 .wv-tabs::-webkit-scrollbar{display:none}
 .wv-lists .chip,.wv-picks .chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;font-size:15px;max-width:260px}
@@ -2560,8 +2563,24 @@ html body .chip.wv-new{background:none;border:1px dashed var(--line);color:var(-
 .wv-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--ct-r-md);flex:none}
 .wv-seg button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border-radius:var(--ct-r-sm);color:var(--muted);font-size:13px;white-space:nowrap}
 .wv-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
-:is(.wv-seg button,.wv-more,.wv-dots,.wv-path button,.wv-ctl button,.wv-mini-b):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:is(.wv-seg button,.wv-more,.wv-dots,.wv-path button,.wv-ctl button,.wv-mini-b,.wv-hplay,.wv-hname):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .wv-results{margin-top:16px}
+.wv-views{display:flex;justify-content:flex-end;margin-top:12px}
+.wv-home{margin-top:16px}.wv-home+.wv-head{margin-top:8px}
+.wv-filter{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px;margin-bottom:8px}.wv-filter::-webkit-scrollbar{display:none}
+.wv-filter .chip{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:32px;padding:0 12px;font-size:13px}
+.wv-showmore{display:flex!important;margin:16px auto 0}
+.wv-hears{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.wv-hear{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-lg)}
+.wv-hplay{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:50%;background:var(--accent-soft);color:var(--accent)}
+.wv-hname{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 6px;flex:1;min-width:0;min-height:48px;text-align:right}
+.wv-hname b{font-size:15px;font-weight:600}.wv-hname b,.wv-hname small{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.wv-hname small{grid-column:1/-1;color:var(--muted);font-size:13px}.wv-hname svg{width:16px;height:16px}
+.wv-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;overflow:visible}
+.wv-alone .wv-new{margin-top:10px;min-height:44px}
+.wv-first{text-align:center}
+html body .wv-lists .wv-tiles .chip{display:grid;justify-items:start;align-content:center;gap:0;max-width:none;min-height:64px;padding:8px 14px;border-radius:var(--ct-r-md);text-align:right}
+.wv-tiles .chip>span{max-width:100%}
 .wv-part{margin-top:28px}.wv-part:first-child{margin-top:20px}
 .wv-parth{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:8px}
 .wv-more{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex:none;padding:4px 6px;border-radius:var(--ct-r-sm);color:var(--accent);font-size:13px}.wv-more svg{width:16px;height:16px}
@@ -2582,7 +2601,9 @@ html body .chip.wv-new{background:none;border:1px dashed var(--line);color:var(-
 .wv-meta{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline-start:2px}
 .wv-meta small{color:var(--muted);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wv-dots{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:var(--ct-r-sm);color:var(--muted)}.wv-dots:hover,.wv-dots[aria-expanded="true"]{background:var(--accent-soft);color:var(--ink)}
-.wv-pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.wv-pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px}
+.wv-pinw .wv-pin .wv-th{width:72px}
+.wv-pinw{display:flex;align-items:center;gap:2px;min-width:0}.wv-pinw .wv-pin{flex:1;min-width:0}
 .wv-pin{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:58px;padding-inline-end:12px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--ct-r-md);overflow:hidden}
 .wv-pin:hover{border-color:var(--accent)}.wv-pin:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wv-pin .wv-th{width:100px;aspect-ratio:auto;align-self:stretch;border-radius:0}.wv-pin .wv-th em{display:none}.wv-pin b{flex:1;min-width:0;font-size:13px}.wv-pin>svg{color:var(--accent)}
@@ -2671,10 +2692,16 @@ body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important
 .wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:18px;height:18px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
 .wv-edge:is([data-e="tl"],[data-e="bl"]){left:-19px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-19px}.wv-edge:is([data-e="bl"],[data-e="br"]){bottom:-19px!important}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
 .wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
-.wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-size{display:grid}
+.wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-back{display:grid}
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
 .wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
 .wv-mini-shut{flex:none;width:44px}
+/* a narrow screen keeps the controls in the bar; a computer stands them beside the video (never over it), and the bar is left to the name and to drag by */
+.wv-rail{display:contents}
+@media (min-width:960px){
+  #wv-player.wv-float .wv-rail{display:flex;flex-direction:column;align-items:center;position:absolute;top:46px;left:0;width:44px}
+  #wv-player.wv-float .wv-rail button{width:44px}
+  #wv-player.wv-float .wv-screen{margin-left:44px;border-bottom-left-radius:0}}
 /* its first corner is beside an open side panel; where it was dragged to is the user's choice */
 html body.dz.dock-on:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--dockw,440px) + 16px)}
 html body.k-docked:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--kpane) + 16px)}
@@ -2689,12 +2716,15 @@ html body.has-wvmini .ct-pop{z-index:80}
 .wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
 body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9));--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+/* a computer: the video is what the controls beside it leave of the width, and always 16:9. 402 is the narrowest where that is 200 high */
+@media (min-width:960px){
+  body{--wv-wide:max(402px,min(var(--wv-w,var(--wv-def,402px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9 + 46px));--wv-h:calc(46px + (var(--wv-wide) - 46px)*9/16)}
+  body.wv-afloat.has-pomo{--wv-wide:max(402px,min(var(--wv-w,var(--wv-def,402px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px - var(--pomo-h,64px))*16/9 + 46px))}}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
 body.wv-afloat:not(.wv-over){--wv-def:520px}
 /* the timer raises its lowest place: its largest size leaves room for that, or its bar would be above the window */
-body.wv-afloat.has-pomo{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px - var(--pomo-h,64px))*16/9))}
 .wv-afloat.wv-full .wv-side{order:1}.wv-afloat.wv-full .wv-slot{display:none}.wv-afloat.wv-full .wv-notes{max-width:none}.wv-afloat.wv-full .wv-ctl{margin-top:0}
 html body.wv-afloat:not(.wv-over) #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
 html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
@@ -2712,7 +2742,7 @@ html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(-
   html body.has-wvmini.has-pomo:not(.lists-on) #news{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}}
 @media (max-width:959px){
   #wv-player.wv-float,html body.dz.dock-on #wv-player.wv-float,html body.k-docked #wv-player.wv-float{left:0;right:0;width:auto;border-radius:0;--wv-b:calc(77px + env(safe-area-inset-bottom,0px))}
-  body{--wv-h:246px}.wv-edge,.wv-mini-b.wv-mini-size{display:none!important}#wv-player.wv-float .wv-screen{border-radius:0}
+  body{--wv-h:246px}.wv-edge{display:none!important}#wv-player.wv-float .wv-screen{border-radius:0}
   body.has-pomo #wv-player.wv-float{--wv-b:calc(77px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
   html:has(body.has-wvmini){scroll-padding-bottom:calc(84px + var(--wv-h,246px) + env(safe-area-inset-bottom,0px))}
   html body.has-wvmini{padding-bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))!important}
@@ -2747,26 +2777,50 @@ html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(-
   html body.has-wvmini .toast{left:calc(50% + 186px);max-width:calc(100vw - 396px);bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 /* messages keep off the video wherever it is (52_player.js measures it) */
 html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-msg)!important}
+/* writing on a phone (55_watch_writing.js): the page holds still, the video stays at its smallest allowed height, the writing takes the rest */
+.wv-bar [data-wv-written]{display:none}
+html body.wv-writing{overflow:hidden}
+html body.wv-writing .wv-bar [data-wv-written]{display:inline-flex;margin-inline-start:0;min-height:44px;min-width:44px}
+html body.wv-writing #view .wv-one{position:fixed;inset-inline:0;top:var(--wv-top,0px);height:var(--wv-vh,100dvh);z-index:68;box-sizing:border-box;display:flex;flex-direction:column;padding:8px 12px;background:var(--paper)}
+html body.wv-writing .wv-one :is(.wv-crumb,.wv-title,.wv-tools,.wv-drop){display:none}
+/* the writing's buttons stay while its lines move under them */
+html body.wv-writing .wv-one .wv-box .md-bar{position:sticky;top:0;z-index:2;background:var(--sheet)}
+/* very little height: the line being written before the heading and its buttons */
+html body.wv-tight .wv-one{padding-block:4px}
+html body.wv-tight .wv-one .wv-cols{gap:4px}
+html body.wv-tight .wv-one .wv-notes{padding:2px 8px}
+html body.wv-tight .wv-one .wv-bar{margin:0}
+html body.wv-tight .wv-one :is(.wv-bar h2,.md-bar){display:none}
+html body.wv-writing .wv-one .wv-cols{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+html body.wv-writing .wv-one .wv-side{display:block;flex:none}
+html body.wv-writing .wv-one .wv-slot:not(.sp){aspect-ratio:auto;height:200px}
+html body.wv-writing .wv-one .wv-notes{flex:1;min-height:0;display:flex;flex-direction:column}
+html body.wv-writing .wv-one .wv-box{flex:1;min-height:0;overflow-y:auto}
+html body.wv-writing .wv-one .wv-box .cm-scroller{max-height:none}
+html body.wv-kb .wv-one .wv-ctl{display:none}
+html body.wv-writing #wv-player.wv-inpage{position:fixed;z-index:69}
+.wv-afloat #wv-player .wv-mini-back{display:none}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:1180px){.wv-row{grid-template-columns:repeat(3,minmax(0,1fr))}.wv-row>:nth-child(4){display:none}.wv-lays span,.wv-hint{display:none}}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}
+  .wv-two{grid-template-columns:minmax(0,1fr);gap:12px}.wv-two .wv-lists{flex-direction:row;align-items:center}.wv-two .wv-lists .wv-tabs{flex-direction:row;overflow-x:auto}.wv-two .wv-lists .chip{flex:none;max-width:260px}.wv-two .wv-tabs .chip small{margin-inline-start:0}
   .wv-lays [data-wv-lay=beside],.wv-lays [data-wv-lay=under]{display:none}.wv-lays{border:0;padding:0}.wv .wv-lays button{border:1px solid var(--line);background:var(--sheet);color:var(--ink);width:40px;min-height:40px;padding:0;border-radius:var(--ct-r-md)}}
 @media (max-width:640px){
   /* a row is slid sideways; a list is lines: picture, name, menu */
-  .wv-row,.wv-pins{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}.wv-row>*{flex:0 0 68%;scroll-snap-align:start}.wv-row>:nth-child(4){display:flex}.wv-pins>*{flex:0 0 240px}
+  .wv-row,.wv-pins{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}.wv-row>*{flex:0 0 68%;scroll-snap-align:start}.wv-row>:nth-child(4){display:flex}.wv-pins>*{flex:0 0 min(320px,92%)}
   .wv-row::-webkit-scrollbar,.wv-pins::-webkit-scrollbar{display:none}
   .wv-grid:not(.wv-row){grid-template-columns:minmax(0,1fr);gap:12px}
   .wv-grid:not(.wv-row) .wv-card{position:relative}.wv-grid:not(.wv-row) .wv-go{display:grid;grid-template-columns:136px minmax(0,1fr);gap:0 10px;align-items:start;min-height:78px}
   .wv-grid:not(.wv-row) .wv-go b{margin:0;padding-inline-end:4px}.wv-grid:not(.wv-row) .wv-go b:dir(ltr){padding-right:10px;margin-right:-10px}.wv-grid:not(.wv-row) .wv-meta{position:absolute;bottom:0;inset-inline:146px 0;pointer-events:none}.wv-grid:not(.wv-row) .wv-dots{pointer-events:auto}
   .wv-tools{gap:6px;flex-wrap:nowrap}.wv .wv-tools .btn{padding-inline:8px;gap:6px;white-space:nowrap}.wv-tools .btn small{display:none}.wv-tools [data-wv-move]{flex:0 1 auto;min-width:56px}
-  .wv-lists .wv-new span{display:none}.wv-lists .wv-new{padding:0;width:44px;justify-content:center}
+  .wv-lists:not(.wv-alone) .wv-new span{display:none}.wv-lists:not(.wv-alone) .wv-new{padding:0;width:44px;justify-content:center}
   .wv-exit span{display:none}.wv-exit{width:44px;padding:0!important;flex:none}.wv-ctl{padding-inline:2px;gap:0}.wv-ctl2{gap:0}.wv-time{padding-inline:4px;font-size:12px}
   html body #view .wv-ctl #wv-vol{display:none}.wv-full .wv-slot:not(.sp){height:max(200px,calc(var(--wv-vh,100dvh)*.3))}}
 /* the full screen: no tabs under the timer */
 @media (max-width:959px){html body.wv-full #pomo.pomo{bottom:0!important}}
 @media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
   html body #view .wv-ctl #wv-vol{display:none}
-  .wv .btn,.wv-lists .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
+  .wv .btn,.wv-lists .chip,.wv-filter .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
 
 /* money ledger */
 .ld-tabs{margin-bottom:12px}
@@ -2806,6 +2860,42 @@ html body.fl .btn{font-size:13px;padding:6px 10px;display:inline-flex;align-item
 html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px 3px}
 /* a narrow window has no room for it on the bar (one row, t_pomo_bar_room): the focus page has the button */
 @media (max-width:959px){html body .pomo .btn.fl-small{display:none}}
+/* the status of a client's work (#263): a word with a dot, pressed to change it. «.task .meta» to win over the plain tags */
+.task .meta .st-w{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:0;padding:0 4px!important;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;position:relative}
+.st-w::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ct-s-1)}
+.st-w.st-review::before{background:var(--ct-s-3)}.st-w.st-edits::before{background:var(--ct-s-2)}
+.st-w:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 44px for a finger without making the row taller */
+@media (pointer:coarse){.st-w::after{content:"";position:absolute;inset-inline:-8px;top:50%;height:44px;transform:translateY(-50%)}}
+
+/* #263: the inbox of work that is with the client (60_client_inbox.js) */
+#ibx{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--ct-r-md);box-shadow:var(--ct-shadow);padding:8px 14px 10px;font-family:var(--f-body)}
+#ibx:focus{outline:none}
+#ibx .ibx-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ibx h2{margin:0;font-size:15px;font-weight:600}
+#ibx h3{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
+#ibx ul{list-style:none;margin:0;padding:0}
+#ibx li{padding:8px 0;border-bottom:1px solid var(--line)}
+#ibx li:last-child{border-bottom:0}
+#ibx li b{display:block;font-size:15px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+#ibx small,#ibx .ibx-note{color:var(--muted);font-size:13px}
+#ibx .ibx-note{margin:8px 0}
+#ibx .ibx-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#ibx .ibx-acts button{min-height:32px;padding:3px 14px;border:1px solid var(--line);border-radius:var(--ct-r-pill);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+#ibx .ibx-acts button[data-ibxa=done]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+#ibx .ibx-acts button:hover{background:var(--grid)}
+#ibx .x{min-width:32px;min-height:32px}
+#ibx button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body .ibx-t{all:unset;box-sizing:border-box;position:relative;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:34px;height:34px;padding:0 6px;border:1px solid var(--line);border-radius:var(--ct-r-sm);color:var(--muted)}
+body .ibx-t[hidden]{display:none}
+body .ibx-t svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body .ibx-t i{font-style:normal;font-size:13px;font-weight:600;color:var(--ink)}
+body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+@media (pointer:coarse){#ibx .ibx-acts button,#ibx .x{min-height:var(--ct-ctl-touch,44px);min-width:var(--ct-ctl-touch,44px)}body .ibx-t{min-width:44px;height:44px}}
+/* the phone's header has one column more while the inbox's button is there, so nothing drops to a second line */
+@media (max-width:640px){body header:has(#ibx-top:not([hidden])){grid-template-columns:1fr auto auto auto auto auto auto!important}body header .ibx-t{grid-row:1}}
+#ibx .ibx-note button{min-height:32px;padding:3px 12px;border:1px solid var(--line);border-radius:var(--ct-r-pill);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+@media (pointer:coarse){#ibx .ibx-note button{min-height:var(--ct-ctl-touch,44px)}}
 </style>
 <!-- after the styles: what follows this link waits for the font, and the page would stay white meanwhile -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2819,7 +2909,7 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
   <div class="maincol">
   <header>
     <div class="h-title">
-      <div class="h-row"><button type="button" class="s-menu" data-sidewide="1" aria-label="القايمة الجانبية" title="القايمة الجانبية"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><h1 id="view-title">النهارده</h1><button type="button" class="s-title" data-search="1" aria-label="دوّر (Ctrl+K)" title="دوّر (Ctrl+K)"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="th-t" data-theme-flip="1"></button></div>
+      <div class="h-row"><button type="button" class="s-menu" data-sidewide="1" aria-label="القايمة الجانبية" title="القايمة الجانبية"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><h1 id="view-title">النهارده</h1><button type="button" class="ibx-t" id="ibx-top" data-ibx="1" aria-haspopup="dialog" aria-expanded="false" hidden></button><button type="button" class="s-title" data-search="1" aria-label="دوّر (Ctrl+K)" title="دوّر (Ctrl+K)"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="th-t" data-theme-flip="1"></button></div>
       <div class="h-sub"><div class="date" id="today-label"></div></div>
     </div>
     <div class="counts" id="counts"></div>
@@ -2888,9 +2978,6 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
     <div class="field ed-prif"><span class="lab">الأولوية</span><div class="pris" id="f-pri"></div></div>
     <div class="field" id="rep-field"><span class="lab">بيتكرر</span><div class="chips rep-chips" id="f-rep" role="group" aria-label="بيتكرر"></div></div>
     <label class="note ed-hide" style="display:flex;gap:8px;align-items:center;min-height:42px"><input type="checkbox" id="f-today" style="width:auto"> حطه في خطة النهارده</label>
-    <div hidden>
-      <div id="stage-wrap"><select id="f-stage"><option value="">—</option><option value="draft">درافت</option><option value="edits">تعديلات</option><option value="delivery">تسليم</option></select></div>
-    </div>
     <details class="field" id="done-field" hidden><summary class="lab" style="cursor:pointer">خلص يوم: <span id="done-sum"></span></summary><input id="f-done" type="date" aria-label="خلص يوم"></details>
     </div>
     <div class="actions">
@@ -2933,7 +3020,7 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
 <div class="ct-scrim" id="ct-arch" hidden></div>
 <div class="ct-ask" id="ct-ask" hidden role="status" aria-live="polite"></div>
 <div class="toast" id="toast" hidden></div>
-<div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة. اسحب الشريط لتحريك المشغل" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button><button type="button" class="wv-mini-b wv-mini-size" data-wv-size="1" aria-label="تغيير حجم المشغل" title="تغيير الحجم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div><i class="wv-edge" data-e="l"></i><i class="wv-edge" data-e="r"></i><i class="wv-edge" data-e="t"></i><i class="wv-edge" data-e="b"></i><i class="wv-edge" data-e="tl"></i><i class="wv-edge" data-e="tr"></i><i class="wv-edge" data-e="bl"></i><i class="wv-edge" data-e="br"></i></div>
+<div id="wv-player" dir="rtl" lang="ar" hidden><div class="wv-mini"><button type="button" class="wv-mini-title" dir="auto" data-wv-full="1" title="العودة إلى الصفحة. اسحب الشريط لتحريك المشغل" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button><span class="wv-rail"><button type="button" class="wv-mini-b wv-mini-back" data-wv-full="1" aria-label="العودة إلى صفحة الفيديو" title="العودة إلى صفحة الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h16v14h-8M5 19l7-7M7 12h5v5"/></svg></button><button type="button" class="wv-mini-b" data-wv-do="play" aria-label="تشغيل" title="تشغيل"></button><button type="button" class="wv-mini-b" data-wv-do="mute" aria-label="كتم الصوت" title="كتم الصوت"></button></span><button type="button" class="wv-mini-shut" data-wv-shut="1" aria-label="إغلاق المشغل" title="إغلاق المشغل">✕</button></div><div class="wv-screen"></div><i class="wv-edge" data-e="l"></i><i class="wv-edge" data-e="r"></i><i class="wv-edge" data-e="t"></i><i class="wv-edge" data-e="b"></i><i class="wv-edge" data-e="tl"></i><i class="wv-edge" data-e="tr"></i><i class="wv-edge" data-e="bl"></i><i class="wv-edge" data-e="br"></i></div>
 
 <script>
 /* ===== what the watch page (50_watch.js) its player (52_player.js) and its pages (53_watch_pages.js) remember =====
@@ -2942,6 +3029,9 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
 var watchList=[],wvLists=[],wvAdd="",wvAddList="",wvErr="",wvText="",wvBase="",wvT=0;
 /* the page that is open (53_watch_pages.js): an item, a list ("none": what is in no list), its tab and its search */
 var wvId="",wvList="",wvTab="",wvTabAt="",wvQ="",wvFull=false,wvBig=false,wvInApp=false,wvLeaving=false,wvKept={},wvLost={},wvComposing=false,wvEsc=false,wvWin=null,wvMoving="",wvSeen={},wvLookT=0;
+/* what a list or a search shows: its order, one channel, and how many so far */
+var wvSort="new",wvChan="",wvShown=20,wvViewNow="",wvShownIds=[];   // wvShownIds: the ids of the open list, in the order they were drawn
+var wvTyping=false;
 var WV_HOST="https://www.youtube.com",WV_YT=/^[\w-]{11}$/;
 /* a playlist that can be embedded: a mix (RD…) and «watch later» or «liked» (WL, LL) cannot */
 var WV_LIST=/^(PL|UU|FL|OLAK5uy_)[\w-]{10,60}$/,WV_SP=/^(track|album|playlist|episode|show)\/[A-Za-z0-9]{22}$/;
@@ -2952,7 +3042,7 @@ function wvKind(v){return v.kind||"video"}
 function wvSeatRead(){
   let b=null;try{b=JSON.parse(LS.getItem("wvSeat"))}catch(_){}
   const part=x=>Number.isFinite(x)&&x>=0&&x<=1?x:0;
-  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0,moved:!!(b&&(b.moved||b.fx||b.up))}}
+  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?Math.max(402,b.w):0,moved:!!(b&&(b.moved||b.fx||b.up))}}
 var wvSeat=wvSeatRead(),wvHold=null;
 /* the sound a person set: every player starts with it, after a reload too. null: nothing was set, the player keeps its own */
 function wvSoundRead(){
@@ -3044,7 +3134,7 @@ const isTop=t=>!parentOf(t)&&!(t.lessonOf&&t.status!=="done"&&!t.planDate);
 const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;
 /* «لـ» + a word: «الأحد» → «للأحد», «بكره» → «لبكره», «20 ديسمبر» → «لـ20 ديسمبر» */
 const lTo=x=>/^ال/.test(x)?"لل"+x.slice(2):/^[0-9٠-٩]/.test(x)?"لـ"+x:"ل"+x;
-function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])],ppFrom:t.ppFrom||"",park:t.park||null};
+function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])],ppFrom:t.ppFrom||"",park:t.park||null,stage:t.stage||""};
   return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;undone(await p);render()}}
 /* «رجوع» for any other change of tasks (#94): undoOf(ids) before the action, and what it gives is called after it, for the undo. Every field the action
    changed in them goes back to its value from before, unless it was changed again since: what was typed meanwhile stays.
@@ -3052,21 +3142,28 @@ function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...
 function undoOf(...ids){
   const same=(a,b)=>JSON.stringify(a||null)===JSON.stringify(b||null),task=id=>tasks.find(x=>x.id===id)||{},note=t=>t.noteId&&notes.find(x=>x.id===t.noteId)||{};
   const copy=()=>ids.map(id=>{const t={...task(id)},{resolved,resolvedAt}=note(t);return {t,n:{resolved,resolvedAt}}}),was=copy();
-  const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])).map(k=>[k,w[k]??null]));
+  /* a client's work has a status or a day, and one without the other can be in no list: changed again since, both stay */
+  const kept=(w,n,c)=>["stage","planDate"].some(k=>!same(w[k],n[k])&&!same(c[k],n[k]))?["stage","planDate"]:[];
+  const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])&&!kept(w,n,c).includes(k)).map(k=>[k,w[k]??null]));
   const inEd=()=>!!editing&&ids.includes(editing.id)&&!$("#overlay").hidden;
-  return()=>{const now=copy();return async()=>{
-    if(inEd())edFlush();
-    for(let i=0;i<ids.length;i++){
-      const c=task(ids[i]),w=was[i],n=now[i];if(!c.id||!w.t.id)continue;
-      const t=back(w.t,n.t,c),x=back(w.n,n.n,note(c));
-      if(Object.keys(t).length){window.evSrc="undo";const p=write(c.id,t);window.evSrc=null;undone(await p)}
-      if(Object.keys(x).length)undone(await writeNote(c.noteId,x))}
-    render();
-    /* the task window fills its boxes when it opens */
-    if(inEd())openEditor(task(editing.id))}}}
+  return()=>{
+    const now=copy();
+    const fn=async()=>{
+      if(inEd())edFlush();
+      for(let i=0;i<ids.length;i++){
+        const c=task(ids[i]),w=was[i],n=now[i];if(!c.id||!w.t.id)continue;
+        const t=back(w.t,n.t,c),x=back(w.n,n.n,note(c));
+        if(Object.keys(t).length){window.evSrc="undo";const p=write(c.id,t);window.evSrc=null;undone(await p)}
+        if(Object.keys(x).length)undone(await writeNote(c.noteId,x))}
+      render();
+      /* the task window fills its boxes when it opens */
+      if(inEd())openEditor(task(editing.id))};
+    fn.changed=ids.some((_,i)=>was[i].t.id&&now[i].t.id&&(Object.keys(back(was[i].t,now[i].t,now[i].t)).length||Object.keys(back(was[i].n,now[i].n,now[i].n)).length));
+    return fn}}
 /* «رجوع» for a task this action added: it goes away. back: the undo of what adding it changed (its main task opened again) */
-function undoAdd(id,back){return async()=>{const t=tasks.find(x=>x.id===id);
-  if(t){if(editing&&editing.id===id)closeEditor();
+function undoAdd(id,back){const born=JSON.stringify(tasks.find(x=>x.id===id));return async()=>{let t=tasks.find(x=>x.id===id);
+  if(t){if(editing&&editing.id===id){closeEditor(true);await edWrite;t=tasks.find(x=>x.id===id)||t}
+    if(JSON.stringify(t)!==born)await toTrash("task",t,subsOf(id));   // written in since it was added: kept in the bin
     await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id);
     try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}}
   if(back)await back();render()}}
@@ -3078,7 +3175,7 @@ const isOpen=t=>t.status!=="done";
 const DOW=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const repDue=t=>!!(t.repeat&&(t.repeat.days||[]).includes(new Date().getDay()));
 const isLong=t=>!!t&&!t.parentId&&(!!t.long||!!t.course||!!t.book||tasks.some(x=>x.parentId===t.id));
-const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
+const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!inReview(t)&&!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
 const repText=r=>{const d=(r&&r.days)||[];if(d.length===7)return "كل يوم";return "كل "+[6,0,1,2,3,4,5].filter(x=>d.includes(x)).map(x=>DOW[x]).join(" و")};
 
 function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=false,lateRow=false,inProj=false,extra=null}={}){
@@ -3101,6 +3198,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
     meta.push(`<button type="button" class="subprog" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}"><span class="track"><span class="fill" style="width:${d/subs.length*100}%"></span></span>${d}/${subs.length}</button>`)}
   if(!noArea&&!(view==="today"&&t.client&&!parent))meta.push(`<span class="tag">${esc(AREA[t.area]||"")}</span>`);
   if(t.client&&!parent&&!noClient)meta.push(`<span class="tag">${esc(t.client)}</span>`);
+  meta.push(stWord(t));
   if(kindName(t)&&!parent&&view!=="today")meta.push(`<span class="tag">${esc(kindName(t))}</span>`);
   if(t.due)meta.push(`<span class="tag ${overdue?"late":""}">ديدلاين ${esc(fmtDay(t.due))}</span>`);
   if(done&&t.doneDate&&t.doneDate!==today()&&!noDone)meta.push(`<span class="tag">خلص ${esc(fmtDay(t.doneDate))}</span>`);
@@ -3115,7 +3213,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const onT=t.repeat?inToday(t):!needsDay(t)&&(planned||late||(view==="today"&&dueSoon(t)));
   /* shown by its deadline while given a later day: nothing to press would change the page */
   const held=view==="today"&&!t.repeat&&t.planDate>today()&&dueSoon(t);
-  const planBtn=(!done&&showPlan&&!held)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
+  const planBtn=(!done&&showPlan&&!held&&!inReview(t))?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
     ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
@@ -4325,7 +4423,7 @@ const NI={ // nav icons, 18px strokes
   add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
-function goView(k){if(k==="more"){openSide();return}closeMenu(true);if(kmId)kClose();   // a menu does not stay over another page; an open note is saved and closed before the page changes
+function goView(k){if(k==="more"){openSide();return}closeMenu(true);ibxClose();if(kmId)kClose();   // a menu does not stay over another page; an open note is saved and closed before the page changes
   if(view==="watch"){wvKeep();wvLeave()}
   if(k==="watch"||k.startsWith("watch:")){wvAt(k.slice(6));k="watch"}else wvAt(null);
   if(k!=="notes")kcShutEmpty();   // an empty new note does not wait, tied to the client it was opened for
@@ -4378,22 +4476,28 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
     ["focus","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
-  const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"");
+  const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"")+(ibxDoc&&(work.length||ibxList().all.length)?ibxNav():"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
-  if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&a.dataset.nav;box.innerHTML=html;if(had){const b=box.querySelector(`[data-nav="${had}"]`);if(b)b.focus({preventScroll:true})}}
+  if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&(a.dataset.ibx?"[data-ibx]":a.dataset.nav&&`[data-nav="${a.dataset.nav}"]`);box.innerHTML=html;if(had){const b=box.querySelector(had);if(b)b.focus({preventScroll:true})}}
+  if(ibxDoc)ibxTop();   // the first draw comes before 60_client_inbox.js has run
   paintSegs(cur);
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
     vt.textContent=pt?pt.title:g==="today"?NV_NAME[NV_DAY.includes(cur)?cur:"all"]:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.classList.toggle("long",!!pt&&pt.title.length>10);vt.tabIndex=-1}
   const tl=document.getElementById("today-label");if(tl)tl.textContent=view==="today"?fmtDay(today()):view==="all"?`${areaFilter?c.areas[areaFilter]||0:c.all} مفتوح`:"";
   const cn=document.getElementById("counts");if(cn)cn.hidden=view!=="today";
+  const add=document.querySelector("#tabs .tab-add");if(add){add.title=view==="watch"?"إضافة رابط":"إضافة";add.setAttribute("aria-label",add.title)}
   document.querySelectorAll("#tabs [data-view]").forEach(b=>{const v=b.dataset.view;if(v===g)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(v==="work")b.hidden=!work.length});
   document.querySelectorAll("#tabs .ti").forEach(s=>{if(!s.firstChild)s.innerHTML=NI[s.dataset.ic]})}
 function sideState(open){document.body.classList.toggle("side-open",open);const o=$("#side-ov");if(o)o.hidden=!open;const m=$('#tabs [data-view="more"]');if(m)m.setAttribute("aria-expanded",open)}
 function openSide(){sideState(true);const f=document.querySelector("#side .nv");if(f)f.focus()}
 function closeSide(){sideState(false)}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n){e.preventDefault();e.stopPropagation();goView(n.dataset.nav);return}
-  if(e.target.closest("[data-quickadd]")){e.preventDefault();e.stopPropagation();capOpen();return}
+  const qa=e.target.closest("[data-quickadd]");
+  if(qa){e.preventDefault();e.stopPropagation();
+    /* on the watch page a phone's «+» adds what that page holds */
+    if(view==="watch"&&qa.classList.contains("tab-add"))wvAddOpen();else capOpen();
+    return}
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);
@@ -4410,7 +4514,8 @@ document.addEventListener("click",e=>{if(!menuEl)return;if(menuEl.contains(e.tar
   if(menuAnchor&&menuAnchor.contains(e.target))return;closeMenu(true)},true);
 document.addEventListener("keydown",e=>{if(!menuEl)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeMenu();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const b=[...menuEl.querySelectorAll("button")];const i=b.indexOf(document.activeElement);b[(i+(e.key==="ArrowDown"?1:-1)+b.length)%b.length].focus()}},true);
-addEventListener("resize",()=>closeMenu(true));addEventListener("scroll",()=>{if(menuEl&&!menuEl.contains(focusEl()))closeMenu(true)},true);
+addEventListener("resize",()=>{if(!wvTyping)closeMenu(true)});   // a menu opened while writing puts the keyboard away, and that is a new size in some browsers
+addEventListener("scroll",()=>{if(menuEl&&!menuEl.contains(focusEl()))closeMenu(true)},true);
 const mi=(attrs,label,{checked,dot,hint}={})=>`<button type="button" role="menuitemradio" aria-checked="${!!checked}" ${attrs}>${dot?`<i class="pdot ${dot}"></i>`:""}<span>${label}</span>${hint?`<small>${hint}</small>`:""}${checked?'<b class="ck" aria-hidden="true">✓</b>':""}</button>`;
 
 const PRI_N={red:"مهم جداً",blue:"أقل أهمية",black:"ممكن يتأجل"};
@@ -5207,7 +5312,7 @@ function ovReturn(from){
     el=d&&document.querySelector(el.tagName+d)}
   if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp"];let ovDepth=0,ovIgnore=0;
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp","#ibx"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
 /* the windows that «Escape» left open */
 function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose()}
@@ -5238,6 +5343,7 @@ function paintShell2(){const desk=isDesk();const cur=navKey();
     document.body.classList.remove("lists-on","dock-on");if(shAlone)document.body.classList.remove("dock-off");return}
   const task=TASKV(cur)&&view!=="project";
   document.body.classList.toggle("lists-on",!listsHidden);
+  ibxTop();
   const m=document.querySelector("[data-sidewide]");if(m)m.setAttribute("aria-expanded",String(!listsHidden));
   document.body.classList.toggle("dock-on",task&&!dockHidden&&matchMedia("(min-width:1280px)").matches);
   document.body.classList.toggle("dock-off",task&&dockHidden&&matchMedia("(min-width:1280px)").matches)}
@@ -5248,8 +5354,8 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-aiopen]")){e.preventDefault();openAi();return}},true);
 // the detail panel: switching to another task saves the open one first
 let edDirty=false;
-document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#editor"))edDirty=true});
-document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#editor"))edDirty=true});
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#editor")&&e.target.id!=="ed-subin")edDirty=true});
+document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#editor")&&e.target.id!=="ed-subin")edDirty=true});
 document.addEventListener("submit",e=>{if(e.target.id==="editor")edDirty=false},true);
 {const _o=openEditor;openEditor=function(t){
   if(document.body.classList.contains("dock-on")&&!$("#overlay").hidden&&edDirty&&$("#f-title").value.trim()&&!(t&&editing&&t.id===editing.id)){
@@ -5259,7 +5365,10 @@ document.addEventListener("submit",e=>{if(e.target.id==="editor")edDirty=false},
 const inPick=t=>inToday(t)||tasks.some(s=>s.parentId===t.id&&s.status!=="done"&&inToday(s));
 let edQuiet=false,edT=null;
 function edSave(now){clearTimeout(edT);edT=null;if(!editing||!$("#f-title").value.trim())return;
-  const id=editing.id,go=()=>{edT=null;if(!editing||editing.id!==id||$("#overlay").hidden)return;edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}};
+  const id=editing.id,go=()=>{edT=null;if(!editing||editing.id!==id||$("#overlay").hidden)return;
+    /* the client is being changed: the empty box between the two names is not «no client» */
+    const c=$("#f-client");if(!now&&editing.client&&!c.value.trim()&&document.activeElement===c){edT=setTimeout(go,600);return}
+    edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}};
   if(now)go();else edT=setTimeout(go,600)}
 function edFlush(){if(edT){clearTimeout(edT);edT=null;if(editing&&!$("#overlay").hidden&&$("#f-title").value.trim()){edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}}}}
 const edDay=d=>{try{return new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(_){return d}};
@@ -5274,7 +5383,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${esc(k)}" aria-pressed="${k===pk}" class="p-${esc(k)}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
   const due=$("#f-due").value;$("#ed-due-t").textContent=due?"ديدلاين "+edDay(due):"ديدلاين";$("#ed-due").classList.toggle("on",!!due);
   $("#ed-due").classList.toggle("late",!!due&&!done&&due<today());$("#ed-due-x").hidden=!due;
-  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-today").dataset.was=$("#f-today").checked?"1":"";$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
+  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-today").dataset.was=$("#f-today").checked?"1":"";$("#f-done").value=done?(t.doneDate||""):"";$("#f-done").dataset.was=$("#f-done").value;$("#done-field").hidden=!done;paintDoneSum()}
   {const n=t&&!done?ndCount(t):0,c=$("#ed-count");c.hidden=!n;
     c.textContent=!n?"":needsDay(t)?"تحتاج إلى موعد":n===1?"تأجلت مرة":n===2?"تأجلت مرتين":"تأجلت "+n+" مرات"}
   const on=$("#f-today").checked;{const pd=t&&!t.repeat&&!edT?t.planDate:"";const fut=!on&&pd&&pd>today();
@@ -5296,16 +5405,30 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   edGrow()}
 // 1 Nov (Malek): the details behind ⋯ show open from the start; ⋯ hides them and the choice is remembered
 let edMoreOpen=true;try{edMoreOpen=LS.getItem("edMore")!=="0"}catch(_){}
-{const _o=openEditor;openEditor=function(t){clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
+{const _o=openEditor;openEditor=function(t){
+  if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id))edFlush();
+  clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
   if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
-{const _c=closeEditor;closeEditor=function(){edFlush();_c()}}
+{const _c=closeEditor;closeEditor=function(...a){edFlush();return _c(...a)}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
-  const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
-  render()}
+  const ses=edSes;
+  const run=(async()=>{
+    const id="t"+sid(),was=undoOf(p.id);
+    const saved=await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+    if(!saved){if(ses)ses.failed=true;return}
+    if(p.status==="done"){
+      const ok=await applyDone(p,false);
+      if(!ok&&ses)ses.failed=true;
+      const fn=undoAdd(id,was());
+      edRec(ses,fn);
+      if(ok)toast("التاسك الأساسي رجع مفتوح",async()=>{await fn();if(ses)ses.undos=ses.undos.filter(x=>x!==fn)},id);
+    }else edRec(ses,undoAdd(id));
+    render()})();
+  edWrite=Promise.allSettled([edWrite,run]);
+  return run}
 document.addEventListener("input",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-notes")edGrow();if(editing)edSave(false)});
-document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="INPUT"||e.target.type!=="text")});
+document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="TEXTAREA"&&(e.target.tagName!=="INPUT"||e.target.type!=="text"))});
 document.addEventListener("keydown",e=>{if(e.target.id==="ed-subin"&&e.key==="Enter"){e.preventDefault();const v=e.target.value.trim();if(!v)return;if(movedOn()){movedSay();return}e.target.value="";edAddSub(v)}
   else if(e.target.id==="f-title"&&e.key==="Enter"&&editing){e.preventDefault();edSave(true);e.target.blur()}});
 document.addEventListener("click",e=>{
@@ -5518,23 +5641,28 @@ document.addEventListener("change",async e=>{
   if(e.target.id!=="f-proj"||!editing)return;const t=tasks.find(x=>x.id===editing.id);if(!t)return;
   const old=t.parentId||"",nw=e.target.value;if(old===nw)return;
   try{edFlush()}catch(_){}
+  const ses=edSes;await edWrite;
   const p=nw?tasks.find(x=>x.id===nw):null,undo=undoOf(t.id,old,nw),shut=shutBy(old,nw);
   const ok=await write(t.id,p?{parentId:nw,area:p.area,client:p.client||"",kind:p.kind||""}:{parentId:""},false);if(!ok)return;
   if(old)await syncParent(old);if(nw)await syncParent(nw);
   toast((p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده")+shut(),undo(),t.id);
-  const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
+  edRec(ses,undo());   // and with what else was changed in the window, when it closes
+  const fresh=tasks.find(x=>x.id===t.id);if(fresh&&editing&&editing.id===t.id&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay(t)?"":t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||!!(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
   return it(today(),"النهارده")+
     `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${esc(id)}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
-async function setDay(id,d,picked){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
-  const inEd=editing&&editing.id===id&&!$("#overlay").hidden;if(inEd){try{edFlush()}catch(_){}}
+async function setDay(id,d,picked){let t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
+  const inEd=editing&&editing.id===id&&!$("#overlay").hidden,ses=inEd?edSes:null;
+  if(inEd){try{edFlush()}catch(_){}await edWrite;t=tasks.find(x=>x.id===id);if(!t)return}
+  const undo=ses&&undoOf(id);
   /* a deadline can keep it in «اليوم» all the same */
   toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))+(d>today()&&!t.repeat&&dueSoon({...t,planDate:d,park:null})?`، وتبقى ظاهرة لأن موعدها النهائي ${t.due<=today()?"حلّ":"قريب"}`:"")):dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":"اتشال من يومه",undoMove(t),id);
   /* a day chosen from the calendar is a new appointment: the count starts again */
   if(!await write(id,picked&&d?{planDate:d,ppFrom:ndFresh(d)}:{planDate:d},false))return;
+  if(ses)edRec(ses,undo());
   if(inEd){const c=$("#f-today");if(c){c.checked=!!(d&&d<=today());c.dataset.was=c.checked?"1":""}try{paintEd()}catch(_){}}
   render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setday]");if(!b)return;e.preventDefault();e.stopPropagation();
@@ -5545,7 +5673,7 @@ document.addEventListener("click",async e=>{
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}
   const del=e.target.closest("[data-rowdel]");if(!del)return;e.preventDefault();e.stopPropagation();
   const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu(true);if(!t)return;
-  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id)closeEditor();
+  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id){if(edSes)edSes.own=true;closeEditor(true)}
   try{await toTrash("task",t,subs);for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();
     tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);
     toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});
@@ -7796,7 +7924,7 @@ function evBase(type,t,extra){const ts=Date.now();
 /* 13 Dec: days before the task was created can never be postponements (a task added today with an old due date started at 0) */
 const evFloor=t=>t&&t.createdAt?evWd(t.createdAt):"";
 function evCountFrom(t){
-  if(!t||t.status==="done"||t.repeat)return 0;const s=new Set(t.pp||[]);
+  if(!t||t.status==="done"||t.repeat||inReview(t))return 0;const s=new Set(t.pp||[]);
   const s0=t.planDate||t.due;/* 10 Dec: a task with only a due date counts from that day (its due day passed without it being done) */
   if(s0&&s0<today()&&!isLong(t))evDays(s0,evAdd(today(),-1)).forEach(d=>s.add(d));
   const fl=evFloor(t);let n=0;s.forEach(d=>{if(d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d))n++});return n}
@@ -7824,6 +7952,7 @@ function evPrep(id,data,isNew,old){
 async function write(id,data,isNew){
   // a task that is opened again was not delivered (#167): every way of opening it comes through here
   if(!isNew&&data.status==="open"&&!("deliveredOn" in data)){const o=tasks.find(x=>x.id===id);if(o&&o.deliveredOn)data={...data,deliveredOn:null}}
+  data=stPrep(id,data,isNew);
   // when it was marked finished, for a client with an agreement: doneAt can be an earlier day. An undo gives it its old state back, so it keeps its old time
   if(data.status==="done"&&window.evSrc!=="undo"){const o=isNew?null:tasks.find(x=>x.id===id),n=data.client!==undefined?data.client:o&&o.client;if((!o||o.status!=="done")&&n&&dealsOf(n).length)data={...data,closedAt:Date.now()}}
   /* a parked task that gets a day is not parked any more (with the log on, evPrep does it) */
@@ -7861,7 +7990,7 @@ function evAutoPlan(){
   let seen={};try{seen=JSON.parse(LS.getItem("ev-auto")||"{}")}catch(_){}
   const y=evAdd(today(),-1),miss=[];
   tasks.forEach(t=>{
-    if(!t||t.status==="done"||t.repeat||t.park||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
+    if(!t||t.status==="done"||t.repeat||t.park||inReview(t)||isLong(t))return;const s0=t.planDate||t.due;if(!s0||s0>y)return;
     const fl=evFloor(t);let c=(t.pp||[]).filter(d=>d>=evCfg.since&&d>(t.ppFrom||"")&&d>=fl&&!evCfg.hardDays[d]&&!evOff(d)).length;
     evDays(s0,y).forEach(d=>{
       if(d<evCfg.since||d<fl||evOff(d)||d<=(t.ppFrom||"")||(t.pp||[]).includes(d))return;
@@ -8522,8 +8651,13 @@ const NEWS=[
 ,{id:"2026-12-26-watch-listen",items:["أنشئ قوائمك في صفحة «المشاهدة» مثل: قرآن، تعليم، موسيقى، واختر القائمة عند إضافة أي رابط.","لكل قائمة وفيديو صفحة، فيعمل زر الرجوع في المتصفح والهاتف.","اكتب ملاحظاتك بجانب الفيديو أو تحته، أو افتح الاثنين بملء الشاشة.","تحكم في فيديو YouTube من دفترك: كتم الصوت، ومستواه (على الكمبيوتر)، والسرعة، والتقديم والترجيع والتكرار.","ألصق رابط قائمة تشغيل من YouTube، أو أغنية أو ألبوم أو بودكاست من Spotify، وشغّله داخل دفترك.","ما يعمل يستمر في مشغل صغير وأنت تتنقل بين الصفحات."]}
 ,{id:"2026-12-26-watch-page",items:["صفحة جديدة «المشاهدة»: ألصق رابط فيديو من YouTube وشاهده داخل دفترك، وتجده في القائمة بجانب «التحليلات».","اكتب ملاحظتك أثناء المشاهدة، واضغط سهمًا على سطر فارغ أو زر «إضافة الدقيقة» لتسجيل دقيقة الفيديو.","اسحب صورة وأفلتها على أي ملاحظة، أو الصقها."]}
 ,{id:"2026-12-26-week-inside-analytics",items:["صفحة «الأسبوع» أصبحت داخل «التحليلات»: تبويب للأسبوع، وتبويب لآخر 30 يومًا."]}
+,{id:"2026-12-27-client-inbox",items:["«الإنبوكس» تحت «العمل» يجمع العمل المرسل إلى العميل، وعليه عدد ما يحتاج منك اليوم.","بعد يوم من الإرسال يسألك: «وافق» أو «تعديلات» أو «ليس بعد»، ومع «ليس بعد» يسألك بعد يومين.","على الهاتف تجده في أعلى الصفحة عندما يكون عندك عمل عند العميل."]}
+,{id:"2026-12-27-client-status",items:["مهمة العميل عليها الآن حالتها: «قيد العمل» أو «مراجعة» أو «تعديلات». اضغط الكلمة لتغييرها.","في «مراجعة» تخرج المهمة من «اليوم» ولا تُحسب تأجيلاً، ومع «تعديلات» ترجع إليه.","تعليم مهمة العميل «تمت» يعني أنه تم التسليم، فتُحسب في الاتفاق.","«أكمل غداً» في قائمة الحالة تنقل المهمة إلى الغد دون أن تُحسب تأجيلاً."]}
 ,{id:"2026-12-27-player-room",items:["المشغل الصغير يبقى حيث وضعته عند فتح مهمة بجانب القائمة، ولا يغطي النوافذ التي تفتحها."]}
 ,{id:"2026-12-27-player-volume",items:["مستوى الصوت وكتمه يبقيان كما اخترتهما، حتى بعد تحديث الصفحة."]}
+,{id:"2026-12-27-undo-edit",items:["بعد تعديل مهمة وإغلاق نافذتها أو الانتقال إلى مهمة أخرى، يظهر زر «رجوع» في رسالة الحفظ لإعادة ما عُدّل منها."]}
+,{id:"2026-12-27-watch-home",items:["صفحة «المشاهدة» أصبحت أقصر: المثبت والاستماع أولًا، ثم ما توقفت عنده وما أضفته حديثًا، ثم قوائمك.","داخل القائمة يمكنك ترتيب الفيديوهات واختيار قناة واحدة، ويظهر 20 في كل مرة.","اختر طريقة العرض: «بطاقات» أو «عمودان»."]}
+,{id:"2026-12-27-watch-phone",items:["أثناء الكتابة على الهاتف يبقى الفيديو ظاهرًا فوق لوحة المفاتيح، ولإنهاء الكتابة اضغط «إنهاء الكتابة».","زر «+» في صفحة المشاهدة على الهاتف يضيف رابطًا.","في المشغل المصغر زر جديد للعودة إلى صفحة الفيديو.","على الكمبيوتر صارت أزرار المشغل المصغر بجانب الفيديو، ويمكن سحبه من شريطه بسهولة."]}
 ,{id:"2026-12-29-ledger-review",items:["المالية: التعديل من جهازين على المعاملة نفسها أو المحفظة نفسها يبقى كله.","استيراد الملف يسألك عن المعاملات التي تشبه ما عندك، حتى لو تغيّر وصفها."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -8564,7 +8698,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="652502350850";
+const NV_ID="614796887649";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8602,7 +8736,7 @@ function render(){
   if(view==="notes"&&notesMode==="journal")jSync();   // before the box's value and cursor are kept below
   const ae=focusEl(),inPk=!!pkI;const keepId=ae&&ae.id&&ae.closest&&ae.closest("#view")&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT")?ae.id:null;const keepVal=keepId?ae.value:"",keepOf=e=>e.dataset.day||e.dataset.v,keepDay=keepId?keepOf(ae):undefined;const kSel=keepId&&ae.tagName!=="SELECT"&&typeof ae.selectionStart==="number"?[ae.selectionStart,ae.selectionEnd,ae.scrollTop]:null;
   const sKey=!keepId&&view==="settings"&&ae&&ae.closest&&ae.closest("#view")?(ae.dataset.lookSet?`[data-look-set="${ae.dataset.lookSet}"]`:ae.dataset.themeSet?`[data-theme-set="${ae.dataset.themeSet}"]`:ae.dataset.darkSet?`[data-dark-set="${ae.dataset.darkSet}"]`:ae.dataset.setsec?`[data-setsec="${ae.dataset.setsec}"]`:ae.dataset.setgo?`[data-setgo="${ae.dataset.setgo}"]`:""):"";
-  renderInner();mdMount();kFollow();try{paintShell()}catch(_){}
+  renderInner();mdMount();kFollow();try{paintShell();ibxPaint()}catch(_){}
   if(view!=="settings")setPick="";else if(sKey){const el=document.querySelector(sKey);if(el)el.focus({preventScroll:true})}
   if(keepId){const el=document.getElementById(keepId);if(el){const same=keepOf(el)===keepDay;if(same)el.value=keepVal;/* the box of another day, or of another video's notes, keeps its own text */if(inPk)pkSync();else el.focus();if(kSel&&!inPk)try{if(same){el.setSelectionRange(kSel[0],kSel[1]);el.scrollTop=kSel[2]}else el.setSelectionRange(el.value.length,el.value.length)}catch(_){}}}
 }
@@ -9422,12 +9556,12 @@ async function applyDone(t,done,extra={}){
   return true;
 }
 async function syncParent(pid){
-  const p=tasks.find(x=>x.id===pid);if(!p||p.course||p.book)return;
-  const subs=subsOf(pid);if(!subs.length)return;
-  const all=subs.every(s=>s.status==="done");
-  if(all&&p.status!=="done"){if(await applyDone(p,true))toast(`كل الفرعيين خلصوا، فاتقفل «${clip(p.title,30)}»`)}
-  else if(!all&&p.status==="done"){if(await applyDone(p,false))toast("التاسك الأساسي رجع مفتوح")}
-  render();
+  const p=tasks.find(x=>x.id===pid);if(!p||p.course||p.book)return true;
+  const subs=subsOf(pid);if(!subs.length)return true;
+  const all=subs.every(s=>s.status==="done");let ok=true;
+  if(all&&p.status!=="done"){ok=await applyDone(p,true);if(ok)toast(`كل الفرعيين خلصوا، فاتقفل «${clip(p.title,30)}»`)}
+  else if(!all&&p.status==="done"){ok=await applyDone(p,false);if(ok)toast("التاسك الأساسي رجع مفتوح")}
+  render();return ok;
 }
 const repPress=new Set();   // pressed a moment ago: the tick's animation runs before anything is saved
 const repBusy=new Set();   // a repeating task being finished: a second press meanwhile must not make a second copy
@@ -9492,12 +9626,14 @@ $("#resolve-ov").addEventListener("submit",async e=>{
 document.addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]");
   if(tg){const t=tasks.find(x=>x.id===tg.dataset.toggle);if(!t)return;const wasOpen=t.status!=="done",rep=!!t.repeat,id=t.id;
+    const ses=tg.closest("#editor")?edSes:null;
+    edFlush();   // what was just typed is saved before the tick, or its save would come after it and open the task again
     if(rep&&wasOpen){if(repPress.has(id))return;repPress.add(id);setTimeout(()=>repPress.delete(id),1200)}
     (async()=>{const rowEl=tg.closest(".task,.sub");const blocked=wasOpen&&!t.parentId&&subsOf(t.id).some(s=>s.status!=="done");
       if(wasOpen&&!blocked){sndDone();if(rowEl&&!calm()){rowEl.classList.add("ticking");await sleep(260)}}else if(!wasOpen)sndUndo();
       if(await toggleTask(t)===false||!wasOpen)return;
-      if(rep){const c=tasks.filter(x=>x.repeatOf===id&&x.doneDate===today()).pop();if(c)toast("خلص ✓",()=>{const cc=tasks.find(x=>x.id===c.id);if(cc)toggleTask(cc)})}
-      else{const x=tasks.find(y=>y.id===id);if(x&&x.status==="done")toast(`خلص «${clip(x.title,30)}» ✓`,()=>{const y=tasks.find(z=>z.id===id);if(y&&y.status==="done")toggleTask(y)})}})();return}
+      if(rep){const c=tasks.filter(x=>x.repeatOf===id&&x.doneDate===today()).pop();if(c){if(ses)ses.own=true;toast("خلص ✓",()=>{const cc=tasks.find(x=>x.id===c.id);if(cc)toggleTask(cc)})}}
+      else{const x=tasks.find(y=>y.id===id);if(x&&x.status==="done"){if(ses)ses.own=true;toast(`خلص «${clip(x.title,30)}» ✓`,()=>{const y=tasks.find(z=>z.id===id);if(y&&y.status==="done")toggleTask(y)})}}})();return}
   const ex=e.target.closest("[data-expand]");
   if(ex){const id=ex.dataset.expand;expanded.has(id)?expanded.delete(id):expanded.add(id);saveExpanded();render();return}
   const pl=e.target.closest("[data-plan]");
@@ -9524,7 +9660,6 @@ function fillKinds(keep){const a=$("#f-area").value;const ks=(KINDS[a]||[]).filt
   $("#f-kind").innerHTML=`<option value="">—</option>`+ks.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("")+`<option value="__new">+ نوع جديد…</option>`;{const n=$("#f-kindnew");if(n){n.hidden=true;n.value=""}}
   $("#f-kind").value=ks.some(k=>k[0]===keep)?keep:"";$("#kind-field").hidden=false;syncStage()}
 function syncStage(){const a=$("#f-area").value,k=$("#f-kind").value;
-  $("#stage-wrap").style.visibility=a==="work"?"visible":"hidden";
   $("#client-lab").textContent=a==="work"?"العميل":"المشروع أو تفاصيل (اختياري)";clientInfo()}
 function courseBox(){const w=$("#course-wrap");if(w)w.hidden=$("#f-area").value!=="study"||!!parentOf(editing)}
 function clientInfo(){courseBox();const el=$("#client-info");const n=cname($("#f-client").value);
@@ -9545,9 +9680,27 @@ function paintRep(){const all=edRep.length===7;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rp]");if(!b)return;const v=b.dataset.rp;
   if(v==="none")edRep=[];else if(v==="all")edRep=edRep.length===7?[]:[0,1,2,3,4,5,6];else{const d=+v;if(edRep.length===7)edRep=[d];else edRep=edRep.includes(d)?edRep.filter(x=>x!==d):[...edRep,d]}
   paintRep()});
+/* per-window edit session (#147): records only writes the window itself made, and pending saves from the window */
+var edSes=null,edWrite=Promise.resolve();
+function edRec(ses,fn){if(!ses||!fn||fn.changed===false)return;ses.undos.push(fn);ses.own=false}
+function edUndo(list){return async()=>{while(list.length){await list[list.length-1]();list.pop()}}}
+function edToast(ses){
+  if(!ses||!ses.undos.length||ses.own)return;
+  const list=ses.undos.splice(0),failed=ses.failed;ses.failed=false;
+  toast(failed?"تعذّر حفظ بعض التعديلات":"اتحفظ",edUndo(list),ses.id);
+}
+function edOffer(ses){
+  if(!ses)return;
+  const wait=edWrite;
+  wait.then(()=>{if(editing&&editing.id===ses.id&&!$("#overlay").hidden)return;edToast(ses)});
+}
 function openEditor(t){
+  const same=!!(t&&t.id&&edSes&&edSes.id===t.id&&!$("#overlay").hidden);
+  const prev=!same&&!$("#overlay").hidden&&editing?edSes:null;
   editing=t||null;fromNote=null;
   const par=parentOf(t);
+  edSes=same?edSes:(t&&t.id?{id:t.id,undos:[],failed:false,own:false}:null);
+  if(prev)edOffer(prev);
   $("#ed-title").textContent=par?"تعديل تاسك فرعي":(t?"تعديل التاسك":"تاسك جديد");
   $("#ed-parent").hidden=!par;$("#ed-parent").textContent=par?`↳ تحت: ${par.title}`:"";$("#ed-par-row").hidden=!par;
   $("#area-row").hidden=!!par;$("#client-field").hidden=!!par;
@@ -9557,12 +9710,11 @@ function openEditor(t){
   $("#f-title").value=t?.title||"";
   $("#f-area").value=t?.area||(areaFilter||"work");
   $("#f-client").value=t?.client||"";$("#f-course").checked=!!t?.course;$("#f-nopkg").checked=!!t?.noPkg;
-  $("#f-stage").value=t?.stage||"";
   $("#f-due").value=t?.due||"";
   {const w=$("#f-who"),cur=t?.assignee||"";$("#who-field").hidden=!team.length&&!cur;
    w.innerHTML=`<option value="">أنا</option>`+team.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")+(cur&&!team.some(p=>p.id===cur)?`<option value="${esc(cur)}">حد اتشال من الفريق</option>`:"");w.value=cur}
   $("#f-notes").value=t?.notes||"";$("#notes-wrap").open=!!(t&&t.notes);
-  $("#f-done").value=t?.status==="done"?(t.doneDate||""):"";$("#f-done").max=today();$("#done-field").hidden=!(t&&t.status==="done");$("#done-field").open=false;paintDoneSum();
+  $("#f-done").value=t?.status==="done"?(t.doneDate||""):"";$("#f-done").dataset.was=$("#f-done").value;$("#f-done").max=today();$("#done-field").hidden=!(t&&t.status==="done");$("#done-field").open=false;paintDoneSum();
   $("#f-today").checked=t?onDay(t):view==="today";$("#f-today").dataset.was=$("#f-today").checked?"1":"";
   edPri=t?.pri||"blue";paintPri();edRep=t&&t.repeat?[...(t.repeat.days||[])]:[];paintRep();
   $("#rep-field").hidden=!!(t&&(t.parentId||subsOf(t.id).length||t.status==="done"||t.repeatOf));fillKinds(t?.kind||"");
@@ -9572,14 +9724,18 @@ function openEditor(t){
   $("#clients-list").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
   $("#overlay").hidden=false;setTimeout(()=>$("#f-title").focus(),30);
 }
-function closeEditor(){$("#overlay").hidden=true;editing=null}
+function closeEditor(silent){
+  const ses=!$("#overlay").hidden&&editing?edSes:null;
+  edSes=null;$("#overlay").hidden=true;editing=null;
+  if(!silent&&ses)edOffer(ses);
+}
 
 $("#f-area").innerHTML=AREAS.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");
 $("#f-pri").innerHTML=PRI.map(([k,n])=>`<button type="button" class="p-${esc(k)}" data-p="${esc(k)}" aria-pressed="false"><i class="dot"></i>${n}</button>`).join("");
 $("#f-pri").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b){edPri=b.dataset.p;paintPri()}});
 $("#f-area").addEventListener("change",()=>{fillKinds("");courseBox()});$("#f-kind").addEventListener("change",syncStage);$("#f-client").addEventListener("input",clientInfo);
 $("#add-btn").addEventListener("click",()=>openEditor(null));
-$("#ed-cancel").addEventListener("click",closeEditor);
+$("#ed-cancel").addEventListener("click",()=>closeEditor());
 $("#ed-pomo").addEventListener("click",()=>{const id=editing&&editing.id;closeEditor();if(id)startPomo(id)});
 $("#ed-subs").addEventListener("click",()=>{const id=editing&&editing.id;closeEditor();if(!id)return;
   expanded.add(id);saveExpanded();if(view==="today"&&!tasks.find(x=>x.id===id&&inToday(x))){view="all";setTabs()}render();
@@ -9589,36 +9745,57 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeEditor();close
 $("#ed-delete").addEventListener("click",async()=>{
   const b=$("#ed-delete");const subs=subsOf(editing.id);
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=subs.length?`متأكد؟ هيتمسح معاه ${subs.length} فرعي`:"متأكد؟ اضغط تاني";setTimeout(()=>{b.dataset.sure="";b.textContent="امسح"},3000);return}
-  const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);closeEditor();await toTrash("task",gone,subs);
+  const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);if(edSes)edSes.own=true;closeEditor(true);await toTrash("task",gone,subs);
   try{for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});if(pid)await syncParent(pid);else render()}catch(e){toast("ماتمسحش، جرّب تاني")}
 });
 let edAdding=false;   // a new task on its way: a second press must not add it twice
 $("#editor").addEventListener("submit",async e=>{
   e.preventDefault();const quiet=edQuiet;edQuiet=false;
+  if(edT){clearTimeout(edT);edT=null}
   const title=$("#f-title").value.trim();if(!title)return;
   const par=parentOf(editing);
   const area=par?par.area:$("#f-area").value;
   const wantToday=$("#f-today").checked;
   if(editing){const _live=tasks.find(x=>x.id===editing.id);if(_live)editing=_live}
-  const data={title,area,pri:edPri,client:par?(par.client||""):$("#f-client").value.trim(),kind:par?(par.kind||""):($("#f-kind").value==="__new"?"":$("#f-kind").value),stage:area==="work"?$("#f-stage").value:"",noPkg:!$("#nopkg-wrap").hidden&&$("#f-nopkg").checked,...($("#rep-field").hidden?{}:edRep.length?{repeat:{days:edRep.slice().sort()}}:(editing&&editing.repeat?{repeat:null}:{})),...(!$("#course-wrap").hidden&&$("#f-course").checked?{course:(editing&&editing.course)||{chapters:[]}}:(editing&&editing.course&&!courseCount(editing.course)[1]?{course:null}:{})),due:$("#f-due").value,notes:$("#f-notes").value.trim(),...(!$("#who-field").hidden?{assignee:$("#f-who").value}:{})};
+  const data={title,area,pri:edPri,client:par?(par.client||""):$("#f-client").value.trim(),kind:par?(par.kind||""):($("#f-kind").value==="__new"?"":$("#f-kind").value),noPkg:!$("#nopkg-wrap").hidden&&$("#f-nopkg").checked,...($("#rep-field").hidden?{}:edRep.length?{repeat:{days:edRep.slice().sort()}}:(editing&&editing.repeat?{repeat:null}:{})),...(!$("#course-wrap").hidden&&$("#f-course").checked?{course:(editing&&editing.course)||{chapters:[]}}:(editing&&editing.course&&!courseCount(editing.course)[1]?{course:null}:{})),due:$("#f-due").value,notes:$("#f-notes").value.trim(),...(!$("#who-field").hidden?{assignee:$("#f-who").value}:{})};
   let doneOn=$("#f-done").value, needResolve=false;
-  if(doneOn&&editing&&!par&&editing.status!=="done"&&subsOf(editing.id).some(s=>s.status!=="done")){doneOn="";needResolve=true}
-  if(doneOn){const was=editing&&editing.status==="done"&&editing.doneDate===doneOn;
+  /* finished, opened or delivered elsewhere while this was typed: a box nobody touched says nothing about it */
+  const doneSet=!editing||doneOn!==($("#f-done").dataset.was||"");
+  if(doneSet&&doneOn&&editing&&!par&&editing.status!=="done"&&subsOf(editing.id).some(s=>s.status!=="done")){doneOn="";needResolve=true}
+  if(!doneSet){}
+  else if(doneOn){const was=editing&&editing.status==="done"&&editing.doneDate===doneOn;
     if(!was)Object.assign(data,{status:"done",doneDate:doneOn,doneAt:doneOn===today()?Date.now():new Date(doneOn+"T20:00").getTime()});}
   else if(editing&&editing.status==="done"){Object.assign(data,{status:"open",doneDate:null,doneAt:null,closeNote:""});}
   if(editing){
     /* as the box was when it was filled: after midnight the same stored day can read differently */
     const was=$("#f-today").dataset.was==="1";
     if(wantToday!==was)data.planDate=wantToday?today():"";
-    const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status);if(!quiet)closeEditor();
-    if(await write(id,data,false)){
+    const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status), ses=edSes;
+    if(!quiet)closeEditor(true);
+    const run=(async()=>{
+      const u=undoOf(id);
+      const saved=await write(id,data,false);
+      if(!saved){
+        if(ses)ses.failed=true;
+        if(quiet&&movedOn()){const t=tasks.find(x=>x.id===id);if(t&&editing&&editing.id===id&&!$("#overlay").hidden)openEditor(t)}
+        return}
+      if(ses)ses.failed=false;
+      edRec(ses,u());
       $("#f-today").dataset.was=wantToday?"1":"";
-      for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind)await write(s.id,{area:data.area,client:data.client,kind:data.kind});
-      if(par&&_stCh)await syncParent(par.id);
-      if(needResolve)openResolve(id);else if(!quiet)toast("اتحفظ");else render()}
-    else if(quiet&&movedOn()){const t=tasks.find(x=>x.id===id);if(t&&editing&&editing.id===id&&!$("#overlay").hidden)openEditor(t)}   // the window shows what is stored
+      for(const s of subs)if(s.area!==data.area||(s.client||"")!==data.client||(s.kind||"")!==data.kind){
+        const su=undoOf(s.id);
+        if(await write(s.id,{area:data.area,client:data.client,kind:data.kind}))edRec(ses,su());else if(ses)ses.failed=true}
+      if(par&&_stCh){
+        const pu=undoOf(par.id);
+        if(await syncParent(par.id)===false&&ses)ses.failed=true;
+        edRec(ses,pu())}
+      if(needResolve)openResolve(id);
+      if(quiet)render();
+    })();
+    edWrite=Promise.allSettled([edWrite,run]);
+    if(!quiet)edOffer(ses);
   }else{
-    Object.assign(data,doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
+    Object.assign(data,{stage:""},doneOn?{planDate:"",createdAt:Date.now()}:{status:"open",planDate:wantToday?today():"",createdAt:Date.now(),doneAt:null,doneDate:null});
     const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const nid=fromNote,n=nid&&notes.find(x=>x.id===nid);if(nid){data.noteId=nid;data.noteKind="task"}
     /* not saved: the window stays open with its words. Closed first and shown again, it would take one step back too many in the browser's history */
@@ -9652,10 +9829,16 @@ $("#paper-copy").addEventListener("click",()=>{
 });
 
 document.addEventListener("click",async e=>{if(e.target.id!=="ed-promote"||!editing)return;
-  const id=editing.id,p=parentOf(editing);if(!p)return;closeEditor();
-  /* as it is now: closing the window saves what was typed last */
-  const s=tasks.find(x=>x.id===id),undo=undoOf(id,p.id),shut=shutBy(p.id);
-  if(s&&await write(id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){await syncParent(p.id);render();toast("بقى تاسك أساسي"+shut(),undo(),id)}});
+  const id=editing.id,p=parentOf(editing),ses=edSes;if(!p)return;closeEditor(true);
+  /* wait for what was typed last to settle into the task and the session */
+  await edWrite;
+  const s=tasks.find(x=>x.id===id),u=undoOf(id,p.id),shut=shutBy(p.id);
+  if(s&&await write(id,{parentId:"",splitFrom:p.id,notes:[s.notes,`كان تاسك فرعي تحت: ${p.title}`].filter(Boolean).join("\n")})){
+    await syncParent(p.id);render();
+    const list=ses?ses.undos.splice(0):[],pfn=u();
+    if(pfn.changed)list.push(pfn);
+    toast("بقى تاسك أساسي"+shut(),list.length?edUndo(list):undefined,id)}
+  else if(ses){ses.failed=true;edToast(ses)}});
 try{const v=LS.getItem("view");if(v&&["today","upcoming","focus","all","clients","notes","content","week","analytics","watch","shared"].includes(v)&&!(v==="content"&&mnHidden("content")))view=v;const af=LS.getItem("areaFilter");if(view==="all"&&af)areaFilter=af}catch(_){}
 {const rk=keyFromHash(location.hash);if(rk){if(rk.startsWith("area:")){view="all";areaFilter=rk.slice(5)}else if(rk.startsWith("project:")){view="project";projId=rk.slice(8)}
   else if(rk.startsWith("watch:")){view="watch";wvAt(rk.slice(6))}
@@ -10519,11 +10702,12 @@ const btIds=(v,d)=>{if(d>8)return false;if(Array.isArray(v))return v.every(x=>bt
 const btNum=x=>x==null||x===""||(typeof x==="number"&&isFinite(x));
 const BT_DAY=/^\d{4}-\d\d-\d\d$/, btObjs=x=>x==null||(Array.isArray(x)&&x.every(r=>r&&typeof r==="object"&&!Array.isArray(r)));
 const BT_ROW={
+  config:(v,id)=>id!=="inbox"||(v.shared==null||(typeof v.shared==="object"&&Object.values(v.shared).every(x=>x===null||(typeof x==="string"&&BT_DAY.test(x))))),
   focus:v=>btIs(v.date,BT_DAY)&&btNum(v.min)&&btStr(v.title),
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
   moneymonths:v=>btObjs(v.jobs)&&btObjs(v.exp),
   ledger:v=>Array.isArray(v.tx)&&btObjs(v.tx)&&v.tx.every(r=>typeof r.id==="string"&&BT_DAY.test(r.d)&&typeof r.a==="number"&&isFinite(r.a)&&btNum(r.a2)&&btNum(r.fee)&&btIs(r.k,/^(exp|inc|move|lend|borrow)$/)&&btStr(r.cat)&&btStr(r.note)&&btStr(r.who)),
-  tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
+  tasks:v=>btIs(v.planDate,BT_DAY)&&btIs(v.due,BT_DAY)&&btIs(v.doneDate,BT_DAY)&&btIs(v.deliveredOn,BT_DAY)&&btIs(v.ppFrom,BT_DAY)&&btIs(v.sentOn,BT_DAY)&&btIs(v.askOn,BT_DAY)&&(v.pp==null||(Array.isArray(v.pp)&&v.pp.every(x=>typeof x==="string"&&BT_DAY.test(x))))&&btNum(v.closedAt)&&(v.book==null||(typeof v.book==="object"&&btNum(v.book.total)&&btNum(v.book.page)))&&btStr(v.title)&&btStr(v.notes)&&btStr(v.client)&&btStr(v.area)&&btStr(v.kind)&&btStr(v.stage)&&btIs(v.pri,/^(red|blue|black|yellow)$/),
   notes:v=>btStr(v.title)&&btStr(v.text)&&btStr(v.client)&&(v.color==null||KC.some(c=>c[0]===v.color))&&(v.labels==null||(Array.isArray(v.labels)&&v.labels.every(x=>typeof x==="string"))),
   meetings:v=>btStr(v.title)&&btIs(v.date,BT_DAY)&&btIs(v.time,/^\d\d:\d\d$/),
   deals:v=>btStr(v.clientId)&&btNum(v.count)&&btIs(v.start,BT_DAY)&&btIs(v.end,BT_DAY)&&btNum(v.price)&&btIs(v.cur,/^[A-Z]{3}$/)&&btNum(v.bdone)&&btNum(v.bpaid),
@@ -11059,6 +11243,7 @@ document.addEventListener("click",e=>{
   db.collection("moneymonths").onSnapshot(s=>{const first=arrived.moneymonths!==true;weekCame("moneymonths");let ch=false;s.docs.forEach(x=>{const dd=x.data(),sig=y=>y&&JSON.stringify([y.avail,y.jobs,y.exp]);if(sig(dd)!==sig(mnyM[x.id]))ch=true;mnyM[x.id]=dd});if(ch&&view==="money"&&!mnyBusy()||(first||ch)&&view==="analytics")render()},()=>weekFail("moneymonths"));
   db.collection("ledger").onSnapshot(s=>ldCame(s),()=>weekFail("ledger"));
   db.doc("config/wallets").onSnapshot(d=>ldWalletsCame(d),()=>weekFail("config"));
+  db.doc("config/inbox").onSnapshot(d=>{ibxCame(d)},()=>{});
   db.doc("config/countdowns").onSnapshot(d=>{cdnBoot(d)},()=>{});
   db.doc("config/habits").onSnapshot(d=>{const on=!!(d.exists&&d.data().on);if(on!==hbOn){hbOn=on;if(!on&&view==="habits")view="today";render()}},()=>{});
   db.doc("config/app").onSnapshot(d=>{appName=d.exists?(d.data().name||""):"";applyAppName()},()=>{});
@@ -11886,7 +12071,7 @@ async function shPull(fresh){
   while(shNow){await shNow;if(!fresh)return}
   clearTimeout(shT);shT=null;shNow=shPullOnce();await shNow;shNow=null;
   clearTimeout(shT);shT=shOn()?setTimeout(()=>{shT=null;shPull()},shWait):null;
-  shRepaint()}
+  shRepaint();ibxRefresh()}
 /* a new client or space whose save arrived, also when its answer was lost: its line is emptied, unless other words were typed meanwhile */
 function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)||shItem(d.id)){
   delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";
@@ -12141,9 +12326,9 @@ function shArchive(p){
   if(p.role!=="owner")return "";const a=shS.arch;
   return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
 
-function shStage(id,to,msg){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
+function shStage(id,to,msg,saved){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
   /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
-  const ok=()=>{if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
+  const ok=()=>{if(saved)saved();if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
 function shGoTo(id){routeLeft();shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
@@ -12363,6 +12548,8 @@ function mdNew(ta,key){
 
 /* what lies over the text of a day: the row of buttons, and the timer bar and the tabs at the bottom. The line with the cursor is kept clear of them */
 function mdMargins(box){
+  /* writing on a phone on the watch page: the row of buttons stays over the top of the box (55_watch_writing.js) */
+  if(wvTyping&&box.ta.id==="w-text"){const b=box.el.querySelector(".md-bar");return b?{top:b.offsetHeight,bottom:0}:null}
   if(!box.el.classList.contains("md-day"))return null;
   const bar=box.el.querySelector(".md-bar"),low=["#pomo","#tabs"].map($).filter(e=>e&&!e.hidden&&getComputedStyle(e).position==="fixed").map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2);
   return {top:bar?bar.offsetHeight:0,bottom:low.length?innerHeight-Math.min(...low.map(r=>r.top)):0}}
@@ -12653,7 +12840,7 @@ var ND_DAYS=3, ND_FROM="2026-12-26", ndOpenBox=false, ndNoDay=false;
    was off: the rule is the same with the log on or off, before its settings arrive, and for tasks from before it. «enough» stops the
    count there: this runs for every task at every draw, and a task can wait for months */
 function ndCount(t,enough=Infinity){
-  if(!t||t.status==="done"||t.repeat)return 0;
+  if(!t||t.status==="done"||t.repeat||inReview(t))return 0;
   const after=t.ppFrom||"",floor=evFloor(t),seen=new Set();let n=0;
   const add=d=>{if(d>after&&d>=floor&&!seen.has(d)){seen.add(d);n++}};
   (t.pp||[]).forEach(add);
@@ -12664,7 +12851,7 @@ function ndCount(t,enough=Infinity){
   return n}
 function needsDay(t){
   /* a day of today or later is one that was chosen: the third «أجّل» takes the day off, and a day given by hand always shows */
-  if(!t||t.status==="done"||t.repeat||(t.due&&(!isLong(t)||dueSoon(t)))||t.park||(t.planDate&&t.planDate>=today()))return false;
+  if(!t||t.status==="done"||t.repeat||inReview(t)||(t.due&&(!isLong(t)||dueSoon(t)))||t.park||(t.planDate&&t.planDate>=today()))return false;
   if(ndCount(t,ND_DAYS)>=ND_DAYS)return true;
   if(t.parentId)return false;
   if(t.planDate)return isLong(t)&&!subsOf(t.id).some(s=>s.status!=="done"&&s.planDate>=today());
@@ -13268,6 +13455,7 @@ for(const type of ["dragover","drop"])addEventListener(type,e=>{if(picFiles(e)&&
    YouTube's frame is its ordinary address (the one without cookies does not know a Premium account, and shows it ads), spoken to with messages; Spotify's is its embed. Neither's script runs in this page. */
 /* one press on something from a listening list: it plays in the small card, where the press was */
 function wvListen(v){
+  wvCol().doc(v.id).update({openedAt:Date.now()}).catch(()=>{});
   if(v.id===wvPid&&wvFrame()){
     if(!wvDead){if(!wvOn&&wvKind(v)!=="spotify")wvPress("play");return}
     wvStop()}
@@ -13354,6 +13542,7 @@ function wvPlace(){
   const box=document.querySelector("#wv-player");if(!box)return;
   const v=wvPid&&wvItem();
   const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
+  if(wvTyping&&!slot)wvWriting(false);
   if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvAuto=false;wvStop();return}
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
   /* a wide full screen is all writing, and the video floats over it */
@@ -13365,7 +13554,7 @@ function wvPlace(){
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
   /* a very wide screen draws the page larger: what is measured is of the screen, what is written is of the page (ctZoom) */
   const r=slot&&!mini&&slot.getBoundingClientRect(),z=r?ctZoom():1;
-  const to=r?{top:(r.top+scrollY)/z+"px",left:(r.left+scrollX)/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
+  const to=r?{top:(r.top+(wvTyping?0:scrollY))/z+"px",left:(r.left+(wvTyping?0:scrollX))/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
   for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
 /* a narrow or a low screen has no room to float it over the writing: the two stay apart there */
 function wvAfloat(){return wvFull&&innerWidth>=960&&!document.body.classList.contains("wv-low")}
@@ -13391,14 +13580,15 @@ function wvDragTo(left,top){
   if(Math.abs(left-r.left)>1&&innerWidth-2*m>r.width)wvSeat.fx=part(left-m,innerWidth-2*m-r.width);
   if(Math.abs(top-r.top)>1&&innerHeight-2*m>r.height)wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);
   wvSeat.moved=true;wvPlace()}
-function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w/ctZoom())));wvPlace()}
+function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(402,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{LS.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");
   p.addEventListener("pointerdown",e=>{
     if(wvHold&&wvHold.on)return;   // a second finger
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
-    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    /* a mouse moves it from anywhere on the bar, buttons too: they leave little else to hold. A finger's small slip on a button stays a press */
+    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.pointerType!=="mouse"&&e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
   addEventListener("pointermove",e=>{
     const h=wvHold;if(!h||e.pointerId!==h.id)return;
@@ -13419,14 +13609,7 @@ function wvSeatKeep(){try{LS.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}
   p.addEventListener("keydown",e=>{
     const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
     if(!d||!e.target.closest(".wv-mini-title")||wvCorner()||wvSide())return;
-    e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
-  p.addEventListener("click",e=>{
-    if(!e.target.closest("[data-wv-size]")||wvCorner())return;
-    const r=p.getBoundingClientRect(),w=[356,520,720].find(x=>x>r.width+8)||356;
-    wvWide(w);if(w>356&&p.getBoundingClientRect().width<=r.width+8)wvWide(356);   // no room for a larger one
-    /* one that was never moved keeps its first corner, beside an open side panel */
-    if(wvSeat.moved){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
-    wvSeatKeep()})}
+    e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
     if(wvPid){wvPlace();return}
@@ -13578,11 +13761,11 @@ function wvAt(at){
   const [a,b,c]=(at||"").split("/"),id=a==="item"&&b||"";
   if(id!==wvId){wvId=id;wvText=wvBase=""}
   const list=a==="list"&&b||"";
-  wvList=list;wvQ="";wvTab="";wvFull=!!id&&c==="full";
+  wvList=list;wvQ="";wvTab="";wvSort="new";wvChan="";wvShown=20;wvFull=!!id&&c==="full";
   /* Back, or the page above an item: as it was left */
-  const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab}
+  const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab;wvSort=was.sort;wvChan=was.chan;wvShown=was.shown}
   if(at===null)wvFullPaint()}
-function wvKeep(){wvKept[wvRoute()]={y:scrollY,q:wvQ,tab:wvTab}}
+function wvKeep(){wvKept[wvRoute()]={ids:wvList?wvShownIds:[],y:wvTyping&&wvWas?wvWas.y:scrollY,q:wvQ,tab:wvTab,sort:wvSort,chan:wvChan,shown:wvShown}}
 function wvRoute(){return wvId?"watch/item/"+wvId+(wvFull?"/full":""):wvList?"watch/list/"+wvList:"watch"}
 /* what the browser's tab and history call this page */
 function wvPageName(){const v=wvVideo(),l=wvLists.find(x=>x.id===wvList);return v?wvTitle(v):l?l.title:""}
@@ -13656,9 +13839,10 @@ function wvPut(el,html){
   /* a menu that is open gives the focus back to its button: that button is drawn again too */
   const hung=menuAnchor&&el.contains(menuAnchor),f=hung?menuAnchor:focusEl(),had=f&&el.contains(f);
   if(had&&!hung&&wvComposing)return;   // a phone's keyboard is putting a word together in the box: drawn when it is done
-  const val=had&&f.id&&f.setSelectionRange?[f.value,f.selectionStart,f.selectionEnd]:null,tabs=el.querySelector(".wv-tabs"),x=tabs?tabs.scrollLeft:0;
+  const val=had&&f.id&&f.setSelectionRange?[f.value,f.selectionStart,f.selectionEnd]:null,side=()=>el.querySelectorAll(".wv-tabs,.wv-filter,.wv-row,.wv-pins"),
+    at=[...side()].map(r=>[r.getAttribute("aria-label")||r.parentElement.dataset.wvShelf||r.className,r.scrollLeft]);
   el.innerHTML=html;el.wvHtml=html;
-  if(x&&el.querySelector(".wv-tabs"))el.querySelector(".wv-tabs").scrollLeft=x;
+  for(const r of side()){const was=at.find(a=>a[0]===(r.getAttribute("aria-label")||r.parentElement.dataset.wvShelf||r.className));if(was&&was[1])r.scrollLeft=was[1]}
   const again=!had?null:f.id?document.getElementById(f.id):wvTwin(f,el);
   if(hung){if(again)menuAnchor=again}
   else if(again){again.focus({preventScroll:true});if(val){again.value=val[0];again.setSelectionRange(val[1],val[2])}}}
@@ -13670,42 +13854,82 @@ function watchDraw(v){
   if(wait){wvPut(v,`<div class="wv">${wait}</div>`);return}
   if(wvId||wvList&&wvList!=="none"&&!wvLists.some(l=>l.id===wvList)){
     wvPut(v,`<div class="wv"><div class="empty wv-gone">${wvId?"هذا الرابط لم يعد موجودًا في دفترك.":"هذه القائمة لم تعد موجودة."}<br><button type="button" class="btn" data-wv-go="">العودة إلى المشاهدة</button></div></div>`);return}
-  const loose=wvIn("none");
-  const tab=(at,name,n,hear)=>`<button type="button" class="chip" data-wv-go="${esc(at)}" aria-pressed="${at===(wvList?"list/"+wvList:"")}">${hear?wvIcon("listen"):""}<span dir="auto">${esc(name)}</span>${n===undefined?"":`<small>${n}</small>`}</button>`;
+  const two=wvView()==="cols";
+  const seg=(k,n)=>`<button type="button" data-wv-view="${esc(k)}" aria-pressed="${wvView()===k}">${n}</button>`;
+  const views=watchList.length||wvLists.length?`<div class="wv-views"><div class="wv-seg" role="group" aria-label="طريقة العرض">${seg("cards","بطاقات")}${seg("cols","عمودان")}</div></div>`:"";
+  const back=!two&&wvList?`<button type="button" class="wv-more wv-home" data-wv-go="" data-wv-home="1">${wvIcon("right")}كل القوائم</button>`:"";
+  const main=`${back}${wvList?wvListHead():""}<div class="wv-results"></div>`;
   wvPut(v,`<div class="wv"><div class="wv-top">${watchList.length?`<input type="search" id="wv-q" dir="auto" placeholder="${wvList?"بحث في القائمة":"بحث في كل القوائم"}" aria-label="بحث">`:""}
-      <button type="button" class="btn primary" data-wv-add="1">${wvIcon("plus")}إضافة رابط</button></div>
-    <div class="wv-lists"><div class="wv-tabs" role="group" aria-label="القوائم">${tab("","الكل")}${wvLists.map(l=>tab("list/"+l.id,l.title,wvIn(l.id).filter(x=>!wvDoneIs(x)).length,l.listen===true)).join("")}${wvLists.length&&loose.length||wvList==="none"?tab("list/none",wvListName("none"),loose.filter(x=>!wvDoneIs(x)).length):""}</div>
-      <button type="button" class="chip wv-new" data-wv-newlist="1" aria-label="قائمة جديدة">${wvIcon("plus")}<span>قائمة جديدة</span></button></div>
-    ${wvList?wvListHead():""}<div class="wv-results"></div></div>`);
+      <button type="button" class="btn primary" data-wv-add="1">${wvIcon("plus")}إضافة رابط</button></div>${views}
+    ${two?`<div class="wv-two"><div class="wv-lists">${wvNav()}</div><div class="wv-main">${main}</div></div>`:main}</div>`);
   const q=v.querySelector("#wv-q");if(q&&q.value!==wvQ&&!wvComposing)q.value=wvQ;
   wvFind();
-  /* the open list is in sight in the row of lists, when it is opened */
-  const row=v.querySelector(".wv-tabs"),on=row.querySelector('[aria-pressed="true"]');
+  /* on a phone the lists of the two columns are one row: the open one is in sight, when it is opened */
+  const row=v.querySelector(".wv-two .wv-tabs"),on=row&&row.querySelector('[aria-pressed="true"]');
   if(on&&wvTabAt!==wvList){const a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.left<b.left||a.right>b.right)row.scrollLeft+=a.left+a.width/2-b.left-b.width/2}
   wvTabAt=wvList}
+/* cards, or the lists in a column beside what is in them: remembered on this device */
+function wvView(){
+  let k=wvViewNow;if(!k)try{k=LS.getItem("wvView")}catch(_){}
+  return k==="cols"?"cols":"cards"}
+function wvSetView(k){wvViewNow=k;wvTabAt=null;try{LS.setItem("wvView",k)}catch(_){}render()}
+function wvTabBtn(at,name,n,hear){
+  return `<button type="button" class="chip" data-wv-go="${esc(at)}" aria-pressed="${at===(wvList?"list/"+wvList:"")}">${hear?wvIcon("listen"):""}<span dir="auto">${esc(name)}</span>${n===undefined?"":`<small>${n}</small>`}</button>`}
+function wvNewBtn(){return `<button type="button" class="chip wv-new" data-wv-newlist="1" aria-label="قائمة جديدة">${wvIcon("plus")}<span>قائمة جديدة</span></button>`}
+/* the lists as buttons: all of them beside what is open (two columns), or those to watch at the end of the first page (cards) */
+function wvNav(tiles){
+  const loose=wvIn("none"),left=id=>wvIn(id).filter(x=>!wvDoneIs(x)).length,one=l=>wvTabBtn("list/"+l.id,l.title,left(l.id),!tiles&&l.listen===true);
+  const none=loose.length||wvList==="none"?wvTabBtn("list/none",wvListName("none"),left("none")):"";
+  const add=wvNewBtn();
+  const l=tiles?wvLists.filter(x=>x.listen!==true):wvLists;
+  return `<div class="wv-tabs${tiles?" wv-tiles":""}" role="group" aria-label="القوائم">${tiles?"":wvTabBtn("","الرئيسية")}${l.map(one).join("")}${none}</div>${add}`}
 /* what the list and the search show. The search box is above it, and is not drawn again while it is typed in */
 function wvFind(){
   const at=document.querySelector("#view .wv-results");if(!at)return;
-  wvPut(at,watchList.length||wvLists.length?wvResults():`<div class="empty wv-empty">لا يوجد شيء بعد.<br>اضغط «إضافة رابط» والصق رابطًا من YouTube أو Spotify، أو أنشئ قائمة أولًا، مثل: قرآن، تعليم، موسيقى.</div>`)}
+  wvPut(at,watchList.length||wvLists.length?wvResults():`<div class="empty wv-empty">لا يوجد شيء بعد.<br>اضغط «إضافة رابط» والصق رابطًا من YouTube أو Spotify، أو أنشئ قائمة أولًا، مثل: قرآن، تعليم، موسيقى.</div>${wvView()==="cols"?"":`<div class="wv-lists wv-alone wv-first">${wvNewBtn()}</div>`}`)}
 function wvListHead(){
   const tab=(k,n)=>`<button type="button" data-wv-tab="${esc(k)}" aria-pressed="${wvTab===k}">${n}</button>`;
   return `<div class="wv-head"><h2 dir="auto">${esc(wvListName(wvList))}</h2>${wvList==="none"?"":`<button type="button" class="btn wv-ic" data-wv-lmenu="${esc(wvList)}" aria-haspopup="menu" aria-label="خيارات القائمة">${wvIcon("more")}</button>`}
     ${wvHears(wvList)?`<span class="wv-kind">${wvIcon("listen")}قائمة استماع</span>`:`<div class="wv-seg" role="group" aria-label="عرض">${tab("","للمشاهدة")}${tab("done","انتهيت منها")}</div>`}</div>`}
+/* a list (newest first) as it is shown: one channel, or all, in the chosen order */
+function wvOrder(all,sort,chan){
+  const l=all.filter(x=>!chan||x.channel===chan);
+  /* a length is known only after the first playing: those without one go last */
+  if(sort==="old")l.reverse();else if(sort==="short"){const len=x=>wvKind(x)==="video"&&x.dur||Infinity;l.sort((a,b)=>len(a)===len(b)?0:len(a)-len(b))}
+  return l}
 function wvResults(){
   const q=wvQ.trim().toLowerCase(),noted=new Set(notes.filter(n=>(n.text||"").trim()).map(n=>n.id));
   const grid=(l,row)=>`<div class="wv-grid${row?" wv-row":""}">${l.map(x=>wvCard(x,noted.has("n"+x.id))).join("")}</div>`,none=t=>`<div class="empty wv-empty">${t}</div>`;
+  const newest=(a,b)=>(b.addedAt||0)-(a.addedAt||0);
   if(wvList||q){
-    const l=(wvList?wvIn(wvList):[...watchList].sort((a,b)=>(b.addedAt||0)-(a.addedAt||0))).filter(x=>(!wvList||wvDoneIs(x)===(wvTab==="done"&&!wvHears(wvList)))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
-    return l.length?grid(l):none(q?"لا توجد نتيجة لهذا البحث.":wvTab==="done"&&!wvHears(wvList)?"لم تنتهِ من شيء في هذه القائمة بعد.":wvIn(wvList).length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة. اضغط «إضافة رابط» لتضيف إليها أول رابط.")}
+    const all=(wvList?wvIn(wvList):[...watchList].sort(newest)).filter(x=>(!wvList||wvDoneIs(x)===(wvTab==="done"&&!wvHears(wvList)))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
+    const chans=wvList?[...new Set(all.map(x=>x.channel).filter(Boolean))]:[],chan=chans.length>1&&chans.includes(wvChan)?wvChan:"";
+    const l=wvList?wvOrder(all,wvSort,chan):all;
+    wvShownIds=l.map(x=>x.id);
+    const chip=(key,val,name,on)=>`<button type="button" class="chip" data-wv-${key}="${esc(val)}" aria-pressed="${on}" dir="auto">${esc(name)}</button>`;
+    const sorts=wvList&&all.length>1?`<div class="wv-filter" role="group" aria-label="الترتيب">${[["new","الأحدث"],["old","الأقدم"],["short","الأقصر"]].map(([k,n])=>chip("sort",k,n,wvSort===k)).join("")}</div>`:"";
+    const by=chans.length>1?`<div class="wv-filter" role="group" aria-label="القناة">${chip("chan","","كل القنوات",!chan)}${chans.map(c=>chip("chan",c,c,chan===c)).join("")}</div>`:"";
+    const more=l.length>wvShown?`<button type="button" class="btn wv-showmore" data-wv-showmore="1">عرض المزيد (${l.length-wvShown})</button>`:"";
+    return l.length?sorts+by+grid(l.slice(0,wvShown))+more:none(q?"لا توجد نتيجة لهذا البحث.":wvTab==="done"&&!wvHears(wvList)?"لم تنتهِ من شيء في هذه القائمة بعد.":wvIn(wvList).length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة. اضغط «إضافة رابط» لتضيف إليها أول رابط.")}
+  /* the first page has a fixed size: a few of each, however many are kept */
   const open=watchList.filter(x=>!wvDoneIs(x)),last=(a,b)=>(b.openedAt||0)-(a.openedAt||0);
-  const pins=open.filter(x=>x.pin).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)),now=open.filter(x=>!x.pin&&x.openedAt&&!wvHears(x.list)).sort(last).slice(0,4);
-  const part=(key,name,body,more)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${wvHears(key)?wvIcon("listen"):""}${esc(name)}</h2>${more!==undefined?`<button type="button" class="wv-more" data-wv-go="list/${esc(key)}" aria-label="عرض كل ما في ${esc(name)}">عرض الكل <small>${more}</small>${wvIcon("left")}</button>`:""}</div>${body}</section>`;
-  const tiles=l=>`<div class="wv-pins">${l.map(x=>`<button type="button" class="wv-pin" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvThumb(x)}<b dir="auto">${esc(wvTitle(x))}</b>${wvIcon("play")}</button>`).join("")}</div>`;
-  const list=id=>{const l=wvIn(id),o=l.filter(x=>!wvDoneIs(x));return part(id,wvListName(id),o.length?wvHears(id)?tiles(o.slice(0,4)):grid(o.slice(0,4),true):none(l.length?"انتهيت من كل ما في هذه القائمة.":"هذه القائمة فارغة."),o.length)};
-  return (pins.length?part("pin","المثبت",tiles(pins)):"")
-    +wvLists.filter(l=>l.listen===true).map(l=>list(l.id)).join("")
+  const pins=open.filter(x=>x.pin).sort(newest),watch=open.filter(x=>!x.pin&&!wvHears(x.list));
+  const now=watch.filter(x=>x.openedAt).sort(last).slice(0,4),fresh=watch.filter(x=>!now.includes(x)).sort(newest).slice(0,4);
+  const part=(key,name,body)=>`<section class="wv-part" data-wv-shelf="${esc(key)}"><div class="wv-parth"><h2 dir="auto">${esc(name)}</h2></div>${body}</section>`;
+  const tile=x=>`<button type="button" class="wv-pin" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvThumb(x)}<b dir="auto">${esc(wvTitle(x))}</b>${wvIcon("play")}</button>`;
+  /* one card for a listening list: play what was played last, or open the list */
+  const hear=l=>{const all=wvIn(l.id),x=all.filter(y=>y.openedAt).sort(last)[0]||all[0];
+    return `<div class="wv-hear" data-wv-shelf="${esc(l.id)}">${x?`<button type="button" class="wv-hplay" data-wv-open="${esc(x.id)}" data-wv-play="1" aria-label="تشغيل: ${esc(wvTitle(x))}">${wvIcon("play")}</button>`:""}<button type="button" class="wv-hname" data-wv-go="list/${esc(l.id)}">${wvIcon("listen")}<b dir="auto">${esc(l.title)}</b><small dir="auto">${x?esc(wvTitle(x)):"قائمة فارغة"}</small></button></div>`};
+  const hears=wvLists.filter(l=>l.listen===true),two=wvView()==="cols";
+  /* a pinned one is not under «new» or «continue»: its menu is here, to take the pin off */
+  const pinned=x=>`<div class="wv-pinw">${tile(x)}<button type="button" class="wv-dots" data-wv-menu="${esc(x.id)}" aria-haspopup="menu" aria-label="خيارات: ${esc(wvTitle(x))}">${wvIcon("more")}</button></div>`;
+  const nothing=pins.length||hears.length||now.length||fresh.length?"":none(watchList.length?"انتهيت من كل ما حفظته. اضغط «إضافة رابط» لتضيف جديدًا.":"لا توجد روابط بعد. اضغط «إضافة رابط» وأضف أول رابط.");
+  return nothing+(pins.length?part("pin","المثبت",`<div class="wv-pins">${pins.map(pinned).join("")}</div>`):"")
+    +(hears.length?`<section class="wv-part"><div class="wv-parth"><h2>استماع</h2></div><div class="wv-hears">${hears.map(hear).join("")}</div></section>`:"")
     +(now.length?part("now","أكمل من حيث توقفت",grid(now,true)):"")
-    +wvLists.filter(l=>l.listen!==true).map(l=>list(l.id)).join("")+(wvIn("none").length?list("none"):"")}
+    +(fresh.length?part("new","أضفتها حديثًا",grid(fresh,true)):"")
+    /* in two columns they are beside this already */
+    +(two?"":part("lists","قوائمك",`<div class="wv-lists wv-alone">${wvNav(true)}</div>`))}
 function wvPic(x){return wvKind(x)==="spotify"?WV_THUMB.test(x.thumb||"")?x.thumb:"":WV_YT.test(x.ytId||"")?"https://i.ytimg.com/vi/"+x.ytId+"/mqdefault.jpg":""}
 function wvThumb(x){
   const k=wvKind(x),pic=wvPic(x),part=k==="video"&&x.dur&&x.pos?Math.min(100,Math.round(x.pos/x.dur*100)):0,tag=k==="list"?"قائمة تشغيل":k==="video"&&x.dur?wvClock(x.dur):"";
@@ -13733,12 +13957,15 @@ function wvPlayerPage(v,x){
         <h2 class="wv-title" dir="auto"></h2>
         <div class="wv-tools"></div>
       </div><div class="wv-notes">
-        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
+        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button><button type="button" class="btn" data-wv-written="1">إنهاء الكتابة</button>`}</div>
         <div class="wv-box"></div>
         <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
       </div></div></div>`;
     root=v.querySelector("#wv-root")}
-  const list=wvListOf(x),l=wvIn(list||"none").filter(y=>!wvDoneIs(y)||y===x),i=l.indexOf(x),q=s=>root.querySelector(s);
+  const list=wvListOf(x),as=wvKept["watch/list/"+(list||"none")]||{},rest=wvIn(list||"none").filter(y=>!wvDoneIs(y)||y===x);
+  /* next and previous go as the list was last shown: a length that is learnt while it plays does not move it. What came since is at the end */
+  const line=as.ids&&as.ids.includes(x.id)?as.ids.map(id=>rest.find(y=>y.id===id)).filter(Boolean):null;
+  const l=line?[...line,...rest.filter(y=>!line.includes(y)&&(!as.chan||y.channel===as.chan))]:wvOrder(rest,as.sort,x.channel===as.chan?as.chan:""),i=l.indexOf(x),q=s=>root.querySelector(s);
   wvPut(q(".wv-path"),`<button type="button" data-wv-go="">المشاهدة</button>${list?`<i aria-hidden="true">/</i><button type="button" data-wv-go="list/${esc(list)}" dir="auto">${esc(wvListName(list))}</button>`:""}`);
   q("[data-wv-back]").setAttribute("aria-label","رجوع إلى "+(list?wvListName(list):"المشاهدة"));
   for(const [s,y] of [["[data-wv-prev]",l[i-1]],["[data-wv-next]",l[i+1]]]){q(s).dataset.to=y?y.id:"";q(s).disabled=!y}
@@ -13787,6 +14014,9 @@ document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreen
 /* asked before any window has closed itself: the same Escape does not also leave the full screen */
 addEventListener("keydown",e=>{if(e.key==="Escape")wvEsc=wvFull&&!wvCovered()&&!menuEl},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvEsc&&wvFull&&!e.defaultPrevented)wvUnfull()});
+
+/* the window of a new link, with the open list chosen: from the page's button, and from a phone's «+» (07_shell_nav.js) */
+function wvAddOpen(){if(weekWait("watch")){toast("جارٍ التحميل…");return}if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
 
 /* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
 function wvControls(k){
@@ -13918,6 +14148,7 @@ document.addEventListener("click",e=>{
   else if(has("wvPage"))wvOpen(d.wvPage);
   else if(has("wvKind"))document.querySelectorAll("#wv-ov [data-wv-kind]").forEach(k=>k.setAttribute("aria-pressed",String(k===b)));
   else if(has("wvLkind"))wvListKind(d.wvLkind);
+  else if(has("wvHome")){const st=history.state||{};if(st.v&&st.from==="#/watch")history.back();else wvGo("")}
   else if(has("wvGo"))wvGo(d.wvGo);
   else if(has("wvBack"))wvGoUp(v);
   else if(has("wvPrev")||has("wvNext")){
@@ -13935,11 +14166,18 @@ document.addEventListener("click",e=>{
   else if(has("wvDone"))wvSetDone(d.wvDone);
   else if(has("wvDel"))wvRemove(d.wvDel);
   else if(has("wvNewlist"))wvShow({kind:"list"});
-  else if(has("wvAdd")){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
+  else if(has("wvAdd"))wvAddOpen();
   else if(has("wvPick")){wvAddList=d.wvPick;wvWin.typing=false;wvPicks();const c=document.querySelector('#wv-ov [data-wv-pick][aria-pressed="true"]');if(c)c.focus()}
   else if(has("wvNewin")){wvWin.typing=true;wvPicks();document.querySelector("#wv-newlist").focus()}
   else if(has("wvWinshut"))wvShut();
-  else if(has("wvTab")){wvTab=d.wvTab;render()}
+  else if(has("wvTab")){wvTab=d.wvTab;wvShown=20;render()}
+  else if(has("wvView"))wvSetView(d.wvView);
+  else if(has("wvSort")){wvSort=d.wvSort;wvShown=20;wvFind()}
+  else if(has("wvChan")){wvChan=d.wvChan;wvShown=20;wvFind()}
+  else if(has("wvShowmore")){
+    const n=wvShown;wvShown+=20;wvFind();
+    /* the keyboard goes on from the first one that came, not from the button under them all */
+    const c=document.querySelectorAll("#view .wv-results .wv-go")[n];if(c)c.focus({preventScroll:true})}
   else if(has("wvLmenu"))wvListMenu(b);
   else if(has("wvLren")){const l=wvLists.find(x=>x.id===d.wvLren);if(l)wvShow({kind:"ren",id:l.id,val:l.title,opener:anchor})}
   else if(has("wvLmove"))wvListMove(wvList,+d.wvLmove);
@@ -13962,7 +14200,7 @@ document.addEventListener("input",e=>{
   const id=e.target.id;
   if(id==="wv-url"){wvAdd=e.target.value;if(wvErr)wvSaid("");clearTimeout(wvLookT);wvLookT=setTimeout(wvLook,250)}
   else if(id==="wv-name"){if(wvErr)wvSaid("")}
-  else if(id==="wv-q"){wvQ=e.target.value;wvFind()}
+  else if(id==="wv-q"){wvQ=e.target.value;wvShown=20;wvFind()}
   else if(id==="wv-vol"){wvVol=+e.target.value;if(wvMute&&wvVol){wvMute=false;wvDo("unMute")}wvDo("setVolume",wvVol);wvSoundKeep();wvCtl()}
   else if(id==="w-text")wvTyped(e.target)});
 document.addEventListener("compositionstart",()=>{wvComposing=true});
@@ -14047,6 +14285,57 @@ addEventListener("pagehide",()=>{flLeaving=true});
 addEventListener("pageshow",()=>{flLeaving=false});
 // theme and look are attributes of <html> (21_theme.js): a change reaches the window at once
 new MutationObserver(paintFloat).observe(document.documentElement,{attributeFilter:["data-theme","data-look","data-dark"]});
+/* ===== writing on a phone: the video and the writing share what the keyboard leaves of the screen (the look is under «wv-writing» in app.css) ===== */
+/* the page's place before, the tallest the screen was seen, and whether the keyboard has taken from it */
+var wvWas=null,wvTall=0,wvShrank=false;
+/* a finger on a narrow screen: there is a keyboard on the screen. A computer's page stays as it is */
+function wvTypes(){return matchMedia("(max-width:600px) and (pointer:coarse)").matches}
+function wvShownH(){return window.visualViewport?visualViewport.height:innerHeight}
+function wvWriting(on){
+  if(wvTyping===on)return;
+  if(on){wvWas={id:wvId,y:scrollY};wvTall=wvShownH();wvShrank=false}
+  wvTyping=on;
+  document.body.classList.toggle("wv-writing",on);
+  /* the page was shorter while it held still: back to where it was, unless another page is open by now */
+  if(!on&&wvWas&&view==="watch"&&wvId===wvWas.id)scrollTo(0,wvWas.y);
+  wvWritingFit()}
+function wvWritingEnd(){
+  if(document.activeElement)document.activeElement.blur();
+  wvWriting(false)}
+/* what is seen of the screen: an iPhone's keyboard covers the page without making it shorter */
+function wvWritingFit(){
+  const v=window.visualViewport,s=document.documentElement.style,h=wvShownH();
+  if(wvTyping&&v){s.setProperty("--wv-vh",h/ctZoom()+"px");s.setProperty("--wv-top",v.offsetTop/ctZoom()+"px")}
+  else{s.removeProperty("--wv-top");if(!wvFull)s.removeProperty("--wv-vh")}
+  document.body.classList.toggle("wv-kb",wvTyping&&h<520);
+  document.body.classList.toggle("wv-tight",wvTyping&&h<340);
+  if(wvPid)wvPlace()}
+function wvResized(){
+  if(!wvTyping)return;
+  /* turned on its side: no room for the two above a keyboard */
+  if(!wvTypes()){wvWritingEnd();return}
+  const h=wvShownH();
+  wvTall=Math.max(wvTall,h);
+  if(h<wvTall-150)wvShrank=true;
+  /* the keyboard went and left the focus where it was (Android's Back). A press on the video also puts it away: that is still the writing page */
+  else if(wvShrank&&h>wvTall-80&&!menuEl&&!document.activeElement.closest("#wv-player")){wvWritingEnd();return}
+  wvWritingFit();
+  mdShow(document.querySelector("#w-text"))}
+addEventListener("resize",wvResized);
+if(window.visualViewport)for(const k of ["resize","scroll"])visualViewport.addEventListener(k,wvResized);
+document.addEventListener("focusin",e=>{
+  if(wvFull||view!=="watch"||!wvId||wvPid!==wvId||!wvTypes()||!e.target.closest("#view .wv-box .cm-content,#view .wv-box textarea"))return;
+  /* Spotify's player has its own height, too high to stand above a keyboard */
+  if(wvKind(wvItem())==="spotify")return;
+  wvWriting(true);
+  /* the writing has its own scroll only from now: the line that was pressed is brought into it */
+  setTimeout(()=>{if(wvTyping)mdShow(document.querySelector("#w-text"))})});
+/* the keyboard was put away by its own key. A menu of the writing's buttons, or the video, has the focus for a moment: that is still writing */
+document.addEventListener("focusout",()=>{if(wvTyping)setTimeout(()=>{if(wvTyping&&!menuEl&&!document.activeElement.closest("#view .wv-one,#wv-player"))wvWriting(false)},100)});
+/* a press beside the writing must not take the focus from it, or the keyboard closes and the button moves away from the finger */
+document.addEventListener("mousedown",e=>{if(wvTyping&&e.target.closest("#view .wv-one")&&!e.target.closest(".wv-box"))e.preventDefault()});
+/* a way out that does not depend on the keyboard */
+document.addEventListener("click",e=>{if(e.target.closest("[data-wv-written]"))wvWritingEnd()});
 /* ===== the keyboard: the video's keys, and «Escape» on the page of a video =====
    A key is known by its place (e.code), so an Arabic keyboard and an English one do the same.
    On the video's page: space or K plays and pauses, the left and right arrows go 10 seconds back or on, up and down are the sound, M mutes, F is the full screen.
@@ -14428,6 +14717,249 @@ document.addEventListener("change",async e=>{
   if(view==="money")ldImpShow(p)});
 // a page opened on «المالية» was drawn before the ledger's files had run
 if(view==="money")render();
+/* ===== the status of a client's work (#263): in progress → review → (edits → review)* → delivered =====
+   Kept in task.stage: "" in progress, "review", "edits". Delivered is «done» with deliveredOn (34_clients.js). Anything else stored there by an
+   older copy shows as in progress. In review the task is with the client: not in «اليوم», not waiting for a day, and no day counts as put off.
+   var and function: the first draw can come before this file runs. */
+var ST_N={"":"قيد العمل",review:"مراجعة",edits:"تعديلات",done:"تم التسليم"};
+function stJob(t){return !!t&&t.area==="work"&&!!cname(t.client)&&canDeliver(t)}
+/* with a day it is not in review, whatever is stored: a page still open on the older version gives a day and leaves the status */
+function inReview(t){return !!t&&t.stage==="review"&&!t.planDate&&t.status!=="done"&&stJob(t)}
+function stKey(t){return t.stage==="edits"||t.stage==="review"&&!t.planDate?t.stage:""}
+/* the word in a task's info line */
+function stWord(t){
+  if(!stJob(t))return "";
+  if(t.status==="done")return t.deliveredOn?`<span class="tag">${ST_N.done}</span>`:"";
+  const k=stKey(t);
+  return `<button type="button" class="tag st-w st-${esc(k||"doing")}" data-st="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حالة «${esc(clip(t.title,30))}»: ${ST_N[k]}">${ST_N[k]}</button>`}
+/* every change of a task passes here (write(), 20_eventlog.js) */
+function stPrep(id,data,isNew){
+  if(window.evSrc==="undo")return data;
+  const old=isNew?null:tasks.find(x=>x.id===id),t={...old,...data};
+  /* finishing a client's work is delivering it, unless it was closed with a note */
+  if(data.status==="done"&&(!old||old.status!=="done")&&!("deliveredOn" in data)&&!data.closeNote&&!data.dropped&&stJob(t)){
+    const day=data.doneDate||today(),list=dealsOf(t.client);
+    /* finished before the first agreement started: it would count in none, so it is left to be delivered by hand */
+    return list.length&&!dealFor(list,day)&&(dealFor(list,today())||list.every(d=>d.start>day))?data:{...data,deliveredOn:day}}
+  /* «count it on yesterday», or another finish day in its window: the delivery that came with the tick moves with it */
+  if(old&&old.status==="done"&&t.status==="done"&&data.doneDate&&!("deliveredOn" in data)&&old.deliveredOn&&old.deliveredOn===old.doneDate&&data.doneDate!==old.doneDate){
+    const list=dealsOf(t.client);if(!list.length||dealFor(list,data.doneDate))data={...data,deliveredOn:data.doneDate}}   // not to a day that is in no agreement
+  if(!old||old.stage!=="review"||"stage" in data)return data;
+  /* opened again: a tick taken back the same day goes back to review, a later opening is new work, today's unless a day was given */
+  if(old.status==="done")return data.status==="open"&&(data.planDate||old.doneDate<today())?{...data,stage:"",planDate:data.planDate||today()}:data;
+  if(!inReview(old))return old.planDate&&"planDate" in data?{...data,stage:""}:data;
+  /* given a day by hand while with the client: it is being worked on again */
+  if(data.planDate)return {...data,stage:""};
+  /* no longer a client's work: it must not stay with no day and no status */
+  if(!stJob(t))return {...data,stage:"",planDate:today()};
+  return data}
+function stMenu(anchor,id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;const k=stKey(t),later=k!=="review"&&!(t.planDate>today());
+  openMenu(anchor,["","review","edits","done"].map(s=>mi(`data-stset="${s||"doing"}" data-stid="${esc(id)}"`,ST_N[s],{checked:s===k})).join("")+
+    (later?`<button type="button" role="menuitem" data-stset="tomorrow" data-stid="${esc(id)}"><span>أكمل غداً</span></button>`:""),"حالة العمل")}
+/* the days a task was planned and not done before today: kept on the row, so the sheets of those days do not change */
+function stMissed(t,to){return [...new Set([...(t.pp||[]),...ndMissedBy(t,to).filter(d=>d<today())])].sort().slice(-60)}
+async function stSet(id,to){
+  const t=tasks.find(x=>x.id===id);if(!t||t.status==="done")return;
+  if(to==="done"){await dealDeliver(t);return}
+  const T=today(),name=`«${clip(t.title,30)}»`,was=inReview(t),shown=inToday(t);let data,said;
+  if(to==="tomorrow"){
+    const from={...t,planDate:t.planDate||t.due||""},next=plusDays(1);
+    data={planDate:next,pp:stMissed(from,next),park:null};
+    /* three days or more counted already: the count starts again, or the day just chosen would be taken off */
+    if(needsDay(t)||ndCount({...t,...data})>=ND_DAYS)data.ppFrom=ndFresh(next);
+    said=dueStays(t)?`${name}: تكملها غداً، وتبقى ظاهرة لأن موعدها النهائي حلّ`:`تكمل ${name} غداً`}
+  else{
+    const s=to==="doing"?"":to;if(s===stKey(t))return;
+    said=`${name}: ${ST_N[s]}`;
+    if(s==="review"){data={stage:s,sentOn:T,askOn:null,planDate:"",pp:stMissed(t,""),ppFrom:T,skip:"",park:null};if(shown)said+="، وخرجت من «اليوم»"}
+    /* back from the client, or edits asked for: today's work, counted from today */
+    else data=was||(s==="edits"&&!onDay(t))?{stage:s,planDate:T,pp:stMissed(t,T),ppFrom:T,park:null}:{stage:s}}
+  const undo=undoOf(id),at=[...document.querySelectorAll("#view [data-st]")].findIndex(e=>e.dataset.st===id);
+  /* «decision»: a status chosen is not a postponement, and nothing about it goes in the log */
+  window.evSrc="decision";let p;try{p=write(id,data)}finally{window.evSrc=null}
+  if(!await p)return;
+  render();toast(said+capHeld(),undo(),id);
+  /* the keyboard stays where it was: on this task's word, or on the one that took its place */
+  const words=[...document.querySelectorAll("#view [data-st]")],b=words.find(e=>e.dataset.st===id)||words[Math.min(at,words.length-1)];
+  if(at>=0&&b)b.focus({preventScroll:true})}
+/* capture: the word sits inside the row, and a press on the row opens the task */
+document.addEventListener("click",e=>{
+  const w=e.target.closest&&e.target.closest("[data-st]");
+  if(w){e.preventDefault();e.stopPropagation();if(menuAnchor===w)closeMenu();else stMenu(w,w.dataset.st);return}
+  const b=e.target.closest&&e.target.closest("[data-stset]");
+  if(b){e.preventDefault();e.stopPropagation();const {stid,stset}=b.dataset;closeMenu();stSet(stid,stset)}},true);
+/* ===== the inbox of work that is with the client (#263, after 59_client_status.js) =====
+   «الإنبوكس» under «العمل» in the side list, or in the header while the side list is not on the screen (a phone, or closed): a small window beside it.
+   A task in review is asked about a day after it was sent (sentOn), and «ليس بعد» asks again two days later (askOn). In an account, my videos that are
+   a draft in the shared space are with the client too. The server keeps no day for them, so config/inbox {shared:{id: the day to ask}} does, counted
+   from the first time this notebook saw the draft. var and function: the first draw can come before this file runs. */
+var ibxDoc=ibxDoc||{},ibxDocIn=ibxDocIn||false,ibxHtml="",ibxFrom="",ibxBusy=false,ibxAt=0,ibxLast={id:"",at:-1e9,x:0,y:0};
+function ibxNext(t){return t.askOn||(t.sentOn?evAdd(t.sentOn,1):today())}
+function ibxTasks(){return tasks.filter(inReview).map(t=>({id:t.id,title:t.title,client:cname(t.client),sent:t.sentOn||"",ask:ibxNext(t)}))}
+/* my drafts in the shared space: in an account only */
+/* try: the first draw can come before the files that hold these have run */
+function ibxOn(){try{return !!(SB_URL&&sbDb()&&sbSess&&!shAlone)}catch(_){return false}}
+function ibxDrafts(){
+  if(!ibxOn()||!shS||!shS.list)return [];
+  return shS.list.filter(c=>c.parent_id&&shS.st[c.id]).flatMap(c=>{const st=shS.st[c.id];
+    return st.items.filter(i=>i.kind==="video"&&i.stage==="draft"&&!i.done_at&&i.assignees.includes(st.me)).map(i=>({id:i.id,title:i.title,client:c.name,shared:true}))})}
+function ibxShared(){const k=ibxDoc.shared||{};return ibxDrafts().map(x=>({...x,ask:k[x.id]||plusDays(1)}))}
+function ibxList(){const all=[...ibxTasks(),...ibxShared()].sort((a,b)=>a.ask.localeCompare(b.ask));
+  return {all,due:all.filter(x=>x.ask<=today()),wait:all.filter(x=>x.ask>today())}}
+function ibxCame(d){const first=!ibxDocIn;ibxDoc=d.exists?d.data():{};ibxDocIn=true;ibxRefresh();if(first)ibxPull()}
+/* asked from here, so the number is right also while the shared clients are not open */
+/* not more often than every 15 seconds, and a server that asked to wait, or does not answer, is left alone for as long as shPull says */
+function ibxPull(now){
+  if(!ibxOn()||shNow||Date.now()<ibxAt&&(!now||shS.off))return;
+  ibxAt=Date.now()+(shS.off?shWait:15000);shPull()}
+/* a draft seen for the first time is asked about tomorrow; one that is no longer a draft is forgotten, so the next time starts again.
+   Forgotten only when every client loaded. The row is read anew before it is worked out: another device may have written to it */
+async function ibxKeep(){
+  if(ibxBusy||!ibxDocIn||!ibxOn()||!shS.list)return;
+  ibxBusy=true;
+  try{
+    if(Object.keys(ibxChanges()).length&&(!db.current||await db.current(["config"]))){
+      const set=ibxChanges();if(Object.keys(set).length)await ibxPut(set)}
+  }catch(_){}
+  ibxBusy=false}
+function ibxChanges(){
+  if(!ibxOn()||!shS.list)return {};
+  const k=ibxDoc.shared||{},now=ibxDrafts(),set={};
+  const whole=!shS.off&&shS.list.every(c=>!c.parent_id||shS.st[c.id]);
+  for(const x of now)if(!k[x.id])set[x.id]=plusDays(1);
+  if(whole)for(const id in k)if(k[id]&&!now.some(x=>x.id===id))set[id]=null;
+  return set}
+async function ibxPut(set){
+  const was=ibxDoc,d={shared:set},how={shared:"map"};ibxDoc=docMerge(ibxDoc,d,how);
+  try{await db.collection("config").doc("inbox").patch(d,how,{shared:{}})}catch(e){ibxDoc=was;throw e}}
+
+/* ---- drawing ---- */
+function ibxAnchor(){return ibxFrom?document.querySelector(ibxFrom):null}
+function ibxEl(){return document.getElementById("ibx")}
+function ibxIsOpen(){const el=ibxEl();return !!el&&!el.hidden}
+/* the item of the side list: under «العمل», with what needs an answer today (07_shell_nav.js) */
+function ibxNav(){
+  const n=ibxList().due.length;
+  return `<button type="button" class="nv" id="ibx-side" data-ibx="1" aria-haspopup="dialog" aria-expanded="${ibxIsOpen()}"><span class="ni">${IBX_ICON}</span><span class="nn">الإنبوكس</span>${n?`<i class="nc">${n}</i>`:""}</button>`}
+var IBX_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17zM3.5 13.5H9a3 3 0 0 0 6 0h5.5"/></svg>';
+/* the header's button: only while the side list is not on the screen, and only when there is something in it */
+function ibxTop(){
+  const b=document.getElementById("ibx-top");if(!b)return;
+  const l=ibxList(),n=l.due.length;
+  /* it stays while the window it opened is there */
+  b.hidden=ghScreen||shAlone||isDesk()&&!listsHidden||!l.all.length&&!(ibxIsOpen()&&ibxFrom==="#ibx-top");
+  const html=IBX_ICON+(n?`<i>${n}</i>`:"");
+  if(b.painted!==html){b.painted=html;b.innerHTML=html}
+  b.setAttribute("aria-label",n?`الإنبوكس، ${n} يحتاج منك`:"الإنبوكس");b.setAttribute("aria-expanded",ibxIsOpen())}
+function ibxAgo(d){const n=d?dayGap(d,today()):0;return !d?"":n<=0?"أُرسل اليوم":n===1?"أُرسل أمس":n===2?"أُرسل منذ يومين":`أُرسل منذ ${n} ${n<=10?"أيام":"يوماً"}`}
+function ibxWhen(d){const n=dayGap(today(),d);return n===1?"نسألك غداً":n===2?"نسألك بعد يومين":"نسألك "+fmtShort(d)}
+function ibxRow(x,due){
+  const info=due?[x.client,x.shared?"المساحة المشتركة":ibxAgo(x.sent),"هل رد العميل؟"]:[x.client,x.shared?"المساحة المشتركة":"",ibxWhen(x.ask)];
+  const btn=(a,label)=>`<button type="button" data-ibxa="${a}">${label}</button>`;
+  return `<li data-ibxid="${esc(x.id)}"><b dir="auto">${esc(x.title)}</b><small>${esc(info.filter(Boolean).join(" · "))}</small>
+    ${due?`<span class="ibx-acts">${btn("done","وافق")}${btn("edits","تعديلات")}${btn("later","ليس بعد")}</span>`:""}</li>`}
+function ibxBody(){
+  const l=ibxList(),part=(h,rows,due)=>rows.length?`<h3>${h}</h3><ul>${rows.map(x=>ibxRow(x,due)).join("")}</ul>`:"";
+  const wait=ibxOn()&&!shS.list&&!shS.off;
+  const off=!ibxOn()?"":shS.off?`<p class="ibx-note">تعذّر تحميل المساحة المشتركة. <button type="button" data-ibxretry="1">إعادة المحاولة</button></p>`:wait?`<p class="ibx-note">جارٍ تحميل المساحة المشتركة…</p>`:"";
+  /* «nothing» only when it is known: not before the shared clients arrived */
+  const none=!loaded?"جارٍ التحميل…":l.all.length?l.due.length?"":"لا يوجد الآن ما يحتاج منك.":off?"":"لا يوجد عمل عند العميل. غيّر حالة مهمة عميل إلى «مراجعة» لتظهر هنا.";
+  return `<div class="ibx-head"><h2>الإنبوكس</h2><button type="button" class="x" data-ibxclose="1" aria-label="إغلاق">×</button></div>
+    ${off}${none?`<p class="ibx-note">${none}</p>`:""}${part("يحتاج منك",l.due,true)}${part("في انتظار العميل",l.wait,false)}`}
+function ibxPaint(){
+  const el=ibxEl();if(!el||el.hidden)return;
+  const html=ibxBody();
+  if(html!==ibxHtml){
+    const a=el.contains(document.activeElement)?document.activeElement:null,li=a&&a.closest("li"),act=a&&a.dataset.ibxa;
+    const at=li?[...el.querySelectorAll("li")].indexOf(li):-1;
+    el.innerHTML=ibxHtml=html;
+    if(a){const rows=[...el.querySelectorAll("li")],same=li&&rows.find(r=>r.dataset.ibxid===li.dataset.ibxid);
+      const to=(same||rows[Math.min(at,rows.length-1)]);
+      ((to&&to.querySelector(act?`[data-ibxa="${act}"]`:"button"))||el.querySelector(to?"button":"[data-ibxclose]")||el).focus({preventScroll:true})}}
+  ibxPlace()}
+/* beside the side item, or under the header's button: never off the screen */
+function ibxPlace(){
+  const el=ibxEl(),a=ibxAnchor();if(!el||el.hidden||!a)return;
+  if(!a.getClientRects().length)return;   // the list was closed or the screen resized: it stays where it is
+  const r=a.getBoundingClientRect(),w=el.offsetWidth,side=a.id==="ibx-side";
+  el.style.left=(side?Math.max(8,r.left-w-8):Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8)))+"px";
+  /* on the screen also when the page scrolled the header away under it */
+  const top=Math.max(8,side?Math.min(r.top-10,innerHeight-el.offsetHeight-12):r.bottom+6);
+  el.style.top=top+"px";el.style.maxHeight=(innerHeight-top-12)+"px"}
+function ibxRefresh(){
+  try{ibxKeep();paintShell();ibxPaint()}catch(_){}}
+
+/* ---- opening and closing ---- */
+function ibxOpen(from){
+  let el=ibxEl();
+  if(!el){el=document.createElement("div");el.id="ibx";el.hidden=true;el.tabIndex=-1;el.setAttribute("role","dialog");el.setAttribute("aria-label","الإنبوكس");document.body.append(el)}
+  ibxFrom=from;closeMenu(true);el.hidden=false;ibxHtml="";ibxPaint();paintShell();ibxPull(true);
+  (el.querySelector("[data-ibxa]")||el).focus({preventScroll:true})}
+function ibxClose(back){
+  if(!ibxIsOpen())return;
+  ibxEl().hidden=true;paintShell();
+  const a=back&&ibxAnchor();if(a&&a.getClientRects().length)a.focus({preventScroll:true})}
+
+/* ---- answering ---- */
+/* the keyboard stays in the window: on the row that took the answered one's place, or on the window itself */
+function ibxFocus(at){
+  if(!ibxIsOpen())return;
+  const el=ibxEl(),rows=[...el.querySelectorAll("li")].filter(r=>r.querySelector("[data-ibxa]")),r=rows[Math.min(Math.max(at,0),rows.length-1)];
+  (r?r.querySelector("[data-ibxa]"):el).focus({preventScroll:true})}
+async function ibxAnswer(id,a){
+  const at=ibxList().due.findIndex(x=>x.id===id),t=tasks.find(x=>x.id===id);
+  if(t){
+    if(a==="later"){const undo=undoOf(id);window.evSrc="decision";let p;try{p=write(id,{askOn:plusDays(2)})}finally{window.evSrc=null}
+      if(await p){render();ibxFocus(at);toast("نسألك بعد يومين"+capHeld(),undo(),id)}return}
+    /* with open sub-tasks dealDeliver asks what to do with them, in the task's own window */
+    if(a==="done"&&subsOf(id).some(s=>s.status!=="done")){ibxClose();await stSet(id,a);return}
+    await stSet(id,a);ibxPaint();ibxFocus(at);return}
+  const item=()=>shItem(id);if(!item())return;
+  const was=(ibxDoc.shared||{})[id]||plusDays(1);
+  if(a==="later"){
+    try{await ibxPut({[id]:plusDays(2)})}catch(_){toast("تعذّر الحفظ، أعد المحاولة");return}
+    ibxRefresh();ibxFocus(at);toast("نسألك بعد يومين"+capHeld(),async()=>{await ibxPut({[id]:was});ibxRefresh()});return}
+  if(shS.busy){shWaitSay();return}
+  /* saved is what the server said, also when the list could not be read again after it */
+  const move=async s=>{let saved=false;await shStage(id,s,"",()=>{saved=true});const n=item();
+    if(saved&&n&&n.i.stage!==s){n.i.stage=s;n.i.done_at=s==="delivered"?new Date().toISOString():null}
+    ibxRefresh();return saved||!!n&&n.i.stage===s};
+  const to=a==="done"?"delivered":"changes";if(a==="done")shS.from[id]=item().i.stage;   // «تراجع» on the client's page brings it back a draft
+  /* the server's words may carry a name in <bdi>: a message shows text */
+  if(!await move(to)){const x=document.createElement("div");x.innerHTML=shS.note;toast(x.textContent||"لم يتم الحفظ، أعد المحاولة");return}
+  ibxFocus(at);
+  toast(a==="done"?"تم التسليم":"تعديلات",async()=>{const n=item();if(n&&n.i.stage!==to)return;   // the partner moved it since: theirs stays
+    if(!await move("draft"))throw new Error("undo");await ibxPut({[id]:was});ibxRefresh()})}
+
+document.addEventListener("click",e=>{
+  const from=e.target.closest("[data-ibx]");
+  if(from){e.preventDefault();e.stopPropagation();const s="#"+from.id;if(ibxIsOpen()&&ibxFrom===s)ibxClose(true);else ibxOpen(s);return}
+  if(!ibxIsOpen())return;
+  if(!e.target.closest("#ibx")){
+    /* the focus goes back to the item only when the press did not give it to something else */
+    if(!e.target.closest("#toast")){const inside=ibxEl().contains(document.activeElement)||document.activeElement===document.body;ibxClose(inside)}return}
+  e.stopPropagation();
+  if(e.target.closest("[data-ibxclose]")){ibxClose(true);return}
+  if(e.target.closest("[data-ibxretry]")){ibxAt=0;shS.off="";ibxPaint();ibxPull(true);return}
+  const b=e.target.closest("[data-ibxa]");if(!b)return;
+  /* a double tap: the next row comes under the finger, and must not get the same answer (as in 48_needs_a_day.js) */
+  const id=b.closest("li").dataset.ibxid;
+  if(e.detail&&id!==ibxLast.id&&e.timeStamp-ibxLast.at<400&&Math.hypot(e.clientX-ibxLast.x,e.clientY-ibxLast.y)<24)return;
+  ibxLast={id,at:e.timeStamp,x:e.clientX,y:e.clientY};ibxAnswer(id,b.dataset.ibxa)},true);
+document.addEventListener("keydown",e=>{
+  if(!ibxIsOpen()||menuEl)return;
+  /* another window opened over this one has the keys */
+  if(OVS.some(s=>{const c=document.body.classList,w=s!=="#ibx"&&!(s==="#overlay"&&c.contains("dock-on"))&&document.querySelector(s);return w&&!w.hidden&&!(s==="#kmodal"&&c.contains("k-docked"))}))return;
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();ibxClose(true);return}
+  if(e.key!=="Tab")return;
+  const el=ibxEl(),f=[...el.querySelectorAll("button")];if(!f.length){e.preventDefault();return}
+  const i=f.indexOf(document.activeElement),n=e.shiftKey?(i<=0?f.length-1:i-1):(i<0||i===f.length-1?0:i+1);
+  e.preventDefault();f[n].focus()},true);
+addEventListener("resize",()=>{ibxPlace()});
+addEventListener("online",()=>{ibxAt=0;ibxPull()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)ibxPull()});
+setInterval(()=>{if(!document.hidden)ibxPull()},300000);
 </script>
 </body>
 </html>
