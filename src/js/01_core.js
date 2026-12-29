@@ -20,7 +20,8 @@ const PRI=[["red","مهم جداً"],["blue","أقل أهمية"],["black","مم
 const PRI_RANK={red:0,yellow:1,blue:2,black:3};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const ymd=d=>d.toLocaleDateString("en-CA");
+/* by hand: toLocaleDateString is slow, and a draw asks for the day thousands of times (#12) */
+const ymd=d=>isNaN(d)?"Invalid Date":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today=()=>ymd(new Date());
 const fmtDay=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(e){return s}};
 const fmtShort=s=>{try{return new Date(s+"T12:00").toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}catch(e){return s}};
@@ -69,8 +70,26 @@ async function toastBack(undo,tid){window.toastUndo=null;$("#toast").hidden=true
   try{await undo()}catch(_){toast("تعذّر التراجع",undo,tid)}}
 const undone=saved=>{if(!saved)throw new Error("not saved")};
 
-const subsOf=id=>tasks.filter(t=>t.parentId===id).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
-const parentOf=t=>t&&t.parentId?tasks.find(p=>p.id===t.parentId)||null:null;
+/* #12: a draw asks for the parent, the steps and the focus time of every task. While it runs, and only then, the lists are read once into maps
+   (drawIx), so 3000 tasks are not looked through 3000 times. Nothing is kept after the draw, so nothing has to be told when a task changes. */
+let drawIx=null;
+function drawing(fn){const was=drawIx;drawIx=was||{};try{return fn()}finally{drawIx=was}}
+/* one map of a list. Made again if the list was replaced or grew in the middle of a draw */
+function drawMap(name,list,make){const x=drawIx[name];if(x&&x.list===list&&x.n===list.length)return x.map;
+  const map=make();drawIx[name]={list,n:list.length,map};return map}
+const oldFirst=(a,b)=>(a.createdAt||0)-(b.createdAt||0);
+const subsMap=()=>drawMap("subs",tasks,()=>{const m=new Map();
+  for(const t of tasks){const l=m.get(t.parentId);l?l.push(t):m.set(t.parentId,[t])}
+  return m});
+const hasSubs=id=>drawIx?subsMap().has(id):tasks.some(t=>t.parentId===id);
+function subsOf(id){
+  if(!drawIx)return tasks.filter(t=>t.parentId===id).sort(oldFirst);
+  const of=subsMap().get(id);
+  return of?of.slice().sort(oldFirst):[]}
+function parentOf(t){if(!t||!t.parentId)return null;
+  if(!drawIx)return tasks.find(p=>p.id===t.parentId)||null;
+  // the first of two rows with one id, as find() gives
+  return drawMap("ids",tasks,()=>{const m=new Map();for(const p of tasks)if(!m.has(p.id))m.set(p.id,p);return m}).get(t.parentId)||null}
 const isTop=t=>!parentOf(t)&&!(t.lessonOf&&t.status!=="done"&&!t.planDate);
 const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;
 /* «لـ» + a word: «الأحد» → «للأحد», «بكره» → «لبكره», «20 ديسمبر» → «لـ20 ديسمبر» */
@@ -115,7 +134,7 @@ const sortTasks=a=>a.slice().sort((x,y)=>(PRI_RANK[x.pri]??9)-(PRI_RANK[y.pri]??
 const isOpen=t=>t.status!=="done";
 const DOW=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const repDue=t=>!!(t.repeat&&(t.repeat.days||[]).includes(new Date().getDay()));
-const isLong=t=>!!t&&!t.parentId&&(!!t.long||!!t.course||!!t.book||tasks.some(x=>x.parentId===t.id));
+const isLong=t=>!!t&&!t.parentId&&(!!t.long||!!t.course||!!t.book||hasSubs(t.id));
 const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!inReview(t)&&!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
 const repText=r=>{const d=(r&&r.days)||[];if(d.length===7)return "كل يوم";return "كل "+[6,0,1,2,3,4,5].filter(x=>d.includes(x)).map(x=>DOW[x]).join(" و")};
 

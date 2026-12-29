@@ -58,6 +58,8 @@ does not follow these yet; new and changed lines do.
     before that file has run (see the top of `40_book_reader.js`).
 17. **Look for a helper before writing one:** `01_core.js` first, then search `src/js/`. `evAdd` is in `20_eventlog.js`, `dayGap` in
     `19_menu_worktabs.js`; `devTz`, `fmtTime` and `okScriptUrl` are in `03_meetings.js`.
+    For each task in a list, ask with `parentOf`, `subsOf`, `hasSubs` and `focusOf`, not with `tasks.find` or `tasks.some`: while a page is drawn they
+    read from maps (`drawing`, #12). `t_draw_speed.py` counts the looks through the lists.
 18. **New lines stay under about 160 characters,** one statement a line, with the comment on its own line above. Leave the lines you do not change as
     they are: a reformatted file cannot be reviewed.
 19. **Nothing new only for the owner's copy** unless the issue asks for it: a setting in the account does the same job.

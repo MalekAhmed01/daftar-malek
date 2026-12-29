@@ -102,7 +102,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-fsedit]");
 document.addEventListener("click",async e=>{
   const rb=e.target.closest("[data-pomo-retask]");
   if(rb&&pomo){e.preventDefault();e.stopPropagation();
-    const list=tasks.filter(t=>t.status!=="done").sort((a,b)=>(b.id===pomo.id)-(a.id===pomo.id)||(inToday(b)-inToday(a))||String(a.title).localeCompare(String(b.title),"ar")).slice(0,40);
+    const list=drawing(()=>tasks.filter(t=>t.status!=="done").sort((a,b)=>(b.id===pomo.id)-(a.id===pomo.id)||(inToday(b)-inToday(a))||String(a.title).localeCompare(String(b.title),"ar"))).slice(0,40);
     openMenu(rb,list.map(t=>{const p=parentOf(t);return mi(`data-retaskto="${esc(t.id)}"`,esc(t.title),{checked:t.id===pomo.id,hint:p?esc(p.title):""})}).join("")||`<div class="pop-date">مفيش تسكات</div>`,"غيّر التاسك");return}
   const rt=e.target.closest("[data-retaskto]");
   if(rt&&pomo){e.preventDefault();e.stopPropagation();const t=tasks.find(x=>x.id===rt.dataset.retaskto);if(!t)return;closeMenu(true);
