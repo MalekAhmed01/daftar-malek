@@ -381,11 +381,12 @@ document.addEventListener("change",async e=>{
   if(e.target.id!=="f-proj"||!editing)return;const t=tasks.find(x=>x.id===editing.id);if(!t)return;
   const old=t.parentId||"",nw=e.target.value;if(old===nw)return;
   try{edFlush()}catch(_){}
-  await edWrite;
+  const ses=edSes;await edWrite;
   const p=nw?tasks.find(x=>x.id===nw):null,undo=undoOf(t.id,old,nw),shut=shutBy(old,nw);
   const ok=await write(t.id,p?{parentId:nw,area:p.area,client:p.client||"",kind:p.kind||""}:{parentId:""},false);if(!ok)return;
   if(old)await syncParent(old);if(nw)await syncParent(nw);
   toast((p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده")+shut(),undo(),t.id);
+  edRec(ses,undo());   // and with what else was changed in the window, when it closes
   const fresh=tasks.find(x=>x.id===t.id);if(fresh&&editing&&editing.id===t.id&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay(t)?"":t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||!!(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
@@ -393,12 +394,15 @@ function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay
     `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${esc(id)}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
-async function setDay(id,d,picked){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
-  const inEd=editing&&editing.id===id&&!$("#overlay").hidden;if(inEd){try{edFlush()}catch(_){}}
+async function setDay(id,d,picked){let t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
+  const inEd=editing&&editing.id===id&&!$("#overlay").hidden,ses=inEd?edSes:null;
+  if(inEd){try{edFlush()}catch(_){}await edWrite;t=tasks.find(x=>x.id===id);if(!t)return}
+  const undo=ses&&undoOf(id);
   /* a deadline can keep it in «اليوم» all the same */
   toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))+(d>today()&&!t.repeat&&dueSoon({...t,planDate:d,park:null})?`، وتبقى ظاهرة لأن موعدها النهائي ${t.due<=today()?"حلّ":"قريب"}`:"")):dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":"اتشال من يومه",undoMove(t),id);
   /* a day chosen from the calendar is a new appointment: the count starts again */
   if(!await write(id,picked&&d?{planDate:d,ppFrom:ndFresh(d)}:{planDate:d},false))return;
+  if(ses)edRec(ses,undo());
   if(inEd){const c=$("#f-today");if(c){c.checked=!!(d&&d<=today());c.dataset.was=c.checked?"1":""}try{paintEd()}catch(_){}}
   render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setday]");if(!b)return;e.preventDefault();e.stopPropagation();

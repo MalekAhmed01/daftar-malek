@@ -100,8 +100,9 @@ function undoOf(...ids){
     fn.changed=ids.some((_,i)=>was[i].t.id&&now[i].t.id&&(Object.keys(back(was[i].t,now[i].t,now[i].t)).length||Object.keys(back(was[i].n,now[i].n,now[i].n)).length));
     return fn}}
 /* «رجوع» for a task this action added: it goes away. back: the undo of what adding it changed (its main task opened again) */
-function undoAdd(id,back){return async()=>{const t=tasks.find(x=>x.id===id);
-  if(t){if(editing&&editing.id===id)closeEditor(true);
+function undoAdd(id,back){const born=JSON.stringify(tasks.find(x=>x.id===id));return async()=>{let t=tasks.find(x=>x.id===id);
+  if(t){if(editing&&editing.id===id){closeEditor(true);await edWrite;t=tasks.find(x=>x.id===id)||t}
+    if(JSON.stringify(t)!==born)await toTrash("task",t,subsOf(id));   // written in since it was added: kept in the bin
     await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id);
     try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}}
   if(back)await back();render()}}

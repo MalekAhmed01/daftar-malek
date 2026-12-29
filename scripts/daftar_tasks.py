@@ -235,6 +235,10 @@ def edit(acc, a):
     if "area" in new and new["area"] != t.get("area"):
         new.update(kind="", stage="")       # both belong to the old area
     elif "area" in new: del new["area"]
+    # no longer a client's work: it must not stay with no day and no status (stPrep in 59_client_status.js)
+    if t.get("stage") == "review" and t.get("status") != "done" and not client_job({**t, **new}):
+        new["stage"] = ""
+        if not new.get("planDate"): new["planDate"] = today()
     def asked(row):
         """the notes, from the row as it is when it is saved: another device may have written some since the list was read"""
         if a.append_notes:
@@ -272,6 +276,8 @@ def set_done(acc, rid, t, done):
     else:
         new = {"status": "open", "doneAt": None, "doneDate": None, "dropped": False, "droppedDate": None, "closeNote": ""}
         if t.get("deliveredOn"): new["deliveredOn"] = None
+        # a tick taken back the same day goes back to review, a later opening is new work
+        if t.get("stage") == "review" and (t.get("doneDate") or "") < today(): new.update(stage="", planDate=today())
     change(acc, rid, new)
 
 def sync(acc, pid):

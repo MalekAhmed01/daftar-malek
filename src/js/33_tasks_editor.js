@@ -133,7 +133,7 @@ document.addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]");
   if(tg){const t=tasks.find(x=>x.id===tg.dataset.toggle);if(!t)return;const wasOpen=t.status!=="done",rep=!!t.repeat,id=t.id;
     const ses=tg.closest("#editor")?edSes:null;
-    if(ses&&tg.id==="ed-done")edFlush();
+    edFlush();   // what was just typed is saved before the tick, or its save would come after it and open the task again
     if(rep&&wasOpen){if(repPress.has(id))return;repPress.add(id);setTimeout(()=>repPress.delete(id),1200)}
     (async()=>{const rowEl=tg.closest(".task,.sub");const blocked=wasOpen&&!t.parentId&&subsOf(t.id).some(s=>s.status!=="done");
       if(wasOpen&&!blocked){sndDone();if(rowEl&&!calm()){rowEl.classList.add("ticking");await sleep(260)}}else if(!wasOpen)sndUndo();

@@ -238,7 +238,34 @@ def edit_then_project_change(pg):
     ok(has_saved_undo(pg), "edit then project change + close still shows «اتحفظ» with «رجوع»: " + said(pg))
     ok(undo(pg), "pressed «رجوع» after edit + project change")
     until(pg, "tasks.find(t=>t.id==='m1').title==='مهمة قبل المشروع'")
-    ok(row(pg, "m1")["title"] == "مهمة قبل المشروع" and row(pg, "m1")["parentId"] == "pj1", "«رجوع» restored title after project change: %s" % row(pg, "m1"))
+    ok(row(pg, "m1")["title"] == "مهمة قبل المشروع" and not row(pg, "m1").get("parentId"), "«رجوع» takes back the title and the project: %s" % row(pg, "m1"))
+    # area and project together: never a step of one section in a project of another
+    put(pg, "pj2", title="مشروع مذاكرة", area="study", long=True); put(pg, "m2", title="من الشغل", area="work", client="عميل أ"); was = row(pg, "m2")
+    quiet(pg); open_task(pg, "m2"); pg.evaluate("()=>{const a=document.querySelector('#f-area');a.value='study';a.dispatchEvent(new Event('change',{bubbles:true}))}"); until(pg, "tasks.find(t=>t.id==='m2').area==='study'")
+    pg.evaluate("()=>{const a=document.querySelector('#f-proj');a.value='pj2';a.dispatchEvent(new Event('change',{bubbles:true}))}"); until(pg, "tasks.find(t=>t.id==='m2').parentId==='pj2'"); pg.wait_for_timeout(100)
+    pg.keyboard.press("Escape"); until(pg, "document.querySelector('#overlay').hidden"); ok(has_saved_undo(pg) and undo(pg), "setup: area, project, undo"); pg.wait_for_timeout(150)
+    ok(row(pg, "m2") == was, "both go back together: %s" % row(pg, "m2"))
+
+def tick_after_typing(pg):
+    # the words are saved before the tick: saved after it, they opened the task again
+    put(pg, "k1", title="أساسي"); put(pg, "k1a", title="خطوة", parentId="k1"); quiet(pg); open_task(pg, "k1")
+    pg.click("#f-notes"); pg.keyboard.type("كلام"); pg.wait_for_timeout(800); pg.click('#editor [data-toggle="k1a"]'); pg.wait_for_timeout(1300)
+    ok(row(pg, "k1").get("status") == "done" and row(pg, "k1").get("doneDate") and row(pg, "k1").get("notes") == "كلام", "the last step ticked right after typing: the main task stays finished: %s" % row(pg, "k1"))
+    pg.keyboard.press("Escape"); until(pg, "document.querySelector('#overlay').hidden")
+    put(pg, "k2", title="في القائمة", pri="red", planDate=pg.evaluate("today()")); pg.tab("today"); quiet(pg); open_task(pg, "k2")
+    pg.click("#f-notes"); pg.keyboard.type("نص"); pg.evaluate("()=>{document.activeElement.blur();document.querySelector('#view [data-toggle=\"k2\"]').click()}"); pg.wait_for_timeout(1300)
+    ok(row(pg, "k2").get("status") == "done" and row(pg, "k2").get("notes") == "نص", "ticked in the list right after typing: %s" % row(pg, "k2"))
+    pg.evaluate("closeEditor(true)")
+
+def day_in_window(pg):
+    put(pg, "y1", title="بيوم", planDate=pg.evaluate("today()")); was = row(pg, "y1"); quiet(pg); open_task(pg, "y1"); pg.fill("#f-title", "بيوم آخر")
+    pg.evaluate("setDay('y1',plusDays(3),true)"); until(pg, "tasks.find(t=>t.id==='y1').planDate===plusDays(3)"); pg.wait_for_timeout(80); pg.keyboard.press("Escape"); until(pg, "document.querySelector('#overlay').hidden")
+    ok(has_saved_undo(pg) and undo(pg), "setup: a title, a day, undo"); pg.wait_for_timeout(100); ok(row(pg, "y1") == was, "the day chosen in the window goes back with the title: %s" % row(pg, "y1"))
+
+def written_in_since(pg):
+    put(pg, "z1", title="أساسي للسلة"); quiet(pg); open_task(pg, "z1"); pg.fill("#ed-subin", "فرعي له كلام"); pg.press("#ed-subin", "Enter"); until(pg, "tasks.some(t=>t.parentId==='z1')")
+    pg.click("#editor [data-edopen]"); until(pg, "editing&&editing.parentId==='z1'"); pg.click("#f-notes"); pg.keyboard.type("كلام مهم"); ok(has_saved_undo(pg) and undo(pg), "setup: undo while the new step is being written in"); pg.wait_for_timeout(400)
+    ok(not pg.evaluate("tasks.some(t=>t.parentId==='z1')") and pg.evaluate("trash.some(x=>x.kind==='task'&&(x.data||{}).notes==='كلام مهم')"), "a step written in since it was added is in the bin, words and all: %s" % pg.evaluate("trash.map(x=>x.data)"))
 
 def edit_then_promote(pg):
     put(pg, "prp", title="أب الترقية", area="side", long=True)
@@ -314,7 +341,7 @@ PARTS = (
     title_escape, title_arrow, other_fields, unchanged, only_changed, failed_paths,
     elsewhere_changes, repeat_done_toggle, switch_task, subtask_in_window,
     edit_then_project_change, edit_then_promote, backdrop_and_cancel, partial_fail,
-    explicit_submit_need_resolve,
+    explicit_submit_need_resolve, tick_after_typing, day_in_window, written_in_since,
 )
 for build in (None, SB_BUILD):
     print("==", build or "GitHub")
@@ -335,7 +362,7 @@ for build in (None, SB_BUILD):
                and stored.get("e5", {}).get("notes") == "تعديل لاحق" and stored.get("e6", {}).get("title") == "قبل الفشل"
                and stored.get("e8", {}).get("title") == "قبل التعديل" and stored.get("e8", {}).get("waitingOn") == "شريك"
                and stored.get("d1", {}).get("title") == "مهمة دوك ١" and stored.get("p1", {}).get("title") == "أب للتبديل"
-               and stored.get("m1", {}).get("title") == "مهمة قبل المشروع" and stored.get("m1", {}).get("parentId") == "pj1"
+               and stored.get("m1", {}).get("title") == "مهمة قبل المشروع" and not stored.get("m1", {}).get("parentId")
                and stored.get("prs", {}).get("title") == "فرعي قبل الترقية" and stored.get("prs", {}).get("parentId") == "prp"
                and stored.get("b1", {}).get("title") == "خلفية قديمة" and stored.get("f1", {}).get("title") == "عنوان قبل"
                and stored.get("nr1", {}).get("title") == "أب غير محلول",

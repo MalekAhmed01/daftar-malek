@@ -3,7 +3,7 @@
    A task in review is asked about a day after it was sent (sentOn), and «ليس بعد» asks again two days later (askOn). In an account, my videos that are
    a draft in the shared space are with the client too. The server keeps no day for them, so config/inbox {shared:{id: the day to ask}} does, counted
    from the first time this notebook saw the draft. var and function: the first draw can come before this file runs. */
-var ibxDoc=ibxDoc||{},ibxDocIn=ibxDocIn||false,ibxHtml="",ibxFrom="",ibxBusy=false,ibxAt=0;
+var ibxDoc=ibxDoc||{},ibxDocIn=ibxDocIn||false,ibxHtml="",ibxFrom="",ibxBusy=false,ibxAt=0,ibxLast={id:"",at:-1e9,x:0,y:0};
 function ibxNext(t){return t.askOn||(t.sentOn?evAdd(t.sentOn,1):today())}
 function ibxTasks(){return tasks.filter(inReview).map(t=>({id:t.id,title:t.title,client:cname(t.client),sent:t.sentOn||"",ask:ibxNext(t)}))}
 /* my drafts in the shared space: in an account only */
@@ -151,7 +151,11 @@ document.addEventListener("click",e=>{
   e.stopPropagation();
   if(e.target.closest("[data-ibxclose]")){ibxClose(true);return}
   if(e.target.closest("[data-ibxretry]")){ibxAt=0;shS.off="";ibxPaint();ibxPull(true);return}
-  const b=e.target.closest("[data-ibxa]");if(b)ibxAnswer(b.closest("li").dataset.ibxid,b.dataset.ibxa)},true);
+  const b=e.target.closest("[data-ibxa]");if(!b)return;
+  /* a double tap: the next row comes under the finger, and must not get the same answer (as in 48_needs_a_day.js) */
+  const id=b.closest("li").dataset.ibxid;
+  if(e.detail&&id!==ibxLast.id&&e.timeStamp-ibxLast.at<400&&Math.hypot(e.clientX-ibxLast.x,e.clientY-ibxLast.y)<24)return;
+  ibxLast={id,at:e.timeStamp,x:e.clientX,y:e.clientY};ibxAnswer(id,b.dataset.ibxa)},true);
 document.addEventListener("keydown",e=>{
   if(!ibxIsOpen()||menuEl)return;
   /* another window opened over this one has the keys */

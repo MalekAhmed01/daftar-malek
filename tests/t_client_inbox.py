@@ -44,6 +44,12 @@ def window(pg):
     open_side(pg); open_side(pg); ok(not is_open(pg), "a second press on the item closes it")
     ok("#ibx" in pg.evaluate("OVS"), "the phone's Back closes it")
 
+def double_tap(pg):
+    for i in ("g1", "g2"): put(pg, i)
+    pg.tab("today"); open_side(pg); pg.wait_for_timeout(500); n = pg.evaluate("ibxList().due.length"); r = act(pg, pg.evaluate("ibxList().due[0].id"), "done").bounding_box(); pg.mouse.dblclick(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2); pg.wait_for_timeout(900)
+    ok(n >= 2 and pg.evaluate("ibxList().due.length") == n - 1, "a double tap answers for one task only: %s %s" % (n, pg.evaluate("ibxList().due.length")))
+    pg.evaluate("()=>{ibxClose()}"); pg.evaluate("async()=>{for(const i of ['g1','g2'])await db.collection('tasks').doc(i).delete()}")
+
 def answers(pg):
     for i in ("b1", "b2", "b3"): put(pg, i)
     pg.tab("today"); open_side(pg)
@@ -164,7 +170,7 @@ def shared(p):
 for build in ("stage_full.html", SB_BUILD):
     print("==", build)
     with page(1280, 860, build=build) as pg:
-        window(pg); answers(pg); choosing(pg); hidden_list(pg); review_fixes(pg)
+        window(pg); double_tap(pg); answers(pg); choosing(pg); hidden_list(pg); review_fixes(pg)
         if build == SB_BUILD: import_check(pg)
 from playwright.sync_api import Browser
 _new = Browser.new_context

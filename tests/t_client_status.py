@@ -98,7 +98,11 @@ def found(pg):
 
     put(pg, "r5", stage="review", planDate="", status="done", deliveredOn="2026-01-01", doneDate="2026-01-01", doneAt=1)
     pg.evaluate("async()=>{await applyDone(tasks.find(t=>t.id==='r5'),false)}")
-    ok(not get(pg, "r5")["stage"], "reopened on a later day, it is not back in review")
+    ok(not get(pg, "r5")["stage"] and listed(pg, "r5"), "reopened on a later day, it is today's work, not back in review and not lost")
+    pg.evaluate("async()=>{await db.collection('tasks').doc('r5').update({stage:'review',planDate:today()})}"); ok(until(pg, "inToday(tasks.find(t=>t.id==='r5'))"), "a day given by a page of the older version, which leaves the status: it is in today")
+    put(pg, "n1"); pg.evaluate("async()=>{await applyDone(tasks.find(t=>t.id==='n1'),true)}"); pg.evaluate("async()=>{await write('n1',{doneDate:plusDays(-1)})}")
+    ok(get(pg, "n1").get("deliveredOn") == T(pg, -1), "counted on yesterday: the delivery moves with it")
+    put(pg, "n2", planDate="@ago", pp=[]); pg.evaluate("async()=>{await db.collection('tasks').doc('n2').update({planDate:plusDays(-4),createdAt:Date.now()-9*864e5})}"); until(pg, "needsDay(tasks.find(t=>t.id==='n2'))"); pg.evaluate("async()=>{await stSet('n2','edits')}"); ok(len(get(pg, "n2").get("pp") or []) >= 3 and T(pg, -4) in get(pg, "n2")["pp"], "edits on a late task keep it in the sheets of its days: %s" % get(pg, "n2").get("pp"))
 
     put(pg, "r6", stage="review", planDate=""); pg.evaluate("async()=>{await write('r6',{client:''})}")
     t = get(pg, "r6"); ok(not t["stage"] and t["planDate"] == T(pg), "a task in review that loses its client comes back to today: %s" % t)
@@ -112,7 +116,9 @@ def found(pg):
     put(pg, "r8"); pg.evaluate("async()=>{await write('r8',{status:'done',doneDate:plusDays(-30),doneAt:Date.now()-30*864e5})}")
     ok(not get(pg, "r8").get("deliveredOn"), "finished on a day before the first agreement: left to be delivered by hand")
 
-    pg.evaluate("async()=>{for(const t of tasks.filter(x=>/^[cdmer][0-9]$/.test(x.id)))await db.collection('tasks').doc(t.id).delete()}")
+    put(pg, "n3", client="عميل قادم"); pg.evaluate("async()=>{await db.collection('clients').doc('cl2').set({name:'عميل قادم'});await db.collection('deals').doc('dl2').set({clientId:'cl2',count:4,start:plusDays(7),end:plusDays(30),price:null,cur:'EGP',bdone:0,bpaid:0,createdAt:1})}"); until(pg, "dealsOf('عميل قادم').length===1")
+    pg.evaluate("async()=>{await applyDone(tasks.find(t=>t.id==='n3'),true)}"); ok(not get(pg, "n3").get("deliveredOn"), "finished before a first agreement that starts next week: left to be delivered by hand")
+    pg.evaluate("async()=>{for(const t of tasks.filter(x=>/^[cdmern][0-9]$/.test(x.id)))await db.collection('tasks').doc(t.id).delete()}")
     put(pg, "r9", planDate=T(pg, 1), pri="red"); pg.tab("all"); word(pg, "r9").click()
     ok(pg.locator('.pop [data-stset="tomorrow"]').count() == 0, "a task already on tomorrow is not offered «أكمل غداً»")
     word(pg, "r9").click(); ok(pg.locator(".pop").count() == 0, "a second press on the word closes the menu")

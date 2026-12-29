@@ -27,6 +27,7 @@ with page(400,900) as pg:
     pg.click('[data-dlnew="الواحة"]'); fill(pg,5,day(-3),day(20)); save(pg); put(pg,"tasks","w1",task("خلص أمس","الواحة"))
     pg.evaluate("([d])=>write('w1',{status:'done',doneDate:d,doneAt:Date.parse(d+'T20:00')})",[day(-1)]); pg.wait_for_timeout(150)
     ok(pg.evaluate("tasks.find(t=>t.id==='w1').deliveredOn")==day(-1) and num(pg,"done")=="1","a task marked finished «yesterday» is delivered that day (#263)")
+    pg.evaluate("db.collection('tasks').doc('w1').update({deliveredOn:null})"); ok(until(pg,"!!document.querySelector('.dl-wait [data-dlv=\"w1\"]')"),"one finished by an older copy, with no delivery day, still waits to be delivered"); pg.evaluate("d=>db.collection('tasks').doc('w1').update({deliveredOn:d})",day(-1)); pg.wait_for_timeout(150)
     pg.evaluate("openEditor(tasks.find(t=>t.id==='w1'))"); ok("تم تسليم 1 من 5" in pg.inner_text("#overlay"),"the task's editor says where the agreement stands"); pg.evaluate("document.querySelector('#overlay').hidden=true")
 
     print("== an edit loses nothing")

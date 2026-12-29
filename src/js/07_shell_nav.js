@@ -65,11 +65,11 @@ function paintShell(){const box=document.getElementById("side-list");if(!box)ret
   const work=workKeys(),nk=noteKeys(),cl=claudeNotes();
   const rows=(nk.length?it("notes",nk[0],"notes",NV_NOTES.includes(cur),cl?`<i class="nc">${cl} من Claude</i>`:""):"")+
     ["focus","analytics","watch","content","habits","money","countdown"].filter(k=>!mnHidden(k)).map(k=>it(k,k,k,cur===k)).join("");
-  const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"")+(work.length||ibxList().all.length?ibxNav():"");
+  const main=it("today","today","today",g==="today",c.today?`<i class="nc">${c.today}</i>`:"")+(work.length?it("work",work[0],"clients",g==="work"):"")+(ibxDoc&&(work.length||ibxList().all.length)?ibxNav():"");
   const foot=it("settings","settings","settings",cur==="settings");
   const html=desk?`<div class="ng">${main}</div><div class="ng">${rows}</div><div class="ng ng-foot">${foot}</div>`:`<div class="ng">${rows}${foot}</div>`;
   if(box.painted!==html){box.painted=html;const a=document.activeElement,had=box.contains(a)&&(a.dataset.ibx?"[data-ibx]":a.dataset.nav&&`[data-nav="${a.dataset.nav}"]`);box.innerHTML=html;if(had){const b=box.querySelector(had);if(b)b.focus({preventScroll:true})}}
-  ibxTop();
+  if(ibxDoc)ibxTop();   // the first draw comes before 60_client_inbox.js has run
   paintSegs(cur);
   const vt=document.getElementById("view-title");if(vt){const pt=view==="project"&&tasks.find(x=>x.id===projId);
     vt.textContent=pt?pt.title:g==="today"?NV_NAME[NV_DAY.includes(cur)?cur:"all"]:g==="work"?shAlone?"العملاء المشتركون":NV_NAME.work:NV_NOTES.includes(cur)?NV_NAME.notes:(NV_NAME[cur]||"");vt.classList.toggle("long",!!pt&&pt.title.length>10);vt.tabIndex=-1}
