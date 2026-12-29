@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-pbqg3ihr+e/EVop8PYwz6C/1ttwxT9YZnpRY2iXJWd8=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-gW/Rtoy32GE0dTpzHFuZ8BAXiwD56lVcsnpJ+/bmsRA=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -3471,7 +3471,7 @@ document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-meetedit]");if(ed){meetEdit=ed.dataset.meetedit;render();const i=$("#me-title");i&&i.focus();return}
   if(e.target.closest("[data-meetcancel]")){meetEdit=null;render();return}
   const dl=e.target.closest("[data-meetdel]");if(dl){if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="؟";setTimeout(()=>{dl.dataset.sure="";dl.textContent="×"},2500);return}
-    const m=meetings.find(x=>x.id===dl.dataset.meetdel);if(!m)return;calGone.add(m.id);calDelete(m.calId);try{await meetCol.doc(m.id).delete();toast("الميتنج اتشال")}catch(_){toast("ماتشالش")}return}
+    const m=meetings.find(x=>x.id===dl.dataset.meetdel);if(!m)return;calGone.add(m.id);calDelete(m.calId,m.id,true);try{await meetCol.doc(m.id).delete();toast("الميتنج اتشال")}catch(_){toast("ماتشالش")}return}
 });
 document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset||!f.dataset.meetsave)return;e.preventDefault();const id=f.dataset.meetsave;
   const d={title:$("#me-title").value.trim()||"ميتنج",date:$("#me-date").value,time:$("#me-time").value};if(!d.date||!d.time)return;d.time=pmFix(d.date,d.time);
@@ -3493,24 +3493,35 @@ const calQ={},calIds={},calWait={},calGone=new Set();   // calWait: saves of a m
 let calBusy=0;   // all of them, and the events on their way out: they are only in this page. Nothing to stay for when the notebook was disconnected (gone)
 addEventListener("beforeunload",e=>{if(calBusy>0&&!(db&&db.gone&&db.gone())){e.preventDefault();e.returnValue=""}});
 /* made: the meeting was added just now, so «رجوع» takes it away. After an edit it must not, also when this is its first time in the calendar */
-function calSave(id,made){calBusy++;calWait[id]=(calWait[id]||0)+1;
-  return calQ[id]=(calQ[id]||Promise.resolve()).then(()=>calSaveNow(id,made)).finally(()=>{calBusy--;calWait[id]--})}
+function calSave(id,made,quiet){calBusy++;calWait[id]=(calWait[id]||0)+1;
+  return calQ[id]=(calQ[id]||Promise.resolve()).then(()=>calSaveNow(id,made,quiet)).finally(()=>{calBusy--;calWait[id]--})}
 /* not in the list is not yet deleted: a slow answer of the store can leave a new meeting out for a moment. So the store is asked (the demo's has nothing newer) */
 const calDeleted=async id=>calGone.has(id)||(!db.current||await db.current(["meetings"]))&&!meetings.some(x=>x.id===id);
-async function calSaveNow(id,made){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
+async function calSaveNow(id,made,quiet){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
   /* the calendar can have the event though its answer did not arrive: then there is no id to delete it by */
-  const undo=made?async()=>{const c=calIds[id];calGone.add(id);calDelete(c);await meetCol.doc(id).delete();
+  const undo=made?async()=>{const c=calIds[id];calGone.add(id);calDelete(c,id);await meetCol.doc(id).delete();
     toast(c?"الميتنج اتشال":"تم حذف الاجتماع. إن وجدته في التقويم فاحذفه من هناك أيضاً")}:null;
   const when=` · ${dayName(t.date)} ${fmtTime(t.time)}`;
-  try{const j=await calCall({action:"save",id:t.calId||"",title:t.title,...calTimes(t),details:""});
+  try{const j=await calCall({action:"save",id:t.calId||"",mid:id,title:t.title,...calTimes(t),details:""});
     if(j.id)calIds[id]=j.id;
-    if(!meetings.some(x=>x.id===id)&&await calDeleted(id)){await calDelete(j.id);return}   // deleted meanwhile
+    crDrop("edit:"+id);
+    if(!meetings.some(x=>x.id===id)&&await calDeleted(id)){await calDelete(j.id,id);return}   // deleted meanwhile
     if(j.id&&j.id!==(meetings.find(x=>x.id===id)||{}).calId)await meetCol.doc(id).update({calId:j.id});
     if(calWait[id]>1)return;   // the last one speaks: «رجوع» after a change would take the meeting away
     toast(made?"الميتنج اتسجل واتضاف على الكالندر ✓"+when:t.calId?"اتعدل على الكالندر ✓":"تم التعديل وأضيف الاجتماع إلى التقويم ✓",undo)}
-  catch(e){if(calWait[id]<2||e.message==="key")toast(e.message==="key"?made?"تم تسجيل الاجتماع، لكن مفتاح التقويم غير صحيح. أعد ربط التقويم"+when:"مفتاح الكالندر مش مظبوط، اربطه تاني"
+  catch(e){
+    // an event that is there and did not change: sent again later (61_kept_on_device.js). Without its id a second one could be made
+    const has=t.calId||calIds[id];if(has)crKeep("edit:"+id,has);
+    if(quiet)return;   // tried again by itself: nobody is waiting for a word
+    if(calWait[id]<2||e.message==="key")toast(e.message==="key"?made?"تم تسجيل الاجتماع، لكن مفتاح التقويم غير صحيح. أعد ربط التقويم"+when:"مفتاح الكالندر مش مظبوط، اربطه تاني"
     :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر"+when,calWait[id]<2?undo:null)}}
-async function calDelete(calId){if(!calId||!calCfg)return;calBusy++;try{await calCall({action:"delete",id:calId})}catch(_){}finally{calBusy--}}
+/* mid: the meeting's id. The script knows its event by it too, when the event's own id never arrived */
+async function calDelete(calId,mid,say){if(!calCfg||!(calId||mid)||movedOn())return;calBusy++;
+  crDrop("edit:"+mid);
+  try{await calCall({action:"delete",id:calId||"",mid:mid||""});crDrop("del:"+mid)}
+  catch(_){if(mid)crKeep("del:"+mid,calId);
+    if(say&&calId)toast("تم حذف الاجتماع من الدفتر. لم يرد التقويم، وسنحاول حذفه منه لاحقاً.")}
+  finally{calBusy--}}
 function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";
 function doPost(e) {
@@ -3518,11 +3529,24 @@ function doPost(e) {
   if (d.key !== KEY) return out({ok:false, err:"key"});
   const cal = CalendarApp.getDefaultCalendar();
   if (d.action === "ping") return out({ok:true, name: cal.getName()});
-  let ev = null; if (d.id) { try { ev = cal.getEventById(d.id); } catch (_) {} }
-  if (d.action === "delete") { if (ev) ev.deleteEvent(); return out({ok:true}); }
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { return save(d, cal); } finally { lock.releaseLock(); }
+}
+// كل اجتماع له موعد واحد: رقم الموعد محفوظ هنا، فلا يتكرر لو لم يصل الرد إلى الدفتر
+function save(d, cal) {
+  const props = PropertiesService.getScriptProperties(), k = d.mid ? "m:" + d.mid : "";
+  const kept = k && props.getProperty(k);
+  let ev = null;
+  [d.id, kept].forEach(id => { if (id && !ev) try { ev = cal.getEventById(id); } catch (_) {} });
+  if (d.action === "delete") {
+    try { if (ev) ev.deleteEvent(); } catch (_) {}
+    if (k) props.deleteProperty(k);
+    return out({ok:true});
+  }
   const st = new Date(d.start), en = new Date(d.end);
   if (ev) { ev.setTitle(d.title); ev.setTime(st, en); ev.setDescription(d.details || ""); }
   else { ev = cal.createEvent(d.title, st, en, {description: d.details || ""}); ev.addPopupReminder(30); }
+  if (k) props.setProperty(k, ev.getId());
   return out({ok:true, id: ev.getId()});
 }
 function doGet() { return out({ok:true, app:"daftar-malek"}); }
@@ -3558,7 +3582,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="cal-form")return;
   const old=calCfg;calCfg={url,key:calDraftKey};
   try{await calCall({action:"ping"})}catch(err){calCfg=old;$("#view").innerHTML=calSetupView(err.message==="key"?"الكود اللي في السكريبت مش نفس الكود اللي هنا. انسخ الكود تاني، ولزقه، واعمل Deploy ← Manage deployments ← Edit ← New version.":"مقدرتش أوصل للسكريبت. اتأكد إنك اخترت Who has access: Anyone، وإن اللينك آخره /exec.");$("#cal-url").value=url;return}
   try{await setCol.doc("calendar").set({url,key:calDraftKey,at:Date.now()})}catch(_){}
-  toast("الكالندر اتربط ✓");view="today";setTabs();render();
+  calRetrySoon();toast("الكالندر اتربط ✓");view="today";setTabs();render();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.target.id==="qm-time"||e.target.id==="qm-date")){e.preventDefault();$("#quick-add").requestSubmit()}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-qmsave]"))$("#quick-add").requestSubmit()});
@@ -3602,7 +3626,9 @@ async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
   try{if(x.kind==="note"){if(!await restoreNote(x))return}
     else if(x.kind==="video"){await ctRestoreVideo(x)}
     else{if(x.data&&x.data.parentId&&!tasks.some(t=>t.id===x.data.parentId))x.data=Object.assign({},x.data,{parentId:""});
-      await col.doc(x.oid).set(x.data);for(const s of x.subs||[])await col.doc(s.id).set(s.data);
+      /* create: a copy that another device brought back first, and changed since, stays as it is (the demo's store has only set) */
+      const put=(id,d)=>{const r=col.doc(id);return (r.create||r.set)(d)};
+      await put(x.oid,x.data);for(const s of x.subs||[])await put(s.id,s.data);
       if(x.data&&x.data.parentId){await new Promise(r=>setTimeout(r,0));await syncParent(x.data.parentId)}}
     await trashCol.doc(xid).delete();toast("رجع ✓")}catch(_){toast("مارجعش، جرّب تاني")}}
 const WEEK=7*864e5;
@@ -3616,7 +3642,18 @@ async function saveSets(){const d=setDraft;if(!d)return;
     try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});await db.collection("config").doc("routine").set({items});
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
       areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();routineItems=items;renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
-let setsT=null;const queueSave=()=>{clearTimeout(setsT);setsT=setTimeout(saveSets,350)};
+let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
+/* a redraw under the box being typed in also says «change»: a name that is empty while its box is in use is not deleted yet */
+const setsEmpty=()=>{const a=document.activeElement,d=a&&a.dataset;
+  return !!d&&(d.sname!==undefined||!!d.skind||d.srt!==undefined)&&!a.value.trim()};
+const queueSave=()=>{clearTimeout(setsT);setsTyped=false;
+  setsT=setTimeout(()=>{setsT=null;if(setsEmpty()){setsTyped=true;return}saveSets()},350)};
+/* the page is going away, or signing out */
+function setsFlush(){if(!setsT&&!setsTyped)return;
+  // a name that is only cleared so far: saving would delete it
+  const d=setDraft,blank=n=>!(n||"").trim();
+  if(!d||d.list.some(x=>blank(x[1]))||Object.values(d.kinds).some(l=>l.some(x=>blank(x[1])))||d.routine.some(i=>blank(i.t)&&routineItems.some(r=>r.id===i.id)))return;
+  clearTimeout(setsT);setsT=null;setsTyped=false;return saveSets()}
 document.addEventListener("change",e=>{const t=e.target;if(view==="settings"&&setDraft&&(t.dataset.sname!==undefined||t.dataset.skind||t.dataset.srt!==undefined))queueSave()});
 
 const BASE_AREAS=AREAS.map(a=>a.slice()), BASE_KINDS=JSON.parse(JSON.stringify(KINDS));
@@ -3693,6 +3730,7 @@ function settingsGroups(){
   ].filter(Boolean);
 }
 document.addEventListener("input",e=>{if(!setDraft)return;const t=e.target;
+  if(t.dataset.sname!==undefined||t.dataset.skind||t.dataset.srt!==undefined)setsTyped=true;
   if(t.dataset.sname!==undefined)setDraft.list[+t.dataset.sname][1]=t.value;
   if(t.dataset.skind){const [k,i]=t.dataset.skind.split("|");setDraft.kinds[k][+i][1]=t.value}
   if(t.dataset.srt)setDraft.routine[+t.dataset.srt].t=t.value});
@@ -4398,9 +4436,10 @@ async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose()
     else f.url=fUrl=URL.createObjectURL(b);
     f.loading=false}catch(_){f.loading=false;f.err=true}
   if(fOpen!==f)return;
+  fdBack(f);
   render();fFollow()}   // the list may have changed while the file was on its way
 async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)return;fClose();
-  try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
+  try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;fdBack(fOpen);render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
 function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=false;fDirty=false;fConfirm=""}
 let mammothP=null;
 function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mammoth)return res(window.mammoth);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";s.integrity="sha384-/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y";s.crossOrigin="anonymous";s.onload=()=>res(window.mammoth);s.onerror=()=>{mammothP=null;rej(new Error("load"))};document.head.appendChild(s)});
@@ -4419,9 +4458,16 @@ let fSaving=false,fGoing=0;   // fGoing: files being deleted
 /* fOpen.text is the file as it is stored, fOpen.draft what is typed over it: only a save that worked makes the draft the text, so a redraw or
    another section loses nothing, and «إلغاء» shows what is really stored */
 async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
-  try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
-    f.text=sent;toast("اتحفظ");
-    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false;fFollow()}}
+  try{if(f.stale)throw new Error("moved");
+    if(f.src==="vault"){
+      // changed in Obsidian since it was opened: the new text is shown by «إلغاء», and is not written over
+      const now=await vaultRead(f.path,true);
+      if(now&&now.text!==f.text&&now.text!==sent){f.base=f.base||fdVer(f);Object.assign(f,{text:now.text,mod:now.mod,at:now.mod,stale:true});throw new Error("moved")}
+      f.mod=f.at=await vaultWrite(f.path,sent)}
+    else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
+    f.text=sent;delete f.base;toast("اتحفظ");
+    if(fText(f)===sent)fdDrop(f);
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?f.src==="vault"?"تم تعديل الملف من خارج الدفتر. انسخ تعديلك، ثم اضغط «إلغاء» لترى النص الجديد.":"تم تعديل الملف من جهاز آخر. انسخ تعديلك، ثم اضغط «إلغاء» لترى النص الجديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false;fFollow()}}
 const fVer=m=>m.path+"|"+(m.sha||"");   // which version of a file this is: in GitHub its sha changes, in an account its path
 const fText=f=>f.draft===undefined?f.text||"":f.draft;
 /* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
@@ -4438,7 +4484,7 @@ function fGrow(again){const t=$("#fv-text");if(!t||again&&t.scrollHeight<=t.clie
 async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type],f.sha);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;fGoing++;
-  try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}finally{fGoing--}}
+  try{await fRemove(m);fdDrop({src:"lib",id});if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}finally{fGoing--}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -4494,9 +4540,9 @@ document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="file
   if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
   if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m)fDownload(m);return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
-  if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}
+  if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fdDrop(fOpen);fClose();render();return}
   if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();fGrow()}return}
-  if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen)delete fOpen.draft;render();fFollow();return}
+  if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen){fdDrop(fOpen);delete fOpen.draft;delete fOpen.base;delete fOpen.stale}render();fFollow();return}
   if(b.dataset.fsave){fSave();return}
   if(b.dataset.fdl){fDownload();return}
   if(b.dataset.fdel){if(fConfirm!==b.dataset.fdel){fConfirm=b.dataset.fdel;render();return}fDelete(b.dataset.fdel);return}
@@ -5522,12 +5568,12 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-crumb").textContent=t?(par?"↳ "+par.title+" ›":[an,t.client].filter(Boolean).join(" › ")):"";
   {const _c=$("#ed-crumb");if(t&&par){_c.dataset.crumb=par.id;_c.setAttribute("role","link");_c.tabIndex=0}else{delete _c.dataset.crumb;_c.removeAttribute("role");_c.removeAttribute("tabindex")}}
   const subs=t&&!par?subsOf(t.id):[];const box=$("#ed-sublist");
-  if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
-    const keep=document.activeElement&&document.activeElement.id==="ed-subin",kv=keep?$("#ed-subin").value:"";
+  if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML="";box.dataset.of=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
+    const keep=document.activeElement&&document.activeElement.id==="ed-subin",old=$("#ed-subin"),kv=old&&box.dataset.of===t.id?old.value:"";box.dataset.of=t.id;
     box.innerHTML=(subs.length?`<div class="ed-sh"><b>التسكات الفرعية</b><span>${nd}/${subs.length}</span></div>`:"")+
       subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
       `<div class="ed-sadd"><span aria-hidden="true">+</span><input id="ed-subin" maxlength="160" placeholder="تاسك فرعي" aria-label="تاسك فرعي جديد" enterkeyhint="done"></div>`;
-    if(keep){const i=$("#ed-subin");i.value=kv;i.focus()}}
+    {const i=$("#ed-subin");i.value=kv;if(keep)i.focus()}}
   const m=t?focusOf(t):0;$("#ed-pomo-t").textContent="ابدأ التايمر"+(m?" · "+fmtMin(m)+" اتسجلت":"");
   $("#ed-made").textContent=t&&t.createdAt?"اتضاف يوم "+new Date(t.createdAt).toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"}):"";
   const more=!t||edMoreOpen;$("#ed-more").hidden=!more;ed.classList.toggle("more-open",!!t&&more);$("#ed-more-b").setAttribute("aria-expanded",more);$("#ed-more-b").hidden=!t;
@@ -5535,10 +5581,12 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
 // 1 Nov (Malek): the details behind ⋯ show open from the start; ⋯ hides them and the choice is remembered
 let edMoreOpen=true;try{edMoreOpen=LS.getItem("edMore")!=="0"}catch(_){}
 {const _o=openEditor;openEditor=function(t){
-  if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id))edFlush();
+  if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id)){edSubKeep();edFlush()}
   clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
   if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
-{const _c=closeEditor;closeEditor=function(...a){edFlush();return _c(...a)}}
+/* a sub-step that is still in its box counts, as an item of a list does */
+function edSubKeep(){const i=$("#ed-subin"),v=i&&!$("#overlay").hidden&&editing?i.value.trim():"";if(!v||movedOn())return;i.value="";edAddSub(v)}
+{const _c=closeEditor;closeEditor=function(...a){if(!a[0])edSubKeep();edFlush();return _c(...a)}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
   const ses=edSes;
@@ -5570,9 +5618,9 @@ document.addEventListener("click",e=>{
   const pr=e.target.closest("[data-edpri]");if(pr){edPri=pr.dataset.edpri;paintPri();$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");paintEd();if(editing)edSave(true);return}
   if(!e.target.closest("#ed-pripop")&&!$("#ed-pripop").hidden){$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false")}
   if(e.target.closest("#ed-more-b")){edMoreOpen=!edMoreOpen;try{LS.setItem("edMore",edMoreOpen?"1":"0")}catch(_){}paintEd();return}
-  const so=e.target.closest("[data-edopen]");if(so){const s=tasks.find(x=>x.id===so.dataset.edopen);if(s){edFlush();openEditor(s)}return}
+  const so=e.target.closest("[data-edopen]");if(so){const s=tasks.find(x=>x.id===so.dataset.edopen);if(s){edSubKeep();edFlush();openEditor(s)}return}
   if(e.target.closest("#f-pri [data-p]")||e.target.closest("#f-rep button")){setTimeout(()=>{paintEd();if(editing)edSave(true)},0)}
-  if(e.target.closest("#ed-delete")){clearTimeout(edT);edT=null}},true);
+  if(e.target.closest("#ed-delete"))edFlush()},true);   // the last words are saved: the delete may not be confirmed, and the copy in the bin has them
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#ed-pripop").hidden){e.stopImmediatePropagation();$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");$("#ed-flag").focus()}},true);
 const LONG_AT=6;let moreOpen=new Set();
 function listRows(key,list,opts){
@@ -7260,11 +7308,12 @@ async function ctDeleteVideo(id){
 async function ctRestoreVideo(x){
   const raw=x.data||{};
   const {_script,...vdata}=raw;
-  if(videosCol)await videosCol.doc(x.oid).set(vdata);
-  else if(db)await db.collection("videos").doc(x.oid).set(vdata);
+  // create: as for a task (restoreTrash)
+  const put=(c,d)=>{const r=c.doc(x.oid);return (r.create||r.set)(d)};
+  if(videosCol||db)await put(videosCol||db.collection("videos"),vdata);
   if(_script&&db){
-    vscripts[x.oid]=ctClone(_script);
-    await (vscriptsCol||db.collection("videoscripts")).doc(x.oid).set(_script);
+    if(!vscripts[x.oid])vscripts[x.oid]=ctClone(_script);
+    await put(vscriptsCol||db.collection("videoscripts"),_script);
   }
 }
 
@@ -8788,6 +8837,7 @@ const NEWS=[
 ,{id:"2026-12-27-watch-home",items:["صفحة «المشاهدة» أصبحت أقصر: المثبت والاستماع أولًا، ثم ما توقفت عنده وما أضفته حديثًا، ثم قوائمك.","داخل القائمة يمكنك ترتيب الفيديوهات واختيار قناة واحدة، ويظهر 20 في كل مرة.","اختر طريقة العرض: «بطاقات» أو «عمودان»."]}
 ,{id:"2026-12-27-watch-phone",items:["أثناء الكتابة على الهاتف يبقى الفيديو ظاهرًا فوق لوحة المفاتيح، ولإنهاء الكتابة اضغط «إنهاء الكتابة».","زر «+» في صفحة المشاهدة على الهاتف يضيف رابطًا.","في المشغل المصغر زر جديد للعودة إلى صفحة الفيديو.","على الكمبيوتر صارت أزرار المشغل المصغر بجانب الفيديو، ويمكن سحبه من شريطه بسهولة."]}
 ,{id:"2026-12-29-ledger-review",items:["المالية: التعديل من جهازين على المعاملة نفسها أو المحفظة نفسها يبقى كله.","استيراد الملف يسألك عن المعاملات التي تشبه ما عندك، حتى لو تغيّر وصفها."]}
+,{id:"2026-12-29-nothing-lost",items:["لو أغلق الهاتف الدفتر وأنت تعدّل ملفاً في المكتبة، يرجع تعديلك عندما تفتح الملف من جديد.","لو تغيّر ملف في Obsidian وهو مفتوح هنا، لا يُكتب فوقه، ونقول لك ذلك.","المهمة الفرعية التي كتبتها ولم تضغط Enter تُضاف عند إغلاق المهمة.","لو لم يرد التقويم عند حذف اجتماع أو تعديله، نعيد المحاولة وحدنا. ولمنع تكرار الموعد: افتح إعدادات التقويم، انسخ الكود من جديد، وضعه مكان القديم في Google ثم انشر نسخة جديدة منه."]}
 ,{id:"2026-12-29-quick-dates",items:["خانة الإضافة تفهم الآن «يوم 15» و«3 يناير» و«بعد 10 أيام» و«الأسبوع القادم»، للمهام والاجتماعات.","اكتب «قبل الخميس» ليصبح الخميس الموعد النهائي للمهمة.","لو كتبت تاريخاً لم نفهمه، نقول لك ذلك ونحفظ المهمة بدون يوم، ولا نضعها على اليوم."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -8828,7 +8878,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="137355400346";
+const NV_ID="433323299778";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9878,7 +9928,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeEditor();close
 $("#ed-delete").addEventListener("click",async()=>{
   const b=$("#ed-delete");const subs=subsOf(editing.id);
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=subs.length?`متأكد؟ هيتمسح معاه ${subs.length} فرعي`:"متأكد؟ اضغط تاني";setTimeout(()=>{b.dataset.sure="";b.textContent="امسح"},3000);return}
-  const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);if(edSes)edSes.own=true;closeEditor(true);await toTrash("task",gone,subs);
+  const id=editing.id, pid=editing.parentId;if(edSes)edSes.own=true;closeEditor(true);await edWrite;
+  const gone=tasks.find(x=>x.id===id);await toTrash("task",gone,subs);
   try{for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});if(pid)await syncParent(pid);else render()}catch(e){toast("ماتمسحش، جرّب تاني")}
 });
 let edAdding=false;   // a new task on its way: a second press must not add it twice
@@ -9904,7 +9955,7 @@ $("#editor").addEventListener("submit",async e=>{
     const was=$("#f-today").dataset.was==="1";
     if(wantToday!==was)data.planDate=wantToday?today():"";
     const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status), ses=edSes;
-    if(!quiet)closeEditor(true);
+    if(!quiet){edSubKeep();closeEditor(true)}
     const run=(async()=>{
       const u=undoOf(id);
       const saved=await write(id,data,false);
@@ -10816,7 +10867,7 @@ const btMsg=(t,bad)=>{const e=document.getElementById("bt-ae");if(e){e.textConte
 /* a library file or a countdown picture on its way: it is not in the queue */
 const btSendingFile=()=>fBusy||fSaving||cdnSending||picBusy?"فيه ملف لسه بيترفع. استنى لحظة وجرّب تاني.":"";
 /* what was typed a moment ago waits for a pause (a note 5 s): into the queue with it now. Four seconds at most, the journal's file can be slow */
-function btPut(){return Promise.allSettled([wvLeave,ctFlush,slFlush,()=>kc.open&&kcClose(),()=>{lwItem("km");return kSave()},()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
+function btPut(){return Promise.allSettled([wvLeave,setsFlush,()=>{edFlush();return edWrite},()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,slFlush,()=>kc.open&&kcClose(),()=>{lwItem("km");return kSave()},()=>bkOpen&&bkKeep(),()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}}].map(f=>{try{return f()}catch(_){}}))}
 const btTyped=()=>Promise.race([btPut(),new Promise(r=>setTimeout(r,4000))]);
 async function btUnsaved(){const w=btSendingFile();if(w)return w;if(fDirty)return"يوجد تعديل غير محفوظ في ملف مفتوح. احفظه أو ألغه، ثم حاول من جديد.";await btTyped();db.sync();for(let i=0;i<30&&(calBusy||db.busy()&&!db.held());i++){if(!calBusy&&db.big()&&!db.sending())break;await new Promise(r=>setTimeout(r,200))}
   return calBusy?"لم يرد التقويم بعد. انتظر لحظة ثم حاول من جديد.":!db.busy()?"":db.held()?"فيه تعديلات لسه مابعتتش. "+db.why(true)+".":db.big()?db.big()+" الأول.":"فيه تعديلات لسه مابعتتش. استنى لحظة وجرّب تاني."}
@@ -11399,7 +11450,7 @@ document.addEventListener("click",e=>{
   sesCol=db.collection("focus");
   sesCol.onSnapshot(snap=>{weekCame("focus");sessions=snap.docs.map(d=>safeSession({id:d.id,...d.data()}));render()},()=>weekFail("focus"));
   setCol=db.collection("settings");
-  setCol.onSnapshot(snap=>{const cc=snap.docs.find(x=>x.id==="calendar");calCfg=cc&&okScriptUrl(cc.data().url)?cc.data():null;const d=snap.docs.find(x=>x.id==="pomo");if(d){pset=safeNums(pset,d.data());render();if(pomo)paintPomo()}},()=>{});
+  setCol.onSnapshot(snap=>{const cc=snap.docs.find(x=>x.id==="calendar"),was=calCfg&&calCfg.url;calCfg=cc&&okScriptUrl(cc.data().url)?cc.data():null;if(calCfg&&calCfg.url!==was)calRetrySoon();const d=snap.docs.find(x=>x.id==="pomo");if(d){pset=safeNums(pset,d.data());render();if(pomo)paintPomo()}},()=>{});
   clientsCol=db.collection("clients");
   clientsCol.onSnapshot(snap=>{dlIn.clients=true;clients=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   dealsCol=db.collection("deals");dealsCol.onSnapshot(snap=>{dlIn.deals=true;deals=snap.docs.map(d=>dealSafe({id:d.id,...d.data()}));if(view==="clients")render()},()=>{});
@@ -11965,21 +12016,23 @@ function lwItem(s){
   d.items.push({id:"i"+sid(),t,done:false});d.add="";
   const a=document.querySelector(`[data-klnew="${s}"]`);if(a)a.value="";
   if(s==="km")kmPaint()}
-function lwLeave(){if(lwGone()){lwDrop();return}
+function lwLeave(){if(lwGone()){lwDrop();keptWipe();return}
   if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
   try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too
   try{wvLeave()}catch(_){}
+  try{setsFlush()}catch(_){}
+  try{fdKeep()}catch(_){}
   lwKeep()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")lwLeave()});
 addEventListener("pagehide",lwLeave);
 function lwBack(){if(lwDone||kc.open||lwGone()||["__arch","__trash"].includes(nFilter))return;lwDone=true;const d=lwRead();
   if(!d)return;const s=x=>typeof x==="string"?x:"",k=d.kc||{},items=(Array.isArray(k.items)?k.items:[]).filter(i=>i&&s(i.t).trim()).map(i=>({id:"i"+sid(),t:i.t,done:!!i.done}));
-  if(d.of!==vOwner()||!(Date.now()-d.at<7*864e5)||!(s(k.title).trim()||s(k.text).trim()||items.length)){lwDrop();return}
+  if(d.of!==vOwner()||!(s(k.title).trim()||s(k.text).trim()||items.length)){lwDrop();return}
   kc={open:true,title:s(k.title),text:s(k.text),list:!!k.list,items,color:KC.some(c=>c[0]===k.color)?k.color:"",pinned:!!k.pinned,area:Object.hasOwn(AREA,s(k.area))?k.area:"",client:s(k.client)};
   nNewLabels=(Array.isArray(d.labels)?d.labels:[]).filter(l=>s(l).trim());lwId=s(d.id)||"d"+sid()}
 {const _v=notesView3;notesView3=function(){lwBack();return _v.apply(this,arguments)}}
 {const _c=kcClose;kcClose=async function(){const ro=movedOn();if(ro)lwKeep();await _c.apply(this,arguments);if(!kc.open&&!ro)lwDrop()}}   // still open: it was not saved, the draft stays
-{const _f=jForget;jForget=function(){kc={...kc,open:false};lwDrop();return _f.apply(this,arguments)}}   // signed out, or another notebook: the reload that follows must not keep it again
+{const _f=jForget;jForget=function(){kc={...kc,open:false};lwDrop();keptWipe();return _f.apply(this,arguments)}}   // signed out, or another notebook: the reload that follows must not keep it again
 setTimeout(()=>{if(view==="notes"&&notesMode==="notes"&&!lwDone&&loaded){lwBack();if(kc.open)render()}},0);   // the notebook may have been drawn from its copy before this file ran
 /* ===== signed in with an account (Supabase) =====
    The session the shared clients use (44_shared.js, #115), and in the friends' beta the whole notebook too (scripts/patch_beta.py fills in its project and
@@ -15093,6 +15146,46 @@ addEventListener("resize",()=>{ibxPlace()});
 addEventListener("online",()=>{ibxAt=0;ibxPull()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)ibxPull()});
 setInterval(()=>{if(!document.hidden)ibxPull()},300000);
+/* #14: what would be lost if the page is dropped now is kept on this device, for this notebook only (vOwner), and removed at sign-out (jForget).
+   1. The draft of an open file: fOpen.draft is only in the page until it is saved.
+   2. Calendar requests that did not arrive: a deleted meeting leaves no row to try again from. */
+const FD_KEY="file-draft:"+AT,CR_KEY="cal-retry:"+AT;
+function keptRead(key){try{const a=JSON.parse(LS.getItem(key)||"null");return a&&a.of===vOwner()&&a.files&&typeof a.files==="object"?a.files:{}}catch(_){return {}}}
+function keptWrite(key,files){
+  try{Object.keys(files).length?LS.setItem(key,JSON.stringify({of:vOwner(),files})):LS.removeItem(key)}catch(_){}}
+function keptWipe(){for(const k of [FD_KEY,CR_KEY])try{LS.removeItem(k)}catch(_){}}
+
+const fdId=f=>f.src+":"+(f.src==="vault"?f.path:f.id);
+/* the version of the file that is open: a folder's file has only its time */
+const fdVer=f=>f.src==="vault"?String(f.mod):fVer(f);
+function fdKeep(){const f=fOpen;if(!f||!fEdit||f.draft===undefined)return;if(f.draft===f.text){fdDrop(f);return}
+  const all=keptRead(FD_KEY);all[fdId(f)]={ver:f.base||fdVer(f),draft:f.draft};keptWrite(FD_KEY,all)}
+function fdDrop(f){if(!f)return;const all=keptRead(FD_KEY),k=fdId(f);if(!Object.hasOwn(all,k))return;delete all[k];keptWrite(FD_KEY,all)}
+/* the file has just been opened: its draft comes back. stale: the file changed after the draft was written, so a save is refused (fSave) */
+function fdBack(f){const k=keptRead(FD_KEY)[fdId(f)];if(!k||typeof k.draft!=="string"||f.text===undefined)return;
+  if(k.draft===f.text){fdDrop(f);return}
+  f.draft=k.draft;f.base=String(k.ver);f.stale=f.base!==fdVer(f);fEdit=true;fDirty=true;
+  toast(f.stale?"هذا تعديل لم يُحفظ، وقد تغيّر الملف بعده. انسخ ما تحتاجه، ثم اضغط «إلغاء» لترى النص الجديد.":"رجع تعديلك الذي لم يُحفظ. اضغط «احفظ» لحفظه.")}
+
+/* k: "del:<meeting>" or "edit:<meeting>". Given up after 10 tries */
+function crKeep(k,calId){const all=keptRead(CR_KEY);all[k]={calId:calId||"",n:(all[k]&&all[k].n||0)+1};if(all[k].n>10)delete all[k];keptWrite(CR_KEY,all)}
+function crDrop(k){const all=keptRead(CR_KEY);if(!Object.hasOwn(all,k))return;delete all[k];keptWrite(CR_KEY,all)}
+let crBusy=false;
+async function calRetry(){
+  if(crBusy||!calCfg||!db||lwGone())return;crBusy=true;
+  try{
+    /* another device may have moved a meeting, or brought a deleted one back: nothing is sent from a list that may be old (the demo's has nothing newer) */
+    const kept=Object.entries(keptRead(CR_KEY));if(!kept.length||false||movedOn())return;
+    if(db.current&&!await db.current(["meetings"])){calRetrySoon(60000);return}
+    for(const [k,x] of kept){
+      const id=k.slice(k.indexOf(":")+1),there=meetings.some(m=>m.id===id),del=k.startsWith("del:");
+      if(del===there)crDrop(k);
+      else if(del)await calDelete(x.calId,id);
+      else await calSave(id,false,true)}}
+  finally{crBusy=false}}
+/* the link to the calendar was read, or the connection is back: a moment later, when the meetings are here too */
+function calRetrySoon(ms=4000){clearTimeout(calRetrySoon.t);calRetrySoon.t=setTimeout(calRetry,ms)}
+addEventListener("online",()=>calRetrySoon());
 </script>
 </body>
 </html>
