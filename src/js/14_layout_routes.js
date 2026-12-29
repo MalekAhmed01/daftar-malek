@@ -108,7 +108,10 @@ document.addEventListener("submit",e=>{if(e.target.id==="editor")edDirty=false},
 const inPick=t=>inToday(t)||tasks.some(s=>s.parentId===t.id&&s.status!=="done"&&inToday(s));
 let edQuiet=false,edT=null;
 function edSave(now){clearTimeout(edT);edT=null;if(!editing||!$("#f-title").value.trim())return;
-  const id=editing.id,go=()=>{edT=null;if(!editing||editing.id!==id||$("#overlay").hidden)return;edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}};
+  const id=editing.id,go=()=>{edT=null;if(!editing||editing.id!==id||$("#overlay").hidden)return;
+    /* the client is being changed: the empty box between the two names is not «no client» */
+    const c=$("#f-client");if(!now&&editing.client&&!c.value.trim()&&document.activeElement===c){edT=setTimeout(go,600);return}
+    edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}};
   if(now)go();else edT=setTimeout(go,600)}
 function edFlush(){if(edT){clearTimeout(edT);edT=null;if(editing&&!$("#overlay").hidden&&$("#f-title").value.trim()){edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}}}}
 const edDay=d=>{try{return new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(_){return d}};
@@ -123,7 +126,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${esc(k)}" aria-pressed="${k===pk}" class="p-${esc(k)}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
   const due=$("#f-due").value;$("#ed-due-t").textContent=due?"ديدلاين "+edDay(due):"ديدلاين";$("#ed-due").classList.toggle("on",!!due);
   $("#ed-due").classList.toggle("late",!!due&&!done&&due<today());$("#ed-due-x").hidden=!due;
-  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-today").dataset.was=$("#f-today").checked?"1":"";$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
+  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-today").dataset.was=$("#f-today").checked?"1":"";$("#f-done").value=done?(t.doneDate||""):"";$("#f-done").dataset.was=$("#f-done").value;$("#done-field").hidden=!done;paintDoneSum()}
   {const n=t&&!done?ndCount(t):0,c=$("#ed-count");c.hidden=!n;
     c.textContent=!n?"":needsDay(t)?"تحتاج إلى موعد":n===1?"تأجلت مرة":n===2?"تأجلت مرتين":"تأجلت "+n+" مرات"}
   const on=$("#f-today").checked;{const pd=t&&!t.repeat&&!edT?t.planDate:"";const fut=!on&&pd&&pd>today();

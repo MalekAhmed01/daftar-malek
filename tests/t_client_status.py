@@ -116,6 +116,18 @@ def found(pg):
     put(pg, "r8"); pg.evaluate("async()=>{await write('r8',{status:'done',doneDate:plusDays(-30),doneAt:Date.now()-30*864e5})}")
     ok(not get(pg, "r8").get("deliveredOn"), "finished on a day before the first agreement: left to be delivered by hand")
 
+    # first agreement: the delivery does not move to a day that is in none
+    pg.evaluate("async()=>{await db.collection('clients').doc('cl3').set({name:'عميل اليوم'});await db.collection('deals').doc('dl3').set({clientId:'cl3',count:4,start:today(),end:plusDays(30),price:null,cur:'EGP',bdone:0,bpaid:0,createdAt:1})}"); until(pg, "dealsOf('عميل اليوم').length===1")
+    put(pg, "n4", client="عميل اليوم"); pg.evaluate("async()=>{await applyDone(tasks.find(t=>t.id==='n4'),true);await write('n4',{doneDate:plusDays(-1)})}"); ok(get(pg, "n4").get("deliveredOn") == T(pg), "counted on the day before the first agreement: the delivery stays in the agreement")
+    # typing while something else finishes it
+    put(pg, "n5"); pg.evaluate("openEditor(tasks.find(t=>t.id==='n5'))"); pg.click("#f-notes"); pg.keyboard.type("كلام"); pg.evaluate("async()=>{await stSet('n5','done')}"); pg.wait_for_timeout(1200); t = get(pg, "n5")
+    ok(t["status"] == "done" and t.get("deliveredOn") == T(pg) and t["notes"] == "كلام", "delivered while its window was being typed in: it stays delivered, words saved: %s" % {k: t.get(k) for k in ("status", "deliveredOn", "notes")}); pg.evaluate("closeEditor(true)")
+    # the client's name being changed
+    put(pg, "n6", stage="review", planDate=""); pg.evaluate("openEditor(tasks.find(t=>t.id==='n6'))"); pg.wait_for_timeout(80); pg.fill("#f-client", ""); pg.wait_for_timeout(900); pg.keyboard.type("عميل آخر"); pg.wait_for_timeout(900); t = get(pg, "n6")
+    ok(t["client"] == "عميل آخر" and t["stage"] == "review", "another client, with a pause between the names: still in review: %s %s" % (t["client"], t["stage"])); pg.evaluate("closeEditor(true)")
+    # undo of the window after the status was changed again
+    put(pg, "n7", stage="review", planDate="", pri="red"); pg.evaluate("async()=>{const u=undoOf('n7');await write('n7',{planDate:today()});window._u=u();await stSet('n7','edits');await _u()}"); ok(listed(pg, "n7"), "an undo that came late does not leave it in no list: %s" % get(pg, "n7"))
+    pg.evaluate("async()=>{await db.collection('tasks').doc('n7').update({stage:'review',planDate:today()});await write('n7',{planDate:''})}"); ok(not get(pg, "n7")["stage"], "its day taken off: not back with the client")
     put(pg, "n3", client="عميل قادم"); pg.evaluate("async()=>{await db.collection('clients').doc('cl2').set({name:'عميل قادم'});await db.collection('deals').doc('dl2').set({clientId:'cl2',count:4,start:plusDays(7),end:plusDays(30),price:null,cur:'EGP',bdone:0,bpaid:0,createdAt:1})}"); until(pg, "dealsOf('عميل قادم').length===1")
     pg.evaluate("async()=>{await applyDone(tasks.find(t=>t.id==='n3'),true)}"); ok(not get(pg, "n3").get("deliveredOn"), "finished before a first agreement that starts next week: left to be delivered by hand")
     pg.evaluate("async()=>{for(const t of tasks.filter(x=>/^[cdmern][0-9]$/.test(x.id)))await db.collection('tasks').doc(t.id).delete()}")

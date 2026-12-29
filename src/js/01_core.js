@@ -83,7 +83,9 @@ function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...
 function undoOf(...ids){
   const same=(a,b)=>JSON.stringify(a||null)===JSON.stringify(b||null),task=id=>tasks.find(x=>x.id===id)||{},note=t=>t.noteId&&notes.find(x=>x.id===t.noteId)||{};
   const copy=()=>ids.map(id=>{const t={...task(id)},{resolved,resolvedAt}=note(t);return {t,n:{resolved,resolvedAt}}}),was=copy();
-  const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])).map(k=>[k,w[k]??null]));
+  /* a client's work has a status or a day, and one without the other can be in no list: changed again since, both stay */
+  const kept=(w,n,c)=>["stage","planDate"].some(k=>!same(w[k],n[k])&&!same(c[k],n[k]))?["stage","planDate"]:[];
+  const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])&&!kept(w,n,c).includes(k)).map(k=>[k,w[k]??null]));
   const inEd=()=>!!editing&&ids.includes(editing.id)&&!$("#overlay").hidden;
   return()=>{
     const now=copy();

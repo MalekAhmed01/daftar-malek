@@ -268,11 +268,18 @@ def client_job(t):
     return (t.get("area") or "work") == "work" and bool((t.get("client") or "").strip()) and t.get("kind") != "leads" and \
         not any(t.get(k) for k in ("parentId", "repeat", "repeatOf", "course", "book"))
 
+def before_first(acc, t):
+    """the client's agreements all start later: a delivery today would be counted in none, so it is left to be delivered by hand"""
+    name = lambda x: " ".join(str(x or "").split())
+    ids = {i for i, c in rows(acc, "clients").items() if name(c.get("name")) == name(t.get("client"))}
+    starts = [d.get("start") or "" for d in rows(acc, "deals").values() if d.get("clientId") in ids]
+    return bool(starts) and all(s > today() for s in starts)
+
 def set_done(acc, rid, t, done):
     if done:
         new = {"status": "done", "doneAt": now_ms(), "doneDate": today()}
         if t.get("client"): new["closedAt"] = now_ms()      # what a client's agreement counts from
-        if client_job(t): new["deliveredOn"] = today()      # as the page's stPrep (59_client_status.js)
+        if client_job(t) and not before_first(acc, t): new["deliveredOn"] = today()      # as the page's stPrep (59_client_status.js)
     else:
         new = {"status": "open", "doneAt": None, "doneDate": None, "dropped": False, "droppedDate": None, "closeNote": ""}
         if t.get("deliveredOn"): new["deliveredOn"] = None

@@ -23,11 +23,12 @@ function stPrep(id,data,isNew){
     /* finished before the first agreement started: it would count in none, so it is left to be delivered by hand */
     return list.length&&!dealFor(list,day)&&(dealFor(list,today())||list.every(d=>d.start>day))?data:{...data,deliveredOn:day}}
   /* «count it on yesterday», or another finish day in its window: the delivery that came with the tick moves with it */
-  if(old&&old.status==="done"&&t.status==="done"&&data.doneDate&&!("deliveredOn" in data)&&old.deliveredOn&&old.deliveredOn===old.doneDate&&data.doneDate!==old.doneDate)data={...data,deliveredOn:data.doneDate};
+  if(old&&old.status==="done"&&t.status==="done"&&data.doneDate&&!("deliveredOn" in data)&&old.deliveredOn&&old.deliveredOn===old.doneDate&&data.doneDate!==old.doneDate){
+    const list=dealsOf(t.client);if(!list.length||dealFor(list,data.doneDate))data={...data,deliveredOn:data.doneDate}}   // not to a day that is in no agreement
   if(!old||old.stage!=="review"||"stage" in data)return data;
   /* opened again: a tick taken back the same day goes back to review, a later opening is new work, today's unless a day was given */
   if(old.status==="done")return data.status==="open"&&(data.planDate||old.doneDate<today())?{...data,stage:"",planDate:data.planDate||today()}:data;
-  if(!inReview(old))return data;
+  if(!inReview(old))return old.planDate&&"planDate" in data?{...data,stage:""}:data;
   /* given a day by hand while with the client: it is being worked on again */
   if(data.planDate)return {...data,stage:""};
   /* no longer a client's work: it must not stay with no day and no status */
