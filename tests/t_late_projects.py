@@ -17,7 +17,10 @@ with page(420,900,motion="no-preference") as pg:
     ok(pg.locator(".task.fresh").count()>=1,"new task flashes")
     # ink animation then done
     pg.evaluate("()=>{window.__t=0;const o=tick;window.tick=()=>{window.__t++}}")
-    tid=t[0]["id"]; pg.click(f'[data-toggle="{tid}"]'); ok(until(pg,"document.querySelectorAll('.task.ticking').length===1",3000),"tick animation runs")
+    tid=t[0]["id"]
+    # the class is there for a moment only: it is noted when it comes, a busy machine can miss it by asking now and then
+    pg.evaluate("()=>{window.__tk=0;new MutationObserver(()=>{window.__tk=Math.max(window.__tk,document.querySelectorAll('.task.ticking').length)}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']})}")
+    pg.click(f'[data-toggle="{tid}"]'); ok(until(pg,"window.__tk===1",3000),"tick animation runs")
     ok(until(pg,f"tasks.find(x=>x.id==='{tid}').status==='done'"),"then it's done")
     ok("من" in pg.inner_text("#counts") or "/" in pg.inner_text("#counts"),"header ring shows done/total")
     pg.screenshot(path=S+"/v3a.png")
