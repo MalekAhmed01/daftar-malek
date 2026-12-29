@@ -16,7 +16,9 @@ const LD_CATS={exp:["طعام","مواصلات","فواتير","اشتراكات
 const LD_FIRST={id:"cash",name:"المحفظة",cur:"EGP",open:0};
 function ldWallets(){return ldW.length?ldW:[LD_FIRST]}
 const ldWallet=id=>ldWallets().find(w=>w.id===id);
-const ldCur=id=>(ldWallet(id)||{}).cur||"EGP";
+// a wallet that is gone (deleted on another device) has no known currency: its rows are never counted as pounds
+const ldGone=id=>!!id&&!ldWallet(id);
+const ldCur=id=>ldGone(id)?"":(ldWallet(id)||{}).cur||"EGP";
 const ldRound=n=>Math.round(n*1000)/1000;
 const ldNum=(n,cur)=>(+n||0).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:cur==="KWD"?3:2});
 const ldAll=()=>Object.keys(ldM).sort().flatMap(m=>((ldM[m]||{}).tx||[]).map(r=>({m,r})));
@@ -55,9 +57,9 @@ const ldImportBtn=`<button type="button" class="btn" data-ldimport="1">استي�
 function ldRowHtml(m,r){
   const out=r.k==="exp"||r.k==="lend",move=r.k==="move",w=ldWallet(r.w),to=ldWallet(r.to),cur=ldCur(r.w||r.to);
   const title=r.note||r.cat||LD_KIND[r.k]||"";
-  const sub=[r.note?r.cat:"",(r.k==="lend"||r.k==="borrow"||move)&&LD_KIND[r.k]!==title?LD_KIND[r.k]:"",r.who,move?[w&&w.name,to&&to.name].filter(Boolean).join(" ← "):w&&w.name,+r.fee?"رسوم "+ldNum(r.fee,cur):""].filter(Boolean).join(" · ");
+  const sub=[r.note?r.cat:"",(r.k==="lend"||r.k==="borrow"||move)&&LD_KIND[r.k]!==title?LD_KIND[r.k]:"",r.who,move?[w&&w.name,to&&to.name].filter(Boolean).join(" ← "):w&&w.name,ldGone(r.w)||ldGone(r.to)?"محفظة محذوفة":"",+r.fee?"رسوم "+ldNum(r.fee,cur):""].filter(Boolean).join(" · ");
   return `<li><button type="button" class="ld-row" id="${esc("ldr-"+r.id)}" data-ldrow="${esc(m+"|"+r.id)}"><span class="mny-who"><span dir="auto">${esc(title)}</span><small dir="auto">${esc(sub)}</small></span>
-    <b class="${move||r.k==="lend"||r.k==="borrow"?"ld-mute":out?"":"ld-in"}" dir="ltr">${move?"":out?"−":"+"}${ldNum(r.a,cur)}${cur==="EGP"?"":" "+esc(LD_CUR[cur]||cur)}</b></button></li>`}
+    <b class="${move||r.k==="lend"||r.k==="borrow"?"ld-mute":out?"":"ld-in"}" dir="ltr">${move?"":out?"−":"+"}${ldNum(r.a,cur)}${!cur||cur==="EGP"?"":" "+esc(LD_CUR[cur]||cur)}</b></button></li>`}
 function ldTxView(){
   const m=ldMonth(),s=ldSum(m),rows=((ldM[m]||{}).tx||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)||(b.at||0)-(a.at||0));
   const days=[...new Set(rows.map(r=>r.d))].map(d=>{const list=rows.filter(r=>r.d===d),spent=list.reduce((t,r)=>t+(ldCur(r.w)==="EGP"?(r.k==="exp"?r.a:0)+(+r.fee||0):0),0);
@@ -65,6 +67,7 @@ function ldTxView(){
   const nav=`<div class="ld-mn"><button type="button" class="btn" data-ldmv="-1" aria-label="الشهر السابق">${pkArr(-1)}</button><b aria-live="polite">${esc(mnyMName(m,"long")+" "+m.slice(0,4))}</b><button type="button" class="btn" data-ldmv="1" aria-label="الشهر التالي" ${m>=ldLast()?"disabled":""}>${pkArr(1)}</button></div>`;
   return `${nav}<div class="hb-sum">${mnyCard(ldNum(s.inc),"الداخل")}${mnyCard(ldNum(s.out),"الخارج")}${mnyCard(ldNum(s.inc-s.out),"الفرق")}</div>
     ${days||`<p class="note ld-none">${ldAll().length?"لا توجد معاملات في هذا الشهر.":"أضف أول معاملة بالزر «+ معاملة»، أو استورد ملفًا من تطبيق آخر."}</p>`}
+    ${rows.some(r=>ldGone(r.w))?`<p class="note">معاملات المحافظ المحذوفة لا تدخل في المجاميع. افتح المعاملة واختر محفظتها.</p>`:""}
     ${ldWallets().some(w=>w.cur!=="EGP")?`<p class="note">المجاميع بالجنيه فقط.</p>`:""}
     <div class="ld-foot">${ldImportBtn}</div><button type="button" class="btn primary ld-fab" id="ld-add">+ معاملة</button>`}
 function ldWalletsView(){
@@ -102,7 +105,7 @@ function ldOpenRow(m,id){
     <label>التاريخ <input id="ld-d" type="date" value="${esc(r?r.d:ldMonth()===t.slice(0,7)?t:ldMonth()+"-01")}"></label>
     <label>ملاحظة <input id="ld-note" type="text" dir="auto" maxlength="120" value="${esc(r&&r.note||"")}"></label>
     <div class="cap-row ld-acts"><button type="submit" class="btn primary" id="ld-save">حفظ</button>${r?`<button type="button" class="btn" id="ld-del">حذف</button>`:""}</div>`,
-    {title:r?"تعديل المعاملة":"معاملة جديدة",row:true,m,id,kind,cat:r&&r.cat||""});
+    {title:r?"تعديل المعاملة":"معاملة جديدة",row:true,was:r&&{...r},m,id,kind,cat:r&&r.cat||""});
   if(!r&&ldWallets().length>1){const to=$("#ld-to");const other=ldWallets().find(x=>x.id!==w);if(other)to.value=other.id}
   ldPaint();$("#ld-amt").focus()}
 function ldPaint(){const k=ldEdit.kind,el=$("#ldov");
@@ -119,20 +122,21 @@ function ldOpenWallet(id){
     <label>العملة <select id="ld-wcur" ${used?"disabled":""}>${Object.keys(LD_CUR).map(c=>`<option value="${c}"${(w?w.cur:"EGP")===c?" selected":""}>${esc(LD_CUR[c])} · ${c}</option>`).join("")}</select></label>
     <label>الرصيد الافتتاحي <input id="ld-wopen" type="text" inputmode="decimal" value="${w&&w.open?esc(w.open):""}" placeholder="0"></label>
     <div class="cap-row ld-acts"><button type="submit" class="btn primary" id="ld-wsave">حفظ</button>${w&&!used&&ldW.length?`<button type="button" class="btn" id="ld-wdel">حذف</button>`:""}</div>`,
-    {title:w?"تعديل المحفظة":"محفظة جديدة",id});
+    {title:w?"تعديل المحفظة":"محفظة جديدة",was:w&&{...w},id});
   $("#ld-wname").focus()}
 function ldErr(id,text){const e=$("#ld-err");e.textContent=text;e.hidden=false;$("#"+id).focus()}
 // a box that may stay empty; false when what is in it is not a number
 function ldOptional(id){const v=$("#"+id).value.trim();if(!v)return 0;const n=dsNum(v);return n===null||n<0?false:n}
 
 async function ldSaveWallet(){
-  const id=ldEdit.id,name=$("#ld-wname").value.trim(),cur=$("#ld-wcur").value;
+  const id=ldEdit.id,was=ldEdit.was,name=$("#ld-wname").value.trim(),cur=$("#ld-wcur").value;
   if(!name)return ldErr("ld-wname","اكتب اسم المحفظة.");
   const raw=$("#ld-wopen").value.trim(),neg=/^[-−]/.test(raw),n=raw?dsNum(raw.replace(/^[-−]/,"")):0;
   if(n===null)return ldErr("ld-wopen","اكتب الرصيد بالأرقام.");
   const w={name,cur,open:neg?-n:n};ldShut();
   if(!id){await ldKeepFirst();await ldPatchWallets([{id:"w"+sid(),...w,_add:ldW.length}])}
-  else{await ldKeepFirst();await ldPatchWallets([{id,...w}])}
+  // only what was changed here since the window opened: another device may have changed the rest
+  else{const diff={id};for(const k in w)if((was[k]||"")!==(w[k]||""))diff[k]=w[k];await ldKeepFirst();if(Object.keys(diff).length>1)await ldPatchWallets([diff])}
   render();toast("حُفظت المحفظة"+capHeld())}
 
 async function ldSaveRow(){
@@ -141,8 +145,9 @@ async function ldSaveRow(){
   const d=$("#ld-d").value;if(!/^\d{4}-\d\d-\d\d$/.test(d))return ldErr("ld-d","اختر التاريخ.");
   const k=e.kind==="lend"?$("#ld-dir").value:e.kind,w=$("#ld-w").value,move=k==="move";
   let to="",a2=0,fee=0;
-  const old=e.id?((ldM[e.m]||{}).tx||[]).find(x=>x.id===e.id):null;
-  if(e.id&&!old)return ldErr("ld-amt","حُذفت هذه المعاملة أو انتقلت من جهاز آخر. أغلق النافذة.");
+  // now: the row as it is. old: as it was when the window opened, which is what the boxes were filled from
+  const now=e.id?((ldM[e.m]||{}).tx||[]).find(x=>x.id===e.id):null,old=now&&e.was;
+  if(e.id&&!now)return ldErr("ld-amt","حُذفت هذه المعاملة أو انتقلت من جهاز آخر. أغلق النافذة.");
   const oneSide=old&&old.k==="move"&&(!old.w||!old.to);
   if(move){to=$("#ld-to").value;
     if((!oneSide&&(!to||!w))||to===w)return ldErr("ld-to",ldWallets().length<2?"أضف محفظة أخرى أولًا.":"اختر محفظة أخرى للتحويل.");
@@ -155,12 +160,12 @@ async function ldSaveRow(){
   if(old&&old.k===k){if(k!=="exp"&&k!=="inc")row.cat=old.cat||"";if(k!=="lend"&&k!=="borrow")row.who=old.who||""}
   if(!old||old.at)row.at=old?old.at:Date.now();
   const m=d.slice(0,7),from=e.m;ldShut();await ldKeepFirst();
-  let ok;
+  let ok;const diff={id:row.id};if(old)for(const k in row)if((old[k]||"")!==(row[k]||""))diff[k]=row[k];
   if(!old){const p=ldPatch(m,[{...row,_add:((ldM[m]||{}).tx||[]).length}]);mnyMonth=m;render();ok=await p}
-  // only what was changed, so another device's change to another field stays
-  else if(m===from){const diff={id:row.id};for(const k in row)if((old[k]||"")!==(row[k]||""))diff[k]=row[k];const p=ldPatch(m,[diff]);render();ok=await p}
+  // only what was changed here, so another device's change to another field stays
+  else if(m===from){const p=ldPatch(m,[diff]);render();ok=await p}
   // the new one is saved before the old one goes
-  else{ok=await ldPatch(m,[{...row,_add:((ldM[m]||{}).tx||[]).length}]);if(ok)ok=await ldPatch(from,[{id:row.id,_del:true}]);mnyMonth=m;render()}
+  else{ok=await ldPatch(m,[{...now,...diff,_add:((ldM[m]||{}).tx||[]).length}]);if(ok)ok=await ldPatch(from,[{id:row.id,_del:true}]);mnyMonth=m;render()}
   if(!ok)return;
   render();
   toast("حُفظت المعاملة"+capHeld(),old?null:async()=>{undone(await ldPatch(m,[{id:row.id,_del:true}]));render()})}
@@ -178,6 +183,8 @@ document.addEventListener("click",async e=>{
     b.parentNode.querySelectorAll("[data-ldcat]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.ldcat===ldEdit.cat));return}
   if(e.target.closest("#ld-del"))return ldDelete();
   if(e.target.closest("#ld-wdel")){const i=ldW.findIndex(w=>w.id===ldEdit.id),gone=ldW[i];ldShut();if(!gone)return;
+    // a row may have come from another device since the window opened
+    if(ldAll().some(({r})=>r.w===gone.id||r.to===gone.id)){render();toast("لم تُحذف: فيها معاملات.");return}
     if(await ldPatchWallets([{id:gone.id,_del:true}]))toast("حُذفت المحفظة"+capHeld(),async()=>{undone(await ldPatchWallets([{...gone,_add:i}]));render()});
     render();return}
   if(view!=="money")return;
