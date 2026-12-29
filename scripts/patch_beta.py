@@ -430,7 +430,9 @@ async function sbDeleteAccount(){
   m.insertAdjacentHTML("beforeend",`<button type="button" role="menuitem" data-bt="feedback">${lsvg("note",19)}<span>ابعت رأيك</span></button><button type="button" role="menuitem" data-bt="account">${lsvg("gear",19)}<span>حسابي</span></button>`)}}
 /* ----- sign in ----- */
 const BT_LOGO='<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M10.5 8.5h5M10.5 12h5"/></svg>';
-function btAsk(id,html,onForm){const w=document.createElement("div");w.className="welcome";w.id=id;w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.innerHTML=html;{const h=w.querySelector("h1,h2,h3");if(h){if(!h.id)h.id=id+"-h";w.setAttribute("aria-labelledby",h.id)}}document.body.appendChild(w);
+function btAsk(id,html,onForm){const w=document.createElement("div");w.className="welcome";w.id=id;w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.innerHTML=html;{const h=w.querySelector("h1,h2,h3");if(h){if(!h.id)h.id=id+"-h";w.setAttribute("aria-labelledby",h.id)}}w.btFrom=document.activeElement;document.body.appendChild(w);
+  // the cursor goes in, unless the box has put it in one of its fields by then
+  w.tabIndex=-1;setTimeout(()=>{if(w.isConnected&&!w.contains(document.activeElement))w.focus({preventScroll:true})},60);
   const f=w.querySelector("form");if(f&&onForm)f.addEventListener("submit",e=>{e.preventDefault();onForm(w,e)});return w}
 function sbLoginScreen(){return new Promise(res=>{
   if(document.getElementById("bt-login"))return;
@@ -473,7 +475,11 @@ async function bootBeta(){
 function betaIntro(){startTour({feedback:true,onDone:()=>{db.collection("config").doc("app").update({introDone:true,...newsMark()});const sh=shInvite||btShared;btShared=false;LS.removeItem("shared-first");if(sh)goView("shared");else setTimeout(btAfter,300)}})}   // someone who came for the shared clients gets back to them
 
 /* ----- feedback and account ----- */
-const btClose=id=>{const e=document.getElementById(id);if(e)e.remove()};
+/* back to what opened it, or to the header's menu when it was an item there */
+const btClose=id=>{const e=document.getElementById(id);if(!e)return;const from=e.btFrom;e.remove();
+  if(document.activeElement!==document.body)return;
+  const b=from&&from!==document.body&&from.isConnected?from:document.getElementById("hd-more");if(b)b.focus({preventScroll:true})};
+let btFbText="";   // an opinion that was not sent: closing the box, also by mistake, does not lose it
 function btFeedback(){if(document.getElementById("bt-fb"))return;
   btAsk("bt-fb",`<form class="wl-card"><h2>ابعت رأيك</h2><p class="bt-sub">إيه اللي لخبطك أو عجبك أو عايز تغيّره؟ اكتب بحرية.</p>
     <label>رأيك<textarea class="bt-in" id="bt-msg" rows="5" maxlength="2000" required></textarea></label>
@@ -481,9 +487,10 @@ function btFeedback(){if(document.getElementById("bt-fb"))return;
     <div class="bt-row"><button class="btn primary" type="submit" id="bt-send">ابعت</button><button class="btn" type="button" data-bt="close-fb">قفل</button></div></form>`,async()=>{
     const b=document.getElementById("bt-send"),er=document.getElementById("bt-fe");er.textContent="";b.disabled=true;
     try{const r=await sbRest("feedback",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({message:sbClean(document.getElementById("bt-msg").value).trim(),email:sbSess&&sbSess.user.email,page:(typeof view==="string"?view:"")+" | "+innerWidth+"x"+innerHeight})});
-      if(!r.ok)throw new Error("http "+r.status);
+      if(!r.ok)throw new Error("http "+r.status);btFbText="";
       document.getElementById("bt-fb").querySelector("form").innerHTML='<h2>اتبعت، شكراً</h2><p class="bt-sub">رأيك وصل لمالك.</p>';setTimeout(()=>btClose("bt-fb"),1400)}
     catch(e){er.textContent="معرفتش أبعت. اتأكد من النت وجرّب تاني.";b.disabled=false}});
+  {const n=document.getElementById("bt-msg");n.value=btFbText;n.addEventListener("input",()=>{btFbText=n.value})}
   setTimeout(()=>{const n=document.getElementById("bt-msg");if(n)n.focus()},50)}
 function btAccount(){if(document.getElementById("bt-acc"))return;
   const w=btAsk("bt-acc",`<div class="wl-card"><h2>حسابي</h2><p class="bt-sub" dir="ltr">${esc(sbSess?sbSess.user.email:"")}</p>

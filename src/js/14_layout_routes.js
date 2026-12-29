@@ -9,7 +9,7 @@ function projBlock(t){const p=projProg(t),pct=p.n?Math.round(p.d/p.n*100):0,shut
       const fresh=Date.now()-120000,shown=open.filter((x,i)=>i<6||(x.createdAt||0)>fresh);
       inner=shown.map(s=>row(s,{timer:true,inProj:true,noArea:true})).join("")+(open.length>shown.length?`<button type="button" class="h-link pj-more" data-nav="project:${esc(t.id)}">كمان ${open.length-shown.length} ›</button>`:"")+
         `<form class="inline pj-add pj-in" data-addsub="${esc(t.id)}"><input id="addsub-${esc(t.id)}" maxlength="160" placeholder="خطوة جديدة في «${esc(clip(t.title,30))}»" aria-label="خطوة جديدة"><button class="btn" type="submit">أضف</button></form>`}}
-  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t">${esc(t.title)}</span></button>
+  return `<div class="pj-blk ${shut?"shut":""}"><div class="pj-bh"><button type="button" class="fold" data-fold="pjo:${esc(t.id)}" aria-expanded="${!shut}">${ARR}<span class="pj-t" dir="auto">${esc(t.title)}</span></button>
       <span class="pj-n">${p.n?`${p.d} من ${p.n}${p.unit?" "+p.unit:""}`:""}</span>${pjCardMeta(t)}${shut&&p.next?`<span class="pj-next pj-nx1">الجاي: ${esc(clip(p.next,50))}</span>`:""}<button type="button" class="h-link pj-go" data-nav="project:${esc(t.id)}" aria-label="افتح ${esc(t.title)}">افتح ›</button></div>
     ${p.n?`<span class="pj-bar"><i style="width:${pct}%"></i></span>`:""}${inner}</div>`}
 const ROUTES={today:"today",upcoming:"upcoming",all:"all",clients:"clients",team:"team",proj:"projects",focus:"focus",week:"week",analytics:"analytics",watch:"watch",notes:"notes",content:"content",journal:"journal",files:"files",habits:"habits",money:"money",countdown:"countdown",settings:"settings",shared:"shared"};
@@ -139,7 +139,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML="";box.dataset.of=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
     const keep=document.activeElement&&document.activeElement.id==="ed-subin",old=$("#ed-subin"),kv=old&&box.dataset.of===t.id?old.value:"";box.dataset.of=t.id;
     box.innerHTML=(subs.length?`<div class="ed-sh"><b>التسكات الفرعية</b><span>${nd}/${subs.length}</span></div>`:"")+
-      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
+      subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" dir="auto" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
       `<div class="ed-sadd"><span aria-hidden="true">+</span><input id="ed-subin" maxlength="160" placeholder="تاسك فرعي" aria-label="تاسك فرعي جديد" enterkeyhint="done"></div>`;
     {const i=$("#ed-subin");i.value=kv;if(keep)i.focus()}}
   const m=t?focusOf(t):0;$("#ed-pomo-t").textContent="ابدأ التايمر"+(m?" · "+fmtMin(m)+" اتسجلت":"");
@@ -151,7 +151,7 @@ let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_)
 {const _o=openEditor;openEditor=function(t){
   if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id)){edSubKeep();edFlush()}
   clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
-  if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
+  if(t){setTimeout(()=>{const a=document.activeElement;if(a&&(a.id==="f-title"||a===document.body)&&!$("#overlay").hidden){const ed=$("#editor");ed.tabIndex=-1;ed.focus({preventScroll:true})}},40)}}}
 /* a sub-step that is still in its box counts, as an item of a list does */
 function edSubKeep(){const i=$("#ed-subin"),v=i&&!$("#overlay").hidden&&editing?i.value.trim():"";if(!v||movedOn())return;i.value="";edAddSub(v)}
 {const _c=closeEditor;closeEditor=function(...a){if(!a[0])edSubKeep();edFlush();return _c(...a)}}
@@ -418,7 +418,7 @@ document.addEventListener("click",async e=>{
   const dy=e.target.closest("[data-dayother]");if(dy){e.preventDefault();e.stopPropagation();const a=menuAnchor;const id=dy.dataset.dayother;
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}
   const del=e.target.closest("[data-rowdel]");if(!del)return;e.preventDefault();e.stopPropagation();
-  const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu(true);if(!t)return;
+  const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu();if(!t)return;   // the cursor goes to the row's button, and from it to the next row (kbReturn)
   const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id){if(edSes)edSes.own=true;closeEditor(true)}
   try{await toTrash("task",t,subs);for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();
     tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);

@@ -2594,3 +2594,15 @@ body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 @media (max-width:640px){body header:has(#ibx-top:not([hidden])){grid-template-columns:1fr auto auto auto auto auto auto!important}body header .ibx-t{grid-row:1}}
 #ibx .ibx-note button{min-height:32px;padding:3px 12px;border:1px solid var(--line);border-radius:var(--ct-r-pill);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 @media (pointer:coarse){#ibx .ibx-note button{min-height:var(--ct-ctl-touch,44px)}}
+
+/* #16: the keyboard and fingers. A title follows its own language (dir=auto) and stays on the right, as the rest of the row */
+.task .title,.sub .title{text-align:right}
+.title[role=button]{cursor:pointer}
+.title[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+#editor:focus,.welcome:focus{outline:none}
+.pj-t,.meet-n,.ed-st,.k-title{text-align:right}
+@media (pointer:coarse){
+  body .pj-wbtn,.task .meta .tag.parent-of[data-crumb],html body .task.long-line .pj-link{position:relative}
+  body .pj-wbtn::after,.task .meta .tag.parent-of[data-crumb]::after,html body .task.long-line .pj-link::after{content:"";position:absolute;inset:-12px -2px}
+  html body #editor .ed-chip,html body #editor .ed-due>button,html body #editor #ed-rep-add,html body #editor #ed-delete,html body #editor .ed-sadd input,html body #editor #f-title,html body #editor #f-notes{min-height:var(--ct-ctl-touch,44px)}
+}

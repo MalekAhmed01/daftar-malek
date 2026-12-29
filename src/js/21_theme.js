@@ -59,6 +59,6 @@ document.addEventListener("change",async e=>{
     const f=[...ed.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]')].filter(x=>!x.disabled&&x.offsetParent!==null);
     if(!f.length)return;const a=document.activeElement,first=f[0],last=f[f.length-1];
     if(!ed.contains(a)){e.preventDefault();first.focus()}
-    else if(e.shiftKey&&a===first){e.preventDefault();last.focus()}
+    else if(e.shiftKey&&(a===first||a===ed)){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&a===last){e.preventDefault();first.focus()}},true);
 })();
