@@ -123,13 +123,18 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.target.id==="qm-t
 document.addEventListener("click",e=>{if(e.target.closest("[data-qmsave]"))$("#quick-add").requestSubmit()});
 // quick box: understand meetings as you type
 let qaState={t:"",d:"",tm:""};
-function meetPreview(){const m=parseMeet(qaState.t);if(!m)return "";
+function meetPreview(){const m=parseMeet(qaState.t),r=qaDates(qaState.t);
+  // with a deadline it is a task: no meeting fields
+  if(!m||(m.partial&&r.due))return qaNote(r,qaPicked);
   const to=`<span class="qm-to">${calCfg?"هيتضاف على الكالندر لوحده":`هيفتح الكالندر متكتب · <a href="#" data-calsetup="1">اربطه عشان يتضاف لوحده</a>`}</span>`;
   if(m.partial)return `<b>ميتنج:</b> <span>${esc(m.title)}</span> <span class="qm-need">الساعة (اختياري):</span><input type="date" id="qm-date" value="${qaState.d||m.date}" min="${today()}" aria-label="يوم الميتنج"><input type="time" id="qm-time" value="${qaState.tm}" aria-label="ساعة الميتنج"><button class="mini" type="button" data-qmsave="1">ضيف</button><span class="qm-to">من غير ساعة هيتضاف تاسك عادي، وبالساعة هيتسجل ميتنج.</span>${to}`;
   return `<b>ميتنج:</b> ${meetLine(m)}${to}`}
+/* the line under the box after a day is picked from the button; the meeting fields, if they are there, stay as they are */
+function qaMeetLine(){const el=$("#qa-meet");if(!el||$("#qm-time"))return;const h=meetPreview();el.hidden=!h;el.innerHTML=h}
 document.addEventListener("input",e=>{const id=e.target.id;
   if(id==="qm-date"){qaState.d=e.target.value;return}if(id==="qm-time"){qaState.tm=e.target.value;return}
-  if(id!=="qa-title")return;const was=parseMeet(qaState.t);qaState.t=e.target.value;const m=parseMeet(qaState.t);if(!m){qaState.d="";qaState.tm=""}
-  const el=$("#qa-meet");if(!el)return;el.hidden=!m;
-  if(!m||!(was&&was.partial&&m.partial&&$("#qm-time")))el.innerHTML=meetPreview();});
+  if(id!=="qa-title")return;const was=parseMeet(qaState.t);qaState.t=e.target.value;const m=parseMeet(qaState.t);if(!MEET_RE.test(qaState.t)){qaState.d="";qaState.tm=""}
+  const el=$("#qa-meet");if(!el)return;const h=meetPreview();el.hidden=!h;
+  if(!h.includes("qm-time")||!(was&&was.partial&&$("#qm-time")))el.innerHTML=h;
+  else if(!qaState.d)$("#qm-date").value=m.date;});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nreopen]");if(!b)return;if(await writeNote(b.dataset.nreopen,{resolved:false,resolvedAt:null}))toast("رجعت للنوتس")});

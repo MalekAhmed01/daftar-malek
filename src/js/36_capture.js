@@ -25,7 +25,7 @@ function capBuild(){
   el.addEventListener("input",e=>{if(e.target.id==="cap-title")capPaint();if(e.target.id==="cap-day-in")capTyped(e.target.value);if(e.target.id==="cap-date")cap.date=e.target.value;if(e.target.id==="cap-time")cap.time=e.target.value});
   return el}
 /* a typed date passes through years like 0002: only a day that has not passed counts, and nothing is rebuilt under the field */
-function capTyped(v){if(v<today())return;cap.day=v;cap.date="";$("#cap-daylbl").textContent=capDay(v);$("#cap-day").classList.add("on");$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(v));
+function capTyped(v){if(v<today())return;cap.day=v;cap.picked=true;cap.date="";$("#cap-daylbl").textContent=capDay(v);$("#cap-day").classList.add("on");$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(v));
   document.querySelectorAll("#cap [data-capday]").forEach(b=>b.setAttribute("aria-pressed","false"))}
 function capFit(){const el=$("#cap-back"),v=window.visualViewport;if(!el||el.hidden||!v)return;el.style.top=v.offsetTop+"px";el.style.height=v.height+"px"}
 if(window.visualViewport){visualViewport.addEventListener("resize",capFit);visualViewport.addEventListener("scroll",capFit)}
@@ -34,7 +34,7 @@ const capIsOpen=()=>{const el=$("#cap-back");return !!el&&!el.hidden};
 function capOpen(){if(ghScreen)return;if(!loaded){toast("جارٍ التحميل…");return}
   const el=$("#cap-back")||capBuild();if(!el.hidden){$("#cap-title").focus();return}
   const draft=!!$("#cap-title").value;   // words kept from last time keep their kind, day, meeting fields and error line
-  cap={...cap,...(draft?{}:{kind:"task",day:qaDayDefault(),date:"",time:""}),area:qaAreaDefault(),client:view==="clients"&&clOpen?clOpen:"",project:view==="project"?projId:"",opts:"",undo:null,opener:document.activeElement};
+  cap={...cap,...(draft?{}:{kind:"task",day:qaDayDefault(),picked:false,date:"",time:""}),area:qaAreaDefault(),client:view==="clients"&&clOpen?clOpen:"",project:view==="project"?projId:"",opts:"",undo:null,opener:document.activeElement};
   if(cap.client)cap.area="work";
   closeSide();$("#cap-done").hidden=true;if(!draft)$("#cap-err").hidden=true;el.hidden=false;document.body.classList.add("cap-on");
   capFit();capPaint();$("#cap-title").focus()}
@@ -44,14 +44,14 @@ function capPaint(){const inp=$("#cap-title"),text=inp.value,idea=cap.kind==="id
   inp.placeholder=idea?"اكتب الفكرة":"اكتب المهمة";inp.setAttribute("aria-label",inp.placeholder);inp.maxLength=idea?1000:160;
   document.querySelectorAll("#cap [data-capkind]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.capkind===cap.kind));
   document.querySelector('#cap [data-capkind="idea"]').hidden=mnHidden("notes");
-  const [pd]=idea?[null]:qaParseDay(text),day=pd||cap.day;
+  const read=qaDates(idea?"":text),pd=read.day,day=qaDayFor(read,cap.day,cap.picked),note=qaNote(read,cap.picked);
   $("#cap-day").hidden=idea;$("#cap-daylbl").textContent=capDay(day);$("#cap-day").classList.toggle("on",!!day);$("#cap-day").setAttribute("aria-label","اليوم: "+capDay(day));$("#cap-day").setAttribute("aria-expanded",cap.opts==="day");
   $("#cap-area").hidden=idea||!!p;$("#cap-arealbl").textContent=AREA[cap.area]||"";$("#cap-area").setAttribute("aria-label","القسم: "+(AREA[cap.area]||""));$("#cap-area").setAttribute("aria-expanded",cap.opts==="area");
   const ctx=p?"المشروع: "+clip(p.title,28):cap.client&&cap.area==="work"?"العميل: "+clip(cap.client,28):"",cb=$("#cap-ctx");
   cb.hidden=idea||!ctx;cb.textContent=ctx?ctx+" ✕":"";cb.setAttribute("aria-label",ctx?"إزالة "+ctx:"");
   $("#cap-hint").textContent=idea?"تُحفظ في الملاحظات كما كتبتها.":"اكتب «غداً» لتحديد اليوم، و«!» للمهم.";
   const box=$("#cap-meet"),m=idea?null:parseMeet(text);
-  if(!m){cap.date="";cap.time="";box.hidden=true;box.innerHTML=""}
+  if(!m||(m.partial&&read.due)){if(idea||!MEET_RE.test(text)){cap.date="";cap.time=""}box.hidden=!note;box.innerHTML=note}
   else if(!m.partial){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> ${meetLine(m)}`}
   else{const d=cap.date||pd||cap.day||m.date;   // the field shows the day this would be saved on
     if(!$("#cap-time")){box.hidden=false;box.innerHTML=`<b>اجتماع:</b> <label>اليوم <input type="date" id="cap-date" min="${today()}" value="${esc(d)}"></label> <label>الساعة (اختياري) <input type="time" id="cap-time" value="${esc(cap.time)}"></label>`}
@@ -70,7 +70,7 @@ function capClick(e){
   else if(b.id==="cap-area")cap.opts=cap.opts==="area"?"":"area";
   else if(b.id==="cap-ctx"){cap.client="";cap.project=""}
   else if(b.dataset.caparea){cap.area=b.dataset.caparea;cap.opts="";try{localStorage.setItem("qaArea",cap.area)}catch(_){}}
-  else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.date="";cap.opts=""}
+  else if(b.dataset.capday!==undefined){cap.day=b.dataset.capday;cap.picked=true;cap.date="";cap.opts=""}
   capPaint();$("#cap-title").focus()}
 /* #92: never a plain «saved» while the words are only on this device. GitHub's store tells it in held(), an account in onlyHere(). */
 function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على الجهاز: لا تغلق الصفحة)";
@@ -78,7 +78,7 @@ function capHeld(){if(!db)return "";if(db.lsBad)return " (لم يُحفظ على
   return db.authBad||(db.fatal&&db.fatal())?" (على هذا الجهاز فقط، راجع التنبيه أعلى الصفحة)":" (على هذا الجهاز، ويُرسل لاحقاً)"}
 async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!text)return;
   const idea=cap.kind==="idea";let r=null,p=null,read=null;
-  if(!idea){read=qaRead(idea?text:text.slice(0,160),{day:cap.day,pri:"blue",date:cap.date,shown:$("#cap-date")&&$("#cap-date").value,time:cap.time});if(!read)return;p=capProject()}
+  if(!idea){read=qaRead(idea?text:text.slice(0,160),{day:cap.day,picked:cap.picked,pri:"blue",date:cap.date,shown:$("#cap-date")&&$("#cap-date").value,time:cap.time});if(!read)return;p=capProject()}
   inp.value="";$("#cap-err").hidden=true;$("#cap-done").hidden=true;cap.opts="";
   const def=qaDayDefault();
   if(idea){const id="n"+sid();
@@ -87,9 +87,9 @@ async function capSubmit(){const inp=$("#cap-title"),text=inp.value.trim();if(!t
   else{const area=p?p.area:cap.area,k=wtKindFor(area);
     r=await qaStore(read,p?{area,kind:p.kind||"",client:p.client||"",extra:{parentId:p.id}}
       :{area,kind:k&&(KINDS[area]||[]).some(x=>x[0]===k)?k:"",client:area==="work"?cap.client||findClient(read.title):""});
-    if(r)r.label=r.meet?`اجتماع ${dayName(r.meet.date)} ${fmtTime(r.meet.time)}`:capDay(read.day)}
+    if(r)r.label=r.meet?`اجتماع ${dayName(r.meet.date)} ${fmtTime(r.meet.time)}`:capDay(read.day)+(read.unread?" (لم نفهم التاريخ المكتوب)":read.due?" · الموعد النهائي: "+fmtDay(read.due):"")}
   if(!r){inp.value=inp.value?text+" "+inp.value:text;$("#cap-err").hidden=false;capPaint();return}
-  cap.day=def;cap.date="";cap.time="";cap.undo=r.undo;
+  cap.day=def;cap.picked=false;cap.date="";cap.time="";cap.undo=r.undo;
   $("#cap-done-t").textContent="✓ تم الحفظ: "+r.label+capHeld();
   $("#cap-undo").hidden=!r.undo;$("#cap-done").hidden=false;
   render();capPaint()}
