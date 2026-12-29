@@ -47,7 +47,7 @@ const queueSave=()=>{clearTimeout(setsT);setsTyped=false;
 function setsFlush(){if(!setsT&&!setsTyped)return;
   // a name that is only cleared so far: saving would delete it
   const d=setDraft,blank=n=>!(n||"").trim();
-  if(!d||d.list.some(x=>blank(x[1]))||Object.values(d.kinds).some(l=>l.some(x=>blank(x[1])))||d.routine.some(i=>blank(i.t)))return;
+  if(!d||d.list.some(x=>blank(x[1]))||Object.values(d.kinds).some(l=>l.some(x=>blank(x[1])))||d.routine.some(i=>blank(i.t)&&routineItems.some(r=>r.id===i.id)))return;
   clearTimeout(setsT);setsT=null;setsTyped=false;return saveSets()}
 document.addEventListener("change",e=>{const t=e.target;if(view==="settings"&&setDraft&&(t.dataset.sname!==undefined||t.dataset.skind||t.dataset.srt!==undefined))queueSave()});
 

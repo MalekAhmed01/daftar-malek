@@ -141,7 +141,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="cal-form")return;
   const old=calCfg;calCfg={url,key:calDraftKey};
   try{await calCall({action:"ping"})}catch(err){calCfg=old;$("#view").innerHTML=calSetupView(err.message==="key"?"الكود اللي في السكريبت مش نفس الكود اللي هنا. انسخ الكود تاني، ولزقه، واعمل Deploy ← Manage deployments ← Edit ← New version.":"مقدرتش أوصل للسكريبت. اتأكد إنك اخترت Who has access: Anyone، وإن اللينك آخره /exec.");$("#cal-url").value=url;return}
   try{await setCol.doc("calendar").set({url,key:calDraftKey,at:Date.now()})}catch(_){}
-  toast("الكالندر اتربط ✓");view="today";setTabs();render();
+  calRetrySoon();toast("الكالندر اتربط ✓");view="today";setTabs();render();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.target.id==="qm-time"||e.target.id==="qm-date")){e.preventDefault();$("#quick-add").requestSubmit()}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-qmsave]"))$("#quick-add").requestSubmit()});

@@ -27,7 +27,8 @@ async function calRetry(){
   if(crBusy||!calCfg||!db||lwGone())return;crBusy=true;
   try{
     /* another device may have moved a meeting, or brought a deleted one back: nothing is sent from a list that may be old (the demo's has nothing newer) */
-    const kept=Object.entries(keptRead(CR_KEY));if(!kept.length||navigator.onLine===false||movedOn()||db.current&&!await db.current(["meetings"]))return;
+    const kept=Object.entries(keptRead(CR_KEY));if(!kept.length||navigator.onLine===false||movedOn())return;
+    if(db.current&&!await db.current(["meetings"])){calRetrySoon(60000);return}
     for(const [k,x] of kept){
       const id=k.slice(k.indexOf(":")+1),there=meetings.some(m=>m.id===id),del=k.startsWith("del:");
       if(del===there)crDrop(k);
@@ -35,5 +36,5 @@ async function calRetry(){
       else await calSave(id,false,true)}}
   finally{crBusy=false}}
 /* the link to the calendar was read, or the connection is back: a moment later, when the meetings are here too */
-function calRetrySoon(){clearTimeout(calRetrySoon.t);calRetrySoon.t=setTimeout(calRetry,4000)}
-addEventListener("online",calRetrySoon);
+function calRetrySoon(ms=4000){clearTimeout(calRetrySoon.t);calRetrySoon.t=setTimeout(calRetry,ms)}
+addEventListener("online",()=>calRetrySoon());

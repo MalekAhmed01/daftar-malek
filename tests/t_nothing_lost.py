@@ -66,8 +66,8 @@ def window_(build):
         pg.evaluate("openEditor(tasks.find(t=>t.id==='e1'))"); pg.fill("#ed-subin", "خطوة ثم ملاحظة"); pg.fill("#f-notes", "ملاحظة")
         until(pg, "tasks.find(t=>t.id==='e1').notes==='ملاحظة'"); pg.wait_for_timeout(200)
         ok(pg.input_value("#ed-subin") == "خطوة ثم ملاحظة", build + ": the sub-step's box keeps its words when the task is saved and drawn again")
-        pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))")
-        ok(until(pg, "tasks.filter(t=>t.parentId==='e1'&&t.title==='خطوة ثم ملاحظة').length===1") and pg.input_value("#ed-subin") == "", build + ": added to its own task when another one is opened")
+        pg.press("#f-client", "Enter"); pg.wait_for_timeout(300); pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))")
+        ok(until(pg, "tasks.filter(t=>t.parentId==='e1'&&t.title==='خطوة ثم ملاحظة').length===1") and pg.input_value("#ed-subin") == "", build + ": added once to its own task, also when Enter in another field closed the window")
         pg.fill("#f-notes", "آخر كلمة"); pg.click("#ed-delete"); pg.click("#ed-close")
         ok(until(pg, "tasks.find(t=>t.id==='e2').notes==='آخر كلمة'"), build + ": pressing delete once and leaving keeps the last words")
         pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))"); pg.click("#ed-delete"); pg.fill("#f-notes", "بعد أول ضغطة"); pg.click("#ed-delete")
@@ -78,7 +78,7 @@ def window_(build):
         pg.evaluate("(async()=>{await col.doc('e2').set({title:'أحدث',area:'work',status:'open',createdAt:1});await restoreTrash(trash.find(x=>x.oid==='e2').id)})()")
         pg.wait_for_timeout(600); ok(pg.evaluate("tasks.find(t=>t.id==='e2').title") == "أحدث", build + ": restoring does not replace a newer copy")
         # a section's name in the settings, still in its box
-        pg.tab("settings"); pg.wait_for_selector("[data-srt]"); pg.focus("[data-srt] >> nth=0"); pg.fill("[data-srt] >> nth=0", "روتين جديد"); pg.evaluate(HIDE)
+        pg.tab("settings"); pg.wait_for_selector("[data-srt]"); pg.click("[data-srtadd]"); pg.focus("[data-srt] >> nth=0"); pg.fill("[data-srt] >> nth=0", "روتين جديد"); pg.evaluate(HIDE)
         ok(until(pg, "routineItems.some(i=>i.t==='روتين جديد')"), build + ": a name in the settings is saved when the page goes away")
         n = pg.evaluate("routineItems.length"); pg.focus("[data-srt] >> nth=0"); pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")   # fill() would also leave the box
         pg.evaluate(HIDE); pg.wait_for_timeout(500)

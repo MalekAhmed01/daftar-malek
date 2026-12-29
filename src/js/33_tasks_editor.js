@@ -278,7 +278,7 @@ $("#editor").addEventListener("submit",async e=>{
     const was=$("#f-today").dataset.was==="1";
     if(wantToday!==was)data.planDate=wantToday?today():"";
     const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status), ses=edSes;
-    if(!quiet)closeEditor(true);
+    if(!quiet){edSubKeep();closeEditor(true)}
     const run=(async()=>{
       const u=undoOf(id);
       const saved=await write(id,data,false);
