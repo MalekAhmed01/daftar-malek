@@ -56,21 +56,23 @@ def draft(build):
         ok(not pg.evaluate("Object.values(localStorage).some(v=>v.includes('سر الملف'))"), build + ": signing out removes it")
         pg.evaluate("fDirty=false")
 
-# the task window
+# the task window. It moves the cursor to the title 30 ms after it opens: what is typed before that lands there
+def open_(pg, id):
+    pg.evaluate("id=>openEditor(tasks.find(t=>t.id===id))", id); pg.wait_for_timeout(150)
 def window_(build):
     with page(1000, 800, build=build) as pg:
         pg.evaluate("(async()=>{for(const i of ['e1','e2'])await write(i,{title:i,area:'work',status:'open',pri:'blue',createdAt:1},true)})()")
         until(pg, "tasks.some(t=>t.id==='e2')")
-        pg.evaluate("openEditor(tasks.find(t=>t.id==='e1'))"); pg.fill("#ed-subin", "خطوة بلا إنتر"); pg.click("#ed-close")
+        open_(pg, "e1"); pg.fill("#ed-subin", "خطوة بلا إنتر"); pg.click("#ed-close")
         ok(until(pg, "tasks.filter(t=>t.parentId==='e1'&&t.title==='خطوة بلا إنتر').length===1"), build + ": a sub-step typed without Enter is added on closing")
-        pg.evaluate("openEditor(tasks.find(t=>t.id==='e1'))"); pg.fill("#ed-subin", "خطوة ثم ملاحظة"); pg.fill("#f-notes", "ملاحظة")
+        open_(pg, "e1"); pg.fill("#ed-subin", "خطوة ثم ملاحظة"); pg.fill("#f-notes", "ملاحظة")
         until(pg, "tasks.find(t=>t.id==='e1').notes==='ملاحظة'"); pg.wait_for_timeout(200)
         ok(pg.input_value("#ed-subin") == "خطوة ثم ملاحظة", build + ": the sub-step's box keeps its words when the task is saved and drawn again")
-        pg.press("#f-client", "Enter"); pg.wait_for_timeout(300); pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))")
+        pg.press("#f-client", "Enter"); pg.wait_for_timeout(300); open_(pg, "e2")
         ok(until(pg, "tasks.filter(t=>t.parentId==='e1'&&t.title==='خطوة ثم ملاحظة').length===1") and pg.input_value("#ed-subin") == "", build + ": added once to its own task, also when Enter in another field closed the window")
         pg.fill("#f-notes", "آخر كلمة"); pg.click("#ed-delete"); pg.click("#ed-close")
         ok(until(pg, "tasks.find(t=>t.id==='e2').notes==='آخر كلمة'"), build + ": pressing delete once and leaving keeps the last words")
-        pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))"); pg.click("#ed-delete"); pg.fill("#f-notes", "بعد أول ضغطة"); pg.click("#ed-delete")
+        open_(pg, "e2"); pg.click("#ed-delete"); pg.fill("#f-notes", "بعد أول ضغطة"); pg.click("#ed-delete")
         ok(until(pg, "!tasks.some(t=>t.id==='e2')&&trash.some(x=>x.oid==='e2')"), build + ": deleted")
         ok(pg.evaluate("trash.find(x=>x.oid==='e2').data.notes") == "بعد أول ضغطة", build + ": the copy in the bin has the last words")
         pg.wait_for_timeout(300); ok(not pg.evaluate("tasks.some(t=>t.id==='e2')"), build + ": and the task does not come back")
