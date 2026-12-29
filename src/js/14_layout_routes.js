@@ -136,12 +136,12 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-crumb").textContent=t?(par?"↳ "+par.title+" ›":[an,t.client].filter(Boolean).join(" › ")):"";
   {const _c=$("#ed-crumb");if(t&&par){_c.dataset.crumb=par.id;_c.setAttribute("role","link");_c.tabIndex=0}else{delete _c.dataset.crumb;_c.removeAttribute("role");_c.removeAttribute("tabindex")}}
   const subs=t&&!par?subsOf(t.id):[];const box=$("#ed-sublist");
-  if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
-    const keep=document.activeElement&&document.activeElement.id==="ed-subin",kv=keep?$("#ed-subin").value:"";
+  if(!t||par||t.repeat||t.repeatOf||((t.course||t.book)&&!subs.length)){box.hidden=true;box.innerHTML="";box.dataset.of=""}else{box.hidden=false;const nd=subs.filter(s=>s.status==="done").length;
+    const keep=document.activeElement&&document.activeElement.id==="ed-subin",old=$("#ed-subin"),kv=old&&box.dataset.of===t.id?old.value:"";box.dataset.of=t.id;
     box.innerHTML=(subs.length?`<div class="ed-sh"><b>التسكات الفرعية</b><span>${nd}/${subs.length}</span></div>`:"")+
       subs.map(s=>{const sd=s.status==="done",sk=PRI_KEY(s);return `<div class="ed-sub ${sd?"is-done":""}"><button type="button" class="ed-check sm p-${sk} ${sd?"is-done":""}" data-toggle="${esc(s.id)}" aria-label="${sd?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}">${sd?"✓":""}</button><button type="button" class="ed-st" data-edopen="${esc(s.id)}">${esc(s.title)}</button></div>`}).join("")+
       `<div class="ed-sadd"><span aria-hidden="true">+</span><input id="ed-subin" maxlength="160" placeholder="تاسك فرعي" aria-label="تاسك فرعي جديد" enterkeyhint="done"></div>`;
-    if(keep){const i=$("#ed-subin");i.value=kv;i.focus()}}
+    {const i=$("#ed-subin");i.value=kv;if(keep)i.focus()}}
   const m=t?focusOf(t):0;$("#ed-pomo-t").textContent="ابدأ التايمر"+(m?" · "+fmtMin(m)+" اتسجلت":"");
   $("#ed-made").textContent=t&&t.createdAt?"اتضاف يوم "+new Date(t.createdAt).toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"}):"";
   const more=!t||edMoreOpen;$("#ed-more").hidden=!more;ed.classList.toggle("more-open",!!t&&more);$("#ed-more-b").setAttribute("aria-expanded",more);$("#ed-more-b").hidden=!t;
@@ -149,10 +149,12 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
 // 1 Nov (Malek): the details behind ⋯ show open from the start; ⋯ hides them and the choice is remembered
 let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_){}
 {const _o=openEditor;openEditor=function(t){
-  if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id))edFlush();
+  if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id)){edSubKeep();edFlush()}
   clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
   if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
-{const _c=closeEditor;closeEditor=function(...a){edFlush();return _c(...a)}}
+/* a sub-step that is still in its box counts, as an item of a list does */
+function edSubKeep(){const i=$("#ed-subin"),v=i&&!$("#overlay").hidden&&editing?i.value.trim():"";if(!v||movedOn())return;i.value="";edAddSub(v)}
+{const _c=closeEditor;closeEditor=function(...a){if(!a[0])edSubKeep();edFlush();return _c(...a)}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
   const ses=edSes;
@@ -184,9 +186,9 @@ document.addEventListener("click",e=>{
   const pr=e.target.closest("[data-edpri]");if(pr){edPri=pr.dataset.edpri;paintPri();$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");paintEd();if(editing)edSave(true);return}
   if(!e.target.closest("#ed-pripop")&&!$("#ed-pripop").hidden){$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false")}
   if(e.target.closest("#ed-more-b")){edMoreOpen=!edMoreOpen;try{localStorage.setItem("edMore",edMoreOpen?"1":"0")}catch(_){}paintEd();return}
-  const so=e.target.closest("[data-edopen]");if(so){const s=tasks.find(x=>x.id===so.dataset.edopen);if(s){edFlush();openEditor(s)}return}
+  const so=e.target.closest("[data-edopen]");if(so){const s=tasks.find(x=>x.id===so.dataset.edopen);if(s){edSubKeep();edFlush();openEditor(s)}return}
   if(e.target.closest("#f-pri [data-p]")||e.target.closest("#f-rep button")){setTimeout(()=>{paintEd();if(editing)edSave(true)},0)}
-  if(e.target.closest("#ed-delete")){clearTimeout(edT);edT=null}},true);
+  if(e.target.closest("#ed-delete"))edFlush()},true);   // the last words are saved: the delete may not be confirmed, and the copy in the bin has them
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#ed-pripop").hidden){e.stopImmediatePropagation();$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");$("#ed-flag").focus()}},true);
 const LONG_AT=6;let moreOpen=new Set();
 function listRows(key,list,opts){

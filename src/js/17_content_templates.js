@@ -795,11 +795,12 @@ async function ctDeleteVideo(id){
 async function ctRestoreVideo(x){
   const raw=x.data||{};
   const {_script,...vdata}=raw;
-  if(videosCol)await videosCol.doc(x.oid).set(vdata);
-  else if(db)await db.collection("videos").doc(x.oid).set(vdata);
+  // create: as for a task (restoreTrash)
+  const put=(c,d)=>{const r=c.doc(x.oid);return (r.create||r.set)(d)};
+  if(videosCol||db)await put(videosCol||db.collection("videos"),vdata);
   if(_script&&db){
-    vscripts[x.oid]=ctClone(_script);
-    await (vscriptsCol||db.collection("videoscripts")).doc(x.oid).set(_script);
+    if(!vscripts[x.oid])vscripts[x.oid]=ctClone(_script);
+    await put(vscriptsCol||db.collection("videoscripts"),_script);
   }
 }
 

@@ -251,7 +251,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeEditor();close
 $("#ed-delete").addEventListener("click",async()=>{
   const b=$("#ed-delete");const subs=subsOf(editing.id);
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=subs.length?`متأكد؟ هيتمسح معاه ${subs.length} فرعي`:"متأكد؟ اضغط تاني";setTimeout(()=>{b.dataset.sure="";b.textContent="امسح"},3000);return}
-  const id=editing.id, pid=editing.parentId, gone=tasks.find(x=>x.id===id);if(edSes)edSes.own=true;closeEditor(true);await toTrash("task",gone,subs);
+  const id=editing.id, pid=editing.parentId;if(edSes)edSes.own=true;closeEditor(true);await edWrite;
+  const gone=tasks.find(x=>x.id===id);await toTrash("task",gone,subs);
   try{for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});if(pid)await syncParent(pid);else render()}catch(e){toast("ماتمسحش، جرّب تاني")}
 });
 let edAdding=false;   // a new task on its way: a second press must not add it twice
@@ -277,7 +278,7 @@ $("#editor").addEventListener("submit",async e=>{
     const was=$("#f-today").dataset.was==="1";
     if(wantToday!==was)data.planDate=wantToday?today():"";
     const id=editing.id, subs=par?[]:subsOf(id), _stCh=!!(data.status&&data.status!==editing.status), ses=edSes;
-    if(!quiet)closeEditor(true);
+    if(!quiet){edSubKeep();closeEditor(true)}
     const run=(async()=>{
       const u=undoOf(id);
       const saved=await write(id,data,false);

@@ -17,19 +17,21 @@ function lwItem(s){
   d.items.push({id:"i"+sid(),t,done:false});d.add="";
   const a=document.querySelector(`[data-klnew="${s}"]`);if(a)a.value="";
   if(s==="km")kmPaint()}
-function lwLeave(){if(lwGone()){lwDrop();return}
+function lwLeave(){if(lwGone()){lwDrop();keptWipe();return}
   if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
   try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too
   try{wvLeave()}catch(_){}
+  try{setsFlush()}catch(_){}
+  try{fdKeep()}catch(_){}
   lwKeep()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")lwLeave()});
 addEventListener("pagehide",lwLeave);
 function lwBack(){if(lwDone||kc.open||lwGone()||["__arch","__trash"].includes(nFilter))return;lwDone=true;const d=lwRead();
   if(!d)return;const s=x=>typeof x==="string"?x:"",k=d.kc||{},items=(Array.isArray(k.items)?k.items:[]).filter(i=>i&&s(i.t).trim()).map(i=>({id:"i"+sid(),t:i.t,done:!!i.done}));
-  if(d.of!==vOwner()||!(Date.now()-d.at<7*864e5)||!(s(k.title).trim()||s(k.text).trim()||items.length)){lwDrop();return}
+  if(d.of!==vOwner()||!(s(k.title).trim()||s(k.text).trim()||items.length)){lwDrop();return}
   kc={open:true,title:s(k.title),text:s(k.text),list:!!k.list,items,color:KC.some(c=>c[0]===k.color)?k.color:"",pinned:!!k.pinned,area:Object.hasOwn(AREA,s(k.area))?k.area:"",client:s(k.client)};
   nNewLabels=(Array.isArray(d.labels)?d.labels:[]).filter(l=>s(l).trim());lwId=s(d.id)||"d"+sid()}
 {const _v=notesView3;notesView3=function(){lwBack();return _v.apply(this,arguments)}}
 {const _c=kcClose;kcClose=async function(){const ro=movedOn();if(ro)lwKeep();await _c.apply(this,arguments);if(!kc.open&&!ro)lwDrop()}}   // still open: it was not saved, the draft stays
-{const _f=jForget;jForget=function(){kc={...kc,open:false};lwDrop();return _f.apply(this,arguments)}}   // signed out, or another notebook: the reload that follows must not keep it again
+{const _f=jForget;jForget=function(){kc={...kc,open:false};lwDrop();keptWipe();return _f.apply(this,arguments)}}   // signed out, or another notebook: the reload that follows must not keep it again
 setTimeout(()=>{if(view==="notes"&&notesMode==="notes"&&!lwDone&&loaded){lwBack();if(kc.open)render()}},0);   // the notebook may have been drawn from its copy before this file ran

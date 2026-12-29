@@ -6,7 +6,7 @@ run_one() {
   t=$1
   case "$t" in
     gh)     out=$("$TO" "$T" "$PY" gh_test.py ../build/site2.html 2>&1); code=$? ;;
-    parser) out=$("$TO" "$T" node meet_t.js 2>&1); code=$? ;;
+    parser) out=$("$TO" "$T" sh -c "node meet_t.js && node calscript_t.js" 2>&1); code=$? ;;
     *)      out=$("$TO" "$T" "$PY" "$t.py" 2>&1); code=$? ;;
   esac
   sum=$(printf '%s\n' "$out" | grep -E '^[0-9]+ failures$' | tail -1)
