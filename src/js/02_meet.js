@@ -25,64 +25,80 @@ function arDayWord(s){
     if(!NOT_TODAY.test(p[0])&&(part||!/^(ال|كله|كامل|[0-9٠-٩])/.test(p[1]))&&(free||!p[0]||ends(p[1])))return [0,join(p)]}
   return null}
 /* Written dates (#37), shared by the meeting reader and the quick boxes: «3 يناير», «15/1», «يوم 15», «بعد 3 أيام», «الأسبوع الجاي».
-   Returns {day, rest}, or {bad:true} for words that are a date we cannot place («يوم 45», «آخر الشهر»), or null.
-   free: the text is a meeting, where any «3/4» is a date. In a task it can be a fraction or «24/7», so it needs «يوم» or a first number over 12. */
-const AR_NUM={"يوم":1,"تلات":3,"تلاتة":3,"ثلاث":3,"ثلاثة":3,"اربع":4,"أربع":4,"اربعة":4,"أربعة":4,"خمس":5,"خمسة":5,"ست":6,"ستة":6,"سبع":7,"سبعة":7,
+   Returns {day, rest}, or {bad:true} for words that are a date we cannot place («يوم 45», «آخر الشهر», «من 3 إلى 10 يناير»), or null.
+   free: a meeting with its time, where any «3/4» is a date. Elsewhere it can be a fraction, so it needs «يوم» or a first number over 12. */
+const AR_NUM={"تلات":3,"تلاتة":3,"ثلاث":3,"ثلاثة":3,"اربع":4,"أربع":4,"اربعة":4,"أربعة":4,"خمس":5,"خمسة":5,"ست":6,"ستة":6,"سبع":7,"سبعة":7,
   "تمن":8,"تمانية":8,"ثمان":8,"ثماني":8,"ثمانية":8,"تسع":9,"تسعة":9,"عشر":10,"عشرة":10};
-const AR_NEXT="(?:الجاي|الجاية|الجي|اللي جاي|القادم|المقبل)";
+const AR_NEXT="(?:الجاي[ةه]?|الجي|اللي جاي[ةه]?|القادم[ةه]?|المقبل[ةه]?)",AR_MONTH=Object.keys(AR_MONTHS).join("|");
+/* a day name is sure with «ال»; «خميس» and «حد» alone are also a name and "someone" (#13), so they need «يوم» */
+const DAY_NAME="(?:(?:(?:ل|ال)?يوم )?("+AR_DAYS.flat().filter(w=>/^ال/.test(w)).join("|")+")|ل?يوم ("+AR_DAYS.flat().filter(w=>!/^ال/.test(w)).join("|")+"))";
 /* words whose «next week» or «3 December» says what they are about, not when to do them */
-const ABOUT_DAY=new RegExp("(?:^|\\s)[لوب]?(?:ال)?(?:خط[ةه]|جدول|تقرير|ملخص|محتوى|مهام|تسكات|أهداف|اهداف|ميزاني[ةه]|حساب|حسابات|"+
-  "فاتور[ةه]|فواتير|مصاريف|أحداث|احداث|أخبار|اخبار|مواعيد|فيديوهات|مراجع[ةه])$");
+const ABOUT="(?:^|\\s)[لوب]?(?:ال)?(?:خط[ةه]|جدول|تقرير|ملخص|محتوى|مهام|تسكات|أهداف|اهداف|ميزاني[ةه]|حساب|حسابات|"+
+  "فاتور[ةه]|فواتير|مصاريف|أحداث|احداث|أخبار|اخبار|مواعيد|فيديوهات)";
+const ABOUT_DAY=new RegExp(ABOUT+"$"),ABOUT_PAST=new RegExp(ABOUT+"(?:\\s\\S+)?$");
+/* places and events named after a date: «شارع 26 يوليو» */
+const NAMED_DATE=/(^|\s)(ال)?(ثور[ةه]|حرب|شارع|كوبري|محور|مدين[ةه]|ميدان|جامع[ةه]|مستشفى|طريق)$/;
+/* after «يوم 5»: it counts something, or is a day of a challenge, or a month we do not read */
+const NOT_A_DAY=new RegExp("^(?:من|دقيق[ةه]|دقائق|دقايق|ساع[ةه]|ساعات|يوم|أيام|صفح[ةه]|صفحات|كيلو|كم|لتر|مر[ةه]|مرات|تمرين|درس|دروس|"+
+  "في (?:ال)?(?:تحدي|كورس|برنامج|رحل[ةه]|سلسل[ةه])|رمضان|شوال|شعبان|رجب|محرم|صفر|ربيع|جمادى|ذو|اللي فات|الماضي|السابق)(?=\\s|$)");
+const RANGE_BEFORE=/(^|\s)(من|بين|بعد|إلى|الى|حتى|لحد|لغاي[ةه])$/,RANGE_AFTER=/^(إلى|الى|حتى|لحد|لغاي[ةه]|ليوم|-|–)(?=\s|$|\d)/;
 function arDate(s,now,free){
   const n=s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const END="(?=[\\s،,.؟?!！]|$)[،,.؟?]*",at=re=>n.match(new RegExp("(^|\\s)"+re+END));
+  const at=re=>n.match(new RegExp("(^|[\\s(])"+re+"(?=[\\s،,.:؟?!！)]|$)[،,.:؟?]*"));
   const plus=k=>new Date(base.getFullYear(),base.getMonth(),base.getDate()+k);
   const real=(y,mo,d)=>{const x=new Date(y,mo-1,d);return x.getMonth()===mo-1&&x.getDate()===d?x:null};
-  const before=m=>s.slice(0,m.index).trim(),after=m=>s.slice(m.index+m[0].length).trim();
-  const found=(m,day)=>({day,rest:(before(m)+" "+after(m)).trim()});
-  const IN="(?:(?:في|بتاريخ) )?",WD="(?:(?:ل|ال)?يوم )?(?:"+AR_DAYS.flat().filter(w=>!BARE_DAY.test(w)).join("|")+") ";
-  let m;
-  // «3 يناير», «يوم 3 يناير 2027», «15/1», «يوم 15 شهر 1»
-  m=at(IN+"(?:"+WD+")?(ل?يوم )?(\\d{1,2})\\s*(?:(?:من )?("+Object.keys(AR_MONTHS).join("|")+")|شهر (\\d{1,2})|"+(free?"[/-]":"/")+"\\s*(\\d{1,2}))(?:\\s*[/-]?\\s*(20\\d\\d))?");
+  const before=m=>(s.slice(0,m.index)+(m[1]==="("?"(":"")).trim(),after=m=>s.slice(m.index+m[0].length).trim();
+  const found=(m,day)=>({day,rest:(before(m)+" "+after(m)).replace(/\(\s*\)/g," ").replace(/\s+/g," ").trim()});
+  const range=m=>RANGE_BEFORE.test(before(m))||RANGE_AFTER.test(after(m));
+  let m=at("(?:(?:في|بتاريخ) )?(20\\d\\d)[/-](\\d{1,2})[/-](\\d{1,2})");
+  if(m){const day=real(+m[2],+m[3],+m[4]);return day&&day>=base&&!range(m)?found(m,day):{bad:true}}
+  // «3 يناير», «يوم 3 يناير 2027», «15/1», «15/1/27», «يوم 15 شهر 1», with the day's name before it or not
+  m=at("((?:في|بتاريخ) )?(?:"+DAY_NAME+" )?(ل?يوم )?(\\d{1,2})(?:\\s*(?:من )?("+AR_MONTH+")(?:\\s+(20\\d\\d))?| شهر (\\d{1,2})|"+
+    "\\s*([/-])\\s*(\\d{1,2})(?:\\s*[/-]\\s*((?:20)?\\d\\d))?)");
   if(m){
-    const named=!!(m[4]||m[5]),said=!!m[2]||/(?:في|بتاريخ) /.test(m[0]),d=+m[3],mo=m[4]?AR_MONTHS[m[4]]:+(m[5]||m[6]),y=+m[7];
-    const slash=!named&&!said&&!free&&!y;
-    if(!(slash&&(d<=12||mo>12||["24/7","16/9","21/9"].includes(d+"/"+mo)))&&!(free&&!named&&!m[7]&&(mo>12||d>31)&&!said)){
+    const d=+m[6],mo=m[7]?AR_MONTHS[m[7]]:+(m[9]||m[11]),y=+(m[8]||m[12]||0),year=y&&y<100?2000+y:y;
+    const said=!!(m[2]||m[3]||m[4]||m[5]),pre=before(m),slash=!!m[10]&&!said&&!year;
+    const other=m[7]&&!said&&(NAMED_DATE.test(pre)||(d===6&&mo===10));   // 6 October is also a city
+    // «الخميس 5-6» is five to six o'clock
+    const hours=m[10]==="-"&&!year&&!m[2]&&!m[5]&&!(free&&/الساع[ةه]/.test(after(m)));
+    const plain=hours||(slash&&(["24/7","16/9","21/9"].includes(d+"/"+mo)||(!free&&(d<=12||mo>12))));
+    if(!other&&!plain){
       let day=null;
-      if(y)day=real(y,mo,d);
+      if(year)day=real(year,mo,d);
       else for(let i=0;i<9&&!day;i++){const x=real(base.getFullYear()+i,mo,d);if(x&&x>=base)day=x}
       if(!day)return {bad:true};
-      if(free)return found(m,day);
-      // a task is not planned in the past, and «فاتورة 3 ديسمبر» just after that day is about it, not about next year
-      const last=y?day:real(day.getFullYear()-1,mo,d),passed=y?day<base:last&&last<base&&last>plus(-90);
-      if(passed)return said&&!ABOUT_DAY.test(before(m))?{bad:true}:null;
-      return found(m,day)}}
+      // nothing is planned in the past, and a day that has just passed is not one a year from now
+      const last=year?day:real(day.getFullYear()-1,mo,d);
+      if(year?day<base:last&&last>plus(-90))return ABOUT_PAST.test(pre)?null:{bad:true};
+      return range(m)?{bad:true}:found(m,day)}}
   // «يوم 15»: the next 15th. «يوم 5 من التحدي» and «كل يوم 30 دقيقة» are not days
-  m=at(IN+"ل?يوم (\\d{1,3})( (?:(?:من|في) )?الشهر "+AR_NEXT+"| (?:من|في) الشهر(?: ده| الحالي)?)?");
-  if(m&&!/(^|\s)كل$/.test(before(m))&&!/^(من|دقيق|دقائق|ساع[ةه]|ساعات|يوم|أيام|رمضان|شوال|شعبان|رجب|محرم|صفر|ربيع|جمادى|ذو)/.test(after(m))){
-    const next=new RegExp(AR_NEXT).test(m[3]||"");
-    for(let i=next?1:0;i<(next?2:12);i++){
+  m=at("(?:(?:في|بتاريخ) )?ل?يوم (\\d{1,3})( (?:(?:من|في) )?(?:هذا )?الشهر(?: "+AR_NEXT+"| ده| دا| الحالي| هذا)?)?");
+  if(m&&!/(^|\s)كل$/.test(before(m))&&!NOT_A_DAY.test(after(m))){
+    const mon=m[3]||"",next=new RegExp(AR_NEXT).test(mon),only=next||/هذا|ده|دا$|الحالي/.test(mon);
+    if(!range(m))for(let i=next?1:0;i<(next?2:only?1:12);i++){
       const f=new Date(base.getFullYear(),base.getMonth()+i,1),x=real(f.getFullYear(),f.getMonth()+1,+m[2]);
       if(x&&x>=base)return found(m,x)}
     return {bad:true}}
-  // «بعد 3 أيام», «بعد يومين», «بعد أسبوع», «بعد شهرين»; not «بعد 3 أيام من التسليم»
-  m=at("بعد (?:(\\d{1,3}|"+Object.keys(AR_NUM).slice(1).join("|")+") )?(يوم|يومين|أيام|ايام|تيام|أسبوع|اسبوع|أسبوعين|اسبوعين|أسابيع|اسابيع|شهر|شهرين|شهور|أشهر|اشهر)");
-  if(m&&!/^(من|ما)(\s|$)/.test(after(m))&&!(!m[2]&&/^([أا]يام|تيام|[أا]سابيع|شهور|[أا]شهر)$/.test(m[3]))){
-    const k=(m[2]?+m[2]||AR_NUM[m[2]]||0:1)*(/ين$/.test(m[3])?2:1);
-    if(!k)return {bad:true};
-    if(/سب|ساب/.test(m[3]))return found(m,plus(7*k));
-    if(!/شهر|شهور/.test(m[3]))return found(m,plus(k));
-    const f=new Date(base.getFullYear(),base.getMonth()+k,1),len=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();
-    return found(m,new Date(f.getFullYear(),f.getMonth(),Math.min(base.getDate(),len)))}
+  // «بعد 3 أيام», «بعد يومين», «بعد أسبوع», «بعد شهرين»; not «بعد 3 أيام من التسليم», «بعد يوم الخميس», «بعد شهر رمضان»
+  m=at("بعد (?:(\\d{1,3}|"+Object.keys(AR_NUM).join("|")+") )?(يومين|يوما|يوماً|يومًا|يوم|[أا]يام|تيام|[أا]سبوعين|[أا]سبوع(?:اً|ًا|ا)?|[أا]سابيع|شهرين|شهور|[أا]شهر|شهر(?:اً|ًا|ا)?)");
+  if(m){
+    const next=after(m),two=/ين$/.test(m[3]),one=!m[2]&&!two,week=/سبوع|سابيع/.test(m[3]),month=/شه/.test(m[3]);
+    const ends=!next||/[،,.:]$/.test(m[0])||/^[!！)]/.test(next)||DAY_PART.test(next);
+    const alone=one?/^(يوم|[أا]سبوع|شهر)$/.test(m[3])&&(ends||(week?!/^(ال|طويل|صعب|كامل)/.test(next):month&&/^(مع|على|عن)\s/.test(next))):true;
+    if(alone&&!/^(من|ما)(\s|$)/.test(next)){
+      const k=(m[2]?+m[2]||AR_NUM[m[2]]||0:1)*(two?2:1);
+      if(!k)return {bad:true};
+      if(!month)return found(m,plus(week?7*k:k));
+      const f=new Date(base.getFullYear(),base.getMonth()+k,1),len=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();
+      return found(m,new Date(f.getFullYear(),f.getMonth(),Math.min(base.getDate(),len)))}}
   // «الأسبوع الجاي»: the same day next week, or the day named beside it (a week starts on Saturday)
-  const wk="(?:في )?ال[أا]سبوع "+AR_NEXT,dayAt=x=>AR_DAYS.findIndex(a=>a.includes(x)),names=AR_DAYS.flat().join("|");
-  const nextWeek=i=>plus(7-(base.getDay()+1)%7+(i+1)%7);
-  m=at("(?:يوم )?("+names+") "+wk);if(m)return found(m,nextWeek(dayAt(m[2])));
-  m=at(wk+" (?:يوم )?("+names+")");if(m)return found(m,nextWeek(dayAt(m[2])));
+  const wk="(?:في )?(?:ال|لل)[أا]سبوع "+AR_NEXT,dow=()=>AR_DAYS.findIndex(a=>a.includes(m[2]||m[3]));
+  m=at(DAY_NAME+" "+wk)||at(wk+" "+DAY_NAME);if(m)return found(m,plus(7-(base.getDay()+1)%7+(dow()+1)%7));
   m=at(wk);if(m)return ABOUT_DAY.test(before(m))?null:found(m,plus(7));
   // «الخميس الجاي»: never today
-  m=at("(?:يوم )?("+names+") "+AR_NEXT);if(m)return found(m,plus((dayAt(m[2])-base.getDay()+7)%7||7));
-  m=at("(?:في )?(?:(?:[آا]خر|نهاي[ةه]|[أا]ول|بداي[ةه]) (?:الشهر|ال[أا]سبوع|السن[ةه])(?: "+AR_NEXT+")?|(?:الشهر|السن[ةه]) "+AR_NEXT+")");
+  m=at(DAY_NAME+" "+AR_NEXT);if(m)return found(m,plus((dow()-base.getDay()+7)%7||7));
+  const span="(?:الشهر|ال[أا]سبوع|السن[ةه])";
+  m=at("(?:في )?(?:(?:[آا]خر|نهاي[ةه]|[أا]ول|بداي[ةه]) "+span+"(?: "+AR_NEXT+")?|(?:ال|لل)(?:شهر|سن[ةه]) "+AR_NEXT+")");
   return m&&!ABOUT_DAY.test(before(m))?{bad:true}:null}
 function parseMeet(raw,now){
   now=now||new Date();

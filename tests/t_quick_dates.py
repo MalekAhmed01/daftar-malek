@@ -46,6 +46,42 @@ CASES = [  # typed, day, deadline, title, told "not read"
     ("ملخص الخميس اللي فات", "", "", "ملخص الخميس اللي فات", 0),
     ("راحة قبل الظهر", "", "", "راحة قبل الظهر", 0),
     ("بعد أسبوعين من التجربة", "", "", "بعد أسبوعين من التجربة", 0),
+    # from the review: look-alikes stay in the title
+    ("راحة بعد يوم طويل", "", "", "راحة بعد يوم طويل", 0),
+    ("مقال بعد شهر رمضان", "", "", "مقال بعد شهر رمضان", 0),
+    ("متابعة بعد شهر 3", "", "", "متابعة بعد شهر 3", 0),
+    ("فيديو عن ثورة 25 يناير", "", "", "فيديو عن ثورة 25 يناير", 0),
+    ("مشوار 6 أكتوبر", "", "", "مشوار 6 أكتوبر", 0),
+    ("قراءة يوم 20 صفحة", "", "", "قراءة يوم 20 صفحة", 0),
+    ("تصوير يوم 100 في التحدي", "", "", "تصوير يوم 100 في التحدي", 0),
+    ("محاضرة زوم 3/4", "", "", "محاضرة زوم 3/4", 0),
+    ("فاتورة الكهرباء 3 ديسمبر", "", "", "فاتورة الكهرباء 3 ديسمبر", 0),
+    ("ملخص ميتنج 20 ديسمبر", "", "", "ملخص ميتنج 20 ديسمبر", 0),
+    ("ميتنج الخميس 5-6", "2026-12-31", "", "ميتنج 5-6", 0),
+    ("متابعة بعد يوم الخميس", "2026-12-31", "", "متابعة بعد", 0),
+    ("كلم خميس الأسبوع الجاي", "2027-01-05", "", "كلم خميس", 0),
+    # and more ways to write a date
+    ("متابعة بعد أسبوع مع سارة", "2027-01-05", "", "متابعة مع سارة", 0),
+    ("تسليم الملف يوم 15/1/27", "2027-01-15", "", "تسليم الملف", 0),
+    ("تسليم الملف 2027-01-15", "2027-01-15", "", "تسليم الملف", 0),
+    ("تسليم الملف 15-1-2027", "2027-01-15", "", "تسليم الملف", 0),
+    ("تسليم الملف الخميس 7/1", "2027-01-07", "", "تسليم الملف", 0),
+    ("15 يناير: الفيديو", "2027-01-15", "", "الفيديو", 0),
+    ("تسليم الملف (15 يناير)", "2027-01-15", "", "تسليم الملف", 0),
+    ("متابعة بعد 15 يوماً", "2027-01-13", "", "متابعة", 0),
+    ("تأجيل للأسبوع الجاي", "2027-01-05", "", "تأجيل", 0),
+    ("متابعة الجمعة القادمة", "2027-01-01", "", "متابعة", 0),
+    ("تسليم الملف قبل الخميس، ضروري", "", "2026-12-31", "تسليم الملف ضروري", 0),
+    ("تسليم الملف قبل الخميس بكره", "2026-12-30", "2026-12-31", "تسليم الملف", 0),
+    # a range, a day just passed, «this month» after its day: said, and the title stays whole
+    ("إجازة من 3 إلى 10 يناير", "", "", "إجازة من 3 إلى 10 يناير", 1),
+    ("إجازة من 10 يناير إلى 15 يناير", "", "", "إجازة من 10 يناير إلى 15 يناير", 1),
+    ("إجازة من يوم 3 ليوم 5", "", "", "إجازة من يوم 3 ليوم 5", 1),
+    ("تسليم الملف 28 ديسمبر", "", "", "تسليم الملف 28 ديسمبر", 1),
+    ("تسليم الملف قبل 28 ديسمبر", "", "", "تسليم الملف قبل 28 ديسمبر", 1),
+    ("تسليم الملف يوم 15 الشهر ده", "", "", "تسليم الملف يوم 15 الشهر ده", 1),
+    ("تجديد الاشتراك السنة القادمة", "", "", "تجديد الاشتراك السنة القادمة", 1),
+    ("متابعة بعد يوم 15", "", "", "متابعة بعد يوم 15", 1),
     # a date we cannot place: the words stay and the page says so
     ("تسليم الملف يوم 45", "", "", "تسليم الملف يوم 45", 1),
     ("تسليم الملف 31 فبراير", "", "", "تسليم الملف 31 فبراير", 1),
@@ -61,6 +97,10 @@ MEETS = [
     ("ميتنج مع سارة 3/1/2027 الساعة 5", "ميتنج مع سارة", "2027-01-03", "17:00"),
     ("ميتنج مع سارة الخميس الجاي الساعة 5", "ميتنج مع سارة", "2026-12-31", "17:00"),
     ("ميتنج عن خطة الشهر القادم بكره الساعة 5", "ميتنج عن خطة الشهر القادم", "2026-12-30", "17:00"),
+    ("ميتنج مع سارة 15/1/27 الساعة 5", "ميتنج مع سارة", "2027-01-15", "17:00"),
+    ("ميتنج مع سارة 10-1 الساعة 5", "ميتنج مع سارة", "2027-01-10", "17:00"),
+    ("مقابلة مع خميس 3 يناير الساعة 5", "مقابلة مع خميس", "2027-01-03", "17:00"),
+    ("ميتنج مع حد الأسبوع الجاي الساعة 5", "ميتنج مع حد", "2027-01-05", "17:00"),
 ]
 with page(1000, 800) as pg:
     for typed, day, due, title, told in CASES:
@@ -69,7 +109,8 @@ with page(1000, 800) as pg:
     for typed, title, day, time in MEETS:
         got = pg.evaluate("s=>parseMeet(s," + NOW + ")", typed)
         ok(got == {"title": title, "date": day, "time": time}, f"«{typed}» (got {got})")
-    for typed in ("ميتنج مع سارة 31 فبراير الساعة 5", "ميتنج مع سارة آخر الشهر الساعة 5"):
+    for typed in ("ميتنج مع سارة 31 فبراير الساعة 5", "ميتنج مع سارة آخر الشهر الساعة 5", "ميتنج 30/13 الساعة 5",
+                  "ميتنج 3 يناير 2025 الساعة 5", "ميتنج 28 ديسمبر الساعة 5"):
         ok(pg.evaluate("s=>parseMeet(s," + NOW + ")", typed) is None, f"«{typed}»: no meeting on a guessed day")
 
     find = "t=>{const x=tasks.find(k=>k.title===t);return x?[x.planDate||'',x.due||'']:null}"
@@ -94,7 +135,29 @@ with page(1000, 800) as pg:
     ok("الموعد النهائي" in pg.inner_text("#toast"), "and the message says the deadline: " + pg.inner_text("#toast"))
     # a day picked by hand is kept when the words are not read
     pg.evaluate("qaDaySel=plusDays(2)")
+    pg.evaluate("qaPicked=true")
     ok(add("دفع الاشتراك آخر الشهر", "دفع الاشتراك آخر الشهر") == [d(2), ""], "a picked day is kept")
+
+with page(1000, 800) as pg:
+    pg.evaluate("window.open=()=>null")
+    # today picked by hand, as the line under the box asks
+    pg.fill("#qa-title", "دفع الإيجار آخر الشهر")
+    pg.click("#qa-daybtn"); pg.click("[data-qaday] >> nth=0")
+    ok("اليوم الذي اخترته" in pg.inner_text("#qa-meet"), "the line follows the picked day: " + pg.inner_text("#qa-meet"))
+    pg.press("#qa-title", "Enter"); until(pg, "tasks.some(x=>x.title==='دفع الإيجار آخر الشهر')")
+    ok(pg.evaluate("tasks.find(x=>x.title==='دفع الإيجار آخر الشهر').planDate===today()"), "today picked by hand is kept")
+    # typed key by key, the meeting's date field follows the words
+    pg.click("#qa-title"); pg.keyboard.type("ميتنج مع سارة بعد أسبوع")
+    ok(pg.input_value("#qm-date") == pg.evaluate("plusDays(7)"), "the date field follows what is typed: " + pg.input_value("#qm-date"))
+    pg.fill("#qm-time", "17:00"); pg.press("#qm-time", "Enter")
+    ok(until(pg, "meetings.some(m=>m.title==='ميتنج مع سارة'&&m.date===plusDays(7)&&m.time==='17:00')"), "and the meeting is on that day")
+    # a picked date is not used behind a deadline, and comes back when the words are corrected
+    pg.fill("#qa-title", "ميتنج مع هدى"); pg.fill("#qm-date", pg.evaluate("plusDays(12)")); pg.fill("#qm-time", "17:00")
+    pg.fill("#qa-title", "ميتنج مع هدى آخر الشهر"); pg.fill("#qa-title", "ميتنج مع هدى")
+    ok(pg.input_value("#qm-time") == "17:00" and pg.input_value("#qm-date") == pg.evaluate("plusDays(12)"), "the picked day and time are still there")
+    pg.fill("#qa-title", "ميتنج مع هدى قبل بكره"); pg.press("#qa-title", "Enter")
+    until(pg, "tasks.some(x=>x.title==='ميتنج مع هدى')")
+    ok(pg.evaluate("(()=>{const t=tasks.find(x=>x.title==='ميتنج مع هدى');return !!t&&t.planDate===today()&&t.due===plusDays(1)})()"), "a deadline makes it a task, on the day shown")
 
 with page(390, 844) as pg:
     pg.click("#tabs [data-quickadd]")
@@ -103,6 +166,9 @@ with page(390, 844) as pg:
     pg.press("#cap-title", "Enter"); until(pg, "tasks.some(x=>x.title==='تسليم الملف يوم 45')")
     ok(pg.evaluate("tasks.find(x=>x.title==='تسليم الملف يوم 45').planDate") == "", "saved without a day")
     ok("بدون يوم" in pg.inner_text("#cap-done"), "status: " + pg.inner_text("#cap-done"))
+    pg.fill("#cap-title", "دفع الإيجار آخر الشهر"); pg.click("#cap-day"); pg.click('#cap-opts [data-capday] >> nth=0')
+    pg.press("#cap-title", "Enter"); until(pg, "tasks.some(x=>x.title==='دفع الإيجار آخر الشهر')")
+    ok(pg.evaluate("tasks.find(x=>x.title==='دفع الإيجار آخر الشهر').planDate===today()"), "today picked by hand in the sheet is kept")
     pg.fill("#cap-title", "تسليم العرض قبل بكره")
     ok("الموعد النهائي" in pg.inner_text("#cap-meet"), "the sheet shows the deadline")
     pg.press("#cap-title", "Enter"); until(pg, "tasks.some(x=>x.title==='تسليم العرض')")

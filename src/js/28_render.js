@@ -120,11 +120,12 @@ document.addEventListener("change",e=>{if(e.target.id==="qa-area")try{localStora
 /* One save path for today's box and the «+» sheet (#121). qaRead takes what was typed: «!», a day word, a meeting.
    For a meeting with no time: date is the day the user picked in its date field, shown is what that field shows. With no time
    it is a task, and only a picked date moves it: the pre-filled one must not replace the chosen day. */
-function qaRead(title,{day,pri,date,shown,time}){
+function qaRead(title,{day,picked,pri,date,shown,time}){
   if(qaBang(title)&&!meetFull(title.replace(/[!！]/g,""))){pri="red";title=title.replace(/^\s*[!！]+\s*|\s*[!！]+\s*$/g,"").trim();if(!title)return null}
   let due="",unread=false;
-  if(!meetFull(title)){const r=qaDates(title);day=qaDayFor(r,day);title=r.rest;due=r.due;unread=r.unread}
+  if(!meetFull(title)){const r=qaDates(title);day=qaDayFor(r,day,picked);title=r.rest;due=r.due;unread=r.unread}
   let meet=parseMeet(title);
+  if(meet&&meet.partial&&due)meet=null;
   if(meet&&meet.partial){
     if(!time){meet=null;if(date)day=date}
     else{const d=date||shown||meet.date;meet={title:meet.title,date:d,time:pmFix(d,time)}}}
@@ -141,7 +142,7 @@ async function qaStore(r,{area,kind,client,extra}){
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="quick-add")return;e.preventDefault();
   const inp=$("#qa-title"),typed=inp.value.trim();if(!typed)return;
-  const read=qaRead(typed,{day:qaDaySel,pri:qaPick,date:qaState.d,shown:$("#qm-date")&&$("#qm-date").value,time:qaState.tm||($("#qm-time")&&$("#qm-time").value)});
+  const read=qaRead(typed,{day:qaDaySel,picked:qaPicked,pri:qaPick,date:qaState.d,shown:$("#qm-date")&&$("#qm-date").value,time:qaState.tm||($("#qm-time")&&$("#qm-time").value)});
   inp.value="";if(!read)return;
   qaPick="blue";justAdded=Date.now();
   qaState={t:"",d:"",tm:""};$("#qa-meet").hidden=true;$("#qa-meet").innerHTML="";
