@@ -15,5 +15,7 @@ call({action:"delete",id:"",mid:"m1"});ok(!Object.keys(evs).length&&!Object.keys
 ok(call({action:"delete",id:a.id,mid:"m1"}).ok,"deleted twice: no error");
 const c=call({action:"save",id:"",title:"old page"});ok(c.ok&&evs[c.id],"a page that does not send the meeting's id still works");
 ok(call({action:"save",id:c.id,mid:"m2",title:"x"}).id===c.id&&Object.keys(evs).length===1,"an event from before is found by its own id");
+const d=call({action:"save",id:"deleted-by-hand",mid:"m3",title:"y"}),e=call({action:"save",id:"deleted-by-hand",mid:"m3",title:"z"});
+ok(d.id===e.id&&Object.keys(evs).length===2,"an old event's id that is gone, and a lost answer: still one event");
 ok(call({key:"no",action:"ping"}).err==="key","a wrong key is refused");
 console.log(f,"failures");process.exit(f?1:0);

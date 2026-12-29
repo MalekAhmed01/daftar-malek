@@ -40,7 +40,11 @@ async function saveSets(){const d=setDraft;if(!d)return;
 let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
 const queueSave=()=>{clearTimeout(setsT);setsTyped=false;setsT=setTimeout(()=>{setsT=null;saveSets()},350)};
 /* the page is going away, or signing out */
-function setsFlush(){if(!setsT&&!setsTyped)return;clearTimeout(setsT);setsT=null;setsTyped=false;return saveSets()}
+function setsFlush(){if(!setsT&&!setsTyped)return;
+  // a name that is only cleared so far: saving would delete it
+  const d=setDraft,blank=n=>!(n||"").trim();
+  if(!d||d.list.some(x=>blank(x[1]))||Object.values(d.kinds).some(l=>l.some(x=>blank(x[1])))||d.routine.some(i=>blank(i.t)))return;
+  clearTimeout(setsT);setsT=null;setsTyped=false;return saveSets()}
 document.addEventListener("change",e=>{const t=e.target;if(view==="settings"&&setDraft&&(t.dataset.sname!==undefined||t.dataset.skind||t.dataset.srt!==undefined))queueSave()});
 
 const BASE_AREAS=AREAS.map(a=>a.slice()), BASE_KINDS=JSON.parse(JSON.stringify(KINDS));

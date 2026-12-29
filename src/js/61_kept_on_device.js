@@ -10,7 +10,7 @@ function keptWipe(){for(const k of [FD_KEY,CR_KEY])try{localStorage.removeItem(k
 const fdId=f=>f.src+":"+(f.src==="vault"?f.path:f.id);
 /* the version of the file that is open: a folder's file has only its time */
 const fdVer=f=>f.src==="vault"?String(f.mod):fVer(f);
-function fdKeep(){const f=fOpen;if(!f||!fEdit||f.draft===undefined||f.draft===f.text)return;
+function fdKeep(){const f=fOpen;if(!f||!fEdit||f.draft===undefined)return;if(f.draft===f.text){fdDrop(f);return}
   const all=keptRead(FD_KEY);all[fdId(f)]={ver:f.base||fdVer(f),draft:f.draft};keptWrite(FD_KEY,all)}
 function fdDrop(f){if(!f)return;const all=keptRead(FD_KEY),k=fdId(f);if(!Object.hasOwn(all,k))return;delete all[k];keptWrite(FD_KEY,all)}
 /* the file has just been opened: its draft comes back. stale: the file changed after the draft was written, so a save is refused (fSave) */
@@ -25,11 +25,14 @@ function crDrop(k){const all=keptRead(CR_KEY);if(!Object.hasOwn(all,k))return;de
 let crBusy=false;
 async function calRetry(){
   if(crBusy||!calCfg||!db||lwGone())return;crBusy=true;
-  try{for(const [k,x] of Object.entries(keptRead(CR_KEY))){
-    const id=k.slice(k.indexOf(":")+1);
-    if(k.startsWith("del:"))await calDelete(x.calId,id);
-    else if(meetings.some(m=>m.id===id))await calSave(id);
-    else if(await calDeleted(id))crDrop(k)}}
+  try{
+    /* another device may have moved a meeting, or brought a deleted one back: nothing is sent from a list that may be old (the demo's has nothing newer) */
+    const kept=Object.entries(keptRead(CR_KEY));if(!kept.length||navigator.onLine===false||movedOn()||db.current&&!await db.current(["meetings"]))return;
+    for(const [k,x] of kept){
+      const id=k.slice(k.indexOf(":")+1),there=meetings.some(m=>m.id===id),del=k.startsWith("del:");
+      if(del===there)crDrop(k);
+      else if(del)await calDelete(x.calId,id);
+      else await calSave(id,false,true)}}
   finally{crBusy=false}}
 /* the link to the calendar was read, or the connection is back: a moment later, when the meetings are here too */
 function calRetrySoon(){clearTimeout(calRetrySoon.t);calRetrySoon.t=setTimeout(calRetry,4000)}

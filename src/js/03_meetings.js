@@ -52,11 +52,11 @@ const calQ={},calIds={},calWait={},calGone=new Set();   // calWait: saves of a m
 let calBusy=0;   // all of them, and the events on their way out: they are only in this page. Nothing to stay for when the notebook was disconnected (gone)
 addEventListener("beforeunload",e=>{if(calBusy>0&&!(db&&db.gone&&db.gone())){e.preventDefault();e.returnValue=""}});
 /* made: the meeting was added just now, so «رجوع» takes it away. After an edit it must not, also when this is its first time in the calendar */
-function calSave(id,made){calBusy++;calWait[id]=(calWait[id]||0)+1;
-  return calQ[id]=(calQ[id]||Promise.resolve()).then(()=>calSaveNow(id,made)).finally(()=>{calBusy--;calWait[id]--})}
+function calSave(id,made,quiet){calBusy++;calWait[id]=(calWait[id]||0)+1;
+  return calQ[id]=(calQ[id]||Promise.resolve()).then(()=>calSaveNow(id,made,quiet)).finally(()=>{calBusy--;calWait[id]--})}
 /* not in the list is not yet deleted: a slow answer of the store can leave a new meeting out for a moment. So the store is asked (the demo's has nothing newer) */
 const calDeleted=async id=>calGone.has(id)||(!db.current||await db.current(["meetings"]))&&!meetings.some(x=>x.id===id);
-async function calSaveNow(id,made){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
+async function calSaveNow(id,made,quiet){let t=meetings.find(x=>x.id===id);if(!t||!calCfg)return;if(!t.calId&&calIds[id])t={...t,calId:calIds[id]};
   /* the calendar can have the event though its answer did not arrive: then there is no id to delete it by */
   const undo=made?async()=>{const c=calIds[id];calGone.add(id);calDelete(c,id);await meetCol.doc(id).delete();
     toast(c?"الميتنج اتشال":"تم حذف الاجتماع. إن وجدته في التقويم فاحذفه من هناك أيضاً")}:null;
@@ -71,10 +71,11 @@ async function calSaveNow(id,made){let t=meetings.find(x=>x.id===id);if(!t||!cal
   catch(e){
     // an event that is there and did not change: sent again later (61_kept_on_device.js). Without its id a second one could be made
     const has=t.calId||calIds[id];if(has)crKeep("edit:"+id,has);
+    if(quiet)return;   // tried again by itself: nobody is waiting for a word
     if(calWait[id]<2||e.message==="key")toast(e.message==="key"?made?"تم تسجيل الاجتماع، لكن مفتاح التقويم غير صحيح. أعد ربط التقويم"+when:"مفتاح الكالندر مش مظبوط، اربطه تاني"
     :t.calId||calIds[id]?"تم حفظ التعديل، لكن الموعد في التقويم لم يتغير":"الميتنج اتسجل، بس ماتضافش على الكالندر"+when,calWait[id]<2?undo:null)}}
 /* mid: the meeting's id. The script knows its event by it too, when the event's own id never arrived */
-async function calDelete(calId,mid,say){if(!calCfg||!(calId||mid))return;calBusy++;
+async function calDelete(calId,mid,say){if(!calCfg||!(calId||mid)||movedOn())return;calBusy++;
   crDrop("edit:"+mid);
   try{await calCall({action:"delete",id:calId||"",mid:mid||""});crDrop("del:"+mid)}
   catch(_){if(mid)crKeep("del:"+mid,calId);
@@ -93,8 +94,9 @@ function doPost(e) {
 // كل اجتماع له موعد واحد: رقم الموعد محفوظ هنا، فلا يتكرر لو لم يصل الرد إلى الدفتر
 function save(d, cal) {
   const props = PropertiesService.getScriptProperties(), k = d.mid ? "m:" + d.mid : "";
-  const id = d.id || (k && props.getProperty(k)) || "";
-  let ev = null; if (id) { try { ev = cal.getEventById(id); } catch (_) {} }
+  const kept = k && props.getProperty(k);
+  let ev = null;
+  [d.id, kept].forEach(id => { if (id && !ev) try { ev = cal.getEventById(id); } catch (_) {} });
   if (d.action === "delete") {
     try { if (ev) ev.deleteEvent(); } catch (_) {}
     if (k) props.deleteProperty(k);

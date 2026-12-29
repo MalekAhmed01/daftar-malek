@@ -37,6 +37,10 @@ def draft(build):
         pg.click("[data-fsave]"); until(pg, "!fSaving&&!fEdit"); pg.wait_for_timeout(800)
         pg.evaluate("fClose();render()"); open_()
         ok(pg.evaluate("fOpen.text==='كلام لم يُحفظ'&&!fEdit"), build + ": saved, and the kept copy is gone")
+        # typed back to what is stored: the copy kept before that is no draft any more
+        pg.click("[data-fedit]"); pg.fill("#fv-text", "تراجعت عنه"); pg.evaluate(HIDE); pg.fill("#fv-text", "كلام لم يُحفظ"); pg.evaluate(HIDE)
+        ok(not pg.evaluate("Object.values(localStorage).some(v=>v.includes('تراجعت عنه'))"), build + ": an undone draft does not come back")
+        pg.click("[data-fcancel]")
         # cancel removes the draft
         pg.click("[data-fedit]"); pg.fill("#fv-text", "تعديل ألغيته"); pg.evaluate(HIDE); pg.click("[data-fcancel]")
         ok(not pg.evaluate("Object.values(localStorage).some(v=>v.includes('تعديل ألغيته'))"), build + ": cancel removes it")
@@ -59,7 +63,12 @@ def window_(build):
         until(pg, "tasks.some(t=>t.id==='e2')")
         pg.evaluate("openEditor(tasks.find(t=>t.id==='e1'))"); pg.fill("#ed-subin", "خطوة بلا إنتر"); pg.click("#ed-close")
         ok(until(pg, "tasks.filter(t=>t.parentId==='e1'&&t.title==='خطوة بلا إنتر').length===1"), build + ": a sub-step typed without Enter is added on closing")
-        pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))"); pg.fill("#f-notes", "آخر كلمة"); pg.click("#ed-delete"); pg.click("#ed-close")
+        pg.evaluate("openEditor(tasks.find(t=>t.id==='e1'))"); pg.fill("#ed-subin", "خطوة ثم ملاحظة"); pg.fill("#f-notes", "ملاحظة")
+        until(pg, "tasks.find(t=>t.id==='e1').notes==='ملاحظة'"); pg.wait_for_timeout(200)
+        ok(pg.input_value("#ed-subin") == "خطوة ثم ملاحظة", build + ": the sub-step's box keeps its words when the task is saved and drawn again")
+        pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))")
+        ok(until(pg, "tasks.filter(t=>t.parentId==='e1'&&t.title==='خطوة ثم ملاحظة').length===1") and pg.input_value("#ed-subin") == "", build + ": added to its own task when another one is opened")
+        pg.fill("#f-notes", "آخر كلمة"); pg.click("#ed-delete"); pg.click("#ed-close")
         ok(until(pg, "tasks.find(t=>t.id==='e2').notes==='آخر كلمة'"), build + ": pressing delete once and leaving keeps the last words")
         pg.evaluate("openEditor(tasks.find(t=>t.id==='e2'))"); pg.click("#ed-delete"); pg.fill("#f-notes", "بعد أول ضغطة"); pg.click("#ed-delete")
         ok(until(pg, "!tasks.some(t=>t.id==='e2')&&trash.some(x=>x.oid==='e2')"), build + ": deleted")
@@ -71,6 +80,10 @@ def window_(build):
         # a section's name in the settings, still in its box
         pg.tab("settings"); pg.wait_for_selector("[data-srt]"); pg.focus("[data-srt] >> nth=0"); pg.fill("[data-srt] >> nth=0", "روتين جديد"); pg.evaluate(HIDE)
         ok(until(pg, "routineItems.some(i=>i.t==='روتين جديد')"), build + ": a name in the settings is saved when the page goes away")
+        n = pg.evaluate("routineItems.length"); pg.focus("[data-srt] >> nth=0"); pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")   # fill() would also leave the box
+        pg.evaluate(HIDE); pg.wait_for_timeout(500)
+        ok(pg.evaluate("routineItems.length") == n and pg.evaluate("routineItems[0].t") == "روتين جديد", build + ": a name that was only cleared is not deleted")
+        pg.fill("[data-srt] >> nth=0", "روتين جديد")
 
 # the calendar: a delete or an edit that did not arrive is sent again; the meeting's id goes with every request
 def calendar(build):
@@ -86,11 +99,18 @@ def calendar(build):
         pg.click('[data-meetdel="m1"]'); pg.click('[data-meetdel="m1"]')
         ok(until(pg, "document.querySelector('#toast').innerText.includes('التقويم')"), build + ": it says that the event is still in the calendar: " + said(pg))
         pg.evaluate("(async()=>{await meetCol.doc('m2').update({title:'جديد'});calSave('m2')})()"); pg.wait_for_timeout(500)
+        quiet = "document.querySelector('#toast').textContent=''"; pg.evaluate(quiet); pg.evaluate("calRetry()"); pg.wait_for_timeout(600)
+        ok(pg.evaluate("document.querySelector('#toast').textContent") == "", build + ": trying again by itself says nothing when it fails")
         down[0] = False; pg.evaluate("calRetry()"); pg.wait_for_timeout(1000)
         dels = [d for d in got if d["action"] == "delete"]; saves = [d for d in got if d["action"] == "save"]
         ok([(d["id"], d["mid"]) for d in dels] == [("ev-m1", "m1")], build + ": the delete is sent again: " + str(dels))
         ok([(d["id"], d["mid"], d["title"]) for d in saves] == [("ev-m2", "m2", "جديد")], build + ": and the edit: " + str(saves))
         got.clear(); pg.evaluate("calRetry()"); pg.wait_for_timeout(400); ok(got == [], build + ": once only")
+        # a meeting that is there again keeps its event
+        pg.evaluate("(async()=>{crKeep('del:m2','ev-m2');await calRetry()})()"); pg.wait_for_timeout(600)
+        ok(got == [] and pg.evaluate("Object.keys(keptRead(CR_KEY)).length") == 0, build + ": a kept delete of a meeting that came back is dropped: " + str(got))
+        pg.evaluate("(async()=>{db.current=async()=>false;crKeep('edit:m2','ev-m2');await calRetry()})()"); pg.wait_for_timeout(400)
+        ok(got == [], build + ": nothing is sent from a list that may be old")
 
 calendar(STORES[0])
 for b in STORES: window_(b)
