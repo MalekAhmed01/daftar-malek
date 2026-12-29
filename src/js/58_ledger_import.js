@@ -6,7 +6,8 @@ function ldCsv(text){
   const rows=[];let row=[],v="",q=false;const s=text.replace(/^\uFEFF/,"");
   for(let i=0;i<s.length;i++){const c=s[i];
     if(q){if(c!=='"')v+=c;else if(s[i+1]==='"'){v+='"';i++}else q=false}
-    else if(c==='"')q=true;else if(c===","){row.push(v);v=""}else if(c==="\n"){row.push(v.replace(/\r$/,""));rows.push(row);row=[];v=""}else v+=c}
+    else if(c==='"'&&!v)q=true;else if(c===","){row.push(v);v=""}else if(c==="\n"){row.push(v.replace(/\r$/,""));rows.push(row);row=[];v=""}else v+=c}
+  if(q)return [];   // a quote that never closes: what follows it cannot be told apart
   if(v||row.length){row.push(v.replace(/\r$/,""));rows.push(row)}
   return rows}
 // two 32-bit FNV hashes: short, the same everywhere, and it needs nothing from the browser
@@ -30,7 +31,10 @@ function ldPlanFile(text){
   const f=ldRead(text);if(!f||!f.lines.length)return null;
   const wallets=[],byName=new Map(ldW.map(w=>[w.name,w]));
   // an account name in a second currency is a wallet of its own
-  const walletOf=l=>{let name=l.acc,w=byName.get(name);if(w&&w.cur!==l.cur){name=l.acc+" ("+l.cur+")";w=byName.get(name)}
+  // one that was renamed here is known by the id an import gave it
+  const find=name=>byName.get(name)||ldW.find(w=>w.id==="w"+ldHash(name));
+  const walletOf=l=>{let name=l.acc,w=find(name);if(w&&w.cur!==l.cur){name=l.acc+" ("+l.cur+")";w=find(name)}
+    if(w&&w.cur!==l.cur){name+=" 2";w=find(name)}
     if(!w){w={id:"w"+ldHash(name),name,cur:l.cur,open:0};byName.set(name,w);wallets.push(w)}return w};
   const seen={},keyed=f.lines.map(l=>{const k=[l.d,l.acc,l.a,l.type,l.note,l.who].join("|");seen[k]=(seen[k]||0)+1;return {...l,key:k+"|"+seen[k]}});
   const moves=keyed.filter(l=>l.type==="تحويل"),used=new Set(),found=[];
@@ -48,7 +52,9 @@ function ldPlanFile(text){
   // money that came into an account with no «out» line beside it
   for(const l of moves)if(l.a>0&&!used.has(l))found.push({d:l.d,a:l.a,fee:0,cat:"",note:l.note,who:"",a2:0,id:"i"+ldHash(l.key),k:"move",w:"",to:walletOf(l).id});
   const all=ldAll(),stored=all.map(x=>x.r),ids=new Set(stored.flatMap(r=>[r.id,r.in].filter(Boolean)));
-  const typed=stored.filter(r=>r.at),taken=new Set();
+  // typed by hand, or imported before and not in this file as it was: a word corrected in the other app makes it another row
+  const here=new Set(found.flatMap(r=>[r.id,r.in].filter(Boolean)));
+  const alike=stored.filter(r=>r.at||!here.has(r.id)&&!here.has(r.in)),taken=new Set();
   const rows=[],same=[],drop=[];let have=0;
   for(const r of found){
     if(ids.has(r.id)){
@@ -56,15 +62,18 @@ function ldPlanFile(text){
       const half=r.in&&all.find(x=>x.r.id===r.id&&!x.r.to);if(half){drop.push(half);rows.push(r)}else have++;continue}
     // only its «in» line was imported before
     if(r.in&&ids.has(r.in)){const half=all.find(x=>x.r.id===r.in);if(half){drop.push(half);rows.push(r)}else have++;continue}
-    const t=typed.find(x=>!taken.has(x)&&x.d===r.d&&x.k===r.k&&x.a===r.a&&x.w===r.w&&(r.k!=="move"||x.to===r.to));
+    const t=alike.find(x=>!taken.has(x)&&x.d===r.d&&x.k===r.k&&x.a===r.a&&x.w===r.w&&(r.k!=="move"||x.to===r.to));
     if(t){taken.add(t);same.push(r)}else rows.push(r)}
-  return {rows,same,have,drop,wallets,bad:f.bad}}
+  // the server refuses a month over 256 KB
+  const size={};for(const r of [...rows,...same])(size[r.d.slice(0,7)]=size[r.d.slice(0,7)]||[]).push(r);
+  const big=Object.keys(size).filter(m=>new TextEncoder().encode(JSON.stringify([...((ldM[m]||{}).tx||[]),...size[m]])).length>24e4).sort();
+  return {rows,same,have,drop,wallets,bad:f.bad,big}}
 
 let ldImpOpener=null;
 function ldImpShut(){const el=$("#ldimp");if(el.hidden)return;el.hidden=true;document.body.classList.remove("cap-on");ldPlan=null;
   if(ldImpOpener&&document.contains(ldImpOpener))ldImpOpener.focus()}
 function ldImpCount(){const n=ldPlan.rows.length+$("#ldimp").querySelectorAll("[data-ldsame]:checked").length,b=$("#ld-imp-go");
-  b.textContent=n?"استيراد "+n+" معاملة":"لا توجد معاملات جديدة";b.disabled=!n}
+  b.textContent=n?"استيراد "+n+" معاملة":"لا توجد معاملات جديدة";b.disabled=!n||ldPlan.big.length>0}
 function ldImpShow(p){
   ldPlan=p;const el=$("#ldimp"),days=[...p.rows,...p.same].map(r=>r.d).sort();
   const same=p.same.map((r,i)=>`<li><label><input type="checkbox" data-ldsame="${i}"> <span dir="auto">${esc(r.note||r.cat||LD_KIND[r.k])}</span> <small>${esc(fmtShort(r.d))}</small> <b dir="ltr">${ldNum(r.a)}</b></label></li>`).join("");
@@ -73,7 +82,8 @@ function ldImpShow(p){
     <div class="hb-sum">${mnyCard(p.rows.length,"جديدة")}${mnyCard(p.have,"موجودة من قبل")}${mnyCard(p.same.length,"تحتاج مراجعتك")}</div>
     ${p.wallets.length?`<p class="note">محافظ جديدة: <span dir="auto">${esc(p.wallets.map(w=>w.name).join("، "))}</span></p>`:""}
     ${p.bad?`<p class="note">${p.bad} سطر في الملف لم يُقرأ.</p>`:""}
-    ${same?`<p>تشبه معاملات كتبتها بنفسك. اختر ما تريد إضافته أيضًا:</p><ul class="ld-same">${same}</ul>`:""}
+    ${p.big.length?`<p class="cap-err" role="alert">معاملات شهر ${esc(p.big.map(m=>mnyMName(m,"long")+" "+m.slice(0,4)).join("، "))} أكثر مما يتسع له الدفتر. قسّم الملف أو احذف منه.</p>`:""}
+    ${same?`<p>تشبه معاملات موجودة عندك. اختر ما تريد إضافته أيضًا:</p><ul class="ld-same">${same}</ul>`:""}
     <div class="cap-row ld-acts"><button type="button" class="btn primary" id="ld-imp-go"></button></div></div>`;
   ldImpOpener=document.querySelector("[data-ldimport]");el.hidden=false;document.body.classList.add("cap-on");ldImpCount();ldFit();el.querySelector(".cap-x").focus()}
 async function ldImport(){
