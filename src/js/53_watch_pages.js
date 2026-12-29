@@ -15,7 +15,7 @@ function wvAt(at){
   /* Back, or the page above an item: as it was left */
   const was=routeLock&&at!==null&&wvKept[wvRoute()];if(was){wvQ=was.q;wvTab=was.tab;wvSort=was.sort;wvChan=was.chan;wvShown=was.shown}
   if(at===null)wvFullPaint()}
-function wvKeep(){wvKept[wvRoute()]={y:scrollY,q:wvQ,tab:wvTab,sort:wvSort,chan:wvChan,shown:wvShown}}
+function wvKeep(){wvKept[wvRoute()]={ids:wvList?wvLine:[],y:wvTyping&&wvWas?wvWas.y:scrollY,q:wvQ,tab:wvTab,sort:wvSort,chan:wvChan,shown:wvShown}}
 function wvRoute(){return wvId?"watch/item/"+wvId+(wvFull?"/full":""):wvList?"watch/list/"+wvList:"watch"}
 /* what the browser's tab and history call this page */
 function wvPageName(){const v=wvVideo(),l=wvLists.find(x=>x.id===wvList);return v?wvTitle(v):l?l.title:""}
@@ -155,6 +155,7 @@ function wvResults(){
     const all=(wvList?wvIn(wvList):[...watchList].sort(newest)).filter(x=>(!wvList||wvDoneIs(x)===(wvTab==="done"&&!wvHears(wvList)))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
     const chans=wvList?[...new Set(all.map(x=>x.channel).filter(Boolean))]:[],chan=chans.length>1&&chans.includes(wvChan)?wvChan:"";
     const l=wvList?wvOrder(all,wvSort,chan):all;
+    wvLine=l.map(x=>x.id);
     const chip=(key,val,name,on)=>`<button type="button" class="chip" data-wv-${key}="${esc(val)}" aria-pressed="${on}" dir="auto">${esc(name)}</button>`;
     const sorts=wvList&&all.length>1?`<div class="wv-filter" role="group" aria-label="الترتيب">${[["new","الأحدث"],["old","الأقدم"],["short","الأقصر"]].map(([k,n])=>chip("sort",k,n,wvSort===k)).join("")}</div>`:"";
     const by=chans.length>1?`<div class="wv-filter" role="group" aria-label="القناة">${chip("chan","","كل القنوات",!chan)}${chans.map(c=>chip("chan",c,c,chan===c)).join("")}</div>`:"";
@@ -212,8 +213,9 @@ function wvPlayerPage(v,x){
       </div></div></div>`;
     root=v.querySelector("#wv-root")}
   const list=wvListOf(x),as=wvKept["watch/list/"+(list||"none")]||{},rest=wvIn(list||"none").filter(y=>!wvDoneIs(y)||y===x);
-  /* next and previous go as the list was last shown */
-  const l=wvOrder(rest,as.sort,x.channel===as.chan?as.chan:""),i=l.indexOf(x),q=s=>root.querySelector(s);
+  /* next and previous go as the list was last shown: a length that is learnt while it plays does not move it. What came since is at the end */
+  const line=as.ids&&as.ids.includes(x.id)?as.ids.map(id=>rest.find(y=>y.id===id)).filter(Boolean):null;
+  const l=line?[...line,...rest.filter(y=>!line.includes(y)&&(!as.chan||y.channel===as.chan))]:wvOrder(rest,as.sort,x.channel===as.chan?as.chan:""),i=l.indexOf(x),q=s=>root.querySelector(s);
   wvPut(q(".wv-path"),`<button type="button" data-wv-go="">المشاهدة</button>${list?`<i aria-hidden="true">/</i><button type="button" data-wv-go="list/${esc(list)}" dir="auto">${esc(wvListName(list))}</button>`:""}`);
   q("[data-wv-back]").setAttribute("aria-label","رجوع إلى "+(list?wvListName(list):"المشاهدة"));
   for(const [s,y] of [["[data-wv-prev]",l[i-1]],["[data-wv-next]",l[i+1]]]){q(s).dataset.to=y?y.id:"";q(s).disabled=!y}
@@ -264,7 +266,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")wvEsc=wvFull&&!wvCovered()&&!
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvEsc&&wvFull&&!e.defaultPrevented)wvUnfull()});
 
 /* the window of a new link, with the open list chosen: from the page's button, and from a phone's «+» (07_shell_nav.js) */
-function wvAddOpen(){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
+function wvAddOpen(){if(weekWait("watch")){toast("جارٍ التحميل…");return}if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
 
 /* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
 function wvControls(k){

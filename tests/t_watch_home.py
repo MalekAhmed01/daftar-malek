@@ -126,5 +126,9 @@ def neighbours(pg):
     """next and previous go as the list was shown"""
     many(pg); go(pg, "list/c_b"); pg.click("#view [data-wv-sort=old]"); pg.wait_for_timeout(150); n = names(pg); pg.locator("#view .wv-results .wv-card [data-wv-open]").first.click(); until(pg, "wvId"); title = lambda: pg.inner_text("#wv-root .wv-title")
     ok(title() == n[0] and pg.is_disabled("[data-wv-prev]") and pg.is_enabled("[data-wv-next]"), "the first one shown has no previous, and has a next: %s" % title()); pg.click("[data-wv-next]"); ok(until(pg, "document.querySelector('#wv-root .wv-title').textContent==='%s'" % n[1]), "next is the second one shown: %s %s" % (title(), n[:3]))
+    # shortest first, and a length that is learnt while it plays
+    pg.evaluate("Promise.all([['a',300],['b',0],['c',0]].map(([k,d],i)=>wvCol().doc('wzzzzzzzzzz'+k).set({ytId:'zzzzzzzzzz'+k,title:'z'+k,channel:'z',list:'c_z',done:false,pos:0,dur:d,addedAt:90-i,openedAt:0})).concat(wvCol().doc('c_z').set({kind:'shelf',title:'Z',order:9,addedAt:1})))"); until(pg, "wvLists.some(l=>l.id==='c_z')&&wvIn('c_z').length===3")
+    go(pg, "list/c_z"); pg.click("#view [data-wv-sort=short]"); pg.wait_for_timeout(150); pg.locator("#view .wv-results [data-wv-open]").first.click(); until(pg, "wvId==='wzzzzzzzzzza'"); pg.click("[data-wv-next]"); until(pg, "wvId==='wzzzzzzzzzzb'"); pg.evaluate("wvCol().doc('wzzzzzzzzzzb').update({dur:100})"); pg.wait_for_timeout(250)
+    ok(pg.get_attribute("[data-wv-next]", "data-to") == "wzzzzzzzzzzc", "next stays the next one shown: %s" % pg.get_attribute("[data-wv-next]", "data-to"))
 
 run(home, neighbours, listed, columns, played, traps, all_done, (phone, (390, 844)), (narrow, (390, 844)))

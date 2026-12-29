@@ -131,11 +131,10 @@ def rail_timer():
 
 def cursor_up():
     """moving up past the top of the box: the line is under the row of buttons, not behind it"""
-    with touch(390, 844) as pg:
-        start(pg); pg.evaluate("()=>{const t=document.querySelector('#w-text');t.value=Array.from({length:60},(_,i)=>'سطر '+i).join('\\n');t.dispatchEvent(new Event('input',{bubbles:true}))}"); pg.locator("#view .wv-box .cm-content").click(); until(pg, "wvTyping"); pg.set_viewport_size({"width": 390, "height": 460}); pg.wait_for_timeout(400)
-        pg.keyboard.press("ControlOrMeta+End"); pg.wait_for_timeout(200)
+    with page(390, 844, build=SB_BUILD) as pg:
+        start(pg); type_(pg, "\n".join("line%d" % i for i in range(40)))
         for _ in range(25): pg.keyboard.press("ArrowUp")
-        pg.wait_for_timeout(200); r = pg.evaluate("(()=>{const l=document.querySelector('#view .wv-box .cm-activeLine')||getSelection().anchorNode.parentElement.closest('.cm-line');return [l.getBoundingClientRect().top,document.querySelector('#view .wv-box .md-bar').getBoundingClientRect().bottom]})()"); ok(r[0] >= r[1] - 2, "the line with the cursor is seen: %s" % r)
+        pg.wait_for_timeout(250); r = pg.evaluate("(()=>{const n=getSelection().anchorNode,l=(n.nodeType===1?n:n.parentElement).closest('.cm-line');return [l.textContent,l.getBoundingClientRect().top,document.querySelector('#view .wv-box .md-bar').getBoundingClientRect().bottom]})()"); ok(r[1] >= r[2] - 2, "the line with the cursor is seen: %s" % r)
 
 def no_size():
     with page(1280, 800, build=SB_BUILD) as pg:

@@ -5,7 +5,7 @@ var watchList=[],wvLists=[],wvAdd="",wvAddList="",wvErr="",wvText="",wvBase="",w
 /* the page that is open (53_watch_pages.js): an item, a list ("none": what is in no list), its tab and its search */
 var wvId="",wvList="",wvTab="",wvTabAt="",wvQ="",wvFull=false,wvBig=false,wvInApp=false,wvLeaving=false,wvKept={},wvLost={},wvComposing=false,wvEsc=false,wvWin=null,wvMoving="",wvSeen={},wvLookT=0;
 /* what a list or a search shows: its order, one channel, and how many so far */
-var wvSort="new",wvChan="",wvShown=20,wvViewNow="";
+var wvSort="new",wvChan="",wvShown=20,wvViewNow="",wvLine=[];   // wvLine: the ids of the open list, in the order they were drawn
 var wvTyping=false;
 var WV_HOST="https://www.youtube.com",WV_YT=/^[\w-]{11}$/;
 /* a playlist that can be embedded: a mix (RD…) and «watch later» or «liked» (WL, LL) cannot */
