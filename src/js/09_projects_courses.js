@@ -38,7 +38,7 @@ function projectView(){const t=tasks.find(x=>x.id===projId);if(!t)return `<div c
   return `<button type="button" class="h-link pj-back" data-nav="proj">‹ المشاريع</button>
     <section class="section pj-head"><div class="pj-meta"><span>${esc(AREA[t.area]||"")}${t.client?" · "+esc(t.client):""}</span>${p.n?`<span class="pj-n">${p.d} من ${p.n}${p.unit?" "+p.unit:""}</span>`:""}</div>
       ${p.n?`<span class="pj-bar big"><i style="width:${pct}%"></i></span>`:""}
-      ${p.next?`<div class="pj-nx"><span>الجاي: <b>${esc(p.next)}</b></span>${nextBtn}</div>`:""}
+      ${p.next?`<div class="pj-nx"><span>الجاي: <b dir="auto">${esc(p.next)}</b></span>${nextBtn}</div>`:""}
       ${pjMetaBlock(t)}
       ${t.notes?`<div class="pj-notes" dir="auto">${esc(t.notes)}</div>`:""}
       <div class="pj-acts"><button type="button" class="h-link" data-edit="${esc(t.id)}">${t.notes?"عدّل الهدف والتفاصيل":"اكتب الهدف والتفاصيل"}</button></div></section>

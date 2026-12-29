@@ -153,7 +153,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   if(t.lessonOf&&!inProj){const lc=tasks.find(x=>x.id===t.lessonOf);if(lc)meta.push(`<span class="tag parent-of">↳ ${esc(clip(lc.title))}</span>`)}
   if(t.course){const [d,n]=courseCount(t.course);
     meta.push(`<button type="button" class="subprog" data-expand="c:${esc(t.id)}" aria-expanded="${expanded.has("c:"+t.id)}"><span class="track"><span class="fill" style="width:${n?d/n*100:0}%"></span></span>${n?`${d}/${n} درس`:"ضيف الفصول"}</button>`);
-    {const nx=courseNext(t.course);if(nx&&t.status!=="done")meta.push(`<span class="tag next-les">الجاي: ${esc(clip(nx.l.t,34))}</span>`)}}
+    {const nx=courseNext(t.course);if(nx&&t.status!=="done")meta.push(`<span class="tag next-les">الجاي: <bdi>${esc(clip(nx.l.t,34))}</bdi></span>`)}}
   {const p=personOf(t);if(p)meta.push(`<span class="tag who">مع ${esc(p.name)}</span>`)}
   if(t.book&&t.status!=="done"&&t.book.total)meta.push(`<span class="tag next-les">ص ${Math.min(t.book.page||0,t.book.total)} من ${t.book.total}</span>`);
   if(subs.length){const d=subs.filter(s=>s.status==="done").length;
