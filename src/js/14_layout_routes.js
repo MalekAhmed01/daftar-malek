@@ -335,7 +335,8 @@ function ensureDockToggle(){const sm=document.querySelector(".h-row .s-menu");if
   const p=detailMode==="popup";b.setAttribute("aria-pressed",String(!p));b.title=p?"رجّع تفاصيل التاسك للوحة اللي في الجنب":"خلّي تفاصيل التاسك نافذة منبثقة";b.setAttribute("aria-label",b.title)}
 function setDetailMode(m){detailMode=m==="popup"?"popup":"side";try{localStorage.setItem("detailMode",detailMode)}catch(_){}render()}
 {const _p2=paintShell2;paintShell2=function(){_p2();if(isDesk()&&detailMode==="popup")document.body.classList.remove("dock-on")}}
-{const _ps=paintShell;paintShell=function(){_ps();try{ensureDockToggle();paintDock()}catch(_){}}}
+/* also called by itself, when the window changes its size: the side list and the summary read every task then too (#12) */
+{const _ps=paintShell;paintShell=function(){drawing(()=>{_ps();try{ensureDockToggle();paintDock()}catch(_){}})}}
 async function saveIdea(){const i=document.getElementById("ds-idea"),text=((i?i.value:ideaDraft)||"").trim();if(!text)return;ideaDraft="";if(i)i.value="";
   if(await writeNote("n"+sid(),{text:text.slice(0,1000),area:"",review:false,resolved:false,by:"malek",d:today(),createdAt:Date.now()},true)){toast("اتحفظت في النوتس ✓");return}
   const b=document.getElementById("ds-idea");if(!ideaDraft){ideaDraft=text;if(b&&!b.value)b.value=text}}   // not saved: the words go back in the box

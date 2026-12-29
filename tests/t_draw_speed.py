@@ -21,6 +21,9 @@ with page(1280, 900) as pg:
         a, b = many[300][v], many[1500][v]
         # rows that are on the screen may still ask a question of their own; five times the tasks must not mean five times the looks
         ok(b < 150, f"{v}: {b} looks through the lists with 1500 tasks ({a} with 300)")
+    pg.evaluate("goView('today')")
+    n = pg.evaluate("()=>{let c=0;for(const k of ['find','some']){const f=Array.prototype[k];tasks[k]=function(...x){c++;return f.apply(this,x)}}dispatchEvent(new Event('resize'));paintShell();delete tasks.find;delete tasks.some;return c}")
+    ok(n < 150, f"turning the phone: {n} looks through the list")
     fast = {v: pg.evaluate(HTML, v) for v in VIEWS}
     pg.evaluate(PLAIN)
     for v in VIEWS:
