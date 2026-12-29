@@ -38,7 +38,11 @@ async function saveSets(){const d=setDraft;if(!d)return;
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
       areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();routineItems=items;renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
 let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
-const queueSave=()=>{clearTimeout(setsT);setsTyped=false;setsT=setTimeout(()=>{setsT=null;saveSets()},350)};
+/* a redraw under the box being typed in also says «change»: a name that is empty while its box is in use is not deleted yet */
+const setsEmpty=()=>{const a=document.activeElement,d=a&&a.dataset;
+  return !!d&&(d.sname!==undefined||!!d.skind||d.srt!==undefined)&&!a.value.trim()};
+const queueSave=()=>{clearTimeout(setsT);setsTyped=false;
+  setsT=setTimeout(()=>{setsT=null;if(setsEmpty()){setsTyped=true;return}saveSets()},350)};
 /* the page is going away, or signing out */
 function setsFlush(){if(!setsT&&!setsTyped)return;
   // a name that is only cleared so far: saving would delete it
