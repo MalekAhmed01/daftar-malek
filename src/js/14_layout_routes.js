@@ -55,7 +55,7 @@ function ovReturn(from){
     el=d&&document.querySelector(el.tagName+d)}
   if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
-const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp"];let ovDepth=0,ovIgnore=0;
+const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp","#ibx"];let ovDepth=0,ovIgnore=0;
 const ovOpen=()=>OVS.some(s=>{const e=document.querySelector(s);return e&&!e.hidden&&!(s==="#kmodal"&&document.body.classList.contains("k-docked"))});   // a note beside the list is not a window
 /* the windows that «Escape» left open */
 function ovShut(){OVS.forEach(s=>{const e=document.querySelector(s);if(e&&!e.hidden&&s!=="#overlay"&&s!=="#kmodal"&&s!=="#bkread"&&s!=="#ct-ov")e.hidden=true});if(!$("#overlay").hidden&&typeof closeEditor==="function")closeEditor();if(!$("#kmodal").hidden&&!document.body.classList.contains("k-docked")&&typeof kClose==="function")kClose();if(!$("#bkread").hidden)bkClose()}
@@ -86,6 +86,7 @@ function paintShell2(){const desk=isDesk();const cur=navKey();
     document.body.classList.remove("lists-on","dock-on");if(shAlone)document.body.classList.remove("dock-off");return}
   const task=TASKV(cur)&&view!=="project";
   document.body.classList.toggle("lists-on",!listsHidden);
+  ibxTop();
   const m=document.querySelector("[data-sidewide]");if(m)m.setAttribute("aria-expanded",String(!listsHidden));
   document.body.classList.toggle("dock-on",task&&!dockHidden&&matchMedia("(min-width:1280px)").matches);
   document.body.classList.toggle("dock-off",task&&dockHidden&&matchMedia("(min-width:1280px)").matches)}
@@ -96,8 +97,8 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-aiopen]")){e.preventDefault();openAi();return}},true);
 // the detail panel: switching to another task saves the open one first
 let edDirty=false;
-document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#editor"))edDirty=true});
-document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#editor"))edDirty=true});
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#editor")&&e.target.id!=="ed-subin")edDirty=true});
+document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#editor")&&e.target.id!=="ed-subin")edDirty=true});
 document.addEventListener("submit",e=>{if(e.target.id==="editor")edDirty=false},true);
 {const _o=openEditor;openEditor=function(t){
   if(document.body.classList.contains("dock-on")&&!$("#overlay").hidden&&edDirty&&$("#f-title").value.trim()&&!(t&&editing&&t.id===editing.id)){
@@ -107,7 +108,10 @@ document.addEventListener("submit",e=>{if(e.target.id==="editor")edDirty=false},
 const inPick=t=>inToday(t)||tasks.some(s=>s.parentId===t.id&&s.status!=="done"&&inToday(s));
 let edQuiet=false,edT=null;
 function edSave(now){clearTimeout(edT);edT=null;if(!editing||!$("#f-title").value.trim())return;
-  const id=editing.id,go=()=>{edT=null;if(!editing||editing.id!==id||$("#overlay").hidden)return;edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}};
+  const id=editing.id,go=()=>{edT=null;if(!editing||editing.id!==id||$("#overlay").hidden)return;
+    /* the client is being changed: the empty box between the two names is not «no client» */
+    const c=$("#f-client");if(!now&&editing.client&&!c.value.trim()&&document.activeElement===c){edT=setTimeout(go,600);return}
+    edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}};
   if(now)go();else edT=setTimeout(go,600)}
 function edFlush(){if(edT){clearTimeout(edT);edT=null;if(editing&&!$("#overlay").hidden&&$("#f-title").value.trim()){edQuiet=true;try{$("#editor").requestSubmit()}catch(_){edQuiet=false}}}}
 const edDay=d=>{try{return new Date(d+"T12:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(_){return d}};
@@ -122,7 +126,7 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   $("#ed-pripop").innerHTML=PRI.map(([k,n])=>`<button type="button" data-edpri="${esc(k)}" aria-pressed="${k===pk}" class="p-${esc(k)}">${'<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M5 21V4h11l-1.5 4L16 12H7v9z\"/></svg>'}<span>${n}</span>${k===pk?"✓":""}</button>`).join("");
   const due=$("#f-due").value;$("#ed-due-t").textContent=due?"ديدلاين "+edDay(due):"ديدلاين";$("#ed-due").classList.toggle("on",!!due);
   $("#ed-due").classList.toggle("late",!!due&&!done&&due<today());$("#ed-due-x").hidden=!due;
-  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-today").dataset.was=$("#f-today").checked?"1":"";$("#f-done").value=done?(t.doneDate||""):"";$("#done-field").hidden=!done;paintDoneSum()}
+  if(sync&&!edT&&t){$("#f-today").checked=onDay(t);$("#f-today").dataset.was=$("#f-today").checked?"1":"";$("#f-done").value=done?(t.doneDate||""):"";$("#f-done").dataset.was=$("#f-done").value;$("#done-field").hidden=!done;paintDoneSum()}
   {const n=t&&!done?ndCount(t):0,c=$("#ed-count");c.hidden=!n;
     c.textContent=!n?"":needsDay(t)?"تحتاج إلى موعد":n===1?"تأجلت مرة":n===2?"تأجلت مرتين":"تأجلت "+n+" مرات"}
   const on=$("#f-today").checked;{const pd=t&&!t.repeat&&!edT?t.planDate:"";const fut=!on&&pd&&pd>today();
@@ -144,16 +148,30 @@ function paintEd(sync){const t=editing&&tasks.find(x=>x.id===editing.id);const e
   edGrow()}
 // 1 Nov (Malek): the details behind ⋯ show open from the start; ⋯ hides them and the choice is remembered
 let edMoreOpen=true;try{edMoreOpen=localStorage.getItem("edMore")!=="0"}catch(_){}
-{const _o=openEditor;openEditor=function(t){clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
+{const _o=openEditor;openEditor=function(t){
+  if(editing&&!$("#overlay").hidden&&!(t&&t.id===editing.id))edFlush();
+  clearTimeout(edT);edT=null;$("#ed-pripop").hidden=true;$("#ed-flag").setAttribute("aria-expanded","false");_o(t);paintEd();
   if(t){setTimeout(()=>{const a=document.activeElement;if(a&&a.id==="f-title")a.blur()},40)}}}
-{const _c=closeEditor;closeEditor=function(){edFlush();_c()}}
+{const _c=closeEditor;closeEditor=function(...a){edFlush();return _c(...a)}}
 {const _r=render;render=function(){_r.apply(this,arguments);if(editing&&!$("#overlay").hidden)try{paintEd(true)}catch(_){}}}
 async function edAddSub(title){const p=editing&&tasks.find(x=>x.id===editing.id);if(!p||!title)return;
-  const id="t"+sid(),was=undoOf(p.id);await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
-  if(p.status==="done"){await applyDone(p,false);toast("التاسك الأساسي رجع مفتوح",undoAdd(id,was()),id)}
-  render()}
+  const ses=edSes;
+  const run=(async()=>{
+    const id="t"+sid(),was=undoOf(p.id);
+    const saved=await write(id,{title,area:p.area,kind:p.kind||"",pri:p.pri||"blue",client:p.client||"",stage:"",due:"",notes:"",status:"open",planDate:"",createdAt:Date.now(),doneAt:null,doneDate:null,parentId:p.id},true);
+    if(!saved){if(ses)ses.failed=true;return}
+    if(p.status==="done"){
+      const ok=await applyDone(p,false);
+      if(!ok&&ses)ses.failed=true;
+      const fn=undoAdd(id,was());
+      edRec(ses,fn);
+      if(ok)toast("التاسك الأساسي رجع مفتوح",async()=>{await fn();if(ses)ses.undos=ses.undos.filter(x=>x!==fn)},id);
+    }else edRec(ses,undoAdd(id));
+    render()})();
+  edWrite=Promise.allSettled([edWrite,run]);
+  return run}
 document.addEventListener("input",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-notes")edGrow();if(editing)edSave(false)});
-document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="INPUT"||e.target.type!=="text")});
+document.addEventListener("change",e=>{if(!e.target.closest||!e.target.closest("#editor")||e.target.id==="ed-subin")return;if(e.target.id==="f-due")paintEd();if(editing)edSave(e.target.tagName!=="TEXTAREA"&&(e.target.tagName!=="INPUT"||e.target.type!=="text"))});
 document.addEventListener("keydown",e=>{if(e.target.id==="ed-subin"&&e.key==="Enter"){e.preventDefault();const v=e.target.value.trim();if(!v)return;if(movedOn()){movedSay();return}e.target.value="";edAddSub(v)}
   else if(e.target.id==="f-title"&&e.key==="Enter"&&editing){e.preventDefault();edSave(true);e.target.blur()}});
 document.addEventListener("click",e=>{
@@ -366,23 +384,28 @@ document.addEventListener("change",async e=>{
   if(e.target.id!=="f-proj"||!editing)return;const t=tasks.find(x=>x.id===editing.id);if(!t)return;
   const old=t.parentId||"",nw=e.target.value;if(old===nw)return;
   try{edFlush()}catch(_){}
+  const ses=edSes;await edWrite;
   const p=nw?tasks.find(x=>x.id===nw):null,undo=undoOf(t.id,old,nw),shut=shutBy(old,nw);
   const ok=await write(t.id,p?{parentId:nw,area:p.area,client:p.client||"",kind:p.kind||""}:{parentId:""},false);if(!ok)return;
   if(old)await syncParent(old);if(nw)await syncParent(nw);
   toast((p?`بقى خطوة في «${clip(p.title,30)}»`:"بقى تاسك لوحده")+shut(),undo(),t.id);
-  const fresh=tasks.find(x=>x.id===t.id);if(fresh&&!$("#overlay").hidden)openEditor(fresh);render()});
+  edRec(ses,undo());   // and with what else was changed in the window, when it closes
+  const fresh=tasks.find(x=>x.id===t.id);if(fresh&&editing&&editing.id===t.id&&!$("#overlay").hidden)openEditor(fresh);render()});
 function dayMenuHtml(id){const t=tasks.find(x=>x.id===id)||{};const cur=needsDay(t)?"":t.planDate||"";
   const it=(d,l)=>`<button type="button" role="menuitemradio" aria-checked="${cur===d||!!(d===today()&&cur&&cur<today())}" data-setday="${esc(id)}|${d}"><span>${l}</span></button>`;
   return it(today(),"النهارده")+
     `<label class="pop-date"><span>يوم تاني</span><input type="date" data-setdayin="${esc(id)}" min="${today()}" value="${cur&&cur>today()?cur:""}" aria-label="اختار يوم"></label>`+
     (cur?it("","من غير يوم"):"")}
 function edDayMenu(anchor,id){openMenu(anchor,dayMenuHtml(id),"يوم التاسك")}
-async function setDay(id,d,picked){const t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
-  const inEd=editing&&editing.id===id&&!$("#overlay").hidden;if(inEd){try{edFlush()}catch(_){}}
+async function setDay(id,d,picked){let t=tasks.find(x=>x.id===id);if(!t)return;closeMenu(true);
+  const inEd=editing&&editing.id===id&&!$("#overlay").hidden,ses=inEd?edSes:null;
+  if(inEd){try{edFlush()}catch(_){}await edWrite;t=tasks.find(x=>x.id===id);if(!t)return}
+  const undo=ses&&undoOf(id);
   /* a deadline can keep it in «اليوم» all the same */
   toast(d?(d===today()?"اتحط في النهارده":"اتنقل "+lTo(dayLabel(d))+(d>today()&&!t.repeat&&dueSoon({...t,planDate:d,park:null})?`، وتبقى ظاهرة لأن موعدها النهائي ${t.due<=today()?"حلّ":"قريب"}`:"")):dueHolds(t)?"أُزيل يومها، وتبقى ظاهرة لأن موعدها النهائي قريب":"اتشال من يومه",undoMove(t),id);
   /* a day chosen from the calendar is a new appointment: the count starts again */
   if(!await write(id,picked&&d?{planDate:d,ppFrom:ndFresh(d)}:{planDate:d},false))return;
+  if(ses)edRec(ses,undo());
   if(inEd){const c=$("#f-today");if(c){c.checked=!!(d&&d<=today());c.dataset.was=c.checked?"1":""}try{paintEd()}catch(_){}}
   render()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setday]");if(!b)return;e.preventDefault();e.stopPropagation();
@@ -393,7 +416,7 @@ document.addEventListener("click",async e=>{
     openMenu(a&&document.contains(a)?a:dy,dayMenuHtml(id),"يوم التاسك");return}
   const del=e.target.closest("[data-rowdel]");if(!del)return;e.preventDefault();e.stopPropagation();
   const id=del.dataset.rowdel,t=tasks.find(x=>x.id===id);closeMenu(true);if(!t)return;
-  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id)closeEditor();
+  const subs=subsOf(id),pid=t.parentId;if(editing&&editing.id===id){if(edSes)edSes.own=true;closeEditor(true)}
   try{await toTrash("task",t,subs);for(const s of subs)await col.doc(s.id).delete();await col.doc(id).delete();
     tasks=tasks.filter(x=>x.id!==id&&x.parentId!==id);
     toast("اتمسح",()=>{const tr=trash.filter(x=>x.kind==="task"&&x.oid===id).sort((a,b)=>b.deletedAt-a.deletedAt)[0];if(tr)restoreTrash(tr.id)});

@@ -99,7 +99,7 @@ async function shPull(fresh){
   while(shNow){await shNow;if(!fresh)return}
   clearTimeout(shT);shT=null;shNow=shPullOnce();await shNow;shNow=null;
   clearTimeout(shT);shT=shOn()?setTimeout(()=>{shT=null;shPull()},shWait):null;
-  shRepaint()}
+  shRepaint();ibxRefresh()}
 /* a new client or space whose save arrived, also when its answer was lost: its line is emptied, unless other words were typed meanwhile */
 function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(p=>p.id===d.id)||shItem(d.id)){
   delete shS.ids[k];const i=document.getElementById(d.input);if(i&&i.value.trim()===d.name)i.value="";

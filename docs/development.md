@@ -371,7 +371,7 @@ its own task, back to the notes, a lesson or a video's task put in «اليوم�
 the assistant applied, all of it at once.
 It puts back only the fields that action changed, and leaves one that was changed again since. A project that closed because its last open step left it opens
 again. A failed undo says «تعذّر التراجع» and can be pressed again. The helpers are in `01_core.js` (rule 6 of `code-rules.md`), the tests are
-`t_postpone.py` and `t_undo_moves.py`. Without «رجوع»: saving an open task's window (#147), and deleting a section in Settings, which asks first where its tasks go.
+`t_postpone.py` and `t_undo_moves.py`. Closing an edited existing task's window, or switching from it to another task, also shows «اتحفظ» with «رجوع» (or «تعذّر حفظ بعض التعديلات» with «رجوع» when a later save failed) to put back only the writes made by that window — including subtasks added from it and edits made before promoting it (#147, `t_undo_edit.py`). Actions in the window with their own undo toast (done toggle, delete) keep theirs unless a later write is recorded. Without «رجوع»: deleting a section in Settings, which asks first where its tasks go.
 
 ## Redraws while data arrives (#12)
 
@@ -530,6 +530,27 @@ The page has three tabs (`ldTab`): transactions (the one it opens on), wallets, 
 
 Above the month's tables: what is still owed (from every month) and the month's unpaid expenses; on a phone each table row is one short line that opens its form (`mnyOpen`, `mnyLine`), and the month is a single line (`#mny-ms`) (`src/js/24_money.js`). Tests: `t_money_overview.py`, `t_money_phone.py`.
 
+## Status of a client's work (#263)
+
+`src/js/59_client_status.js`. A client task (`stJob`: work area, a client, `canDeliver`) has `stage`: `""` in progress, `"review"`, `"edits"`;
+any other value shows as in progress. Delivered is done with `deliveredOn`. `sentOn` is the day it went to review.
+
+- In review (`inReview`) it is not in «اليوم» or «تحتاج إلى موعد», and no day counts as a postponement. Sending it takes its day off and sets `ppFrom`.
+  Back from review or to edits: today, counted from today. A day given by hand also puts it back in progress.
+- A status is written with `window.evSrc="decision"`: no event in the log. «أكمل غداً» moves the day to tomorrow and keeps only the days missed before today.
+- `scripts/daftar_tasks.py` does the same when it finishes a task or gives it a day. Tests: `t_client_status.py`, `t_sb_tasks.py`.
+
+**The inbox** (`src/js/60_client_inbox.js`): «الإنبوكس» under «العمل» in the side list, or `#ibx-top` in the header while the side list is not on
+the screen (only when there is something in it). It opens a 340px window (`#ibx`, in `OVS`), never by itself.
+
+- A task in review is asked about on `askOn`, or a day after `sentOn` when there is none (`ibxNext`). «ليس بعد» sets `askOn` two days ahead; sending
+  to review again clears it. The number on the item is what needs an answer today. No device notifications.
+- **Shared drafts** (accounts only): my videos (assigned to me) in stage `draft`. The server keeps no day for them and needs no change:
+  `config/inbox` = `{shared:{<item id>: day to ask}}`, counted from the first time this account's page saw the draft, and cleared when it is seen in
+  another stage. «وافق» delivers the item, «تعديلات» sets its stage to `changes`.
+- The shared space is read when the notebook opens, when the inbox opens, when the page is looked at again, and every 5 minutes (`ibxPull`).
+- Tests: `t_client_inbox.py`.
+
 ## Client agreements (#167)
 
 The agreement on a client's card («العمل» ← «العملاء»), for the owner of the notebook alone. The code is the second part of `src/js/34_clients.js`.
@@ -547,7 +568,8 @@ The agreement on a client's card («العمل» ← «العملاء»), for th
   to correct it, delete it and add it again.
 - **History:** every edit writes one row in `dealedits` (`dealId`, `at`, `from` and `to` = the whole agreement before and after, `note` = the
   optional reason). It is shown under «التفاصيل», the latest first and the first agreement last. A payment is not an edit.
-- **Delivered is not done.** Only a finished task with `deliveredOn` counts. `write()` clears it when a task is opened again.
+- **Delivered** = a finished task with `deliveredOn`. Finishing a client's work sets it that day (`stPrep`, below), unless it was closed with a
+  note; `write()` clears it when a task is opened again. Tasks finished before #263 without it are still listed as waiting to be delivered.
 - **The first day splits:** a delivery belongs to the last agreement that had started by that day (`dealFor`), as in `project_deals` below.
   Before the first one it belongs to none. Deleting a delivered task takes it off the count. So a new agreement starts by default after the
   last one, or on a day that takes no delivery from it (`dlFirst`), and the form says what another first day would move (`dlWarn`).

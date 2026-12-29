@@ -159,6 +159,13 @@ try:
     seed("dl", client="عميل", status="done", doneAt=1, doneDate=T, deliveredOn=T, closedAt=1)
     tool("reopen", "dl"); ok(task("dl")["deliveredOn"] is None, "reopen: not delivered any more")
     tool("done", "dl"); ok(task("dl")["closedAt"] > 1, "done: a client's task gets closedAt now")
+    ok(task("dl")["deliveredOn"] == T, "done: a client's work is delivered that day (#263)")
+    sb.put(A, "clients", "cf", {"name": "قادم"}); sb.put(A, "deals", "df", {"clientId": "cf", "count": 2, "start": "2999-01-01"}); seed("bf", client="قادم")
+    tool("done", "bf"); ok(task("bf")["status"] == "done" and not task("bf").get("deliveredOn"), "done before the client's first agreement starts: left to be delivered by hand")
+    seed("lc", client="عميل", stage="review", planDate=""); tool("edit", "lc", "--client", ""); ok((task("lc")["stage"], task("lc")["planDate"]) == ("", T), "no client any more: out of review, and in today")
+    seed("rv", client="عميل", stage="review", planDate="")
+    code, log = tool("edit", "rv", "--day", "today")
+    ok(code == 0 and task("rv")["stage"] == "" and task("rv")["planDate"] == T, "edit: a task in review that is given a day is in progress again")
 
     seed("q"); seed("q1", parentId="q")
     seen.clear(); net["fail"] = lambda m, p: "500" if m == "PATCH" and "id=eq.q&" in p else None

@@ -10,7 +10,7 @@ var ND_DAYS=3, ND_FROM="2026-12-26", ndOpenBox=false, ndNoDay=false;
    was off: the rule is the same with the log on or off, before its settings arrive, and for tasks from before it. «enough» stops the
    count there: this runs for every task at every draw, and a task can wait for months */
 function ndCount(t,enough=Infinity){
-  if(!t||t.status==="done"||t.repeat)return 0;
+  if(!t||t.status==="done"||t.repeat||inReview(t))return 0;
   const after=t.ppFrom||"",floor=evFloor(t),seen=new Set();let n=0;
   const add=d=>{if(d>after&&d>=floor&&!seen.has(d)){seen.add(d);n++}};
   (t.pp||[]).forEach(add);
@@ -21,7 +21,7 @@ function ndCount(t,enough=Infinity){
   return n}
 function needsDay(t){
   /* a day of today or later is one that was chosen: the third «أجّل» takes the day off, and a day given by hand always shows */
-  if(!t||t.status==="done"||t.repeat||(t.due&&(!isLong(t)||dueSoon(t)))||t.park||(t.planDate&&t.planDate>=today()))return false;
+  if(!t||t.status==="done"||t.repeat||inReview(t)||(t.due&&(!isLong(t)||dueSoon(t)))||t.park||(t.planDate&&t.planDate>=today()))return false;
   if(ndCount(t,ND_DAYS)>=ND_DAYS)return true;
   if(t.parentId)return false;
   if(t.planDate)return isLong(t)&&!subsOf(t.id).some(s=>s.status!=="done"&&s.planDate>=today());

@@ -75,7 +75,7 @@ const isTop=t=>!parentOf(t)&&!(t.lessonOf&&t.status!=="done"&&!t.planDate);
 const clip=(s,n=40)=>s.length>n?s.slice(0,n)+"…":s;
 /* «لـ» + a word: «الأحد» → «للأحد», «بكره» → «لبكره», «20 ديسمبر» → «لـ20 ديسمبر» */
 const lTo=x=>/^ال/.test(x)?"لل"+x.slice(2):/^[0-9٠-٩]/.test(x)?"لـ"+x:"ل"+x;
-function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])],ppFrom:t.ppFrom||"",park:t.park||null};
+function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...(t.pp||[])],ppFrom:t.ppFrom||"",park:t.park||null,stage:t.stage||""};
   return async()=>{if(!tasks.some(x=>x.id===t.id))return;window.evSrc="undo";const p=write(t.id,back);window.evSrc=null;undone(await p);render()}}
 /* «رجوع» for any other change of tasks (#94): undoOf(ids) before the action, and what it gives is called after it, for the undo. Every field the action
    changed in them goes back to its value from before, unless it was changed again since: what was typed meanwhile stays.
@@ -83,21 +83,28 @@ function undoMove(t){const back={planDate:t.planDate||"",skip:t.skip||"",pp:[...
 function undoOf(...ids){
   const same=(a,b)=>JSON.stringify(a||null)===JSON.stringify(b||null),task=id=>tasks.find(x=>x.id===id)||{},note=t=>t.noteId&&notes.find(x=>x.id===t.noteId)||{};
   const copy=()=>ids.map(id=>{const t={...task(id)},{resolved,resolvedAt}=note(t);return {t,n:{resolved,resolvedAt}}}),was=copy();
-  const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])).map(k=>[k,w[k]??null]));
+  /* a client's work has a status or a day, and one without the other can be in no list: changed again since, both stay */
+  const kept=(w,n,c)=>["stage","planDate"].some(k=>!same(w[k],n[k])&&!same(c[k],n[k]))?["stage","planDate"]:[];
+  const back=(w,n,c)=>Object.fromEntries(Object.keys({...w,...n}).filter(k=>!same(w[k],n[k])&&same(c[k],n[k])&&!kept(w,n,c).includes(k)).map(k=>[k,w[k]??null]));
   const inEd=()=>!!editing&&ids.includes(editing.id)&&!$("#overlay").hidden;
-  return()=>{const now=copy();return async()=>{
-    if(inEd())edFlush();
-    for(let i=0;i<ids.length;i++){
-      const c=task(ids[i]),w=was[i],n=now[i];if(!c.id||!w.t.id)continue;
-      const t=back(w.t,n.t,c),x=back(w.n,n.n,note(c));
-      if(Object.keys(t).length){window.evSrc="undo";const p=write(c.id,t);window.evSrc=null;undone(await p)}
-      if(Object.keys(x).length)undone(await writeNote(c.noteId,x))}
-    render();
-    /* the task window fills its boxes when it opens */
-    if(inEd())openEditor(task(editing.id))}}}
+  return()=>{
+    const now=copy();
+    const fn=async()=>{
+      if(inEd())edFlush();
+      for(let i=0;i<ids.length;i++){
+        const c=task(ids[i]),w=was[i],n=now[i];if(!c.id||!w.t.id)continue;
+        const t=back(w.t,n.t,c),x=back(w.n,n.n,note(c));
+        if(Object.keys(t).length){window.evSrc="undo";const p=write(c.id,t);window.evSrc=null;undone(await p)}
+        if(Object.keys(x).length)undone(await writeNote(c.noteId,x))}
+      render();
+      /* the task window fills its boxes when it opens */
+      if(inEd())openEditor(task(editing.id))};
+    fn.changed=ids.some((_,i)=>was[i].t.id&&now[i].t.id&&(Object.keys(back(was[i].t,now[i].t,now[i].t)).length||Object.keys(back(was[i].n,now[i].n,now[i].n)).length));
+    return fn}}
 /* «رجوع» for a task this action added: it goes away. back: the undo of what adding it changed (its main task opened again) */
-function undoAdd(id,back){return async()=>{const t=tasks.find(x=>x.id===id);
-  if(t){if(editing&&editing.id===id)closeEditor();
+function undoAdd(id,back){const born=JSON.stringify(tasks.find(x=>x.id===id));return async()=>{let t=tasks.find(x=>x.id===id);
+  if(t){if(editing&&editing.id===id){closeEditor(true);await edWrite;t=tasks.find(x=>x.id===id)||t}
+    if(JSON.stringify(t)!==born)await toTrash("task",t,subsOf(id));   // written in since it was added: kept in the bin
     await col.doc(id).delete();tasks=tasks.filter(x=>x.id!==id);
     try{if(evActive())evSave(evBase("deleted",t,{}))}catch(_){}}
   if(back)await back();render()}}
@@ -109,7 +116,7 @@ const isOpen=t=>t.status!=="done";
 const DOW=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const repDue=t=>!!(t.repeat&&(t.repeat.days||[]).includes(new Date().getDay()));
 const isLong=t=>!!t&&!t.parentId&&(!!t.long||!!t.course||!!t.book||tasks.some(x=>x.parentId===t.id));
-const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
+const inToday=t=>isOpen(t)&&(t.repeat?(t.lastDone!==today()&&t.skip!==today()&&(repDue(t)||(t.planDate&&t.planDate<=today()))):(!inReview(t)&&!needsDay(t)&&(dueSoon(t)||(t.planDate&&(isLong(t)?t.planDate===today():t.planDate<=today())))));
 const repText=r=>{const d=(r&&r.days)||[];if(d.length===7)return "كل يوم";return "كل "+[6,0,1,2,3,4,5].filter(x=>d.includes(x)).map(x=>DOW[x]).join(" و")};
 
 function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=false,lateRow=false,inProj=false,extra=null}={}){
@@ -132,6 +139,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
     meta.push(`<button type="button" class="subprog" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}"><span class="track"><span class="fill" style="width:${d/subs.length*100}%"></span></span>${d}/${subs.length}</button>`)}
   if(!noArea&&!(view==="today"&&t.client&&!parent))meta.push(`<span class="tag">${esc(AREA[t.area]||"")}</span>`);
   if(t.client&&!parent&&!noClient)meta.push(`<span class="tag">${esc(t.client)}</span>`);
+  meta.push(stWord(t));
   if(kindName(t)&&!parent&&view!=="today")meta.push(`<span class="tag">${esc(kindName(t))}</span>`);
   if(t.due)meta.push(`<span class="tag ${overdue?"late":""}">ديدلاين ${esc(fmtDay(t.due))}</span>`);
   if(done&&t.doneDate&&t.doneDate!==today()&&!noDone)meta.push(`<span class="tag">خلص ${esc(fmtDay(t.doneDate))}</span>`);
@@ -146,7 +154,7 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const onT=t.repeat?inToday(t):!needsDay(t)&&(planned||late||(view==="today"&&dueSoon(t)));
   /* shown by its deadline while given a later day: nothing to press would change the page */
   const held=view==="today"&&!t.repeat&&t.planDate>today()&&dueSoon(t);
-  const planBtn=(!done&&showPlan&&!held)?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
+  const planBtn=(!done&&showPlan&&!held&&!inReview(t))?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
     ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
     <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>

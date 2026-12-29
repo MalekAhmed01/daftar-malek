@@ -97,7 +97,7 @@ with page(390, 844) as pg:
 
 with page(1280, 900) as pg:
     ok(pg.locator("#rail").count() == 0 and pg.is_visible("#side") and not pg.is_visible("#tabs"), "computer: one side list, no second strip")
-    ok(pg.evaluate(ROWS) == ["اليوم", "العمل", "الملاحظات", "التركيز", "التحليلات", "المشاهدة", "المحتوى", "الإعدادات"], "side list: " + str(pg.evaluate(ROWS)))
+    ok(pg.evaluate(ROWS) == ["اليوم", "العمل", "الإنبوكس", "الملاحظات", "التركيز", "التحليلات", "المشاهدة", "المحتوى", "الإعدادات"], "side list: " + str(pg.evaluate(ROWS)))
     for k in ("settings", "analytics", "focus", "clients", "today"):
         pg.tab(k); ok(pg.is_visible("#side"), f"the side list stays on {k}")
     pg.click('#side [data-nav="clients"]'); pg.wait_for_timeout(120)
