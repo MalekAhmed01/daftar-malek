@@ -90,7 +90,8 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(
   const tb=e.target.closest("#tabs button");if(tb){e.preventDefault();e.stopPropagation();goView(tb.dataset.view);return}
   if(e.target.closest("#side-ov")){closeSide();return}
   if(e.target.closest("#open-settings")){e.preventDefault();e.stopPropagation();goView(view==="settings"?"today":"settings");return}},true);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("side-open"))closeSide()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!document.body.classList.contains("side-open"))return;
+  closeSide();const m=$('#tabs [data-view="more"]');if(m)m.focus({preventScroll:true})});
 
 let menuEl=null,menuAnchor=null;
 function openMenu(anchor,html,label){closeMenu(true);menuEl=document.createElement("div");menuEl.className="pop";menuEl.dir="rtl";menuEl.setAttribute("role","menu");if(label)menuEl.setAttribute("aria-label",label);

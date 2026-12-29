@@ -814,7 +814,7 @@ body .rd-t .fbadge{font-size:12px}
   body .qa-more,body .k-viewrow .k-ic{min-width:44px!important;min-height:44px!important}
   body .ar-btns .x{width:40px!important;height:40px!important}
   body .kx{min-width:32px!important;min-height:32px!important;position:relative}
-  body .subprog::before{content:"";position:absolute;inset:-8px}
+  body .subprog::before{content:"";position:absolute;inset:0 -8px -8px}   /* not upwards: the title is there */
   body .subprog{position:relative}
   /* an iPhone zooms in on any box with text under 16px and stays zoomed, cutting the page: 16px everywhere on a finger screen */
   body input:not([type=checkbox]):not([type=radio]):not([type=range]),body textarea,body select{font-size:17px!important}
@@ -2564,7 +2564,7 @@ html body .pomo .btn.fl-small{display:inline-flex;align-items:center;padding:5px
 .st-w.st-review::before{background:var(--ct-s-3)}.st-w.st-edits::before{background:var(--ct-s-2)}
 .st-w:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 44px for a finger without making the row taller */
-@media (pointer:coarse){.st-w::after{content:"";position:absolute;inset-inline:-8px;top:50%;height:44px;transform:translateY(-50%)}}
+@media (pointer:coarse){.st-w::after{content:"";position:absolute;inset-inline:-8px;top:-2px;height:43px}html body #view .task:has(>.body .st-w){padding-bottom:20px}.task .subs{position:relative}}
 
 /* #263: the inbox of work that is with the client (60_client_inbox.js) */
 #ibx{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--ct-r-md);box-shadow:var(--ct-shadow);padding:8px 14px 10px;font-family:var(--f-body)}
@@ -2594,3 +2594,16 @@ body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 @media (max-width:640px){body header:has(#ibx-top:not([hidden])){grid-template-columns:1fr auto auto auto auto auto auto!important}body header .ibx-t{grid-row:1}}
 #ibx .ibx-note button{min-height:32px;padding:3px 12px;border:1px solid var(--line);border-radius:var(--ct-r-pill);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 @media (pointer:coarse){#ibx .ibx-note button{min-height:var(--ct-ctl-touch,44px)}}
+
+/* #16: the keyboard and fingers. A title follows its own language (dir=auto) and stays on the right, as the rest of the row */
+.task .title,.sub .title{text-align:right}
+.title[role=button]{cursor:pointer}
+.title[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+#editor:focus,.welcome:focus{outline:none}
+.pj-t,.meet-n,.ed-st,.k-title{text-align:right}
+@media (pointer:coarse){
+  .task .meta{align-items:center}
+  /* a real height, not a bigger area around it: that one covered the title above, and opened the project instead of the task */
+  body #view .pj-wbtn,html body #view .task .meta .tag.parent-of[data-crumb],html body #view .task.long-line .pj-link{display:inline-flex;align-items:center;min-height:var(--ct-ctl-touch,44px);min-width:var(--ct-ctl-touch,44px);box-sizing:border-box;margin-bottom:-8px}
+  html body #editor .ed-chip,html body #editor .ed-due>button,html body #editor #ed-rep-add,html body #editor #ed-delete,html body #editor .ed-sadd input,html body #editor #f-title,html body #editor #f-notes{min-height:var(--ct-ctl-touch,44px)}
+}

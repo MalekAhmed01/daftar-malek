@@ -15,7 +15,7 @@ function meetStrip(){const up=upcoming().filter(m=>m.date<=plusDays(6));if(!up.l
   return `<section class="section meets"><h2>الميتنجات<small>${up.length}</small></h2>${up.map(m=>meetRow(m,true)).join("")}</section>`}
 function meetRow(m,showDay){const at=meetAt(m),now=Date.now(),live=at<=now;
     if(meetEdit===m.id)return `<form class="inline meet-ed" data-meetsave="${esc(m.id)}"><input id="me-title" value="${esc(m.title)}" maxlength="120" aria-label="اسم الميتنج"><input id="me-date" type="date" value="${esc(m.date)}" aria-label="اليوم"><input id="me-time" type="time" value="${esc(m.time)}" aria-label="الساعة"><button class="btn primary" type="submit">احفظ</button><button class="btn" type="button" data-meetcancel="1">إلغاء</button></form>`;
-    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${esc(m.id)}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
+    return `<div class="meet ${at-now<3*3600e3?"soon":""}"><button type="button" class="meet-b" data-meetedit="${esc(m.id)}"><span class="meet-t">${showDay?esc(dayName(m.date))+" ":""}${fmtTime(m.time)}</span><span class="meet-n" dir="auto">${esc(m.title)}</span><span class="meet-w">${live?"شغال دلوقتي":inWords(at-now)}</span></button>
       <button type="button" class="x" data-meetdel="${esc(m.id)}" aria-label="امسح الميتنج">×</button></div>`}
 function askNotify(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(_){}}
 let alerted=new Set();try{alerted=new Set(JSON.parse(localStorage.getItem("meetAlerted")||"[]"))}catch(_){}
@@ -123,7 +123,7 @@ function calSetupView(msg){
       <li>خلي <b>Execute as: Me</b>، و<b>Who has access: Anyone</b>، ودوس Deploy.</li>
       <li>هيطلب إذن: Authorize ← اختار حسابك ← Advanced ← Go to … (unsafe) ← Allow. ده سكريبتك انت، محدش غيرك يقدر يستخدمه من غير المفتاح اللي جواه.</li>
       <li>انسخ الـ <b>Web app URL</b> وحطه هنا:</li></ol>
-    <textarea id="cal-code" readonly style="direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:12px;height:110px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px">${esc(calScript(calDraftKey))}</textarea>
+    <textarea id="cal-code" aria-label="كود التقويم" readonly style="direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:12px;height:110px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px">${esc(calScript(calDraftKey))}</textarea>
     <label>Web app URL<input id="cal-url" value="${esc(calCfg?calCfg.url:"")}" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"></label>
     ${msg?`<div class="err">${esc(msg)}</div>`:""}
     <div class="actions"><div class="grow"><button class="btn primary" type="submit">${calCfg?"احفظ":"اربط"}</button><button class="btn" type="button" data-goto="today">رجوع</button></div>

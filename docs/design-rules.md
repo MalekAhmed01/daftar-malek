@@ -44,4 +44,5 @@ this repo", the css part). Where old screens do not follow a rule yet, new ones 
 
 15. **A window takes the focus, keeps Tab inside, closes with Escape, and gives the focus back** to the button that opened it. Copy `capOpen`,
     `capClose` and the `keydown` listener in `36_capture.js`.
+    A window with no `Tab` of its own is added to `kbWin` (`62_keyboard.js`), which keeps the cursor in it. `t_keyboard.py` walks through them.
 16. **A redraw changes nothing for the user:** typed text, cursor, focus and scroll place stay, and no animation plays again.

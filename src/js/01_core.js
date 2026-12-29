@@ -64,7 +64,9 @@ let anTab="week";   // the tab of «التحليلات»: "week" or "month" (49_
 function setTabs(){const g=document.getElementById("open-settings");if(g)g.setAttribute("aria-pressed",view==="settings")}
 /* a press on «رجوع» leaves the cursor in the box being written in, or the redraw after it would empty that box */
 function toast(m,undo,tid){window.toastUndo=undo?{fn:undo,m,tid:tid||""}:null;const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.type="button";b.className="toast-undo";b.textContent="رجوع";b.onclick=()=>toastBack(undo,tid);b.onmousedown=e=>e.preventDefault();b.setAttribute("aria-keyshortcuts","Control+Z");b.title="Ctrl+Z";t.append(" ",b)}
-  t.hidden=false;flSay(m);clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+  t.hidden=false;flSay(m);toastSay(m);clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,undo?5000:2200)}
+/* read aloud from a place that is always in the page: a box that was hidden a moment ago is often not read. Emptied first, or the same words are not said twice */
+function toastSay(m){const s=$("#toast-say");if(!s)return;s.textContent="";clearTimeout(toastSay.t);toastSay.t=setTimeout(()=>{s.textContent=m},60)}
 /* «رجوع» was pressed. An undo that could not be saved throws: it is said, and can be pressed again */
 async function toastBack(undo,tid){window.toastUndo=null;$("#toast").hidden=true;
   try{await undo()}catch(_){toast("تعذّر التراجع",undo,tid)}}
@@ -175,8 +177,8 @@ function row(t,{showPlan=true,noArea=false,noClient=false,timer=false,noDone=fal
   const held=view==="today"&&!t.repeat&&t.planDate>today()&&dueSoon(t);
   const planBtn=(!done&&showPlan&&!held&&!inReview(t))?`<button class="mini ${onT?"on":""}" ${onT&&view==="today"&&!t.repeat&&!(t.planDate>today())&&!(t.noteId&&t.noteKind!=="task"&&!dueHolds(t))?`data-tomorrow="${esc(t.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(t.id)}"`} type="button">${onT?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`:"";
   return `<div class="task p-${esc(t.pri||"black")} ${done?"is-done":""} ${!done&&justAdded&&Date.now()-justAdded<1500&&t.createdAt>=justAdded-50?"fresh":""}">
-    ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${esc(t.id)}"><div class="title">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
+    ${subs.length?`<button type="button" class="sub-chev" data-expand="${esc(t.id)}" aria-expanded="${expanded.has(t.id)}" aria-label="${expanded.has(t.id)?"اقفل":"افتح"} خطوات ${esc(t.title)}">${ARR}</button>`:""}<button class="check" data-toggle="${esc(t.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}: ${esc(t.title)}، ${PRI_N[PRI_KEY(t)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(t.id)}"><div class="title" role="button" tabindex="0" dir="auto">${esc(t.title)}</div>${t.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(t.closeNote)}</div>`:""}<div class="meta">${meta.join("")}${extra?extra(t):""}</div></div>
     ${done?(nightFix(t)||"<span></span>"):`<div class="tools">${lateRow?`<button class="mini keep-today" type="button" data-keeptoday="${esc(t.id)}" aria-label="${esc(t.title)}: النهارده">النهارده</button>`:""}${timer||pomo&&pomo.id===t.id?`<button class="mini pomo-go ${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?"live":""}" type="button" data-pomo="${esc(t.id)}" aria-label="ابدأ التايمر على ${esc(t.title)}" title="ابدأ التايمر">${pomo&&pomo.id===t.id&&pomo.kind==="focus"&&!pomo.doneAt?(pomo.pausedAt?"واقف":"● شغال"):IC.play}</button>`:""}${planBtn}<button class="mini row-more" type="button" data-rowmenu="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="حاجات تانية لـ ${esc(t.title)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>`}${!parent&&expanded.has(t.id)?subsBlock(t,subs):""}${t.course&&expanded.has("c:"+t.id)?courseBlock2(t):""}</div>`;
 }
 function subRow(s){
@@ -188,8 +190,8 @@ function subRow(s){
   if(!done&&s.planDate&&s.planDate>today())meta.push(`<span class="tag">${esc(dayLabel(s.planDate))}</span>`);
   if(s.park&&!done)meta.push(`<span class="tag">لاحقاً</span>`);
   return `<div class="sub p-${esc(s.pri||"black")} ${done?"is-done":""}">
-    <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
-    <div class="body" data-edit="${esc(s.id)}"><div class="title">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
+    <button class="check" data-toggle="${esc(s.id)}" type="button" aria-label="${done?"رجّعه مفتوح":"خلص"}: ${esc(s.title)}، ${PRI_N[PRI_KEY(s)]}">${done?"✓":""}</button>
+    <div class="body" data-edit="${esc(s.id)}"><div class="title" role="button" tabindex="0" dir="auto">${esc(s.title)}</div>${s.closeNote?`<div class="closed-note">اتقفل بنوت: ${esc(s.closeNote)}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
     ${done?"<span></span>":`<button class="mini ${onS?"on":""}" ${onS&&view==="today"&&!s.repeat&&s.planDate&&s.planDate<=today()?`data-tomorrow="${esc(s.id)}" title="لبكره" aria-label="أجّل لبكره"`:`data-plan="${esc(s.id)}" data-plan-on="${onS?1:0}"`} type="button">${onS?(view==="today"?"أجّل":"✓ النهارده"):"+ النهارده"}</button>`}</div>`;
 }
 function subsBlock(t,subs){

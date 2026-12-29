@@ -190,10 +190,15 @@ async function aiSend(text){text=String(text||"").trim();if(!text||aiBusy)return
   try{const r=await aiCall(text);aiMsgs.push({role:"ai",text:r.reply,actions:r.actions})}
   catch(e){aiMsgs.push({role:"ai",text:e.message==="key"?"المفتاح مش شغال. افتح «إعدادات المساعد» وحط مفتاح جديد.":e.message==="limit"?"خلصت الحدود المجانية للنهارده أو للدقيقة دي. جرّب كمان شوية، أو غيّر الموديل من الإعدادات.":e.message==="model"?"الموديل ده مش متاح على حسابك. غيّره من «إعدادات المساعد».":"مقدرتش أوصل للخدمة. جرّب تاني، ولو فضلت ابعت الرسالة دي لكلود."+(e.detail?"\n("+e.detail+")":""),actions:[]})}
   aiBusy=false;aiKeep();paintAi()}
-function openAi(q,focusId){aiOpen=true;aiShowSet=false;aiFocus=focusId||"";paintAi();if(q&&aiCfg&&aiCfg.key)aiSend(q);else setTimeout(()=>{const t=$("#ai-text")||$("#ai-key");t&&t.focus()},30)}
+/* closed: the cursor goes back to what opened it, or to the assistant's button when that is gone (it was in a menu) */
+let aiFrom=null;
+function aiShut(){aiOpen=false;const a=document.activeElement,lost=!a||a===document.body||!!a.closest("#ai-ov");paintAi();
+  if(lost){const b=aiFrom&&aiFrom!==document.body&&aiFrom.getClientRects().length?aiFrom:$("#ai-fab");if(b)b.focus({preventScroll:true})}
+  aiFrom=null}
+function openAi(q,focusId){if(!aiOpen)aiFrom=document.activeElement;aiOpen=true;aiShowSet=false;aiFocus=focusId||"";paintAi();if(q&&aiCfg&&aiCfg.key)aiSend(q);else setTimeout(()=>{const t=$("#ai-text")||$("#ai-key");t&&t.focus()},30)}
 document.addEventListener("click",async e=>{
-  if(e.target.closest("#ai-fab")){aiOpen?(aiOpen=false,paintAi()):openAi();return}
-  if(e.target.closest("[data-aiclose]")||e.target.id==="ai-ov"){aiOpen=false;paintAi();return}
+  if(e.target.closest("#ai-fab")){aiOpen?aiShut():openAi();return}
+  if(e.target.closest("[data-aiclose]")||e.target.id==="ai-ov"){aiShut();return}
   const q=e.target.closest("[data-aiq]");if(q){aiSend(q.dataset.aiq);return}
   const ap=e.target.closest("[data-aiapply]");if(ap){aiApply(+ap.dataset.aiapply);return}
   if(e.target.closest("[data-aiclear]")){aiMsgs=[];aiKeep();paintAi();return}
@@ -206,7 +211,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",e=>{const c=e.target.closest("[data-aiact]");if(!c)return;const [i,j]=c.dataset.aiact.split("|").map(Number);const a=aiMsgs[i]&&aiMsgs[i].actions[j];if(a){a.on=c.checked;aiKeep()}});
 document.addEventListener("keydown",e=>{if(e.target.id==="ai-text"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#ai-in").requestSubmit()}
-  if(e.key==="Escape"&&aiOpen){aiOpen=false;paintAi()}});
+  if(e.key==="Escape"&&aiOpen)aiShut()});
 document.addEventListener("submit",async e=>{
   if(e.target.id==="ai-in"){e.preventDefault();aiSend($("#ai-text").value);return}
   if(e.target.id!=="ai-form")return;e.preventDefault();

@@ -141,8 +141,8 @@ def phone(pg):
     h = "i=>document.querySelector('#view [data-toggle=\"'+i+'\"]').closest('.task').getBoundingClientRect().height"
     a, b = pg.evaluate(h, "p1"), pg.evaluate(h, "p2")
     ok(a - b < 8, "the word does not make the row taller: %s %s" % (a, b))
-    r = pg.evaluate("()=>{const w=document.querySelector('#view [data-st=\"p1\"]'),r=w.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [-20,20].map(d=>document.elementFromPoint(x,y+d)===w)}")
-    ok(all(r), "…and a finger has 44px to press it: %s" % r)
+    r = pg.evaluate("()=>{const w=document.querySelector('#view [data-st=\"p1\"]'),r=w.getBoundingClientRect(),x=r.x+r.width/2,y=r.y;return [-1,40].map(d=>document.elementFromPoint(x,y+d)===w)}")
+    ok(all(r), "…and a finger has 43px to press it, from the end of the title to the end of the row: %s" % r)
 
 for build in ("stage_full.html", SB_BUILD):
     print("==", build)
