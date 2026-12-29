@@ -277,9 +277,10 @@ async function fOpenLib(id){const m=lib.find(x=>x.id===id);if(!m)return;fClose()
     else f.url=fUrl=URL.createObjectURL(b);
     f.loading=false}catch(_){f.loading=false;f.err=true}
   if(fOpen!==f)return;
+  fdBack(f);
   render();fFollow()}   // the list may have changed while the file was on its way
 async function fOpenVault(path){const f=vFiles.find(x=>x.path===path);if(!f)return;fClose();
-  try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
+  try{const file=await f.h.getFile();fOpen={src:"vault",path,name:f.name+".md",type:"md",text:await file.text(),mod:file.lastModified,at:file.lastModified,size:file.size};fEdit=false;fDirty=false;fdBack(fOpen);render();scrollTo(0,0)}catch(_){toast("مقدرتش أفتح الملف")}}
 function fClose(){if(fUrl){URL.revokeObjectURL(fUrl);fUrl=""}fOpen=null;fEdit=false;fDirty=false;fConfirm=""}
 let mammothP=null;
 function docxHtml(blob){mammothP=mammothP||new Promise((res,rej)=>{if(window.mammoth)return res(window.mammoth);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";s.integrity="sha384-/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y";s.crossOrigin="anonymous";s.onload=()=>res(window.mammoth);s.onerror=()=>{mammothP=null;rej(new Error("load"))};document.head.appendChild(s)});
@@ -298,9 +299,16 @@ let fSaving=false,fGoing=0;   // fGoing: files being deleted
 /* fOpen.text is the file as it is stored, fOpen.draft what is typed over it: only a save that worked makes the draft the text, so a redraw or
    another section loses nothing, and «إلغاء» shows what is really stored */
 async function fSave(){if(!fOpen||!fEdit||fSaving)return;const f=fOpen,ta=$("#fv-text"),sent=ta?ta.value:fText(f);fSaving=true;
-  try{if(f.src==="vault")await vaultWrite(f.path,sent);else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
-    f.text=sent;toast("اتحفظ");
-    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?"تم تعديل الملف من جهاز آخر. انسخ تعديلك ثم افتح الملف من جديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false;fFollow()}}
+  try{if(f.stale)throw new Error("moved");
+    if(f.src==="vault"){
+      // changed in Obsidian since it was opened: the new text is shown by «إلغاء», and is not written over
+      const now=await vaultRead(f.path,true);
+      if(now&&now.text!==f.text&&now.text!==sent){f.base=f.base||fdVer(f);Object.assign(f,{text:now.text,mod:now.mod,at:now.mod,stale:true});throw new Error("moved")}
+      f.mod=f.at=await vaultWrite(f.path,sent)}
+    else await fWrite(f,new Blob([sent],{type:F_MIME[f.type]}));
+    f.text=sent;delete f.base;toast("اتحفظ");
+    if(fText(f)===sent)fdDrop(f);
+    if(fOpen===f&&fText(f)===sent){delete f.draft;fDirty=false;fEdit=false;render()}}catch(e){toast(e&&e.message==="moved"?f.src==="vault"?"تم تعديل الملف من خارج الدفتر. انسخ تعديلك، ثم اضغط «إلغاء» لترى النص الجديد.":"تم تعديل الملف من جهاز آخر. انسخ تعديلك، ثم اضغط «إلغاء» لترى النص الجديد.":"ماتحفظش. جرّب تاني")}finally{fSaving=false;fFollow()}}
 const fVer=m=>m.path+"|"+(m.sha||"");   // which version of a file this is: in GitHub its sha changes, in an account its path
 const fText=f=>f.draft===undefined?f.text||"":f.draft;
 /* the file that is open for reading was changed on another device: show the new text, so that an edit starts from it. While it is being edited
@@ -317,7 +325,7 @@ function fGrow(again){const t=$("#fv-text");if(!t||again&&t.scrollHeight<=t.clie
 async function fDownload(f=fOpen){if(!f)return;try{let b;if(f.src==="vault")b=new Blob([f.text],{type:"text/markdown"});else b=await blobGet(f.path,F_MIME[f.type],f.sha);
   const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){toast("مقدرتش أنزّله")}}
 async function fDelete(id){const m=lib.find(x=>x.id===id);if(!m)return;fGoing++;
-  try{await fRemove(m);if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}finally{fGoing--}}
+  try{await fRemove(m);fdDrop({src:"lib",id});if(fOpen&&fOpen.id===id)fClose();toast(`اتمسح «${clip(m.name,30)}»`);render()}catch(_){toast("ماتمسحش. جرّب تاني")}finally{fGoing--}}
 const fAgo=ms=>{if(!ms)return"";const d=ymd(new Date(ms));return d===today()?"النهارده":d===daysAgo(1)?"امبارح":fmtShort(d)};
 function filesView(){if(fOpen)return readerView();
   const q=fQuery.trim().toLowerCase();const L=lib.filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -373,9 +381,9 @@ document.addEventListener("click",async e=>{if(view!=="notes"||notesMode!=="file
   if(b.dataset.fmenu){const id=b.dataset.fmenu;openMenu(b,`<button type="button" role="menuitem" data-fopen="${esc(id)}"><span>افتحه</span></button><button type="button" role="menuitem" data-fdlid="${esc(id)}"><span>نزّله</span></button><button type="button" role="menuitem" class="danger" data-fdelask="${esc(id)}"><span>امسحه</span></button>`,"الملف");return}
   if(b.dataset.fdlid){const m=lib.find(x=>x.id===b.dataset.fdlid);if(m)fDownload(m);return}
   if(b.dataset.fdelask){const m=lib.find(x=>x.id===b.dataset.fdelask);if(!m)return;fOpenLib(m.id).then(()=>{fConfirm=m.id;render()});return}
-  if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fClose();render();return}
+  if(b.dataset.fback){if(fDirty&&b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent="فيه تعديل مش محفوظ. ارجع برضه؟";return}fdDrop(fOpen);fClose();render();return}
   if(b.dataset.fedit){fEdit=true;render();const t=$("#fv-text");if(t){t.focus();fGrow()}return}
-  if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen)delete fOpen.draft;render();fFollow();return}
+  if(b.dataset.fcancel){fEdit=false;fDirty=false;if(fOpen){fdDrop(fOpen);delete fOpen.draft;delete fOpen.base;delete fOpen.stale}render();fFollow();return}
   if(b.dataset.fsave){fSave();return}
   if(b.dataset.fdl){fDownload();return}
   if(b.dataset.fdel){if(fConfirm!==b.dataset.fdel){fConfirm=b.dataset.fdel;render();return}fDelete(b.dataset.fdel);return}

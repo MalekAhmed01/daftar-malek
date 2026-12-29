@@ -21,7 +21,9 @@ async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
   try{if(x.kind==="note"){if(!await restoreNote(x))return}
     else if(x.kind==="video"){await ctRestoreVideo(x)}
     else{if(x.data&&x.data.parentId&&!tasks.some(t=>t.id===x.data.parentId))x.data=Object.assign({},x.data,{parentId:""});
-      await col.doc(x.oid).set(x.data);for(const s of x.subs||[])await col.doc(s.id).set(s.data);
+      /* create: a copy that another device brought back first, and changed since, stays as it is (the demo's store has only set) */
+      const put=(id,d)=>{const r=col.doc(id);return (r.create||r.set)(d)};
+      await put(x.oid,x.data);for(const s of x.subs||[])await put(s.id,s.data);
       if(x.data&&x.data.parentId){await new Promise(r=>setTimeout(r,0));await syncParent(x.data.parentId)}}
     await trashCol.doc(xid).delete();toast("رجع ✓")}catch(_){toast("مارجعش، جرّب تاني")}}
 const WEEK=7*864e5;
@@ -35,7 +37,10 @@ async function saveSets(){const d=setDraft;if(!d)return;
     try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});await db.collection("config").doc("routine").set({items});
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
       areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();routineItems=items;renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
-let setsT=null;const queueSave=()=>{clearTimeout(setsT);setsT=setTimeout(saveSets,350)};
+let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
+const queueSave=()=>{clearTimeout(setsT);setsTyped=false;setsT=setTimeout(()=>{setsT=null;saveSets()},350)};
+/* the page is going away, or signing out */
+function setsFlush(){if(!setsT&&!setsTyped)return;clearTimeout(setsT);setsT=null;setsTyped=false;return saveSets()}
 document.addEventListener("change",e=>{const t=e.target;if(view==="settings"&&setDraft&&(t.dataset.sname!==undefined||t.dataset.skind||t.dataset.srt!==undefined))queueSave()});
 
 const BASE_AREAS=AREAS.map(a=>a.slice()), BASE_KINDS=JSON.parse(JSON.stringify(KINDS));
@@ -113,6 +118,7 @@ function settingsGroups(){
   ].filter(Boolean);
 }
 document.addEventListener("input",e=>{if(!setDraft)return;const t=e.target;
+  if(t.dataset.sname!==undefined||t.dataset.skind||t.dataset.srt!==undefined)setsTyped=true;
   if(t.dataset.sname!==undefined)setDraft.list[+t.dataset.sname][1]=t.value;
   if(t.dataset.skind){const [k,i]=t.dataset.skind.split("|");setDraft.kinds[k][+i][1]=t.value}
   if(t.dataset.srt)setDraft.routine[+t.dataset.srt].t=t.value});
