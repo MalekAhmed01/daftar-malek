@@ -16,7 +16,8 @@ window.say=o=>{Object.assign(s,o||{});if(L){if(o&&o.playlistIndex!=null)idx=o.pl
   parent.postMessage(JSON.stringify({event:'infoDelivery',info:s}),'*')};
 addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.event!=='command'){say();return}
   got.push([m.func,m.args]);const a=m.args[0];
-  if(m.func==='mute')s.muted=true;if(m.func==='unMute')s.muted=false;if(m.func==='setVolume')s.volume=a;if(m.func==='setPlaybackRate')s.playbackRate=a;
+  if(m.func==='mute')s.muted=true;if(m.func==='unMute')s.muted=false;if(m.func==='setVolume'&&!localStorage.deaf)s.volume=a;   // deaf: a phone, whose volume cannot be set
+ if(m.func==='setPlaybackRate')s.playbackRate=a;
   if(m.func==='seekTo')s.currentTime=a;if(m.func==='playVideo')s.playerState=1;if(m.func==='pauseVideo')s.playerState=2;
   if(m.func==='cuePlaylist'||m.func==='loadPlaylist'){idx=a.index;s.currentTime=a.startSeconds;s.playerState=m.func==='loadPlaylist'?1:5}
   if(m.func==='cueVideoById'||m.func==='loadVideoById'){s.currentTime=a.startSeconds;s.playerState=m.func==='loadVideoById'?1:5}
