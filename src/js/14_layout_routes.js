@@ -52,7 +52,9 @@ function ovReturn(from){
   let el=from.el;
   if(!el.isConnected){   // drawn again: the same id, or the same data-… with the same value
     const d=el.id?"#"+CSS.escape(el.id):[...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
-    el=d&&document.querySelector(el.tagName+d)}
+    // a task's title has no name of its own: its row has
+    const own=!d&&el.closest("[data-edit]");
+    el=d?document.querySelector(el.tagName+d):own&&document.querySelector(`#view [data-edit="${CSS.escape(own.dataset.edit)}"] .title`)}
   if(el&&el.getClientRects().length)el.focus({preventScroll:true})}
 // windows (task, note, search, labels, paper) take one step of «back» on the phone
 const OVS=["#overlay","#kmodal","#search-ov","#paper-ov","#klab","#bkread","#cap-back","#ct-ov","#ct-arch","#wv-ov","#ldov","#ldimp","#ibx"];let ovDepth=0,ovIgnore=0;

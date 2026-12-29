@@ -1,22 +1,36 @@
 /* #16: the page by keyboard. What draws the page calls these, also before this file has run, so they are functions. */
 
-/* A redraw makes new buttons, and the cursor falls to the top of the page. kbPlace notes the button it was on, kbReturn finds the same one again,
-   or the tick button of the row that came in its place (the task was finished or deleted). Only for who moves with the keyboard: :focus-visible */
+/* A redraw makes new buttons, and the cursor falls to the top of the page. kbPlace notes the button it was on, kbReturn finds the same one again.
+   If it is gone: a tick button gives the cursor to the tick button of the row that came in its place, any other button to its row's title, so that
+   a second Enter never finishes a task by mistake. Only for who moves with the keyboard: :focus-visible */
 function kbPlace(){
   const a=document.activeElement;
   if(!a||!a.closest||!a.closest("#view")||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable||!a.matches(":focus-visible"))return null;
-  const data=[...a.attributes].filter(x=>x.name.startsWith("data-")&&x.name!=="data-sure");
-  let sel=a.id?"#"+CSS.escape(a.id):data.length?a.tagName.toLowerCase()+data.map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(""):"";
-  const own=a.closest("[data-edit]");
-  if(!sel&&own)sel=`[data-edit="${CSS.escape(own.dataset.edit)}"] .title`;
-  const line=a.closest(".task,.sub");
-  return {sel,nth:sel?kbAll(sel).indexOf(a):-1,row:line?kbRows().indexOf(line):-1}}
+  const tick=!!a.dataset.toggle,line=kbLine(a,tick),done=!!line&&line.classList.contains("is-done"),sel=kbSel(a);
+  return {sel,done,tick,id:line?kbId(line):"",
+    nth:sel?kbAll(sel).indexOf(a):-1,row:line?kbRows(tick,done).indexOf(line):-1}}
+/* the row a button is in. The box «needs a day» has rows of its own, and places the cursor itself except after a tick */
+function kbLine(e,tick){return e.closest(tick?".task,.sub,.nd-row":".task,.sub")}
+/* the first tick button is the row's own: a task has those of its steps inside it too */
+function kbId(row){const b=row.querySelector("[data-toggle]");return b?b.dataset.toggle:""}
+/* what names this button: its id, or its data-…, without those that only say its state. «today» and «tomorrow» are one button that changes */
+function kbSel(a){
+  if(a.id)return "#"+CSS.escape(a.id);
+  const plan=a.dataset.plan||a.dataset.tomorrow;if(plan)return `:is([data-plan="${CSS.escape(plan)}"],[data-tomorrow="${CSS.escape(plan)}"])`;
+  const d=[...a.attributes].filter(x=>x.name.startsWith("data-")&&!/^data-(sure|plan-on)$/.test(x.name));
+  if(d.length)return a.tagName.toLowerCase()+d.map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join("");
+  const own=a.closest("[data-edit]");return own&&a.matches(".title")?`[data-edit="${CSS.escape(own.dataset.edit)}"] .title`:""}
 function kbAll(sel){return [...document.querySelectorAll("#view "+sel)].filter(e=>e.getClientRects().length)}
-function kbRows(){return kbAll(".task").concat(kbAll(".sub")).sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1)}
+/* after a tick only rows of the same kind count: open after an open one, so that a second Enter does not open a finished task again */
+function kbRows(tick,done){const l=kbAll(tick?":is(.task,.sub,.nd-row)":":is(.task,.sub)");return tick?l.filter(r=>r.classList.contains("is-done")===done):l}
 function kbReturn(p){
   if(!p||document.activeElement&&document.activeElement!==document.body)return;
-  const same=p.sel?kbAll(p.sel):[],rows=p.row<0?[]:kbRows();
-  const el=same[p.nth]||same[0]||(rows.length?rows[Math.min(p.row,rows.length-1)].querySelector("[data-toggle],button"):null);
+  // a finished task moves to another list with the same button: that is not where the cursor was
+  const line=e=>kbLine(e,p.tick),same=(p.sel?kbAll(p.sel):[]).filter(e=>!p.tick||!line(e)||line(e).classList.contains("is-done")===p.done);
+  let el=same[p.nth]||same[0];
+  if(!el&&p.row>=0){
+    const rows=kbRows(p.tick,p.done),mine=p.tick?null:rows.find(r=>kbId(r)===p.id),r=mine||rows[Math.min(p.row,rows.length-1)];
+    el=r?p.tick?r.querySelector("[data-toggle]"):r.querySelector(".title[role=button]")||r.querySelector("button"):kbAll(".title[role=button]")[0]}
   if(el)el.focus({preventScroll:true})}
 
 /* the open window or menu that has no Tab of its own. The others (the task window, the quick add, notes, content, the ledger…) keep the cursor by themselves */
@@ -24,7 +38,8 @@ function kbWin(){
   const up=e=>e&&!e.hidden&&e.getClientRects().length?e:null;
   const box=[...document.querySelectorAll(".welcome[role=dialog]")].filter(up).pop();
   return up(menuEl)||up(hdMenuEl)||box||["#search-ov","#paper-ov","#klab"].map(s=>up($(s))).find(Boolean)||
-    (aiOpen?up($("#ai-panel-in"))||up($("#ai-ov")):null)||(document.body.classList.contains("side-open")?up($("#side")):null)}
+    // the assistant is beside the page, which can still be used: only the cursor that is in it stays
+    (aiOpen&&(document.activeElement===document.body||$("#ai-ov").contains(document.activeElement))?up($("#ai-ov")):null)||(document.body.classList.contains("side-open")?up($("#side")):null)}
 const KB_CAN='a[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])';
 addEventListener("keydown",e=>{
   if(e.key!=="Tab"||e.defaultPrevented)return;

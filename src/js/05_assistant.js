@@ -193,7 +193,7 @@ async function aiSend(text){text=String(text||"").trim();if(!text||aiBusy)return
 /* closed: the cursor goes back to what opened it, or to the assistant's button when that is gone (it was in a menu) */
 let aiFrom=null;
 function aiShut(){aiOpen=false;const a=document.activeElement,lost=!a||a===document.body||!!a.closest("#ai-ov");paintAi();
-  if(lost){const b=aiFrom&&aiFrom!==document.body&&aiFrom.isConnected?aiFrom:$("#ai-fab");if(b)b.focus({preventScroll:true})}
+  if(lost){const b=aiFrom&&aiFrom!==document.body&&aiFrom.getClientRects().length?aiFrom:$("#ai-fab");if(b)b.focus({preventScroll:true})}
   aiFrom=null}
 function openAi(q,focusId){if(!aiOpen)aiFrom=document.activeElement;aiOpen=true;aiShowSet=false;aiFocus=focusId||"";paintAi();if(q&&aiCfg&&aiCfg.key)aiSend(q);else setTimeout(()=>{const t=$("#ai-text")||$("#ai-key");t&&t.focus()},30)}
 document.addEventListener("click",async e=>{
