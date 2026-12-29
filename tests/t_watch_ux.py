@@ -91,6 +91,7 @@ with touch(390, 844) as pg:
     inside = lambda s: pg.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1}", s)
     ok(inside("#view .wv-tabs [aria-pressed=true]"), "the open list is in sight in the row of lists"); ok(inside("#view [data-wv-newlist]"), "so is «new list»")
     pg.click("[data-wv-lmenu]"); ok(pg.evaluate(SMALL) == [], "a finger's size: " + str(pg.evaluate(SMALL))); pg.keyboard.press("Escape")
+    pg.evaluate("goView('watch:list/c_0')"); until(pg, "document.querySelector('#view [data-wv-sort]')"); ok(pg.evaluate(SMALL) == [], "the order and channel buttons too: " + str(pg.evaluate(SMALL)))
     pg.evaluate("wvCol().doc('l" + PL + "').set({kind:'list',ref:'" + PL + "',ytId:'',title:'A list',list:'c_0',addedAt:5,openedAt:0,done:false})"); until(pg, "watchList.length===7")
     pg.evaluate("wvOpen('l" + PL + "')"); player(pg).evaluate("say({playerState:1,currentTime:3723,duration:7800})"); until(pg, "wvTime===3723")
     for where in ("page", "full"):

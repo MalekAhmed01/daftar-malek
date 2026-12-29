@@ -122,4 +122,9 @@ def narrow(w, h):
         go(pg, "list/c_x7"); pg.evaluate("wvSetView('cols')")
         ok(until(pg, "(()=>{const r=document.querySelector('#view .wv-tabs [aria-pressed=true]').getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})()"), "the open list is in sight after changing the view")
 
-run(home, listed, columns, played, traps, all_done, (phone, (390, 844)), (narrow, (390, 844)))
+def neighbours(pg):
+    """next and previous go as the list was shown"""
+    many(pg); go(pg, "list/c_b"); pg.click("#view [data-wv-sort=old]"); pg.wait_for_timeout(150); n = names(pg); pg.locator("#view .wv-results .wv-card [data-wv-open]").first.click(); until(pg, "wvId"); title = lambda: pg.inner_text("#wv-root .wv-title")
+    ok(title() == n[0] and pg.is_disabled("[data-wv-prev]") and pg.is_enabled("[data-wv-next]"), "the first one shown has no previous, and has a next: %s" % title()); pg.click("[data-wv-next]"); ok(until(pg, "document.querySelector('#wv-root .wv-title').textContent==='%s'" % n[1]), "next is the second one shown: %s %s" % (title(), n[:3]))
+
+run(home, neighbours, listed, columns, played, traps, all_done, (phone, (390, 844)), (narrow, (390, 844)))

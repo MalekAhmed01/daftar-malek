@@ -92,6 +92,8 @@ function mdNew(ta,key){
 
 /* what lies over the text of a day: the row of buttons, and the timer bar and the tabs at the bottom. The line with the cursor is kept clear of them */
 function mdMargins(box){
+  /* writing on a phone on the watch page: the row of buttons stays over the top of the box (55_watch_writing.js) */
+  if(wvTyping&&box.ta.id==="w-text"){const b=box.el.querySelector(".md-bar");return b?{top:b.offsetHeight,bottom:0}:null}
   if(!box.el.classList.contains("md-day"))return null;
   const bar=box.el.querySelector(".md-bar"),low=["#pomo","#tabs"].map($).filter(e=>e&&!e.hidden&&getComputedStyle(e).position==="fixed").map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2);
   return {top:bar?bar.offsetHeight:0,bottom:low.length?innerHeight-Math.min(...low.map(r=>r.top)):0}}

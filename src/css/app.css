@@ -2390,10 +2390,16 @@ body.wv-held,body.wv-held *{cursor:grabbing!important;user-select:none!important
 .wv-edge:is([data-e="tl"],[data-e="tr"],[data-e="bl"],[data-e="br"]){width:18px;height:18px;top:auto;bottom:auto}.wv-edge[data-e^="t"]{top:-15px!important}.wv-edge[data-e^="b"]{bottom:-15px!important}
 .wv-edge:is([data-e="tl"],[data-e="bl"]){left:-19px}.wv-edge:is([data-e="tr"],[data-e="br"]){right:-19px}.wv-edge:is([data-e="bl"],[data-e="br"]){bottom:-19px!important}.wv-edge:is([data-e="tl"],[data-e="br"]){cursor:nwse-resize}.wv-edge:is([data-e="tr"],[data-e="bl"]){cursor:nesw-resize}
 .wv-mini{display:flex;align-items:center;gap:8px;height:44px;padding-inline:12px 4px}
-.wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-size{display:grid}
+.wv-mini-b{display:none}.wv-yt .wv-mini-b,.wv-mini-back{display:grid}
 .wv-mini button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:44px}
 .wv-mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13px}
 .wv-mini-shut{flex:none;width:44px}
+/* a narrow screen keeps the controls in the bar; a computer stands them beside the video (never over it), and the bar is left to the name and to drag by */
+.wv-rail{display:contents}
+@media (min-width:960px){
+  #wv-player.wv-float .wv-rail{display:flex;flex-direction:column;align-items:center;position:absolute;top:46px;left:0;width:44px}
+  #wv-player.wv-float .wv-rail button{width:44px}
+  #wv-player.wv-float .wv-screen{margin-left:44px;border-bottom-left-radius:0}}
 /* its first corner is beside an open side panel; where it was dragged to is the user's choice */
 html body.dz.dock-on:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--dockw,440px) + 16px)}
 html body.k-docked:not(.wv-moved) #wv-player.wv-float{--wv-l:calc(var(--kpane) + 16px)}
@@ -2408,12 +2414,15 @@ html body.has-wvmini .ct-pop{z-index:80}
 .wv-skip:not(:focus){clip-path:inset(50%);width:0;height:1px;overflow:hidden;padding:0;border:0;white-space:nowrap}
 /* the page ends above the small player, and the messages and the timer keep clear of it (--wv-h is its height) */
 body{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9));--wv-h:calc(46px + max(200px,(var(--wv-wide) - 2px)*9/16))}
+/* a computer: the video is what the controls beside it leave of the width, and always 16:9. 402 is the narrowest where that is 200 high */
+@media (min-width:960px){
+  body{--wv-wide:max(402px,min(var(--wv-w,var(--wv-def,402px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px)*16/9 + 46px));--wv-h:calc(46px + (var(--wv-wide) - 46px)*9/16)}
+  body.wv-afloat.has-pomo{--wv-wide:max(402px,min(var(--wv-w,var(--wv-def,402px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px - var(--pomo-h,64px))*16/9 + 46px))}}
 /* Spotify draws 152px in a box this size, and an empty strip under it in a taller one */
 body.wv-short{--wv-h:198px}
 /* the whole screen on a wide window: the writing fills it, the controls are along the bottom, and the video floats over the writing (never anything over the video) */
 body.wv-afloat:not(.wv-over){--wv-def:520px}
 /* the timer raises its lowest place: its largest size leaves room for that, or its bar would be above the window */
-body.wv-afloat.has-pomo{--wv-wide:max(280px,min(var(--wv-w,var(--wv-def,356px)),100vw/var(--wv-z,1) - 32px,(100dvh/var(--wv-z,1) - 140px - var(--pomo-h,64px))*16/9))}
 .wv-afloat.wv-full .wv-side{order:1}.wv-afloat.wv-full .wv-slot{display:none}.wv-afloat.wv-full .wv-notes{max-width:none}.wv-afloat.wv-full .wv-ctl{margin-top:0}
 html body.wv-afloat:not(.wv-over) #wv-player.wv-float{--wv-l:16px;--wv-b:calc(var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
 html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(--pomo-h,64px) + var(--wv-foot,64px) + 8px + env(safe-area-inset-bottom,0px))}
@@ -2431,7 +2440,7 @@ html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(-
   html body.has-wvmini.has-pomo:not(.lists-on) #news{bottom:calc(var(--wv-h) + var(--pomo-h,64px) + 24px)}}
 @media (max-width:959px){
   #wv-player.wv-float,html body.dz.dock-on #wv-player.wv-float,html body.k-docked #wv-player.wv-float{left:0;right:0;width:auto;border-radius:0;--wv-b:calc(77px + env(safe-area-inset-bottom,0px))}
-  body{--wv-h:246px}.wv-edge,.wv-mini-b.wv-mini-size{display:none!important}#wv-player.wv-float .wv-screen{border-radius:0}
+  body{--wv-h:246px}.wv-edge{display:none!important}#wv-player.wv-float .wv-screen{border-radius:0}
   body.has-pomo #wv-player.wv-float{--wv-b:calc(77px + var(--pomo-h,64px) + env(safe-area-inset-bottom,0px))}
   html:has(body.has-wvmini){scroll-padding-bottom:calc(84px + var(--wv-h,246px) + env(safe-area-inset-bottom,0px))}
   html body.has-wvmini{padding-bottom:calc(84px + var(--wv-h) + env(safe-area-inset-bottom,0px))!important}
@@ -2466,6 +2475,29 @@ html body.wv-afloat.has-pomo:not(.wv-over) #wv-player.wv-float{--wv-b:calc(var(-
   html body.has-wvmini .toast{left:calc(50% + 186px);max-width:calc(100vw - 396px);bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 /* messages keep off the video wherever it is (52_player.js measures it) */
 html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-msg)!important}
+/* writing on a phone (55_watch_writing.js): the page holds still, the video stays at its smallest allowed height, the writing takes the rest */
+.wv-bar [data-wv-written]{display:none}
+html body.wv-writing{overflow:hidden}
+html body.wv-writing .wv-bar [data-wv-written]{display:inline-flex;margin-inline-start:0;min-height:44px;min-width:44px}
+html body.wv-writing #view .wv-one{position:fixed;inset-inline:0;top:var(--wv-top,0px);height:var(--wv-vh,100dvh);z-index:68;box-sizing:border-box;display:flex;flex-direction:column;padding:8px 12px;background:var(--paper)}
+html body.wv-writing .wv-one :is(.wv-crumb,.wv-title,.wv-tools,.wv-drop){display:none}
+/* the writing's buttons stay while its lines move under them */
+html body.wv-writing .wv-one .wv-box .md-bar{position:sticky;top:0;z-index:2;background:var(--sheet)}
+/* very little height: the line being written before the heading and its buttons */
+html body.wv-tight .wv-one{padding-block:4px}
+html body.wv-tight .wv-one .wv-cols{gap:4px}
+html body.wv-tight .wv-one .wv-notes{padding:2px 8px}
+html body.wv-tight .wv-one .wv-bar{margin:0}
+html body.wv-tight .wv-one :is(.wv-bar h2,.md-bar){display:none}
+html body.wv-writing .wv-one .wv-cols{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+html body.wv-writing .wv-one .wv-side{display:block;flex:none}
+html body.wv-writing .wv-one .wv-slot:not(.sp){aspect-ratio:auto;height:200px}
+html body.wv-writing .wv-one .wv-notes{flex:1;min-height:0;display:flex;flex-direction:column}
+html body.wv-writing .wv-one .wv-box{flex:1;min-height:0;overflow-y:auto}
+html body.wv-writing .wv-one .wv-box .cm-scroller{max-height:none}
+html body.wv-kb .wv-one .wv-ctl{display:none}
+html body.wv-writing #wv-player.wv-inpage{position:fixed;z-index:69}
+.wv-afloat #wv-player .wv-mini-back{display:none}
 .md-pic{display:block;max-width:100%;height:auto;border-radius:var(--ct-r-md);margin-block:4px;text-indent:0}
 @media (max-width:1180px){.wv-row{grid-template-columns:repeat(3,minmax(0,1fr))}.wv-row>:nth-child(4){display:none}.wv-lays span,.wv-hint{display:none}}
 @media (max-width:860px){.wv-cols{grid-template-columns:minmax(0,1fr)}
@@ -2486,7 +2518,7 @@ html body.wv-lift.wv-lift.wv-lift :is(.toast,#news,.ct-pickbar){bottom:var(--wv-
 @media (max-width:959px){html body.wv-full #pomo.pomo{bottom:0!important}}
 @media (pointer:coarse){.wv-hint{display:none}.wv-touch{display:inline}.wv-touch label{text-decoration:underline;color:var(--accent);display:inline-block;min-height:44px;line-height:44px}
   html body #view .wv-ctl #wv-vol{display:none}
-  .wv .btn,.wv-lists .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
+  .wv .btn,.wv-lists .chip,.wv-filter .chip,.wv-picks .chip,.pop .wv-line,.wv-seg button,.wv-more,.wv-path button,#wv-q{min-height:44px}.wv .wv-ic,.wv .wv-lays button{width:44px;min-height:44px}.wv-dots,.wv-ctl button,.wv-mini-b{width:44px;height:44px}.wv-path button{line-height:32px}}
 
 /* money ledger */
 .ld-tabs{margin-bottom:12px}

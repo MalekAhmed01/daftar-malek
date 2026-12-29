@@ -92,6 +92,7 @@ function wvPlace(){
   const box=document.querySelector("#wv-player");if(!box)return;
   const v=wvPid&&wvItem();
   const slot=wvPid&&view==="watch"&&wvId===wvPid&&document.querySelector("#view .wv-slot");
+  if(wvTyping&&!slot)wvWriting(false);
   if(wvPid&&!slot&&!wvStarted&&!wvUsed){wvAuto=false;wvStop();return}
   const over=!!slot&&(wvStarted||wvUsed)&&wvCovered();
   /* a wide full screen is all writing, and the video floats over it */
@@ -103,7 +104,7 @@ function wvPlace(){
   const name=box.querySelector(".wv-mini-title");if(mini&&v&&name.textContent!==wvTitle(v))name.textContent=wvTitle(v);
   /* a very wide screen draws the page larger: what is measured is of the screen, what is written is of the page (ctZoom) */
   const r=slot&&!mini&&slot.getBoundingClientRect(),z=r?ctZoom():1;
-  const to=r?{top:(r.top+scrollY)/z+"px",left:(r.left+scrollX)/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
+  const to=r?{top:(r.top+(wvTyping?0:scrollY))/z+"px",left:(r.left+(wvTyping?0:scrollX))/z+"px",width:r.width/z+"px",height:r.height/z+"px"}:{top:"",left:"",width:"",height:""};
   for(const k in to)if(box.style[k]!==to[k])box.style[k]=to[k]}
 /* a narrow or a low screen has no room to float it over the writing: the two stay apart there */
 function wvAfloat(){return wvFull&&innerWidth>=960&&!document.body.classList.contains("wv-low")}
@@ -129,14 +130,15 @@ function wvDragTo(left,top){
   if(Math.abs(left-r.left)>1&&innerWidth-2*m>r.width)wvSeat.fx=part(left-m,innerWidth-2*m-r.width);
   if(Math.abs(top-r.top)>1&&innerHeight-2*m>r.height)wvSeat.up=part(innerHeight-m-r.height-top,innerHeight-2*m-r.height);
   wvSeat.moved=true;wvPlace()}
-function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(280,w/ctZoom())));wvPlace()}
+function wvWide(w){wvSeat.w=Math.round(Math.min(4000,Math.max(402,w/ctZoom())));wvPlace()}
 function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}catch(_){}}
 /* moved by its bar, sized from its edges. They are beside the frame, never over it; while one is held the frame lets the mouse pass */
 {const p=document.querySelector("#wv-player");
   p.addEventListener("pointerdown",e=>{
     if(wvHold&&wvHold.on)return;   // a second finger
     const edge=e.target.closest(".wv-edge"),bar=e.target.closest(".wv-mini");
-    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
+    /* a mouse moves it from anywhere on the bar, buttons too: they leave little else to hold. A finger's small slip on a button stays a press */
+    if(e.button||!p.classList.contains("wv-float")||wvCorner()||wvSide()||!edge&&(!bar||e.pointerType!=="mouse"&&e.target.closest(".wv-mini-b,.wv-mini-shut")))return;
     wvHold={id:e.pointerId,x:e.clientX,y:e.clientY,r:p.getBoundingClientRect(),e:edge?edge.dataset.e:"",on:false}});
   addEventListener("pointermove",e=>{
     const h=wvHold;if(!h||e.pointerId!==h.id)return;
@@ -157,14 +159,7 @@ function wvSeatKeep(){try{localStorage.setItem("wvSeat",JSON.stringify(wvSeat))}
   p.addEventListener("keydown",e=>{
     const d={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0]}[e.key];
     if(!d||!e.target.closest(".wv-mini-title")||wvCorner()||wvSide())return;
-    e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});
-  p.addEventListener("click",e=>{
-    if(!e.target.closest("[data-wv-size]")||wvCorner())return;
-    const r=p.getBoundingClientRect(),w=[356,520,720].find(x=>x>r.width+8)||356;
-    wvWide(w);if(w>356&&p.getBoundingClientRect().width<=r.width+8)wvWide(356);   // no room for a larger one
-    /* one that was never moved keeps its first corner, beside an open side panel */
-    if(wvSeat.moved){const n=p.getBoundingClientRect();wvDragTo(r.left+(r.width-n.width)/2,r.bottom-n.height)}
-    wvSeatKeep()})}
+    e.preventDefault();e.stopPropagation();const r=p.getBoundingClientRect();wvDragTo(r.left+d[0],r.top+d[1]);wvSeatKeep()});}
 /* the page was drawn again, or changed its size */
 {const again=()=>{
     if(wvPid){wvPlace();return}

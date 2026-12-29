@@ -141,6 +141,12 @@ function wvListHead(){
   const tab=(k,n)=>`<button type="button" data-wv-tab="${esc(k)}" aria-pressed="${wvTab===k}">${n}</button>`;
   return `<div class="wv-head"><h2 dir="auto">${esc(wvListName(wvList))}</h2>${wvList==="none"?"":`<button type="button" class="btn wv-ic" data-wv-lmenu="${esc(wvList)}" aria-haspopup="menu" aria-label="خيارات القائمة">${wvIcon("more")}</button>`}
     ${wvHears(wvList)?`<span class="wv-kind">${wvIcon("listen")}قائمة استماع</span>`:`<div class="wv-seg" role="group" aria-label="عرض">${tab("","للمشاهدة")}${tab("done","انتهيت منها")}</div>`}</div>`}
+/* a list (newest first) as it is shown: one channel, or all, in the chosen order */
+function wvOrder(all,sort,chan){
+  const l=all.filter(x=>!chan||x.channel===chan);
+  /* a length is known only after the first playing: those without one go last */
+  if(sort==="old")l.reverse();else if(sort==="short"){const len=x=>wvKind(x)==="video"&&x.dur||Infinity;l.sort((a,b)=>len(a)===len(b)?0:len(a)-len(b))}
+  return l}
 function wvResults(){
   const q=wvQ.trim().toLowerCase(),noted=new Set(notes.filter(n=>(n.text||"").trim()).map(n=>n.id));
   const grid=(l,row)=>`<div class="wv-grid${row?" wv-row":""}">${l.map(x=>wvCard(x,noted.has("n"+x.id))).join("")}</div>`,none=t=>`<div class="empty wv-empty">${t}</div>`;
@@ -148,9 +154,7 @@ function wvResults(){
   if(wvList||q){
     const all=(wvList?wvIn(wvList):[...watchList].sort(newest)).filter(x=>(!wvList||wvDoneIs(x)===(wvTab==="done"&&!wvHears(wvList)))&&(!q||(wvTitle(x)+" "+(x.channel||"")).toLowerCase().includes(q)));
     const chans=wvList?[...new Set(all.map(x=>x.channel).filter(Boolean))]:[],chan=chans.length>1&&chans.includes(wvChan)?wvChan:"";
-    const l=all.filter(x=>!chan||x.channel===chan);
-    /* a length is known only after the first playing: those without one go last */
-    if(wvList&&wvSort==="old")l.reverse();else if(wvList&&wvSort==="short"){const len=x=>wvKind(x)==="video"&&x.dur||Infinity;l.sort((a,b)=>len(a)-len(b)||0)}
+    const l=wvList?wvOrder(all,wvSort,chan):all;
     const chip=(key,val,name,on)=>`<button type="button" class="chip" data-wv-${key}="${esc(val)}" aria-pressed="${on}" dir="auto">${esc(name)}</button>`;
     const sorts=wvList&&all.length>1?`<div class="wv-filter" role="group" aria-label="الترتيب">${[["new","الأحدث"],["old","الأقدم"],["short","الأقصر"]].map(([k,n])=>chip("sort",k,n,wvSort===k)).join("")}</div>`:"";
     const by=chans.length>1?`<div class="wv-filter" role="group" aria-label="القناة">${chip("chan","","كل القنوات",!chan)}${chans.map(c=>chip("chan",c,c,chan===c)).join("")}</div>`:"";
@@ -202,12 +206,14 @@ function wvPlayerPage(v,x){
         <h2 class="wv-title" dir="auto"></h2>
         <div class="wv-tools"></div>
       </div><div class="wv-notes">
-        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button>`}</div>
+        <div class="wv-bar"><h2>الملاحظات</h2>${sp?"":`<span class="wv-hint">⌘ أو Ctrl مع سهم على سطر فارغ يكتب الدقيقة</span><button type="button" class="btn" data-wv-stamp="1">إضافة الدقيقة</button><button type="button" class="btn" data-wv-written="1">إنهاء الكتابة</button>`}</div>
         <div class="wv-box"></div>
         <p class="wv-drop">اسحب صورة وأفلتها على الملاحظات<span class="wv-touch"> أو <label>اختيار من الهاتف<input type="file" id="wv-file" accept="image/*" hidden></label></span></p>
       </div></div></div>`;
     root=v.querySelector("#wv-root")}
-  const list=wvListOf(x),l=wvIn(list||"none").filter(y=>!wvDoneIs(y)||y===x),i=l.indexOf(x),q=s=>root.querySelector(s);
+  const list=wvListOf(x),as=wvKept["watch/list/"+(list||"none")]||{},rest=wvIn(list||"none").filter(y=>!wvDoneIs(y)||y===x);
+  /* next and previous go as the list was last shown */
+  const l=wvOrder(rest,as.sort,x.channel===as.chan?as.chan:""),i=l.indexOf(x),q=s=>root.querySelector(s);
   wvPut(q(".wv-path"),`<button type="button" data-wv-go="">المشاهدة</button>${list?`<i aria-hidden="true">/</i><button type="button" data-wv-go="list/${esc(list)}" dir="auto">${esc(wvListName(list))}</button>`:""}`);
   q("[data-wv-back]").setAttribute("aria-label","رجوع إلى "+(list?wvListName(list):"المشاهدة"));
   for(const [s,y] of [["[data-wv-prev]",l[i-1]],["[data-wv-next]",l[i+1]]]){q(s).dataset.to=y?y.id:"";q(s).disabled=!y}
@@ -256,6 +262,9 @@ document.addEventListener("fullscreenchange",()=>{if(wvBig&&!document.fullscreen
 /* asked before any window has closed itself: the same Escape does not also leave the full screen */
 addEventListener("keydown",e=>{if(e.key==="Escape")wvEsc=wvFull&&!wvCovered()&&!menuEl},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wvEsc&&wvFull&&!e.defaultPrevented)wvUnfull()});
+
+/* the window of a new link, with the open list chosen: from the page's button, and from a phone's «+» (07_shell_nav.js) */
+function wvAddOpen(){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
 
 /* ---------- the player's controls, under it and in the small player. Spotify's has its own, and takes no orders without its script */
 function wvControls(k){
@@ -405,7 +414,7 @@ document.addEventListener("click",e=>{
   else if(has("wvDone"))wvSetDone(d.wvDone);
   else if(has("wvDel"))wvRemove(d.wvDel);
   else if(has("wvNewlist"))wvShow({kind:"list"});
-  else if(has("wvAdd")){if(wvList)wvAddList=wvList==="none"?"":wvList;wvShow({kind:"add"})}
+  else if(has("wvAdd"))wvAddOpen();
   else if(has("wvPick")){wvAddList=d.wvPick;wvWin.typing=false;wvPicks();const c=document.querySelector('#wv-ov [data-wv-pick][aria-pressed="true"]');if(c)c.focus()}
   else if(has("wvNewin")){wvWin.typing=true;wvPicks();document.querySelector("#wv-newlist").focus()}
   else if(has("wvWinshut"))wvShut();

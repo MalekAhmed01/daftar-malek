@@ -6,6 +6,7 @@ var watchList=[],wvLists=[],wvAdd="",wvAddList="",wvErr="",wvText="",wvBase="",w
 var wvId="",wvList="",wvTab="",wvTabAt="",wvQ="",wvFull=false,wvBig=false,wvInApp=false,wvLeaving=false,wvKept={},wvLost={},wvComposing=false,wvEsc=false,wvWin=null,wvMoving="",wvSeen={},wvLookT=0;
 /* what a list or a search shows: its order, one channel, and how many so far */
 var wvSort="new",wvChan="",wvShown=20,wvViewNow="";
+var wvTyping=false;
 var WV_HOST="https://www.youtube.com",WV_YT=/^[\w-]{11}$/;
 /* a playlist that can be embedded: a mix (RD…) and «watch later» or «liked» (WL, LL) cannot */
 var WV_LIST=/^(PL|UU|FL|OLAK5uy_)[\w-]{10,60}$/,WV_SP=/^(track|album|playlist|episode|show)\/[A-Za-z0-9]{22}$/;
@@ -16,7 +17,7 @@ function wvKind(v){return v.kind||"video"}
 function wvSeatRead(){
   let b=null;try{b=JSON.parse(localStorage.getItem("wvSeat"))}catch(_){}
   const part=x=>Number.isFinite(x)&&x>=0&&x<=1?x:0;
-  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?b.w:0,moved:!!(b&&(b.moved||b.fx||b.up))}}
+  return {fx:part(b&&b.fx),up:part(b&&b.up),w:b&&Number.isFinite(b.w)&&b.w>=280&&b.w<=4000?Math.max(402,b.w):0,moved:!!(b&&(b.moved||b.fx||b.up))}}
 var wvSeat=wvSeatRead(),wvHold=null;
 /* the sound a person set: every player starts with it, after a reload too. null: nothing was set, the player keeps its own */
 function wvSoundRead(){
