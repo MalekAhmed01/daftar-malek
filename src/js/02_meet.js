@@ -40,7 +40,7 @@ const ABOUT_SPAN=/(^|\s)(ال)?(مراجع[ةه]|امتحان|امتحانات|�
 const ABOUT_DAY=new RegExp(ABOUT+"$"),ABOUT_PAST=new RegExp(ABOUT+"(?:\\s\\S+)?$");
 /* places and events named after a date: «شارع 26 يوليو», and 6 October is also a city */
 const NAMED_DATE=/(^|\s)(ال)?(ثور[ةه]|حرب|شارع|كوبري|محور|مدين[ةه]|ميدان|جامع[ةه]|مستشفى|طريق)$/;
-const NAMED_6OCT=/(^|\s)(ال)?(مشوار|زيار[ةه]|معرض|فرع|مكتب|مصنع|سكن|شق[ةه]|عياد[ةه]|مول|سفر|جنب)$/;
+const NAMED_6OCT=/(^|\s)(ال)?(توصيل|[أا]وردر|معاين[ةه]|عن|مشوار|زيار[ةه]|معرض|فرع|مكتب|مصنع|سكن|شق[ةه]|عياد[ةه]|مول|سفر|جنب)(?=\s|$)/;
 /* after «يوم 5»: it counts something, or is a day of a challenge, or a month we do not read */
 const NOT_A_DAY=new RegExp("^(?:من(?! (?:فضلك|غير|الساع[ةه]|[0-9٠-٩]))|دقيق[ةه]|دقائق|دقايق|ساع[ةه]|ساعات|يوم|أيام|صفح[ةه]|صفحات|كيلو|كم|لتر|مر[ةه]|مرات|"+
   "في (?:ال)?(?:تحدي|كورس|برنامج|رحل[ةه]|سلسل[ةه])|رمضان|شوال|شعبان|رجب|محرم|صفر|ربيع|جمادى|ذو|اللي فات|الماضي|السابق)(?=\\s|$)");
@@ -53,7 +53,7 @@ const AFTER_MONTH=new RegExp("^(?:ال|(?:رمضان|شعبان|رجب|شوال|
 const hideNum=s=>s.replace(/[0-9٠-٩]/g,d=>String.fromCharCode(0xE000+d.charCodeAt(0)));
 const showNum=s=>s.replace(/[\uE030-\uE039\uE660-\uE669]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xE000));
 /* the text says an hour: only then is «3/4» of a meeting a date and not a fraction */
-const HOUR_SAID=/ساع[ةه]\s*[\d٠-٩]|[\d٠-٩][:.][\d٠-٩]{2}|[\d٠-٩]\s*(?:ص|م|صباح|الصبح|الضهر|الظهر|العصر|المغرب|بالليل|بليل|مساء|am|pm)|[\d٠-٩]\/[\d٠-٩]+(?:\s.*)?\s[\d٠-٩]{1,2}(?:\s|$)/i;
+const HOUR_SAID=/ساع[ةه]\s*[\d٠-٩]|[\d٠-٩][:.][\d٠-٩]{2}|[\d٠-٩]\s*(?:ص|م|صباح|الصبح|الضهر|الظهر|العصر|المغرب|بالليل|بليل|مساءً?|am|pm)(?=[\s،,.؟?!！]|$)|[\d٠-٩]\/[\d٠-٩]+(?:\s.*)?\s[\d٠-٩]{1,2}(?:\s|$)/i;
 const meetDate=(s,now)=>arDate(s,now,MEET_RE.test(s)&&HOUR_SAID.test(s));
 function arDate(s,now,free){
   const n=s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -74,7 +74,7 @@ function arDate(s,now,free){
   if(m){
     const d=+m[6],mo=m[7]?AR_MONTHS[m[7]]:+(m[9]||m[11]),y=+(m[8]||m[12]||0),year=y&&y<100?2000+y:y;
     const said=!!(m[2]||m[3]||m[4]||m[5]),pre=before(m),slash=!!m[10]&&!said&&!year;
-    const other=m[7]&&!said&&(NAMED_DATE.test(pre)||(d===6&&mo===10&&NAMED_6OCT.test(pre)));
+    const other=m[7]&&((!said&&NAMED_DATE.test(pre))||(d===6&&!m[4]&&!m[5]&&mo===10&&NAMED_6OCT.test(pre)));
     // «الخميس 5-6» is five to six o'clock
     const hours=m[10]==="-"&&!year&&!m[2]&&!m[5]&&!(free&&/الساع[ةه]/.test(after(m)));
     const plain=hours||(slash&&!free&&(d<=12||mo>12||["24/7","16/9","21/9"].includes(d+"/"+mo)));
@@ -92,6 +92,8 @@ function arDate(s,now,free){
   m=at("(?:(?:في|بتاريخ) )?ل?يوم (\\d{1,3})( (?:(?:من|في) )?(?:هذا )?الشهر(?: "+AR_NEXT+"| ده| دا| الحالي| هذا)?)?");
   if(m){
     if(/(^|\s)كل$/.test(before(m))||NOT_A_DAY.test(after(m)))return keep(m);
+    // «يوم 5 من 30» counts days; in a meeting «يوم 15 من 3 ل 5» is its hours
+    if(!MEET_RE.test(s)&&/^من [0-9٠-٩]/.test(after(m)))return keep(m);
     const mon=m[3]||"",next=new RegExp(AR_NEXT).test(mon),only=next||/هذا|ده|دا$|الحالي/.test(mon);
     if(!range(m))for(let i=next?1:0;i<(next?2:only?1:12);i++){
       const f=new Date(base.getFullYear(),base.getMonth()+i,1),x=real(f.getFullYear(),f.getMonth()+1,+m[2]);
@@ -102,7 +104,7 @@ function arDate(s,now,free){
   if(m){
     const next=after(m),two=/ين$/.test(m[3]),one=!m[2]&&!two,week=/سبوع|سابيع/.test(m[3]),month=/شه/.test(m[3]);
     const ends=!next||/[،,.:]$/.test(m[0])||/^[!！)]/.test(next)||DAY_PART.test(next);
-    const alone=one?/^(يوم|[أا]سبوع|شهر)$/.test(m[3])&&(ends||!(week?/^(ال|طويل|صعب|كامل)/:month?AFTER_MONTH:AFTER_DAY).test(next)):true;
+    const alone=one?/^(يوم|[أا]سبوع|شهر)$/.test(m[3])&&(ends||!(week?/^(ال|طويل|صعب|كامل)/:month?AFTER_MONTH:AFTER_DAY).test(next)&&(week||month||!before(m))):true;
     if(alone&&!/^(من|ما)(\s|$)/.test(next)){
       const k=(m[2]?+m[2]||AR_NUM[m[2]]||0:1)*(two?2:1);
       if(!k)return {bad:true};
