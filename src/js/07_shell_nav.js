@@ -116,7 +116,7 @@ function qaParseDay(s,now){const W="(^|\\s)(%s)(?=[\\s،,.:؟?!！]|$)[،,.:؟?]
   const plusDays=n=>ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+n)),today0=plusDays(0);
   const tryW=(re,day)=>{const r=new RegExp(W.replace("%s",re));if(r.test(s)){return [day,s.replace(r," ").replace(/\s+/g," ").trim()]}return null};
   const ar=()=>{const w=arDayWord(s);return w&&[plusDays(w[0]),w[1]]};
-  const written=()=>{const w=arDate(s,now);return w&&w.day?[ymd(w.day),w.rest]:null};
+  const written=()=>{const w=arDate(s,now);return w&&w.day?[ymd(w.day),showNum(w.rest)]:null};
   return tryW("بعد بكره|بعد بكرة",plusDays(2))||tryW("بكره|بكرة|بكرا",plusDays(1))||tryW("النهارده|النهاردة",today0)||ar()||written()||
     DAYW.reduce((acc,names,dow)=>acc||tryW("(?:يوم )?(?:"+names.join("|")+")(?! (?:اللي فات|الماضي|السابق))",(()=>{for(let i=1;i<=7;i++){const d=plusDays(i);if(new Date(d+"T12:00").getDay()===dow)return d}})()),null)||[null,s]}
 /* What the quick boxes read in a title (#37): the day, a deadline («قبل الخميس»), and the title without them.
@@ -129,10 +129,11 @@ function qaDates(s,now){
     // the longest words right after «قبل» that are nothing but a date
     const tail=s.slice(b.index+b[0].length).trim().split(/\s+/),head=s.slice(0,b.index).trim(),t0=ymd(now);
     for(let k=Math.min(tail.length,6);k&&!due;k--){
-      const [d,left]=qaParseDay(tail.slice(0,k).join(" "),now),after=tail.slice(k).join(" ");
-      if(d&&d>t0&&!left&&(head||after)&&!NOT_A_DAY.test(after)){due=d;rest=(head+" "+after).trim()}}}
+      const words=tail.slice(0,k).join(" "),[d,left]=qaParseDay(words,now),after=tail.slice(k).join(" ");
+      const stop=/^ل?يوم [\d٠-٩]+$/.test(words)?NOT_A_DAY:/^(اللي فات|الماضي|السابق)(?=\s|$)/;
+      if(d&&d>t0&&!left&&(head||after)&&!stop.test(after)){due=d;rest=(head+" "+after).trim()}}}
   const [day,title]=qaParseDay(rest,now);
-  const w=day||due?null:arDate(rest,now,MEET_RE.test(rest));
+  const w=day||due?null:meetDate(rest,now);
   return {day:day||"",due,rest:day&&title?title:rest,unread:!!(w&&w.bad)}}
 /* the day the new task gets: the one written, the one chosen in the box, or none when a date was written but not read */
 const qaDayFor=(r,chosen,picked)=>r.day||(r.unread&&!picked?"":chosen);
