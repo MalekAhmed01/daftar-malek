@@ -149,7 +149,7 @@ function anHabits(){
 function analyticsPage(){
   const tab=(k,n)=>`<button type="button" class="chip" data-antab="${esc(k)}" aria-pressed="${anTab===k}">${n}</button>`;
   if(anTab==="report"&&!dsOn())anTab="month";/* the sheet was switched off under it */
-  return `<div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}${dsOn()?tab("report","تقرير الشهر"):""}${dsOn()&&dsLoaded?`<button type="button" class="chip an-day-sheet" data-dsopen="1">الشيت اليومي</button>`:""}</div>`+(anTab==="week"?weekView():anTab==="report"?monthReport():analyticsView())}
+  return `<div class="an-top"><div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}${dsOn()?tab("report","تقرير الشهر"):""}</div>${dsOn()&&dsLoaded?`<button type="button" class="btn an-day-sheet" data-dsopen="1">فتح الشيت اليومي</button>`:""}</div>`+(anTab==="week"?weekView():anTab==="report"?monthReport():analyticsView())}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-antab]");if(!el)return;anTab=el.dataset.antab;render();
   const again=document.querySelector(`#view [data-antab="${anTab}"]`);if(again)again.focus({preventScroll:true})});
 function analyticsView(){
