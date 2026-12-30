@@ -426,11 +426,12 @@ in the day by hand (all of these show, even past five), then important, repeatin
 The number in the menu and at the top of the page is what shows. Two days are kept on a task, each written with something the user did (`fdPrep`):
 
 - `pick`: the day it was put in «اليوم» by hand, from anywhere in the page or with «إلى اليوم» in the line. Tasks added with `scripts/daftar_tasks.py` do not get it.
-- `out`: the day it left «اليوم»: finished, put off, skipped, or sent to the client. Until midnight it keeps its place among the five, so nothing comes up
-  instead of it and the day only gets shorter. `daftar_tasks.py` writes it too. A deleted task leaves its place empty for the next one.
+- `out`: the day it left the five: finished, put off, skipped, or sent to the client. Until midnight its place stays empty, so nothing comes up
+  instead of it and the day only gets shorter. A task that waited under the line has no place to keep and does not get it. A task that is deleted, or finished
+  or moved with `scripts/daftar_tasks.py`, gets no mark either (only the page knows which five show), so the next one takes its place.
 
 What is under «إن بقي وقت» is still planned for the day: it counts as put off at midnight, and after 3 days goes to «تحتاج إلى موعد» like any other task.
-The «late» heap and its button that moved everything to today are gone.
+The daily sheet judges a day against five at most, so what waited does not make it low (`dsStats`). The «late» heap and its button that moved everything to today are gone.
 
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.

@@ -2,8 +2,8 @@
    «اليوم» opens with five tasks at most, and the others wait under «إن بقي وقت». Which is which is worked out when the page is drawn, like the box in
    48_needs_a_day.js: the page moves and writes nothing by itself, so two devices never disagree. Two days are kept on a task, each with something the user did:
      pick: the day it was put in «اليوم» by hand. It always shows on that day;
-     out:  the day it left «اليوم» (finished, put off, skipped, sent to the client). It keeps its place among the five until midnight, so nothing
-           comes up instead of it, and the day only gets shorter.
+     out:  the day it left the five (finished, put off, skipped, sent to the client). Its place stays empty until midnight, so nothing comes up
+           instead of it, and the day only gets shorter. One that waited under the line had no place, and gets no such mark.
    var and function: the first draw can come before this file runs. */
 var FD_MAX=5, fdOpen=false;
 /* shown however many there are: a deadline up to tomorrow, or put here by hand today */
@@ -15,15 +15,15 @@ function fdMissed(t){
   return s.size}
 /* must show, then important, then what repeats (it is for today only), then the other two priorities. Among equals, the one put off fewer times */
 function fdRank(t){return fdMust(t)?0:t.pri==="red"?1:t.repeat?2:t.pri==="black"||!t.pri?4:3}
-/* does a task that is not in «اليوم» any more keep a place? Not one that was put there by hand and taken out again: the place it took is given back.
+/* a task that left the five today: its place stays empty. Not one counted on another day (finished after midnight, 01_core.js nightFix).
    A finished repeating task leaves a copy of itself: the task keeps the place, not the copy too */
-function fdHolds(t){return t.out===today()&&!t.repeatOf&&(t.pick!==today()||t.status==="done"||inReview(t))}
+function fdLeft(t){return t.out===today()&&!t.repeatOf&&!(t.status==="done"&&t.doneDate&&t.doneDate!==today())&&!inToday(t)}
 function fdSplit(){
-  const day=tasks.filter(inToday),here=new Set(day);
-  const all=sortTasks([...day,...tasks.filter(t=>!here.has(t)&&fdHolds(t))]).map(t=>({t,rank:fdRank(t),missed:fdMissed(t)}));
+  const places=FD_MAX-tasks.filter(fdLeft).length;
+  const all=sortTasks(tasks.filter(inToday)).map(t=>{const rank=fdRank(t);return {t,rank,missed:rank?fdMissed(t):0}});
   all.sort((a,b)=>a.rank-b.rank||a.missed-b.missed);
   const front=[],rest=[];
-  all.forEach(({t,rank},i)=>{if(here.has(t))(i<FD_MAX||!rank?front:rest).push(t)});
+  all.forEach(({t,rank},i)=>(i<places||!rank?front:rest).push(t));
   return {front:sortTasks(front),rest:sortTasks(rest)}}
 /* {front, rest}: every task of «اليوم», once. A draw asks for it several times */
 function dayPlan(){return drawIx?drawMap("day",tasks,fdSplit):fdSplit()}
@@ -34,8 +34,12 @@ function fdPrep(data,old){
   if(window.evSrc==="undo")return data;
   const T=today(),t={...old,...data};
   if(data.planDate===T&&t.status!=="done"&&!("pick" in data))data={...data,pick:T};
-  if(old&&inToday(old)&&!inToday(t))data={...data,out:T};
+  /* whether it had a place is known only now: what is being saved can change its order */
+  if(old&&inToday(old)&&!inToday(t)){const out=dayPlan().front.includes(old)?T:"";if(out!==(old.out||""))data={...data,out}}
   return data}
+/* a task added to the five sends the last of them under the line: the message names it. was: the ids that showed before */
+function fdShown(){return new Set(dayPlan().front.map(t=>t.id))}
+function fdPushed(was){const t=dayPlan().rest.find(x=>was.has(x.id));return t?`، وانتقلت «${clip(t.title,24)}» إلى «إن بقي وقت»`:""}
 
 function fdBox(rest){
   return rest.length?`<section class="section fd ${fdOpen?"":"folded"}"><h2><button type="button" class="fold" data-fdfold="1" aria-expanded="${fdOpen}">${ARR}<span class="h-t">إن بقي وقت: ${rest.length}</span></button></h2>${fdOpen?rest.map(t=>row(t,{timer:true,rest:true})).join(""):""}</section>`:""}
@@ -45,14 +49,19 @@ function fdOver(some){
     :"لا مهام باقية في اليوم. خذ واحدة من «إن بقي وقت» إن أردت."}</div>`}
 async function fdUp(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;
-  const undo=undoMove(t),at=[...document.querySelectorAll("#view [data-fdup]")].findIndex(e=>e.dataset.fdup===id);
+  const undo=undoMove(t),was=fdShown(),all=()=>[...document.querySelectorAll("#view [data-fdup]")];
+  const at=all().findIndex(e=>e.dataset.fdup===id&&e===document.activeElement);
   /* only the mark: its day stays, or the days it was put off would look like none */
   if(!await write(id,{pick:today()}))return;
-  render();toast(`انتقلت «${clip(t.title,30)}» إلى مهام اليوم`+capHeld(),undo,id);
-  /* the keyboard stays where it was: on the task that took this one's place, or on the line */
-  if(at<0||document.activeElement!==document.body)return;
-  const l=[...document.querySelectorAll("#view [data-fdup]")],to=l[Math.min(at,l.length-1)]||document.querySelector("#view [data-fdfold]");
+  render();toast(`انتقلت «${clip(t.title,24)}» إلى مهام اليوم`+fdPushed(was)+capHeld(),undo,id);
+  /* the keyboard goes on from where it was (a redraw follows the task that moved): to the button that took this one's place, or to the line */
+  if(at<0)return;
+  const l=all(),to=l[Math.min(at,l.length-1)]||document.querySelector("#view [data-fdfold]");
   if(to)to.focus({preventScroll:true})}
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-fdfold]")){fdOpen=!fdOpen;render();const n=document.querySelector("[data-fdfold]");if(n)n.focus({preventScroll:true});return}
-  const b=e.target.closest("[data-fdup]");if(b)fdUp(b.dataset.fdup)});
+  const b=e.target.closest("[data-fdup]");if(!b)return;
+  /* the second tap of a double tap lands on the button that took this one's place, as in 48_needs_a_day.js */
+  const id=b.dataset.fdup;
+  if(e.detail&&id!==ndLast.id&&e.timeStamp-ndLast.at<400&&Math.hypot(e.clientX-ndLast.x,e.clientY-ndLast.y)<24)return;
+  ndLast={id,at:e.timeStamp,x:e.clientX,y:e.clientY};fdUp(id)});

@@ -105,18 +105,61 @@ def by_hand(build, w=1280):
         ok(front(pg) == ["red0", "red1", "red2", "red3", "x"], "it shows, and the day is still five: %s" % front(pg))
         ok(day(pg, -1) == t(pg, "x")["planDate"], "its day is as it was: a day missed is still counted")
         ok(rest(pg) == ["red4"], "the last of the five waits instead of it: %s" % rest(pg))
+        ok("تاسك x" in pg.inner_text("#toast") and "تاسك red4" in pg.inner_text("#toast"), "and the message names both: " + pg.inner_text("#toast"))
         undo(pg); ok(until(pg, "!tasks.find(t=>t.id==='x').pick") and until(pg, "!!document.querySelector('#view .fd [data-fdup=x]')") and front(pg) == ["red%d" % i for i in range(5)], "undo: as before")
         pg.evaluate("setDay('y',today())"); until(pg, "tasks.find(t=>t.id==='y').planDate===today()")
         ok("y" in front(pg), "a task given today by hand always shows")
         pg.evaluate("write('y',{planDate:plusDays(1)}).then(render)"); until(pg, "tasks.find(t=>t.id==='y').planDate===plusDays(1)")
-        ok(front(pg) == ["red%d" % i for i in range(5)], "taken out again: the place it took is given back: %s" % front(pg))
+        ok(front(pg) == ["red%d" % i for i in range(4)] and "red4" in rest(pg), "put off again: nothing takes its place, the same as any other: %s" % front(pg))
+        pg.evaluate("write('red4',{planDate:plusDays(3)}).then(render)"); until(pg, "tasks.find(t=>t.id==='red4').planDate===plusDays(3)")
+        ok(len(front(pg)) == 4 and not t(pg, "red4").get("out"), "one that waited in the line is put off: it had no place, so the five are as they were: %s" % front(pg))
         for i in range(6):
             pg.fill("#qa-title", "مكتوبة %d" % i); pg.press("#qa-title", "Enter"); until(pg, "tasks.some(t=>t.title==='مكتوبة %d')" % i)
+            if i == 0: ok(until(pg, "document.querySelector('#toast').innerText.includes('إن بقي وقت')"), "the message says which task it moved under the line: " + pg.inner_text("#toast"))
         ok(until(pg, "tasks.filter(t=>t.title.startsWith('مكتوبة')).every(t=>document.querySelector('#view .section:not(.fd) [data-edit=\"'+t.id+'\"]'))"), "six written for today by hand: all six show")
         ok(len(front(pg)) == 6 and nav(pg) == 6, "and only they do: %s" % len(front(pg)))
         # a task made for today by something else than the page's user has no such mark (scripts/daftar_tasks.py)
         put(pg, "tool", pri="red", planDate="@0"); pg.evaluate("render()")
         ok("tool" not in front(pg), "a task that arrives by itself waits under «إن بقي وقت»")
+
+def places(build):
+    """a place that was left stays empty, whatever changed on the task when it left. Found by the full review"""
+    with opened(build) as pg:
+        put(pg, "tom", pri="black", planDate="@0", due="@1"); put(pg, "rep", repeat={"days": [0, 1, 2, 3, 4, 5, 6]}, pri="black")
+        for i in range(6): put(pg, "red%d" % i, pri="red", planDate="@0", createdAt=OLD + "+%d" % i)
+        ready(pg, "red5"); ok(front(pg) == ["red0", "red1", "red2", "red3", "tom"], "setup: %s" % front(pg))
+        pg.evaluate("setDay('tom',plusDays(1))"); until(pg, "tasks.find(t=>t.id==='tom').planDate===plusDays(1)")
+        ok(front(pg) == ["red0", "red1", "red2", "red3"], "due tomorrow and put off to it: nothing takes its place: %s" % front(pg))
+        open_rest(pg); pg.click('#view .fd [data-fdup="rep"]'); until(pg, "!document.querySelector('#view .fd [data-fdup=rep]')")
+        ok(front(pg) == ["red0", "red1", "red2", "rep"], "a repeating task brought up from the line: %s" % front(pg))
+        pg.click('#view [data-toggle="rep"]'); until(pg, "tasks.find(t=>t.id==='rep').lastDone===today()"); pg.wait_for_timeout(300)
+        ok(front(pg) == ["red0", "red1", "red2"], "and finished: the one it moved down does not come back: %s" % front(pg))
+        # finished after midnight and counted on yesterday: not a task of today
+        pg.evaluate("applyDone(tasks.find(t=>t.id==='red0'),true).then(()=>write('red0',{doneDate:plusDays(-1)})).then(render)"); until(pg, "tasks.find(t=>t.id==='red0').doneDate===plusDays(-1)")
+        ok(front(pg) == ["red1", "red2", "red3"], "counted on yesterday: it takes no place from today: %s" % front(pg))
+    with opened(build) as pg:
+        for i in range(6): put(pg, "red%d" % i, pri="red", planDate="@0", createdAt=OLD + "+%d" % i)
+        put(pg, "old", pri="red", planDate="@3", out="@-1", pick="@-1"); put(pg, "none", pri="red"); ready(pg, "none")
+        ok(len(front(pg)) == 5, "marks of yesterday count for nothing: %s" % front(pg))
+        pg.evaluate("setDay('none',today())"); until(pg, "tasks.find(t=>t.id==='none').planDate===today()"); undo(pg); until(pg, "!tasks.find(t=>t.id==='none').planDate")
+        ok(len(front(pg)) == 5, "given today and taken back: it leaves no empty place: %s" % front(pg))
+        # the second tap of a double tap lands on the button of the task that took this one's place
+        for i in range(3): put(pg, "x%d" % i, pri="black", planDate="@0", createdAt=OLD + "+%d" % i)
+        until(pg, "tasks.some(t=>t.id==='x2')"); pg.evaluate("render()"); open_rest(pg); b = pg.locator("#view .fd [data-fdup]").first.bounding_box()
+        pg.mouse.dblclick(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); pg.wait_for_timeout(500)
+        ok(pg.evaluate("tasks.filter(t=>t.pick===today()).length") == 1, "a double tap brings one task up: %s" % pg.evaluate("tasks.filter(t=>t.pick===today()).map(t=>t.id)"))
+        pg.locator("#view .fd [data-fdup]").first.focus(); pg.keyboard.press("Enter"); until(pg, "tasks.filter(t=>t.pick===today()).length===2"); pg.wait_for_timeout(200)
+        ok(pg.evaluate("document.activeElement.matches('#view .fd [data-fdup]')"), "from the keyboard: on the next one's button, not in the task that moved")
+
+def sheet(build):
+    """the evening sheet asks «why» about a low day: what waits under the line does not make a day low"""
+    with opened(build) as pg:
+        for i in range(9): put(pg, "p%d" % i, planDate="@0")
+        ready(pg, "p8"); low = "dsStats(today()).low"
+        pg.evaluate("applyDone(tasks.find(t=>t.id==='p0'),true)"); until(pg, "tasks.find(t=>t.id==='p0').status==='done'")
+        ok(pg.evaluate(low), "nine planned and one done: a low day")
+        pg.evaluate("applyDone(tasks.find(t=>t.id==='p1'),true)"); until(pg, "tasks.find(t=>t.id==='p1').status==='done'")
+        ok(not pg.evaluate(low), "two of the five shown are done: not a low day, however many waited: %s" % pg.evaluate("dsStats(today())"))
 
 def elsewhere(build):
     """the places that take «the first task of today», and the copy for paper"""
@@ -151,6 +194,6 @@ def checked_file():
 
 # the same in an account: t_five_a_day_supabase.py
 b = SB_BUILD if os.environ.get("DAFTAR_BUILD") == SB_BUILD else None
-five(b); deadlines(b); shorter(b); skipped_and_sent(b); by_hand(b); elsewhere(b); phone(b)
+five(b); deadlines(b); shorter(b); skipped_and_sent(b); by_hand(b); elsewhere(b); phone(b); places(b); sheet(b)
 if b: checked_file()
 done()

@@ -146,9 +146,10 @@ def phone(pg):
 for build in ("stage_full.html", SB_BUILD):
     print("==", build)
     with page(1200, 900, build=build) as pg:
+        pg.evaluate("fdOpen=true")   # only five show on «اليوم» (63_five_a_day.js); this test is about the status, so the line with the others is open
         states(pg); delivered(pg); tomorrow(pg); editor(pg); found(pg)
 from playwright.sync_api import Browser
 _new = Browser.new_context
 Browser.new_context = lambda self, **k: _new(self, **{**k, "has_touch": True, "is_mobile": True})
-with page(390, 844) as pg: phone(pg)
+with page(390, 844) as pg: pg.evaluate("fdOpen=true"); phone(pg)
 done()
