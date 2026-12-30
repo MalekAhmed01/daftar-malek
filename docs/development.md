@@ -86,8 +86,11 @@ registers it). It keeps the page, the icons, the manifest and the fonts on the d
   no version number in `sw.js`.
 - When the kept page cannot be brought up to date (a moved page, below; a redirect; no room on the device), the worker keeps a note, `ask-first`:
   the next open asks the network first, and the kept page shows if it fails or takes more than 4 seconds. The kept page is never dropped.
-- So **after a deploy the page of before runs once more on each device**: a change to the database or to how data is written must work with the
-  version before it, and a broken publish needs two opens after the fix.
+- The same happens when the page was kept more than 7 days ago (`FRESH`, by the `Date` the server sent with it): a device that was closed for months must not
+  start with a page of months ago.
+- So **after a deploy an older page runs once more on each device, up to 7 days old**: a change to the database or to how data is written must work with every
+  version of the last 7 days, and a broken publish needs two opens after the fix.
+- After an upgrade in `src/vendor` (pdf.js, CodeMirror) the older page still asks for the older folder: keep that folder for a week.
 - It answers for its own `index.html` only. `/old/`, `/test/`, `/beta/` and previews under the main folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.

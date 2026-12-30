@@ -3,10 +3,13 @@
 // under this folder, the new-version check) goes to the network as if there were no worker.
 // A kept page opens at once; the new one is fetched behind it and shown on the next open, or after «حدّث» on the new-version bar.
 // So a deploy needs no version number here. With no kept page it comes from the network. When the kept page cannot be brought up
-// to date (the address has moved, or there is no room for the new page) the next open asks the network first, and shows the kept page
+// to date (the address has moved, or there is no room for the new page), or it is older than FRESH, the next open asks the network first, and shows the kept page
 // if that fails or has not sent the whole page within WAIT ms.
 // To switch it off for everyone, publish sw-off.js under this file's name: deleting the file is not enough.
 const HOME = new URL("./", self.location).href, WAIT = 4000;
+// a page kept longer ago can be many versions old, and it writes to the same account as today's
+const FRESH = 7 * 864e5;
+const recent = res => Date.now() - Date.parse(res.headers.get("date")) < FRESH;   // no date: not recent
 const CACHE = "daftar-offline:" + new URL(HOME).pathname;   // the storage is shared by the whole site: one cache per copy
 // kept beside the page: "ask the network first next time". askNow says the same when there is no room even for that, while this worker lives.
 const ASK = HOME + "ask-first";
@@ -72,7 +75,7 @@ async function page(e) {
   e.waitUntil(net.catch(() => {}));                                              // the answer still updates the kept page
   const { old, ask } = await store;
   if (!old) return net;
-  if (!ask && !askNow) return old.clone();
+  if (!ask && !askNow && recent(old)) return old.clone();
   return Promise.race([net.catch(() => old.clone()), later(WAIT).then(() => old.clone())]);
 }
 // the new-version check: what it saw is kept before the page hears of it, so that «حدّث» opens it (on a slow line the page waits 1.5 s at most)

@@ -36,10 +36,12 @@ self.addEventListener('message', e => {
 """)
 
 mode = {"v": "up"}
+aged = {"days": 0}   # the server answers as if this many days ago
 late = []   # one entry for each slow answer not sent yet
 asked = []; answered = []   # requests for the page, and those the server is done with
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def date_time_string(self, timestamp=None): return super().date_time_string(time.time() - aged["days"] * 86400 if timestamp is None else timestamp)
     def do_GET(self):
         mine = self.path.split("?")[0] == "/daftar-malek/"
         if mine: asked.append(1)
@@ -231,6 +233,20 @@ with sync_playwright() as p:
     net("down"); ok(open_() and nv() == "333333333333", "no room, then no network: the older notebook still opens")
     net("up"); say("normal"); open_(); ok(kept_is("555555555555") and ask_is(False), "room again: the new page is kept")
     publish("333333333333"); open_(); ok(kept_is("333333333333"), "test setup: back to the page of before"); open_()
+
+    # a device that was not opened for weeks: its page can be many versions old, so the network is asked first
+    for days, at_once in ((6, True), (8, False)):
+        aged["days"] = days; publish("333333333333"); open_(); quiet(); aged["days"] = 0; publish("666666666666")
+        open_(); ok(nv() == ("333333333333" if at_once else "666666666666"), f"kept {days} days ago: " + ("it opens at once" if at_once else "the new page opens"))
+        quiet(); aged["days"] = days; publish("333333333333"); open_(); quiet(); open_(); quiet(); aged["days"] = 0
+        if not at_once:
+            net("slow"); t = time.time(); open_(); took = time.time() - t; ok(nv() == "333333333333" and 3 < took < 8, f"kept 8 days ago, a slow line: the kept page after 4 s ({took:.1f}s)"); quiet()
+            for _ in range(150):
+                if not late: break
+                pg.wait_for_timeout(100)
+            aged["days"] = 8; net("up"); open_(); quiet(); open_(); quiet(); net("down"); t = time.time(); open_(); took = time.time() - t
+            ok(nv() == "333333333333" and took < 3.5, f"kept 8 days ago, no network: the kept page at once ({took:.1f}s)"); aged["days"] = 0; net("up")
+    publish("333333333333"); open_(); quiet(); open_(); ok(nv() == "333333333333", "test setup: back to the page of before")
 
     # two tabs with no network: one edits a section the other never opened, and is closed; the network comes back
     net("down"); two = ctx.new_page(); two.goto(BASE); two.wait_for_function("typeof db!=='undefined'&&db&&db.files.tasks"); pg.wait_for_timeout(5500)
