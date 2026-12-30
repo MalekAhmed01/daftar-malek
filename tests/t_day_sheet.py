@@ -127,9 +127,13 @@ with page(400,900,build=B) as pg:
     ok(pg.evaluate("dsStats(evWd()).low&&!dsDue()"),"setup: nothing is done yet, and the sheet is not due")
     pg.evaluate("dsOpen(evWd())"); pg.click(TODAY_BTN%"good"); pg.click("#dsheet [data-dsfin]"); until(pg,"!document.querySelector('#dsheet')"); pg.wait_for_timeout(300)
     ok(pg.evaluate("!evCfg.hardDays[evWd()]"),"finishing it before its time does not make the day a hard one")
+    pg.evaluate("evCfg.sheetTime='11:00'"); ok(pg.evaluate("dsDue()&&dsStats(evWd()).low"),"setup: now its time has come, and the day is still a low one")
+    pg.evaluate("dsOpen(evWd())"); pg.click("#dsheet [data-dsfin]"); until(pg,"!document.querySelector('#dsheet')"); ok(until(pg,"evCfg.hardDays[evWd()]===true"),"finished again when it is due: counted as a hard day")
+    pg.evaluate("evCfg.sheetTime='23:59';evCfg.hardDays={}")
     # a typed cause, and the page goes away
     pg.evaluate("dsOpen(evWd())"); pg.click(TODAY_BTN%"heavy"); pg.wait_for_timeout(900); pg.fill("#ds-own","قبل القفل"); pg.evaluate(HIDE)
     ok(until(pg,"(dsDocs[evWd()].why||{})['b:قبل القفل']===true") and pg.input_value("#ds-own")=="","a typed cause is kept when the page is hidden")
+    ok(pg.evaluate("document.activeElement.id")=="ds-own","and the cursor stays in its box: "+pg.evaluate("document.activeElement.id||document.activeElement.tagName"))
     pg.click("#dsheet [data-dsx]")
     # only the day that is waiting can be put off
     pg.evaluate("([a,b])=>{for(const d of [a,b])db.collection('daysheet').doc(d).update({status:'open'})}",[day(1),T]); until(pg,"!dsClosed(dsDoc(evWd()))&&!dsClosed(dsDoc(evAdd(evWd(),-1)))&&"+IDLE,10000)
