@@ -16,8 +16,11 @@ const dsClosed=dr=>dr.status==="done"||dr.status==="closed"||dr.status==="partia
 /* 22 Dec: the work day a task was finished in. It starts at 06:00 like the sheet's day, so a task finished at 2 am belongs to the
    evening before. A done date the user chose (another day than doneAt, or the night button: dayAt) is kept as it is. */
 const dsDoneDay=t=>t.doneAt&&t.dayAt!==t.doneAt&&t.doneDate===ymd(new Date(t.doneAt))?evWd(t.doneAt):t.doneDate||"";
-/* open from an earlier day: «اليوم» has it among its five as well (63_five_a_day.js). Only for the day that is asked about now: an older one is over */
-const dsCarried=(t,d)=>t.status!=="done"&&!!t.planDate&&t.planDate<d&&d>=evAdd(evWd(),-1)&&!isLong(t)&&!needsDay(t);
+/* left from an earlier day: «اليوم» had it on d among its five as well (63_five_a_day.js). Only for the two days a sheet is asked about.
+   As it was on d, not as it is now: missed for less than ND_DAYS until then, and finished after d does not matter */
+function dsCarried(t,d){
+  if(!t.planDate||t.planDate>=d||d<evAdd(evWd(),-1)||isLong(t)||inReview(t)||(t.status==="done"&&!(dsDoneDay(t)>d)))return false;
+  return !!t.due||ndCount({...t,status:"open"})-evDays(d,evAdd(today(),-1)).length<ND_DAYS}
 function dsStats(d){
   const ids=new Set(),done=new Set();
   tasks.forEach(t=>{if(t.repeat||!isTop(t)||t.park||(t.dropped&&t.status==="done"))return;

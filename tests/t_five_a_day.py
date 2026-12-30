@@ -175,6 +175,18 @@ def sheet(build):
         until(pg, "tasks.filter(t=>t.status==='done'&&t.id.startsWith('c')).length===2"); st = pg.evaluate("dsStats(today())")
         ok(st["planned"] == 5 and st["done"] == 2 and not st["low"], "two of them done: not a low day: %s" % st)
         ok(pg.evaluate("dsStats(plusDays(-6)).planned") == 0, "a day of last week is judged by its own tasks only")
+    # yesterday is judged by what it had then, not by what the tasks became since
+    with opened(build) as pg:
+        for i in range(5): put(pg, "k%d" % i, planDate="@-3")
+        ready(pg, "k4"); ok(pg.evaluate("tasks.filter(t=>t.id.startsWith('k')&&needsDay(t)).length") == 5, "setup: three days missed, so today they need a day")
+        st = pg.evaluate("dsStats(plusDays(-1))"); ok(st["planned"] == 5 and st["low"], "yesterday they were among the five: still a low day: %s" % st)
+        ok(pg.evaluate("dsStats(today()).planned") == 0, "today they are not planned")
+    with opened(build) as pg:
+        for i in range(5): put(pg, "m%d" % i, planDate="@-2")
+        ready(pg, "m4")
+        for i in range(3): pg.evaluate("applyDone(tasks.find(t=>t.id==='m%d'),true)" % i)
+        until(pg, "tasks.filter(t=>t.status==='done'&&t.id.startsWith('m')).length===3"); st = pg.evaluate("dsStats(plusDays(-1))")
+        ok(st["planned"] == 5 and st["done"] == 0 and st["low"], "finished this morning: yesterday stays as it was: %s" % st)
     with opened(build) as pg:
         for i in range(9): put(pg, "y%d" % i, planDate="@-1")
         ready(pg, "y8"); pg.evaluate("db.collection('config').doc('eventlog').set({since:plusDays(-9),reasons:EV_DEF,hardDays:{},sheetTime:'23:59'})"); until(pg, "dsOn()&&dsLoaded")
@@ -185,7 +197,7 @@ def keys(build):
     """the last of the five is ticked from the keyboard: the cursor goes on to the line"""
     with opened(build) as pg:
         for i in range(5): put(pg, "due%d" % i, due="@0")
-        put(pg, "z", pri="black", planDate="@0"); ready(pg, "z")
+        put(pg, "needs", planDate="@-5"); put(pg, "z", pri="black", planDate="@0"); ready(pg, "z"); ok(pg.locator("#view .nd").count() == 1, "setup: the box of tasks that need a day is above")
         for i in range(4): pg.evaluate("applyDone(tasks.find(t=>t.id==='due%d'),true)" % i)
         pg.evaluate("folded.add('t:done');render()"); until(pg, "dayPlan().front.length===1")
         left = front(pg)

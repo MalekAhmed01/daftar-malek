@@ -30,7 +30,7 @@ function kbReturn(p){
   let el=same[p.nth]||same[0];
   if(!el&&p.row>=0){
     const rows=kbRows(p.tick,p.done),mine=p.tick?null:rows.find(r=>kbId(r)===p.id),r=mine||rows[Math.min(p.row,rows.length-1)];
-    el=r?p.tick?r.querySelector("[data-toggle]"):r.querySelector(".title[role=button]")||r.querySelector("button"):kbAll(".title[role=button]")[0]||kbAll(".fold")[0]}
+    el=r?p.tick?r.querySelector("[data-toggle]"):r.querySelector(".title[role=button]")||r.querySelector("button"):kbAll(".title[role=button]")[0]||kbAll("[data-fdfold]")[0]||kbAll(".fold")[0]}
   if(el)el.focus({preventScroll:true})}
 
 /* the open window or menu that has no Tab of its own. The others (the task window, the quick add, notes, content, the ledger…) keep the cursor by themselves */
