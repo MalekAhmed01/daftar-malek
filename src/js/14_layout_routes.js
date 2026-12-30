@@ -211,7 +211,7 @@ const LI={
   cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'};
 const lsvg=(n,w=16)=>`<svg class="li" width="${w}" height="${w}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LI[n]}</svg>`;
-let rtShow=false,hdMenuEl=null;
+let hdMenuEl=null;
 const claudeNotes=()=>notes.filter(n=>n.by==="claude"&&!n.resolved).length;
 function closeHdMenu(){if(hdMenuEl){hdMenuEl.remove();hdMenuEl=null}const b=document.getElementById("hd-more");if(b)b.setAttribute("aria-expanded","false")}
 function openHdMenu(){const b=document.getElementById("hd-more");if(!b)return;closeHdMenu();
@@ -224,7 +224,6 @@ function openHdMenu(){const b=document.getElementById("hd-more");if(!b)return;cl
 document.addEventListener("click",e=>{
   const mb=e.target.closest("#hd-more");if(mb){e.stopPropagation();hdMenuEl?closeHdMenu():openHdMenu();return}
   const hs=e.target.closest("[data-hdset]");if(hs){closeHdMenu();document.getElementById("open-settings").click();return}
-  const rl=e.target.closest(".rt-l");if(rl&&!isDesk()){rtShow=!rtShow;render();const n=document.querySelector(".rt-l");if(n)n.focus();return}
   if(hdMenuEl&&!e.target.closest("#hd-menu"))closeHdMenu();
   else if(hdMenuEl)setTimeout(closeHdMenu,0)},true);
 /* leaving the quick box shrinks it; hold it open a moment so the tap that caused it still lands on the row under the finger */
@@ -235,10 +234,6 @@ function paintLighter(){
     const b=document.createElement("button");b.type="button";b.className="gear";b.id="hd-more";b.setAttribute("aria-label","حاجات تانية");b.setAttribute("aria-haspopup","menu");b.setAttribute("aria-expanded","false");b.innerHTML=lsvg("dots",18);s.insertAdjacentElement("afterend",b)}}
   document.querySelectorAll(".dprog:not(.has-ring)").forEach(d=>{const m=/(\d+)\D+(\d+)/.exec(d.getAttribute("aria-label")||"");if(!m)return;const n=+m[1],t=+m[2]||1,c=56.5;
     d.classList.add("has-ring");d.insertAdjacentHTML("afterbegin",`<span class="dp-ring" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(Math.min(n,t)/t*c).toFixed(1)} ${c}" transform="rotate(-90 12 12)"/></svg><b>${n}/${t}</b></span>`)});
-  const rs=document.querySelector(".rt-strip");if(rs){rs.classList.toggle("rt-open",rtShow);
-    const l=rs.querySelector(".rt-l");if(l&&l.tagName!=="BUTTON"){const dots=[...rs.querySelectorAll(".rt")].map(x=>`<i class="rt-d${x.getAttribute("aria-pressed")==="true"?" on":""}"></i>`).join("");
-      const sm=l.querySelector("small"),b=document.createElement("button");b.type="button";b.className="rt-l";b.setAttribute("aria-expanded",String(rtShow));
-      b.innerHTML=`<span class="rt-w">الروتين</span><span class="rt-ds" aria-hidden="true">${dots}</span>${sm?sm.outerHTML:""}`;l.replaceWith(b)}}
   document.querySelectorAll("#view .task .meta .tag:not([data-li])").forEach(t=>{t.dataset.li="1";const x=t.textContent;
     if(x.startsWith("⏱ "))t.innerHTML=lsvg("clock",14)+`<span>${esc(x.slice(2))}</span>`;
     else if(x.startsWith("ديدلاين "))t.innerHTML=lsvg("cal",14)+`<span>${esc(x.slice(8))}</span>`;

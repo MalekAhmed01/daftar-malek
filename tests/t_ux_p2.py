@@ -13,13 +13,6 @@ def empty(pg):
     pg.reload()
     until(pg,"loaded&&arrived.tasks&&arrived.focus&&arrived.routine")
 
-# 1) computer: nothing fades the routine label
-for w in (1280,960):
-    with page(w,800) as pg:
-        pg.evaluate(ROUT); pg.wait_for_selector(".rt-strip .rt-l",state="attached")
-        m=pg.evaluate("getComputedStyle(document.querySelector('.rt-strip')).maskImage")
-        ok(m=="none",f"{w}: the routine label is not faded ({m[:40]})")
-
 # 2) the keyboard shortcut is told where there is a keyboard only
 for phone,w in ((True,390),(False,1280)):
     PHONE[0]=phone

@@ -2,9 +2,7 @@ function todayView({front,rest},doneToday){
   const doneShown=doneToday.filter(t=>isTop(t)||!doneToday.some(p=>p.id===t.parentId));
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   return dsBar()+dsCards()+meetStrip()+quickAdd2()+
-    `<div class="today-strip">${rtFold()?`<button type="button" class="rt-done" data-rtopen="1" aria-expanded="false" aria-label="الروتين خلص كله، افتحه">الروتين <span aria-hidden="true">✓</span></button>`:""}<div class="rt-strip ${rtFold()?"rt-hide":""}" role="group" aria-label="الروتين"><span class="rt-l"><span class="rt-w">الروتين </span><small>${rdn}/${routineItems.length}</small></span>${routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${esc(i.id)}" aria-pressed="${!!rd[i.id]}"><span class="box">${rd[i.id]?"✓":""}</span><span>${esc(i.t)}</span></button>`).join("")}</div>
-      </div>`+
-    goalsBox("today")+ndBox()+
+    rtList()+goalsBox("today")+ndBox()+
     (front.length?"":rest.length?fdOver(doneShown.length):doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">عرض القادم</button></div>`
       :tasks.some(needsDay)?`<div class="empty big-empty">لا مهام لليوم. اختر من «تحتاج إلى موعد»، أو اكتب مهمة جديدة.</div>`
       :`<div class="empty big-empty">يومك فاضي. اكتب أول تاسك فوق<span class="kbd-hint"> ودوس Enter</span>.</div>`)+
@@ -37,9 +35,6 @@ function foldSectionP(key,title,list,opts){const shut=folded.has(key);
 
 {const hs=document.querySelector("header .h-sub"),c=document.getElementById("counts");if(hs&&c)hs.append(c)}
 
-let rtOpen=false;
-const rtFold=()=>{if(rtOpen||!routineItems.length)return false;const rd=(routineDays[today()]||{}).done||{};return routineItems.every(i=>rd[i.id])};
-document.addEventListener("click",e=>{if(!e.target.closest("[data-rtopen]"))return;rtOpen=true;render();const f=document.querySelector("[data-rt]");if(f)f.focus()});
 
 const isDesk=()=>matchMedia("(min-width:960px)").matches;
 addEventListener("resize",()=>{try{paintShell()}catch(_){}});

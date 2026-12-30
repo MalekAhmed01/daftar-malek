@@ -2,7 +2,7 @@ from harness import *
 import time
 with page(420,900) as pg:
     pg.evaluate("document.getElementById('open-settings').click()"); pg.wait_for_timeout(200)
-    v=pg.inner_text("#view"); ok("الأقسام وأنواعها" in v and "الروتين الثابت" in v and "المحذوفات" in v and "التايمر" in v,"settings page sections")
+    v=pg.inner_text("#view"); ok("الأقسام وأنواعها" in v and "العادات اليومية" in v and "المحذوفات" in v and "التايمر" in v,"settings page sections")
     pg.screenshot(path=S+"/set1.png",full_page=True)
     # rename area + kind, hide a kind, add routine item
     pg.fill('[data-sname="3"]',"مشاريعي"); pg.fill('[data-skind="content|3"]',"إلهام")
@@ -10,7 +10,7 @@ with page(420,900) as pg:
     pg.keyboard.press("Tab"); pg.wait_for_timeout(1500)
     cfg=pg.gh.load_json("config"); print(cfg.get("areas",{}).get("names",{}).get("side"), cfg.get("routine"))
     ok(cfg["areas"]["names"]["side"]=="مشاريعي" and any(i["t"]=="الجيم" for i in cfg["routine"]["items"]),"saved to config")
-    pg.tab("today"); pg.click(".rt-l"); pg.wait_for_timeout(120); ok("الجيم" in pg.inner_text("#view"),"routine shows new item (after tapping the routine pill on the phone)")
+    pg.tab("today"); pg.wait_for_timeout(120); ok("الجيم" in pg.inner_text("#view"),"the habits on Today show the new one")
     pg.tab("all"); pg.evaluate("openEditor(null)"); pg.select_option("#f-area","study"); pg.dispatch_event("#f-area","change")
     print("KHIDE",pg.evaluate("[...KHIDE]"),pg.inner_text("#f-kind")); ok("سايبر" not in pg.inner_text("#f-kind"),"hidden kind not offered"); pg.click("#ed-cancel")
     pg.tab("all"); ok("مشاريعي" in pg.inner_text("#view"),"renamed section shows")

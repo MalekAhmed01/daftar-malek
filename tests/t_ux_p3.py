@@ -6,7 +6,7 @@ _new=Browser.new_context; PHONE=[False]
 Browser.new_context=lambda self,**k:_new(self,**({**k,"has_touch":True,"is_mobile":True} if PHONE[0] else k))
 AX=open(S+"/npmm/node_modules/axe-core/axe.min.js",encoding="utf8").read()
 NESTED="axe.run({include:[['#view']]},{runOnly:['nested-interactive','aria-allowed-attr']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))"
-SMALL="""()=>[...document.querySelectorAll('#segs button,.chip,.fold,.h-link,.mini,.jp-nav,.hb-seg button,.mny-ab,.rt-l,.rt,.rt-done,.qa-t,.ai-fab,.k-ic,.kb-chip,.lab-chip,.hint-chip,.c-today,.sub-tg,.sw,.dnav button,#hd-more,.s-open,#view summary,.set-page button')]
+SMALL="""()=>[...document.querySelectorAll('#segs button,.chip,.fold,.h-link,.mini,.jp-nav,.hb-seg button,.mny-ab,.rt,.qa-t,.ai-fab,.k-ic,.kb-chip,.lab-chip,.hint-chip,.c-today,.sub-tg,.sw,.dnav button,#hd-more,.s-open,#view summary,.set-page button')]
  .filter(e=>e.getClientRects().length&&!e.closest('#side')).map(e=>{const r=e.getBoundingClientRect();return r.height<43.5||r.width<43.5?e.className+' '+e.textContent.trim().slice(0,20)+' '+Math.round(r.width)+'x'+Math.round(r.height):null}).filter(Boolean)"""
 shown=lambda pg,s:pg.evaluate("s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length).map(e=>e.innerText.trim())",s)
 def go(pg,v): pg.evaluate("v=>goView(v)",v); pg.wait_for_timeout(200)

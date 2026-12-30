@@ -88,7 +88,7 @@ function anyDone(){return doneLeaves().length>0}
 // the first step of an empty part of the week tab; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
 // a part of the week tab or of a chart whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
-const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",ledger:"المعاملات",config:"المحافظ",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"العادات",moneymonths:"المالية",ledger:"المعاملات",config:"المحافظ",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
 function weekWait(col){
   if(arrived[col]===true)return "";
   if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
@@ -97,7 +97,7 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money"].includes(view))render();dsMoneyCame()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money"].includes(view)||view==="today"&&col==="config"&&arrived.tasks===true&&!routineItems.length)render();dsMoneyCame()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   const inSheet=!!b.closest("#dsheet");   // asked before the redraw takes the button away

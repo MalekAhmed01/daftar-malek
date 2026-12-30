@@ -11,5 +11,5 @@ function insightsList(){
   if(routineItems.length){const good=[],other=[];anDays(31).slice(1).forEach(d=>{const done=(routineDays[d]||{}).done;if(!done)return;
       (routineItems.filter(i=>done[i.id]).length*2>=routineItems.length?good:other).push(per[d]||0)});
     const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10;
-    if(good.length>=3&&other.length>=3)lines.push(`متوسط المهام في أيام الروتين (نصفه على الأقل): <b>${avg(good)}</b>، وفي الأيام الأخرى: <b>${avg(other)}</b>. <small>هذا ارتباط فقط، ولا يعني أن أحدهما سبب الآخر.</small>`)}
+    if(good.length>=3&&other.length>=3)lines.push(`متوسط المهام في الأيام التي أنجزت فيها نصف عاداتك على الأقل: <b>${avg(good)}</b>، وفي الأيام الأخرى: <b>${avg(other)}</b>. <small>هذا ارتباط فقط، ولا يعني أن أحدهما سبب الآخر.</small>`)}
   return lines.length?`<ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul>`:anEmpty("تظهر الملاحظات بعد تسجيل أيام أكثر.")}

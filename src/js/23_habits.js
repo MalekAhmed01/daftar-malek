@@ -21,7 +21,7 @@ function hbCard(items){const k=hbDay(hbBack),done=items.filter(it=>hbDone(k,it.i
 function habitsView(){
   const T=today();if(!hbMonth)hbMonth=T.slice(0,7);const m=hbMonth,n=hbDim(m),items=routineItems;
   const head=`<div class="hb-head"><div class="hb-nav"><button type="button" class="btn" data-hbm="-1" aria-label="الشهر اللي قبله">${pkArr(-1)}</button><b aria-live="polite">${esc(hbMonthName(m))}</b><button type="button" class="btn" data-hbm="1" aria-label="الشهر اللي بعده" ${m>=T.slice(0,7)?"disabled":""}>${pkArr(1)}</button>${m!==T.slice(0,7)?`<button type="button" class="btn" data-hbm="0">الشهر ده</button>`:""}</div></div>`;
-  if(!items.length)return head+`<div class="empty">مفيش عناصر في الروتين لسه. ضيفها من الإعدادات ← الروتين الثابت (وفيه زرار «الصلوات الخمس»).<div><button type="button" class="btn" data-goto="settings">فتح الإعدادات</button></div></div>`;
+  if(!items.length)return head+`<div class="empty">لا توجد عادات بعد. أضف أول عادة من صفحة «اليوم»، أو من الإعدادات (وفيها زر «الصلوات الخمس»).<div><button type="button" class="btn" data-goto="settings">فتح الإعدادات</button></div></div>`;
   const dayN=Array.from({length:n},(_,i)=>i+1),dk=i=>m+"-"+String(i).padStart(2,"0");
   const stats=items.map(it=>hbStats(it,m));
   const totalCells=stats.reduce((a,s)=>a+s.last,0)||0,totalDone=stats.reduce((a,s)=>a+s.c,0);

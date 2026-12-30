@@ -59,7 +59,6 @@ with sync_playwright() as p:
     pg.evaluate("folded.delete('t:done');render()")
     pg.evaluate("document.querySelector('#toast').hidden=true")   # the «added» message can lie over the row, and waiting for it would split the commit
     pg.click('[data-toggle="d1018-3"]')
-    if not pg.locator('[data-rt="masaa"]').is_visible(): pg.click(".rt-strip .rt-l"); pg.wait_for_timeout(150)   # phone: routine is one pill since 1 Nov
     pg.click('[data-rt="masaa"]')
     settle()
     t = gh.load_json("tasks")
@@ -116,7 +115,6 @@ with sync_playwright() as p:
     gh.token = "rotated"
     ward0 = bool(gh.load_json("routine").get(T, {}).get("done", {}).get("ward"))
     tab("today")
-    if not pg.locator('[data-rt="ward"]').is_visible(): pg.click(".rt-strip .rt-l"); pg.wait_for_timeout(150)
     pg.click('[data-rt="ward"]'); settle()
     ok("المفتاح مش شغال" in pg.inner_text("#sync"), "revoked token: status says the key stopped working")
     pg.click("#sync"); pg.wait_for_timeout(150)

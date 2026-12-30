@@ -15,11 +15,11 @@ with page(400,850) as pg:
     seed(pg,10)
     txt=pg.inner_text("#view [data-an='insights']")
     ok("آخر 30 يومًا" in txt,"looks at 30 days")
-    ok("3" in txt and "1" in txt and "أيام الروتين" in txt,"routine days against the others: "+txt)
+    ok("3" in txt and "1" in txt and "نصف عاداتك" in txt,"routine days against the others: "+txt)
     ok("أكثر يوم" in txt,"the day you finish most")
     ok("لا يعني" in txt,"says a link is not a cause")
     ok(pg.evaluate("document.documentElement.scrollWidth<=401"),"nothing wider than the phone")
 with page(400,850) as pg:
     seed(pg,2)
-    ok("أيام الروتين" not in pg.inner_text("#view"),"too few days: no comparison drawn from them")
+    ok("نصف عاداتك" not in pg.inner_text("#view"),"too few days: no comparison drawn from them")
 done()
