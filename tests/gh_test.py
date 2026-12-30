@@ -57,6 +57,7 @@ with sync_playwright() as p:
     c0 = len(gh.commits)
     pg.fill("#qa-title", "تاسك فيه عربي و emoji 🎬 و \"علامات\""); pg.press("#qa-title", "Enter")
     pg.evaluate("folded.delete('t:done');render()")
+    pg.evaluate("document.querySelector('#toast').hidden=true")   # the «added» message can lie over the row, and waiting for it would split the commit
     pg.click('[data-toggle="d1018-3"]')
     if not pg.locator('[data-rt="masaa"]').is_visible(): pg.click(".rt-strip .rt-l"); pg.wait_for_timeout(150)   # phone: routine is one pill since 1 Nov
     pg.click('[data-rt="masaa"]')
