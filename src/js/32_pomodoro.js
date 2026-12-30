@@ -132,7 +132,7 @@ const openLink=()=>pomo.id?`<button type="button" data-fsedit="${esc(pomo.id)}">
 function focusView(){
   let card;
   if(!pomo){
-    const first=sortTasks(tasks.filter(t=>t.status!=="done"&&inToday(t)))[0];
+    const first=dayFirst();
     const live=tasks.find(t=>t.id===fsTask&&t.status!=="done");
     if(!fsPicked||(fsTask&&!live))fsPicked=false,fsTask=live&&(inPick(live)||(parentOf(live)&&inPick(parentOf(live))))?fsTask:first?first.id:"";
     const len=fmode==="focus"?pset.focus:fmode==="long"?pset.long:pset.brk;
@@ -169,7 +169,7 @@ function focusView(){
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
   const td=sessions.filter(s=>s.date===today()).sort((a,b)=>(b.at||0)-(a.at||0));
-  if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||(sortTasks(tasks.filter(t=>t.status!=="done"&&inToday(t)))[0]||{}).id||"";
+  if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||(dayFirst()||{}).id||"";
   const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
     ${td.length?td.map(s=>`<div class="ses"><time>${new Date(s.at||Date.now()).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"})}</time><span class="st" title="${esc(s.title)}">${esc(s.title||(s.taskId?"تاسك اتمسح":NOTASK))}</span>
       <input id="ses-${esc(s.id)}" type="number" min="1" max="600" value="${esc(s.min)}" aria-label="الدقايق" data-sesmin="${esc(s.id)}"><button class="x" type="button" data-sesdel="${esc(s.id)}" aria-label="امسح الجلسة">×</button></div>`).join("")

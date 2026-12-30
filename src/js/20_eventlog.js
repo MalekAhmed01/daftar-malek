@@ -83,7 +83,7 @@ async function write(id,data,isNew){
   if(!isNew&&data.planDate&&!("park" in data)&&!evActive()){const o=tasks.find(x=>x.id===id);if(o&&o.park)data={...data,park:null}}
   let d=data,evs=[];
   const old=isNew?null:tasks.find(x=>x.id===id),src=window.evSrc||"ui";
-  d=data=ndPrep(id,data,isNew);
+  d=data=fdPrep(ndPrep(id,data,isNew),old);
   if(evActive()){try{const r=evPrep(id,data,isNew,old);d=r.data;evs=r.evs}catch(_){d=data;evs=[]}}
   /* with the log off the days missed are still counted: the box (48_needs_a_day.js) works without it */
   else if(old&&!old.repeat&&"planDate" in data&&src!=="undo"&&src!=="decision"){
