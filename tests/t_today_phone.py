@@ -17,11 +17,8 @@ with page(390,844,"light") as pg:
     pg.click("#hd-more"); pg.click('#hd-menu [data-paper]'); pg.wait_for_timeout(250)
     ok(pg.locator("#paper-ov").is_visible(),"«انسخ للورقة» in the menu opens the paper plan")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
-    # routine: one pill, tap for the three
-    ok(pg.locator(".rt-l").is_visible() and pg.locator(".rt:visible").count()==0,"routine: one pill, the three are hidden")
-    pg.click(".rt-l"); pg.wait_for_timeout(150)
-    ok(pg.locator(".rt:visible").count()==3,"routine: tapping the pill shows the three")
-    pg.click(".rt-l"); pg.wait_for_timeout(100)
+    # the habits are a list under the tasks, open from the start (t_habits_on_today.py)
+    ok(pg.locator(".rt:visible").count()==3,"habits: the three show, with nothing to open first")
     # quick box: one line until you tap it
     ok(not pg.locator("#qa-areabtn").is_visible(),"quick box: the section button is hidden at rest")
     pg.click("#qa-title"); pg.wait_for_timeout(150)
@@ -35,5 +32,5 @@ with page(1440,900,"light") as pg:
     pg.tab("today"); pg.wait_for_timeout(300)
     ok(not pg.locator("#hd-more").is_visible(),"laptop: no ⋯ in the header")
     ok(not pg.locator(".dp-ring").is_visible() and pg.locator(".dp-t").first.is_visible(),"laptop: the progress sentence stays")
-    ok(pg.locator(".rt:visible").count()==3,"laptop: the routine shows its three")
+    ok(pg.locator(".rt:visible").count()==3,"laptop: the habits show their three")
 done()

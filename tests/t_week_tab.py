@@ -13,7 +13,7 @@ for build in (None, SB_BUILD):
         ok(on() == ["week"], f"the week tab opens first {on()}")
         ok(pg.locator("#view .an-card").count() == 0 and pg.locator("#view .dnav").count() == 1, "the week: what was done, day by day, no 30-day cards")
         ok("3 تاسك" in pg.inner_text("#view"), "done in the last 7 days")
-        ok(pg.locator("#view .tb-bars").count() == 0 and "الروتين الثابت" not in pg.inner_text("#view"), "the charts the 30 days have are gone from the week")
+        ok(pg.locator("#view .tb-bars").count() == 0 and "العادات اليومية" not in pg.inner_text("#view"), "the charts the 30 days have are gone from the week")
         pg.focus("#view [data-antab=month]"); pg.keyboard.press("Enter")
         ok(on() == ["month"] and pg.evaluate("document.activeElement.dataset.antab") == "month", "the tab works from the keyboard and keeps the focus")
         ok(pg.locator("#view .an-card.an-insights").count() == 1 and pg.locator("#view .dnav").count() == 0, "30 days: the cards, the wider look among them")
