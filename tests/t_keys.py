@@ -86,6 +86,7 @@ def back_sheet(w, h):
         got = pg.evaluate("[document.body.classList.contains('side-open'),view,location.hash]"); ok(got == [False, "notes", "#/notes"], "phone: «back» closes the sections sheet and stays: %s" % got)
 
 def many(pg):
+    pg.evaluate("fdOpen=true")   # only five show on «اليوم»; a long list needs the line with the others open
     pg.evaluate("Promise.all(Array.from({length:60},(_,i)=>db.collection('tasks').doc('t'+i).set({title:'مهمة '+i,area:'work',pri:'blue',status:'open',planDate:today(),createdAt:i+1})))"); pg.evaluate("goView('today')"); until(pg, "document.querySelectorAll('#view .task').length>=60")
 def place(pg):
     many(pg); pg.wait_for_timeout(600); pg.evaluate("scrollTo(0,900)"); pg.wait_for_timeout(200); pg.evaluate("goView('habits')"); pg.wait_for_timeout(400); ok(pg.evaluate("scrollY") == 0, "a page that is opened starts at its top")
