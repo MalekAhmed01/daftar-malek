@@ -37,6 +37,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500); ok(pg.evaluate(KEPT), "the check does not put the moved page in place of the notebook")
     pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.unregister())"); pg.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>1)")
     pg.wait_for_timeout(700); ok(pg.evaluate(KEPT), "installing the worker again does not either")
+    # a device whose old worker kept the notebook, from before the worker noted a move: the next worker must note it when it is installed
+    ASK = "caches.match('%sbeta/ask-first').then(r=>!!r)" % MAIN
+    pg.evaluate("caches.keys().then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.delete('%sbeta/ask-first'))))).then(()=>1)" % MAIN)
+    ok(not pg.evaluate(ASK), "setup: no note of the move"); open(os.path.join(beta, "sw.js"), "a").write("\n// the next worker\n")
+    pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>1)")
+    for _ in range(40):
+        if pg.evaluate(ASK): break
+        pg.wait_for_timeout(200)
+    ok(pg.evaluate(ASK) and pg.evaluate(KEPT), "a new worker on a moved address notes the move, and leaves the notebook kept")
     down["v"] = True; two = c.new_page(); two.goto(MAIN + "beta/"); ok(two.url.split("#")[0] == MAIN + "beta/" and two.locator("#bt-email").count() == 1, "no network: /beta/ still opens the notebook: " + two.url); two.close()
     down["v"] = False; pg.reload(); pg.wait_for_timeout(1000); ok(pg.url.split("#")[0] == MAIN, "with network it goes to the main address: " + pg.url)
     pg.goto(MAIN + "beta/"); pg.wait_for_timeout(1000); down["v"] = True; two = c.new_page(); two.goto(MAIN); ok(two.locator("#bt-email").count() == 1, "and from then on the main address opens with no network"); c.close(); down["v"] = False

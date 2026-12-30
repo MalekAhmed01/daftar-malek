@@ -313,7 +313,7 @@ Open a **new** Terminal window, so nothing is left from the rehearsal.
 3. Sign in at `/beta/` on every device. Do not use the old address any more.
 4. Tell Mohamed that the check passed. Then #234 can be merged: the main address opens the account, and the old notebook moves to `/old/`. Not before.
 5. When #234 is published, open the main address on every device, online, and see that it is the account. On the computer where you added PDFs to your books, open one: the files come over by
-   themselves. If a device still shows the old notebook, its network was slow: reload. A card can come up after signing in:
+   themselves. A device can show the old notebook the first time (it opens the page it keeps): reload. A card can come up after signing in:
 
    | Card | Do this |
    |---|---|

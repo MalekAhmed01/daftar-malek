@@ -80,9 +80,17 @@ In more detail:
 
 `src/pwa/sw.js` is a service worker published next to the `index.html` of every copy (`build_site.sh` copies it; `src/js/37_offline.js`
 registers it). It keeps the page, the icons, the manifest and the fonts on the device.
-- The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
-  answers with an error (also 404, a bad publish), or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
-  gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
+- A kept page **opens at once**. The new one is fetched behind it and shows on the next open, or after «حدّث» on the «نسخة جديدة» bar, so after
+  a deploy a device opens the older page once. An error answer (also 404, a bad publish) or half a page does not replace the kept one. With no kept page, or if the browser's cache
+  storage fails, the request goes to the network. The «نسخة جديدة» check always goes to the network, and what it gets is kept. A deploy needs
+  no version number in `sw.js`.
+- When the kept page cannot be brought up to date (a moved page, below; a redirect; no room on the device), the worker keeps a note, `ask-first`:
+  the next open asks the network first, and the kept page shows if it fails or takes more than 4 seconds. The kept page is never dropped.
+- The same happens when the page was kept more than 7 days ago (`FRESH`, by the `Date` the server sent with it): a device that was closed for months must not
+  start with a page of months ago.
+- So **after a deploy an older page runs once more on each device, up to 7 days old**: a change to the database or to how data is written must work with every
+  version of the last 7 days, and a broken publish needs two opens after the fix.
+- After an upgrade in `src/vendor` (pdf.js, CodeMirror) the older page still asks for the older folder: keep that folder for a week.
 - It answers for its own `index.html` only. `/old/`, `/test/`, `/beta/` and previews under the main folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
