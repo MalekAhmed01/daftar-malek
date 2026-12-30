@@ -1,0 +1,156 @@
+# 30 Dec: «اليوم» opens with five tasks at most, and the others wait under «إن بقي وقت». Which five is worked out when the page is drawn: the page
+# writes nothing by itself. What is finished or put off today keeps its place, so the day only gets shorter.
+import json, re
+from harness import *
+OLD = "Date.parse('2026-01-05')"
+def put(pg, id, **k):
+    d = {"title": "تاسك " + id, "area": "work", "kind": "", "pri": "blue", "client": "", "stage": "", "due": "", "notes": "", "status": "open",
+         "planDate": "", "doneAt": None, "doneDate": None}
+    created = k.pop("createdAt", OLD)
+    # days are written as JS calls: "@-3" is three days ago
+    js = re.sub(r'"@(-?\d+)"', lambda m: "plusDays(%s)" % m.group(1), json.dumps({**d, **k}, ensure_ascii=False))
+    pg.evaluate("writeRaw(%s,{...%s,createdAt:%s},true)" % (json.dumps(id), js, created))
+def t(pg, id): return pg.evaluate("tasks.find(x=>x.id===%s)" % json.dumps(id))
+def day(pg, n): return pg.evaluate("plusDays(%d)" % n)
+@contextlib.contextmanager
+def opened(build, w=1280):
+    """the notebook with the fixtures' own tasks out of the way"""
+    with page(w, 900, **({} if build is None else {"build": build})) as pg:
+        pg.wait_for_timeout(500)
+        pg.evaluate("Promise.all(tasks.map(t=>writeRaw(t.id,{planDate:'',due:'',status:'done',doneDate:'2026-01-01'})))")
+        until(pg, "tasks.every(t=>t.status==='done')&&!db.busy()", 20000)
+        yield pg
+def ready(pg, last):
+    until(pg, "tasks.some(x=>x.id==='%s')" % last); pg.tab("today"); pg.evaluate("render()"); ok(until(pg, "!db.busy()", 20000), "setup saved")
+
+def front(pg): return pg.evaluate("[...document.querySelectorAll('#view .section:not(.fd):not(.nd) .task:not(.is-done)')].map(e=>e.querySelector('[data-edit]').dataset.edit).sort()")
+def rest(pg): return pg.evaluate("[...document.querySelectorAll('#view .fd .task')].map(e=>e.querySelector('[data-edit]').dataset.edit).sort()")
+def line(pg): return pg.inner_text("#view .fd .h-t") if pg.locator("#view .fd").count() else ""
+def open_rest(pg):
+    if pg.locator("#view [data-fdfold]").get_attribute("aria-expanded") == "false": pg.click("#view [data-fdfold]")
+def nav(pg): return pg.evaluate("navCounts().today")
+def undo(pg): pg.locator("#toast .toast-undo").click()
+
+def five(build, w=1280):
+    with opened(build, w) as pg:
+        # reds first, then a repeating task of today, then the ones put off fewer times, and the oldest of those
+        for i in (1, 2): put(pg, "red%d" % i, pri="red", planDate="@0")
+        put(pg, "rep", repeat={"days": [0, 1, 2, 3, 4, 5, 6]}, pri="black")
+        put(pg, "blueA", planDate="@0"); put(pg, "blueB", planDate="@0", createdAt=OLD + "+5"); put(pg, "blueLate", planDate="@-2")
+        for i in range(6): put(pg, "black%d" % i, pri="black", planDate="@0")
+        ready(pg, "black5"); before = pg.gh.load_json("tasks")
+        ok(front(pg) == ["blueA", "blueB", "red1", "red2", "rep"], "12 for today: five show, the important first: %s" % front(pg))
+        ok(line(pg) == "إن بقي وقت: 7" and rest(pg) == [], "the others are one closed line with their number: " + line(pg))
+        ok(nav(pg) == 5 and "من 5" in pg.locator("#counts .dprog").get_attribute("aria-label"), "the number in the menu and at the top is what shows: %s" % nav(pg))
+        ok("متأخر" not in pg.inner_text("#view") and pg.locator("[data-lateall]").count() == 0, "no «late» heap any more")
+        open_rest(pg)
+        ok(rest(pg) == ["black%d" % i for i in range(6)] + ["blueLate"], "the line opens on the other seven: %s" % rest(pg))
+        ok(pg.evaluate("document.activeElement.matches('[data-fdfold]')"), "the keyboard stays on the line")
+        pg.reload(); pg.wait_for_selector("#view .fd")
+        ok(rest(pg) == [], "it is closed again the next time the page opens")
+        ok(pg.gh.load_json("tasks") == before, "nothing was written")
+
+def deadlines(build):
+    with opened(build) as pg:
+        for i in range(4): put(pg, "d%d" % i, due="@0", planDate="@0")
+        put(pg, "past", due="@-3"); put(pg, "tom", due="@1"); put(pg, "black", due="@0", pri="black"); put(pg, "red", pri="red", planDate="@0"); put(pg, "far", due="@9", planDate="@0")
+        ready(pg, "far")
+        ok(front(pg) == ["black", "d0", "d1", "d2", "d3", "past", "tom"], "seven with a deadline by tomorrow: all of them show, even past five: %s" % front(pg))
+        ok(line(pg) == "إن بقي وقت: 2" and nav(pg) == 7, "and nothing else does, however important")
+
+def shorter(build):
+    """finishing, putting off, skipping: nothing comes up in its place"""
+    with opened(build) as pg:
+        for i in range(4): put(pg, "red%d" % i, pri="red", planDate="@0")
+        put(pg, "rep", repeat={"days": [0, 1, 2, 3, 4, 5, 6]})
+        for i in range(4): put(pg, "x%d" % i, pri="black", planDate="@0")
+        ready(pg, "x3"); ok(front(pg) == ["red0", "red1", "red2", "red3", "rep"], "setup: five and four")
+        pg.click('#view [data-toggle="red0"]'); until(pg, "tasks.find(t=>t.id==='red0').status==='done'&&!document.querySelector('.ticking')")
+        ok(front(pg) == ["red1", "red2", "red3", "rep"] and line(pg) == "إن بقي وقت: 4", "one finished: four are left, nothing takes its place: %s" % front(pg))
+        ok("خلص 1 من 5" in pg.locator("#counts .dprog").get_attribute("aria-label"), "one of five")
+        pg.click('#view [data-tomorrow="red1"]'); until(pg, "tasks.find(t=>t.id==='red1').planDate===plusDays(1)")
+        ok(front(pg) == ["red2", "red3", "rep"], "one put off: three are left: %s" % front(pg))
+        undo(pg); until(pg, "tasks.find(t=>t.id==='red1').planDate===today()")
+        ok(front(pg) == ["red1", "red2", "red3", "rep"], "taken back: it is in its place again")
+        pg.evaluate("setDay('red1','')"); until(pg, "!tasks.find(t=>t.id==='red1').planDate")
+        ok(front(pg) == ["red2", "red3", "rep"], "its day removed: the same")
+        pg.click('#view [data-toggle="rep"]'); until(pg, "tasks.find(t=>t.id==='rep').lastDone===today()"); pg.wait_for_timeout(300)
+        ok(front(pg) == ["red2", "red3"] and line(pg) == "إن بقي وقت: 4", "a repeating task finished: the same, and it counts once: %s" % front(pg))
+        open_rest(pg); pg.click('#view .fd [data-toggle="x0"]'); until(pg, "tasks.find(t=>t.id==='x0').status==='done'"); pg.wait_for_timeout(300)
+        ok(front(pg) == ["red2", "red3"] and line(pg) == "إن بقي وقت: 3", "one of the others finished: it takes no place from the five: %s" % front(pg))
+        for i in ("red2", "red3"): pg.evaluate("applyDone(tasks.find(t=>t.id==='%s'),true)" % i)
+        until(pg, "tasks.filter(t=>t.pri==='red'&&t.status==='done').length===3"); pg.evaluate("render()")
+        said = pg.inner_text("#view .all-done")
+        ok("اكتملت مهام اليوم" in said and line(pg) == "إن بقي وقت: 3", "all five are over: the day says it is complete, and the rest is not pushed: " + said)
+
+def skipped_and_sent(build):
+    with opened(build) as pg:
+        put(pg, "rep", repeat={"days": [0, 1, 2, 3, 4, 5, 6]}, pri="red")
+        put(pg, "job", pri="red", client="عميل", planDate="@0")
+        for i in range(3): put(pg, "red%d" % i, pri="red", planDate="@0")
+        put(pg, "x", pri="black", planDate="@0"); ready(pg, "x")
+        ok(front(pg) == ["job", "red0", "red1", "red2", "rep"], "setup")
+        pg.evaluate("stSet('job','review')"); until(pg, "inReview(tasks.find(t=>t.id==='job'))")
+        ok(front(pg) == ["red0", "red1", "red2", "rep"], "sent to the client: nothing takes its place: %s" % front(pg))
+        pg.evaluate("write('rep',{skip:today(),planDate:''}).then(render)"); until(pg, "tasks.find(t=>t.id==='rep').skip===today()")
+        ok(front(pg) == ["red0", "red1", "red2"] and line(pg) == "إن بقي وقت: 1", "a repeating task skipped today: the same: %s" % front(pg))
+
+def by_hand(build, w=1280):
+    with opened(build, w) as pg:
+        for i in range(5): put(pg, "red%d" % i, pri="red", planDate="@0", createdAt=OLD + "+%d" % i)
+        put(pg, "x", pri="black", planDate="@-1"); put(pg, "y", pri="black"); ready(pg, "y")
+        open_rest(pg); pg.click('#view .fd [data-fdup="x"]')
+        ok(until(pg, "tasks.find(t=>t.id==='x').pick===today()"), "«إلى اليوم» is kept as a choice of today")
+        until(pg, "!document.querySelector('#view .fd [data-fdup=x]')")
+        ok(front(pg) == ["red0", "red1", "red2", "red3", "x"], "it shows, and the day is still five: %s" % front(pg))
+        ok(day(pg, -1) == t(pg, "x")["planDate"], "its day is as it was: a day missed is still counted")
+        ok(rest(pg) == ["red4"], "the last of the five waits instead of it: %s" % rest(pg))
+        undo(pg); ok(until(pg, "!tasks.find(t=>t.id==='x').pick") and until(pg, "!!document.querySelector('#view .fd [data-fdup=x]')") and front(pg) == ["red%d" % i for i in range(5)], "undo: as before")
+        pg.evaluate("setDay('y',today())"); until(pg, "tasks.find(t=>t.id==='y').planDate===today()")
+        ok("y" in front(pg), "a task given today by hand always shows")
+        pg.evaluate("write('y',{planDate:plusDays(1)}).then(render)"); until(pg, "tasks.find(t=>t.id==='y').planDate===plusDays(1)")
+        ok(front(pg) == ["red%d" % i for i in range(5)], "taken out again: the place it took is given back: %s" % front(pg))
+        for i in range(6):
+            pg.fill("#qa-title", "مكتوبة %d" % i); pg.press("#qa-title", "Enter"); until(pg, "tasks.some(t=>t.title==='مكتوبة %d')" % i)
+        ok(until(pg, "tasks.filter(t=>t.title.startsWith('مكتوبة')).every(t=>document.querySelector('#view .section:not(.fd) [data-edit=\"'+t.id+'\"]'))"), "six written for today by hand: all six show")
+        ok(len(front(pg)) == 6 and nav(pg) == 6, "and only they do: %s" % len(front(pg)))
+        # a task made for today by something else than the page's user has no such mark (scripts/daftar_tasks.py)
+        put(pg, "tool", pri="red", planDate="@0"); pg.evaluate("render()")
+        ok("tool" not in front(pg), "a task that arrives by itself waits under «إن بقي وقت»")
+
+def elsewhere(build):
+    """the places that take «the first task of today», and the copy for paper"""
+    with opened(build) as pg:
+        put(pg, "due", pri="black", due="@0", title="تسليم اليوم")
+        for i in range(5): put(pg, "blue%d" % i, planDate="@0", createdAt=OLD + "+%d" % i, title="زرقاء %d" % i)
+        ready(pg, "blue4")
+        paper = pg.evaluate("paperText()"); head, _, tail = paper.partition("إن بقي وقت:")
+        ok("تسليم اليوم" in head and "زرقاء 3" in head and "زرقاء 4" not in head and "زرقاء 4" in tail, "on paper too, the rest is apart: " + paper.replace("\n", " / "))
+        ok("لو فضل وقت" not in paper, "and one name is not used for two things")
+        ctx = pg.evaluate("aiContext()")
+        ok(re.search(r"زرقاء 4[^\n]*إن بقي وقت", ctx) and not re.search(r"زرقاء 3[^\n]*إن بقي وقت", ctx), "the assistant is told which are which")
+        for i in range(4): pg.evaluate("write('blue%d',{pri:'black'})" % i)
+        pg.evaluate("write('blue4',{pri:'red',planDate:plusDays(-2)}).then(()=>{fsPicked=false;fsTask='';goView('focus')})"); pg.wait_for_selector("#fs-task")
+        ok(pg.input_value("#fs-task") in pg.evaluate("dayPlan().front.map(t=>t.id)"), "the timer starts with one of the five")
+
+def phone(build):
+    with opened(build, 390) as pg:
+        for i in range(5): put(pg, "red%d" % i, pri="red", planDate="@0")
+        put(pg, "long", pri="black", planDate="@0", title="ترتيب ملفات المشروع القديم على الهارد الخارجي وحذف النسخ المكررة من الصور"); put(pg, "en", pri="black", planDate="@0", title="Color grading lesson number four with exercises"); ready(pg, "en")
+        open_rest(pg); b = pg.locator('#view .fd [data-fdup="long"]')
+        ok(b.is_visible(), "on a phone the button is there")
+        ok(front(pg) == ["red%d" % i for i in range(5)] and rest(pg) == ["en", "long"], "the same five as on a computer")
+        ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "and nothing is wider than the screen")
+        ok("ترتيب ملفات" in b.get_attribute("aria-label"), "its name says which task")
+
+def checked_file():
+    """a file with a bad day in the new fields is refused in an account"""
+    with opened(SB_BUILD) as pg:
+        good = {"title": "x", "pick": "2026-12-30", "out": "2026-12-30"}
+        ok(pg.evaluate("r=>BT_ROW.tasks(r)", good) and not pg.evaluate("r=>BT_ROW.tasks(r)", {**good, "pick": "<b>"}) and not pg.evaluate("r=>BT_ROW.tasks(r)", {**good, "out": 5}), "the two new fields are checked when a file is restored")
+
+# the same in an account: t_five_a_day_supabase.py
+b = SB_BUILD if os.environ.get("DAFTAR_BUILD") == SB_BUILD else None
+five(b); deadlines(b); shorter(b); skipped_and_sent(b); by_hand(b); elsewhere(b); phone(b)
+if b: checked_file()
+done()

@@ -216,6 +216,11 @@ def in_today(t):
     due = (datetime.date.fromisoformat(today()).weekday() + 1) % 7 in ((t.get("repeat") or {}).get("days") or [])
     return today() not in (t.get("lastDone"), t.get("skip")) and (due or bool(t.get("planDate")) and t["planDate"] <= today())
 
+def left(t):
+    """what the page's fdPrep keeps (63_five_a_day.js) on a task that leaves Today: its place stays taken until midnight, so nothing comes up instead of it"""
+    here = in_today(t) if t.get("repeat") else any(t.get(k) and t[k] <= today() for k in ("planDate", "due"))
+    return {"out": today()} if here and t.get("status") != "done" else {}
+
 def edit(acc, a):
     new = fields(acc, a); all_ = tasks(acc); t = one(all_, a.id)
     if not new and not a.append_notes: raise Stop("nothing to change")
@@ -224,13 +229,14 @@ def edit(acc, a):
         day_ = new["planDate"]
         before = (datetime.date.fromisoformat(day_) - datetime.timedelta(days=1)).isoformat() if day_ else today()
         new["ppFrom"] = min(before, today())
+        if not day_ or day_ > today(): new.update(left(t))
     # a deadline is an appointment too: it takes «later» off, as in the page
     if new.get("due") and new["due"] != (t.get("due") or "") and t.get("park"): new["park"] = None
     if new.get("planDate") and t.get("stage") == "review" and t.get("status") != "done": new["stage"] = ""   # worked on again
     if t.get("repeat") and "planDate" in new:
         # `skip` keeps it out of today, whatever its day is: the page writes the two together
         if new["planDate"] == today(): new["skip"] = ""
-        elif not new["planDate"] and in_today(t): new["skip"] = today()
+        elif not new["planDate"] and in_today(t): new.update(left(t), skip=today())
     if t.get("parentId") and ("area" in new or "client" in new): raise Stop("a sub-task keeps its main task's area and client: edit the main task")
     if "area" in new and new["area"] != t.get("area"):
         new.update(kind="", stage="")       # both belong to the old area
@@ -277,7 +283,7 @@ def before_first(acc, t):
 
 def set_done(acc, rid, t, done):
     if done:
-        new = {"status": "done", "doneAt": now_ms(), "doneDate": today()}
+        new = {"status": "done", "doneAt": now_ms(), "doneDate": today(), **left(t)}
         if t.get("client"): new["closedAt"] = now_ms()      # what a client's agreement counts from
         if client_job(t) and not before_first(acc, t): new["deliveredOn"] = today()      # as the page's stPrep (59_client_status.js)
     else:
@@ -310,7 +316,7 @@ def finish(acc, a, done):
         # one copy a day by its name, as in the app: finished twice is still one
         copy = "tr-%s-%s" % (a.id, today())
         create(acc, copy, {**rest, "planDate": "", "status": "done", "doneDate": today(), "doneAt": now_ms(), "repeatOf": a.id})
-        after(copy, lambda: change(acc, a.id, {"lastDone": today(), "planDate": ""}))
+        after(copy, lambda: change(acc, a.id, {"lastDone": today(), "planDate": "", **left(t)}))
     else:
         if done and any(s.get("parentId") == a.id and s.get("status") != "done" for s in all_.values()):
             raise Stop("it has open sub-tasks: finish them first")

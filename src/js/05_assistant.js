@@ -26,10 +26,11 @@ function aiPickModel(list){list=list.filter(m=>!/preview|exp|latest|omni/i.test(
   for(const p of pref){const m=list.find(x=>p.test(x));if(m)return m}return list[0]||""}
 
 function aiContext(){
+  const later=new Set(dayPlan().rest);
   const rank=t=>(inToday(t)?0:1)*10+({red:0,blue:1,black:2}[t.pri]??3)+(t.due?-.5:0);
   const allOpen=tasks.filter(t=>t.status!=="done").sort((a,b)=>rank(a)-rank(b)||(a.due||"9").localeCompare(b.due||"9"));
   const open=allOpen.slice(0,120), more=allOpen.length-open.length;
-  const line=t=>{const p=parentOf(t);return [t.id,t.title,AREA[t.area]||t.area,t.pri,t.client||"",t.due?"ديدلاين "+t.due:"",inToday(t)?"في النهارده":needsDay(t)?"تحتاج إلى موعد":(t.planDate?"متحط "+t.planDate:""),p?"فرعي تحت "+p.id:"",t.repeat?"بيتكرر "+repText(t.repeat):"",subsOf(t.id).length?`${subsOf(t.id).filter(s=>s.status==="done").length}/${subsOf(t.id).length} فرعي`:""].filter(Boolean).join(" | ")};
+  const line=t=>{const p=parentOf(t);return [t.id,t.title,AREA[t.area]||t.area,t.pri,t.client||"",t.due?"ديدلاين "+t.due:"",inToday(t)?(later.has(t)?"في النهارده، تحت «إن بقي وقت»":"في النهارده"):needsDay(t)?"تحتاج إلى موعد":(t.planDate?"متحط "+t.planDate:""),p?"فرعي تحت "+p.id:"",t.repeat?"بيتكرر "+repText(t.repeat):"",subsOf(t.id).length?`${subsOf(t.id).filter(s=>s.status==="done").length}/${subsOf(t.id).length} فرعي`:""].filter(Boolean).join(" | ")};
   const d7=plusDays(-6);
   const done=tasks.filter(t=>t.status==="done"&&t.doneDate>=d7&&isTop(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,40).map(t=>`${t.doneDate} | ${t.title} | ${AREA[t.area]||""}`);
   const rd=(routineDays[today()]||{}).done||{};
@@ -50,6 +51,7 @@ const AI_SYS=`انت «المساعد» جوه دفتر مالك. مالك في�
 - معاد نومه مش ثابت، فخطة اليوم بتتبني على عدد الساعات من وقت ما صحي. لو مقالش صحي إمتى وقدامه كام ساعة واتطلب منك خطة، اسأله.
 - خلي بالك من اللي متأجل من أيام، واسأله يتعمل النهارده ولا يتأجل ولا يتشال.
 - التاسك الكبير يتقسم لتسكات فرعية صغيرة واضحة (كل واحدة حاجة تتعمل في قعدة).
+- اليوم بيعرض 5 مهام بالكتير، والباقي تحت «إن بقي وقت». لو طُلبت منك خطة، متحطش في النهارده أكتر من 5.
 - متمسحش أي حاجة. ومتقترحش تغيير غير لما يكون مفيد.
 رد دايماً بـ JSON بس، من غير أي كلام برّاه، بالشكل ده:
 {"reply":"كلامك لمالك (سطور قصيرة)","actions":[...]}

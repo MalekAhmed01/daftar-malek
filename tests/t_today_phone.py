@@ -6,7 +6,6 @@ with page(390,844,"light") as pg:
     ok(pg.locator(".dprog .dp-ring").is_visible() and "/" in pg.locator(".dp-ring b").inner_text(),"phone: the progress is a ring with n/m")
     ok(not pg.locator("#open-settings").is_visible(),"phone: the gear is replaced by ⋯")
     # icons beside or instead of words
-    ok(pg.locator(".late-all .la-i").first.is_visible() and pg.locator(".late-all .la-t").first.is_visible(),"«كلهم للنهارده» is an icon with its words (#32)")
     ok(pg.locator("#view .task .tag-i svg").count()>0,"meta uses icons (clock / calendar)")
     pg.click("#hd-more"); pg.wait_for_timeout(150)
     items=pg.locator("#hd-menu button").all_inner_texts()
@@ -37,5 +36,4 @@ with page(1440,900,"light") as pg:
     ok(not pg.locator("#hd-more").is_visible(),"laptop: no ⋯ in the header")
     ok(not pg.locator(".dp-ring").is_visible() and pg.locator(".dp-t").first.is_visible(),"laptop: the progress sentence stays")
     ok(pg.locator(".rt:visible").count()==3,"laptop: the routine shows its three")
-    ok(pg.locator(".late-all .la-t").first.is_visible(),"laptop: «كلهم للنهارده» keeps its words")
 done()

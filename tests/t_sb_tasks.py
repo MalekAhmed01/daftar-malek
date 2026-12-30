@@ -114,6 +114,12 @@ try:
     seed("r5", repeat={"days": [(WD + 3) % 7]}, planDate="", skip=T); tool("edit", "r5", "--day", "today"); ok(task("r5")["planDate"] == T and task("r5").get("skip") == "", "repeating, put off today, then planned for today: it is back in today: %s" % task("r5"))
     seed("r6", repeat={"days": [WD]}, planDate=""); tool("edit", "r6", "--day", ""); ok(task("r6").get("skip") == T and task("r6")["planDate"] == "", "repeating, due today, then taken off: not in today: %s" % task("r6"))
     seed("r7", repeat={"days": [(WD + 3) % 7]}, planDate=T); tool("edit", "r7", "--day", ""); ok(task("r7").get("skip") == T and task("r7")["planDate"] == "", "planned for today by hand, then taken off: as the page writes it")
+    # a task that leaves Today keeps its place among the five until midnight, as in the page (63_five_a_day.js)
+    ok(task("r6").get("out") == T and task("r1").get("out") == T and not task("r5").get("out"), "repeating, taken off today or finished: marked as out of today")
+    seed("o1", planDate=T); tool("done", "o1"); ok(task("o1").get("out") == T and not task("d1").get("out"), "finished on its day: marked; with no day: not")
+    seed("o2", planDate=T); tool("edit", "o2", "--day", ""); ok(task("o2").get("out") == T, "its day taken off: marked")
+    seed("o3", planDate="2099-01-01"); tool("edit", "o3", "--day", ""); ok(not task("o3").get("out"), "a later day taken off: not marked")
+    ok(not any(t.get("pick") for t in mine().values()), "a day given from here is not one put by hand in the page: it can wait under the five")
     seed("r8", repeat={"days": [WD]}, skip=T, planDate=""); tool("edit", "r8", "--title", "اسم"); ok(task("r8")["skip"] == T, "another edit leaves it put off")
 
     for f in ("projectId", "noteId", "videoId", "lessonOf"):

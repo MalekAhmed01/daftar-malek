@@ -23,7 +23,7 @@ function render(){
 }
 function renderInner(){
   $("#today-label").textContent=fmtDay(today());
-  const todayList=tasks.filter(inToday);
+  const plan=dayPlan(),todayList=plan.front;
   const doneToday=tasks.filter(t=>t.status==="done"&&t.doneDate===today());
   {const dn=doneToday.filter(t=>!subsOf(t.id).length).length,tot=dn+todayList.length;
    $("#counts").innerHTML=tot?`<div class="dprog ${!todayList.length?"all":""}" role="img" aria-label="خلص ${dn} من ${tot} النهارده"><span class="dp-t">${!todayList.length?"خلصت يومك كله":`خلصت <b>${dn}</b> من ${tot}`}</span><span class="dp-bar"><i style="transform:scaleX(${Math.round(dn/tot*100)/100})"></i></span></div>`:"";
@@ -34,7 +34,7 @@ function renderInner(){
   if(view==="shared"&&(shAlone||!ghScreen)){shPaint(v);return}   // needs no notebook
   if(!loaded||ghScreen){return}
   if(view==="today"){
-    v.innerHTML=todayView(todayList,doneToday);
+    v.innerHTML=todayView(plan,doneToday);
   }else if(view==="all"){
     const open=tasks.filter(t=>isOpen(t)&&(!ndNoDay||(!t.planDate&&!t.due&&!t.repeat)));
     const areas=areaFilter?[areaFilter]:AREAS.map(a=>a[0]);

@@ -420,6 +420,18 @@ already does not come back for it; and somebody else's task (`assignee`) shows o
 days it missed: when it gets a day, only the days that put it there are stored in `pp` (`ndMissedBy`), so yesterday's sheet stays as it was.
 There is no decision window at 3 postponements any more.
 
+**Five tasks a day** (`63_five_a_day.js`): «اليوم» shows five tasks at most («مهام اليوم»), and the others are one closed line under them, «إن بقي وقت». `dayPlan()`
+gives both lists. Which five is worked out when the page is drawn, and nothing is written for it. The order: a deadline up to tomorrow and what was put
+in the day by hand (all of these show, even past five), then important, repeating, the other two priorities, and among equals the one put off fewer times.
+The number in the menu and at the top of the page is what shows. Two days are kept on a task, each written with something the user did (`fdPrep`):
+
+- `pick`: the day it was put in «اليوم» by hand, from anywhere in the page or with «إلى اليوم» in the line. Tasks added with `scripts/daftar_tasks.py` do not get it.
+- `out`: the day it left «اليوم»: finished, put off, skipped, or sent to the client. Until midnight it keeps its place among the five, so nothing comes up
+  instead of it and the day only gets shorter. `daftar_tasks.py` writes it too. A deleted task leaves its place empty for the next one.
+
+What is under «إن بقي وقت» is still planned for the day: it counts as put off at midnight, and after 3 days goes to «تحتاج إلى موعد» like any other task.
+The «late» heap and its button that moved everything to today are gone.
+
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
 

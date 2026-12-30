@@ -64,7 +64,6 @@ def delivered(pg):
 
 def tomorrow(pg):
     put(pg, "m1", planDate="@ago", pp=[], pri="red"); pg.tab("today")
-    if pg.evaluate("lateShut()"): pg.click('#view [data-fold="t:late"]')
     was = pg.evaluate("ndCount(tasks.find(t=>t.id==='m1'))")
     choose(pg, "m1", "tomorrow"); until(pg, "tasks.find(t=>t.id==='m1').planDate===plusDays(1)")
     now = pg.evaluate("ndCount(tasks.find(t=>t.id==='m1'))")
