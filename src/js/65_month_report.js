@@ -49,7 +49,7 @@ function mrCal(m,days){
 // can the sheet of that day still be opened
 function mrOpen(d){return d<=evWd()&&d>=evAdd(evWd(),1-DS_BACK)&&d>=evCfg.since&&!evOff(d)}
 function mrPicked(d,days){
-  if(!d)return `<p class="ds-dim">اضغط على أي يوم لقراءته.${days.some(x=>mrOpen(x)&&!((dsDocs[x]||{}).sum||{}).k)?" واليوم غير المسجل، اضغط عليه ثم سجّله.":""}</p>`;
+  if(!d)return `<p class="ds-dim">اضغط على أي يوم لقراءته.${days.some(x=>mrOpen(x)&&!((dsDocs[x]||{}).sum||{}).k)?" ويمكنك تسجيل الأيام غير المسجلة من آخر 30 يومًا.":""}</p>`;
   const s=dsDocs[d]||{},k=(s.sum||{}).k||"",feel=DS_FEEL.filter(x=>(s.feel||{})[x[0]]&&k!=="good").map(x=>x[1]),slept=anSlept(d);
   const facts=[feel.join("، "),mrCauses(s).join("، "),slept>0?"ساعات النوم "+mrClock(slept):""].filter(Boolean).join(" · ");
   const open=mrOpen(d);
@@ -97,7 +97,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.mr){const to=mnyShift(mrNow(),+b.dataset.mr);mrMonth=to===evWd().slice(0,7)?"cur":to;mrPick=""}else mrPick=b.dataset.mrday;
   render();
   /* what changed is far from the cursor: it is said aloud */
-  const now=document.querySelector(b.dataset.mr?"#view .mr-nav h2":"#view .mr-pick");if(now)toastSay(now.textContent.replace(/\s+/g," ").trim());
+  const now=document.querySelector(b.dataset.mr?"#view .mr-nav h2":"#view .mr-pick");if(now)toastSay(now.innerText.replace(/\s+/g," ").trim());
   const again=document.querySelector('#view [data-k="'+b.dataset.k+'"]');
   const to=again&&!again.disabled?again:document.querySelector("#view [data-mr]:not([disabled])");if(to)to.focus({preventScroll:true});
   const read=b.dataset.mrday&&document.querySelector("#view .mr-pick");if(read)read.scrollIntoView({block:"nearest"})});/* on a phone it is under the calendar */
