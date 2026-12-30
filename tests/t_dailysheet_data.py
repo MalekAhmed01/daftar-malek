@@ -23,9 +23,9 @@ def script(route):
     route.fulfill(status=200,content_type="application/json",body=json.dumps(out),headers={"access-control-allow-origin":"*"})
 def sheet(n,**x): return {"d":day(n),"status":"done","energy":0,"mood":0,"eyes":0,"sleep":{"from":"","to":"","cuts":0},"sum":{"k":"","why":""},"note":"","dayReason":None,"reasons":{},"skip":{},"upd":1,**x}
 SHEETS={day(1):sheet(1,status="closed"),            # closed, so it does not open by itself and hide what is tested
-        day(40):sheet(40,mood=6,energy=6),
-        day(2):sheet(2,mood=7,energy=5,note="سطر مخترع"),
-        day(3):sheet(3,mood=4,energy=4,sleep={"from":"03:15","to":"10:30","cuts":0}),
+        day(40):sheet(40,mood=6,energy=6,sum={"k":"ok","why":""}),
+        day(2):sheet(2,mood=7,energy=5,note="سطر مخترع",sum={"k":"good","why":""}),
+        day(3):sheet(3,mood=4,energy=4,sum={"k":"heavy","why":""},sleep={"from":"03:15","to":"10:30","cuts":0}),
         day(6):sheet(6,status="partial")}         # closed by itself: 0 means «not recorded»
 def seed(pg,key=KEY,sheets=SHEETS):
     """Put the notebook in the fake GitHub, then open the page again: the real way in."""
@@ -64,7 +64,7 @@ with page(1280,900,build=B) as pg:
     # settings: how much data there is
     pg.evaluate("goView('settings')"); ok(until(pg,"!!document.querySelector('#sl-state')"),"settings has the data line")
     t=pg.inner_text("#sl-state"); print(t)
-    ok("المود والطاقة في 2" in t,"an auto-closed day (0) is missing, not a bad mood")
+    ok("تقييم اليوم في 2" in t,"an auto-closed day with no rating is missing, not a bad day")
     ok("النوم في 12" in t and "14 يوم" in t,"sleep days are counted out of 14")
 
 with page(400,900,build=B) as pg:                # a rejected key: one try, and the user is told
@@ -91,8 +91,8 @@ with page(1280,900,build=B) as pg:               # no connection to the script: 
     # sleep that arrives while that day's sheet is open is kept when the sheet is saved
     until(pg,IDLE,10000)
     pg.evaluate("""()=>{const d='%s';dsOpen(d);dsDraft.sleep={from:'',to:'',cuts:0};slGot=[[d,{from:'02:00',to:'08:00',cuts:0,auto:true}]];slFlush()}"""%day(4))
-    pg.click("[data-dsset='mood|5']"); pg.click("[data-dsset='energy|5']"); pg.click("[data-dsfin]"); until(pg,"!document.querySelector('#dsheet')&&!db.busy()",10000)
-    x=stored(pg).get(day(4),{}); ok(x.get("mood")==5 and x["sleep"]["from"]=="02:00","an open sheet keeps the sleep that arrived meanwhile")
+    pg.click("[data-dssum=ok]"); pg.click("[data-dsfin]"); until(pg,"!document.querySelector('#dsheet')&&!db.busy()",10000)
+    x=stored(pg).get(day(4),{}); ok(x.get("sum",{}).get("k")=="ok" and x["sleep"]["from"]=="02:00","an open sheet keeps the sleep that arrived meanwhile")
 
 with page(1280,900,build=B) as pg:               # after midnight: the work day starts at 06:00
     pg.context.route("https://script.google.com/**",script)

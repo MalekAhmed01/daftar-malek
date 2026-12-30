@@ -15,10 +15,10 @@ def switch(ctx):
     ok(pg.is_checked("#ds-on") and pg.locator("#ds-time").count() == 1 and pg.evaluate("document.activeElement.id") == "ds-on", "its other settings show, and the keyboard stays on the switch")
     pg.evaluate("goView('today')"); pg.evaluate("write('t1',{planDate:plusDays(1)})"); ok(until(pg, lambda: any(e["type"] == "rescheduled" for e in events())), "a postponement is recorded: %s" % [e["type"] for e in events()])
     idle(pg); ok(row("t1").get("pp") == [TODAY], "and counted on the task")
-    pg.evaluate("dsOpen()"); pg.click("#dsheet [data-dsset='mood|7']"); pg.click("#dsheet [data-dsfin]"); ok(until(pg, lambda: (row(TODAY, "daysheet") or {}).get("mood") == 7) and row(TODAY, "daysheet")["status"] in ("done", "closed"), "the sheet is saved")
+    pg.evaluate("dsOpen()"); pg.click("#dsheet [data-dssum=good]"); pg.click("#dsheet [data-dsfin]"); ok(until(pg, lambda: ((row(TODAY, "daysheet") or {}).get("sum") or {}).get("k") == "good") and row(TODAY, "daysheet")["status"] in ("done", "closed"), "the sheet is saved")
     pg.evaluate("dsOpen()"); settings(pg); pg.evaluate("document.querySelector('#ds-on').click()"); ok(until(pg, lambda: row("eventlog", "config")["on"] is False), "turned off")
     ok(pg.locator("#dsheet,.ds-bar,#ds-time").count() == 0 and not pg.evaluate("evOn()"), "the open sheet and its settings are gone"); idle(pg); n = len(events())
-    pg.evaluate("write('t1',{planDate:plusDays(2)})"); idle(pg); ok(len(events()) == n and row(TODAY, "daysheet")["mood"] == 7, "nothing more is recorded, and what was recorded stays")
+    pg.evaluate("write('t1',{planDate:plusDays(2)})"); idle(pg); ok(len(events()) == n and row(TODAY, "daysheet")["sum"]["k"] == "good", "nothing more is recorded, and what was recorded stays")
     sb.put(A, "config", "eventlog", {**row("eventlog", "config"), "since": day(4)}); pg.evaluate("db.poll()"); until(pg, lambda: pg.evaluate("evRow&&evRow.since") == day(4)); pg.evaluate("document.querySelector('#ds-on').click()")
     ok(until(pg, lambda: row("eventlog", "config")["on"] is True) and row("eventlog", "config")["since"] == day(4), "on again: it counts from the first day, as before"); ok(pg.errs == [], str(pg.errs))
 
@@ -34,18 +34,19 @@ def moved_notebook(ctx):
     settings(pg); ok(pg.is_checked("#ds-on"), "and so is its switch")
 
 def same_moment(ctx):
-    eventlog(); closed_days(); sb.put(A, "daysheet", TODAY, sheet(0, sum={"k": "", "why": "زحمة"})); one, two = start(ctx), start(device(ctx.browser)); until(one, lambda: one.evaluate("dsLoaded")); until(two, lambda: two.evaluate("dsLoaded"))
+    eventlog(); closed_days(); sb.put(A, "daysheet", TODAY, sheet(0, sum={"k": "ok", "why": "زحمة"})); one, two = start(ctx), start(device(ctx.browser)); until(one, lambda: one.evaluate("dsLoaded")); until(two, lambda: two.evaluate("dsLoaded"))
     one.evaluate("dsOpen(evWd())"); two.evaluate("dsOpen(evWd())"); sb.hold = WRITES
-    one.click("#dsheet [data-dsset='mood|7']"); one.click("#dsheet [data-dssum=ok]"); two.click("#dsheet [data-dsset='energy|4']"); two.click("#dsheet [data-dsskip=why]")
+    one.click("#dsheet [data-dsfeel=upset]"); one.click("#dsheet [data-dscause=sleep]"); two.click("#dsheet [data-dsfeel=tired]"); two.click("#dsheet [data-dscause=client]")
     ok(until(one, lambda: two.evaluate("1") and len(sb.held) >= 2), "setup: both devices are saving the same sheet"); sb.release(); idle(one); idle(two); s = row(TODAY, "daysheet")
-    ok(s["mood"] == 7 and s["energy"] == 4 and s["sum"] == {"k": "ok", "why": "زحمة"} and s["skip"] == {"why": True}, f"every answer of both is there: {s}")
+    ok(s["feel"] == {"upset": True, "tired": True} and s["why"] == {"sleep": True, "client": True} and s["sum"] == {"k": "ok", "why": "زحمة"}, f"every answer of both is there: {s}")
     one.click("#dsheet [data-dsfin]"); idle(one); two.click("#dsheet [data-dssum=heavy]"); two.click("#dsheet [data-dsx]"); idle(two); ok(row(TODAY, "daysheet")["status"] in ("done", "closed"), "a finished day is not opened again by the other device: " + row(TODAY, "daysheet")["status"])
 
 def made_twice(ctx):
     """both devices make the sheet of a day neither has seen"""
     eventlog(); closed_days(); one, two = start(ctx), start(device(ctx.browser)); sb.hold = WRITES
-    for pg, k in ((one, "mood|3"), (two, "energy|9")): pg.evaluate("dsOpen(evWd())"); pg.click(f"#dsheet [data-dsset='{k}']")
-    until(one, lambda: two.evaluate("1") and len(sb.held) >= 2); sb.release(); idle(one); idle(two); s = row(TODAY, "daysheet"); ok(s["mood"] == 3 and s["energy"] == 9, f"one row with both answers: {s}")
+    for pg in (one, two): pg.evaluate("dsOpen(evWd())")
+    one.click("#dsheet [data-dssum=ok]"); two.fill("#ds-note", "من الثاني")
+    until(one, lambda: two.evaluate("1") and len(sb.held) >= 2); sb.release(); idle(one); idle(two); s = row(TODAY, "daysheet"); ok(s["sum"]["k"] == "ok" and s["note"] == "من الثاني", f"one row with both answers: {s}")
 
 def by_itself(ctx):
     """closing old days and opening by itself wait for the server"""
@@ -57,10 +58,10 @@ def by_itself(ctx):
 
 def older_tab(ctx):
     """a tab of the version before does not know these edits, and would delete the row: it must not find them in the lists it reads"""
-    eventlog(); closed_days(); pg = start(ctx); until(pg, lambda: pg.evaluate("dsLoaded")); sb.offline = True; pg.evaluate("dsOpen(evWd())"); pg.click("#dsheet [data-dsset='mood|6']"); pg.click("#dsheet [data-dsfin]"); pg.wait_for_timeout(900)
+    eventlog(); closed_days(); pg = start(ctx); until(pg, lambda: pg.evaluate("dsLoaded")); sb.offline = True; pg.evaluate("dsOpen(evWd())"); pg.click("#dsheet [data-dssum=ok]"); pg.click("#dsheet [data-dsfin]"); pg.wait_for_timeout(900)
     old = json.loads(pg.evaluate("JSON.stringify([db.pk,db.xk].map(k=>sbLS.get(k)))")); known = [o for q in old if q for l in q.values() for o in l]
     ok(not [o for o in known if o.get("t") == "create" or o.get("unless") or o.get("merge") or o["id"] == TODAY], "none of the sheet's edits are in the old lists: %s" % known)
-    pg.close(); sb.offline = False; pg = open_page(ctx); ok(until(pg, lambda: (row(TODAY, "daysheet") or {}).get("mood") == 6) and row(TODAY, "daysheet")["status"] in ("done", "closed"), "closed with no network and opened again: the whole sheet is sent, in order: %s" % row(TODAY, "daysheet"))
+    pg.close(); sb.offline = False; pg = open_page(ctx); ok(until(pg, lambda: ((row(TODAY, "daysheet") or {}).get("sum") or {}).get("k") == "ok") and row(TODAY, "daysheet")["status"] in ("done", "closed"), "closed with no network and opened again: the whole sheet is sent, in order: %s" % row(TODAY, "daysheet"))
     pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.click('[data-bt="logout"]'); pg.wait_for_selector("#bt-login"); left = pg.evaluate("Object.keys(localStorage).filter(k=>/^sbdb:/.test(k)&&!/:sent:/.test(k))"); ok(left == [], "logout leaves no edits behind: %s" % left)
 
 def light(ctx):

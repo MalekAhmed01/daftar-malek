@@ -99,7 +99,7 @@ async function write(id,data,isNew){
   if(okk)evs.forEach(evSave);
   return okk}
 function evStarted(t){if(evActive())evSave(evBase("started",t,{}))}
-/* the reason for a postponement is NOT asked here: it is a line in the end-of-day sheet (M3), saved as a `reason_set` event */
+/* the reason for a postponement is NOT asked here: the end-of-day sheet asks what weighed on the whole day (64_day_answers.js) */
 /* «يوم صعب» has NO button anywhere. evCfg.hardDays is filled later from the data (analytics, M4); until then it stays empty. */
 /* 10 Dec: a day that passed with the task planned/due and not done IS a postponement, even if nobody pressed «أجّل».
    Counted at read time (evCountFrom) and ALSO written once as a `rescheduled` event {auto:true,src:"auto"}, id ea_<task>_<day>, so the log and the analytics see it.

@@ -6,7 +6,7 @@
    is there, and what they call is a function. */
 var ldM=ldM||{},ldW=ldW||[],ldTab="tx",ldEdit=null;
 function ldCame(s){ldM=ldM||{};weekCame("ledger");let ch=false;s.docs.forEach(x=>{const d=x.data(),sig=y=>y&&JSON.stringify(y.tx);if(sig(d)!==sig(ldM[x.id]))ch=true;ldM[x.id]=d});
-  if(ldTab&&view==="money"&&(!ldCame.seen||(ch&&ldTab!=="sheets"))||view==="analytics"&&(!ldCame.seen||ch))render();ldCame.seen=true}
+  if(ldTab&&view==="money"&&(!ldCame.seen||(ch&&ldTab!=="sheets"))||view==="analytics"&&(!ldCame.seen||ch))render();dsMoneyCame();ldCame.seen=true}
 function ldWalletsCame(d){const first=arrived.config!==true;weekCame("config");const l=d.exists&&d.data().list;const next=Array.isArray(l)?l.filter(w=>w&&w.id):[];
   const same=JSON.stringify(next)===JSON.stringify(ldW);ldW=next;if((first||!same)&&(ldTab&&ldTab!=="sheets"&&view==="money"||view==="analytics"))render()}
 const LD_CUR={EGP:"ج.م",SAR:"ر.س",USD:"$",AED:"د.إ",KWD:"د.ك",QAR:"ر.ق"};

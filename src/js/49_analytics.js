@@ -147,7 +147,7 @@ function anHabits(){
 // one page, two tabs: the week (28_render.js) and the last 30 days
 function analyticsPage(){
   const tab=(k,n)=>`<button type="button" class="chip" data-antab="${esc(k)}" aria-pressed="${anTab===k}">${n}</button>`;
-  return `<div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}</div>`+(anTab==="week"?weekView():analyticsView())}
+  return `<div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}${dsOn()?`<button type="button" class="chip an-day-sheet" data-dsopen="1">الشيت اليومي</button>`:""}</div>`+(anTab==="week"?weekView():analyticsView())}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-antab]");if(!el)return;anTab=el.dataset.antab;render();
   const again=document.querySelector(`#view [data-antab="${anTab}"]`);if(again)again.focus({preventScroll:true})});
 function analyticsView(){
