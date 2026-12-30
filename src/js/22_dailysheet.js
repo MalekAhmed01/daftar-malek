@@ -159,7 +159,8 @@ async function dsFinish(){
   const dr=dsDraft;if(!dr)return;
   dsOwnKeep();const again=dsClosed(dsBase);dr.status=dr.sum.k?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
-  dsEmit(dr);if(!again&&dsFresh(dr.d)&&(dr.d!==evWd()||dsDue()))dsHard(dr.d);/* filled before its time: the day is not over, so it cannot be a hard one yet */await dsSave(dr,true);
+  dsEmit(dr);const over=dr.d!==evWd()||dsDue()||dsMin()<360;/* filled before its time, the day cannot be a hard one yet: finishing it again in the evening counts it. The day runs to 06:00 */
+  if(over&&dsFresh(dr.d)&&(!again||dr.d===evWd()))dsHard(dr.d);await dsSave(dr,true);
   dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
 function dsSnooze(kind){
   const d=dsDraft.d,s=dsSnz(d);let until;

@@ -60,7 +60,8 @@ function dsOwnKeep(){
 // the page goes away, signs out or moves: what is typed, and what waits for a pause, is saved now
 function dsFlush(){
   if(!dsDraft)return;
-  if(dsOwnKeep())dsPaint();
+  const at=document.activeElement;
+  if(dsOwnKeep()){dsPaint();const n=at&&at.id&&document.getElementById(at.id);if(n&&document.activeElement!==n)n.focus({preventScroll:true})}
   if(dsSave.t)return dsSave(dsDraft,true)}
 function dsOwnAdd(){
   if(!dsOwnKeep())return;
