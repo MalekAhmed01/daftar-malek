@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-zDsOBKgwOrpnn9sUf546tODB9sDxwLly1BQ+Du6pVPI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-F/RrvdxV4TnzXejXNPGumLaYIus7yfpZqGligtmsXHU=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -8896,7 +8896,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="306436678175";
+const NV_ID="229865625717";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -15481,7 +15481,7 @@ function mrCal(m,days){
 // can the sheet of that day still be opened
 function mrOpen(d){return d<=evWd()&&d>=evAdd(evWd(),1-DS_BACK)&&d>=evCfg.since&&!evOff(d)}
 function mrPicked(d,days){
-  if(!d)return `<p class="ds-dim">اضغط على أي يوم لقراءته.${days.some(x=>mrOpen(x)&&!((dsDocs[x]||{}).sum||{}).k)?" واليوم غير المسجل، اضغط عليه ثم سجّله.":""}</p>`;
+  if(!d)return `<p class="ds-dim">اضغط على أي يوم لقراءته.${days.some(x=>mrOpen(x)&&!((dsDocs[x]||{}).sum||{}).k)?" ويمكنك تسجيل الأيام غير المسجلة من آخر 30 يومًا.":""}</p>`;
   const s=dsDocs[d]||{},k=(s.sum||{}).k||"",feel=DS_FEEL.filter(x=>(s.feel||{})[x[0]]&&k!=="good").map(x=>x[1]),slept=anSlept(d);
   const facts=[feel.join("، "),mrCauses(s).join("، "),slept>0?"ساعات النوم "+mrClock(slept):""].filter(Boolean).join(" · ");
   const open=mrOpen(d);
@@ -15529,7 +15529,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.mr){const to=mnyShift(mrNow(),+b.dataset.mr);mrMonth=to===evWd().slice(0,7)?"cur":to;mrPick=""}else mrPick=b.dataset.mrday;
   render();
   /* what changed is far from the cursor: it is said aloud */
-  const now=document.querySelector(b.dataset.mr?"#view .mr-nav h2":"#view .mr-pick");if(now)toastSay(now.textContent.replace(/\s+/g," ").trim());
+  const now=document.querySelector(b.dataset.mr?"#view .mr-nav h2":"#view .mr-pick");if(now)toastSay(now.innerText.replace(/\s+/g," ").trim());
   const again=document.querySelector('#view [data-k="'+b.dataset.k+'"]');
   const to=again&&!again.disabled?again:document.querySelector("#view [data-mr]:not([disabled])");if(to)to.focus({preventScroll:true});
   const read=b.dataset.mrday&&document.querySelector("#view .mr-pick");if(read)read.scrollIntoView({block:"nearest"})});/* on a phone it is under the calendar */
