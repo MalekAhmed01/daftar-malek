@@ -38,7 +38,7 @@ def odd_days(ctx):
     pg = start(ctx); pg.click('[data-bt="account"]'); pg.wait_for_timeout(300); pg.set_input_files("#bt-imp", f); until(pg, lambda: "اتضافوا" in pg.inner_text("#bt-ae")); os.remove(f); ok(set(sb.rows_of(A, "tasks")) == {"good"} and pg.errs == [], f"import: a task whose postponed days are not days is left out: {list(sb.rows_of(A, 'tasks'))} {pg.errs}")
 
 def finish_offline(ctx):
-    eventlog(); closed_days(); pg = start(ctx); until(pg, lambda: pg.evaluate("dsLoaded")); ctx.set_offline(True); sb.offline = True; pg.evaluate("dsOpen(evWd())"); pg.click("#dsheet [data-dsset='mood|5']"); pg.click("#dsheet [data-dsfin]"); until(pg, lambda: pg.locator("#dsheet").count() == 0)
+    eventlog(); closed_days(); pg = start(ctx); until(pg, lambda: pg.evaluate("dsLoaded")); ctx.set_offline(True); sb.offline = True; pg.evaluate("dsOpen(evWd())"); pg.click("#dsheet [data-dssum=ok]"); pg.click("#dsheet [data-dsfin]"); until(pg, lambda: pg.locator("#dsheet").count() == 0)
     ok(until(pg, lambda: "اتسجّل هنا" in pg.inner_text("#toast"), 2000), "with no network the sheet is not called saved: " + pg.inner_text("#toast")); ctx.set_offline(False); sb.offline = False
 
 def parked_while_off(ctx):

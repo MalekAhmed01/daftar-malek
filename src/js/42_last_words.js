@@ -19,7 +19,7 @@ function lwItem(s){
   if(s==="km")kmPaint()}
 function lwLeave(){if(lwGone()){lwDrop();keptWipe();return}
   if(jSaveT){clearTimeout(jSaveT);const ta=$("#j-text");if(ta)jWaits(ta.dataset.day,true);jSave()}   // its Obsidian file is still owed, should the page not live to write it
-  try{if(edT)edFlush()}catch(_){}try{if(dsDraft&&dsSave.t)dsSave(dsDraft,true)}catch(_){}   // the task window and the daily sheet wait half a second too
+  try{if(edT)edFlush()}catch(_){}try{dsFlush()}catch(_){}   // the task window and the daily sheet wait half a second too
   try{wvLeave()}catch(_){}
   try{setsFlush()}catch(_){}
   try{fdKeep()}catch(_){}

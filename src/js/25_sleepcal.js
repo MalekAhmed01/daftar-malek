@@ -66,9 +66,9 @@ async function slFill(){
 /* a new key (or the first one) starts at once; replacing a key forgets what the old one said */
 function slAgain(fresh){slNext=0;slErr="";if(fresh){slNoneMem={};slBad={};slNoneSave()}slPaint();slFill()}
 function slState(){
-  const T=evWd(),days=Array.from({length:14},(_,i)=>evAdd(T,-1-i)),feel=days.filter(d=>{const x=dsDocs[d]||{};return x.energy>0&&x.mood>0}).length;/* 0 = not recorded */
+  const T=evWd(),days=Array.from({length:14},(_,i)=>evAdd(T,-1-i)),feel=days.filter(d=>((dsDocs[d]||{}).sum||{}).k).length;
   return (!slCfg.key?"اعمل مفتاح عشان النوم يتجاب لوحده من الكالندر.":slErr==="key"?"المفتاح مرفوض من السكربت. اتأكد إنه نفس SLEEP_KEY.":slErr?"مقدرتش أوصل لسكربت النوم، هجرّب تاني بعد شوية.":"النوم بيتجاب لوحده من الكالندر، حتى لو ما فتحتش الشيت.")+
-    ` متسجل من آخر 14 يوم: المود والطاقة في ${feel}، والنوم في ${days.filter(slHas).length}.`}
+    ` متسجل من آخر 14 يوم: تقييم اليوم في ${feel}، والنوم في ${days.filter(slHas).length}.`}
 function slPaint(){const p=document.getElementById("sl-state");if(p){const t=slState();if(p.textContent!==t)p.textContent=t}}
 function slSettingsRow(){
   if(!dsOn())return "";slLoad();if(!slCfg.url)return "";   // no script to ask: nothing to set up yet
