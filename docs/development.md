@@ -80,9 +80,12 @@ In more detail:
 
 `src/pwa/sw.js` is a service worker published next to the `index.html` of every copy (`build_site.sh` copies it; `src/js/37_offline.js`
 registers it). It keeps the page, the icons, the manifest and the fonts on the device.
-- The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
-  answers with an error (also 404, a bad publish), or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
-  gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
+- A kept page **opens at once**. The new one is fetched behind it and shows on the next open, or after «حدّث» on the «نسخة جديدة» bar, so after
+  a deploy a device opens the older page once. An error answer (also 404, a bad publish) or half a page does not replace the kept one; if there
+  is no room to keep a new page, the old one is dropped and the next open comes from the network. With no kept page, or if the browser's cache
+  storage fails, the request goes to the network. The «نسخة جديدة» check always goes to the network, and what it gets is kept. A deploy needs
+  no version number in `sw.js`.
+- After a moved page is seen (below), the network is asked first again, and the kept page shows if it fails or takes more than 4 seconds.
 - It answers for its own `index.html` only. `/old/`, `/test/`, `/beta/` and previews under the main folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.

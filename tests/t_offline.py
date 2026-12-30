@@ -2,6 +2,7 @@
 # A real local server stands for GitHub Pages (a worker does not run on the faked github.io pages of the other tests):
 # "down" hangs up without an answer, "error" answers 503, "busy" 429, "slow" answers after 9 s,
 # "cut" hangs up in the middle of the page and "stall" stops there for 9 s.
+# 30 Dec (#278): a kept copy opens at once; the new page is fetched behind it and shown on the next open.
 # "main slow" and "main gone": this copy's page comes at once, the main address above it after 9 s, or not at all.
 import os
 os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"   # the worker's own requests (fonts) go to the fakes too
@@ -21,7 +22,7 @@ open(os.path.join(base_dir, "test", "index.html"), "w").write("<!doctype html><t
 for f in glob.glob(os.path.join(ROOT, "src", "pwa", "test", "*")): shutil.copy(f, base_dir)
 if os.path.exists(os.path.join(ROOT, "src", "pwa", "sw.js")): shutil.copy(os.path.join(ROOT, "src", "pwa", "sw.js"), base_dir)
 if os.path.exists(os.path.join(base_dir, "sw.js")):
-    open(os.path.join(base_dir, "sw.js"), "a").write("self.addEventListener('message',e=>{caches.open=()=>e.data==='hang-cache'?new Promise(()=>{}):Promise.reject(new Error('broken'))});\n")
+    open(os.path.join(base_dir, "sw.js"), "a").write("self.addEventListener('message',e=>{if(e.data==='full-cache'){self.put0=self.put0||Cache.prototype.put;Cache.prototype.put=()=>Promise.reject(new Error('quota'));}else if(e.data==='room-again')Cache.prototype.put=self.put0;else caches.open=()=>e.data==='hang-cache'?new Promise(()=>{}):Promise.reject(new Error('broken'))});\n")
 
 mode = {"v": "up"}
 late = []   # one entry for each slow answer not sent yet
@@ -96,15 +97,18 @@ with sync_playwright() as p:
     ok(newer != page_html, "test setup: the build id was replaced")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(newer)
     ok(open_(), "back online: reload works")
-    ok(nv() == "222222222222", "online: the newest page is shown, not the kept one")
-    pg.wait_for_timeout(600)
+    ok(nv() == first, "online with a kept copy: it opens, without waiting for the server")
+    kept = lambda: pg.evaluate("caches.match(location.origin+'/daftar-malek/').then(r=>r?r.text():'').then(t=>(t.match(/const NV_ID=\"(\\d+)\"/)||[])[1]||'')")
+    def kept_is(v):
+        for _ in range(60):
+            if kept() == v: return True
+            pg.wait_for_timeout(250)
+        return False
+    ok(kept_is("222222222222"), "the newest page is fetched behind it and kept")
+    ok(open_() and nv() == "222222222222", "and shown on the next open")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="333333333333"')))
     pg.evaluate("window.nvCheck&&nvCheck(true)")
     ok(until("!!document.querySelector('#newver')"), "a newer page on the server: the «نسخة جديدة» bar shows")
-    kept = lambda: pg.evaluate("caches.match(location.origin+'/daftar-malek/').then(r=>r?r.text():'').then(t=>(t.match(/const NV_ID=\"(\\d+)\"/)||[])[1]||'')")
-    for _ in range(30):
-        if kept() == "333333333333": break
-        pg.wait_for_timeout(200)
     ok(kept() == "333333333333", "the page the version check saw is the one kept, before «حدّث»")
     ok(open_(), "reload after the bar"); ok(nv() == "333333333333", "reload gets the new version")
     net("down"); ok(open_(), "no network again: opens"); ok(nv() == "333333333333", "and it is the last version seen, not an older one")
@@ -131,7 +135,7 @@ with sync_playwright() as p:
 
     net("error"); ok(open_(), "server error: the page loads"); ok(nv() == "333333333333", "server answers 503: the kept notebook opens, not the error page")
     net("slow"); t = time.time(); r = open_(); took = time.time() - t
-    ok(r and nv() == "333333333333" and took < 8, f"a server that does not answer: the kept notebook opens after a few seconds ({took:.1f}s)")
+    ok(r and nv() == "333333333333" and took < 2.5, f"a server that does not answer: the kept notebook opens at once ({took:.1f}s)")
 
     for v, what in (("busy", "server answers 429"), ("cut", "the connection drops in the middle of the page"), ("stall", "the page stops arriving half way")):
         net(v); t = time.time(); r = open_(); took = time.time() - t
@@ -162,6 +166,20 @@ with sync_playwright() as p:
         net(v); t = time.time(); open_(); took = time.time() - t; ok(nv() == "333333333333" and took < 8, f"{what}: the notebook that is kept opens ({took:.1f}s)")
     net("down"); open_(); ok(nv() == "333333333333", "no network: the notebook opens")
     open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(was); net("up"); open_()
+
+    # a moved page first seen by opening the notebook, not by the version check
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write('<!doctype html><meta charset="utf-8"><meta name="daftar-moved" content="1"><title>moved</title><p>moved</p>')
+    open_(); ok(nv() == "333333333333", "a move not seen yet: the kept notebook opens")
+    pg.wait_for_timeout(1500); open_(); ok(pg.locator("#view").count() == 0, "and the next open goes to the moved page")
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(was); open_()
+
+    # no room to keep the new page: the old copy must not be shown for good
+    say = lambda m: (pg.evaluate("m=>navigator.serviceWorker.controller.postMessage(m)", m), pg.wait_for_timeout(300))
+    say("full-cache")
+    open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(testcsp.serve(page_html.replace('const NV_ID="%s"' % first, 'const NV_ID="555555555555"')))
+    pg.evaluate("nvCheck(true)"); ok(until("!!document.querySelector('#newver')"), "no room: the new version is still announced")
+    pg.wait_for_timeout(500); ok(open_() and nv() == "555555555555", "no room: the reload gets the new version, not the old copy again")
+    say("room-again"); open(os.path.join(base_dir, "index.html"), "w", encoding="utf8").write(was); open_(); kept_is("333333333333"); open_()
 
     # two tabs with no network: one edits a section the other never opened, and is closed; the network comes back
     net("down"); two = ctx.new_page(); two.goto(BASE); two.wait_for_function("typeof db!=='undefined'&&db&&db.files.tasks"); pg.wait_for_timeout(5500)
