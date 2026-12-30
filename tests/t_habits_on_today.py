@@ -79,6 +79,8 @@ def run(build):
         name("اسم ثان"); pg.evaluate("goView('today')"); add(pg, "أول عادة من جديد"); ok(stored(pg) == ["أول عادة من جديد"], "sections are saved with no habits, and a first one is added: %s" % stored(pg))
         pg.evaluate("routineItems=[];arrived.config=undefined;render()"); ok(pg.locator("#rt-new").count() == 0 and "جارٍ التحميل" in pg.inner_text("#view .rt-sec"), "before the settings came it does not say that there are none")
         pg.evaluate("arrived.config=undefined;weekFail('config')"); ok("تعذّر تحميل" in pg.inner_text("#view .rt-sec") and pg.is_visible("#view .rt-sec [data-weekretry]"), "when they fail to come it says so, with a retry")
+        # nothing at all came: the page that says so is not drawn over by an empty day
+        pg.evaluate("window._a=arrived.tasks;arrived.tasks='bad';arrived.config=undefined;$('#view').innerHTML='<p id=notasks>x</p>';weekFail('config')"); ok(pg.locator("#notasks").count() == 1, "with no tasks either, the message about them stays"); pg.evaluate("arrived.tasks=window._a")
         # renamed on another device while they are put in order here
         pg.evaluate("arrived.config=true"); pg.evaluate("db.collection('config').doc('routine').set({items:[{id:'a',t:'الورد'},{id:'b',t:'قراءة'}]})"); until(pg, "routineItems.length===2"); pg.evaluate("goView('today');goView('settings')")
         pg.evaluate("db.collection('config').doc('routine').patch({items:[{id:'b',t:'قراءة كتاب'}]},{items:'rows'},null)"); until(pg, "routineItems[1].t==='قراءة كتاب'"); pg.click("[data-srtup='1']"); pg.wait_for_timeout(700)

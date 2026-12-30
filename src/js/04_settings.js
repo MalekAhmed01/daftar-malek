@@ -42,7 +42,7 @@ async function saveSets(){const d=setDraft;if(!d)return;
     try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});if(rows.length)await db.collection("config").doc("routine").patch({items:rows},{items:"rows"},{items:d.was});
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
       areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();
-      if(rows.length){routineItems=docMerge({items:routineItems},{items:rows},{items:"rows"}).items;d.was=items.map(i=>({...i}))}renderChips&&renderChips();if(setsHush)setsHush=false;else toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
+      if(rows.length){routineItems=docMerge({items:routineItems},{items:rows},{items:"rows"}).items;d.was=items.map(i=>({...i}))}renderChips&&renderChips();if(setsHush)setsHush=false;else toast("اتحفظ ✓")}catch(_){setsHush=false;if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
 let setsHush=false;   // a message with «رجوع» is up: «saved» would take it away
 let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
 /* a redraw under the box being typed in also says «change»: a name that is empty while its box is in use is not deleted yet */
