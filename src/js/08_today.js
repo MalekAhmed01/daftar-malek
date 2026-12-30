@@ -2,11 +2,11 @@ function todayView({front,rest},doneToday){
   const doneShown=doneToday.filter(t=>isTop(t)||!doneToday.some(p=>p.id===t.parentId));
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   return dsBar()+dsCards()+meetStrip()+quickAdd2()+
-    goalsBox("today")+ndBox()+
+    rtList()+goalsBox("today")+ndBox()+
     (front.length?"":rest.length?fdOver(doneShown.length):doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">عرض القادم</button></div>`
       :tasks.some(needsDay)?`<div class="empty big-empty">لا مهام لليوم. اختر من «تحتاج إلى موعد»، أو اكتب مهمة جديدة.</div>`
       :`<div class="empty big-empty">يومك فاضي. اكتب أول تاسك فوق<span class="kbd-hint"> ودوس Enter</span>.</div>`)+
-    (front.length?foldSectionP("t:plan",`<span class="h-t">مهام اليوم</span>`,front,{timer:true}):"")+fdBox(rest)+rtList()+
+    (front.length?foldSectionP("t:plan",`<span class="h-t">مهام اليوم</span>`,front,{timer:true}):"")+fdBox(rest)+
     (doneShown.length?foldSection("t:done",`<span class="h-t">خلص النهارده</span>`,doneShown,{showPlan:false},""):"")+
     (()=>{const T=today(),dl=tasks.filter(t=>t.status==="done"&&t.dropped&&!t.doneDate&&t.droppedDate===T&&!tasks.some(p=>p.id===t.parentId&&p.dropped&&p.droppedDate===T));
       return dl.length?foldSection("t:drop",`<span class="h-t">اتشالت النهارده</span>`,dl,{showPlan:false},""):""})()+cdnPin()}   // the sheet's reminder and the countdown show here only without the side panel (app.css); with it they are in dockSummary

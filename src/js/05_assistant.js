@@ -37,7 +37,7 @@ function aiContext(){
   const meets=upcoming().slice(0,8).map(m=>`${m.date} ${m.time} | ${m.title}`);
   return `النهارده ${today()} (${DOW[new Date().getDay()]})، الساعة ${new Date().toTimeString().slice(0,5)} بتوقيت القاهرة.
 الأقسام: ${AREAS.map(a=>a[0]+"="+a[1]).join("، ")}.
-الروتين النهارده: ${routineItems.map(i=>i.t+(rd[i.id]?" ✓":" ✗")).join("، ")}.
+العادات النهارده: ${routineItems.map(i=>i.t+(rd[i.id]?" ✓":" ✗")).join("، ")}.
 الميتنجات الجاية: ${meets.join(" ؛ ")||"مفيش"}.
 التسكات المفتوحة (id | الاسم | القسم | اللون | العميل | ...):
 ${open.map(t=>line(t).slice(0,180)).join("\n")||"مفيش"}${more>0?`\n(و ${more} تاسك تاني مفتوح أقل أهمية مش ظاهرين هنا)`:""}

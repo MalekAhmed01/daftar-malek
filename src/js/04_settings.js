@@ -34,7 +34,7 @@ function setHabits(was,now){
   const left=was.filter(o=>now.some(i=>i.id===o.id)).map(o=>o.id),order=now.filter(i=>left.includes(i.id)).map(i=>i.id),moved=left.join()!==order.join();
   return was.filter(o=>!now.some(i=>i.id===o.id)).map(o=>({id:o.id,_del:true})).concat(now.flatMap((i,at)=>{
     const o=was.find(x=>x.id===i.id);
-    return !o?[{...i,_add:at}]:moved?[{...i,_move:at}]:o.t!==i.t?[{...i}]:[]}))}
+    return !o?[{...i,_add:at}]:moved?[{id:i.id,_move:at,...(o.t!==i.t?{t:i.t}:{})}]:o.t!==i.t?[{...i}]:[]}))}
 async function saveSets(){const d=setDraft;if(!d)return;
     const list=d.list.map(([k,n])=>[k,(n||"").trim()||(BASE_AREAS.find(x=>x[0]===k)||[,"قسم"])[1]]);const names=Object.fromEntries(list);
     const kinds={};Object.keys(d.kinds).forEach(k=>{kinds[k]=d.kinds[k].map(([kk,nn])=>[kk,(nn||"").trim()]).filter(x=>x[1])});
@@ -42,7 +42,8 @@ async function saveSets(){const d=setDraft;if(!d)return;
     try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});if(rows.length)await db.collection("config").doc("routine").patch({items:rows},{items:"rows"},{items:d.was});
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
       areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();
-      if(rows.length){routineItems=docMerge({items:routineItems},{items:rows},{items:"rows"}).items;d.was=items.map(i=>({...i}))}renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
+      if(rows.length){routineItems=docMerge({items:routineItems},{items:rows},{items:"rows"}).items;d.was=items.map(i=>({...i}))}renderChips&&renderChips();if(setsHush)setsHush=false;else toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
+let setsHush=false;   // a message with «رجوع» is up: «saved» would take it away
 let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
 /* a redraw under the box being typed in also says «change»: a name that is empty while its box is in use is not deleted yet */
 const setsEmpty=()=>{const a=document.activeElement,d=a&&a.dataset;
@@ -104,7 +105,7 @@ function settingsGroups(){
         ${FIXED[k]?`<span class="x ghost" title="القسم ده أساسي ومينفعش يتمسح"></span>`:`<button type="button" class="x del" data-sadel="${i}" aria-label="امسح قسم «${esc(name)}»" title="امسح القسم">${TRASH}</button>`}</span></div>
       ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="set-add"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
   const rtHtml=d.routine.map((it,i)=>`<div class="set-row set-ed"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="اسم العادة" maxlength="40">
-      <button type="button" class="x" data-srtup="${i}" aria-label="حرّك «${esc(it.t)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيل «${esc(it.t)}»">×</button></div>`).join("");
+      <button type="button" class="x" data-srtup="${i}" aria-label="نقل «${esc(it.t)}» لأعلى" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="حذف «${esc(it.t)}»">×</button></div>`).join("");
   const now=Date.now()+siteOff;
   const tr=trash.slice().sort((a,b)=>b.deletedAt-a.deletedAt);
   const trHtml=tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));
@@ -151,7 +152,7 @@ document.addEventListener("click",async e=>{
     if(!add.length){toast("الصلوات الخمس موجودة");return}d.routine.unshift(...add.map(p=>({...p})));render();queueSave();toast("اتضافت الصلوات الخمس");return}
   if(b.dataset.srtadd){d.routine.push({id:"r"+sid().slice(-6),t:""});render();const ins=document.querySelectorAll("[data-srt]");ins[ins.length-1].focus();return}
   if(b.dataset.srtup){const i=+b.dataset.srtup;if(i>0){[d.routine[i-1],d.routine[i]]=[d.routine[i],d.routine[i-1]];render();queueSave()}return}
-  if(b.dataset.srtdel){d.routine.splice(+b.dataset.srtdel,1);render();queueSave();return}
+  if(b.dataset.srtdel){const at=+b.dataset.srtdel,[it]=d.routine.splice(at,1);render();queueSave();if(it&&it.t.trim()){setsHush=true;toast("تم حذف العادة",()=>rtBack(it,at))}return}
   if(b.dataset.sreset){setDraft=null;render();toast("اترجعت زي ما كانت");return}
   if(b.dataset.restore){restoreTrash(b.dataset.restore);return}
   if(b.dataset.aisetopen){openAi();aiShowSet=!!(aiCfg&&aiCfg.key);paintAi();return}

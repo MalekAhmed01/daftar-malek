@@ -2586,16 +2586,22 @@ body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
   html body #editor .ed-chip,html body #editor .ed-due>button,html body #editor #ed-rep-add,html body #editor #ed-delete,html body #editor .ed-sadd input,html body #editor #f-title,html body #editor #f-notes{min-height:var(--ct-ctl-touch,44px)}
 }
 
-/* the daily habits on «اليوم» (66_habits_today.js): rows like the tasks above them, the whole row is the button */
-body .rt-list .rt{display:flex;width:100%;box-sizing:border-box;gap:12px;min-height:48px;padding:8px 28px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);
-  border-radius:0;background:transparent;color:var(--ink);text-align:right}
-body .rt-list .rt:hover{background:var(--paper)}
-body .rt-list .rt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--ct-r-sm,8px)}
-.rt-list .box{flex:none;width:22px;height:22px;border-radius:7px;font-size:13px}
-.rt-list .rt-n{flex:1;min-width:0;text-align:right;overflow-wrap:anywhere;line-height:1.5}
+/* the daily habits on «اليوم» (66_habits_today.js): small ticks side by side above the tasks */
+.rt-list{display:flex;flex-wrap:wrap;gap:8px;padding:0 8px}
+body .rt-list .rt{max-width:100%;box-sizing:border-box;gap:8px;min-height:40px;padding:4px 14px 4px 14px;color:var(--ink);text-align:right}
+body .rt-list .rt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rt-list .box{flex:none;width:20px;height:20px;border-radius:6px}
+.rt-list .rt-n{min-width:0;text-align:right;overflow-wrap:anywhere;line-height:1.5}
 .rt-list .rt.on .rt-n{color:var(--muted)}
-.rt-add{display:flex;gap:8px;padding:12px 28px 4px}
-.rt-add input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--ink);font:inherit;font-size:15px;text-align:right}
+body .rt-list .rt.on{border-color:var(--line);background:transparent}
+html body #view .rt-sec>h2 .fold{flex:none}
+html body #view .rt-sec>h2{flex-wrap:wrap;gap:4px 8px}
+.rt-acts{display:flex;gap:8px;margin-inline-start:auto}
+html body #view .rt-sec>h2 .rt-plus{padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--sheet);color:var(--accent);font-size:15px;font-weight:600}
+.rt-ok{color:var(--done)}
+.rt-wait{margin:0;padding:0 8px;font-size:15px;color:var(--muted)}
+.rt-add{display:flex;gap:8px;padding:12px 8px 0}
+.rt-add input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:var(--ct-r-md);background:var(--sheet);color:var(--ink);font:inherit;font-size:15px;text-align:right}
 .rt-add .btn{flex:none;min-height:44px}
-.rt-sec>.h-link{margin:8px 28px 0 0}
-@media (max-width:600px){body .rt-list .rt{padding-inline:44px 8px}.rt-add{padding-inline:8px}.rt-sec>.h-link{margin-right:8px}}
+.rt-x{flex:none;min-width:44px;min-height:44px}
+@media (pointer:coarse){body .rt-list .rt,body .rt-sec .mini{min-height:var(--ct-ctl-touch,44px)}}

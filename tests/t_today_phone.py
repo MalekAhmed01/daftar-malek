@@ -17,7 +17,7 @@ with page(390,844,"light") as pg:
     pg.click("#hd-more"); pg.click('#hd-menu [data-paper]'); pg.wait_for_timeout(250)
     ok(pg.locator("#paper-ov").is_visible(),"«انسخ للورقة» in the menu opens the paper plan")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
-    # the habits are a list under the tasks, open from the start (t_habits_on_today.py)
+    # the habits are ticks above the tasks, open from the start (t_habits_on_today.py)
     ok(pg.locator(".rt:visible").count()==3,"habits: the three show, with nothing to open first")
     # quick box: one line until you tap it
     ok(not pg.locator("#qa-areabtn").is_visible(),"quick box: the section button is hidden at rest")
