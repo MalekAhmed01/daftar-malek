@@ -29,7 +29,8 @@ with page(400,900,build=B) as pg:
     print("- the tab")
     pg.evaluate("dsClose();goView('analytics')"); pg.click("#view [data-antab=report]")
     text=lambda:pg.inner_text("#view")
-    ok(pg.locator("#view [data-mr='1']").is_disabled(),"no month after this one")
+    ok(pg.locator("#view [data-mrday='%s']"%of(P,1)).count()==1,"with little rated this month, it opens on last month's report")
+    pg.click("#view [data-mr='1']"); ok(pg.locator("#view [data-mr='1']").is_disabled(),"no month after this one")
     pg.click("#view [data-mr='-1']")
     ok("أكثر ما تكرر في أيامك الثقيلة: قلة النوم" in text(),"the cause that came back most is named")
     ok("4 من أصل 6" in text(),"with how many of the heavy days")
@@ -53,8 +54,8 @@ with page(400,900,build=B) as pg:
     pg.click("#view [data-mr='1']"); pg.click("#view [data-mr='1']")
     pg.click("#view [data-mrday='%s']"%T); pg.click("#view .mr-pick [data-dsopen]")
     ok(pg.evaluate("dsDraft&&dsDraft.d")==T,"the sheet opens on that day")
-    pg.click("#dsheet [data-dsx]")
-    ok(pg.evaluate("document.activeElement.hasAttribute('data-dsopen')"),"and focus comes back")
+    pg.evaluate("render()"); pg.click("#dsheet [data-dsx]")
+    ok(pg.evaluate("document.activeElement.dataset.k")=="mr-edit","and focus comes back to that button, though the page was redrawn")
     until(pg,IDLE,10000)
     ok(pg.gh.load_json("daysheet")==before,"reading the report writes nothing")
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),"no sideways scroll on a phone")
@@ -66,5 +67,37 @@ with page(400,900,build=B) as pg:
       dsDocs={};[1,2,3,10,11,12,13,14,15].forEach(n=>dsDocs[day(n)]={sleep:{min:300}});[4,5,6].forEach(n=>dsDocs[day(n)]={sleep:{min:480}});
       const h=anSleep();[doneLeaves,dsDocs]=was;return h}""")
     ok("(عدد الأيام: 3)" in html and "(عدد الأيام: 9)" not in html,"days before the first finished task are left out, and the count is written: %s"%html[:200])
+    print("- found by the review")
+    # statements from a month made in the page: nothing is stored
+    def month(sheets,tx=(),money=True,done=()):
+        return pg.evaluate("""([m,sheets,tx,money,done])=>{const was=[dsDocs,ldM,mnyOn,doneLeaves,mrMonth];
+          dsDocs={};sheets.forEach(x=>dsDocs[x.d]=x);ldM={[m]:{m,tx}};mnyOn=money;mrMonth=m;
+          doneLeaves=()=>done.map(d=>({status:'done',doneDate:d,doneAt:0}));
+          const el=document.createElement('div');el.innerHTML=monthReport();[dsDocs,ldM,mnyOn,doneLeaves,mrMonth]=was;
+          const q=s=>(el.querySelector(s)||{}).textContent||'';
+          return {title:q('.an-mr-main h2'),main:q('.an-mr-main'),buys:q('.an-mr-buys'),all:el.textContent}}""",[P,sheets,list(tx),money,list(done)])
+    rated=lambda k,a,b,why=(),**x:[sheet(of(P,n),k,why,**x) for n in range(a,b+1)]
+    r=month(rated("good",1,14)); ok("لا توجد أيام ثقيلة" in r["title"],"no heavy day: it says so: "+r["title"])
+    r=month(rated("heavy",1,2,["sleep"])+rated("good",3,14)); ok("3 أيام" in r["title"],"two days are not a repeat, and it says what a repeat takes: "+r["title"])
+    ok("متوسط النوم" not in r["main"],"no comparison of two days with twelve")
+    r=month(rated("heavy",1,3,["sleep"])+rated("heavy",4,6,["client"])+rated("good",7,14))
+    ok("قلة النوم" in r["title"] and "ضغط العملاء" in r["title"],"a tie names both: "+r["title"])
+    r=month(rated("heavy",1,3,["sleep"])+rated("good",4,14),done=[of(P,10)])
+    ok("لا يوجد" in r["main"],"days before the first finished task are not days with nothing done: "+r["main"])
+    ok("المهام المنجزة" in r["main"],"the good side still has its average")
+    tx=[{"id":"r1","d":of(P,20),"k":"exp","a":50,"w":"cash","cat":"طعام"}]
+    r=month(rated("good",1,14)+[sheet(of(P,20),"",unplanned={"r1":True})],tx); ok("50" in r["buys"],"a purchase marked on an unrated day counts: "+r["buys"])
+    r=month(rated("heavy",1,3,["sleep"],unplanned={"gone":True})+rated("good",4,14)); ok("أيام فيها شراء بدون تخطيط0" in r["main"].replace(" ",""  ) or "أيام فيها شراء بدون تخطيط0" in r["main"],"a mark whose row is gone is not a day with a purchase: "+r["main"])
+    r=month(rated("good",1,14),money=False); ok(r["buys"]=="" ,"money off and nothing marked: no purchases card: "+r["buys"])
+    pg.evaluate("evCfg.since='2000-01-01';mrMonth=mnyShift(evWd().slice(0,7),-13);render()")
+    ok(pg.locator("#view [data-mr='-1']").is_disabled() or pg.evaluate("mrMonth>=evAdd(today(),-DS_HIST).slice(0,7)"),"no months older than the sheets the page holds")
+    pg.set_viewport_size({"width":360,"height":740})
+    pg.evaluate("m=>{mrMonth=m;mrPick='';dsDocs[m+'-05'].sum.why='x'.repeat(150);render()}",P)
+    w=pg.evaluate("Math.min(...[...document.querySelectorAll('#view [data-mrday]')].map(b=>b.getBoundingClientRect().width))")
+    ok(w>=43.5,"a day can be pressed on a 360px phone: %s"%w)
+    pg.click("#view [data-mrday='%s']"%of(P,25))
+    ok(pg.evaluate("document.querySelector('#view .mr-pick').getBoundingClientRect().bottom<=innerHeight"),"what was pressed is brought into view")
+    pg.click("#view [data-mrday='%s']"%of(P,5))
+    ok(pg.evaluate("[...document.querySelectorAll('#view .mr-pick p')].every(p=>p.scrollWidth<=p.clientWidth+1)"),"a long word wraps")
     ok(not pg.errs,"no script errors %s"%pg.errs[:3])
 done()

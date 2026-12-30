@@ -451,7 +451,8 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   runs to 06:00: a purchase saved after midnight with the default date shows on the next day's sheet.
 - «تقرير الشهر» (a tab of «التحليلات», `65_month_report.js`) reads one month's sheets, finished tasks and ledger rows and writes nothing. It draws no
   conclusion from fewer than 14 rated days, and names a cause only when it was chosen on at least 3 heavy days. The sleep card of «30 يومًا» leaves
-  out the days before the first finished task.
+  out the days before the first finished task. It opens on the last month while this one has fewer than 14 rated days; heavy and good days are compared
+  only from 3 of each; causes that tie are all named; its tests are `t_month_report*.py`.
 - Old sheets also hold `energy`, `mood` (0 or missing: not recorded), `angry`, `av` (it had the nerves button), `spent`, `reasons` and `skip`. Nothing
   asks for them any more, and nothing removes them.
 - The sheet opens any day of the last 30 (not before `since`, not a day the switch was off): the arrows at its top, or «الشيت اليومي» on the

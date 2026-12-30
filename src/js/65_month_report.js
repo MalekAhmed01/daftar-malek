@@ -12,25 +12,29 @@ function mrCauses(s){
 function mrCount(days){
   const n={};days.forEach(d=>mrCauses(dsDocs[d]).forEach(t=>{n[t]=(n[t]||0)+1}));
   return Object.entries(n).sort((a,b)=>b[1]-a[1])}
-function mrBought(d){return Object.keys((dsDocs[d]||{}).unplanned||{}).filter(k=>dsDocs[d].unplanned[k])}
+// what was marked unplanned on a day. With money on it must still be a row of that day in the ledger, outside the planned categories
+function mrBought(d){
+  const marks=(dsDocs[d]||{}).unplanned||{},ids=Object.keys(marks).filter(k=>marks[k]);
+  if(!mnyOn||!ids.length)return ids.map(id=>({id}));
+  return ((ldM[d.slice(0,7)]||{}).tx||[]).filter(r=>r.d===d&&r.k==="exp"&&!DS_PLANNED.includes(r.cat)&&ids.includes(r.id))}
 function mrClock(min){return Math.floor(min/60)+":"+String(Math.round(min%60)%60).padStart(2,"0")}
-function mrSide(title,days,done){
-  const slept=days.map(anSlept).filter(m=>m>0),past=days.filter(d=>d<evWd());
+// asked: was the purchases question ever answered or can it be (money is on)
+function mrSide(title,days,done,first,asked){
+  const slept=days.map(anSlept).filter(m=>m>0),past=days.filter(d=>d<evWd()&&first&&d>=first);/* before the first finished task the notebook was not in use */
   const rows=[["متوسط النوم",slept.length?mrClock(Math.round(slept.reduce((a,b)=>a+b,0)/slept.length)):"غير مسجل"],
-    ["المهام المنجزة في اليوم",past.length?anNum(past.reduce((a,d)=>a+(done[d]||0),0)/past.length):"لا يوجد"],
-    ["أيام فيها شراء بدون تخطيط",String(days.filter(d=>mrBought(d).length).length)]];
+    ["المهام المنجزة في اليوم",past.length?anNum(past.reduce((a,d)=>a+(done[d]||0),0)/past.length):"لا يوجد"]];
+  if(asked)rows.push(["أيام فيها شراء بدون تخطيط",String(days.filter(d=>mrBought(d).length).length)]);
   return `<div class="mr-side"><h3>${title} <small>(${days.length})</small></h3><dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></div>`}
 function mrBars(list,empty){
   if(!list.length)return anEmpty(empty);
   return list.slice(0,8).map(([t,n])=>anBar(t,n,list[0][1])).join("")}
-function mrBuys(rec,heavy){
-  const days=rec.filter(d=>mrBought(d).length);
-  if(!days.length)return `<p class="ds-dim">لا توجد مشتريات مسجلة بدون تخطيط.</p>`;
-  let count=0,onHeavy=0;const sums={};
+// every day of the month up to today, rated or not
+function mrBuys(days,heavy){
   if(mnyOn){const wait=ldWait();if(wait)return wait}
-  days.forEach(d=>{const rows=((ldM[d.slice(0,7)]||{}).tx||[]).filter(r=>r.d===d&&r.k==="exp"&&!DS_PLANNED.includes(r.cat)&&mrBought(d).includes(r.id));
-    const n=mnyOn?rows.length:mrBought(d).length;count+=n;if(heavy.includes(d))onHeavy+=n;
+  let count=0,onHeavy=0;const sums={};
+  days.forEach(d=>{const rows=mrBought(d);count+=rows.length;if(heavy.includes(d))onHeavy+=rows.length;
     if(mnyOn)rows.forEach(r=>{const c=ldCur(r.w);sums[c]=(sums[c]||0)+(+r.a||0)})});
+  if(!count)return `<p class="ds-dim">لا توجد مشتريات مسجلة بدون تخطيط.</p>`;
   const money=Object.entries(sums).map(([c,v])=>ldNum(v,c)+" "+(LD_CUR[c]||"")).join("، ");
   return `<p>عدد المشتريات بدون تخطيط: <b>${count}</b>${money?`، بمبلغ <b>${esc(money)}</b>`:""}. منها في أيام ثقيلة: <b>${onHeavy}</b>.</p>`}
 function mrCal(m,days){
@@ -46,31 +50,46 @@ function mrPicked(d){
   return `<div class="mr-pick"><b>${esc(fmtDay(d))}: ${mrKind(k)||"غير مسجل"}</b>${facts?`<p class="ds-dim">${esc(facts)}</p>`:""}
     ${(s.sum||{}).why?`<p dir="auto">${esc(s.sum.why)}</p>`:""}${s.note?`<p dir="auto">${esc(s.note)}</p>`:""}
     ${open?`<button type="button" class="btn" data-dsopen="${d}" data-k="mr-edit">${k?"تعديل اليوم":"تسجيل اليوم"}</button>`:""}</div>`}
+// the first month whose sheets are all in the page
+function mrFirst(){
+  const since=evCfg.since||evWd(),held=evAdd(today(),-DS_HIST),whole=mnyShift(held.slice(0,7),1);
+  return since>held?since.slice(0,7):whole}
+// the month asked for; until one is, this month, or the last one while this one is too young to say anything and that one is not
+function mrNow(){
+  const cur=evWd().slice(0,7);if(mrMonth)return mrMonth==="cur"?cur:mrMonth;
+  const prev=mnyShift(cur,-1),rated=m=>mrDays(m).filter(d=>((dsDocs[d]||{}).sum||{}).k).length;
+  return rated(cur)<MR_MIN&&rated(prev)>=MR_MIN?prev:cur}
 function mrNav(m,cur){
-  const first=(evCfg.since||evWd()).slice(0,7),b=(step,n,label,off)=>`<button type="button" class="ds-x ds-go" data-mr="${step}" data-k="mr${step}" aria-label="${label}"${off?" disabled":""}>${pkArr(n)}</button>`;
+  const first=mrFirst(),b=(step,n,label,off)=>`<button type="button" class="ds-x ds-go" data-mr="${step}" data-k="mr${step}" aria-label="${label}"${off?" disabled":""}>${pkArr(n)}</button>`;
   return `<div class="mr-nav">${b(-1,-1,"الشهر السابق",m<=first)}<h2>${esc(mnyMName(m,"long"))} ${m.slice(0,4)}</h2>${b(1,1,"الشهر التالي",m>=cur)}</div>`}
 function monthReport(){
   if(!dsLoaded)return weekWait("daysheet");
   if(arrived.tasks!==true)return weekWait("tasks");
-  const cur=evWd().slice(0,7),m=mrMonth||cur,days=mrDays(m),rec=days.filter(d=>d<=evWd()&&((dsDocs[d]||{}).sum||{}).k);
-  const of=k=>rec.filter(d=>dsDocs[d].sum.k===k),heavy=of("heavy"),good=of("good"),why=mrCount(heavy),top=why[0]&&why[0][1]>=MR_AGAIN?why[0]:null;
+  const cur=evWd().slice(0,7),m=mrNow(),days=mrDays(m),past=days.filter(d=>d<=evWd()),rec=past.filter(d=>((dsDocs[d]||{}).sum||{}).k);
+  const of=k=>rec.filter(d=>dsDocs[d].sum.k===k),heavy=of("heavy"),good=of("good"),why=mrCount(heavy);
+  /* every cause that shares the first place is named */
+  const top=why[0]&&why[0][1]>=MR_AGAIN?why.filter(x=>x[1]===why[0][1]).map(x=>x[0]):[];
   const card=(key,title,body,note="")=>anCard(key,title,note,body),cal=card("mr-days","أيام الشهر",mrCal(m,days)+mrPicked(days.includes(mrPick)?mrPick:""));
   const head=mrNav(m,cur);
   if(rec.length<MR_MIN)return `<div class="an mr">${head}${card("mr-main","ما زالت البيانات قليلة",`<p>الأيام المسجلة: <b>${rec.length}</b> من ${MR_MIN} على الأقل. لا يُستنتج شيء من أيام قليلة.</p>`)}${cal}</div>`;
   const done={};doneLeaves().forEach(t=>{const d=dsDoneDay(t);done[d]=(done[d]||0)+1});
-  const main=card("mr-main",top?"أكثر ما تكرر في أيامك الثقيلة: "+top[0]:"لم يتكرر سبب واحد في أيامك الثقيلة",
-    `<p>${top?`اخترته في <b>${top[1]}</b> من أصل <b>${heavy.length}</b> من أيامك الثقيلة.`:`أيامك الثقيلة المسجلة: <b>${heavy.length}</b>.`}</p>`+
-    (heavy.length&&good.length?`<div class="mr-pair">${mrSide("الأيام الثقيلة",heavy,done)}${mrSide("الأيام الجيدة",good,done)}</div><p class="ds-dim">هذه أشياء تحدث معاً، وليس معناها أن أحدها سبب الآخر.</p>`:""),
+  const first=anFirst(Object.keys(done)),asked=mnyOn||past.some(d=>mrBought(d).length);
+  const title=top.length?"أكثر ما تكرر في أيامك الثقيلة: "+top.join("، "):heavy.length?`لا يوجد سبب تكرر ${MR_AGAIN} أيام في أيامك الثقيلة`:"لا توجد أيام ثقيلة مسجلة";
+  const said1=top.length>1?"اخترت كلاً منها":"اخترته";
+  const main=card("mr-main",title,
+    `<p>${top.length?`${said1} في <b>${why[0][1]}</b> من أصل <b>${heavy.length}</b> من أيامك الثقيلة.`:`أيامك الثقيلة المسجلة: <b>${heavy.length}</b>.`}</p>`+
+    (heavy.length>=MR_AGAIN&&good.length>=MR_AGAIN?`<div class="mr-pair">${mrSide("الأيام الثقيلة",heavy,done,first,asked)}${mrSide("الأيام الجيدة",good,done,first,asked)}</div><p class="ds-dim">هذه أشياء تحدث معاً، وليس معناها أن أحدها سبب الآخر.</p>`:""),
     "الأيام المسجلة: "+rec.length);
-  const said=heavy.filter(d=>dsDocs[d].sum.why&&(!top||mrCauses(dsDocs[d]).includes(top[0])));
+  const said=heavy.filter(d=>dsDocs[d].sum.why&&(!top.length||mrCauses(dsDocs[d]).some(t=>top.includes(t))));
   return `<div class="an mr">${head}${main}${cal}
     ${card("mr-why","ما أثقل أيامك",mrBars(why,"لا توجد أسباب مسجلة في الأيام الثقيلة."))}
     ${card("mr-help","ما ساعد في الأيام الجيدة",mrBars(mrCount(good),"لم يُسجل ما ساعدك بعد."))}
-    ${card("mr-buys","المشتريات",mrBuys(rec,heavy))}
+    ${asked?card("mr-buys","المشتريات",mrBuys(past,heavy)):""}
     ${said.length?card("mr-words","بكلماتك",said.map(d=>`<blockquote><small>${esc(fmtDay(d))}</small><p dir="auto">${esc(dsDocs[d].sum.why)}</p></blockquote>`).join("")):""}</div>`}
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("[data-mr],[data-mrday]");if(!b||b.disabled)return;
-  if(b.dataset.mr){mrMonth=mnyShift(mrMonth||evWd().slice(0,7),+b.dataset.mr);mrPick=""}else mrPick=b.dataset.mrday;
+  if(b.dataset.mr){const to=mnyShift(mrNow(),+b.dataset.mr);mrMonth=to===evWd().slice(0,7)?"cur":to;mrPick=""}else mrPick=b.dataset.mrday;
   render();
   const again=document.querySelector('#view [data-k="'+b.dataset.k+'"]');
-  const to=again&&!again.disabled?again:document.querySelector("#view [data-mr]:not([disabled])");if(to)to.focus({preventScroll:true})});
+  const to=again&&!again.disabled?again:document.querySelector("#view [data-mr]:not([disabled])");if(to)to.focus({preventScroll:true});
+  const read=b.dataset.mrday&&document.querySelector("#view .mr-pick");if(read)read.scrollIntoView({block:"nearest"})});/* on a phone it is under the calendar */

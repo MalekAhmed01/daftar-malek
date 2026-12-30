@@ -2209,6 +2209,9 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
 .mr-pick{margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.mr-pick p{margin:0}.mr-pick .btn{min-height:44px}
 .mr-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:10px 0}
 .mr-side h3{font-size:15px;margin:0 0 4px}.mr-side dl{margin:0}.mr-side dl>div{display:flex;justify-content:space-between;gap:8px;font-size:13px}.mr-side dt{color:var(--muted)}.mr-side dd{margin:0;font-weight:600}
+.an-tabs{flex-wrap:wrap}
+.mr-pick{scroll-margin-bottom:110px;max-width:100%}.mr-pick p,.an-mr-words p{text-align:right;overflow-wrap:anywhere;max-width:100%}
+@media (max-width:600px){.an-card.an-mr-days{padding:16px 4px}.an-mr-days .mr-cal{gap:1px}}
 .an-mr-words blockquote{margin:0 0 8px;padding-inline-start:10px;border-inline-start:3px solid var(--line)}.an-mr-words p{margin:0}
 .an-card h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;margin:0 0 12px}
 .an-card h2 small,.an-lead,.an-note{color:var(--muted);font-size:13px;font-weight:400}
