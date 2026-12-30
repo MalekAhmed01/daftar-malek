@@ -142,7 +142,7 @@ function dsHtml(){
     <section class="ds-sec"><h3><label for="ds-why">سطر عن يومك</label></h3><input class="ds-in" id="ds-why" maxlength="160" dir="auto" placeholder="اختياري" value="${esc(dr.sum.why)}"></section>
     ${dsFresh(dr.d)||dr.note?`<section class="ds-sec"><h3>ملاحظة للغد</h3><input class="ds-in" id="ds-note" maxlength="200" dir="auto" placeholder="${dr.d===evWd()?"تظهر أول صفحة «اليوم» غداً":"تظهر أول صفحة «اليوم»"}" value="${esc(dr.note)}" aria-label="ملاحظة للغد"></section>`:""}
     <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1" data-k="fin">${dr.sum.k?"تم":"إغلاق بدون تقييم"}</button>
-      ${dsFresh(dr.d)&&!dsClosed(dsBase)?`<div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div>`:""}</div></div>`}
+      ${dr.d===dsTarget()&&!dsClosed(dsBase)?`<div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div>`:""}</div></div>`}
 function dsPaint(first){
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
   const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,now=document.activeElement,ak=now&&now.dataset?now.dataset.k:"",onHead=!!now&&now.id==="ds-h";
@@ -156,7 +156,7 @@ async function dsFinish(){
   const dr=dsDraft;if(!dr)return;
   dsOwnKeep();const again=dsClosed(dsBase);dr.status=dr.sum.k?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
-  dsEmit(dr);if(!again&&dsFresh(dr.d))dsHard(dr.d);await dsSave(dr,true);
+  dsEmit(dr);if(!again&&dsFresh(dr.d)&&(dr.d!==evWd()||dsDue()))dsHard(dr.d);/* filled before its time: the day is not over, so it cannot be a hard one yet */await dsSave(dr,true);
   dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
 function dsSnooze(kind){
   const d=dsDraft.d,s=dsSnz(d);let until;
@@ -184,7 +184,7 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
 document.addEventListener("input",e=>{
   const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
-  if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else return;
+  if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note"){dr.note=t.value;if(dr.noteSeen)dr.noteSeen=false}else return;
   dsSave(dr)});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;

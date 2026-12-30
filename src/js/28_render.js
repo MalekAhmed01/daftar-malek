@@ -100,8 +100,9 @@ function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[c
 function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money"].includes(view))render();dsMoneyCame()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
+  const inSheet=!!b.closest("#dsheet");   // asked before the redraw takes the button away
   arrived[col]=false;render();dsMoneyCame();
-  if(!b.closest("#dsheet"))$("#view-title").focus({preventScroll:true});
+  (inSheet?$("#ds-h"):$("#view-title")).focus({preventScroll:true});
   if(db.load)db.load(col);else location.reload()});
 // the week tab of «التحليلات»: the goals, what was finished in the last 7 days by section, and day by day
 function weekView(){
