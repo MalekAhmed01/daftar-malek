@@ -32,5 +32,5 @@ for build in (None, SB_BUILD):
         ok(until(pg, "view==='analytics'&&location.hash==='#/analytics'"), "an old address still opens")
         ok(pg.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"), "no sideways scroll on a phone")
     with page(390, 844, init="for(const p of ['','test:','beta:'])localStorage.setItem(p+'view','week')", **kw) as pg:
-        ok(pg.evaluate("view") == "analytics" and pg.locator("#view [data-antab]").count() == 2, "someone who left on the week page comes back to it")
+        ok(pg.evaluate("view") == "analytics" and pg.locator("#view [data-antab]").count() == 3, "someone who left on the week page comes back to it")
 done()
