@@ -550,7 +550,7 @@ html body #tour .tour-act .tour-next{background:var(--accent);border-color:var(-
 html body #tour .tour-act button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html body #tour .tour-act button[hidden]{display:none}
 /* desktop keeps the old look: the new bits are hidden */
-html body .hd-more,html body #hd-more,html body #counts .dp-ring,html body .late-all .la-i,html body .rt-strip .rt-ds{display:none!important}
+html body .hd-more,html body #hd-more,html body #counts .dp-ring,html body .rt-strip .rt-ds{display:none!important}
 html body .rt-l{all:unset;display:inline-flex;align-items:center;min-height:36px;font-size:15px;color:var(--muted);margin-inline-end:4px;cursor:default}
 html body .tag-i{display:inline-flex;align-items:center;gap:4px}
 html body #hd-menu{position:fixed;z-index:80;width:232px;box-sizing:border-box;padding:6px;border-radius:14px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.28);display:flex;flex-direction:column}
@@ -565,9 +565,6 @@ html body #hd-menu .hd-n{font-style:normal;min-width:22px;height:22px;padding:0 
   html body .counts .ts-act{display:none!important}
   html body .dprog .dp-t,html body .dprog .dp-bar{display:none!important}
   html body #counts .dprog .dp-ring{display:inline-flex!important;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
-  html body .late-all,html body .section h2 .late-all{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:44px;display:inline-flex!important;flex-direction:row;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
-  html body .late-all:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:8px}
-  html body .late-all .la-i{display:grid!important}
   html body .rt-strip:not(.rt-open) .rt{display:none!important}
   html body .rt-strip{flex-wrap:wrap!important;overflow:visible!important}
   html body .rt-strip .rt-l{display:inline-flex;align-items:center;gap:10px;box-sizing:border-box;height:40px;padding:0 16px;margin:0;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
@@ -748,7 +745,7 @@ html body #dock-empty{display:none}
   html body #view .task{padding-inline:2px;border-top:0;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);background:transparent}
   html body #view .task .body .title{font-size:17px;line-height:1.45}
   /* on the phone a row shows only «⋯» (its menu has the timer, «النهارده» and «بكره»); a running timer stays visible */
-  html body #view .task>.tools>.mini:not(.row-more):not(.pomo-go.live){display:none!important}
+  html body #view .task>.tools>.mini:not(.row-more):not(.pomo-go.live):not(.fd-up){display:none!important}
   html body #view .pj-blk .pj-bh,html body #view .pj-blk>.pj-bar,html body #view .pj-les,html body #view .pj-blk .pj-add{padding-inline:2px;margin-inline:0}
 }
 html body .s-menu{all:unset;cursor:pointer;display:none;width:34px;height:34px;place-items:center;border-radius:8px;color:var(--muted);flex:none}
@@ -809,12 +806,12 @@ body .rd-t .fbadge{font-size:12px}
   body .check::before{content:"";position:absolute;inset:-11px;border-radius:12px}
   body .row-more{width:44px!important;height:44px!important}
   body header .gear,body header .ai-fab,body header .s-open{width:42px!important;height:42px!important}
-  body .chip,body .lab-chip,body .kb-chip,body .hint-chip,body .h-link,body .mini,body .c-today,body .late-all,body .rt-done,body .sub-tg,body .qa-t{min-height:40px;box-sizing:border-box}
+  body .chip,body .lab-chip,body .kb-chip,body .hint-chip,body .h-link,body .mini,body .c-today,body .rt-done,body .sub-tg,body .qa-t{min-height:40px;box-sizing:border-box}
   body .lab-chip,body .h-link,body .mini,body .c-today{display:inline-flex;align-items:center}
   body #view input:not([type=checkbox]):not([type=radio]):not([type=range]),body #view select,body .editor input:not([type=checkbox]),body .editor select,body .btn{min-height:44px;box-sizing:border-box}
   body .k-ic{width:42px;height:42px}
   body .tabs button{min-height:52px}
-  body header .ts-act button,body .rt,body .late-all,body .fold,body .dnav button,body .kb-chip,body .kc.add,body #view summary,body .sw{min-height:40px!important;box-sizing:border-box}
+  body header .ts-act button,body .rt,body .fold,body .dnav button,body .kb-chip,body .kc.add,body #view summary,body .sw{min-height:40px!important;box-sizing:border-box}
   body .dnav button{min-width:44px!important}
   body .qa-more,body .k-viewrow .k-ic{min-width:44px!important;min-height:44px!important}
   body .ar-btns .x{width:40px!important;height:40px!important}
@@ -1219,8 +1216,8 @@ button,.btn,.mini,.chip,.rt,.check,.sub,.c-l,.pj-card,.nv,.fr-main,.subprog{tran
   body .rt-done:hover{border-color:var(--done)}
 }
 /* press */
-body :is(.btn,.mini,.gear,.ai-fab,.c-today,.late-all,.rt,.rt-done,.qa-t,.chip,.check,.pris button,.toast-undo,.hint-chip,.h-link):not(:disabled):active{transform:scale(.96)}
-@media (prefers-reduced-motion:reduce){body :is(.btn,.mini,.gear,.ai-fab,.c-today,.late-all,.rt,.rt-done,.qa-t,.chip,.check,.pris button,.toast-undo,.hint-chip,.h-link):active{transform:none}}
+body :is(.btn,.mini,.gear,.ai-fab,.c-today,.rt,.rt-done,.qa-t,.chip,.check,.pris button,.toast-undo,.hint-chip,.h-link):not(:disabled):active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){body :is(.btn,.mini,.gear,.ai-fab,.c-today,.rt,.rt-done,.qa-t,.chip,.check,.pris button,.toast-undo,.hint-chip,.h-link):active{transform:none}}
 /* round 7: projects */
 .pj-list{display:flex;flex-direction:column}
 .pj-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-top:1px solid var(--line)}
@@ -1293,10 +1290,6 @@ body .task.is-done .check{border-style:solid}
 body .pri-run+.task{border-top:0;padding-top:6px}
 .pri-run.p-red{color:var(--red)}
 .pri-run .pdot{width:8px;height:8px}
-.section h2 .late-all{all:unset;cursor:pointer;margin-inline-start:auto;font-size:13px;font-weight:500;color:var(--accent);padding:3px 12px;border-radius:99px;background:var(--accent-soft);white-space:nowrap}
-.section h2 .late-all:hover{filter:brightness(.97)}.section h2 .late-all:focus-visible{box-shadow:0 0 0 2px var(--accent)}
-.section h2 .late-all+small{margin-inline-start:8px}
-body .task>.tools .mini.keep-today{color:var(--accent)}
 header .h-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:2px}
 header .h-sub #counts{order:0!important;flex-basis:auto!important;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 header .h-sub #counts .dp-bar{width:72px!important}
@@ -1311,8 +1304,7 @@ header .h-sub .ts-act button{white-space:nowrap}
   body header .h-sub{grid-column:1/-1;grid-row:2;gap:4px 12px}
   body header #sync,body header #ai-fab,body header #open-settings{grid-row:1}
   header .h-sub #counts .dp-bar{display:none!important}
-  header .h-sub #counts{gap:4px 12px}
-  body .task>.tools .mini.keep-today{display:none!important}}
+  header .h-sub #counts{gap:4px 12px}}
 /* type scale: 13 minimum, 15 body, 16 task titles, 17 section heads, 26 page title */
 body{font-size:15px}
 .task .title,.sub .title{font-size:17px;line-height:1.5}
@@ -2144,7 +2136,9 @@ html body textarea.md-src.md-src.md-src{position:absolute!important;width:1px!im
 @media (max-width:600px),(min-width:900px){.kmod .md-note{flex:1 1 0;max-height:none;font-size:17px;line-height:1.8}}
 
 /* «تحتاج إلى موعد» (48_needs_a_day.js): the name opens the task, the three choices sit beside it and drop under it on a phone */
-.nd h2 .h-t{font-size:15px}
+.nd h2 .h-t,.fd h2 .h-t{font-size:15px}
+/* always in sight, also without a mouse: it is what the line is for */
+html body .fd .task>.tools .mini.fd-up{display:inline-flex;align-items:center;opacity:1;color:var(--accent);white-space:nowrap}
 .nd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line)}
 .nd-t{all:unset;cursor:pointer;flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:right}
 .nd-t .title{overflow-wrap:anywhere}
@@ -2156,7 +2150,7 @@ html body textarea.md-src.md-src.md-src{position:absolute!important;width:1px!im
 @media (pointer:coarse){
   .nd-acts .mini,.nd-t{min-height:44px;min-width:44px}
   /* the finger rule above gives .fold 40px with !important */
-  html body #view .nd .fold{min-height:44px!important}
+  html body #view :is(.nd,.fd) .fold{min-height:44px!important}
 }
 /* the arrows of the habits and money months are drawn, like the date picker's */
 .hb-nav .btn svg,.mny-mn .btn svg,.ld-mn .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -2167,7 +2161,7 @@ html body .ct-card button.ct-t{border:0;background:none;padding:0;margin:0;font:
   html body #segs button,html body .chip,html body .lab-chip,html body .kb-chip,html body .hint-chip,html body .fold,html body .h-link,html body .mini,
   html body .c-today,html body .rt,html body .rt-done,html body .sub-tg,html body .dnav button,html body .sw,html body .jp-nav,html body .hb-seg button,
   html body .rt-strip .rt-l,html body .qa-t,html body .ai-fab,html body .kc.add,html body #kc .k-ic,html body header .s-open,html body header #hd-more,html body [data-theme-flip],
-  html body .late-all,html body #view summary,html body .set-page .set-card button:not(.kx),html body #set-news button{min-height:44px!important;box-sizing:border-box}
+  html body #view summary,html body .set-page .set-card button:not(.kx),html body #set-news button{min-height:44px!important;box-sizing:border-box}
   html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .qa-t.qa-pri,html body header .s-open,html body header #hd-more,html body [data-theme-flip]{min-width:44px}
   html body .jp-nav,html body .ai-fab,html body #kc .k-ic,html body .rt-strip .rt-l,html body header .s-open,html body header #hd-more{height:44px!important}
   html body #view .ar-btns .x{width:44px!important;height:44px!important}

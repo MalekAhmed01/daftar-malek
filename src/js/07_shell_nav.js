@@ -43,7 +43,7 @@ function upcomingView(){const by=new Map(upDays().map(([d,l])=>[d,{l,ms:[]}]));
     if(!l.length)return `<section class="section meets"><h2>${t}<small>${ms.length}</small></h2>${rows}</section>`;
     const s=section(t,sortTasks(l),{},"");return ms.length?s.replace(`<small>${l.length}</small></h2>`,()=>`<small>${l.length+ms.length}</small></h2>`+rows):s}).join("")}
 function navCounts(){const open=tasks.filter(isOpen);
-  return {today:tasks.filter(t=>inToday(t)).length,upcoming:upDays().reduce((a,[,l])=>a+l.length,0)+laterMeets().length,all:open.filter(isTop).length,
+  return {today:dayPlan().front.length,upcoming:upDays().reduce((a,[,l])=>a+l.length,0)+laterMeets().length,all:open.filter(isTop).length,
     areas:Object.fromEntries(AREAS.map(([k])=>[k,open.filter(t=>t.area===k&&isTop(t)).length])),notes:notes.filter(n=>!n.resolved).length}}
 /* #22: three places and «+» on a phone, one side list on a computer. Each place belongs to one of three groups, and the
    places of a group are switched between at the top of the page (#segs). */

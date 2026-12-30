@@ -80,9 +80,17 @@ In more detail:
 
 `src/pwa/sw.js` is a service worker published next to the `index.html` of every copy (`build_site.sh` copies it; `src/js/37_offline.js`
 registers it). It keeps the page, the icons, the manifest and the fonts on the device.
-- The page is **network first**: online it is the same as without a worker. The kept page is shown only when the server cannot be reached,
-  answers with an error (also 404, a bad publish), or has not sent the whole page within 4 seconds. The «نسخة جديدة» check always goes to the network, and what it
-  gets is kept. If the browser's cache storage fails, the worker passes the request to the network. A deploy needs no version number in `sw.js`.
+- A kept page **opens at once**. The new one is fetched behind it and shows on the next open, or after «حدّث» on the «نسخة جديدة» bar, so after
+  a deploy a device opens the older page once. An error answer (also 404, a bad publish) or half a page does not replace the kept one. With no kept page, or if the browser's cache
+  storage fails, the request goes to the network. The «نسخة جديدة» check always goes to the network, and what it gets is kept. A deploy needs
+  no version number in `sw.js`.
+- When the kept page cannot be brought up to date (a moved page, below; a redirect; no room on the device), the worker keeps a note, `ask-first`:
+  the next open asks the network first, and the kept page shows if it fails or takes more than 4 seconds. The kept page is never dropped.
+- The same happens when the page was kept more than 7 days ago (`FRESH`, by the `Date` the server sent with it): a device that was closed for months must not
+  start with a page of months ago.
+- So **after a deploy an older page runs once more on each device, up to 7 days old**: a change to the database or to how data is written must work with every
+  version of the last 7 days, and a broken publish needs two opens after the fix.
+- After an upgrade in `src/vendor` (pdf.js, CodeMirror) the older page still asks for the older folder: keep that folder for a week.
 - It answers for its own `index.html` only. `/old/`, `/test/`, `/beta/` and previews under the main folder are left to their own workers, and data
   calls (GitHub, Supabase) are never touched: what shows offline is what the store already keeps in this browser.
 - A copy works offline after it was opened once with network; the fonts after the second time.
@@ -419,6 +427,19 @@ holds others shows on its day only, so once that day passed it waits in the line
 already does not come back for it; and somebody else's task (`assignee`) shows only when it was given a day here (`dueQuiet`). The days a task waits in the line are not
 days it missed: when it gets a day, only the days that put it there are stored in `pp` (`ndMissedBy`), so yesterday's sheet stays as it was.
 There is no decision window at 3 postponements any more.
+
+**Five tasks a day** (`63_five_a_day.js`): «اليوم» shows five tasks at most («مهام اليوم»), and the others are one closed line under them, «إن بقي وقت». `dayPlan()`
+gives both lists. Which five is worked out when the page is drawn, and nothing is written for it. The order: a deadline up to tomorrow and what was put
+in the day by hand (all of these show, even past five), then important, repeating, the other two priorities, and among equals the one put off fewer times.
+The number in the menu and at the top of the page is what shows. Two days are kept on a task, each written with something the user did (`fdPrep`):
+
+- `pick`: the day it was put in «اليوم» by hand, from anywhere in the page or with «إلى اليوم» in the line. Tasks added with `scripts/daftar_tasks.py` do not get it.
+- `out`: the day it left the five: finished, put off, skipped, or sent to the client. Until midnight its place stays empty, so nothing comes up
+  instead of it and the day only gets shorter. A task that waited under the line has no place to keep and does not get it. A task that is deleted, or finished
+  or moved with `scripts/daftar_tasks.py`, gets no mark either (only the page knows which five show), so the next one takes its place.
+
+What is under «إن بقي وقت» is still planned for the day: it counts as put off at midnight, and after 3 days goes to «تحتاج إلى موعد» like any other task.
+The daily sheet judges a day against five at most, so what waited does not make it low (`dsStats`). The «late» heap and its button that moved everything to today are gone.
 
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.

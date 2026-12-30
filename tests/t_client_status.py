@@ -64,7 +64,6 @@ def delivered(pg):
 
 def tomorrow(pg):
     put(pg, "m1", planDate="@ago", pp=[], pri="red"); pg.tab("today")
-    if pg.evaluate("lateShut()"): pg.click('#view [data-fold="t:late"]')
     was = pg.evaluate("ndCount(tasks.find(t=>t.id==='m1'))")
     choose(pg, "m1", "tomorrow"); until(pg, "tasks.find(t=>t.id==='m1').planDate===plusDays(1)")
     now = pg.evaluate("ndCount(tasks.find(t=>t.id==='m1'))")
@@ -147,9 +146,10 @@ def phone(pg):
 for build in ("stage_full.html", SB_BUILD):
     print("==", build)
     with page(1200, 900, build=build) as pg:
+        pg.evaluate("fdOpen=true")   # only five show on «اليوم» (63_five_a_day.js); this test is about the status, so the line with the others is open
         states(pg); delivered(pg); tomorrow(pg); editor(pg); found(pg)
 from playwright.sync_api import Browser
 _new = Browser.new_context
 Browser.new_context = lambda self, **k: _new(self, **{**k, "has_touch": True, "is_mobile": True})
-with page(390, 844) as pg: phone(pg)
+with page(390, 844) as pg: pg.evaluate("fdOpen=true"); phone(pg)
 done()

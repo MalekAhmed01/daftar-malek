@@ -316,14 +316,16 @@ $("#editor").addEventListener("submit",async e=>{
   }
 });
 
+function paperLine(t){const p=parentOf(t);return `${t.title}${p?" ← "+p.title:(t.client?" — "+t.client:"")}`}
 function paperText(){
-  const list=tasks.filter(inToday);
+  const {front:list,rest}=dayPlan();
   const lines=[`خطة ${fmtDay(today())}`,"","الروتين:",...routineItems.map(i=>i.t),""];
   const mt=upcoming().filter(m=>m.date===today());if(mt.length)lines.push("ميتنجات:",...mt.map(m=>`${fmtTime(m.time)} ${m.title}`),"");
-  const groups=[["red","مهم جداً"],["blue","أقل أهمية"],["black","لو فضل وقت"]];
+  const groups=[["red","مهم جداً"],["blue","أقل أهمية"],["black",PRI_N.black]];
   for(const [p,n] of groups){const g=sortTasks(list.filter(t=>t.pri===p));if(!g.length)continue;
-    lines.push(n+":");g.forEach(t=>{const p=parentOf(t);lines.push(`${t.title}${p?" ← "+p.title:(t.client?" — "+t.client:"")}`)});lines.push("")}
-  if(!list.length)lines.push("(الخطة فاضية)");
+    lines.push(n+":");lines.push(...g.map(paperLine),"")}
+  if(rest.length)lines.push("إن بقي وقت:",...rest.map(paperLine));
+  if(!list.length&&!rest.length)lines.push("(الخطة فاضية)");
   return lines.join("\n").trim();
 }
 $("#paper-btn").addEventListener("click",()=>{const ta=$("#paper-text");ta.value=paperText();$("#paper-ov").hidden=false;ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight+4,window.innerHeight*0.7)+"px";ta.scrollTop=0});

@@ -22,8 +22,9 @@ function dsStats(d){
     const dd=dsDoneDay(t);if(t.status==="done"&&dd&&dd<d)return;/* planned for d after midnight and finished before d began */
     if(t.planDate===d||(t.pp||[]).includes(d)||dd===d)ids.add(t.id);
     if(t.status==="done"&&dd===d)done.add(t.id)});
+  /* «اليوم» shows five (63_five_a_day.js): what waited under them does not make a day low */
   const planned=ids.size,dn=[...ids].filter(i=>done.has(i)).length,h=dsHd();
-  return {planned,done:dn,low:planned>=h.min&&dn/planned*100<h.pct,titles:[...done].map(i=>(tasks.find(t=>t.id===i)||{}).title).filter(Boolean)}}
+  return {planned,done:dn,low:planned>=h.min&&dn/Math.min(planned,FD_MAX)*100<h.pct,titles:[...done].map(i=>(tasks.find(t=>t.id===i)||{}).title).filter(Boolean)}}
 /* 24 Dec: a sheet is never written whole. It is made if this device has none for that day (dropped if GitHub has one), then only
    what differs from the sheet as it was opened is changed, so answers from another device stay. */
 const DS_MAPS=["sum","skip","reasons","feel","why","unplanned"];/* groups of answers: each answer in them is tracked and written on its own */
