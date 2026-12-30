@@ -12,7 +12,7 @@ var DS_BACK=30,dsOwn="";
 const dsChip=(attr,key,text,on)=>`<button type="button" class="ds-c" data-${attr}="${esc(key)}" data-k="${attr}-${esc(key)}" aria-pressed="${!!on}">${esc(text)}</button>`;
 function dsCauses(dr){
   const good=dr.sum.k==="good",pre=good?"g:":"b:",own=new Set();
-  [...Object.values(dsDocs),dr].forEach(x=>Object.keys(x.why||{}).forEach(k=>{if(k.startsWith(pre)&&(x.why[k]||x===dr))own.add(k)}));
+  [...Object.values(dsDocs).filter(x=>x.d>=evAdd(evWd(),-DS_BACK)),dr].forEach(x=>Object.keys(x.why||{}).forEach(k=>{if(k.startsWith(pre)&&(x.why[k]||x===dr))own.add(k)}));
   return (good?DS_HELP:DS_WHY).concat([...own].map(k=>[k,k.slice(2)]))}
 function dsAnswerHtml(dr){
   if(!dr.sum.k)return "";
@@ -34,7 +34,7 @@ function dsBuyHtml(dr){
   return head+(list||`<p class="ds-dim">لا توجد مصروفات مسجلة في «المالية» لهذا اليوم.</p>`)+`</section>`}
 
 // the ledger came or changed while the sheet is open: draw its rows, but not under a box being typed in
-function dsMoneyCame(){if(typeof dsDraft!=="undefined"&&dsDraft&&!(document.activeElement&&document.activeElement.matches("#dsheet input")))dsPaint()}
+function dsMoneyCame(){if(typeof dsDraft!=="undefined"&&dsDraft&&mnyOn&&!(document.activeElement&&document.activeElement.matches("#dsheet input")))dsPaint()}
 
 /* ---- another day ---- */
 // the nearest day that can be opened in that direction (-1 older, 1 newer), or ""
@@ -52,10 +52,14 @@ function dsGo(d){
   const from=dsDraft.openedFrom;
   dsStart(d);dsDraft.openedFrom=from;dsPaint();slGet()}
 
+// what is typed in «سبب آخر» counts even if «إضافة» was not pressed: finishing and leaving call this too
+function dsOwnKeep(){
+  const v=dsOwn.trim();if(!v||!dsDraft||!dsDraft.sum.k)return false;
+  const good=dsDraft.sum.k==="good",listed=(good?DS_HELP:DS_WHY).find(x=>x[1]===v);
+  dsDraft.why[listed?listed[0]:(good?"g:":"b:")+v]=true;dsOwn="";dsSave(dsDraft);return true}
 function dsOwnAdd(){
-  const v=dsOwn.trim();if(!v||!dsDraft||!dsDraft.sum.k)return;
-  dsDraft.why[(dsDraft.sum.k==="good"?"g:":"b:")+v]=true;dsOwn="";dsSave(dsDraft);dsPaint();
-  const n=document.getElementById("ds-own");if(n)n.focus()}
+  if(!dsOwnKeep())return;
+  dsPaint();const n=document.getElementById("ds-own");if(n)n.focus()}
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("#dsheet [data-dsfeel],#dsheet [data-dscause],#dsheet [data-dsbuy],#dsheet [data-dsown],#dsheet [data-dsgo]");
   if(!b||!dsDraft)return;

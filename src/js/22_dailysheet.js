@@ -103,13 +103,13 @@ function dsSettingsRow(){
   +setNum("أقل عدد تسكات متخططة","اليوم اللي فيه أقل من كده مش بيتحسب إنجازه منخفض.",`id="ds-min" min="1" max="50" value="${esc(h.min)}"`,"تاسك")
   +setNum("الإنجاز المنخفض","لو اللي خلص أقل من النسبة دي، الدفتر بيسألك عن السبب.",`id="ds-pct" min="1" max="100" value="${esc(h.pct)}"`,"%")}
 function dsOpen(d){
-  if(!dsOn()||document.getElementById("dsheet"))return;
+  if(!dsOn()||!dsLoaded||document.getElementById("dsheet"))return;
   d=d||dsTarget()||evWd();const from=document.activeElement;dsStart(d);dsDraft.openedFrom=from;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsStart(d){dsOwn="";dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set()}
-function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();const o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();let o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.hasAttribute&&o.hasAttribute("data-dsopen")&&!document.contains(o))o=document.querySelector("#view [data-dsopen]");/* the page was redrawn under the sheet */if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 /* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
-function dsLeave(){if(dsTouched.size)dsSave(dsDraft,true)}
+function dsLeave(){dsOwnKeep();if(dsTouched.size)dsSave(dsDraft,true)}
 /* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
 function dsRefresh(){
   if(!dsDraft||(document.activeElement&&document.activeElement.matches("#dsheet input")))return;
@@ -123,6 +123,8 @@ const dsNum=s=>{const v=String(s).replace(/[\u200e\u200f\u061c\u202a-\u202e\u206
     .replace(/^[1-9]\d{0,2}(,\d{3})+(?=\.|$)/,m=>m.replace(/,/g,"")).replace(/^(\d*),(\d{0,3})$/,"$1.$2");
   if(!/^(\d{1,9}(\.\d*)?|\.\d+)$/.test(v))return null;
   const n=Math.round(+v*1000)/1000;return n||!/[1-9]/.test(v)?n:null};
+/* today or yesterday: the days a reminder, tomorrow morning's note and the counting of hard days are still about */
+const dsFresh=d=>d>=evAdd(evWd(),-1);
 function dsHtml(){
   const dr=dsDraft,st=dsStats(dr.d),rd=(routineDays[dr.d]||{}).done||{},slept=+dr.sleep.min||slSpan(dr.sleep.from,dr.sleep.to);
   const auto=[slept?"النوم "+Math.floor(slept/60)+":"+String(slept%60).padStart(2,"0"):"",st.planned||st.titles.length?"المهام المنجزة "+st.titles.length:""].filter(Boolean).join("، ");
@@ -138,20 +140,23 @@ function dsHtml(){
       const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");
       return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
     <section class="ds-sec"><h3><label for="ds-why">سطر عن يومك</label></h3><input class="ds-in" id="ds-why" maxlength="160" dir="auto" placeholder="اختياري" value="${esc(dr.sum.why)}"></section>
-    <section class="ds-sec"><h3>ملاحظة للغد</h3><input class="ds-in" id="ds-note" maxlength="200" dir="auto" placeholder="تظهر أول صفحة «اليوم» غداً" value="${esc(dr.note)}" aria-label="ملاحظة للغد"></section>
+    ${dsFresh(dr.d)||dr.note?`<section class="ds-sec"><h3>ملاحظة للغد</h3><input class="ds-in" id="ds-note" maxlength="200" dir="auto" placeholder="${dr.d===evWd()?"تظهر أول صفحة «اليوم» غداً":"تظهر أول صفحة «اليوم»"}" value="${esc(dr.note)}" aria-label="ملاحظة للغد"></section>`:""}
     <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1" data-k="fin">${dr.sum.k?"تم":"إغلاق بدون تقييم"}</button>
-      <div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div></div></div>`}
+      ${dsFresh(dr.d)&&!dsClosed(dsBase)?`<div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div>`:""}</div></div>`}
 function dsPaint(first){
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
-  const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,ak=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:"";
+  const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,now=document.activeElement,ak=now&&now.dataset?now.dataset.k:"",onHead=!!now&&now.id==="ds-h";
   el.innerHTML=dsHtml();const sh=el.querySelector(".ds-sheet");sh.scrollTop=sc;
-  if(first){const f=el.querySelector("h2");if(f){f.setAttribute("tabindex","-1");f.focus()}}
-  else if(ak){const n=el.querySelector('[data-k="'+CSS.escape(ak)+'"]');if(n)n.focus()}}
+  const h=el.querySelector("h2");h.setAttribute("tabindex","-1");
+  if(first||onHead)h.focus();
+  else if(ak){let n=el.querySelector('[data-k="'+CSS.escape(ak)+'"]');
+    if(n&&n.disabled)n=el.querySelector("[data-dsgo]:not([disabled])")||h;/* an arrow on the first or last day */
+    if(n)n.focus()}}
 async function dsFinish(){
   const dr=dsDraft;if(!dr)return;
-  const again=dsClosed(dsBase);dr.status=dr.sum.k?"done":"closed";dr.finAt=Date.now();
+  dsOwnKeep();const again=dsClosed(dsBase);dr.status=dr.sum.k?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
-  dsEmit(dr);if(!again)dsHard(dr.d);await dsSave(dr,true);
+  dsEmit(dr);if(!again&&dsFresh(dr.d))dsHard(dr.d);await dsSave(dr,true);
   dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
 function dsSnooze(kind){
   const d=dsDraft.d,s=dsSnz(d);let until;

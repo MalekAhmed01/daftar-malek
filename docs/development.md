@@ -447,11 +447,13 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   on a day (`sleep`, `client`, `money`, `family`, `health`, `delay`, `ext`) or what helped on a good one (`hsleep`, `hard`, `sport`, `out`, `pray`,
   `calm`). A cause the user typed is `b:text` (weighed) or `g:text` (helped). A day whose rating changed can hold both kinds: read the ones that match `sum.k`.
 - `unplanned` is `{ledger row id: true|false}`: purchases of that day marked as not planned. Rows in the categories «اشتراكات», «فواتير» and «صدقة»
-  cannot be marked. The amount stays in the ledger; the sheet never writes there.
+  cannot be marked. The amount stays in the ledger; the sheet never writes there. Rows are matched by their calendar date, while the sheet's day
+  runs to 06:00: a purchase saved after midnight with the default date shows on the next day's sheet.
 - Old sheets also hold `energy`, `mood` (0 or missing: not recorded), `angry`, `av` (it had the nerves button), `spent`, `reasons` and `skip`. Nothing
   asks for them any more, and nothing removes them.
 - The sheet opens any day of the last 30 (not before `since`, not a day the switch was off): the arrows at its top, or «الشيت اليومي» on the
-  analytics page. Correcting a day that was closed does not change which days count as hard.
+  analytics page. Only today and yesterday can be snoozed, ask for a note for tomorrow, and be counted as hard days; correcting a day that was closed never
+  changes that count. The button shows, and the sheet opens, only once the sheets have loaded.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. `slFill()` in
   `src/js/25_sleepcal.js` (every account; the Settings row shows once `settings/sleepcal` has the script's address) fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
