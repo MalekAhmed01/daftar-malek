@@ -110,13 +110,14 @@ function anSleep(){
   if(!dsLoaded)return weekWait("daysheet");
   if(arrived.tasks!==true)return weekWait("tasks");
   const per={};doneLeaves().forEach(t=>{const d=dsDoneDay(t);per[d]=(per[d]||0)+1});
-  const now=evWd(),days=[...Array(30)].map((_,i)=>evAdd(now,-i-1));
+  // a day before the first finished task was not a day with nothing done: the notebook was not in use
+  const now=evWd(),first=anFirst(Object.keys(per)),days=[...Array(30)].map((_,i)=>evAdd(now,-i-1)).filter(d=>first&&d>=first);
   const groups=[["أقل من 6 ساعات",0,360],["من 6 إلى 7 ساعات",360,420],["7 ساعات أو أكثر",420,1441]];
   const rows=groups.map(([n,a,b])=>{const ds=days.filter(d=>{const m=anSlept(d);return m>0&&m>=a&&m<b});
     return [n,ds.length,ds.reduce((x,d)=>x+(per[d]||0),0)/(ds.length||1)]}).filter(r=>r[1]>=3);
   if(rows.length<2)return anEmpty("تظهر المقارنة بعد تسجيل النوم لأيام أكثر.");
   const max=Math.max(...rows.map(r=>r[2]));
-  return rows.map(r=>anBar(r[0],r[2],max)).join("")+`<small class="an-note">متوسط المهام المنجزة في اليوم. هذا ارتباط فقط، وليس سببًا.</small>`}
+  return rows.map(r=>anBar(`${r[0]} (عدد الأيام: ${r[1]})`,r[2],max)).join("")+`<small class="an-note">متوسط المهام المنجزة في اليوم. هذا ارتباط فقط، وليس سببًا.</small>`}
 
 function anMoney(){
   if(arrived.moneymonths!==true)return weekWait("moneymonths");
@@ -147,7 +148,8 @@ function anHabits(){
 // one page, two tabs: the week (28_render.js) and the last 30 days
 function analyticsPage(){
   const tab=(k,n)=>`<button type="button" class="chip" data-antab="${esc(k)}" aria-pressed="${anTab===k}">${n}</button>`;
-  return `<div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}${dsOn()&&dsLoaded?`<button type="button" class="chip an-day-sheet" data-dsopen="1">الشيت اليومي</button>`:""}</div>`+(anTab==="week"?weekView():analyticsView())}
+  if(anTab==="report"&&!dsOn())anTab="month";/* the sheet was switched off under it */
+  return `<div class="an-top"><div class="chips an-tabs" role="group" aria-label="المدة">${tab("week","الأسبوع")}${tab("month","30 يومًا")}${dsOn()?tab("report","تقرير الشهر"):""}</div>${dsOn()&&dsLoaded?`<button type="button" class="btn an-day-sheet" data-dsopen="1">فتح الشيت اليومي</button>`:""}</div>`+(anTab==="week"?weekView():anTab==="report"?monthReport():analyticsView())}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-antab]");if(!el)return;anTab=el.dataset.antab;render();
   const again=document.querySelector(`#view [data-antab="${anTab}"]`);if(again)again.focus({preventScroll:true})});
 function analyticsView(){

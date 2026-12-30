@@ -93,7 +93,7 @@ async function dsByItself(){
 function dsTick(){
   if(!dsOn()||!dsLoaded)return;dsByItself();
   const sig=[dsShowBar(),Object.values(dsDocs).filter(x=>x.status).length,(dsDocs[evAdd(evWd(),-1)]||{}).upd,evWd()].join("|");
-  if(sig!==dsSig){dsSig=sig;if(view==="today")render();else paintDock()}}
+  if(sig!==dsSig){dsSig=sig;if(view==="today"||view==="analytics"&&anTab==="report")render();else paintDock()}}
 const dsBar=()=>dsShowBar()&&!document.getElementById("dsheet")?`<div class="ds-bar" role="region" aria-label="الشيت اليومي"><span>${dsTarget()===evWd()?"الشيت اليومي لسه ما اتملاش":"شيت امبارح لسه ما اتملاش"}</span><button type="button" class="btn" data-dsopen="1">املاه</button></div>`:"";
 function dsCards(){
   if(!dsOn()||!dsLoaded)return "";const p=evAdd(evWd(),-1),dr=dsDoc(p);let h="";
@@ -113,7 +113,7 @@ function dsOpen(d){
   d=d||dsTarget()||evWd();const from=document.activeElement;dsStart(d);dsDraft.openedFrom=from;
   const el=document.createElement("div");el.id="dsheet";el.className="ev-back ds-back";document.body.appendChild(el);dsPaint(true);if(view==="today")render()}
 function dsStart(d){dsOwn="";dsRoutOpen=false;dsDraft=dsDoc(d);dsBase=clone(dsDraft);dsTouched=new Set()}
-function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();let o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.hasAttribute&&o.hasAttribute("data-dsopen")&&!document.contains(o))o=document.querySelector("#view [data-dsopen]");/* the page was redrawn under the sheet */if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
+function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();let o=dsDraft&&dsDraft.openedFrom;dsDraft=null;if(o&&o.hasAttribute&&o.hasAttribute("data-dsopen")&&!document.contains(o))o=document.querySelector('#view [data-dsopen="'+o.dataset.dsopen+'"]');/* the page was redrawn under the sheet */if(o&&o.focus&&document.contains(o))try{o.focus()}catch(_){}if(view==="today")render()}
 /* leaving the sheet keeps what was typed; with nothing typed, nothing is written */
 function dsLeave(){dsOwnKeep();if(dsTouched.size)dsSave(dsDraft,true)}
 /* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
@@ -173,7 +173,7 @@ function dsSnooze(kind){
 document.addEventListener("click",async e=>{
   const g=s=>e.target.closest(s);
   let b;
-  if((b=g("[data-dsopen]"))){dsOpen();return}
+  if((b=g("[data-dsopen]"))){dsOpen(b.dataset.dsopen.length>1?b.dataset.dsopen:undefined);return}
   /* the morning cards write only their own mark, so the rest of the sheet stays as GitHub has it */
   if((b=g("[data-dsnote]"))){const d=b.dataset.dsnote;db.collection("daysheet").doc(d).update({noteSeen:true});render();return}
   if((b=g("[data-dsmorn]"))){const [d,k]=b.dataset.dsmorn.split("|"),x=dsDoc(d);x.dayAsked=true;
