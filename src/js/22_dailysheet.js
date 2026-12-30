@@ -16,11 +16,16 @@ const dsClosed=dr=>dr.status==="done"||dr.status==="closed"||dr.status==="partia
 /* 22 Dec: the work day a task was finished in. It starts at 06:00 like the sheet's day, so a task finished at 2 am belongs to the
    evening before. A done date the user chose (another day than doneAt, or the night button: dayAt) is kept as it is. */
 const dsDoneDay=t=>t.doneAt&&t.dayAt!==t.doneAt&&t.doneDate===ymd(new Date(t.doneAt))?evWd(t.doneAt):t.doneDate||"";
+/* left from an earlier day: «اليوم» had it on d among its five as well (63_five_a_day.js). Only for the two days a sheet is asked about.
+   As it was on d, not as it is now: missed for less than ND_DAYS until then, and finished after d does not matter */
+function dsCarried(t,d){
+  if(!t.planDate||t.planDate>=d||d<evAdd(evWd(),-1)||isLong(t)||inReview(t)||(t.status==="done"&&!(dsDoneDay(t)>d)))return false;
+  return !!t.due||ndCount({...t,status:"open"})-evDays(d,evAdd(today(),-1)).length<ND_DAYS}
 function dsStats(d){
   const ids=new Set(),done=new Set();
   tasks.forEach(t=>{if(t.repeat||!isTop(t)||t.park||(t.dropped&&t.status==="done"))return;
     const dd=dsDoneDay(t);if(t.status==="done"&&dd&&dd<d)return;/* planned for d after midnight and finished before d began */
-    if(t.planDate===d||(t.pp||[]).includes(d)||dd===d)ids.add(t.id);
+    if(t.planDate===d||(t.pp||[]).includes(d)||dd===d||dsCarried(t,d))ids.add(t.id);
     if(t.status==="done"&&dd===d)done.add(t.id)});
   /* «اليوم» shows five (63_five_a_day.js): what waited under them does not make a day low */
   const planned=ids.size,dn=[...ids].filter(i=>done.has(i)).length,h=dsHd();
@@ -95,7 +100,7 @@ function dsCards(){
   if(dr.note&&!dr.noteSeen)h+=`<div class="ds-card" role="region" aria-label="نوتس امبارح"><b>نوتس من امبارح</b><span>${esc(dr.note)}</span><button type="button" class="btn" data-dsnote="${p}">تمام</button></div>`;
   const st=dsStats(p);
   if(dsClosed(dr)&&st.low&&!dr.dayReason&&!Object.values(dr.why).some(Boolean)&&!dr.dayAsked&&!(dr.skip||{}).why&&p>=evCfg.since)
-    h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${st.planned}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
+    h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${Math.max(st.done,Math.min(st.planned,FD_MAX))}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
   return h}
 function dsSettingsRow(){
   const sw=evAcc()?setSwitch("تشغيل الشيت اليومي","أسئلة قصيرة آخر اليوم: كيف كان يومك وما الذي أثّر عليه، والمشتريات غير المخططة إذا كانت «الفلوس» مفتوحة، وعدد مرات تأجيل كل مهمة. لو أوقفته يبقى كل ما سجلته محفوظًا.",'id="ds-on"'+(evSeen?"":" disabled"),evOn()):"";
@@ -138,12 +143,12 @@ function dsHtml(){
     ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${esc(i.id)}" data-k="r-${esc(i.id)}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
-      const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");
-      return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
+      const line=[sm(pr,"الصلاة"),sm(rest,"العادات")].filter(Boolean).join(" · ");
+      return `<section class="ds-sec"><div class="ds-sh"><h3>العادات</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
     <section class="ds-sec"><h3><label for="ds-why">سطر عن يومك</label></h3><input class="ds-in" id="ds-why" maxlength="160" dir="auto" placeholder="اختياري" value="${esc(dr.sum.why)}"></section>
     ${dsFresh(dr.d)||dr.note?`<section class="ds-sec"><h3>ملاحظة للغد</h3><input class="ds-in" id="ds-note" maxlength="200" dir="auto" placeholder="${dr.d===evWd()?"تظهر أول صفحة «اليوم» غداً":"تظهر أول صفحة «اليوم»"}" value="${esc(dr.note)}" aria-label="ملاحظة للغد"></section>`:""}
     <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1" data-k="fin">${dr.sum.k?"تم":"إغلاق بدون تقييم"}</button>
-      ${dsFresh(dr.d)&&!dsClosed(dsBase)?`<div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div>`:""}</div></div>`}
+      ${dr.d===dsTarget()&&!dsClosed(dsBase)?`<div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div>`:""}</div></div>`}
 function dsPaint(first){
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
   const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,now=document.activeElement,ak=now&&now.dataset?now.dataset.k:"",onHead=!!now&&now.id==="ds-h";
@@ -157,7 +162,8 @@ async function dsFinish(){
   const dr=dsDraft;if(!dr)return;
   dsOwnKeep();const again=dsClosed(dsBase);dr.status=dr.sum.k?"done":"closed";dr.finAt=Date.now();
   if(dr.dayReason&&!dr.dayReason.type)dr.dayReason.type="unknown";
-  dsEmit(dr);if(!again&&dsFresh(dr.d))dsHard(dr.d);await dsSave(dr,true);
+  dsEmit(dr);const over=dr.d!==evWd()||dsDue()||dsMin()<360;/* filled before its time, the day cannot be a hard one yet: finishing it again in the evening counts it. The day runs to 06:00 */
+  if(over&&dsFresh(dr.d)&&(!again||dr.d===evWd()))dsHard(dr.d);await dsSave(dr,true);
   dsClose();toast(dr.status==="done"?"الشيت اتحفظ ✓":"اتقفل، اللي اتملى اتحفظ")}
 function dsSnooze(kind){
   const d=dsDraft.d,s=dsSnz(d);let until;
@@ -185,7 +191,7 @@ document.addEventListener("click",async e=>{
   if((b=g("[data-dssnz]"))){dsSnooze(b.dataset.dssnz);return}});
 document.addEventListener("input",e=>{
   const dr=dsDraft,t=e.target;if(!dr||!t.closest||!t.closest("#dsheet"))return;
-  if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note")dr.note=t.value;else return;
+  if(t.id==="ds-why")dr.sum.why=t.value;else if(t.id==="ds-note"){dr.note=t.value;if(dr.noteSeen)dr.noteSeen=false}else return;
   dsSave(dr)});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t||!["ds-time","ds-min","ds-pct"].includes(t.id)||!dsOn())return;

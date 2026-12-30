@@ -135,8 +135,13 @@ def places(build):
         pg.click('#view [data-toggle="rep"]'); until(pg, "tasks.find(t=>t.id==='rep').lastDone===today()"); pg.wait_for_timeout(300)
         ok(front(pg) == ["red0", "red1", "red2"], "and finished: the one it moved down does not come back: %s" % front(pg))
         # finished after midnight and counted on yesterday: not a task of today
-        pg.evaluate("applyDone(tasks.find(t=>t.id==='red0'),true).then(()=>write('red0',{doneDate:plusDays(-1)})).then(render)"); until(pg, "tasks.find(t=>t.id==='red0').doneDate===plusDays(-1)")
+        pg.evaluate("applyDone(tasks.find(t=>t.id==='red0'),true).then(()=>write('red0',{doneDate:plusDays(-1),doneAt:new Date(today()+'T02:00').getTime()})).then(render)"); until(pg, "tasks.find(t=>t.id==='red0').doneDate===plusDays(-1)")
         ok(front(pg) == ["red1", "red2", "red3"], "counted on yesterday: it takes no place from today: %s" % front(pg))
+        # finished in the daytime with yesterday as its day: it was one of today's five, so its place stays empty
+        put(pg, "red6", pri="red", planDate="@0"); until(pg, "tasks.some(t=>t.id==='red6')"); pg.evaluate("render()"); was = front(pg)
+        pg.evaluate("openEditor(tasks.find(t=>t.id==='red1'))"); pg.wait_for_timeout(150)
+        pg.evaluate("()=>{$('#f-done').value=plusDays(-1);$('#f-done').dispatchEvent(new Event('change',{bubbles:true}))}"); until(pg, "tasks.find(t=>t.id==='red1').status==='done'"); pg.evaluate("closeEditor()"); pg.wait_for_timeout(300)
+        ok(front(pg) == [x for x in was if x != "red1"], "finished with an earlier day: nothing takes its place: %s, before %s" % (front(pg), was))
     with opened(build) as pg:
         for i in range(6): put(pg, "red%d" % i, pri="red", planDate="@0", createdAt=OLD + "+%d" % i)
         put(pg, "old", pri="red", planDate="@3", out="@-1", pick="@-1"); put(pg, "none", pri="red"); ready(pg, "none")
@@ -160,6 +165,44 @@ def sheet(build):
         ok(pg.evaluate(low), "nine planned and one done: a low day")
         pg.evaluate("applyDone(tasks.find(t=>t.id==='p1'),true)"); until(pg, "tasks.find(t=>t.id==='p1').status==='done'")
         ok(not pg.evaluate(low), "two of the five shown are done: not a low day, however many waited: %s" % pg.evaluate("dsStats(today())"))
+
+    # what is left from yesterday is in today's five too, and the button that gave it today's date is gone
+    with opened(build) as pg:
+        for i in range(5): put(pg, "c%d" % i, planDate="@-1")
+        ready(pg, "c4"); ok(len(front(pg)) == 5, "setup: five from yesterday are today's five")
+        st = pg.evaluate("dsStats(today())"); ok(st["planned"] == 5 and st["low"], "none of them done: a low day: %s" % st)
+        for i in (0, 1): pg.evaluate("applyDone(tasks.find(t=>t.id==='c%d'),true)" % i)
+        until(pg, "tasks.filter(t=>t.status==='done'&&t.id.startsWith('c')).length===2"); st = pg.evaluate("dsStats(today())")
+        ok(st["planned"] == 5 and st["done"] == 2 and not st["low"], "two of them done: not a low day: %s" % st)
+        ok(pg.evaluate("dsStats(plusDays(-6)).planned") == 0, "a day of last week is judged by its own tasks only")
+    # yesterday is judged by what it had then, not by what the tasks became since
+    with opened(build) as pg:
+        for i in range(5): put(pg, "k%d" % i, planDate="@-3")
+        ready(pg, "k4"); ok(pg.evaluate("tasks.filter(t=>t.id.startsWith('k')&&needsDay(t)).length") == 5, "setup: three days missed, so today they need a day")
+        st = pg.evaluate("dsStats(plusDays(-1))"); ok(st["planned"] == 5 and st["low"], "yesterday they were among the five: still a low day: %s" % st)
+        ok(pg.evaluate("dsStats(today()).planned") == 0, "today they are not planned")
+    with opened(build) as pg:
+        for i in range(5): put(pg, "m%d" % i, planDate="@-2")
+        ready(pg, "m4")
+        for i in range(3): pg.evaluate("applyDone(tasks.find(t=>t.id==='m%d'),true)" % i)
+        until(pg, "tasks.filter(t=>t.status==='done'&&t.id.startsWith('m')).length===3"); st = pg.evaluate("dsStats(plusDays(-1))")
+        ok(st["planned"] == 5 and st["done"] == 0 and st["low"], "finished this morning: yesterday stays as it was: %s" % st)
+    with opened(build) as pg:
+        for i in range(9): put(pg, "y%d" % i, planDate="@-1")
+        ready(pg, "y8"); pg.evaluate("db.collection('config').doc('eventlog').set({since:plusDays(-9),reasons:EV_DEF,hardDays:{},sheetTime:'23:59'})"); until(pg, "dsOn()&&dsLoaded")
+        pg.evaluate("db.collection('daysheet').doc(plusDays(-1)).set({d:plusDays(-1),status:'closed',sum:{k:'',why:''},upd:1})"); until(pg, "dsClosed(dsDoc(plusDays(-1)))")
+        got = pg.evaluate("(()=>{const h=dsCards();return h.includes('من 9')?'9':h.includes('من 5')?'5':'none: '+h.slice(0,80)})()"); ok(got == "5", "the morning card says how many of five: " + got)
+
+def keys(build):
+    """the last of the five is ticked from the keyboard: the cursor goes on to the line"""
+    with opened(build) as pg:
+        for i in range(5): put(pg, "due%d" % i, due="@0")
+        put(pg, "needs", planDate="@-5"); put(pg, "z", pri="black", planDate="@0"); ready(pg, "z"); ok(pg.locator("#view .nd").count() == 1, "setup: the box of tasks that need a day is above")
+        for i in range(4): pg.evaluate("applyDone(tasks.find(t=>t.id==='due%d'),true)" % i)
+        pg.evaluate("folded.add('t:done');render()"); until(pg, "dayPlan().front.length===1")
+        left = front(pg)
+        if left: pg.keyboard.press("Tab"); pg.focus('#view [data-toggle="%s"]' % left[0]); pg.keyboard.press("Enter"); until(pg, "!dayPlan().front.length"); pg.wait_for_timeout(700)
+        ok(bool(left) and pg.evaluate("document.activeElement.hasAttribute('data-fdfold')"), "after the last tick the cursor is on the line: %s" % pg.evaluate("document.activeElement.outerHTML.slice(0,80)"))
 
 def elsewhere(build):
     """the places that take «the first task of today», and the copy for paper"""
@@ -194,6 +237,6 @@ def checked_file():
 
 # the same in an account: t_five_a_day_supabase.py
 b = SB_BUILD if os.environ.get("DAFTAR_BUILD") == SB_BUILD else None
-five(b); deadlines(b); shorter(b); skipped_and_sent(b); by_hand(b); elsewhere(b); phone(b); places(b); sheet(b)
+five(b); deadlines(b); shorter(b); skipped_and_sent(b); by_hand(b); elsewhere(b); phone(b); places(b); sheet(b); keys(b)
 if b: checked_file()
 done()

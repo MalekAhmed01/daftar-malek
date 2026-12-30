@@ -20,7 +20,7 @@ addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.closed)e.prevent
 const movedSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function movedWords(){
   const a=document.activeElement;if(movedBox(a)||a&&(a.isContentEditable||a.matches&&a.matches("select")))a.blur();
-  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,wvSave,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
+  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,wvSave,dsFlush,ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
     ()=>bkOpen&&bkNote().then(bkKeep),()=>fDirty&&fSave()];
   await Promise.race([Promise.allSettled(all.map(f=>{try{return f()}catch(_){}})),movedSleep(20000)]);await movedSleep(400)}
 /* a file or a calendar event on its way is waited for, up to 5 minutes: its row comes after it. Words typed meanwhile are taken too */
@@ -30,9 +30,9 @@ async function movedLastWords(){
 
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
 const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",ledger:"المعاملات",watch:"فيديو للمشاهدة",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
-  deals:"اتفاق",dealpays:"دفعة",routine:"الروتين",focus:"جلسة تركيز"};
+  deals:"اتفاق",dealpays:"دفعة",routine:"العادات",focus:"جلسة تركيز"};
 const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",wallets:"المحافظ",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
-  routine:"الروتين",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
+  routine:"العادات",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
 function movedTitle(c,id,d){
   if(c==="config"||c==="settings")return MOVED_SET[id]||"";if(!d)return "";
   const of=(n,i)=>((db.files[n]||db.cache[n]||{docs:{}}).docs||{})[i]||{},item=(Array.isArray(d.items)?d.items:[]).find(i=>i&&i.t);

@@ -437,9 +437,14 @@ The number in the menu and at the top of the page is what shows. Two days are ke
 - `out`: the day it left the five: finished, put off, skipped, or sent to the client. Until midnight its place stays empty, so nothing comes up
   instead of it and the day only gets shorter. A task that waited under the line has no place to keep and does not get it. A task that is deleted, or finished
   or moved with `scripts/daftar_tasks.py`, gets no mark either (only the page knows which five show), so the next one takes its place.
+  The same for an old task made from a note (no `noteKind`), which goes back to the notes when it is put off, and for a task that becomes a project with its first step.
 
 What is under «إن بقي وقت» is still planned for the day: it counts as put off at midnight, and after 3 days goes to «تحتاج إلى موعد» like any other task.
-The daily sheet judges a day against five at most, so what waited does not make it low (`dsStats`). The «late» heap and its button that moved everything to today are gone.
+The daily sheet judges a day against five at most, so what waited does not make it low (`dsStats`). Open tasks of an earlier day count too (`dsCarried`), as they are among the five. The «late» heap and its button that moved everything to today are gone.
+
+**Daily habits on Today** (`66_habits_today.js`): the routine items (`config/routine`) are small ticks above the tasks (as rows, ten habits left no task on a phone's screen; under the tasks no habit was seen). They are not tasks: they take no place of the
+five and are not in the menu's number. One is added with a `"rows"` patch, so a habit added on another device stays. Names, order and removing are in the settings
+(«العادات اليومية»). The habits page (`23_habits.js`) and the daily sheet read the same items. Tests: `t_habits_on_today.py`.
 
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.

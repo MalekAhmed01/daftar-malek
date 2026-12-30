@@ -57,6 +57,12 @@ function dsOwnKeep(){
   const v=dsOwn.trim();if(!v||!dsDraft||!dsDraft.sum.k)return false;
   const good=dsDraft.sum.k==="good",listed=(good?DS_HELP:DS_WHY).find(x=>x[1]===v);
   dsDraft.why[listed?listed[0]:(good?"g:":"b:")+v]=true;dsOwn="";dsSave(dsDraft);return true}
+// the page goes away, signs out or moves: what is typed, and what waits for a pause, is saved now
+function dsFlush(){
+  if(!dsDraft)return;
+  const at=document.activeElement;
+  if(dsOwnKeep()){dsPaint();const n=at&&at.id&&document.getElementById(at.id);if(n&&document.activeElement!==n)n.focus({preventScroll:true})}
+  if(dsSave.t)return dsSave(dsDraft,true)}
 function dsOwnAdd(){
   if(!dsOwnKeep())return;
   dsPaint();const n=document.getElementById("ds-own");if(n)n.focus()}

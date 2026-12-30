@@ -119,5 +119,34 @@ with page(400,900,build=B) as pg:
     pg.evaluate("arrived.ledger=true;dsPaint()"); pg.click("#dsheet [data-dsx]")
     pg.evaluate("dsLoaded=false;render()"); ok(pg.locator("#view [data-dsopen]").count()==0,"no button before the sheets came")
     pg.evaluate("dsOpen(evWd())"); ok(pg.locator("#dsheet").count()==0,"and no blank sheet"); pg.evaluate("dsLoaded=true;render()")
+    print("- the second review")
+    HIDE="()=>{Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.visibilityState}"
+    # filled in the morning: the day is not over, so it is not a hard one yet
+    for i in range(4): pg.evaluate("i=>db.collection('tasks').doc('mo'+i).set({id:'mo'+i,title:'مهمة الصباح',area:'work',status:'open',planDate:evWd(),createdAt:1})",i)
+    pg.evaluate("(async()=>{await db.collection('daysheet').doc(evWd()).update({status:'open'})})()"); until(pg,"tasks.filter(t=>t.id.startsWith('mo')).length===4&&!dsClosed(dsDoc(evWd()))&&"+IDLE,10000)
+    ok(pg.evaluate("dsStats(evWd()).low&&!dsDue()"),"setup: nothing is done yet, and the sheet is not due")
+    pg.evaluate("dsOpen(evWd())"); pg.click(TODAY_BTN%"good"); pg.click("#dsheet [data-dsfin]"); until(pg,"!document.querySelector('#dsheet')"); pg.wait_for_timeout(300)
+    ok(pg.evaluate("!evCfg.hardDays[evWd()]"),"finishing it before its time does not make the day a hard one")
+    pg.evaluate("evCfg.sheetTime='11:00'"); ok(pg.evaluate("dsDue()&&dsStats(evWd()).low"),"setup: now its time has come, and the day is still a low one")
+    pg.evaluate("dsOpen(evWd())"); pg.click("#dsheet [data-dsfin]"); until(pg,"!document.querySelector('#dsheet')"); ok(until(pg,"evCfg.hardDays[evWd()]===true"),"finished again when it is due: counted as a hard day")
+    pg.evaluate("evCfg.sheetTime='23:59';evCfg.hardDays={}")
+    # a typed cause, and the page goes away
+    pg.evaluate("dsOpen(evWd())"); pg.click(TODAY_BTN%"heavy"); pg.wait_for_timeout(900); pg.fill("#ds-own","قبل القفل"); pg.evaluate(HIDE)
+    ok(until(pg,"(dsDocs[evWd()].why||{})['b:قبل القفل']===true") and pg.input_value("#ds-own")=="","a typed cause is kept when the page is hidden")
+    ok(pg.evaluate("document.activeElement.id")=="ds-own","and the cursor stays in its box: "+pg.evaluate("document.activeElement.id||document.activeElement.tagName"))
+    pg.click("#dsheet [data-dsx]")
+    # only the day that is waiting can be put off
+    pg.evaluate("([a,b])=>{for(const d of [a,b])db.collection('daysheet').doc(d).update({status:'open'})}",[day(1),T]); until(pg,"!dsClosed(dsDoc(evWd()))&&!dsClosed(dsDoc(evAdd(evWd(),-1)))&&"+IDLE,10000)
+    ok(pg.evaluate("dsTarget()")==day(1),"setup: yesterday is the one waiting: "+str(pg.evaluate("dsTarget()")))
+    pg.evaluate("dsOpen(evAdd(evWd(),-1))"); ok(pg.locator("#dsheet [data-dssnz]").count()==3,"yesterday, waiting: it can be put off")
+    pg.click("#dsheet [data-dsgo='1']"); ok(pg.locator("#dsheet [data-dssnz]").count()==0,"from it to today: putting off today would bring yesterday up again")
+    # a note that was read and then changed
+    pg.click("#dsheet [data-dsgo='-1']"); pg.evaluate("d=>db.collection('daysheet').doc(d).update({note:'قديمة',noteSeen:true})",day(1)); until(pg,IDLE,10000); pg.evaluate("dsGo(dsDraft.d)")
+    pg.fill("#ds-note","ملاحظة جديدة"); d=saved(day(1)); ok(d["note"]=="ملاحظة جديدة" and d["noteSeen"] is False,"a note changed after it was read shows again")
+    ok(pg.evaluate("['ds-own','ds-why','ds-note'].map(i=>getComputedStyle(document.getElementById(i)||document.querySelector('#dsheet .ds-in')).textAlign).every(x=>x==='right')"),"the boxes start on the right, also for English")
+    # trying the money again keeps the cursor in the window
+    pg.evaluate("arrived.ledger=false;dsPaint();weekFail('ledger');db.load=()=>{}"); pg.focus("#dsheet [data-weekretry]"); pg.keyboard.press("Enter"); pg.wait_for_timeout(100)
+    ok(pg.evaluate("!!document.activeElement.closest('#dsheet')"),"after a retry the cursor is still in the sheet: "+pg.evaluate("document.activeElement.id||document.activeElement.tagName"))
+    pg.evaluate("arrived.ledger=true"); pg.click("#dsheet [data-dsx]")
     ok(not pg.errs,"no script errors %s"%pg.errs[:3])
 done()

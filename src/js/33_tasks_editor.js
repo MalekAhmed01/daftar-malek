@@ -23,10 +23,6 @@ document.addEventListener("submit",async e=>{
 async function rtToggle(d,id){
   const cur=(routineDays[d]||{}).done||{},on=!cur[id];routineDays[d]={d,done:{...cur,[id]:on}};
   await routCol.doc(d).patch({done:{[id]:on}},{done:"map"},{d,done:{}})}
-async function toggleRoutine(id){
-  if(!routCol){toast("الحفظ مش متاح هنا");return}
-  try{await rtToggle(today(),id)}catch(e){toast("ماتحفظش، جرّب تاني")}
-}
 /* true = saved. Say «اتحفظت» only then (#92) */
 /* how: data is a change to be merged with what is stored (38_doc_merge.js); a note deleted elsewhere is not made again */
 async function writeNote(id,data,isNew,how){
@@ -319,7 +315,7 @@ $("#editor").addEventListener("submit",async e=>{
 function paperLine(t){const p=parentOf(t);return `${t.title}${p?" ← "+p.title:(t.client?" — "+t.client:"")}`}
 function paperText(){
   const {front:list,rest}=dayPlan();
-  const lines=[`خطة ${fmtDay(today())}`,"","الروتين:",...routineItems.map(i=>i.t),""];
+  const lines=[`خطة ${fmtDay(today())}`,"",...(routineItems.length?["العادات:",...routineItems.map(i=>i.t),""]:[])];
   const mt=upcoming().filter(m=>m.date===today());if(mt.length)lines.push("ميتنجات:",...mt.map(m=>`${fmtTime(m.time)} ${m.title}`),"");
   const groups=[["red","مهم جداً"],["blue","أقل أهمية"],["black",PRI_N.black]];
   for(const [p,n] of groups){const g=sortTasks(list.filter(t=>t.pri===p));if(!g.length)continue;

@@ -19,7 +19,7 @@ with page(1280,900,build=B) as pg:
     pg.wait_for_timeout(600)
     T=pg.evaluate("today()"); Y=pg.evaluate("daysAgo(1)"); M=T[:7]
 
-    # ---------- routine: the «الروتين» strip on Today ----------
+    # ---------- routine: the habits on Today ----------
     pg.tab("today"); idle(pg)
     other(pg,"routine",lambda d:d.__setitem__(T,{"d":T,"done":{"sabah":True}}))
     pg.click('[data-rt="masaa"]'); saved(pg)

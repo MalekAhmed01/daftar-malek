@@ -29,14 +29,21 @@ async function restoreTrash(xid){const x=trash.find(y=>y.id===xid);if(!x)return;
 const WEEK=7*864e5;
 /* ---- settings ---- */
 let areaCfg=null, setDraft=null;
+/* what was changed in the habits since the page was opened, as rows (38_doc_merge.js): one that another device added meanwhile stays */
+function setHabits(was,now){
+  const left=was.filter(o=>now.some(i=>i.id===o.id)).map(o=>o.id),order=now.filter(i=>left.includes(i.id)).map(i=>i.id),moved=left.join()!==order.join();
+  return was.filter(o=>!now.some(i=>i.id===o.id)).map(o=>({id:o.id,_del:true})).concat(now.flatMap((i,at)=>{
+    const o=was.find(x=>x.id===i.id);
+    return !o?[{...i,_add:at}]:moved?[{id:i.id,_move:at,...(o.t!==i.t?{t:i.t}:{})}]:o.t!==i.t?[{...i}]:[]}))}
 async function saveSets(){const d=setDraft;if(!d)return;
     const list=d.list.map(([k,n])=>[k,(n||"").trim()||(BASE_AREAS.find(x=>x[0]===k)||[,"قسم"])[1]]);const names=Object.fromEntries(list);
     const kinds={};Object.keys(d.kinds).forEach(k=>{kinds[k]=d.kinds[k].map(([kk,nn])=>[kk,(nn||"").trim()]).filter(x=>x[1])});
-    const items=d.routine.map(i=>({id:i.id,t:(i.t||"").trim()})).filter(i=>i.t);
-    if(!items.length){toast("الروتين لازم يبقى فيه عنصر واحد على الأقل");return}
-    try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});await db.collection("config").doc("routine").set({items});
+    const items=d.routine.map(i=>({id:i.id,t:(i.t||"").trim()})).filter(i=>i.t),rows=setHabits(d.was,items);
+    try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});if(rows.length)await db.collection("config").doc("routine").patch({items:rows},{items:"rows"},{items:d.was});
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
-      areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();routineItems=items;renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
+      areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();
+      if(rows.length){routineItems=docMerge({items:routineItems},{items:rows},{items:"rows"}).items;d.was=items.map(i=>({...i}))}renderChips&&renderChips();if(setsHush)setsHush=false;else toast("اتحفظ ✓")}catch(_){setsHush=false;if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
+let setsHush=false;   // a message with «رجوع» is up: «saved» would take it away
 let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
 /* a redraw under the box being typed in also says «change»: a name that is empty while its box is in use is not deleted yet */
 const setsEmpty=()=>{const a=document.activeElement,d=a&&a.dataset;
@@ -81,7 +88,7 @@ function setHere(pick){if(view!=="settings")return;const secs=[...document.query
 addEventListener("scroll",()=>setHere(),{passive:true});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setgo]");if(b)setGo(b.dataset.setgo)});
 function settingsGroups(){
-  if(!setDraft)setDraft={list:AREAS.map(a=>[a[0],a[1]]),kinds:JSON.parse(JSON.stringify(KINDS)),hidden:[...KHIDE],routine:routineItems.map(i=>({...i})),moves:{},ask:-1};
+  if(!setDraft)setDraft={list:AREAS.map(a=>[a[0],a[1]]),kinds:JSON.parse(JSON.stringify(KINDS)),hidden:[...KHIDE],routine:routineItems.map(i=>({...i})),was:routineItems.map(i=>({...i})),moves:{},ask:-1};
   const d=setDraft;
   const FIXED={work:"كل نوع هنا بيبقى تاب جوه «شغل».",personal:"«شخصي» بيظهر لوحده تحت تسكات اليوم."};
   const TRASH=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>`;
@@ -97,8 +104,8 @@ function settingsGroups(){
         <span class="ar-btns"><button type="button" class="x" data-saup="${i}" aria-label="حرّك «${esc(name)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-sadown="${i}" aria-label="حرّك «${esc(name)}» لتحت" ${i<d.list.length-1?"":"disabled"}>↓</button>
         ${FIXED[k]?`<span class="x ghost" title="القسم ده أساسي ومينفعش يتمسح"></span>`:`<button type="button" class="x del" data-sadel="${i}" aria-label="امسح قسم «${esc(name)}»" title="امسح القسم">${TRASH}</button>`}</span></div>
       ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="set-add"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
-  const rtHtml=d.routine.map((it,i)=>`<div class="set-row set-ed"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="عنصر الروتين" maxlength="40">
-      <button type="button" class="x" data-srtup="${i}" aria-label="حرّك «${esc(it.t)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيل «${esc(it.t)}»">×</button></div>`).join("");
+  const rtHtml=d.routine.map((it,i)=>`<div class="set-row set-ed"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="اسم العادة" maxlength="40">
+      <button type="button" class="x" data-srtup="${i}" aria-label="نقل «${esc(it.t)}» لأعلى" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="حذف «${esc(it.t)}»">×</button></div>`).join("");
   const now=Date.now()+siteOff;
   const tr=trash.slice().sort((a,b)=>b.deletedAt-a.deletedAt);
   const trHtml=tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));
@@ -115,7 +122,7 @@ function settingsGroups(){
     setSec("app","الدفتر","الدفتر",appSetHtml()),
     setSec("menu","القايمة","الأقسام اللي تظهر في القايمة",menuSetHtml(),{note:"لو شيلت قسم، بياناته بتفضل محفوظة وتقدر ترجّعه في أي وقت."}),
     setSec("areas","الأقسام","الأقسام وأنواعها",areasHtml,{note:"أي تعديل بيتحفظ لوحده. الأنواع اللي بتخبّيها مش بتظهر في التسكات الجديدة، والتسكات القديمة بتفضل زي ما هي."}),
-    setSec("routine","الروتين","الروتين الثابت",`${rtHtml}<div class="set-add"><button type="button" class="mini" data-srtadd="1">+ عنصر</button><button type="button" class="mini" data-srtpray="1">+ الصلوات الخمس</button></div>`),
+    setSec("routine","العادات","العادات اليومية",`${rtHtml}<div class="set-add"><button type="button" class="mini" data-srtadd="1">+ عادة</button><button type="button" class="mini" data-srtpray="1">+ الصلوات الخمس</button></div>`),
     ds&&setSec("sheet","الشيت اليومي","الشيت اليومي",ds),
     goalsSetHtml(),
     setSec("timer","التايمر","التايمر",pomoSetHtml()),
@@ -145,7 +152,7 @@ document.addEventListener("click",async e=>{
     if(!add.length){toast("الصلوات الخمس موجودة");return}d.routine.unshift(...add.map(p=>({...p})));render();queueSave();toast("اتضافت الصلوات الخمس");return}
   if(b.dataset.srtadd){d.routine.push({id:"r"+sid().slice(-6),t:""});render();const ins=document.querySelectorAll("[data-srt]");ins[ins.length-1].focus();return}
   if(b.dataset.srtup){const i=+b.dataset.srtup;if(i>0){[d.routine[i-1],d.routine[i]]=[d.routine[i],d.routine[i-1]];render();queueSave()}return}
-  if(b.dataset.srtdel){d.routine.splice(+b.dataset.srtdel,1);render();queueSave();return}
+  if(b.dataset.srtdel){const at=+b.dataset.srtdel,[it]=d.routine.splice(at,1);render();queueSave();if(it&&it.t.trim()){setsHush=true;toast("تم حذف العادة",()=>rtBack(it,at))}return}
   if(b.dataset.sreset){setDraft=null;render();toast("اترجعت زي ما كانت");return}
   if(b.dataset.restore){restoreTrash(b.dataset.restore);return}
   if(b.dataset.aisetopen){openAi();aiShowSet=!!(aiCfg&&aiCfg.key);paintAi();return}
