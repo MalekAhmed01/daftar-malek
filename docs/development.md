@@ -429,9 +429,10 @@ The number in the menu and at the top of the page is what shows. Two days are ke
 - `out`: the day it left the five: finished, put off, skipped, or sent to the client. Until midnight its place stays empty, so nothing comes up
   instead of it and the day only gets shorter. A task that waited under the line has no place to keep and does not get it. A task that is deleted, or finished
   or moved with `scripts/daftar_tasks.py`, gets no mark either (only the page knows which five show), so the next one takes its place.
+  The same for an old task made from a note (no `noteKind`), which goes back to the notes when it is put off, and for a task that becomes a project with its first step.
 
 What is under «إن بقي وقت» is still planned for the day: it counts as put off at midnight, and after 3 days goes to «تحتاج إلى موعد» like any other task.
-The daily sheet judges a day against five at most, so what waited does not make it low (`dsStats`). The «late» heap and its button that moved everything to today are gone.
+The daily sheet judges a day against five at most, so what waited does not make it low (`dsStats`). Open tasks of an earlier day count too (`dsCarried`), as they are among the five. The «late» heap and its button that moved everything to today are gone.
 
 Settings → «المساعد» keeps what the owner wrote about themselves in `config/assistant` as `{about}` (1000 characters at most). `aiCall()` adds it
 to the assistant's instructions, so it goes to whichever service answers. Empty adds nothing.
@@ -455,12 +456,18 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - The sheet's day starts at 06:00 (`evWd()`), the calendar date at midnight (`today()`). Use `dsDoneDay(task)` for the work day a task was finished in.
   Routine ticks have no time, so they stay on the calendar date.
 - A document can hold only `{d, sleep}`: a day whose sheet was never opened. No `status`, `mood` or `upd` there.
-- `energy` or `mood` 0, or missing, means "not recorded" (a sheet that closed by itself), never a low score. Treat every other field as optional too.
-- `angry` is true or false, set by the «شعرت بعصبية» button. `av: 1` marks a sheet that had the button (written with a mood or a tap), so
-  `av` with a mood and no `angry` means «not angry»; without `av`, nerves were not recorded.
-- `spent` is the day's spending as a number, asked only with «الفلوس» on. 0 is «nothing spent»; missing or null is «not recorded».
-  The Money page does not add it up. It has no currency: it is in whatever money the user counts in, so do not compare it between users.
-- Nerves and spending are asked wherever the daily sheet is on: the owner's notebook, and accounts (and the trial copy) whose switch is on.
+- `sum.k` is how the day was: `good`, `ok` or `heavy`, or "" for not said. `sum.why` is the user's line about the day.
+- `feel` (`upset`, `angry`, `worry`, `tired`, `bored`; asked on a day that is not good) and `why` are maps of `id: true|false`. `why` holds what weighed
+  on a day (`sleep`, `client`, `money`, `family`, `health`, `delay`, `ext`) or what helped on a good one (`hsleep`, `hard`, `sport`, `out`, `pray`,
+  `calm`). A cause the user typed is `b:text` (weighed) or `g:text` (helped). A day whose rating changed can hold both kinds: read the ones that match `sum.k`.
+- `unplanned` is `{ledger row id: true|false}`: purchases of that day marked as not planned. Rows in the categories «اشتراكات», «فواتير» and «صدقة»
+  cannot be marked. The amount stays in the ledger; the sheet never writes there. Rows are matched by their calendar date, while the sheet's day
+  runs to 06:00: a purchase saved after midnight with the default date shows on the next day's sheet.
+- Old sheets also hold `energy`, `mood` (0 or missing: not recorded), `angry`, `av` (it had the nerves button), `spent`, `reasons` and `skip`. Nothing
+  asks for them any more, and nothing removes them.
+- The sheet opens any day of the last 30 (not before `since`, not a day the switch was off): the arrows at its top, or «الشيت اليومي» on the
+  analytics page. Only today and yesterday can be snoozed, ask for a note for tomorrow, and be counted as hard days; correcting a day that was closed never
+  changes that count. The button shows, and the sheet opens, only once the sheets have loaded.
 - `sleep` is `{from, to, cuts, min?, auto?}`; `min` is the slept minutes when the script sends them. `slFill()` in
   `src/js/25_sleepcal.js` (every account; the Settings row shows once `settings/sleepcal` has the script's address) fills it from the calendar for the last 60 finished days, 10 a minute, only where it is empty. Days without a
   sleep block are remembered in `localStorage` (`sl-none`) and asked for again after 6 hours (last 3 days) or 14 days. A day the script
@@ -475,7 +482,7 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   GitHub that the copy in memory is still the newest (a phone page can be days old). Offline they wait.
 - A daily sheet is never written whole: `create()` if this device has no document for the day, then `update()` with only the fields
   touched there. `update(fields, unless, merge)` is left out when the stored status is in `unless` (a finished day is not closed again); the
-  keys in `merge` (`sum`, `skip`, `reasons`) are added into the stored group, so each answer is written on its own.
+  keys in `merge` (`sum`, `skip`, `reasons`, `feel`, `why`, `unplanned`) are added into the stored group, so each answer is written on its own.
 - A document that holds many entries or a long text (a routine day, a money month, a journal day, a note) is never written whole either:
   `patch(change, how, empty)` sends only the change, and makes the document from `empty` when there is none. The merge is in
   `src/js/38_doc_merge.js` (used by the GitHub, Supabase and demo stores). `how`, per key: `"map"` adds the changed entries (routine
@@ -536,7 +543,7 @@ the row security.
   because they are printed as they are.
 - Tests: `t_beta*.py` with the fake server `tests/sb_mock.py`; new ones use `tests/beta_harness.py`. A test written for the GitHub store can run on an
   account too: `page(build=SB_BUILD)` in `tests/harness.py`, with `pg.gh` standing for the account's rows (`t_dailysheet_supabase.py`, `t_eventlog_supabase.py`,
-  `t_stale_sheet_supabase.py`, `t_sheet_nerves_spend_supabase.py`).
+  `t_stale_sheet_supabase.py`, `t_day_sheet_supabase.py`).
 
 ## Money page
 

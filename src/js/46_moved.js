@@ -20,7 +20,7 @@ addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.closed)e.prevent
 const movedSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function movedWords(){
   const a=document.activeElement;if(movedBox(a)||a&&(a.isContentEditable||a.matches&&a.matches("select")))a.blur();
-  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,wvSave,()=>dsDraft&&dsSave.t&&dsSave(dsDraft,true),ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
+  const all=[()=>{if(jSaveT){clearTimeout(jSaveT);return jSave()}},edFlush,wvSave,dsFlush,ctFlush,()=>{lwBack();lwItem("kc");return kc.open&&kcClose()},()=>{lwItem("km");return kSave()},
     ()=>bkOpen&&bkNote().then(bkKeep),()=>fDirty&&fSave()];
   await Promise.race([Promise.allSettled(all.map(f=>{try{return f()}catch(_){}})),movedSleep(20000)]);await movedSleep(400)}
 /* a file or a calendar event on its way is waited for, up to 5 minutes: its row comes after it. Words typed meanwhile are taken too */

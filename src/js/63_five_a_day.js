@@ -15,9 +15,11 @@ function fdMissed(t){
   return s.size}
 /* must show, then important, then what repeats (it is for today only), then the other two priorities. Among equals, the one put off fewer times */
 function fdRank(t){return fdMust(t)?0:t.pri==="red"?1:t.repeat?2:t.pri==="black"||!t.pri?4:3}
-/* a task that left the five today: its place stays empty. Not one counted on another day (finished after midnight, 01_core.js nightFix).
+/* finished after midnight and counted on the evening before (01_core.js nightFix): not a task of today */
+function fdNight(t){const at=t.status==="done"&&t.doneAt?new Date(t.doneAt):null;return !!at&&at.getHours()<6&&ymd(at)===today()&&t.doneDate!==today()}
+/* a task that left the five today: its place stays empty.
    A finished repeating task leaves a copy of itself: the task keeps the place, not the copy too */
-function fdLeft(t){return t.out===today()&&!t.repeatOf&&!(t.status==="done"&&t.doneDate&&t.doneDate!==today())&&!inToday(t)}
+function fdLeft(t){return t.out===today()&&!t.repeatOf&&!fdNight(t)&&!inToday(t)}
 function fdSplit(){
   const places=FD_MAX-tasks.filter(fdLeft).length;
   const all=sortTasks(tasks.filter(inToday)).map(t=>{const rank=fdRank(t);return {t,rank,missed:rank?fdMissed(t):0}});

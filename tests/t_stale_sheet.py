@@ -9,7 +9,7 @@ T=testclock.today()
 day=lambda n:(T-datetime.timedelta(days=n)).isoformat()
 def sheet(n,**x): return {"d":day(n),"status":"done","energy":0,"mood":0,"eyes":0,"sleep":{"from":"","to":"","cuts":0},"sum":{"k":"","why":""},"note":"","dayReason":None,"reasons":{},"skip":{},"upd":1,**x}
 def task(title,**x): return {"title":title,"area":"study","kind":"","pri":"blue","client":"","stage":"","due":"","notes":"","status":"open","planDate":"","createdAt":1,"doneAt":None,"doneDate":None,**x}
-LAPTOP=lambda n,**x:sheet(n,mood=7,energy=7,note="من اللابتوب",**x)
+LAPTOP=lambda n,**x:sheet(n,**{"mood":7,"energy":7,"note":"من اللابتوب","sum":{"k":"heavy","why":""},"feel":{"tired":True},**x})
 FRESH="Object.values(db.files).every(f=>f.fresh)"
 IDLE=FRESH+"&&!db.busy()"
 QUEUED="(db.pending.daysheet||[]).length"
@@ -87,9 +87,9 @@ with page(400,900,build=B) as pg:
     ok(pg.locator("#dsheet").count()==1,"open on the phone")
     write(pg,"daysheet",{day(1):LAPTOP(1,status="open"),day(2):sheet(2,status="closed")})
     pg.evaluate("db.poll()")
-    ok(until(pg,"!!document.querySelector('#dsheet [data-dsset=\"energy|7\"][aria-pressed=\"true\"]')"),"it shows what the laptop filled")
-    pg.click("#dsheet [data-dsset='mood|4']"); pg.keyboard.press("Escape"); until(pg,IDLE,10000)
-    ok(stored(pg,1).get("mood")==4 and stored(pg,1).get("energy")==7,"what was typed is saved on leaving, on top of the newer sheet")
+    ok(until(pg,"!!document.querySelector('#dsheet [data-dsfeel=tired][aria-pressed=\"true\"]')"),"it shows what the laptop filled")
+    pg.click("#dsheet [data-dsfeel=upset]"); pg.keyboard.press("Escape"); until(pg,IDLE,10000)
+    ok(stored(pg,1).get("feel")=={"tired":True,"upset":True} and stored(pg,1).get("energy")==7,"what was typed is saved on leaving, on top of the newer sheet")
 
     print("- the morning cards write only their own mark")
     phone(pg,{day(1):sheet(1,note="سطر قديم")})
@@ -102,25 +102,23 @@ with page(400,900,build=B) as pg:
         phone(pg,{day(2):sheet(2,status="closed")}); pg.evaluate("dsClose()")
         write(pg,"daysheet",{day(1):LAPTOP(1),day(2):sheet(2,status="closed")})
         open_offline(pg); pg.evaluate("dsOpen('%s')"%day(1))
-        if how=="chip": pg.click("#dsheet [data-dsset='mood|3']"); pg.click("#dsheet [data-dsx]")
+        if how=="chip": pg.click("#dsheet [data-dssum=ok]"); pg.click("#dsheet [data-dsx]")
         else: pg.click("#dsheet [data-dsfin]")
         back_online(pg); s=stored(pg,1)
-        ok(s.get("note")=="من اللابتوب" and s.get("energy")==7 and s.get("mood")==(3 if how=="chip" else 7),"%s: only what was touched is written: %s"%(how,s))
+        ok(s.get("note")=="من اللابتوب" and s.get("energy")==7 and s.get("feel")=={"tired":True} and s["sum"]["k"]==("ok" if how=="chip" else "heavy"),"%s: only what was touched is written: %s"%(how,s))
     ok(stored(pg,1).get("status")=="done","and a finished day stays finished, not reopened")
 
-    print("- the grouped answers (summary, task reasons, skips) keep what the other device wrote in them")
-    late={"t%d"%i:task("تاسك %d"%i,planDate=day(1)) for i in range(2)}
-    phone(pg,{day(2):sheet(2,status="closed")},tasks=late); pg.evaluate("dsClose()")
-    write(pg,"daysheet",{day(1):LAPTOP(1,sum={"k":"heavy","why":"زحمة"},reasons={"t0":"سبب اللابتوب"},skip={"why":True}),day(2):sheet(2,status="closed")})
+    print("- the grouped answers (summary, feelings, causes) keep what the other device wrote in them")
+    phone(pg,{day(2):sheet(2,status="closed")}); pg.evaluate("dsClose()")
+    write(pg,"daysheet",{day(1):LAPTOP(1,sum={"k":"heavy","why":"زحمة"},why={"sleep":True},reasons={"t0":"سبب اللابتوب"},skip={"why":True}),day(2):sheet(2,status="closed")})
     open_offline(pg); pg.evaluate("dsOpen('%s')"%day(1))
-    pg.click("#dsheet [data-dssum=ok]"); pg.click("#dsheet [data-dsskip=feel]"); pg.click("#dsheet [data-dswhy]")
-    pg.fill("#dsheet [data-dsrt=t1]","سبب الموبايل"); pg.click("#dsheet [data-dsx]")
+    pg.click("#dsheet [data-dssum=ok]"); pg.click("#dsheet [data-dsfeel=upset]"); pg.click("#dsheet [data-dscause=client]"); pg.click("#dsheet [data-dsx]")
     back_online(pg); s=stored(pg,1)
     ok(s.get("sum")=={"k":"ok","why":"زحمة"},"summary: the tap changes the rating, the line stays: %s"%s.get("sum"))
-    ok(s.get("reasons")=={"t0":"سبب اللابتوب","t1":"سبب الموبايل"},"task reasons are added to, not replaced: %s"%s.get("reasons"))
-    ok(s.get("skip")=={"why":True,"feel":True},"skips too: %s"%s.get("skip"))
-    pg.evaluate("dsOpen('%s')"%day(1)); pg.click("#dsheet [data-dsskip=why]"); pg.click("#dsheet [data-dswhy]"); pg.fill("#dsheet [data-dsrt=t1]",""); pg.click("#dsheet [data-dsx]"); until(pg,IDLE,10000)
-    s=stored(pg,1); ok(s["reasons"].get("t1","")=="" and s["reasons"].get("t0")=="سبب اللابتوب","a reason rubbed out here is rubbed out there: %s"%s["reasons"])
+    ok(s.get("why")=={"sleep":True,"client":True} and s.get("feel")=={"tired":True,"upset":True},"causes and feelings are added to, not replaced: %s %s"%(s.get("why"),s.get("feel")))
+    ok(s.get("reasons")=={"t0":"سبب اللابتوب"} and s.get("skip")=={"why":True},"what the old sheet asked stays: %s %s"%(s.get("reasons"),s.get("skip")))
+    pg.evaluate("dsOpen('%s')"%day(1)); pg.click("#dsheet [data-dscause=client]"); pg.click("#dsheet [data-dsx]"); until(pg,IDLE,10000)
+    s=stored(pg,1); ok(s["why"]=={"sleep":True,"client":False},"a cause taken back here is taken back there: %s"%s["why"])
 
     print("- the reason chip on a morning card")
     low={"t%d"%i:task("تاسك %d"%i,planDate=day(1)) for i in range(4)}
