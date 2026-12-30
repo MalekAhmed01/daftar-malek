@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-vHMNopm675Hi+mX01vfC6rIidlxNaKFwKQofMM/q+fI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-PWmlJ/i1w0vsWfBJDDgV89ULPs5ipPHm5r4xGYEEIDo=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2888,19 +2888,25 @@ body .ibx-t:focus-visible{box-shadow:0 0 0 2px var(--accent)}
   html body #editor .ed-chip,html body #editor .ed-due>button,html body #editor #ed-rep-add,html body #editor #ed-delete,html body #editor .ed-sadd input,html body #editor #f-title,html body #editor #f-notes{min-height:var(--ct-ctl-touch,44px)}
 }
 
-/* the daily habits on «اليوم» (66_habits_today.js): rows like the tasks above them, the whole row is the button */
-body .rt-list .rt{display:flex;width:100%;box-sizing:border-box;gap:12px;min-height:48px;padding:8px 28px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);
-  border-radius:0;background:transparent;color:var(--ink);text-align:right}
-body .rt-list .rt:hover{background:var(--paper)}
-body .rt-list .rt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--ct-r-sm,8px)}
-.rt-list .box{flex:none;width:22px;height:22px;border-radius:7px;font-size:13px}
-.rt-list .rt-n{flex:1;min-width:0;text-align:right;overflow-wrap:anywhere;line-height:1.5}
+/* the daily habits on «اليوم» (66_habits_today.js): small ticks side by side above the tasks */
+.rt-list{display:flex;flex-wrap:wrap;gap:8px;padding:0 8px}
+body .rt-list .rt{max-width:100%;box-sizing:border-box;gap:8px;min-height:40px;padding:4px 14px 4px 14px;color:var(--ink);text-align:right}
+body .rt-list .rt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rt-list .box{flex:none;width:20px;height:20px;border-radius:6px}
+.rt-list .rt-n{min-width:0;text-align:right;overflow-wrap:anywhere;line-height:1.5}
 .rt-list .rt.on .rt-n{color:var(--muted)}
-.rt-add{display:flex;gap:8px;padding:12px 28px 4px}
-.rt-add input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--ink);font:inherit;font-size:15px;text-align:right}
+body .rt-list .rt.on{border-color:var(--line);background:transparent}
+html body #view .rt-sec>h2 .fold{flex:none}
+html body #view .rt-sec>h2{flex-wrap:wrap;gap:4px 8px}
+.rt-acts{display:flex;gap:8px;margin-inline-start:auto}
+html body #view .rt-sec>h2 .rt-plus{padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--sheet);color:var(--accent);font-size:15px;font-weight:600}
+.rt-ok{color:var(--done)}
+.rt-wait{margin:0;padding:0 8px;font-size:15px;color:var(--muted)}
+.rt-add{display:flex;gap:8px;padding:12px 8px 0}
+.rt-add input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:var(--ct-r-md);background:var(--sheet);color:var(--ink);font:inherit;font-size:15px;text-align:right}
 .rt-add .btn{flex:none;min-height:44px}
-.rt-sec>.h-link{margin:8px 28px 0 0}
-@media (max-width:600px){body .rt-list .rt{padding-inline:44px 8px}.rt-add{padding-inline:8px}.rt-sec>.h-link{margin-right:8px}}
+.rt-x{flex:none;min-width:44px;min-height:44px}
+@media (pointer:coarse){body .rt-list .rt,body .rt-sec .mini{min-height:var(--ct-ctl-touch,44px)}}
 </style>
 <!-- after the styles: what follows this link waits for the font, and the page would stay white meanwhile -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3666,7 +3672,7 @@ function setHabits(was,now){
   const left=was.filter(o=>now.some(i=>i.id===o.id)).map(o=>o.id),order=now.filter(i=>left.includes(i.id)).map(i=>i.id),moved=left.join()!==order.join();
   return was.filter(o=>!now.some(i=>i.id===o.id)).map(o=>({id:o.id,_del:true})).concat(now.flatMap((i,at)=>{
     const o=was.find(x=>x.id===i.id);
-    return !o?[{...i,_add:at}]:moved?[{...i,_move:at}]:o.t!==i.t?[{...i}]:[]}))}
+    return !o?[{...i,_add:at}]:moved?[{id:i.id,_move:at,...(o.t!==i.t?{t:i.t}:{})}]:o.t!==i.t?[{...i}]:[]}))}
 async function saveSets(){const d=setDraft;if(!d)return;
     const list=d.list.map(([k,n])=>[k,(n||"").trim()||(BASE_AREAS.find(x=>x[0]===k)||[,"قسم"])[1]]);const names=Object.fromEntries(list);
     const kinds={};Object.keys(d.kinds).forEach(k=>{kinds[k]=d.kinds[k].map(([kk,nn])=>[kk,(nn||"").trim()]).filter(x=>x[1])});
@@ -3674,7 +3680,8 @@ async function saveSets(){const d=setDraft;if(!d)return;
     try{await db.collection("config").doc("areas").set({list,names,kinds,hidden:d.hidden});if(rows.length)await db.collection("config").doc("routine").patch({items:rows},{items:"rows"},{items:d.was});
       const mv=d.moves;d.moves={};for(const t of tasks.filter(t=>mv[t.area]))await write(t.id,{area:mv[t.area],kind:""});
       areaCfg={list,names,kinds,hidden:d.hidden};applyAreaCfg();
-      if(rows.length){routineItems=docMerge({items:routineItems},{items:rows},{items:"rows"}).items;d.was=items.map(i=>({...i}))}renderChips&&renderChips();toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
+      if(rows.length){routineItems=docMerge({items:routineItems},{items:rows},{items:"rows"}).items;d.was=items.map(i=>({...i}))}renderChips&&renderChips();if(setsHush)setsHush=false;else toast("اتحفظ ✓")}catch(_){if(movedOn()){setDraft=null;render()}toast("ماتحفظش، جرّب تاني")}}
+let setsHush=false;   // a message with «رجوع» is up: «saved» would take it away
 let setsT=null;let setsTyped=false;   // a name was typed and its box has not been left yet
 /* a redraw under the box being typed in also says «change»: a name that is empty while its box is in use is not deleted yet */
 const setsEmpty=()=>{const a=document.activeElement,d=a&&a.dataset;
@@ -3736,7 +3743,7 @@ function settingsGroups(){
         ${FIXED[k]?`<span class="x ghost" title="القسم ده أساسي ومينفعش يتمسح"></span>`:`<button type="button" class="x del" data-sadel="${i}" aria-label="امسح قسم «${esc(name)}»" title="امسح القسم">${TRASH}</button>`}</span></div>
       ${ask}<div class="ar-kinds">${kinds}</div></div>`}).join("")+`</div><div class="set-add"><button type="button" class="mini" data-saadd="1">+ قسم جديد</button></div>`;
   const rtHtml=d.routine.map((it,i)=>`<div class="set-row set-ed"><input type="text" data-srt="${i}" value="${esc(it.t)}" aria-label="اسم العادة" maxlength="40">
-      <button type="button" class="x" data-srtup="${i}" aria-label="حرّك «${esc(it.t)}» لفوق" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="شيل «${esc(it.t)}»">×</button></div>`).join("");
+      <button type="button" class="x" data-srtup="${i}" aria-label="نقل «${esc(it.t)}» لأعلى" ${i?"":"disabled"}>↑</button><button type="button" class="x" data-srtdel="${i}" aria-label="حذف «${esc(it.t)}»">×</button></div>`).join("");
   const now=Date.now()+siteOff;
   const tr=trash.slice().sort((a,b)=>b.deletedAt-a.deletedAt);
   const trHtml=tr.length?tr.map(x=>{const left=Math.max(1,Math.ceil((x.deletedAt+WEEK-now)/864e5));
@@ -3782,7 +3789,7 @@ document.addEventListener("click",async e=>{
     if(!add.length){toast("الصلوات الخمس موجودة");return}d.routine.unshift(...add.map(p=>({...p})));render();queueSave();toast("اتضافت الصلوات الخمس");return}
   if(b.dataset.srtadd){d.routine.push({id:"r"+sid().slice(-6),t:""});render();const ins=document.querySelectorAll("[data-srt]");ins[ins.length-1].focus();return}
   if(b.dataset.srtup){const i=+b.dataset.srtup;if(i>0){[d.routine[i-1],d.routine[i]]=[d.routine[i],d.routine[i-1]];render();queueSave()}return}
-  if(b.dataset.srtdel){d.routine.splice(+b.dataset.srtdel,1);render();queueSave();return}
+  if(b.dataset.srtdel){const at=+b.dataset.srtdel,[it]=d.routine.splice(at,1);render();queueSave();if(it&&it.t.trim()){setsHush=true;toast("تم حذف العادة",()=>rtBack(it,at))}return}
   if(b.dataset.sreset){setDraft=null;render();toast("اترجعت زي ما كانت");return}
   if(b.dataset.restore){restoreTrash(b.dataset.restore);return}
   if(b.dataset.aisetopen){openAi();aiShowSet=!!(aiCfg&&aiCfg.key);paintAi();return}
@@ -3832,7 +3839,7 @@ function aiContext(){
   const meets=upcoming().slice(0,8).map(m=>`${m.date} ${m.time} | ${m.title}`);
   return `النهارده ${today()} (${DOW[new Date().getDay()]})، الساعة ${new Date().toTimeString().slice(0,5)} بتوقيت القاهرة.
 الأقسام: ${AREAS.map(a=>a[0]+"="+a[1]).join("، ")}.
-الروتين النهارده: ${routineItems.map(i=>i.t+(rd[i.id]?" ✓":" ✗")).join("، ")}.
+العادات النهارده: ${routineItems.map(i=>i.t+(rd[i.id]?" ✓":" ✗")).join("، ")}.
 الميتنجات الجاية: ${meets.join(" ؛ ")||"مفيش"}.
 التسكات المفتوحة (id | الاسم | القسم | اللون | العميل | ...):
 ${open.map(t=>line(t).slice(0,180)).join("\n")||"مفيش"}${more>0?`\n(و ${more} تاسك تاني مفتوح أقل أهمية مش ظاهرين هنا)`:""}
@@ -4784,11 +4791,11 @@ function todayView({front,rest},doneToday){
   const doneShown=doneToday.filter(t=>isTop(t)||!doneToday.some(p=>p.id===t.parentId));
   const rd=(routineDays[today()]||{}).done||{};const rdn=routineItems.filter(i=>rd[i.id]).length;
   return dsBar()+dsCards()+meetStrip()+quickAdd2()+
-    goalsBox("today")+ndBox()+
+    rtList()+goalsBox("today")+ndBox()+
     (front.length?"":rest.length?fdOver(doneShown.length):doneShown.length?`<div class="empty big-empty all-done" role="status">${rdn<routineItems.length?"خلصت كل التسكات النهارده":"خلصت كل حاجة النهارده"} <span aria-hidden="true">✓</span> <button type="button" class="h-link" data-nav="upcoming">عرض القادم</button></div>`
       :tasks.some(needsDay)?`<div class="empty big-empty">لا مهام لليوم. اختر من «تحتاج إلى موعد»، أو اكتب مهمة جديدة.</div>`
       :`<div class="empty big-empty">يومك فاضي. اكتب أول تاسك فوق<span class="kbd-hint"> ودوس Enter</span>.</div>`)+
-    (front.length?foldSectionP("t:plan",`<span class="h-t">مهام اليوم</span>`,front,{timer:true}):"")+fdBox(rest)+rtList()+
+    (front.length?foldSectionP("t:plan",`<span class="h-t">مهام اليوم</span>`,front,{timer:true}):"")+fdBox(rest)+
     (doneShown.length?foldSection("t:done",`<span class="h-t">خلص النهارده</span>`,doneShown,{showPlan:false},""):"")+
     (()=>{const T=today(),dl=tasks.filter(t=>t.status==="done"&&t.dropped&&!t.doneDate&&t.droppedDate===T&&!tasks.some(p=>p.id===t.parentId&&p.dropped&&p.droppedDate===T));
       return dl.length?foldSection("t:drop",`<span class="h-t">اتشالت النهارده</span>`,dl,{showPlan:false},""):""})()+cdnPin()}   // the sheet's reminder and the countdown show here only without the side panel (app.css); with it they are in dockSummary
@@ -8410,8 +8417,8 @@ function dsHtml(){
     ${(()=>{if(!routineItems.length)return "";const chip=i=>`<button type="button" class="ds-c" data-dsr="${esc(i.id)}" data-k="r-${esc(i.id)}" aria-pressed="${!!rd[i.id]}">${esc(i.t)}</button>`,pr=routineItems.filter(i=>/^p_/.test(i.id)),rest=routineItems.filter(i=>!/^p_/.test(i.id));
       /* 12 Dec: routine + prayers are READ from the Daftar (routineDays, ticked on Today); the sheet only shows them and lets Malek correct today, it never asks */
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
-      const line=[sm(pr,"الصلاة"),sm(rest,"الروتين")].filter(Boolean).join(" · ");
-      return `<section class="ds-sec"><div class="ds-sh"><h3>الورد والروتين</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
+      const line=[sm(pr,"الصلاة"),sm(rest,"العادات")].filter(Boolean).join(" · ");
+      return `<section class="ds-sec"><div class="ds-sh"><h3>العادات</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
     <section class="ds-sec"><h3><label for="ds-why">سطر عن يومك</label></h3><input class="ds-in" id="ds-why" maxlength="160" dir="auto" placeholder="اختياري" value="${esc(dr.sum.why)}"></section>
     ${dsFresh(dr.d)||dr.note?`<section class="ds-sec"><h3>ملاحظة للغد</h3><input class="ds-in" id="ds-note" maxlength="200" dir="auto" placeholder="${dr.d===evWd()?"تظهر أول صفحة «اليوم» غداً":"تظهر أول صفحة «اليوم»"}" value="${esc(dr.note)}" aria-label="ملاحظة للغد"></section>`:""}
     <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1" data-k="fin">${dr.sum.k?"تم":"إغلاق بدون تقييم"}</button>
@@ -8833,7 +8840,7 @@ const NEWS=[
 ,{id:"2026-12-30-day-sheet",items:["الشيت اليومي أصبح يسأل: كيف كان يومك، وما الذي أثّر عليه أو ساعدك.","يمكنك فتح أي يوم من آخر 30 يوماً وتعديله، بالسهمين أعلى الشيت أو من صفحة «التحليلات»."]}
 ,{id:"2026-12-30-fast-open",items:["الدفتر يفتح فورًا، حتى مع شبكة ضعيفة.","يظهر التحديث الجديد في المرة التالية للفتح، أو من رسالة «نسخة جديدة»."]}
 ,{id:"2026-12-30-five-a-day",items:["صفحة «اليوم» تعرض 5 مهام على الأكثر، والباقي في سطر واحد تحتها: «إن بقي وقت». اضغط عليه لترى المهام، واضغط «إلى اليوم» لتنقل واحدة منها.","المهام التي يحل موعدها النهائي اليوم أو غداً، والتي تضيفها بنفسك إلى اليوم، تظهر دائماً حتى لو زادت عن 5.","عندما تنجز مهمة أو تؤجلها، لا تظهر مهمة أخرى مكانها.","لا يوجد قسم «متأخر» بعد الآن. المهمة التي تتأجل 3 أيام تنتقل وحدها إلى «تحتاج إلى موعد»."]}
-,{id:"2026-12-30-habits-on-today",items:["عاداتك اليومية تظهر الآن في صفحة «اليوم» تحت المهام، وكل عادة تُعلَّم بضغطة واحدة.","لإضافة عادة: اكتبها في الخانة أسفل القائمة ثم اضغط «إضافة»."]}
+,{id:"2026-12-30-habits-on-today",items:["عاداتك اليومية تظهر الآن في صفحة «اليوم» فوق المهام، وكل عادة تُعلَّم بضغطة واحدة.","لإضافة عادة: اضغط «+ عادة» بجانب العنوان واكتبها."]}
 ,{id:"2026-12-30-long-names",items:["اسم المشروع الطويل لا يملأ شاشة الهاتف، والخطوة القادمة المكتوبة بالإنجليزية تظهر من أولها."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -8874,7 +8881,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="118577331908";
+const NV_ID="157552277606";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8985,7 +8992,7 @@ function anyDone(){return doneLeaves().length>0}
 // the first step of an empty part of the week tab; no nav, no button
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
 // a part of the week tab or of a chart whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
-const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"الروتين",moneymonths:"المالية",ledger:"المعاملات",config:"المحافظ",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
+const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"العادات",moneymonths:"المالية",ledger:"المعاملات",config:"المحافظ",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
 function weekWait(col){
   if(arrived[col]===true)return "";
   if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
@@ -8994,7 +9001,7 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money"].includes(view))render();dsMoneyCame()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money"].includes(view)||view==="today"&&col==="config"&&!routineItems.length)render();dsMoneyCame()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   const inSheet=!!b.closest("#dsheet");   // asked before the redraw takes the button away
@@ -9702,10 +9709,6 @@ document.addEventListener("submit",async e=>{
 async function rtToggle(d,id){
   const cur=(routineDays[d]||{}).done||{},on=!cur[id];routineDays[d]={d,done:{...cur,[id]:on}};
   await routCol.doc(d).patch({done:{[id]:on}},{done:"map"},{d,done:{}})}
-async function toggleRoutine(id){
-  if(!routCol){toast("الحفظ مش متاح هنا");return}
-  try{await rtToggle(today(),id)}catch(e){toast("ماتحفظش، جرّب تاني")}
-}
 /* true = saved. Say «اتحفظت» only then (#92) */
 /* how: data is a change to be merged with what is stored (38_doc_merge.js); a note deleted elsewhere is not made again */
 async function writeNote(id,data,isNew,how){
@@ -9998,7 +10001,7 @@ $("#editor").addEventListener("submit",async e=>{
 function paperLine(t){const p=parentOf(t);return `${t.title}${p?" ← "+p.title:(t.client?" — "+t.client:"")}`}
 function paperText(){
   const {front:list,rest}=dayPlan();
-  const lines=[`خطة ${fmtDay(today())}`,"","الروتين:",...routineItems.map(i=>i.t),""];
+  const lines=[`خطة ${fmtDay(today())}`,"",...(routineItems.length?["العادات:",...routineItems.map(i=>i.t),""]:[])];
   const mt=upcoming().filter(m=>m.date===today());if(mt.length)lines.push("ميتنجات:",...mt.map(m=>`${fmtTime(m.time)} ${m.title}`),"");
   const groups=[["red","مهم جداً"],["blue","أقل أهمية"],["black",PRI_N.black]];
   for(const [p,n] of groups){const g=sortTasks(list.filter(t=>t.pri===p));if(!g.length)continue;
@@ -12006,7 +12009,7 @@ function insightsList(){
   if(routineItems.length){const good=[],other=[];anDays(31).slice(1).forEach(d=>{const done=(routineDays[d]||{}).done;if(!done)return;
       (routineItems.filter(i=>done[i.id]).length*2>=routineItems.length?good:other).push(per[d]||0)});
     const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10;
-    if(good.length>=3&&other.length>=3)lines.push(`متوسط المهام في أيام الروتين (نصفه على الأقل): <b>${avg(good)}</b>، وفي الأيام الأخرى: <b>${avg(other)}</b>. <small>هذا ارتباط فقط، ولا يعني أن أحدهما سبب الآخر.</small>`)}
+    if(good.length>=3&&other.length>=3)lines.push(`متوسط المهام في الأيام التي أنجزت فيها نصف عاداتك على الأقل: <b>${avg(good)}</b>، وفي الأيام الأخرى: <b>${avg(other)}</b>. <small>هذا ارتباط فقط، ولا يعني أن أحدهما سبب الآخر.</small>`)}
   return lines.length?`<ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul>`:anEmpty("تظهر الملاحظات بعد تسجيل أيام أكثر.")}
 // what was typed a moment before the page goes away is kept (#14). A phone may drop a page the second you leave it, with no other warning than «hidden».
 const LW_KEY="note-draft:"+AT;
@@ -12606,9 +12609,9 @@ async function movedLastWords(){
 
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
 const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",ledger:"المعاملات",watch:"فيديو للمشاهدة",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
-  deals:"اتفاق",dealpays:"دفعة",routine:"الروتين",focus:"جلسة تركيز"};
+  deals:"اتفاق",dealpays:"دفعة",routine:"العادات",focus:"جلسة تركيز"};
 const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",wallets:"المحافظ",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
-  routine:"الروتين",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
+  routine:"العادات",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
 function movedTitle(c,id,d){
   if(c==="config"||c==="settings")return MOVED_SET[id]||"";if(!d)return "";
   const of=(n,i)=>((db.files[n]||db.cache[n]||{docs:{}}).docs||{})[i]||{},item=(Array.isArray(d.items)?d.items:[]).find(i=>i&&i.t);
@@ -15411,29 +15414,53 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{if(e.target.id==="ds-own")dsOwn=e.target.value});
 document.addEventListener("keydown",e=>{if(e.target.id==="ds-own"&&e.key==="Enter"&&!e.isComposing){e.preventDefault();dsOwnAdd()}});
 /* ===== the daily habits on «اليوم» =====
-   The routine items of the settings (config/routine), as a list under the tasks: every one is on the page and ticked with one press, and a new one is written
-   in the box at its end. They are not tasks: they come every day, and take no place of the five (63_five_a_day.js).
+   The routine items of the settings (config/routine), above the tasks: every one is on the page and ticked with one press. Small ticks side by side, not rows: with
+   ten rows no task was left on a phone's screen, and under the tasks no habit was. When all are done one line is left. «+ عادة» opens a box to write new ones.
+   They are not tasks: they come every day, and take no place of the five (63_five_a_day.js).
    var and function: the first draw can come before this file runs. */
-var rtNew="";   // what is typed in the box: a redraw draws it again
+var rtNew="",rtAdding=false,rtDoneOpen="",rtHold=0;   // rtNew: what is typed in the box. rtDoneOpen: the day a finished list was opened again. rtHold: it is about to close
+function rtDone(){return (routineDays[today()]||{}).done||{}}
+function rtAllDone(){const rd=rtDone();return !!routineItems.length&&routineItems.every(i=>rd[i.id])}
+function rtShut(){return folded.has("t:habits")||rtAllDone()&&rtDoneOpen!==today()&&!rtAdding&&!rtHold}
 function rtList(){
-  const rd=(routineDays[today()]||{}).done||{},n=routineItems.filter(i=>rd[i.id]).length,shut=folded.has("t:habits");
+  const rd=rtDone(),n=routineItems.filter(i=>rd[i.id]).length,shut=rtShut();
   /* an account knows its habits only when its settings have come: until then «none» is not true */
-  const wait=!routineItems.length&&!arrived.config;
-  const rows=routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${esc(i.id)}" aria-pressed="${!!rd[i.id]}">
+  const wait=!routineItems.length&&arrived.config!==true,none=!routineItems.length;
+  const ticks=routineItems.map(i=>`<button type="button" class="rt ${rd[i.id]?"on":""}" data-rt="${esc(i.id)}" aria-pressed="${!!rd[i.id]}">
       <span class="box" aria-hidden="true">${rd[i.id]?"✓":""}</span><span class="rt-n" dir="auto">${esc(i.t)}</span></button>`).join("");
-  return `<section class="section rt-sec ${shut?"folded":""}"><h2><button type="button" class="fold" data-fold="t:habits" aria-expanded="${!shut}">${ARR}<span class="h-t">العادات</span></button>
-    ${routineItems.length?`<small>${n}/${routineItems.length}</small>`:""}</h2>
-    ${shut?"":wait?`<div class="empty">جارٍ التحميل…</div>`:`<div class="rt-list" role="group" aria-label="عادات اليوم">${rows}</div>
-    <form class="rt-add" id="rt-add" autocomplete="off"><input id="rt-new" maxlength="40" dir="auto" enterkeyhint="done" placeholder="عادة جديدة، مثل: قراءة 10 صفحات" aria-label="عادة جديدة" value="${esc(rtNew)}">
-      <button type="submit" class="btn" data-rtadd="1">إضافة</button></form>
-    ${routineItems.length?`<button type="button" class="h-link" data-rtedit="1">تعديل العادات وترتيبها</button>`:""}`}</section>`}
+  const say=arrived.config==="bad"?`<p class="rt-wait">تعذّر تحميل العادات. <button type="button" class="mini" data-weekretry="config">إعادة المحاولة</button></p>`:`<p class="rt-wait">جارٍ التحميل…</p>`;
+  const box=`<form class="rt-add" id="rt-add" autocomplete="off"><input id="rt-new" maxlength="40" dir="auto" enterkeyhint="done" placeholder="مثل: قراءة 10 صفحات" aria-label="عادة جديدة" value="${esc(rtNew)}">
+      <button type="submit" class="btn" data-rtadd="1">إضافة</button><button type="button" class="mini rt-x" data-rtclose="1" aria-label="إغلاق">✕</button></form>`;
+  return `<section class="section rt-sec ${shut?"folded":""}" aria-label="العادات"><h2>
+    ${none?`<span class="h-t">العادات</span>`:`<button type="button" class="fold" data-rtfold="1" aria-expanded="${!shut}">${ARR}<span class="h-t">العادات</span></button>`}
+    ${routineItems.length?`<small><span aria-hidden="true">${n}/${routineItems.length}</span><span class="sr-only">${n} من ${routineItems.length}</span>${n===routineItems.length?` <span class="rt-ok">✓ اكتملت</span>`:""}</small>`:wait||rtAdding?"":`<small>أضف ما تريد تكراره كل يوم</small>`}
+    <span class="rt-acts">${none||shut?"":`<button type="button" class="mini" data-rtedit="1" aria-label="تعديل العادات وترتيبها">تعديل</button>`}${wait||rtAdding&&!shut?"":`<button type="button" class="mini rt-plus" data-rtplus="1">+ عادة</button>`}</span></h2>
+    ${shut?"":wait?say:(ticks?`<div class="rt-list" role="group" aria-label="عادات اليوم">${ticks}</div>`:"")+(rtAdding?box:"")}</section>`}
+function rtOpenBox(on){
+  rtAdding=on;if(on){folded.delete("t:habits");rtSaveFold()}else rtNew="";
+  render();const n=on?$("#rt-new"):$("#view [data-rtplus]");if(n)n.focus({preventScroll:!on})}
+function rtSaveFold(){try{LS.setItem("folded",JSON.stringify([...folded]))}catch(_){}}
+/* a tick on «اليوم». The last one closes the list, a moment later: a second quick press must not land on the task that comes up in its place */
+async function toggleRoutine(id){
+  if(!routCol){toast("الحفظ غير متاح هنا");return}
+  const rd=rtDone(),last=!rd[id]&&routineItems.every(i=>i.id===id||rd[i.id]);
+  clearTimeout(rtHold);rtHold=last&&rtDoneOpen!==today()?setTimeout(rtClose,700):0;
+  if(!last)rtDoneOpen="";   // finished again later: it closes again
+  const saved=rtToggle(today(),id);render();
+  if(last)toast("اكتملت عادات اليوم ✓"+capHeld(),async()=>{if(rtDone()[id])await toggleRoutine(id)});
+  try{await saved}
+  catch(_){if(!!rtDone()[id]!==!!rd[id])routineDays[today()]={d:today(),done:{...rtDone(),[id]:!!rd[id]}};render();toast("تعذّر الحفظ. أعد المحاولة.")}}
+function rtClose(){
+  rtHold=0;if(view!=="today"||!rtShut())return;
+  render();const f=$("#view [data-rtfold]");if(f&&(!document.activeElement||document.activeElement===document.body))f.focus({preventScroll:true})}
 /* one row of the stored list is changed, so a habit added on another device stays (38_doc_merge.js) */
 function rtRow(row,was){return db.collection("config").doc("routine").patch({items:[row]},{items:"rows"},{items:was})}
 async function rtAdd(){
   const box=$("#rt-new"),t=rtNew.trim();if(!t)return;
   if(routineItems.some(i=>i.t.trim()===t)){toast("هذه العادة موجودة");return}
   if(movedOn()){movedSay();return}
-  const it={id:"r"+sid().slice(-6),t},was=routineItems,draft=setDraft;
+  /* a prayer keeps the id that the daily sheet and the settings know it by */
+  const pray=DS_PRAY.find(p=>p.t===t&&!routineItems.some(i=>i.id===p.id)),it={id:pray?pray.id:"r"+sid().slice(-6),t},was=routineItems,draft=setDraft;
   /* the settings page keeps a copy of the list while its names are edited, and saves what differs from «was» */
   if(draft){draft.routine.push({...it});draft.was.push({...it})}
   rtNew="";if(box)box.value="";
@@ -15442,9 +15469,24 @@ async function rtAdd(){
   try{await rtRow({...it,_add:was.length},was)}
   catch(_){out();rtNew=t;const b=$("#rt-new");if(b)b.value=t;toast("تعذّر الحفظ. أعد المحاولة.");return}
   toast("تمت إضافة العادة"+capHeld(),async()=>{await rtRow({id:it.id,_del:true},was);out()})}
+/* removed in the settings: it comes back to its place, with the days it was ticked */
+async function rtBack(it,at){
+  await rtRow({...it,_add:at},routineItems);
+  const put=l=>{if(!l.some(i=>i.id===it.id))l.splice(at,0,{...it});return l};
+  routineItems=put([...routineItems]);if(setDraft){put(setDraft.routine);put(setDraft.was)}
+  render()}
 document.addEventListener("input",e=>{if(e.target.id==="rt-new")rtNew=e.target.value});
 document.addEventListener("submit",e=>{if(e.target.id!=="rt-add")return;e.preventDefault();rtAdd()});
-document.addEventListener("click",e=>{if(!e.target.closest("[data-rtedit]"))return;goView("settings");setGo("routine")});
+document.addEventListener("keydown",e=>{if(e.target.id==="rt-new"&&e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();rtOpenBox(false)}},true);
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-rtedit],[data-rtplus],[data-rtclose],[data-rtfold]");if(!b)return;
+  if(b.dataset.rtedit){rtAdding=false;goView("settings");setGo("routine");return}
+  if(b.dataset.rtplus){rtOpenBox(true);return}
+  if(b.dataset.rtclose){rtOpenBox(false);return}
+  if(rtShut()){folded.delete("t:habits");rtDoneOpen=rtAllDone()?today():""}
+  else if(rtAllDone()){rtDoneOpen="";rtAdding=false}
+  else folded.add("t:habits");
+  rtSaveFold();render();const n=$("#view [data-rtfold]");if(n)n.focus({preventScroll:true})});
 </script>
 </body>
 </html>
