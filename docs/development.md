@@ -484,7 +484,8 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   with `patch()` on that month's entry, and `null` once removed. The newest month's report and the one before it ask for it, from 14 rated days, or
   when a step is already stored. The report of the month it is for shows the heavy days with each of those causes (all heavy days when there is none)
   out of the rated days, before and in that month. It compares the two shares only when the month is over and both months have 14 rated days, calls a
-  difference of under two days of that month no clear difference, and claims no cause. Tests: `t_month_step*.py`.
+  difference of under two days of that month no clear difference, and claims no cause. With fewer than 14 rated days an edited step keeps the causes
+  it had. Restoring a file into an account adds the steps of the months the account has none for. Tests: `t_month_step*.py`.
 - Old sheets also hold `energy`, `mood` (0 or missing: not recorded), `angry`, `av` (it had the nerves button), `spent`, `reasons` and `skip`. Nothing
   asks for them any more, and nothing removes them.
 - The sheet opens any day of the last 30 (not before `since`, not a day the switch was off): the arrows at its top, or «الشيت اليومي» on the

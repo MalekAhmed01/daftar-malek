@@ -54,7 +54,7 @@ with page(400,900,build=B) as pg:
     stored(lambda s:(s.get(C) or {}).get("t")=="أنام قبل الثانية","Enter saves the typed step")
     ok(chip().get_attribute("aria-pressed")=="false" and pg.input_value("#mr-step")=="أنام قبل الثانية","the box holds it, and the idea is not chosen")
     pg.fill("#mr-step","   "); pg.click("#view [data-mrsave]")
-    ok("اكتب خطوتك أولاً" in card() and (steps()[C])["t"]=="أنام قبل الثانية","an empty step is not saved, and it says so under the box")
+    ok("اكتب خطوتك أولاً" in card() and pg.evaluate("m=>mrSteps[m].t",C)=="أنام قبل الثانية","an empty step is not saved, and it says so under the box")
     pg.fill("#mr-step","ثانية"); ok("اكتب خطوتك أولاً" not in card(),"the message goes when the box changes")
     pg.fill("#mr-step","أنام مبكرًا"); pg.click("#view [data-mrsave]")
     stored(lambda s:(s.get(C) or {}).get("t")=="أنام مبكرًا","the save button saves")
@@ -65,10 +65,30 @@ with page(400,900,build=B) as pg:
     ok("لم ينته" in pg.inner_text("#view .an-mr-after") and "أقل مما" not in pg.inner_text("#view .an-mr-after"),"and compares nothing while the month runs")
     pg.click("#view [data-mr='-1']")
 
+    print("- replacing, and what is typed")
+    chip().click(); stored(lambda s:(s.get(C) or {}).get("t")==IDEA,"an idea over a typed step")
+    pg.click("#toast button")
+    stored(lambda s:(s.get(C) or {}).get("t")=="أنام مبكرًا","undo brings the replaced step back")
+    pg.fill("#mr-step","لم أحفظها بعد"); pg.click("#view [data-mrdrop]"); stored(lambda s:s.get(C) is None,"removed while something is typed")
+    ok(pg.input_value("#mr-step")=="لم أحفظها بعد","removing keeps what was typed and not saved")
+    ok(pg.evaluate("document.activeElement.dataset.k")=="mr-save","the focus goes to the save button: no keyboard opens over the undo")
+    pg.click("#view [data-mrsave]"); stored(lambda s:(s.get(C) or {}).get("t")=="لم أحفظها بعد","and it can be saved")
+
+    print("- a save that fails")
+    pg.evaluate("""()=>{window.__col=db.collection;db.collection=function(n){const c=__col.call(db,n);
+      return n!=='config'?c:{doc:id=>({patch:()=>Promise.reject(new Error('no'))})}}}""")
+    pg.fill("#mr-step","لن تصل"); pg.click("#view [data-mrsave]")
+    ok(until(pg,"$('#toast').textContent.includes('تعذّر الحفظ')"),"it says so")
+    ok(pg.input_value("#mr-step")=="لن تصل" and pg.evaluate("m=>mrSteps[m].t",C)=="لم أحفظها بعد","the text stays, the stored step is as it was")
+    pg.click("#view [data-mrdrop]")
+    ok(pg.evaluate("m=>(mrSteps[m]||{}).t",C)=="لم أحفظها بعد" and pg.input_value("#mr-step")=="لن تصل","nor is it removed")
+    pg.evaluate("db.collection=__col")
+    pg.fill("#mr-step","أنام مبكرًا"); pg.click("#view [data-mrsave]"); stored(lambda s:(s.get(C) or {}).get("t")=="أنام مبكرًا","saved again")
+
     print("- removing")
     pg.click("#view [data-mrdrop]")
     stored(lambda s:s.get(C) is None,"the step is removed")
-    ok(pg.locator("#view [data-mrdrop]").count()==0 and pg.evaluate("document.activeElement.id")=="mr-step","the button goes, and focus is in the box")
+    ok(pg.locator("#view [data-mrdrop]").count()==0,"the button goes")
     pg.click("#toast button")
     stored(lambda s:(s.get(C) or {}).get("t")=="أنام مبكرًا","undo brings it back")
     chip().click(); stored(lambda s:(s.get(C) or {}).get("t")==IDEA,"chosen again")
@@ -83,12 +103,13 @@ with page(400,900,build=B) as pg:
 
     print("- what the report says")
     # months made in the page: nothing is stored
-    def month(sheets,steps=None,m=None,money=True,state=True):
-        return pg.evaluate("""([m,sheets,steps,money,state])=>{const was=[dsDocs,ldM,mnyOn,mrMonth,mrSteps,arrived.config,mrDraft];
+    def month(sheets,steps=None,m=None,money=True,state=True,on=""):
+        return pg.evaluate("""([m,sheets,steps,money,state,on])=>{const was=[dsDocs,ldM,mnyOn,mrMonth,mrSteps,arrived.config,mrDraft],now=Date.now;
+          if(on){const at=new Date(on+'T12:00').getTime();Date.now=()=>at}
           dsDocs={};sheets.forEach(x=>dsDocs[x.d]=x);ldM={};mnyOn=money;mrMonth=m;mrSteps=steps;arrived.config=state;mrDraft={};
-          const el=document.createElement('div');el.innerHTML=monthReport();[dsDocs,ldM,mnyOn,mrMonth,mrSteps,arrived.config,mrDraft]=was;
+          const el=document.createElement('div');el.innerHTML=monthReport();[dsDocs,ldM,mnyOn,mrMonth,mrSteps,arrived.config,mrDraft]=was;Date.now=now;
           const q=s=>(el.querySelector(s)||{}).textContent||'';
-          return {after:q('.an-mr-after'),step:q('.an-mr-step'),ideas:el.querySelectorAll('[data-mridea]').length,box:!!el.querySelector('#mr-step'),img:!!el.querySelector('img'),retry:!!el.querySelector('[data-weekretry]')}}""",[m or P,sheets,{} if steps is None else steps,money,state])
+          return {after:q('.an-mr-after'),step:q('.an-mr-step'),ideas:el.querySelectorAll('[data-mridea]').length,box:!!el.querySelector('#mr-step'),img:!!el.querySelector('img'),retry:!!el.querySelector('[data-weekretry]')}}""",[m or P,sheets,{} if steps is None else steps,money,state,on])
     step=lambda c,d=None,t="خطوة مخترعة":{P:{"t":t,"c":c,"d":d or of(Q,28)}}
     two=lambda a,b,na=20,nb=20,k="sleep":(rated(Q,"heavy",1,a,[k]) if a else [])+rated(Q,"good",a+1,na)+(rated(P,"heavy",1,b,[k]) if b else [])+rated(P,"good",b+1,nb)
     r=month(two(6,2),step(["sleep"]))
@@ -106,8 +127,12 @@ with page(400,900,build=B) as pg:
     r=month(two(6,2),step(["sleep"],of(P,9))); ok("تشمل أيامًا قبلها" in r["after"],"chosen inside the month: it says so")
     r=month(two(6,2),step(["sleep"],t="<img src=x onerror=alert(1)>")); ok(not r["img"] and "<img" in r["after"],"the step is shown as text")
     running={C:{"t":"خطوة مخترعة","c":["sleep"],"d":of(P,28)}}
-    r=month(rated(P,"heavy",1,6,["sleep"])+rated(P,"good",7,20)+rated(C,"good",1,28),running,C)
-    ok("لم ينته" in r["after"] and "أقل مما" not in r["after"],"a month still running is not compared: "+r["after"])
+    r=month(rated(P,"heavy",1,6,["sleep"])+rated(P,"good",7,20)+rated(C,"good",1,20),running,C,on=of(C,27))
+    ok("لم ينته" in r["after"] and "أقل مما" not in r["after"] and "0 من 20" in r["after"],"a month still running is not compared: "+r["after"])
+    r=month(rated(P,"good",1,20),running,C,on=of(C,1)); ok("0 من 0" not in r["after"] and "لا توجد أيام مسجلة" in r["after"],"nothing rated yet: "+r["after"])
+    r=month(two(9,11,na=14,nb=14),step(["sleep"])); ok("أكثر مما" in r["after"],"exactly two days is a difference: "+r["after"])
+    r=month(two(1,3),step(["sleep"])); ok("أكثر مما" in r["after"],"also from one to three: "+r["after"])
+    r=month(two(3,1),step(["sleep"])); ok("أقل مما" in r["after"],"and from three to one: "+r["after"])
     ok(month(two(6,2),{})["after"]=="","no step, no card about it")
     r=month(rated(P,"good",1,14)); ok(r["box"] and r["ideas"]==0,"no heavy day: the box, no ideas")
     r=month(rated(P,"heavy",1,3,["sleep"])+rated(P,"heavy",4,6,["client"])+rated(P,"good",7,14)); ok(r["ideas"]==2,"a tie: one idea for each: %s"%r["ideas"])
@@ -117,11 +142,20 @@ with page(400,900,build=B) as pg:
     r=month(rated(Q,"good",1,20),m=Q); ok(not r["box"],"an older month asks for nothing")
     r=month(two(6,2),state=False); ok("جارٍ التحميل" in r["step"] and not r["box"] and r["after"]=="","while loading it says so, and offers nothing")
     r=month(two(6,2),state="bad"); ok(r["retry"] and "خطوة الشهر" in r["step"] and "المحافظ" not in r["step"],"failed: a retry, named after the step: "+r["step"])
+    pg.evaluate("""([p,sheets])=>{window.__was=[dsDocs,mrSteps];dsDocs={};sheets.forEach(x=>dsDocs[x.d]=x)}""",[P,rated(P,"heavy",1,4,["sleep"])+rated(P,"good",5,8)])
+    pg.evaluate("async c=>{mrSteps={[c]:{t:'قديمة',c:['client'],d:'2000-01-01'}};await mrStepSet(c,'معدّلة')}",C)
+    ok(pg.evaluate("c=>mrSteps[c].c.join()",C)=="client","with too few rated days an edit concludes no new cause, the old one stays")
+    pg.evaluate("c=>{mrSteps={};return mrStepSet(c,'جديدة')}",C)
+    ok(pg.evaluate("c=>mrSteps[c].c.length",C)==0,"and a new step gets none")
+    pg.evaluate("()=>{[dsDocs,mrSteps]=__was}")
     r=month(two(6,2),{P:{"t":5,"c":"x"},C:"x"}); ok(r["after"]=="" and r["box"],"a stored value of another shape is no step")
     if B==SB_BUILD:
         good=pg.evaluate("()=>BT_ROW.config({steps:{'2027-01':{t:'a',c:['sleep'],d:'2027-01-01'},'2027-02':null}},'monthstep')")
         bad=pg.evaluate("()=>[{steps:[1]},{steps:{a:{t:1}}},{steps:{a:{t:'a',c:[1]}}},{steps:{a:{t:'a',d:'<b>'}}}].some(v=>BT_ROW.config(v,'monthstep'))")
         ok(good and not bad,"a restored file is checked")
+        until(pg,IDLE,10000)
+        pg.evaluate("c=>btAddRows({config:{monthstep:{steps:{'1999-01':{t:'من ملف',c:[],d:'1999-01-01'},[c]:{t:'لا تغيّر',c:[],d:'1999-01-01'}}}}},()=>{})",C)
+        stored(lambda s:(s.get("1999-01") or {}).get("t")=="من ملف" and s[C]["t"]!="لا تغيّر","a restored file adds the months the account does not have, and changes none it has")
     pg.set_viewport_size({"width":400,"height":900})
     ok(not pg.errs,"no script errors %s"%pg.errs[:3])
 done()

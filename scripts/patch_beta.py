@@ -539,8 +539,10 @@ const btStr=x=>x==null||typeof x==="string", btIs=(x,re)=>x==null||x===""||(type
 const btIds=(v,d)=>{if(d>8)return false;if(Array.isArray(v))return v.every(x=>btIds(x,d+1));if(v&&typeof v==="object")return Object.entries(v).every(([k,x])=>(k!=="id"||(typeof x==="string"&&BT_ID.test(x))||typeof x==="number")&&btIds(x,d+1));return true};
 const btNum=x=>x==null||x===""||(typeof x==="number"&&isFinite(x));
 const BT_DAY=/^\d{4}-\d\d-\d\d$/, btObjs=x=>x==null||(Array.isArray(x)&&x.every(r=>r&&typeof r==="object"&&!Array.isArray(r)));
+// one month's step (65_month_report.js): null once removed
+const btStep=x=>x===null||(typeof x==="object"&&btStr(x.t)&&btIs(x.d,BT_DAY)&&(x.c==null||(Array.isArray(x.c)&&x.c.every(k=>typeof k==="string"))));
 const BT_ROW={
-  config:(v,id)=>id==="monthstep"?v.steps==null||(typeof v.steps==="object"&&!Array.isArray(v.steps)&&Object.values(v.steps).every(x=>x===null||(typeof x==="object"&&btStr(x.t)&&btIs(x.d,BT_DAY)&&(x.c==null||(Array.isArray(x.c)&&x.c.every(k=>typeof k==="string"))))))
+  config:(v,id)=>id==="monthstep"?v.steps==null||(typeof v.steps==="object"&&!Array.isArray(v.steps)&&Object.values(v.steps).every(btStep))
     :id!=="inbox"||(v.shared==null||(typeof v.shared==="object"&&Object.values(v.shared).every(x=>x===null||(typeof x==="string"&&BT_DAY.test(x))))),
   focus:v=>btIs(v.date,BT_DAY)&&btNum(v.min)&&btStr(v.title),
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
@@ -579,6 +581,9 @@ async function btAddRows(d,say){
     /* an account that has wallets keeps its own list, so those of the file's rows are added to it: without them the rows have no currency */
     {const w=rows.find(r=>r.col==="config"&&r.id==="wallets"),l=(w&&Array.isArray(w.data.list)?w.data.list:[]).filter(x=>x&&typeof x.id==="string"&&typeof x.name==="string"&&LD_CUR[x.cur]&&!ldW.some(y=>y.id===x.id));
       if(l.length)await ldPatchWallets(l.map((x,i)=>({id:x.id,name:x.name.slice(0,40),cur:x.cur,open:+x.open||0,_add:ldW.length+i})))}
+    /* the same for the monthly steps: the months the account has no step for are added. Not before the account's own answer came */
+    {const s=rows.find(r=>r.col==="config"&&r.id==="monthstep"),add=Object.entries((s&&s.data.steps)||{}).filter(([k,v])=>/^\d{4}-\d\d$/.test(k)&&v&&!(mrSteps||{})[k]);
+      if(add.length&&mrSteps)await db.collection("config").doc("monthstep").patch({steps:Object.fromEntries(add)},{steps:"map"},{steps:{}})}
     setDraft=null;render()}   // Settings left open holds a draft of the sections and routine from before the import; its next edit would save that over them
   catch(_){say("معرفتش أضيف الداتا. جرّب تاني.",true);return null}
   return{added,there:rows.length-added-refused,skipped}}

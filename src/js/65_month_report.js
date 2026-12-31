@@ -1,6 +1,7 @@
 /* ===== the month report (#280): what the daily sheets of one month add up to. A tab of «التحليلات», worked out here from the sheets,
-   the finished tasks and the ledger; the only thing written is the one step chosen for the next month (config/monthstep), and nothing is sent.
-   Nothing is concluded from fewer than MR_MIN rated days, and a cause is named only when it came back on MR_AGAIN heavy days. var and function only: the page may be drawn before this file has run. ===== */
+   the finished tasks and the ledger; the only thing written is the one step chosen for the next month (config/monthstep),
+   and nothing is sent. Nothing is concluded from fewer than MR_MIN rated days, and a cause is named only when it came back on MR_AGAIN heavy days.
+   var and function only: the page may be drawn before this file has run. ===== */
 var MR_MIN=14,MR_AGAIN=3,mrMonth="",mrPick="";
 var MR_WD=["سبت","أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة"];
 function mrKind(k){return (DS_SUM.find(x=>x[0]===k)||[0,""])[1]}
@@ -97,9 +98,11 @@ function mrAfter(m){
   const rows=(s.c.length?s.c:[""]).map(k=>{
     const has=d=>dsDocs[d].sum.k==="heavy"&&(!k||mrCauses(dsDocs[d]).includes(mrLabel(k)));
     const a=was.filter(has).length,b=now.filter(has).length;
-    /* the shares are compared, as the months are rarely rated as often; under two days of this month is no difference */
-    const off=enough?(b/now.length-a/was.length)*now.length:0;
-    const said=!enough?"":Math.abs(off)<2?"لا يوجد فرق واضح بين الشهرين.":`نسبتها في ${mrMName(m)} ${off<0?"أقل":"أكثر"} مما كانت في ${mrMName(prev)}.`;
+    /* the shares are compared, as the months are rarely rated as often; under two days of this month is no difference.
+       Whole numbers only: with shares, a difference of exactly two days fell on either side */
+    const off=b*was.length-a*now.length;
+    const said=!enough?"":Math.abs(off)<2*was.length?"لا يوجد فرق واضح بين الشهرين."
+      :`نسبتها في ${mrMName(m)} ${off<0?"أقل":"أكثر"} مما كانت في ${mrMName(prev)}.`;
     return `<div class="mr-side"><h3 dir="auto">${esc(k?"أيام ثقيلة فيها «"+mrLabel(k)+"»":"الأيام الثقيلة")}</h3>
       <dl><div><dt>${esc(mrMName(prev))}</dt><dd>${a} من ${was.length}</dd></div><div><dt>${esc(mrMName(m))}</dt><dd>${b} من ${now.length}</dd></div></dl>
       ${said?`<p>${esc(said)}</p>`:""}</div>`}).join("");
@@ -107,7 +110,8 @@ function mrAfter(m){
     :!whole?`أيام ${mrMName(prev)} ليست كلها محمّلة هنا، فلا تصح المقارنة.`
     :!enough?`لا تكفي الأيام المسجلة للمقارنة: المطلوب ${MR_MIN} يومًا على الأقل في كل شهر.`
     :"هذه مقارنة فقط، ولا تعني أن الخطوة هي السبب.";
-  return anCard("mr-after","خطوتك لشهر "+mrMName(m),"",`<p class="mr-said" dir="auto">${esc(s.t)}</p><p class="ds-dim">من الأيام المسجلة:</p>${rows}
+  const counts=now.length?`<p class="ds-dim">من الأيام المسجلة:</p>${rows}`:`<p class="ds-dim">لا توجد أيام مسجلة في ${esc(mrMName(m))} بعد.</p>`;
+  return anCard("mr-after","خطوتك لشهر "+mrMName(m),"",`<p class="mr-said" dir="auto">${esc(s.t)}</p>${counts}
     <p class="ds-dim">${esc(why)}${s.d>m+"-01"?" "+esc("اخترت الخطوة يوم "+fmtDay(s.d)+"، والأرقام تشمل أيامًا قبلها."):""}</p>`)}
 // the choice, at the end of the report of month m. top: the causes that month names
 function mrChoose(m,top){
@@ -129,16 +133,23 @@ async function mrStepPut(to,v){
   catch(_){mrSteps={...mrSteps,[to]:was};return false}}
 // typed: it came from the box, which is cleared once what it held is saved
 async function mrStepSet(to,text,typed){
-  const was=mrStepOf(to),t=String(text).replace(/\s+/g," ").trim(),raw=mrDraft[to];
+  const was=mrStepOf(to),old=(mrSteps||{})[to],from=mnyShift(to,-1),t=String(text).replace(/\s+/g," ").trim(),raw=mrDraft[to];
   if(!t){mrBad=to;render();return}
   const kept=()=>{if(typed&&mrDraft[to]===raw)delete mrDraft[to]};
   if(was&&was.t===t){kept();render();return}
-  const saved=await mrStepPut(to,{t,c:mrTopOf(mnyShift(to,-1)).map(mrKey),d:evWd()});
+  /* from too few rated days no cause is concluded: an edit then keeps the causes the step already has */
+  const c=mrRated(from).length>=MR_MIN?mrTopOf(from).map(mrKey):was?was.c:[];
+  const saved=await mrStepPut(to,{t,c,d:evWd()});
   if(saved)kept();
-  render();toast(saved?"تم حفظ الخطوة"+capHeld():"تعذّر الحفظ، أعد المحاولة")}
+  render();
+  if(!saved){toast("تعذّر الحفظ، أعد المحاولة");return}
+  toast("تم حفظ الخطوة"+capHeld(),was?async()=>{undone(await mrStepPut(to,old));render()}:undefined)}
 async function mrStepDrop(to){
   const was=(mrSteps||{})[to];if(!was)return;
-  const saved=await mrStepPut(to,null);delete mrDraft[to];render();
+  const saved=await mrStepPut(to,null);
+  /* what was typed and not saved stays; a box that only repeats the removed step is emptied with it */
+  if(saved&&mrDraft[to]!==undefined&&mrDraft[to].trim()===was.t)delete mrDraft[to];
+  render();
   if(!saved){toast("تعذّر الحفظ، أعد المحاولة");return}
   toast("تم حذف الخطوة"+capHeld(),async()=>{undone(await mrStepPut(to,was));render()})}
 function monthReport(){
@@ -177,8 +188,8 @@ document.addEventListener("click",async e=>{
   else if(d.mrsave)await mrStepSet(d.mrsave,box.value,true);
   else if((mrStepOf(to)||{}).t===d.mridea)await mrStepDrop(to);
   else await mrStepSet(to,d.mridea);
-  /* the page was redrawn: the focus goes back to what was pressed, or to the box when that button is gone */
-  const again=document.querySelector('#view [data-k="'+key+'"]')||document.getElementById("mr-step");if(again)again.focus({preventScroll:true})});
+  /* the page was redrawn: the focus goes back to what was pressed, or to the save button when that one is gone (the box would open a phone's keyboard) */
+  const again=document.querySelector('#view [data-k="'+key+'"]')||document.querySelector('#view [data-k="mr-save"]');if(again)again.focus({preventScroll:true})});
 document.addEventListener("input",e=>{
   if(e.target.id!=="mr-step")return;mrDraft[e.target.dataset.v]=e.target.value;
   if(mrBad){mrBad="";const x=document.querySelector("#view .mr-bad");if(x)x.remove()}});
