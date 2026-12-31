@@ -244,8 +244,8 @@ function wvUnfull(){
   if(!wvFull||wvLeaving)return;
   /* from: also after a reload */
   if(!wvInApp&&!/^#\/watch\/item\/[^/]+$/.test((history.state||{}).from||"")){wvGo("item/"+wvId,true);return}
-  /* the step comes a moment later: a second press before it must not go back twice */
-  wvLeaving=true;wvBacked(()=>{wvLeaving=false});history.back()}
+  /* the step comes a moment later: a second press before it must not go back twice, also on a slow device */
+  wvLeaving=true;wvBacked(()=>{wvLeaving=false},4000);history.back()}
 /* that step lands on the page of the item it was opened from; what is open now may be the next one, and it stays */
 function wvOutOfFull(k){
   if(!wvFull||!/^watch:item\/[^/]+$/.test(k))return false;
@@ -340,9 +340,9 @@ function wvShut(then){
   const f=o&&(document.contains(o)?o:o.dataset&&wvTwin(o,document)||$("#view-title"));if(f&&f.focus)f.focus({preventScroll:true});
   if(then)wvBacked(then)}
 /* after the step back that is on its way, or soon when there is none */
-function wvBacked(then){
+function wvBacked(then,most=400){
   let went=false;const go=()=>{if(went)return;went=true;removeEventListener("popstate",go);then()};
-  addEventListener("popstate",go);setTimeout(go,400)}
+  addEventListener("popstate",go);setTimeout(go,most)}
 function wvSaid(t){wvErr=t;const p=document.querySelector("#wv-ov .wv-err");if(p){p.textContent=t;p.hidden=!t}}
 function wvPicks(){
   const at=document.querySelector("#wv-ov .wv-picks");if(!at)return;
