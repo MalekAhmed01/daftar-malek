@@ -47,11 +47,12 @@ with client(1000) as pg:
     for v,why in (("","empty"),(day(1),"tomorrow"),("1999-12-31","before 2000")):
         pg.focus(D1); pg.fill(D1,v); pg.wait_for_timeout(100); pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(450)
         ok(on(pg,"e1")==day(-3) and pg.input_value(D1)==day(-3),f"not saved, and the line keeps its day: {why}")
-    pg.click(D1); pg.click("[data-pktoday]"); ok(became(pg,"e1",day(0)),"chosen in the calendar: saved at once"); pg.wait_for_timeout(100); ok(pg.evaluate("document.activeElement.id")=="dl-day-e1","and the focus is back in the field"); undo(pg); became(pg,"e1",day(-3))
+    pg.click(D1); pg.click("[data-pktoday]"); ok(became(pg,"e1",day(0)),"chosen in the calendar: saved at once"); pg.wait_for_timeout(100); ok(pg.evaluate("document.activeElement.id")=="dl-day-e1","and the focus is back in the field"); undo(pg); ok(became(pg,"e1",day(-3)) and until(pg,"document.querySelector('%s').value==='%s'"%(D1,day(-3))),"undone with the cursor in the field: it shows the day before again: "+pg.input_value(D1))
+    pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(500); ok(on(pg,"e1")==day(-3),"and leaving the field does not save the undone day again: %s"%on(pg,"e1"))
     # typed by keyboard: whole days on the way are not saved, and the field is not drawn again under the fingers
     pg.focus(D1); [pg.keyboard.press(k) for k in ("Tab","Tab","ArrowDown")]; pg.wait_for_timeout(450); typed=pg.input_value(D1)
     ok(on(pg,"e1")==day(-3),"while typing nothing is saved yet")
-    want=typed; pg.keyboard.press("Tab"); ok(want[:4]==str(D.year-(1 if day(-3)[:4]==str(D.year) else 2)) and became(pg,"e1",want),f"leaving the field saves what was typed: {typed}")
+    want=typed; pg.keyboard.press("Tab"); ok(want[:4]==str(int(day(-3)[:4])-1) and became(pg,"e1",want),f"leaving the field saves what was typed: {typed}")
     pg.wait_for_timeout(450); ok(pg.evaluate("document.activeElement.dataset.dlback")=="e1","and the keyboard keeps its place after leaving")
     pg.focus(D1); pg.keyboard.press("Backspace"); pg.wait_for_timeout(50); part=pg.input_value(D1); pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(450)
     ok(part=="" and on(pg,"e1")==want and pg.input_value(D1)==want,"a day typed in part is not saved, and the line goes back to its day")
