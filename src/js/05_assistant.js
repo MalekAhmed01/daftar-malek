@@ -306,7 +306,7 @@ function goalName(on){const [ty,a,b]=on.split(":");
   if(ty==="task"){const t=tasks.find(x=>x.id===on.slice(5));return t?t.title:"تاسك اتمسح"}
   return on}
 function goalMatch(on){const [ty,a,b]=on.split(":");const ar=s=>LEGACY[s.area]?LEGACY[s.area][0]:s.area;
-  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L?L[1]:""};
+  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L&&L[0]!==s.area?L[1]:""};   // a section from before there were types. The others say nothing about a type
   if(ty==="area")return s=>ar(s)===a;
   if(ty==="kind")return s=>ar(s)===a&&kindOf(s)===b;
   if(ty==="client")return s=>ar(s)==="work"&&(s.client||"")===a;
@@ -321,7 +321,7 @@ const goalForm=()=>`<form id="goal-new" class="hint goal-hint"><label>على إ�
   <button type="submit" class="btn">احفظ الهدف</button><button type="button" class="btn" data-goalcancel="1">إلغاء</button></form>`;
 const goalHours=v=>Math.min(80,Math.max(.5,Math.round((parseFloat(v)||0)*2)/2));
 function goalsBox(where){
-  if(!goals.length)return where==="focus"?(goalDraft?goalForm():`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات سايبر.</span><button type="button" class="mini" data-goalnew="1">+ هدف</button></div>`):"";
+  if(!goals.length)return where==="focus"?(goalDraft?goalForm():`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات مذاكرة.</span><button type="button" class="mini" data-goalnew="1">+ هدف</button></div>`):"";
   const rows=goals.map(g=>({g,s:goalStats(g),n:goalLabel(g)}));
   if(where==="today"){
     return `<div class="goal-pills" aria-label="أهداف الأسبوع">${rows.map(({s,n})=>`<button type="button" class="goal-pill ${s.rest?"":"met"}" data-goto="focus" title="${esc(n)}: ${fmtMin(s.m)} من ${fmtMin(s.tgt)} الأسبوع ده">

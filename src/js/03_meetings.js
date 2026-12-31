@@ -81,7 +81,7 @@ async function calDelete(calId,mid,say){if(!calCfg||!(calId||mid)||movedOn())ret
   catch(_){if(mid)crKeep("del:"+mid,calId);
     if(say&&calId)toast("تم حذف الاجتماع من الدفتر. لم يرد التقويم، وسنحاول حذفه منه لاحقاً.")}
   finally{calBusy--}}
-function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
+function calScript(key){return `// دفتري: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";
 function doPost(e) {
   let d; try { d = JSON.parse(e.postData.contents); } catch (_) { return out({ok:false, err:"bad"}); }
