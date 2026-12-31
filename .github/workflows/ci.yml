@@ -1,4 +1,4 @@
-# Tests on every pull request and on every push to main and dev.
+# Tests on every pull request and on every push to main.
 # The required check for the main ruleset is the job named "tests": it passes only when every shard passed, or when the
 # change touches docs only (Markdown outside changes/, issue and PR templates, CODEOWNERS), where the shards are skipped.
 name: CI
@@ -6,7 +6,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, dev]
+    branches: [main]
   merge_group:
   workflow_dispatch:
 

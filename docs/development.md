@@ -169,7 +169,7 @@ page), unless the test sets `pg.csp_expected`. `t_csp` runs `stage_full.html`, t
 
 ## CI, previews and deploy (GitHub Actions)
 
-- **CI** (`.github/workflows/ci.yml`): on every pull request and every push to `main`/`dev`, builds every page and runs the whole
+- **CI** (`.github/workflows/ci.yml`): on every pull request and every push to `main`, builds every page and runs the whole
   list with `STRICT=1`, split over 6 parallel jobs of about the same length (`SHARD=k/6`, from the seconds in `tests/times.txt`), each running 4 tests at once (`JOBS=4`) inside Microsoft's
   Playwright image (`mcr.microsoft.com/playwright/python`, same version as the pip package, browsers preinstalled). When every
   changed file is docs (`*.md` outside `changes/`, which is part of the page, `LICENSE`, issue/PR templates, `CODEOWNERS`), the test jobs are skipped. The required check is the

@@ -27,7 +27,7 @@ python3 $S/patch_beta.py _demo.html _beta.html >/dev/null
 # trial copy = the accounts page with invented rows kept in the browser: no project, no key (patch_trial.py)
 trial() { python3 $S/patch_trial.py _beta.html _trial.html >/dev/null; python3 $S/wrap.py _trial.html "$1/index.html"; assets test "$1"; python3 $S/build_share.py "$1/c/index.html" trial; }
 if [ "$MODE" = preview ]; then
-  trial "$OUT"; rm -f _site.html _demo.html _beta.html _trial.html; touch "$OUT/.nojekyll"
+  trial "$OUT"; rm -f _site.html _demo.html _beta.html _trial.html
   echo "built preview into $OUT"; exit 0
 fi
 mkdir -p "$OUT/test" "$OUT/old" "$OUT/beta" "$OUT/demo"
