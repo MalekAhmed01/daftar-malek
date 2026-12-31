@@ -64,6 +64,7 @@ with page(400,900,build=B) as pg:
     pg.click("#view [data-mredit]")
     ok(pg.input_value("#mr-step")=="أنام قبل الثانية" and pg.evaluate("document.activeElement.id")=="mr-step","the saved step can be put back in the box to be changed")
     pg.fill("#mr-step","كلام جديد"); pg.click("#view [data-mredit]"); ok(pg.input_value("#mr-step")=="أنام قبل الثانية","also over other words")
+    ok(pg.evaluate("document.activeElement.dataset.k")=="mr-change","without the cursor in the box: a phone's keyboard would cover the undo")
     pg.click("#toast button"); ok(until(pg,"document.querySelector('#mr-step').value==='كلام جديد'") and pg.evaluate("m=>mrDraft[m]",C)=="كلام جديد","which undo brings back")
     pg.fill("#mr-step",""); ok(saved()=="أنام قبل الثانية","an emptied box does not look like no step")
     pg.fill("#mr-step","   "); pg.click("#view [data-mrsave]")

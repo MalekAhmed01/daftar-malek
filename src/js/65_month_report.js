@@ -120,7 +120,7 @@ function mrChoose(m,top){
   const to=mnyShift(m,1),s=mrStepOf(to),keys=top.map(mrKey);
   /* one cause: its ideas. Causes that tie: the first idea of each */
   const ideas=keys.length>1?keys.map(k=>(MR_IDEAS[k]||[])[0]).filter(Boolean).slice(0,4):MR_IDEAS[keys[0]]||[];
-  /* the saved step is always read as text, and the box holds only what is not saved yet: the two can not be taken for each other */
+  /* the saved step is always read as text, and the box holds what is being written: the two can not be taken for each other */
   const bad=mrBad===to,saved=s?`<p class="ds-dim">الخطوة المحفوظة:</p><p class="mr-said" dir="auto">${esc(s.t)}</p>
     <div class="mr-acts"><button type="button" class="btn" data-mredit="${esc(to)}" data-k="mr-change">تعديل الخطوة</button><button type="button" class="btn" data-mrdrop="${esc(to)}" data-k="mr-drop">حذف الخطوة</button></div>`:"";
   const chips=ideas.map((t,i)=>`<button type="button" class="ds-c" data-mridea="${esc(t)}" data-k="mri-${i}" aria-pressed="${!!s&&s.t===t}">${esc(t)}</button>`).join("");
@@ -202,9 +202,9 @@ document.addEventListener("click",async e=>{
   if(twice||d.mridea)mrTap={at:e.timeStamp,x:e.clientX,y:e.clientY,k:key};if(twice)return;
   if(d.mredit){
     const old=mrDraft[to],t=mrStepOf(to).t;mrType(to,t);render();
-    const x=document.getElementById("mr-step");x.focus();x.setSelectionRange(x.value.length,x.value.length);
-    if(old&&old.trim()&&old.trim()!==t)toast("حلّت الخطوة المحفوظة محل ما كتبته",()=>{mrType(to,old);render()});
-    return}
+    /* words were replaced: no cursor in the box, or a phone's keyboard would cover the undo */
+    if(old&&old.trim()&&old.trim()!==t){toast("حلّت الخطوة المحفوظة محل ما كتبته",()=>{mrType(to,old);render()});document.querySelector('#view [data-k="mr-change"]').focus({preventScroll:true});return}
+    const x=document.getElementById("mr-step");x.focus();x.setSelectionRange(x.value.length,x.value.length);return}
   if(d.mrdrop)await mrStepDrop(d.mrdrop);
   else if(d.mrsave)await mrStepSet(d.mrsave,box.value,true);
   else if((mrStepOf(to)||{}).t===d.mridea)await mrStepDrop(to);
