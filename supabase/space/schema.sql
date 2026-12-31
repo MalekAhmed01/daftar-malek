@@ -222,8 +222,17 @@ begin
     execute format('drop policy if exists %I on public.%I', t || '_select', t);
   end loop;
 end $$;
-grant select on public.project_deals, public.project_prices, public.project_approvals, public.project_items to authenticated;
+-- column by column: a grant on the whole table also shows its hidden columns, and xmin is one counter for everybody in the database
+do $$
+declare t text;
+begin
+  foreach t in array array['project_deals','project_prices','project_approvals','project_items'] loop
+    execute format('grant select (%s) on public.%I to authenticated', (select string_agg(quote_ident(attname), ', ' order by attnum) from pg_catalog.pg_attribute
+      where attrelid = format('public.%I', t)::regclass and attnum > 0 and not attisdropped), t);
+  end loop;
+end $$;
 grant select (project_id, at, member_id, entity, entity_id, action, changes) on public.project_log to authenticated;     -- not id: one counter for everybody, its gaps tell how much others write
+revoke all on sequence public.project_log_id_seq from public, anon, authenticated;     -- and the counter itself
 grant select (id, name, version, rev, created_by, created_at, archived_at) on public.projects to authenticated;           -- not parent_id
 grant select (project_id, person_id, role, name, joined_at, removed_at) on public.project_members to authenticated;       -- not the account id
 grant select (id, project_id, email, created_by, created_at, expires_at, used_at, used_by, revoked_at) on public.project_invites to authenticated;   -- not the hash
@@ -438,14 +447,20 @@ create trigger project_log after insert or update of name, archived_at on public
 -- account's row is touched: a deletion that held that row and then waited here, while a write under the parent needed the row, waited in a circle.
 create or replace function share_private.leaving(p_user uuid) returns void
 language plpgsql security definer set search_path = '' as $$
-declare held uuid[] := '{}'; tops uuid[];
+declare held uuid[]; tops uuid[];
 begin
-  loop   -- again while there is a new one: a project may have moved while this waited
-    select coalesce(array_agg(distinct coalesce(p.parent_id, p.id)), '{}') into tops
-      from public.project_members m join public.projects p on p.id = m.project_id where m.user_id = p_user and m.removed_at is null;
-    exit when tops <@ held;
-    perform 1 from public.projects where id = any(tops) order by id for update;
-    held := held || tops;
+  loop
+    begin
+      select coalesce(array_agg(distinct coalesce(p.parent_id, p.id)), '{}') into held
+        from public.project_members m join public.projects p on p.id = m.project_id where m.user_id = p_user and m.removed_at is null;
+      perform 1 from public.projects where id = any(held) order by id for update;
+      select coalesce(array_agg(distinct coalesce(p.parent_id, p.id)), '{}') into tops
+        from public.project_members m join public.projects p on p.id = m.project_id where m.user_id = p_user and m.removed_at is null;
+      if tops <@ held then return; end if;
+      -- one moved while this waited. The error undoes this block, which lets go of what it holds: asking for one more while holding the others could be a circle
+      raise exception using errcode = 'PT409', message = 'changed';
+    exception when sqlstate 'PT409' then null;
+    end;
   end loop;
 end $$;
 -- It leaves every project. Where it owned a parent (or a project without one), the member of that project who has been on it

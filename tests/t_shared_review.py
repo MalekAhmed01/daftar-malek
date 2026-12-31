@@ -29,6 +29,10 @@ def saved_after_all(p):
     # sent again before any list came: the server refuses it as «changed», and it is the same edit
     asked = len(w.sb.calls); w.sb.hold = lambda m, path, q: path.endswith("project_list"); w.sb.fail.clear(); btn(pg, "حفظ").click(); wait_db(pg, lambda: any(c[0] == "project_item_save" for c in w.sb.calls[asked:])); w.sb.hold = None; w.sb.release()
     ok(sees(pg, "مقطع معدّل") and gone(pg, "فلم يتم الحفظ") and gone(pg, "لا يوجد رد") and pg.locator("#sh-item").count() == 0, "an edit that did arrive is not called unsaved when it is sent again: " + pg.inner_text("#view")[:200])
+    # two saves with no answer, one after the other: the first did arrive, the second never did
+    w.add("ثان"); sees(pg, "ثان"); w.sb.fail.update(project_item_stage="lost", project_list=500); btn(pg, "تم التسليم: مقطع معدّل").click(); sees(pg, "لا يوجد رد"); until(pg, "!shS.busy")
+    w.sb.fail["project_item_stage"] = "drop"; btn(pg, "تم التسليم: ثان").click(); wait_db(pg, lambda: "project_item_stage" not in w.sb.fail); until(pg, "!shS.busy"); w.sb.fail.clear(); ok(sees(pg, "المكتمل 1"), "setup: the list answers, with the first delivery"); pg.wait_for_timeout(700)
+    ok("لا يوجد رد" in row(pg, "ثان").inner_text() and w.items()["ثان"]["stage"] == "todo", "finding the first does not hide that the second was not saved")
     w.end("saved after all")
 
 def stayed_then_removed(p):
@@ -56,6 +60,7 @@ def words(p):
 def the_invite(p):
     w = World(p, joined=False); link = "#/invite/" + w.token(); pg = account(w, "tarek", link)
     ok(until(pg, "document.querySelector('#bt-login')&&document.querySelector('#bt-login').innerText.includes('نور')&&document.querySelector('#bt-login').innerText.includes('عملاء الفيديو')"), "the sign-in window says who invites, and to what: " + pg.inner_text("#bt-login")[:160])
+    ok(pg.evaluate("(()=>{const w=document.querySelector('#bt-login'),p=document.getElementById(w.getAttribute('aria-describedby'));return !!p&&p.getAttribute('role')==='status'&&p.innerText.includes('نور')})()"), "and a screen reader is told")
     enter(pg, "tarek"); ok(sees(pg, "قبول الدعوة") and mail("tarek") in pg.inner_text("#sh"), "before it is accepted: with which account"); ok("اتفاقات" not in pg.inner_text("#sh"), "and nothing is promised that is not there")
     ok("لا يمكن تغييره" in pg.inner_text("#sh-join"), "the name says that it stays")
     dead = account(w, "sara", "#/invite/" + "0" * 64); ok(until(dead, "document.querySelector('#bt-login')&&document.querySelector('#bt-login').innerText.includes('لم يعد')"), "a dead link says so there too")
@@ -66,8 +71,9 @@ def the_invite(p):
 def many_drafts(p):
     w = Client(p); pg = account(w, "nour"); enter(pg, "nour"); ok(until(pg, "ibxDocIn&&!!shS.list"), "setup")
     n = pg.evaluate("""()=>{const c=shS.list.find(x=>x.parent_id),st=shS.st[c.id];st.items=[...Array(5000)].map((_,i)=>({id:'d'+i,kind:'video',title:'x',stage:'draft',assignees:[st.me]}));
-      const a=Object.keys(ibxChanges()).length,was=ibxDoc;ibxDoc={shared:Object.fromEntries([...Array(150)].map((_,i)=>['d'+i,'2027-01-01']))};const b=Object.keys(ibxChanges()).length;ibxDoc=was;return [a,b]}""")
-    ok(n == [200, 50], "thousands of drafts put on me do not fill my own settings row: %s" % n)
+      const a=Object.keys(ibxChanges()).length,was=ibxDoc;ibxDoc={shared:Object.fromEntries([...Array(150)].map((_,i)=>['d'+i,'2027-01-01']))};const b=Object.keys(ibxChanges()).length;
+      ibxDoc={shared:Object.fromEntries([...Array(3000)].map((_,i)=>['old'+i,null]))};const full=Object.keys(ibxChanges()).length;ibxDoc=was;return [a,b,full]}""")
+    ok(n == [200, 50, 0], "thousands of drafts put on me do not fill my own settings row: %s" % n)
     w.end("many drafts")
 
 run(windows_over_a_form, failed_elsewhere, saved_after_all, stayed_then_removed, third_joins, words, the_invite, many_drafts)

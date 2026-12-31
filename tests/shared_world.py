@@ -1,4 +1,4 @@
-# The people, the browsers and the helpers of the shared clients' tests (t_shared_clients.py, t_shared_work.py). Everybody here is invented.
+# The people, the browsers and the helpers of the shared clients' tests (t_shared_clients.py, t_shared_work.py, t_shared_review.py). Everybody here is invented.
 import testclock, fontmock
 import json, re, sys, uuid
 from playwright.sync_api import sync_playwright

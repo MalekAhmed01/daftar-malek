@@ -125,26 +125,43 @@ def pairs():
 
     # a deletion holds the account's row, and a write under the parent needs it: they must not wait for each other in a circle
     o7, h7 = user("o"), user("h"); g7 = space(o7, "خامسة"); space(o7, "فرع", g7); join(h7, o7, g7, "وريث"); A, B = Conn(h7), Conn(o7)
-    A.begin(); w1 = word(A.do(fn("project_save", g7, "اسم جديد", None, None, 0))); B.begin(); B.send("select public.delete_my_account()"); time.sleep(.5)
+    A.begin(); w1 = word(A.do(fn("project_save", g7, "اسم جديد", None, None, 0))); B.begin(); B.send("select public.delete_my_account()"); held = any(waits(B) or time.sleep(.02) for _ in range(100))
     w2 = word(A.do(fn("project_save", new(), "عميل جديد", g7))); A.end(); w3 = word(B.read()); B.end(); A.close(); B.close()
-    ok((w1[0], w2[0], w3[0]) == ("", "", ""), f"a partner adds a project while the owner deletes the account: {w1[0] or 'done'} / {w2[0] or 'done'} / {w3[0] or 'done'}"); rules("then")
+    ok(held and (w1[0], w2[0], w3[0]) == ("", "", ""), f"a partner adds a project while the owner deletes the account: {w1[0] or 'done'} / {w2[0] or 'done'} / {w3[0] or 'done'}"); rules("then")
+    # a project moves away while somebody on it deletes the account: the new parent is locked only after the old hold is let go
+    o9, m9, q9 = user("o"), user("m"), user("q"); x9, y9 = space(o9, "تنتقل"), space(o9, "الأصل الجديد"); join(m9, o9, x9, "عضو"); t9, c9 = link(o9, y9), json.loads(Conn(o9).call(fn("project_move", x9, y9))[1])["check"]
+    A, B, C = Conn(o9), Conn(m9), Conn(q9); A.begin(); w1 = word(A.do(fn("project_move", x9, y9, c9))); B.begin(); B.send("select public.delete_my_account()"); one = any(waits(B) or time.sleep(.02) for _ in range(100))
+    C.begin(); C.send(fn("project_invite_accept", t9, "قادم")); two = any(ADM.do("select count(*) from pg_stat_activity where wait_event_type='Lock'")[1] == "2" or time.sleep(.02) for _ in range(100)); A.end(); w3 = word(C.read()); C.end(); w2 = word(B.read()); B.end(); [c.close() for c in (A, B, C)]
+    ok(one and two and (w1[0], w2[0], w3[0]) == ("", "", ""), f"a project moves while a member deletes the account and somebody joins the new parent: {w1[0] or 'done'} / {w2[0] or 'done'} / {w3[0] or 'done'}"); rules("after the three")
     o8, h8 = user("o"), user("h"); g8 = space(o8, "سادسة"); join(h8, o8, g8, "شريك")
     pair("a new project is sent again while a partner renames it", h8, fn("project_save", g8, "اسم الشريك", None, None, 0), o8, fn("project_save", g8, "سادسة", None, "صاحب"), lambda x, y: (x, y) == ("", "changed"))
     ok(ADM.do("select name from public.projects where id='%s'" % g8)[1] == "اسم الشريك", "the partner's name stays")
 
 def storm(seconds, workers=8):
     """random writes by people who share projects; only answers the page knows, no deadlock, and every rule holds at the end"""
-    users = [user("u%d" % i) for i in range(14)]; tops = []
+    users = [user("u%d" % i) for i in range(14)]; tops = []; spare = [user("s%d" % i) for i in range(60)]; gone = set()
     for u in users[:4]:
         tops.append((u, space(u, "أصل"))); c = Conn(u); c.call(fn("project_save", new(), "فرع", tops[-1][1])); c.close()
     stop = time.time() + seconds; odd, n, seen, lock, done = [], [0], {}, threading.Lock(), [0]; links = []
     def work(k):
-        r = random.Random(k); me = Conn()
+        r = random.Random(k); me = Conn(); real = me.call
+        def call(sql):
+            """every answer is looked at, also of the questions in between"""
+            w, a = real(sql)
+            if re.match(r"[0-9A-Z]{5} ", w) and not (w.startswith("23503") and me.uid in gone):   # a deleted account's token still works for a moment
+                with lock: odd.append(w + " <- " + sql[:90])
+            return w, a
+        me.call = call
         while time.time() < stop:
             u = r.choice(users)
             me.uid = u; ids = [x["id"] for x in json.loads(me.call(fn("project_list"))[1] or "[]")]; pid = r.choice(ids) if ids else None
             st = json.loads(me.call(fn("project_state", pid))[1] or "{}") if pid else {}; on = [m["id"] for m in st.get("members", []) if not m["removed"]]; items = st.get("items", [])
             it = r.choice(items) if items else None; other = r.choice(ids) if ids else None; act = r.randrange(13); s = None
+            if r.random() < .01 and spare and u in users:
+                gone.add(u); w, _ = me.call("select public.delete_my_account()")
+                with lock:
+                    if u in users: users[users.index(u)] = spare.pop()
+                continue
             if act == 0 or not pid: s = fn("project_invite_accept", r.choice(links), "شخص %s" % r.choice([u[:4], "واحد"])) if links else None
             elif act == 1:
                 w, a = me.call(fn("project_invite_create", pid))
@@ -164,11 +181,10 @@ def storm(seconds, workers=8):
             w, _ = me.call(s)
             with lock:
                 n[0] += 1; seen[w or "done"] = seen.get(w or "done", 0) + 1
-                if re.match(r"[0-9A-Z]{5} ", w): odd.append(w + " <- " + s[:90])
         me.close(); done[0] += 1
     ts = [threading.Thread(target=work, args=(k,)) for k in range(workers)]; [t.start() for t in ts]; [t.join() for t in ts]; ok(done[0] == workers, "every worker got to the end")
     print("    answers:", dict(sorted(seen.items(), key=lambda x: -x[1])))
-    ok(n[0] > 100 and not odd, f"{n[0]} random writes from {workers} connections at once: no deadlock and no unknown error {odd[:4]}"); rules("after them")
+    ok(n[0] > 100 and not odd, f"{n[0]} random writes from {workers} connections at once, and {len(gone)} deleted accounts: no deadlock and no unknown error {odd[:4]}"); rules("after them")
 
 subprocess.run(["docker", "run", "-d", "--rm", "--name", BOX, "--network", "none", "--tmpfs", "/var/lib/postgresql/data", "--memory", "1g", "-e", "POSTGRES_HOST_AUTH_METHOD=trust", "postgres:17"], check=True, stdout=subprocess.DEVNULL)
 try:

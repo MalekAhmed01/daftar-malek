@@ -437,6 +437,7 @@ function btAsk(id,html,onForm){const w=document.createElement("div");w.className
   const f=w.querySelector("form");if(f&&onForm)f.addEventListener("submit",e=>{e.preventDefault();onForm(w,e)});return w}
 /* who opened an invite reads in this window who sent it, and to what: it covers the page that says so */
 async function btInvited(w){const t=shInvite,p=w.querySelector(".bt-sub"),say=x=>{if(w.isConnected&&shInvite===t)p.innerHTML=x};if(!t)return;
+  p.id="bt-sub";p.setAttribute("role","status");w.setAttribute("aria-describedby","bt-sub");
   say("وصلتك دعوة إلى مساحة مشتركة. سجّل الدخول لقراءتها.");
   try{const i=await shPeek(t);say(i?`دعاك ${shBdi(i.by)} إلى مساحة «${shBdi(i.project)}». سجّل الدخول لقراءة الدعوة.`:"رابط الدعوة هذا لم يعد صالحاً. إن كان لديك حساب، فسجّل الدخول.")}catch(_){}}
 function sbLoginScreen(){return new Promise(res=>{

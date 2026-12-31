@@ -598,7 +598,7 @@ the screen (only when there is something in it). It opens a 340px window (`#ibx`
 - A task in review is asked about on `askOn`, or a day after `sentOn` when there is none (`ibxNext`). «ليس بعد» sets `askOn` two days ahead; sending
   to review again clears it. The number on the item is what needs an answer today. No device notifications.
 - **Shared drafts** (accounts only): my videos (assigned to me) in stage `draft`. The server keeps no day for them and needs no change:
-  `config/inbox` = `{shared:{<item id>: day to ask}}`, counted from the first time this account's page saw the draft, and cleared when it is seen in
+  `config/inbox` = `{shared:{<item id>: day to ask}}`, counted from the first time this account's page saw the draft (200 at a time, 3000 ever: a partner decides how many), and cleared when it is seen in
   another stage. «وافق» delivers the item, «تعديلات» sets its stage to `changes`.
 - The shared space is read when the notebook opens, when the inbox opens, when the page is looked at again, and every 5 minutes (`ibxPull`).
 - Tests: `t_client_inbox.py`.
@@ -860,11 +860,13 @@ client on one page and add one. A space is a project, a client is a project unde
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
 - **Which builds have it:** the accounts page (`/`) only; `/old/` is built without the project. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
   trial copy and the previews have no project on purpose: what is tried there must not reach the real shared clients.
-- Tests: `t_shared_clients.py` (the list) and `t_shared_work.py` (one client), two people in two browsers on the real schema (`tests/shared_world.py`, `tests/shared_mock.py`).
+- Tests: `t_shared_clients.py` (the list), `t_shared_work.py` (one client, with `shared_client_kit.py`) and `t_shared_review.py` (what the review of #130 found), two people in two browsers on the real schema (`tests/shared_world.py`, `tests/shared_mock.py`).
   `python3 t_shared_clients.py lost` runs one part.
 
 - **To apply:** Supabase > SQL Editor, the beta's project: run `supabase/space/schema.sql` (after
   `supabase/beta/schema.sql`; safe to run again), then `supabase/space/rls_test.sql`. The second one ends with an error on purpose, which rolls it back; the text must start with `ALL PASSED`.
+  `delete_my_account()` in the beta's file locks the shared projects first (`share_private.leaving`), so when that changes, run both files again, the beta's first.
+  An account deleted in Supabase > Authentication does not go through it: at the same moment as a partner's save it can fail with «deadlock detected». Delete it again.
 - **Two levels and no more:** `projects(id, parent_id)` and `project_members(project_id, user_id, role)`. A member of a parent sees
   the parent and every project under it, also ones added later. A member of a project under it sees that one only: nothing of the
   parent or the others, and no people who are not on it (`money: false`, and a person in the list who has no row in `project_members`, do tell them that something is above it, not what). A trigger refuses a third level. The price of an
@@ -905,7 +907,7 @@ client on one page and add one. A space is a project, a client is a project unde
   agreements, work, the log, conflicts) load the
   two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`). It has one connection, so they do not prove the
   locking under parallel writes. **`python3 tests/space_locks.py` does:** it needs Docker with `postgres:17`, so CI does not run it. Run it by hand after every
-  change to `supabase/space/schema.sql`. It starts its own Postgres without a network port, runs `rls_test.sql`, about 25 pairs of requests at the same moment,
+  change to `supabase/space/schema.sql` or to `delete_my_account()`. It starts its own Postgres without a network port, runs `rls_test.sql`, about 25 pairs of requests at the same moment,
   and 20 seconds of random writes from 8 connections, then checks what must always hold (two levels, ten people, one owner, one name each, no work on somebody who left).
 - **Known limits, accepted (#130):** a person who was invited can still slow the others down on purpose with very many clients and items (200 clients in a space,
   3000 items in a client, no limit for the space as a whole). The owner removes them. The name of a space, and a person's own name in it, cannot be changed in the page yet.

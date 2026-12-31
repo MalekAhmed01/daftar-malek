@@ -96,6 +96,8 @@ other = make("owner", "فرع ثان", top); add(other, "third"); link = rpc("ow
 ok("invite_dead" in word(lambda: rpc("third", "invite_accept", p_token=link, p_name="third")), "and when they left by themselves")
 # the log's own number is one counter for everybody: the gaps in it would tell how much is written where the reader cannot see
 for col in ("id", "xmin"): ok("403" in word(lambda c=col: db.sql(U["client"], f"select {c} from public.project_log")), f"the log does not show «{col}»")
+for t in ("project_items", "project_deals", "project_prices", "project_approvals"): ok("403" in word(lambda t=t: db.sql(U["client"], f"select xmin from public.{t}")), f"nor does {t} show the database's own counter")
+for u in (U["client"], None): ok(word(lambda u=u: db.sql(u, "select last_value from public.project_log_id_seq")) != "allowed", "nor is the counter itself read, by a member or a visitor")
 ok(db.sql(U["owner"], "select project_id, at, member_id, entity, entity_id, action, changes from public.project_log limit 1")["rows"], "the rest of it is read as before")
 # a new project sent again after somebody renamed it
 again = new(); rpc("owner", "save", p_id=again, p_name="أول", p_my_name="owner"); rpc("owner", "save", p_id=again, p_name="ثان", p_my_name="owner")

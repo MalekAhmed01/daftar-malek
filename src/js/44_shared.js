@@ -11,7 +11,8 @@ var shS={uid:null,      // whose rows are on the screen
   drafts:{},             // {id: edit}: the forms that were opened and neither saved nor cancelled (45_shared_client.js)
   kept:null,             // the session ended: {uid, typed, drafts, ids, edit} wait for the same person
   from:{},               // {id: the stage a video had before I finished it}
-  checks:[],             // after a save with no answer, or one refused because it may be there already: [{yes, note}]: did it happen after all? note: what it said, to take back
+  checks:[],             // after a save with no answer, or one refused because it may be there already: [{yes}]: did it happen after all?
+  noteOf:null,           // the check whose save the note is about: only that one takes it back
   edit:null, tab:"", arch:null,   // of one client's page (45_shared_client.js), and the archived ones
   off:"", note:"", at:"", seen:"", told:"",   // note: what went wrong, at: the line or row it is about ("" = the top), seen: the last one that was in sight, told: the last one a message said
   busy:"", panel:"", ask:"", link:{}, ids:{}, focus:"", html:""};
@@ -51,11 +52,11 @@ async function shPeek(token){let r;
   try{r=await sbFetch(SB_URL+"/rest/v1/rpc/project_invite_peek",{method:"POST",cache:"no-store",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token})})}catch(_){throw new Error("net")}
   return shAnswer(r)}
 /* a message that is not about one line or row: at the top */
-const shSay=note=>{shS.note=note;shS.at=""};
+const shSay=note=>{shS.note=note;shS.at="";shS.noteOf=null};
 /* drawn at once: a form of the last account must not be there to send in the name of the next, nor a message made of its data.
    mine: the session ended, and nobody signed out here. What was typed is off the page too, and comes back if the same person signs in (shPullOnce) */
 const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit};
-  Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},checks:[],edit:null,tab:"",arch:null});shRepaint()};
+  Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},checks:[],noteOf:null,edit:null,tab:"",arch:null});shRepaint()};
 /* the session ended. In the beta the notebook's own sign-in opens over the page */
 function shOver(){if(sbDb()){sbNeedLogin();return}
   sbSess=null;sbLS.set(SB_SESS,null);shForget(true);shSay(SH_ERR.auth)}
@@ -84,7 +85,7 @@ async function shPullOnce(){
       if(shS.left&&!shS.busy&&list.some(p=>p.id===shS.left))shS.left="";   // still in it, or in it again
       const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
       shS.list=list;shS.st=st;shLanded();
-      for(const c of shS.checks.splice(0))if(c.yes()&&shS.note===c.note)shS.note="";   // not the note of something that was pressed since
+      for(const c of shS.checks.splice(0))if(c.yes()&&shS.noteOf===c)shS.note="";   // not the note of something that was pressed since
       const words=shEditGone(!!lost);
       if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.${words}`);
       if(bad)throw bad}
@@ -118,7 +119,7 @@ async function shSave(what,fn,args,ok,check,at){
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
-      if(e.message!=="other"){shS.note=SH_ERR[e.message];shS.at=at;if(check&&SH_MAYBE.includes(e.message))shS.checks.push({yes:check,note:shS.note});if(shS.ids[what])shS.ids[what].note=shS.note}
+      if(e.message!=="other"){shS.note=SH_ERR[e.message];shS.at=at;const c=check&&SH_MAYBE.includes(e.message)?{yes:check}:null;shS.noteOf=c;if(c)shS.checks.push(c);if(shS.ids[what])shS.ids[what].note=shS.note}
       if(e.message==="changed"){const old=shS.st[args.p_project||args.p_id];if(old)old.rev=null}   // our copy is old, whatever the list says: read it again
       await shPull(true);if(e.message==="other")shSay(SH_ERR.other);
       /* they went to another page meanwhile: a save that failed is not kept for when they come back */
