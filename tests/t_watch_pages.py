@@ -106,6 +106,11 @@ for build in (None, SB_BUILD):
         ok(until(pg, "!document.body.classList.contains('wv-full')"), "Escape leaves it")
         pg.click("[data-wv-lay=full]"); until(pg, "document.body.classList.contains('wv-full')"); pg.wait_for_timeout(200); pg.go_back()
         ok(until(pg, "!document.body.classList.contains('wv-full')"), "and so does Back")
+        # a slow device: the step back takes longer than usual, and leaving is asked for again meanwhile (the browser says its full screen ended, then Escape)
+        pg.click("[data-wv-lay=full]"); until(pg, "document.body.classList.contains('wv-full')"); pg.wait_for_timeout(200); at = pg.evaluate("wvId")
+        pg.evaluate("()=>{const b=history.back;history.back=()=>setTimeout(()=>b.call(history),900);setTimeout(()=>{history.back=b},2500);wvUnfull();setTimeout(wvUnfull,600)}"); pg.wait_for_timeout(2700)
+        ok(pg.evaluate("[view,wvId,wvFull]") == ["watch", at, False], "a slow step back is taken once: the video stays open: %s" % pg.evaluate("[view,wvId,wvFull]"))
+        if pg.evaluate("wvId") != at: open_(pg, W1)
         pg.evaluate("goView('watch')"); open_(pg, W1); ok(pg.evaluate(ov), "the layout is remembered")
         pg.click("[data-wv-lay=beside]")
         # the small player has the two most needed controls
