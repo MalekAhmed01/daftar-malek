@@ -13,7 +13,7 @@ day = lambda n: str(testclock.today() + __import__("datetime").timedelta(days=n)
 
 db = SpaceDB()
 TABLES = {"projects": "id,name", "project_members": "project_id,role", "project_invites": "id,project_id", "project_deals": "*",
-          "project_prices": "*", "project_approvals": "*", "project_items": "*", "project_log": "*"}
+          "project_prices": "*", "project_approvals": "*", "project_items": "*", "project_log": "project_id, at, member_id, entity, entity_id, action, changes"}
 rows = lambda uid, t, p: db.sql(uid, f"select {TABLES[t]} from public.{t} where {'id' if t == 'projects' else 'project_id'}='{p}'")["rows"]
 sees = lambda uid, p: {t for t in TABLES if rows(uid, t, p)}
 state = lambda uid, p: db.rpc(uid, "project_state", p_project=p)
@@ -70,7 +70,7 @@ ok(all(x not in s for x in (co, b, "الشركة", "مشروع ب", "عميل ب
 ok(names(client, a) == {"صاحب", "شريك", "عميل أ"}, "the people on their project are there, inherited ones too")
 ok(not any(m.get("inherited") for m in state(client, a)["members"]) and {m["name"] for m in state(owner, a)["members"] if m["inherited"]} == {"شريك"}, "only the parent's people are told who is inherited")
 refused(403, lambda: make(client, "x", co), "they cannot add a project under the parent", "not_member")
-ok(db.sql(client, "select * from public.project_log where changes ? 'parent_id'")["rows"] == [], "the log never names a parent")
+ok(db.sql(client, "select project_id, at, member_id, entity, entity_id, action, changes from public.project_log where changes ? 'parent_id'")["rows"] == [], "the log never names a parent")
 
 # ----- the price and the agreement are for the parent's people
 ok(state(client, a)["deals"][0]["count"] == 4 and state(client, a)["deals"][0]["price"] is None and rows(client, "project_prices", a) == [], "a member of one project sees the count, not the price")

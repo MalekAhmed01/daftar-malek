@@ -20,7 +20,8 @@ def until(pg, js, arg=None, ms=12000):
 sees = lambda pg, t, **k: until(pg, "t=>document.getElementById('view').innerText.includes(t)", t, **k)
 gone = lambda pg, t: until(pg, "t=>!document.getElementById('view').innerText.includes(t)", t)
 toast = lambda pg, t: until(pg, "t=>document.getElementById('toast').innerText.includes(t)", t)
-btn = lambda pg, name, within="#view": pg.locator(within).get_by_role("button", name=name, exact=True)
+named = lambda t: re.compile("^" + re.escape(t) + "(: .*)?$", re.S)   # a button of a row says which row after its own word: «تمت: مراجعة النصوص»
+btn = lambda pg, name, within="#view": pg.locator(within).get_by_role("button", name=named(name))
 new = lambda: str(uuid.uuid4())
 def wait_db(pg, f, ms=8000):
     for _ in range(ms // 100):

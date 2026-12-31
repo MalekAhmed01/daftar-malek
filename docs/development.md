@@ -851,9 +851,12 @@ client on one page and add one. A space is a project, a client is a project unde
 - **What is typed and not saved** is in `shS.typed` by the id of its box (which names the client or the item), and an open form in `shS.drafts` with
   the `rev` it was opened with. Looking elsewhere keeps both; saving, cancelling, or a partner who finished the item (it says so, with the words) removes them; until then the item's row says that there is an unsaved edit. When the session ends by itself they
   wait in `shS.kept` for the same person; signing out in that tab, or another account, drops them. Nothing of it is written to the browser, so a reload loses it (in the beta the other tabs of the account reload when a session ends).
-- **Undo after a delivery** sends the stage from before (`shS.from`); after a reload it is not known, and the video goes back to in progress.
+- **A save sent again after a lost answer** may be refused (409, `gone`, `not_yours`) because the first one did arrive: `shS.checks` compares with the list before the page says that
+  something failed. A save that fails after the person left the page is said in a message.
+- **Undo after a delivery** is in its message, and in «المكتمل». It sends the stage from before (`shS.from`); after a reload it is not known, and the video goes back to in progress.
 - **Deleting an account** in the beta leaves its shared clients (`account_gone`, below), and the downloaded copy does not have them: the account window says both when the account has any.
-- Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook, but «افصل المتصفح ده» signs out of both. In the beta it is the notebook's own session.
+- Its session (`src/js/43_account.js`) is apart from the notebook on GitHub: signing in or out never touches the notebook. In the accounts page it is the notebook's own session. «افصل المتصفح ده» in `/old/`
+  does **not** sign out of the account at `/`: that is done there, in «حسابي».
 - The page asks `project_list` every 4 seconds while it is open (up to 30 when the server does not answer, a minute after a 429, never in a hidden tab), and `project_state` only for a space whose `rev` changed.
 - **Which builds have it:** the accounts page (`/`) only; `/old/` is built without the project. `build.py` takes `DAFTAR_SB_URL` and `DAFTAR_SB_KEY`; without them the section is not there. The
   trial copy and the previews have no project on purpose: what is tried there must not reach the real shared clients.
@@ -878,7 +881,7 @@ client on one page and add one. A space is a project, a client is a project unde
 - **Losing access** (moved out, removed, left, account deleted): what was on the person is on nobody; their name stays on old work.
   `project_member_remove` and `project_leave` answer `still_sees` (they still have it through the parent) and `also_on`
   (projects under it they were added to by themselves, archived ones too).
-  Invites that would bring them back are cancelled.
+  Invites that would bring them back are cancelled, by email and by link, the parent's too.
 - **A deleted account** that owned a parent hands it to the member of the parent who has been there longest. Someone on one project
   under it only is never made an owner: with nobody else on the parent, the parent is closed and such a project goes on without one. Its price and agreement are then closed
   to everyone, and nobody can invite or archive it. A project that was archived with its parent stays archived. The deleted owner's
@@ -901,7 +904,11 @@ client on one page and add one. A space is a project, a client is a project unde
 - **Tests:** `t_space_share` (the two levels, allowed and refused), `t_space_share_review` (what a review found) and `t_space_db` (invites,
   agreements, work, the log, conflicts) load the
   two real schema files into a real Postgres (PGlite, through `tests/space_db.mjs`). It has one connection, so they do not prove the
-  locking under parallel writes.
+  locking under parallel writes. **`python3 tests/space_locks.py` does:** it needs Docker with `postgres:17`, so CI does not run it. Run it by hand after every
+  change to `supabase/space/schema.sql`. It starts its own Postgres without a network port, runs `rls_test.sql`, about 25 pairs of requests at the same moment,
+  and 20 seconds of random writes from 8 connections, then checks what must always hold (two levels, ten people, one owner, one name each, no work on somebody who left).
+- **Known limits, accepted (#130):** a person who was invited can still slow the others down on purpose with very many clients and items (200 clients in a space,
+  3000 items in a client, no limit for the space as a whole). The owner removes them. The name of a space, and a person's own name in it, cannot be changed in the page yet.
 
 ## Workflow (everything through branches + PRs)
 

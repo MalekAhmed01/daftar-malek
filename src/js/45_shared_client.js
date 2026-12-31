@@ -38,7 +38,7 @@ function shEditGone(now){if(shS.busy&&!now)return "";let said=false;const words=
 /* a client in the list of its space */
 function shClientRow(c){const st=shS.st[c.id],open=st?shOpenItems(st):[],n=open[0];
   return `<li><button type="button" class="sh-open" data-sh="open" data-id="${esc(c.id)}"><span class="sh-n">${shBdi(c.name)}</span>
-    ${st?`<small>${shOpenCount(open.length)}</small>${n?`<small>التالي: ${shBdi(n.title)} · ${shWho(st,n)}${n.due_on?" · "+esc(fmtShort(n.due_on)):""}</small>`:""}`:""}</button></li>`}
+    ${st?`<small>${shOpenCount(open.length)}</small>${n?`<small>التالي: ${shBdi(n.title)} · ${shWho(st,n)}${n.due_on?" · "+esc(fmtShort(n.due_on)):""}</small>`:""}`:""}${shSign()}</button></li>`}
 
 function shClientView(){
   const c=shS.list.find(p=>p.id===shClient&&p.parent_id),st=c&&shS.st[c.id],back=shBtn("all","‹ كل العملاء","","mini sh-back");
@@ -62,11 +62,11 @@ function shItemRow(st,i){
   const mine=shMine(st,i),S=shStages(),late=i.due_on&&i.due_on<today(),v=i.kind==="video";
   if(mine&&shS.edit&&shS.edit.what==="item"&&shS.edit.id===i.id)return `<li>${shItemForm(st,i)}</li>`;
   const text=`<span class="sh-n">${shBdi(i.title)}</span><small>${shWho(st,i)} · <span${late?' class="sh-late"':""}>${shDue(i)}${late?" (متأخر)":""}</span>${shEditKept(i.id)?" · تعديل غير محفوظ":""}</small>`;
-  return `<li>${mine?`<button type="button" class="sh-open" data-sh="edit" data-id="${esc(i.id)}" title="تعديل">${text}</button>`:`<div class="sh-open">${text}</div>`}
+  return `<li>${mine?`<button type="button" class="sh-open" data-sh="edit" data-id="${esc(i.id)}" title="تعديل">${text}${shSign(true)}</button>`:`<div class="sh-open">${text}</div>`}
     ${mine?`<span class="sh-acts">${v?`<select id="sh-st-${esc(i.id)}" data-shstage="${esc(i.id)}" aria-label="مرحلة ${esc(i.title)}">${["todo","doing","draft","changes"].map(k=>`<option value="${esc(k)}"${k===i.stage?" selected":""}>${S[k]}</option>`).join("")}</select>`:""}
-      ${shBtn("finish",v?"تم التسليم":"تمت",i.id)}</span>`:`<small class="sh-stage">${v?S[i.stage]||"":"مفتوحة"}</small>`}${shHere(i.id)}</li>`}
+      ${shBtn("finish",v?"تم التسليم":"تمت",i.id,"btn",i.title)}</span>`:`<small class="sh-stage">${v?S[i.stage]||"":"مفتوحة"}</small>`}${shHere(i.id)}</li>`}
 function shDoneRow(st,i){const S=shStages();
-  return `<li><div class="sh-open"><span class="sh-n">${shBdi(i.title)}</span><small>${i.kind==="video"?"فيديو":"مهمة"} · ${S[i.stage]||""} ${esc(fmtShort(i.done_on))} · ${shPerson(st,i.done_by)}</small></div>${shMine(st,i)?shBtn("reopen","تراجع",i.id,"mini"):""}${shHere(i.id)}</li>`}
+  return `<li><div class="sh-open"><span class="sh-n">${shBdi(i.title)}</span><small>${i.kind==="video"?"فيديو":"مهمة"} · ${S[i.stage]||""} ${esc(fmtShort(i.done_on))} · ${shPerson(st,i.done_by)}</small></div>${shMine(st,i)?shBtn("reopen","تراجع",i.id,"mini",i.title):""}${shHere(i.id)}</li>`}
 /* what I typed stays when the partner saved first: theirs is shown beside it, and saving again is on purpose */
 function shItemForm(st,i){
   const v=i.kind==="video",all=shActive(st),on=shHolders(st,i),many=!v&&all.length>1,now=on.length===1?on[0]:many&&on.length===all.length?"all":"keep",e=shS.edit,
@@ -74,16 +74,22 @@ function shItemForm(st,i){
   return `<form class="sh-form sh-ed" id="sh-item"><label>العنوان<input id="sh-it-${esc(i.id)}" name="t" maxlength="200" value="${esc(i.title)}" required></label>
     <div class="sh-two"><label>المسؤول<select id="sh-iw-${esc(i.id)}" name="w">${now==="keep"?opt("keep",on.length?on.map(a=>esc(all.find(m=>m.id===a).name)).join(" و"):"بلا مسؤول"):""}${all.map(m=>opt(m.id,esc(m.name))).join("")}${many?opt("all","الجميع، ويكفي أن ينجزها واحد"):""}</select></label>
     <label>${v?"موعد التسليم":"الموعد"}<input id="sh-id-${esc(i.id)}" name="d" type="date" value="${esc(i.due_on||"")}"></label></div>
+    <p class="note sh-away" role="status" hidden>بعد الحفظ ينتقل العمل إلى من اخترته، ولن تستطيع التعديل عليه إلا إذا أعاده إليك.</p>
     ${e.was!==i.rev?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(i.title)} · ${shWho(st,i)} · ${shDue(i)}</p>`:""}
     ${shEditBack()}${shHere(i.id)}<div class="sh-row">${shGo("item","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}${shAsk("item-del|"+i.id,"حذف","يختفي عند الجميع.","تأكيد الحذف")}</div></form>`}
+/* the form hands it to somebody else: after that only they can change it, also for the owner of the space */
+function shAway(){const p=document.querySelector("#sh-item .sh-away");if(!p)return;const s=document.querySelector("#sh-item [name=w]"),st=shS.st[(shS.edit||{}).p];
+  p.hidden=!st||["all","keep",st.me].includes(s.value)}
+/* what a press on a row does: opens it, or edits it */
+function shSign(edit){return `<svg class="sh-sign" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${edit?"M4 20h4L19 9l-4-4L4 16zM13 7l4 4":"m14 6-6 6 6 6"}"/></svg>`}
 /* the owner's archived clients, under the list of the space */
 function shArchive(p){
   if(p.role!=="owner")return "";const a=shS.arch;
-  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
+  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini",c.name)}</li>`).join("")}</ul>`}</div>`}
 
-function shStage(id,to,msg,saved){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
+function shStage(id,to,msg,saved,undo){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
   /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
-  const ok=()=>{if(saved)saved();if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
+  const ok=()=>{if(saved)saved();if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg,undo)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
 function shGoTo(id){routeLeft();shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
@@ -106,7 +112,9 @@ Object.assign(SH_DO,{
   rename:id=>{const st=shS.st[id];if(st){shEditOpen({what:"client",id,ver:st.version,was:st.version});shS.focus="#sh-rename [name=n]"}},
   edit:id=>{const f=shItem(id);if(f){shEditOpen({what:"item",id,p:f.p,rev:f.i.rev,was:f.i.rev});shS.focus="#sh-item [name=t]"}},
   "edit-no":()=>{const e=shS.edit;shS.ask="";shS.note="";if(!e)return;shEditDrop(e);shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)},
-  finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.from[id]=f.i.stage;shS.focus=SH_TAB;return shStage(id,f.i.kind==="video"?"delivered":"done",f.i.kind==="video"?"تم التسليم. للتراجع افتح «المكتمل»":"تمت المهمة. للتراجع افتح «المكتمل»")},
+  finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.from[id]=f.i.stage;shS.focus=SH_TAB;
+    const uid=shS.uid,undo=async()=>{while(shS.busy)await new Promise(r=>setTimeout(r,100));if(shS.uid!==uid)return;await SH_DO.reopen(id);shRepaint()};undo.light=true;   // «المكتمل» has it too
+    return shStage(id,f.i.kind==="video"?"delivered":"done",f.i.kind==="video"?"تم التسليم، وتجده في «المكتمل»":"تمت المهمة، وتجدها في «المكتمل»",null,undo)},
   reopen:async id=>{const f=shItem(id);if(!f||!f.i.done_at)return;shS.focus=SH_TAB;await shStage(id,f.i.kind==="video"?shS.from[id]||"doing":"todo","عاد إلى المفتوح");
     const n=shItem(id);if(n&&!n.i.done_at)delete shS.from[id]},   // the next delivery may be from another device
   arch:async()=>{if(shS.arch){shS.arch=null;return}shS.note="";shRepaint();
