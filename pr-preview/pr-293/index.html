@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-ZQ2hExcUujuAuvmlEMXBRZTA0XlMuCmzYJD9pXgkCgg=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-FbnRelfQoskO0SsC0VcuvYi2Jdo61cQC52A4P/oPqUQ=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -8900,7 +8900,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="738013980469";
+const NV_ID="166340287797";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -15565,7 +15565,7 @@ function mrChoose(m,top){
   const to=mnyShift(m,1),s=mrStepOf(to),keys=top.map(mrKey);
   /* one cause: its ideas. Causes that tie: the first idea of each */
   const ideas=keys.length>1?keys.map(k=>(MR_IDEAS[k]||[])[0]).filter(Boolean).slice(0,4):MR_IDEAS[keys[0]]||[];
-  /* the saved step is always read as text, and the box holds only what is not saved yet: the two can not be taken for each other */
+  /* the saved step is always read as text, and the box holds what is being written: the two can not be taken for each other */
   const bad=mrBad===to,saved=s?`<p class="ds-dim">الخطوة المحفوظة:</p><p class="mr-said" dir="auto">${esc(s.t)}</p>
     <div class="mr-acts"><button type="button" class="btn" data-mredit="${esc(to)}" data-k="mr-change">تعديل الخطوة</button><button type="button" class="btn" data-mrdrop="${esc(to)}" data-k="mr-drop">حذف الخطوة</button></div>`:"";
   const chips=ideas.map((t,i)=>`<button type="button" class="ds-c" data-mridea="${esc(t)}" data-k="mri-${i}" aria-pressed="${!!s&&s.t===t}">${esc(t)}</button>`).join("");
@@ -15647,9 +15647,9 @@ document.addEventListener("click",async e=>{
   if(twice||d.mridea)mrTap={at:e.timeStamp,x:e.clientX,y:e.clientY,k:key};if(twice)return;
   if(d.mredit){
     const old=mrDraft[to],t=mrStepOf(to).t;mrType(to,t);render();
-    const x=document.getElementById("mr-step");x.focus();x.setSelectionRange(x.value.length,x.value.length);
-    if(old&&old.trim()&&old.trim()!==t)toast("حلّت الخطوة المحفوظة محل ما كتبته",()=>{mrType(to,old);render()});
-    return}
+    /* words were replaced: no cursor in the box, or a phone's keyboard would cover the undo */
+    if(old&&old.trim()&&old.trim()!==t){toast("حلّت الخطوة المحفوظة محل ما كتبته",()=>{mrType(to,old);render()});document.querySelector('#view [data-k="mr-change"]').focus({preventScroll:true});return}
+    const x=document.getElementById("mr-step");x.focus();x.setSelectionRange(x.value.length,x.value.length);return}
   if(d.mrdrop)await mrStepDrop(d.mrdrop);
   else if(d.mrsave)await mrStepSet(d.mrsave,box.value,true);
   else if((mrStepOf(to)||{}).t===d.mridea)await mrStepDrop(to);
