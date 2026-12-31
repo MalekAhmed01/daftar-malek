@@ -296,7 +296,9 @@ async function dealDay(id,v){
   const name=cname(t.client),list=dealsOf(name),to=dealFor(list,v),a=document.activeElement,k=[...a.attributes].find(x=>/^data-(dl|fold)/.test(x.name)),keep=dlKeep(a,name);
   const okk=await write(id,{deliveredOn:v});render();
   if(a!==document.body&&document.activeElement===document.body){const n=k&&document.querySelector(`[${k.name}="${CSS.escape(k.value)}"]`);if(n)n.focus({preventScroll:true});else keep()}
-  if(okk)toast((!to?"تم تغيير يوم التسليم، وهو قبل أول اتفاق، لذلك لا يُحسب":to!==dealFor(list,was)?"تم تغيير يوم التسليم، وانتقل إلى اتفاق آخر":"تم تغيير يوم التسليم")+capHeld(),async()=>{const c=tasks.find(x=>x.id===id);if(c&&c.deliveredOn===v&&await write(id,{deliveredOn:was}))render()})}
+  if(okk)toast((!to?"تم تغيير يوم التسليم، وهو قبل أول اتفاق، لذلك لا يُحسب":to!==dealFor(list,was)?"تم تغيير يوم التسليم، وانتقل إلى اتفاق آخر":"تم تغيير يوم التسليم")+capHeld(),async()=>{const c=tasks.find(x=>x.id===id);if(!c||c.deliveredOn!==v||!await write(id,{deliveredOn:was}))return;
+    /* a redraw keeps what is in the field while the cursor is there, and leaving it would save the undone day again */
+    const f=document.getElementById("dl-day-"+id);if(f&&f.value===v){f.value=was;pkSync()}render()})}
 /* a day chosen in the picker is saved at once. A typed one (.pk-typing) passes through other whole days, and a redraw loses the place in the field:
    it is saved with Enter or on leaving, a moment later, so the press that left the field still finds its button */
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.dlday&&!t.classList.contains("pk-typing"))dealDay(t.dataset.dlday,t.value)});

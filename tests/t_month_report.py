@@ -107,7 +107,8 @@ with page(400,900,build=B) as pg:
     said=pg.evaluate("$('#toast-say').textContent"); ok("ثقيل " in said,"with a space between its lines: "+said)
     pg.click("#view [data-mrday='%s']"%T) if pg.locator("#view [data-mrday='%s']"%T).count() else pg.evaluate("()=>{mrMonth='cur';mrPick='';render()}")
     ok(pg.locator("#view [aria-current=date]").get_attribute("data-mrday")==T,"today is marked")
-    ok("ويمكنك تسجيل الأيام" in pg.inner_text("#view .an-mr-days"),"it says that a day not rated can still be rated")
+    # on the first of a month today is the only day there is, so it is made a day that is not rated
+    ok("ويمكنك تسجيل الأيام" in pg.evaluate("t=>{const was=dsDocs;dsDocs={...dsDocs};delete dsDocs[t];const el=document.createElement('div');el.innerHTML=monthReport();dsDocs=was;return el.querySelector('.an-mr-days').textContent}",T),"it says that a day not rated can still be rated")
     pg.evaluate("d=>{dsDocs[d]={...(dsDocs[d]||{d}),note:'اتصل بالبنك'};mrPick=d;render()}",T); ok("ملاحظة للغد: اتصل بالبنك" in pg.inner_text("#view .mr-pick"),"the note for tomorrow says what it is")
     ok(pg.evaluate("!document.querySelector('.an-tabs [data-dsopen]')&&!!document.querySelector('#view [data-dsopen=\"1\"]')"),"the sheet's button is not one of the tabs")
     ok(pg.evaluate("(()=>{const r=render;let n=0;render=function(){n++;return r.apply(this,arguments)};dsSig='the day before';dsTick();render=r;return n>0&&anTab==='report'})()"),"left open over 06:00, the report moves to the new day")
