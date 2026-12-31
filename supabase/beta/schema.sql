@@ -88,6 +88,8 @@ as $$
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
   if exists (select 1 from storage.objects where bucket_id = 'notebook' and starts_with(name, auth.uid()::text || '/')) then raise exception 'files_left'; end if;
+  -- with the shared space installed, its projects are locked before the account's row (supabase/space/schema.sql)
+  if to_regprocedure('share_private.leaving(uuid)') is not null then execute 'select share_private.leaving($1)' using auth.uid(); end if;
   delete from auth.users where id = auth.uid();
 end;
 $$;

@@ -11,7 +11,7 @@ def refused(status, fn, m, word=""):
 new = lambda: str(uuid.uuid4())
 day = lambda n: (testclock.today() + datetime.timedelta(days=n)).isoformat()
 TABLES = ["projects", "project_members", "project_invites", "project_deals", "project_prices", "project_approvals", "project_items", "project_log"]
-READ = {"projects": "id", "project_members": "person_id", "project_invites": "id"}   # these hide a column, so «select *» is refused for everybody
+READ = {"projects": "id", "project_members": "person_id", "project_invites": "id", "project_log": "entity_id"}   # these hide a column, so «select *» is refused for everybody
 
 db = SpaceDB()
 nour, tarek, sara = db.user("nour@example.invalid"), db.user("tarek@example.invalid"), db.user("sara@example.invalid")
@@ -151,7 +151,7 @@ put(nour, c2, False); ok(item(nour, tv) is not None, "and bring it back with its
 stage(tarek, tv, "delivered", "todo")
 
 # ----- the log is written by the database, and nobody can change it
-log = lambda e: db.sql(tarek, f"select * from public.project_log where entity='{e}' order by id")["rows"]
+log = lambda e: db.sql(tarek, f"select project_id, at, member_id, entity, entity_id, action, changes from public.project_log where entity='{e}' order by at")["rows"]
 mv = [r for r in log("item") if r["entity_id"] == v1 and "due_on" in r["changes"] and r["action"] == "update"]
 ok(mv and mv[0]["changes"]["due_on"] == [day(3), day(5)] and mv[0]["member_id"] == me_n and mv[0]["project_id"] == c1, "a moved deadline is in the log: from, to, by whom")
 ok([r["changes"]["price"] for r in log("price")][:2] == [[None, 100], [100, 150]] and not any("price" in r["changes"] for r in log("deal")), "a price change is logged on its own, apart from the agreement")
@@ -273,7 +273,7 @@ ok(count(lina, "project_items") + count(lina, "projects") == 0 and mine_(lina) =
 token = db.rpc(nour, "project_invite_create", p_project=s6)["token"]; ok(len(mine(lina)) == 1, "making a link does not cancel it"); db.rpc(nour, "project_invite_revoke", p_project=s6)
 ok(len(mine(lina)) == 1 and db.rpc(None, "project_invite_peek", p_token=token) is None, "nor does cancelling the link"); ok(db.rpc(nour, "project_state", p_project=s6)["invite"] is None, "and it is not shown as a link")
 ok(say(lina, i7) == s6 and mine_(lina)[0]["id"] == s6 and "lina@example.invalid" not in waiting(), "she says yes and is in")
-ok(waiting(lina) == [] and count(lina, "project_invites") == 0 and "example.invalid" not in str(db.sql(lina, "select * from public.project_log")["rows"]), "a partner sees no invited address, in the list or in the log")
+ok(waiting(lina) == [] and count(lina, "project_invites") == 0 and "example.invalid" not in str(db.sql(lina, "select project_id, at, member_id, entity, entity_id, action, changes from public.project_log")["rows"]), "a partner sees no invited address, in the list or in the log")
 refused(409, lambda: invite("LINA@example.invalid"), "who is in is not invited again", "already_in"); refused(409, lambda: invite("nour@example.invalid"), "nor the owner", "already_in")
 ok(say(lina, i7) == s6 and len(db.rpc(nour, "project_state", p_project=s6)["members"]) == 2, "sending her yes again (the answer got lost) is fine, and adds nobody"); refused(410, lambda: say(omar, i7, name="عمر"), "but not from someone else", "invite_dead")
 ok(db.admin(f"select 1 from public.project_invites where project_id='{s6}' and email like 'lina%'")["rows"] == [], "her address is not kept after the answer")

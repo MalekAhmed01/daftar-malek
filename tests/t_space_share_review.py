@@ -87,4 +87,21 @@ hid = ["\u200b", "\u200f\u202e", "\u2060\ufeff", "\u200d", "\u00ad", "\U000E0041
 invite(z, "partner"); w = rpc("partner", "invites_mine")[-1]["id"]
 ok(all("name_taken" in word(lambda n=n: rpc("partner", "invite_answer", p_id=w, p_yes=True, p_name=n)) for n in ("own\u200ber", "own\u200der", "\u202aowner", "ｏｗｎｅｒ", "owner \u200d", "owner \u2800", "owner\U000E0041", "owner\U000E0100")), "nor can someone carry the owner's name with an invisible difference")
 family = "أسرة 👨\u200d👩\u200d👧"; f = make("owner", family); ok(state("owner", f)["name"] == family, "an emoji made of several stays whole")
+
+# ----- #130: taken off one project, the open link to the parent does not bring them back
+top = make("owner", "أصل"); kid = make("owner", "فرع", top); add(kid, "client"); link = rpc("owner", "invite_create", p_project=top)["token"]
+rpc("owner", "member_remove", p_project=kid, p_person=next(m["id"] for m in state("owner", kid)["members"] if m["name"] == "client"))
+ok("invite_dead" in word(lambda: rpc("client", "invite_accept", p_token=link, p_name="client")), "removed from a project under a parent: the open link to the parent is cancelled too")
+other = make("owner", "فرع ثان", top); add(other, "third"); link = rpc("owner", "invite_create", p_project=top)["token"]; rpc("third", "leave", p_project=other)
+ok("invite_dead" in word(lambda: rpc("third", "invite_accept", p_token=link, p_name="third")), "and when they left by themselves")
+# the log's own number is one counter for everybody: the gaps in it would tell how much is written where the reader cannot see
+for col in ("id", "xmin"): ok("403" in word(lambda c=col: db.sql(U["client"], f"select {c} from public.project_log")), f"the log does not show «{col}»")
+for t in ("project_items", "project_deals", "project_prices", "project_approvals"): ok("403" in word(lambda t=t: db.sql(U["client"], f"select xmin from public.{t}")), f"nor does {t} show the database's own counter")
+for u in (U["client"], None): ok(word(lambda u=u: db.sql(u, "select last_value from public.project_log_id_seq")) != "allowed", "nor is the counter itself read, by a member or a visitor")
+ok(db.sql(U["owner"], "select project_id, at, member_id, entity, entity_id, action, changes from public.project_log limit 1")["rows"], "the rest of it is read as before")
+# a new project sent again after somebody renamed it
+again = new(); rpc("owner", "save", p_id=again, p_name="أول", p_my_name="owner"); rpc("owner", "save", p_id=again, p_name="ثان", p_my_name="owner")
+ok(state("owner", again)["name"] == "ثان", "a new project sent again with a corrected name takes it")
+rpc("owner", "save", p_id=again, p_name="بعد التعديل", p_version=0)
+ok("409 changed" in word(lambda: rpc("owner", "save", p_id=again, p_name="ثان", p_my_name="owner")) and state("owner", again)["name"] == "بعد التعديل", "but not after a rename")
 db.close(); print(len(fails), "failures")

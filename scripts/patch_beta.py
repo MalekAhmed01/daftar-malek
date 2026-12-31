@@ -435,6 +435,11 @@ function btAsk(id,html,onForm){const w=document.createElement("div");w.className
   // the cursor goes in, unless the box has put it in one of its fields by then
   w.tabIndex=-1;setTimeout(()=>{if(w.isConnected&&!w.contains(document.activeElement))w.focus({preventScroll:true})},60);
   const f=w.querySelector("form");if(f&&onForm)f.addEventListener("submit",e=>{e.preventDefault();onForm(w,e)});return w}
+/* who opened an invite reads in this window who sent it, and to what: it covers the page that says so */
+async function btInvited(w){const t=shInvite,p=w.querySelector(".bt-sub"),say=x=>{if(w.isConnected&&shInvite===t)p.innerHTML=x};if(!t)return;
+  p.id="bt-sub";p.setAttribute("role","status");w.setAttribute("aria-describedby","bt-sub");
+  say("وصلتك دعوة إلى مساحة مشتركة. سجّل الدخول لقراءتها.");
+  try{const i=await shPeek(t);say(i?`دعاك ${shBdi(i.by)} إلى مساحة «${shBdi(i.project)}». سجّل الدخول لقراءة الدعوة.`:"رابط الدعوة هذا لم يعد صالحاً. إن كان لديك حساب، فسجّل الدخول.")}catch(_){}}
 function sbLoginScreen(){return new Promise(res=>{
   if(document.getElementById("bt-login"))return;
   wvStop(false);   // nothing plays on behind the wall, where it could not be closed; the session cannot write the place
@@ -449,6 +454,7 @@ function sbLoginScreen(){return new Promise(res=>{
     const go=document.getElementById("bt-go"),er=document.getElementById("bt-err");er.textContent="";go.disabled=true;go.textContent="بيدخّل…";
     try{await sbSignIn(document.getElementById("bt-email").value.trim(),document.getElementById("bt-pw").value);w.remove();res()}
     catch(e){er.textContent=e.message==="bad"?"الإيميل أو الباسورد غلط.":e.message==="rate"?"محاولات كتير. استنى دقيقة وجرّب تاني.":"مفيش نت أو فيه مشكلة. جرّب تاني.";go.disabled=false;go.textContent="ادخل"}});
+  setTimeout(()=>btInvited(w),0);   // shPeek is in a file that has not run yet
   document.getElementById("bt-show").addEventListener("change",e=>{document.getElementById("bt-pw").type=e.target.checked?"text":"password"});
   setTimeout(()=>{const n=document.getElementById("bt-email");if(n&&!w.contains(document.activeElement))n.focus()},50)})}   // not away from a field someone is already typing in
 let sbRelogin=false;

@@ -36,7 +36,9 @@ function ibxChanges(){
   if(!ibxOn()||!shS.list)return {};
   const k=ibxDoc.shared||{},now=ibxDrafts(),set={};
   const whole=!shS.off&&shS.list.every(c=>!c.parent_id||shS.st[c.id]);
-  for(const x of now)if(!k[x.id])set[x.id]=plusDays(1);
+  /* not more than 200 at a time, and 3000 ever (a forgotten one stays as null): a partner can put any number of drafts on me, and this row is mine */
+  let room=200-Object.values(k).filter(Boolean).length,fresh=3000-Object.keys(k).length;
+  for(const x of now)if(!k[x.id]&&room>0&&(x.id in k||fresh-->0)){room--;set[x.id]=plusDays(1)}
   if(whole)for(const id in k)if(k[id]&&!now.some(x=>x.id===id))set[id]=null;
   return set}
 async function ibxPut(set){
