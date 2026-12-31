@@ -31,7 +31,7 @@ async function movedLastWords(){
 /* names of edits, for somebody who may have to make them again. Not what the page writes by itself, and not the bin: what was deleted is named itself */
 const MOVED_KIND={notes:"نوت",tasks:"مهمة",meetings:"اجتماع",journal:"يوميات",daysheet:"الشيت اليومي",clients:"عميل",files:"ملف",projects:"مشروع",ledger:"المعاملات",watch:"فيديو للمشاهدة",videos:"فيديو",videoscripts:"سكريبت",moneymonths:"الفلوس",
   deals:"اتفاق",dealpays:"دفعة",routine:"العادات",focus:"جلسة تركيز"};
-const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",wallets:"المحافظ",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
+const MOVED_SET={goals:"الأهداف",areas:"الأقسام",team:"الفريق",countdowns:"العد التنازلي",habits:"العادات",money:"الفلوس",wallets:"المحافظ",monthstep:"خطوة الشهر",menu:"القائمة",notelabels:"تصنيفات الملاحظات",content:"قوالب المحتوى",
   routine:"العادات",assistant:"المساعد",calendar:"التقويم",sleepcal:"النوم",pomo:"التركيز"};
 function movedTitle(c,id,d){
   if(c==="config"||c==="settings")return MOVED_SET[id]||"";if(!d)return "";

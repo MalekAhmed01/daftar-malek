@@ -89,10 +89,10 @@ function anyDone(){return doneLeaves().length>0}
 function weekStart(text,nav,label){return `<div class="empty">${text}${nav?` <button type="button" class="btn" data-nav="${nav}">${label}</button>`:""}</div>`}
 // a part of the week tab or of a chart whose data is not here: still loading, or failed with a way to try again. "" when it has arrived
 const WEEK_NAME={tasks:"المهام",focus:"وقت التركيز",routine:"العادات",moneymonths:"المالية",ledger:"المعاملات",config:"المحافظ",daysheet:"الشيت اليومي",watch:"قائمة المشاهدة",notes:"الملاحظات"};
-function weekWait(col){
+function weekWait(col,name){
   if(arrived[col]===true)return "";
   if(arrived[col]!=="bad")return `<div class="empty">جارٍ التحميل…</div>`;
-  return `<div class="empty" role="alert">تعذّر تحميل ${WEEK_NAME[col]}. <button type="button" class="btn" data-weekretry="${col}">إعادة المحاولة</button></div>`}
+  return `<div class="empty" role="alert">تعذّر تحميل ${name||WEEK_NAME[col]}. <button type="button" class="btn" data-weekretry="${col}">إعادة المحاولة</button></div>`}
 const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${extra}</h2>${weekWait(col)}</section>`;
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
