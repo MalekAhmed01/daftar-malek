@@ -72,7 +72,7 @@ function mrNav(m,cur){
 /* ---- the monthly step: one thing chosen from a month's report for the month after it, and looked at in that month's report.
    config/monthstep = {steps:{"YYYY-MM":{t: the step, c: the causes it was chosen for, d: the day it was chosen}}}, null once removed.
    Only the month's own entry is ever written. mrSteps stays null until the answer came: «not loaded» is not «no step» ---- */
-var mrSteps=mrSteps||null,mrDraft=mrDraft||{},mrBad="",mrTap=null;
+var mrSteps=mrSteps||null,mrDraft=mrDraft||{},mrBad="",mrTap={at:-1e9};
 var MR_IDEAS={sleep:["لا عمل بعد الساعة 1 ليلاً","بعد ليلة قصيرة: مهمة واحدة سهلة فقط"],client:["الرد على العملاء في وقتين محددين","جمع التعديلات في رسالة واحدة"],
   money:["طلب نصف المبلغ قبل البدء","يوم ثابت لمتابعة الدفعات"],family:["وقت ثابت للأهل كل أسبوع"],health:["استراحة للعين كل ساعة"],
   delay:["البدء بعشر دقائق من المهمة المؤجلة"],ext:["تجهيز مهمة بديلة لأيام انقطاع الكهرباء"]};
@@ -125,13 +125,17 @@ function mrChoose(m,top){
     <div class="mr-acts"><button type="button" class="btn" data-mredit="${esc(to)}" data-k="mr-change">تعديل الخطوة</button><button type="button" class="btn" data-mrdrop="${esc(to)}" data-k="mr-drop">حذف الخطوة</button></div>`:"";
   const chips=ideas.map((t,i)=>`<button type="button" class="ds-c" data-mridea="${esc(t)}" data-k="mri-${i}" aria-pressed="${!!s&&s.t===t}">${esc(t)}</button>`).join("");
   const about=s&&s.c.length?" التي فيها «"+s.c.map(mrLabel).join("» أو «")+"»":"";
-  const hint=s?`في تقرير ${mrMName(to)} ترى عدد الأيام الثقيلة${about} قبل الخطوة وبعدها.`:`يعرض تقرير ${mrMName(to)} هل تغيّر عدد أيامك الثقيلة.`;
+  const hint=s?`في تقرير ${mrMName(to)} ترى عدد الأيام الثقيلة${about} قبل الخطوة وبعدها.`:`يعرض تقرير ${mrMName(to)} هل تغيّر عدد ${top.length?"الأيام الثقيلة التي فيها «"+top.join("» أو «")+"»":"أيامك الثقيلة"}.`;
   return anCard("mr-step","خطوة واحدة لشهر "+mrMName(to),"",`${saved}<p class="ds-dim">${s?"لتغييرها: ":""}${chips?"اضغط على فكرة لحفظها، أو اكتب خطوتك.":"اكتب خطوتك ثم اضغط «حفظ»."}</p>
     ${chips?`<div class="ds-chips" role="group" aria-label="أفكار للخطوة">${chips}</div>`:""}
     <div class="ds-add mr-add"><input class="ds-in" id="mr-step" data-v="${esc(to)}" maxlength="80" dir="auto" autocomplete="off" aria-label="خطوتك"${bad?` aria-invalid="true" aria-describedby="mr-step-err"`:""}
       placeholder="${ideas.length?"أو اكتب خطوتك":"اكتب خطوتك"}" value="${esc(mrDraft[to]||"")}"><button type="button" class="ds-c" data-mrsave="${esc(to)}" data-k="mr-save">حفظ</button></div>
     ${bad?`<p class="mr-bad" id="mr-step-err" role="alert">اكتب خطوتك أولاً.</p>`:""}
     <p class="ds-dim">${esc(hint)}</p>`)}
+/* what is typed and not saved (undefined: nothing). A redraw keeps what is in the box while the cursor is there, so the box is changed with it */
+function mrType(to,v){
+  if(v===undefined)delete mrDraft[to];else mrDraft[to]=v;
+  const x=document.getElementById("mr-step");if(x&&x.dataset.v===to)x.value=v||""}
 async function mrStepPut(to,v){
   const was=mrSteps[to]||null;mrSteps={...mrSteps,[to]:v};
   try{await db.collection("config").doc("monthstep").patch({steps:{[to]:v}},{steps:"map"},{steps:{}});return true}
@@ -140,8 +144,8 @@ async function mrStepPut(to,v){
 async function mrStepSet(to,text,typed){
   const was=mrStepOf(to),old=(mrSteps||{})[to],from=mnyShift(to,-1),t=String(text).replace(/\s+/g," ").trim(),raw=mrDraft[to];
   if(!t){mrBad=to;render();return}
-  /* a redraw keeps what is in the box while the cursor is there, so the box itself is emptied too */
-  const kept=()=>{if(!typed||mrDraft[to]!==raw)return;delete mrDraft[to];const x=document.getElementById("mr-step");if(x&&x.dataset.v===to)x.value=""};
+  /* an idea leaves typed words in the box, unless they are only the step it replaces */
+  const kept=()=>{if(mrDraft[to]===raw&&(typed||was&&raw!==undefined&&raw.trim()===was.t))mrType(to)};
   if(was&&was.t===t){kept();render();return}
   /* from too few rated days no cause is concluded: an edit then keeps the causes the step already has */
   const top=mrRated(from).length>=MR_MIN?mrTopOf(from).map(mrKey):was?was.c:[];
@@ -156,7 +160,7 @@ async function mrStepDrop(to){
   const was=(mrSteps||{})[to];if(!was)return;
   const saved=await mrStepPut(to,null);
   /* what was typed and not saved stays; a box that only repeats the removed step is emptied with it */
-  if(saved&&mrDraft[to]!==undefined&&mrDraft[to].trim()===was.t)delete mrDraft[to];
+  if(saved&&mrDraft[to]!==undefined&&mrDraft[to].trim()===was.t)mrType(to);
   render();
   if(!saved){toast("تعذّر الحفظ، أعد المحاولة");return}
   toast("تم حذف الخطوة"+capHeld(),async()=>{undone(await mrStepPut(to,was));render()})}
@@ -192,9 +196,15 @@ function monthReport(){
 document.addEventListener("click",async e=>{
   const b=e.target.closest&&e.target.closest("#view [data-mridea],#view [data-mrsave],#view [data-mrdrop],#view [data-mredit]");if(!b||!mrSteps)return;
   const d=b.dataset,box=document.getElementById("mr-step"),to=box.dataset.v,key=d.k;mrBad="";
-  /* a double tap on an idea, or Enter held on it, is one press: the second would remove what the first chose */
-  if(d.mridea){const again=mrTap&&mrTap.t===d.mridea&&e.timeStamp-mrTap.at<400;mrTap={t:d.mridea,at:e.timeStamp};if(again)return}
-  if(d.mredit){mrDraft[to]=mrStepOf(to).t;box.value=mrDraft[to];render();const x=document.getElementById("mr-step");x.focus();x.setSelectionRange(x.value.length,x.value.length);return}
+  /* a double tap on an idea, or Enter held on it, is one press. The first one draws the saved step above the ideas, so the second,
+     at the same place of the screen, may land on another button, «حذف الخطوة» too */
+  const twice=e.timeStamp-mrTap.at<400&&(e.detail?Math.hypot(e.clientX-mrTap.x,e.clientY-mrTap.y)<24:key===mrTap.k);
+  if(twice||d.mridea)mrTap={at:e.timeStamp,x:e.clientX,y:e.clientY,k:key};if(twice)return;
+  if(d.mredit){
+    const old=mrDraft[to],t=mrStepOf(to).t;mrType(to,t);render();
+    const x=document.getElementById("mr-step");x.focus();x.setSelectionRange(x.value.length,x.value.length);
+    if(old&&old.trim()&&old.trim()!==t)toast("حلّت الخطوة المحفوظة محل ما كتبته",()=>{mrType(to,old);render()});
+    return}
   if(d.mrdrop)await mrStepDrop(d.mrdrop);
   else if(d.mrsave)await mrStepSet(d.mrsave,box.value,true);
   else if((mrStepOf(to)||{}).t===d.mridea)await mrStepDrop(to);

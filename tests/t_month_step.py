@@ -34,7 +34,7 @@ with page(400,900,build=B) as pg:
     pg.evaluate("dsClose();goView('analytics')"); pg.click("#view [data-antab=report]")
     ok(pg.locator("#view .an-mr-step").count()==1 and "خطوة واحدة لشهر" in card(),"last month's report asks for one step")
     ok(chip().count()==1 and "الرد على العملاء" not in card(),"the ideas are for the cause that came back most")
-    ok("اضغط على فكرة لحفظها" in card() and "أيامك الثقيلة" in card(),"it says that a press saves, and which number is looked at: "+card())
+    ok("اضغط على فكرة لحفظها" in card() and "عدد الأيام الثقيلة التي فيها «قلة النوم»" in card(),"it says that a press saves, and which number is looked at: "+card())
     ok(pg.evaluate("getComputedStyle(document.querySelector('#mr-step'),'::placeholder').color===getComputedStyle(document.querySelector('#view .an-mr-step .ds-dim')).color"),"the hint inside the box is as dark as the other dim text")
     # another device chose a step for one more month, and this page has not heard of it
     far=pg.gh.load_json("config"); far["monthstep"]["steps"]["2000-02"]={"t":"من جهاز آخر","c":[],"d":"2000-02-01"}
@@ -63,6 +63,8 @@ with page(400,900,build=B) as pg:
     ok(until(pg,"document.querySelector('#view .an-mr-step .mr-said').innerText==='أنام قبل الثانية'") and pg.input_value("#mr-step")=="","and the undone words are gone from the card")
     pg.click("#view [data-mredit]")
     ok(pg.input_value("#mr-step")=="أنام قبل الثانية" and pg.evaluate("document.activeElement.id")=="mr-step","the saved step can be put back in the box to be changed")
+    pg.fill("#mr-step","كلام جديد"); pg.click("#view [data-mredit]"); ok(pg.input_value("#mr-step")=="أنام قبل الثانية","also over other words")
+    pg.click("#toast button"); ok(until(pg,"document.querySelector('#mr-step').value==='كلام جديد'") and pg.evaluate("m=>mrDraft[m]",C)=="كلام جديد","which undo brings back")
     pg.fill("#mr-step",""); ok(saved()=="أنام قبل الثانية","an emptied box does not look like no step")
     pg.fill("#mr-step","   "); pg.click("#view [data-mrsave]")
     ok("اكتب خطوتك أولاً" in card() and pg.evaluate("m=>mrSteps[m].t",C)=="أنام قبل الثانية","an empty step is not saved, and it says so under the box")
@@ -105,8 +107,22 @@ with page(400,900,build=B) as pg:
     stored(lambda s:(s.get(C) or {}).get("t")=="أنام مبكرًا","undo brings it back")
     chip().click(); stored(lambda s:(s.get(C) or {}).get("t")==IDEA,"chosen again")
     chip().click(); stored(lambda s:s.get(C) is None,"pressing the chosen idea removes it")
-    pg.wait_for_timeout(450); chip().dblclick(); stored(lambda s:(s.get(C) or {}).get("t")==IDEA,"a double tap chooses it")
-    ok(pg.evaluate("m=>(mrSteps[m]||{}).t",C)==IDEA,"and does not remove it again")
+    # a double tap: two presses at one place of the screen, while the first one moves what is under the finger
+    size=pg.viewport_size; pg.set_viewport_size({"width":360,"height":740})
+    def twice(i,say):
+        pg.wait_for_timeout(450); b=pg.locator("#view [data-mridea]").nth(i); b.evaluate("x=>x.scrollIntoView({block:'center',behavior:'instant'})"); t=b.get_attribute("data-mridea"); at=b.bounding_box()
+        pg.mouse.dblclick(at["x"]+at["width"]/2,at["y"]+at["height"]/2); pg.wait_for_timeout(200)
+        ok(pg.evaluate("m=>(mrSteps[m]||{}).t",C)==t and pg.evaluate("document.activeElement.id")!="mr-step",say)
+    twice(1,"a double tap on the second idea, where the delete button comes, chooses it")
+    twice(0,"and on the first one, with a step already saved")
+    pg.set_viewport_size(size); pg.wait_for_timeout(450)
+    pg.locator("#view [data-mridea]").nth(1).focus(); pg.keyboard.press("Enter"); pg.keyboard.press("Enter")
+    ok(pg.evaluate("m=>(mrSteps[m]||{}).t",C)==pg.locator("#view [data-mridea]").nth(1).get_attribute("data-mridea"),"Enter pressed twice at once chooses it too")
+    pg.wait_for_timeout(450); pg.click("#view [data-mredit]"); chip().click()
+    ok(pg.input_value("#mr-step")=="" and saved()==IDEA,"an idea over a step that was being changed: its words do not stay in the box")
+    pg.click("#toast button"); pg.wait_for_timeout(450); pg.click("#view [data-mredit]")
+    pg.evaluate("()=>{const b=document.querySelector('#view [data-mrdrop]');b.click()}")   # as a phone that leaves the cursor in the box
+    ok(until(pg,"!document.querySelector('#view .an-mr-step .mr-said')") and pg.input_value("#mr-step")=="","nor the words of a removed step")
     pg.evaluate("d=>{window.__one=dsDocs;dsDocs={...dsDocs};for(const k in dsDocs)if((dsDocs[k].sum||{}).k==='heavy')dsDocs[k]={...dsDocs[k],why:{sleep:true,client:true}};mrSteps={};render()}")
     pg.wait_for_timeout(450); chip().click()
     ok(pg.evaluate("m=>mrSteps[m].c.join()",C)=="sleep","causes tie: an idea is looked at for its own cause")
