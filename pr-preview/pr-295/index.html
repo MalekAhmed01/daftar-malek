@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-+mN0fw5yP53mzm1wBYC7NRid518jPEw8LTOx0DEPCoc=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-gyw4eP98C57BKQ2NSK3ykHeW+HY9V7PXoFKledW5iWw=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2991,7 +2991,7 @@ html body #view .rt-sec>h2 .rt-plus{padding:0 14px;border:1px solid var(--line);
     <span class="ed-crumb" id="ed-crumb"></span>
     <small class="ed-count" id="ed-count" hidden></small>
     <div class="ed-par" id="ed-par-row" hidden><div class="note parent-of" id="ed-parent" hidden></div><button class="mini" type="button" id="ed-promote">خليه تاسك أساسي</button></div>
-    <div class="field ed-tf"><label for="f-title">التاسك</label><textarea id="f-title" rows="1" required maxlength="160" placeholder="مثلاً: تسليم فيديو الطعمية"></textarea></div>
+    <div class="field ed-tf"><label for="f-title">التاسك</label><textarea id="f-title" rows="1" required maxlength="160" placeholder="مثلاً: شراء هدية"></textarea></div>
     <div class="field ed-nf" id="notes-wrap"><label for="f-notes" class="ed-sr">ملاحظات</label><textarea id="f-notes" maxlength="1000" rows="1" placeholder="ملاحظات"></textarea></div>
     <div class="ed-subs" id="ed-sublist"></div>
     <div class="ed-more" id="ed-more">
@@ -3573,7 +3573,7 @@ async function calDelete(calId,mid,say){if(!calCfg||!(calId||mid)||movedOn())ret
   catch(_){if(mid)crKeep("del:"+mid,calId);
     if(say&&calId)toast("تم حذف الاجتماع من الدفتر. لم يرد التقويم، وسنحاول حذفه منه لاحقاً.")}
   finally{calBusy--}}
-function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
+function calScript(key){return `// دفتري: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";
 function doPost(e) {
   let d; try { d = JSON.parse(e.postData.contents); } catch (_) { return out({ok:false, err:"bad"}); }
@@ -3867,8 +3867,7 @@ ${done.join("\n")||"مفيش"}`;
 const AI_SYS=`انت «المساعد» جوه دفتر تسكات شخصي. صاحب الدفتر بيستخدمه ينظّم شغله ويومه. بتساعده يقسّم تسكاته وينظّمها ويتابعها، بالمصري، مختصر وواضح.
 قواعد الدفتر:
 - الألوان: red مهم جداً، blue أقل أهمية (الافتراضي)، black ممكن يتأجل. الترتيب: الأحمر، بعده الأزرق، بعده الأسود.
-- شغل العملاء (القسم work) أولوية أولى لما اليوم يتزنق.
-- معاد نومه مش ثابت، فخطة اليوم بتتبني على عدد الساعات من وقت ما صحي. لو مقالش صحي إمتى وقدامه كام ساعة واتطلب منك خطة، اسأله.
+- خطة اليوم بتتبني على عدد الساعات من وقت ما صحي. لو مقالش صحي إمتى وقدامه كام ساعة واتطلب منك خطة، اسأله.
 - خلي بالك من اللي متأجل من أيام، واسأله يتعمل النهارده ولا يتأجل ولا يتشال.
 - التاسك الكبير يتقسم لتسكات فرعية صغيرة واضحة (كل واحدة حاجة تتعمل في قعدة).
 - اليوم بيعرض 5 مهام بالكتير، والباقي تحت «إن بقي وقت». لو طُلبت منك خطة، متحطش في النهارده أكتر من 5.
@@ -4126,7 +4125,7 @@ function goalName(on){const [ty,a,b]=on.split(":");
   if(ty==="task"){const t=tasks.find(x=>x.id===on.slice(5));return t?t.title:"تاسك اتمسح"}
   return on}
 function goalMatch(on){const [ty,a,b]=on.split(":");const ar=s=>LEGACY[s.area]?LEGACY[s.area][0]:s.area;
-  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L?L[1]:""};
+  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L&&L[0]!==s.area?L[1]:""};   // a section from before there were types. The others say nothing about a type
   if(ty==="area")return s=>ar(s)===a;
   if(ty==="kind")return s=>ar(s)===a&&kindOf(s)===b;
   if(ty==="client")return s=>ar(s)==="work"&&(s.client||"")===a;
@@ -8902,7 +8901,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="817678652541";
+const NV_ID="383559641646";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
