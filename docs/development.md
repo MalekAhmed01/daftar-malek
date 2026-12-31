@@ -482,10 +482,12 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - The monthly step (the same tab): one step for the next month, chosen from an idea for the month's named cause or typed. It is kept in
   `config/monthstep` = `{steps: {"<YYYY-MM it is for>": {t, c, d}}}` (`t` the step, `c` the cause keys it was chosen for, `d` the day), changed only
   with `patch()` on that month's entry, and `null` once removed. The newest month's report and the one before it ask for it, from 14 rated days, or
-  when a step is already stored. The report of the month it is for shows the heavy days with each of those causes (all heavy days when there is none)
+  when a step is already stored. The saved step is always shown as text; the box holds only words that are not saved. When causes tie, an idea is stored
+  with its own cause and typed words with all of them. The report of the month it is for shows the heavy days with each of those causes (all heavy days when there is none)
   out of the rated days, before and in that month. It compares the two shares only when the month is over and both months have 14 rated days, calls a
   difference of under two days of that month no clear difference, and claims no cause. With fewer than 14 rated days an edited step keeps the causes
-  it had. Restoring a file into an account adds the steps of the months the account has none for. Tests: `t_month_step*.py`.
+  it had. Restoring a file into an account adds the steps of the months the account has none for,
+  after asking the server (`db.current`). Tests: `t_month_step*.py`.
 - Old sheets also hold `energy`, `mood` (0 or missing: not recorded), `angry`, `av` (it had the nerves button), `spent`, `reasons` and `skip`. Nothing
   asks for them any more, and nothing removes them.
 - The sheet opens any day of the last 30 (not before `since`, not a day the switch was off): the arrows at its top, or «الشيت اليومي» on the

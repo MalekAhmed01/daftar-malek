@@ -72,7 +72,7 @@ function mrNav(m,cur){
 /* ---- the monthly step: one thing chosen from a month's report for the month after it, and looked at in that month's report.
    config/monthstep = {steps:{"YYYY-MM":{t: the step, c: the causes it was chosen for, d: the day it was chosen}}}, null once removed.
    Only the month's own entry is ever written. mrSteps stays null until the answer came: «not loaded» is not «no step» ---- */
-var mrSteps=mrSteps||null,mrDraft=mrDraft||{},mrBad="";
+var mrSteps=mrSteps||null,mrDraft=mrDraft||{},mrBad="",mrTap=null;
 var MR_IDEAS={sleep:["لا عمل بعد الساعة 1 ليلاً","بعد ليلة قصيرة: مهمة واحدة سهلة فقط"],client:["الرد على العملاء في وقتين محددين","جمع التعديلات في رسالة واحدة"],
   money:["طلب نصف المبلغ قبل البدء","يوم ثابت لمتابعة الدفعات"],family:["وقت ثابت للأهل كل أسبوع"],health:["استراحة للعين كل ساعة"],
   delay:["البدء بعشر دقائق من المهمة المؤجلة"],ext:["تجهيز مهمة بديلة لأيام انقطاع الكهرباء"]};
@@ -106,27 +106,32 @@ function mrAfter(m){
     return `<div class="mr-side"><h3 dir="auto">${esc(k?"أيام ثقيلة فيها «"+mrLabel(k)+"»":"الأيام الثقيلة")}</h3>
       <dl><div><dt>${esc(mrMName(prev))}</dt><dd>${a} من ${was.length}</dd></div><div><dt>${esc(mrMName(m))}</dt><dd>${b} من ${now.length}</dd></div></dl>
       ${said?`<p>${esc(said)}</p>`:""}</div>`}).join("");
+  /* no rated day: there are no numbers to say anything about */
+  if(!now.length)return anCard("mr-after","خطوتك لشهر "+mrMName(m),"",`<p class="mr-said" dir="auto">${esc(s.t)}</p>
+    <p class="ds-dim">${esc(running?`لا توجد أيام مسجلة في ${mrMName(m)} بعد. والمقارنة بعد انتهاء الشهر.`:`لا توجد أيام مسجلة في ${mrMName(m)}، فلا تصح المقارنة.`)}</p>`);
   const why=running?"الشهر لم ينته بعد: الأرقام حتى اليوم، والمقارنة بعد انتهائه."
     :!whole?`أيام ${mrMName(prev)} ليست كلها محمّلة هنا، فلا تصح المقارنة.`
     :!enough?`لا تكفي الأيام المسجلة للمقارنة: المطلوب ${MR_MIN} يومًا على الأقل في كل شهر.`
     :"هذه مقارنة فقط، ولا تعني أن الخطوة هي السبب.";
-  const counts=now.length?`<p class="ds-dim">من الأيام المسجلة:</p>${rows}`:`<p class="ds-dim">لا توجد أيام مسجلة في ${esc(mrMName(m))} بعد.</p>`;
-  return anCard("mr-after","خطوتك لشهر "+mrMName(m),"",`<p class="mr-said" dir="auto">${esc(s.t)}</p>${counts}
+  return anCard("mr-after","خطوتك لشهر "+mrMName(m),"",`<p class="mr-said" dir="auto">${esc(s.t)}</p><p class="ds-dim">من الأيام المسجلة:</p>${rows}
     <p class="ds-dim">${esc(why)}${s.d>m+"-01"?" "+esc("اخترت الخطوة يوم "+fmtDay(s.d)+"، والأرقام تشمل أيامًا قبلها."):""}</p>`)}
 // the choice, at the end of the report of month m. top: the causes that month names
 function mrChoose(m,top){
   const to=mnyShift(m,1),s=mrStepOf(to),keys=top.map(mrKey);
   /* one cause: its ideas. Causes that tie: the first idea of each */
   const ideas=keys.length>1?keys.map(k=>(MR_IDEAS[k]||[])[0]).filter(Boolean).slice(0,4):MR_IDEAS[keys[0]]||[];
-  const typed=mrDraft[to]!==undefined?mrDraft[to]:s&&!ideas.includes(s.t)?s.t:"";
+  /* the saved step is always read as text, and the box holds only what is not saved yet: the two can not be taken for each other */
+  const bad=mrBad===to,saved=s?`<p class="ds-dim">الخطوة المحفوظة:</p><p class="mr-said" dir="auto">${esc(s.t)}</p>
+    <div class="mr-acts"><button type="button" class="btn" data-mredit="${esc(to)}" data-k="mr-change">تعديل الخطوة</button><button type="button" class="btn" data-mrdrop="${esc(to)}" data-k="mr-drop">حذف الخطوة</button></div>`:"";
   const chips=ideas.map((t,i)=>`<button type="button" class="ds-c" data-mridea="${esc(t)}" data-k="mri-${i}" aria-pressed="${!!s&&s.t===t}">${esc(t)}</button>`).join("");
   const about=s&&s.c.length?" التي فيها «"+s.c.map(mrLabel).join("» أو «")+"»":"";
-  const hint=s?`في تقرير ${mrMName(to)} ترى عدد الأيام الثقيلة${about} قبل الخطوة وبعدها.`:"اختر خطوة واحدة. ويعرض تقرير الشهر التالي هل تغيّر العدد.";
-  return anCard("mr-step","خطوة واحدة لشهر "+mrMName(to),"",`${chips?`<div class="ds-chips" role="group" aria-label="أفكار للخطوة">${chips}</div>`:""}
-    <div class="ds-add mr-add"><input class="ds-in" id="mr-step" data-v="${esc(to)}" maxlength="80" dir="auto" autocomplete="off" aria-label="خطوتك"
-      placeholder="${ideas.length?"أو اكتب خطوتك":"اكتب خطوتك"}" value="${esc(typed)}"><button type="button" class="ds-c" data-mrsave="${esc(to)}" data-k="mr-save">حفظ</button></div>
-    ${mrBad===to?`<p class="mr-bad" role="alert">اكتب خطوتك أولاً.</p>`:""}
-    <p class="ds-dim">${esc(hint)}</p>${s?`<button type="button" class="btn mr-drop" data-mrdrop="${esc(to)}" data-k="mr-drop">حذف الخطوة</button>`:""}`)}
+  const hint=s?`في تقرير ${mrMName(to)} ترى عدد الأيام الثقيلة${about} قبل الخطوة وبعدها.`:`يعرض تقرير ${mrMName(to)} هل تغيّر عدد أيامك الثقيلة.`;
+  return anCard("mr-step","خطوة واحدة لشهر "+mrMName(to),"",`${saved}<p class="ds-dim">${s?"لتغييرها: ":""}${chips?"اضغط على فكرة لحفظها، أو اكتب خطوتك.":"اكتب خطوتك ثم اضغط «حفظ»."}</p>
+    ${chips?`<div class="ds-chips" role="group" aria-label="أفكار للخطوة">${chips}</div>`:""}
+    <div class="ds-add mr-add"><input class="ds-in" id="mr-step" data-v="${esc(to)}" maxlength="80" dir="auto" autocomplete="off" aria-label="خطوتك"${bad?` aria-invalid="true" aria-describedby="mr-step-err"`:""}
+      placeholder="${ideas.length?"أو اكتب خطوتك":"اكتب خطوتك"}" value="${esc(mrDraft[to]||"")}"><button type="button" class="ds-c" data-mrsave="${esc(to)}" data-k="mr-save">حفظ</button></div>
+    ${bad?`<p class="mr-bad" id="mr-step-err" role="alert">اكتب خطوتك أولاً.</p>`:""}
+    <p class="ds-dim">${esc(hint)}</p>`)}
 async function mrStepPut(to,v){
   const was=mrSteps[to]||null;mrSteps={...mrSteps,[to]:v};
   try{await db.collection("config").doc("monthstep").patch({steps:{[to]:v}},{steps:"map"},{steps:{}});return true}
@@ -135,10 +140,13 @@ async function mrStepPut(to,v){
 async function mrStepSet(to,text,typed){
   const was=mrStepOf(to),old=(mrSteps||{})[to],from=mnyShift(to,-1),t=String(text).replace(/\s+/g," ").trim(),raw=mrDraft[to];
   if(!t){mrBad=to;render();return}
-  const kept=()=>{if(typed&&mrDraft[to]===raw)delete mrDraft[to]};
+  /* a redraw keeps what is in the box while the cursor is there, so the box itself is emptied too */
+  const kept=()=>{if(!typed||mrDraft[to]!==raw)return;delete mrDraft[to];const x=document.getElementById("mr-step");if(x&&x.dataset.v===to)x.value=""};
   if(was&&was.t===t){kept();render();return}
   /* from too few rated days no cause is concluded: an edit then keeps the causes the step already has */
-  const c=mrRated(from).length>=MR_MIN?mrTopOf(from).map(mrKey):was?was.c:[];
+  const top=mrRated(from).length>=MR_MIN?mrTopOf(from).map(mrKey):was?was.c:[];
+  /* causes that tie: an idea is for one of them, and is looked at for that one only */
+  const own=top.filter(k=>(MR_IDEAS[k]||[]).includes(t)),c=own.length?own:top;
   const saved=await mrStepPut(to,{t,c,d:evWd()});
   if(saved)kept();
   render();
@@ -182,17 +190,21 @@ function monthReport(){
     ${asked?card("mr-buys","المشتريات",mrBuys(past,heavy)):""}
     ${said.length?card("mr-words",top.length?"بكلماتك عن: "+top.join("، "):"بكلماتك",said.map(d=>`<blockquote><small>${esc(fmtDay(d))}</small><p dir="auto">${esc(dsDocs[d].sum.why)}</p></blockquote>`).join("")):""}${choose()}</div>`}
 document.addEventListener("click",async e=>{
-  const b=e.target.closest&&e.target.closest("#view [data-mridea],#view [data-mrsave],#view [data-mrdrop]");if(!b||!mrSteps)return;
+  const b=e.target.closest&&e.target.closest("#view [data-mridea],#view [data-mrsave],#view [data-mrdrop],#view [data-mredit]");if(!b||!mrSteps)return;
   const d=b.dataset,box=document.getElementById("mr-step"),to=box.dataset.v,key=d.k;mrBad="";
+  /* a double tap on an idea, or Enter held on it, is one press: the second would remove what the first chose */
+  if(d.mridea){const again=mrTap&&mrTap.t===d.mridea&&e.timeStamp-mrTap.at<400;mrTap={t:d.mridea,at:e.timeStamp};if(again)return}
+  if(d.mredit){mrDraft[to]=mrStepOf(to).t;box.value=mrDraft[to];render();const x=document.getElementById("mr-step");x.focus();x.setSelectionRange(x.value.length,x.value.length);return}
   if(d.mrdrop)await mrStepDrop(d.mrdrop);
   else if(d.mrsave)await mrStepSet(d.mrsave,box.value,true);
   else if((mrStepOf(to)||{}).t===d.mridea)await mrStepDrop(to);
   else await mrStepSet(to,d.mridea);
+  if(mrBad){document.getElementById("mr-step").focus();return}   // something has to be written there
   /* the page was redrawn: the focus goes back to what was pressed, or to the save button when that one is gone (the box would open a phone's keyboard) */
   const again=document.querySelector('#view [data-k="'+key+'"]')||document.querySelector('#view [data-k="mr-save"]');if(again)again.focus({preventScroll:true})});
 document.addEventListener("input",e=>{
   if(e.target.id!=="mr-step")return;mrDraft[e.target.dataset.v]=e.target.value;
-  if(mrBad){mrBad="";const x=document.querySelector("#view .mr-bad");if(x)x.remove()}});
+  if(mrBad){mrBad="";e.target.removeAttribute("aria-invalid");e.target.removeAttribute("aria-describedby");const x=document.querySelector("#view .mr-bad");if(x)x.remove()}});
 document.addEventListener("keydown",e=>{
   if(e.target.id!=="mr-step"||e.key!=="Enter"||e.isComposing||!mrSteps)return;e.preventDefault();mrStepSet(e.target.dataset.v,e.target.value,true)});
 document.addEventListener("click",e=>{
