@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-9gZ303jWIKD/u4tDtorucGw3fFod6RJKLyXKmd2C8pc=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-mCvqdttMd9pvj3Q9FqCZeoPzDLIengFIKbuLd1ygP7M=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2308,7 +2308,7 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 /* one client's page (45_shared_client.js) */
 #sh .sh-back{align-self:flex-start;padding-inline:0}#sh .sh-switch{margin:0}#sh .sh-client>form+h3{margin-top:16px}
 #sh .sh-list li:has(>.sh-open){display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0}
-.sh-open{flex:1 1 200px;min-width:0;min-height:44px;display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:start;font:inherit;color:inherit;background:none;border:0;padding:4px 0}button.sh-open{cursor:pointer}
+.sh-open{flex:1 1 200px;min-width:0;min-height:44px;display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:start;font:inherit;color:inherit;background:none;border:0;padding:4px 0}button.sh-open{cursor:pointer;position:relative;padding-inline-end:28px}.sh-sign{position:absolute;inset-inline-end:4px;top:50%;margin-top:-8px;color:var(--muted)}#sh input::placeholder{color:var(--muted)}
 @media(hover:hover){button.sh-open:hover .sh-n{color:var(--accent)}}.sh-open small,.sh-stage{font-size:13px;font-weight:400;color:var(--muted)}.sh-items .sh-n{font-size:15px}
 .sh-acts{display:flex;gap:8px;align-items:center}#sh[aria-busy=true] :is(.sh-acts,.sh-items .mini){opacity:.55;transition:opacity .2s .3s}.sh-late{color:var(--red);font-weight:500}
 #sh select{box-sizing:border-box;min-height:44px;max-width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 12px}#sh select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -8822,6 +8822,8 @@ const NEWS=[
 ,{id:"2026-12-30-month-report",items:["في «التحليلات» تبويب جديد: «تقرير الشهر»، يعرض أكثر ما أثقل أيامك وما ساعدك خلال الشهر."]}
 ,{id:"2026-12-31-month-step",items:["في «تقرير الشهر» يمكنك اختيار خطوة واحدة للشهر التالي، من الاقتراحات أو بكتابتك.","ويعرض تقرير ذلك الشهر خطوتك، مع عدد الأيام الثقيلة قبلها وبعدها."]}
 ,{id:"2026-12-31-new-account-types",items:["المهمة الشخصية التي تختار لها «من غير نوع» تبقى بدون نوع، ولا تظهر تحت «عيلة ومشاوير»."]}
+,{id:"2026-12-31-shared-space-review",items:["في «المشتركون»: رسالة التسليم فيها الآن زر «رجوع»، فيمكنك التراجع فوراً إذا ضغطت بالخطأ.","عند فتح رابط دعوة تقرأ من دعاك وإلى أي مساحة قبل تسجيل الدخول."]}
+,{id:"2027-01-01-undo-a-delivery-day",items:["في اتفاقات العملاء: إذا تراجعت عن تغيير يوم التسليم، يعود اليوم السابق ويبقى."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -8861,7 +8863,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="981085269725";
+const NV_ID="171360382341";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -10316,7 +10318,9 @@ async function dealDay(id,v){
   const name=cname(t.client),list=dealsOf(name),to=dealFor(list,v),a=document.activeElement,k=[...a.attributes].find(x=>/^data-(dl|fold)/.test(x.name)),keep=dlKeep(a,name);
   const okk=await write(id,{deliveredOn:v});render();
   if(a!==document.body&&document.activeElement===document.body){const n=k&&document.querySelector(`[${k.name}="${CSS.escape(k.value)}"]`);if(n)n.focus({preventScroll:true});else keep()}
-  if(okk)toast((!to?"تم تغيير يوم التسليم، وهو قبل أول اتفاق، لذلك لا يُحسب":to!==dealFor(list,was)?"تم تغيير يوم التسليم، وانتقل إلى اتفاق آخر":"تم تغيير يوم التسليم")+capHeld(),async()=>{const c=tasks.find(x=>x.id===id);if(c&&c.deliveredOn===v&&await write(id,{deliveredOn:was}))render()})}
+  if(okk)toast((!to?"تم تغيير يوم التسليم، وهو قبل أول اتفاق، لذلك لا يُحسب":to!==dealFor(list,was)?"تم تغيير يوم التسليم، وانتقل إلى اتفاق آخر":"تم تغيير يوم التسليم")+capHeld(),async()=>{const c=tasks.find(x=>x.id===id);if(!c||c.deliveredOn!==v||!await write(id,{deliveredOn:was}))return;
+    /* a redraw keeps what is in the field while the cursor is there, and leaving it would save the undone day again */
+    const f=document.getElementById("dl-day-"+id);if(f&&f.value===v){f.value=was;pkSync()}render()})}
 /* a day chosen in the picker is saved at once. A typed one (.pk-typing) passes through other whole days, and a redraw loses the place in the field:
    it is saved with Enter or on leaving, a moment later, so the press that left the field still finds its button */
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.dlday&&!t.classList.contains("pk-typing"))dealDay(t.dataset.dlday,t.value)});
@@ -11437,7 +11441,8 @@ var shS={uid:null,      // whose rows are on the screen
   drafts:{},             // {id: edit}: the forms that were opened and neither saved nor cancelled (45_shared_client.js)
   kept:null,             // the session ended: {uid, typed, drafts, ids, edit} wait for the same person
   from:{},               // {id: the stage a video had before I finished it}
-  check:null,            // after a save with no answer: {yes, note}: did it happen after all? note: what it said, to take back
+  checks:[],             // after a save with no answer, or one refused because it may be there already: [{yes}]: did it happen after all?
+  noteOf:null,           // the check whose save the note is about: only that one takes it back
   edit:null, tab:"", arch:null,   // of one client's page (45_shared_client.js), and the archived ones
   off:"", note:"", at:"", seen:"", told:"",   // note: what went wrong, at: the line or row it is about ("" = the top), seen: the last one that was in sight, told: the last one a message said
   busy:"", panel:"", ask:"", link:{}, ids:{}, focus:"", html:""};
@@ -11477,11 +11482,11 @@ async function shPeek(token){let r;
   try{r=await sbFetch(SB_URL+"/rest/v1/rpc/project_invite_peek",{method:"POST",cache:"no-store",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token})})}catch(_){throw new Error("net")}
   return shAnswer(r)}
 /* a message that is not about one line or row: at the top */
-const shSay=note=>{shS.note=note;shS.at=""};
+const shSay=note=>{shS.note=note;shS.at="";shS.noteOf=null};
 /* drawn at once: a form of the last account must not be there to send in the name of the next, nor a message made of its data.
    mine: the session ended, and nobody signed out here. What was typed is off the page too, and comes back if the same person signs in (shPullOnce) */
 const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit};
-  Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},check:null,edit:null,tab:"",arch:null});shRepaint()};
+  Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},checks:[],noteOf:null,edit:null,tab:"",arch:null});shRepaint()};
 /* the session ended. In the beta the notebook's own sign-in opens over the page */
 function shOver(){if(sbDb()){sbNeedLogin();return}
   sbSess=null;sbLS.set(SB_SESS,null);shForget(true);shSay(SH_ERR.auth)}
@@ -11507,9 +11512,10 @@ async function shPullOnce(){
         bad=e;keep(p);if(e.message==="net"||e.wait)todo.splice(0).forEach(keep)}}));
       if(!sbSess||sbSess.user.id!==uid||shS.uid!==uid)return;   // signed out while this was on its way
       if(bad&&list.some(p=>!p.parent_id&&!st[p.id])){Object.assign(shS.st,st);throw bad}   // a space itself is missing: what did arrive is kept for the next time
+      if(shS.left&&!shS.busy&&list.some(p=>p.id===shS.left))shS.left="";   // still in it, or in it again
       const lost=(shS.list||[]).find(p=>!p.parent_id&&p.id!==shS.left&&!list.some(q=>q.id===p.id));
       shS.list=list;shS.st=st;shLanded();
-      const c=shS.check;shS.check=null;if(c&&c.yes()&&shS.note===c.note)shS.note="";   // not the note of something that was pressed since
+      for(const c of shS.checks.splice(0))if(c.yes()&&shS.noteOf===c)shS.note="";   // not the note of something that was pressed since
       const words=shEditGone(!!lost);
       if(lost)shSay(`لم تعد مساحة «${shBdi(lost.name)}» متاحة لك: أزالك صاحبها منها أو أغلقها.${words}`);
       if(bad)throw bad}
@@ -11532,6 +11538,8 @@ function shLanded(){for(const [k,d] of Object.entries(shS.ids))if(shS.list.some(
   if((shS.typed[d.input]||"").trim()===d.name)delete shS.typed[d.input];
   if(k==="space"&&shClient){shClient="";routeSync(false)}   // made after losing the space of the client in the address: it opens on its own list
   if(d.note&&shS.note===d.note&&shS.at===k)shS.note="";toast(`تمت إضافة «${d.name}»`)}}   // the note may be about something pressed since
+/* sent again after an answer that was lost, a save is refused with these: the list says which it was */
+const SH_MAYBE=["net","server","changed","gone","not_yours"];
 /* one change at a time. what = which button is working; check(): with no answer, does the list say that it happened? */
 async function shSave(what,fn,args,ok,check,at){
   at=at||"";if(shS.busy)return;shS.busy=what;
@@ -11541,22 +11549,25 @@ async function shSave(what,fn,args,ok,check,at){
   catch(e){
     if(e.message==="auth"){if(shS.uid)shOver()}
     else{if(e.message==="invite_dead"&&shS.inv)shS.inv.info=null;
-      if(e.message!=="other"){shS.note=SH_ERR[e.message];shS.at=at;if(e.message==="net")shS.check=check?{yes:check,note:shS.note}:null;if(shS.ids[what])shS.ids[what].note=shS.note}
+      if(e.message!=="other"){shS.note=SH_ERR[e.message];shS.at=at;const c=check&&SH_MAYBE.includes(e.message)?{yes:check}:null;shS.noteOf=c;if(c)shS.checks.push(c);if(shS.ids[what])shS.ids[what].note=shS.note}
       if(e.message==="changed"){const old=shS.st[args.p_project||args.p_id];if(old)old.rev=null}   // our copy is old, whatever the list says: read it again
-      await shPull(true);if(e.message==="other")shSay(SH_ERR.other)}}
+      await shPull(true);if(e.message==="other")shSay(SH_ERR.other);
+      /* they went to another page meanwhile: a save that failed is not kept for when they come back */
+      if(view!=="shared"&&shS.note){const x=document.createElement("div");x.innerHTML=shS.note;toast(x.textContent)}}}
   shS.busy="";shEditGone();shRepaint()}
 /* sent again with the same words it keeps its id, so a save whose answer was lost never makes two */
 function shNew(key,input,name,args,fn,make){name=name.trim();
   const d=shS.ids[key],id=d&&d.name===name?d.id:crypto.randomUUID();shS.ids[key]={id,name,input};
   return shSave(key,fn||"project_save",make?make(id,name):{p_id:id,p_name:name,...args},null,()=>!shS.ids[key],key)}
-const shWaitSay=()=>{if(window.toastUndo&&!$("#toast").hidden)return;   // the undo of a delete is the only way back
+const shWaitSay=()=>{if(window.toastUndo&&!window.toastUndo.fn.light&&!$("#toast").hidden)return;   // the undo of a delete is the only way back; light: there is another
   toast("انتظر حتى يكتمل الحفظ، ثم اضغط مرة أخرى")};
 
 /* ---------- drawing ---------- */
-const shBtn=(act,label,id="",cls="btn")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}">${label}</button>`;
+/* about: which one it is about, for who hears the button and does not see its row */
+const shBtn=(act,label,id="",cls="btn",about="")=>`<button type="button" class="${cls}" data-sh="${act}" data-id="${esc(id)}"${about?` aria-label="${label}: ${esc(about)}"`:""}>${label}</button>`;
 const shGo=(what,label,busy,cls="btn primary")=>`<button class="${cls}" type="submit" id="sh-go-${esc(what)}" aria-disabled="${shS.busy===what}">${shS.busy===what?busy:label}</button>`;
 /* «sure?» in place, before anything that takes something from somebody */
-const shAsk=(key,label,q,yes)=>shS.ask===key?`<span class="sh-ask"><span>${q}</span>${shBtn("yes",yes,key,"btn danger")}${shBtn("no","إلغاء",key)}</span>`:shBtn("ask",label,key,"mini");
+const shAsk=(key,label,q,yes,about)=>shS.ask===key?`<span class="sh-ask"><span>${q}</span>${shBtn("yes",yes,key,"btn danger")}${shBtn("no","إلغاء",key)}</span>`:shBtn("ask",label,key,"mini",about);
 /* the switch at the top of the two clients pages */
 function shSwitch(on){if(!shS||!SB_URL||shAlone)return "";
   return `<div class="segs sh-switch" role="group" aria-label="أي عملاء">${[["clients","عملائي"],["shared","المشتركون"]].map(([k,n])=>`<button type="button" data-nav="${esc(k)}" aria-pressed="${k===on}">${n}</button>`).join("")}</div>`}
@@ -11569,13 +11580,13 @@ const shLogin=label=>document.getElementById("bt-login")?"":`<form class="sh-for
   <label>البريد الإلكتروني<input id="sh-email" type="email" dir="ltr" autocomplete="username" required></label>
   <label>كلمة المرور<input id="sh-pw" type="password" dir="ltr" autocomplete="current-password" required></label>
   ${shGo("login",label,"جارٍ الدخول…")}</form>`;
-const shMe=`<label>اسمك كما يعرفه شريكك<input id="sh-me" maxlength="40" autocomplete="given-name" required></label>`;
+const shMe=`<label>اسمك كما يعرفه شريكك<input id="sh-me" maxlength="40" autocomplete="given-name" required><small>يظهر لكل من في المساحة، ولا يمكن تغييره لاحقاً.</small></label>`;
 const shAccount=()=>sbSess&&!sbDb()?`<p class="note sh-acc"><span>الحساب: <bdi dir="ltr">${esc(sbSess.user.email)}</bdi></span>${shBtn("logout","تسجيل الخروج","","mini")}</p>`:"";
 const shCard=x=>`<section class="section sh-card">${x}</section>`;
 function shView(){
   const body=!SB_URL?shCard(`<p>العملاء المشتركون غير متاحين في هذه النسخة.</p>`):
     shInvite?shInviteView():
-    !sbSess?shCard(`<h2>${shAlone?"تسجيل الدخول":"العملاء المشتركون"}</h2><p>عملاء تعمل عليهم مع شريكك، ويراهم كلاكما. الدخول بحسابك.</p>${shNote()}${shLogin("دخول")}<p class="note">ليس لديك حساب؟ اطلبه ممن دعاك.</p>`):
+    !sbSess?shCard(`<h2>${shAlone?"تسجيل الدخول":"العملاء المشتركون"}</h2><p>عملاء تعمل عليهم مع شريكك، ويراهم كلاكما. الدخول بحسابك.</p>${shNote()}${shLogin("دخول")}<p class="note">ليس لديك حساب؟ اطلبه من مالك، فهو من ينشئ الحسابات.</p>`):
     !shS.list?shCard(shNote()||`<p>جارٍ التحميل…</p>`)+shAccount():
     !shSpaces().length?shCard(`<h2>مساحة مشتركة جديدة</h2><p>مكان واحد لعملاء تعمل عليهم مع شريكك. بعدها ترسل إليه رابط الدعوة.</p>${shNote()}
       <form class="sh-form" id="sh-create"><label>اسم المساحة<input id="sh-name" maxlength="120" placeholder="مثال: عملاء الفيديو" required></label>${shMe}
@@ -11591,9 +11602,9 @@ function shInviteView(){
   const {by,project,expires_at}=v.info,mine=shS.list&&shSpaces().find(p=>p.role==="owner"&&shS.st[p.id].invite&&+new Date(shS.st[p.id].invite.expires_at)===+new Date(expires_at));
   if(mine)return shCard(`<h2>هذا رابطك إلى ${shBdi(project)}</h2><p>أرسله إلى شريكك ليفتحه بحسابه. ما زال صالحاً حتى ${shDay(expires_at)}.</p>${shBtn("home","متابعة","","btn primary")}`);
   return shCard(`<p class="sh-by">دعوة من ${shBdi(by)} إلى مساحة</p><h2>${shBdi(project)}</h2>
-    <dl><dt>سترى وتكتب في</dt><dd>عملاء هذه المساحة، واتفاقاتها، وعملها</dd><dt>لن ترى</dt><dd>أي شيء آخر من دفتر ${shBdi(by)}، ولن يرى أحد دفترك</dd></dl>${shNote()}
-    ${sbSess?`<form class="sh-form" id="sh-join">${shMe}<div class="sh-row">${shGo("join","قبول الدعوة","جارٍ الحفظ…")}${shBtn("home","ليس الآن")}</div></form>`
-      :`${shLogin("متابعة")}<p class="note">الحساب ليعرف كل منكما من كتب ماذا. ليس لديك حساب؟ اطلبه من ${shBdi(by)}.</p>`}
+    <dl><dt>سترى وتكتب في</dt><dd>عملاء هذه المساحة وعملها</dd><dt>لن ترى</dt><dd>أي شيء آخر من دفتر ${shBdi(by)}، ولن يرى أحد دفترك</dd></dl>${shNote()}
+    ${sbSess?`<form class="sh-form" id="sh-join">${shMe}${sbDb()?`<p class="note">ستنضم بحساب <bdi dir="ltr">${esc(sbSess.user.email)}</bdi>. إن لم يكن حسابك، فاخرج منه أولاً من «حسابي».</p>`:""}<div class="sh-row">${shGo("join","قبول الدعوة","جارٍ الحفظ…")}${shBtn("home","ليس الآن")}</div></form>`
+      :`${shLogin("متابعة")}<p class="note">الحساب ليعرف كل منكما من كتب ماذا. ليس لديك حساب؟ اطلبه من مالك، فهو من ينشئ الحسابات.</p>`}
     <p class="note">الدعوة لشخص واحد، وصالحة حتى ${shDay(expires_at)}.</p>`)+shAccount()}
 function shSpace(p){
   const st=shS.st[p.id],cl=shS.list.filter(c=>c.parent_id===p.id),on=st.members.filter(m=>!m.removed),others=on.filter(m=>m.id!==st.me),open=shS.panel===p.id;
@@ -11610,14 +11621,14 @@ function shLeft(p,who){const n=shS.list.filter(c=>c.parent_id===p.id&&shS.st[c.i
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
   return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>
-      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة"):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
-    ${own?`<h3>رابط الدعوة</h3>${link?`<p>لشخص واحد، وصالح حتى ${shDay(inv.expires_at)}. الدخول بحساب.</p><input class="sh-link" id="sh-link" dir="ltr" readonly aria-label="رابط الدعوة" value="${esc(link)}">
+      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة",m.name):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
+    ${own?`<h3>رابط الدعوة</h3><p>يحتاج شريكك إلى حساب أولاً. مالك هو من ينشئ الحسابات.</p>${link?`<p>لشخص واحد، وصالح حتى ${shDay(inv.expires_at)}.</p><input class="sh-link" id="sh-link" dir="ltr" readonly aria-label="رابط الدعوة" value="${esc(link)}">
         <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
       :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
-      :`<p>لشخص واحد، وصالح لمدة 7 أيام. الدخول بحساب.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,"btn primary")}`}`:""}</div>`}
+      :`<p>لشخص واحد، وصالح لمدة 7 أيام.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,"btn primary")}`}`:""}</div>`}
 /* the boxes a person types in. An id says whose words it holds (which client, which item), so they never land in another one's box */
 const SH_BOXES="#sh input:not([readonly]),#sh form select";
-document.addEventListener("input",e=>{if(e.target.matches(SH_BOXES)&&e.target.id!=="sh-pw")shS.typed[e.target.id]=e.target.value});
+document.addEventListener("input",e=>{if(e.target.matches(SH_BOXES)&&e.target.id!=="sh-pw")shS.typed[e.target.id]=e.target.value;shAway()});
 /* draws only what changed, and keeps what is being typed and where the keyboard is */
 function shPaint(v){
   if(!shS)return;   // the first render runs before this file
@@ -11629,9 +11640,10 @@ function shPaint(v){
     const at=a?a.id?"#"+CSS.escape(a.id):a.dataset.sh?`[data-sh="${a.dataset.sh}"][data-id="${CSS.escape(a.dataset.id)}"]`:"":"";
     let sel=null;try{sel=a&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null}catch(_){}
     v.innerHTML=shS.html=html;
-    for(const e of v.querySelectorAll(SH_BOXES)){const x=vals[e.id];if(x===undefined)continue;
+    for(const e of v.querySelectorAll(SH_BOXES)){const x=vals[e.id];if(x===undefined||e.tagName==="SELECT"&&!(e.id in shS.typed))continue;   // a choice nobody made follows the news: «everybody» was other people a moment ago
       if(e.tagName==="SELECT"&&![...e.options].some(o=>o.value===x)){delete shS.typed[e.id];toast("من اخترته لم يعد في المساحة. اختر المسؤول مرة أخرى.")}else e.value=x}
-    const f=at&&(v.querySelector(at)||v.querySelector(SH_TAB));if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}}
+    const f=at&&(v.querySelector(at)||v.querySelector(SH_TAB));if(f){f.focus({preventScroll:true});if(sel)try{f.setSelectionRange(...sel)}catch(_){}}
+    shAway()}
   const typing=v.contains(document.activeElement)&&document.activeElement.matches("input,select")?document.activeElement:null;
   if(shS.note!==shS.seen){const n=shS.note&&v.querySelector(".sh-warn[role=alert]"),r=n&&n.getBoundingClientRect();
     /* off the screen: brought into sight, but not away from a box that is being typed in, unless it is about that box. Then a message says it, and it comes when the typing ends */
@@ -11675,7 +11687,9 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.closest("#sh
       if(!sbStored()&&sbSess===s)shSay("ذاكرة المتصفح ممتلئة، فستحتاج إلى الدخول مرة أخرى عند فتح الصفحة.")}
     catch(x){shSay(x.message==="bad"?"البريد أو كلمة المرور غير صحيحة.":x.message==="rate"?"محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.":x.message==="other"?"الخادم لا يستجيب الآن. أعد المحاولة بعد قليل.":"تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة.")}
     shS.busy="";shRepaint()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&view==="shared"&&(shS.ask||$("#sh-item,#sh-rename"))&&!document.getElementById("pk")){if(shS.busy){shWaitSay();return}shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
+/* asked before any window or menu has closed itself: the same Escape does not also close the form under it (also «back» on a phone, which sends one) */
+let shEsc=false;addEventListener("keydown",e=>{if(e.key==="Escape")shEsc=!keysBusy()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&shEsc&&!e.defaultPrevented&&view==="shared"&&(shS.ask||$("#sh-item,#sh-rename"))&&!document.getElementById("pk")){if(shS.busy){shWaitSay();return}shS.ask?SH_DO.no(shS.ask):SH_DO["edit-no"]();shRepaint()}});
 document.addEventListener("focusout",()=>{if(view==="shared"&&shS.note!==shS.seen)setTimeout(shRepaint,0)});   // an error that waited for the typing to end
 document.addEventListener("visibilitychange",()=>{if(shOn())shPull()});
 addEventListener("online",()=>{if(shOn())shPull()});
@@ -11737,7 +11751,7 @@ function shEditGone(now){if(shS.busy&&!now)return "";let said=false;const words=
 /* a client in the list of its space */
 function shClientRow(c){const st=shS.st[c.id],open=st?shOpenItems(st):[],n=open[0];
   return `<li><button type="button" class="sh-open" data-sh="open" data-id="${esc(c.id)}"><span class="sh-n">${shBdi(c.name)}</span>
-    ${st?`<small>${shOpenCount(open.length)}</small>${n?`<small>التالي: ${shBdi(n.title)} · ${shWho(st,n)}${n.due_on?" · "+esc(fmtShort(n.due_on)):""}</small>`:""}`:""}</button></li>`}
+    ${st?`<small>${shOpenCount(open.length)}</small>${n?`<small>التالي: ${shBdi(n.title)} · ${shWho(st,n)}${n.due_on?" · "+esc(fmtShort(n.due_on)):""}</small>`:""}`:""}${shSign()}</button></li>`}
 
 function shClientView(){
   const c=shS.list.find(p=>p.id===shClient&&p.parent_id),st=c&&shS.st[c.id],back=shBtn("all","‹ كل العملاء","","mini sh-back");
@@ -11761,11 +11775,11 @@ function shItemRow(st,i){
   const mine=shMine(st,i),S=shStages(),late=i.due_on&&i.due_on<today(),v=i.kind==="video";
   if(mine&&shS.edit&&shS.edit.what==="item"&&shS.edit.id===i.id)return `<li>${shItemForm(st,i)}</li>`;
   const text=`<span class="sh-n">${shBdi(i.title)}</span><small>${shWho(st,i)} · <span${late?' class="sh-late"':""}>${shDue(i)}${late?" (متأخر)":""}</span>${shEditKept(i.id)?" · تعديل غير محفوظ":""}</small>`;
-  return `<li>${mine?`<button type="button" class="sh-open" data-sh="edit" data-id="${esc(i.id)}" title="تعديل">${text}</button>`:`<div class="sh-open">${text}</div>`}
+  return `<li>${mine?`<button type="button" class="sh-open" data-sh="edit" data-id="${esc(i.id)}" title="تعديل">${text}${shSign(true)}</button>`:`<div class="sh-open">${text}</div>`}
     ${mine?`<span class="sh-acts">${v?`<select id="sh-st-${esc(i.id)}" data-shstage="${esc(i.id)}" aria-label="مرحلة ${esc(i.title)}">${["todo","doing","draft","changes"].map(k=>`<option value="${esc(k)}"${k===i.stage?" selected":""}>${S[k]}</option>`).join("")}</select>`:""}
-      ${shBtn("finish",v?"تم التسليم":"تمت",i.id)}</span>`:`<small class="sh-stage">${v?S[i.stage]||"":"مفتوحة"}</small>`}${shHere(i.id)}</li>`}
+      ${shBtn("finish",v?"تم التسليم":"تمت",i.id,"btn",i.title)}</span>`:`<small class="sh-stage">${v?S[i.stage]||"":"مفتوحة"}</small>`}${shHere(i.id)}</li>`}
 function shDoneRow(st,i){const S=shStages();
-  return `<li><div class="sh-open"><span class="sh-n">${shBdi(i.title)}</span><small>${i.kind==="video"?"فيديو":"مهمة"} · ${S[i.stage]||""} ${esc(fmtShort(i.done_on))} · ${shPerson(st,i.done_by)}</small></div>${shMine(st,i)?shBtn("reopen","تراجع",i.id,"mini"):""}${shHere(i.id)}</li>`}
+  return `<li><div class="sh-open"><span class="sh-n">${shBdi(i.title)}</span><small>${i.kind==="video"?"فيديو":"مهمة"} · ${S[i.stage]||""} ${esc(fmtShort(i.done_on))} · ${shPerson(st,i.done_by)}</small></div>${shMine(st,i)?shBtn("reopen","تراجع",i.id,"mini",i.title):""}${shHere(i.id)}</li>`}
 /* what I typed stays when the partner saved first: theirs is shown beside it, and saving again is on purpose */
 function shItemForm(st,i){
   const v=i.kind==="video",all=shActive(st),on=shHolders(st,i),many=!v&&all.length>1,now=on.length===1?on[0]:many&&on.length===all.length?"all":"keep",e=shS.edit,
@@ -11773,16 +11787,22 @@ function shItemForm(st,i){
   return `<form class="sh-form sh-ed" id="sh-item"><label>العنوان<input id="sh-it-${esc(i.id)}" name="t" maxlength="200" value="${esc(i.title)}" required></label>
     <div class="sh-two"><label>المسؤول<select id="sh-iw-${esc(i.id)}" name="w">${now==="keep"?opt("keep",on.length?on.map(a=>esc(all.find(m=>m.id===a).name)).join(" و"):"بلا مسؤول"):""}${all.map(m=>opt(m.id,esc(m.name))).join("")}${many?opt("all","الجميع، ويكفي أن ينجزها واحد"):""}</select></label>
     <label>${v?"موعد التسليم":"الموعد"}<input id="sh-id-${esc(i.id)}" name="d" type="date" value="${esc(i.due_on||"")}"></label></div>
+    <p class="note sh-away" role="status" hidden>بعد الحفظ ينتقل العمل إلى من اخترته، ولن تستطيع التعديل عليه إلا إذا أعاده إليك.</p>
     ${e.was!==i.rev?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(i.title)} · ${shWho(st,i)} · ${shDue(i)}</p>`:""}
     ${shEditBack()}${shHere(i.id)}<div class="sh-row">${shGo("item","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}${shAsk("item-del|"+i.id,"حذف","يختفي عند الجميع.","تأكيد الحذف")}</div></form>`}
+/* the form hands it to somebody else: after that only they can change it, also for the owner of the space */
+function shAway(){const p=document.querySelector("#sh-item .sh-away");if(!p)return;const s=document.querySelector("#sh-item [name=w]"),st=shS.st[(shS.edit||{}).p];
+  p.hidden=!st||["all","keep",st.me].includes(s.value)}
+/* what a press on a row does: opens it, or edits it */
+function shSign(edit){return `<svg class="sh-sign" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${edit?"M4 20h4L19 9l-4-4L4 16zM13 7l4 4":"m14 6-6 6 6 6"}"/></svg>`}
 /* the owner's archived clients, under the list of the space */
 function shArchive(p){
   if(p.role!=="owner")return "";const a=shS.arch;
-  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini")}</li>`).join("")}</ul>`}</div>`}
+  return `<div class="sh-arch">${shBtn("arch",a?"إخفاء المؤرشف":"العملاء المؤرشفون",p.id,"mini")}${shHere("arch")}${!a?"":!a.length?`<p class="note">لا يوجد عملاء مؤرشفون.</p>`:`<ul class="sh-list sh-items">${a.map(c=>`<li><div class="sh-open"><span class="sh-n">${shBdi(c.name)}</span></div>${shBtn("unarchive","استعادة",c.id,"mini",c.name)}</li>`).join("")}</ul>`}</div>`}
 
-function shStage(id,to,msg,saved){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
+function shStage(id,to,msg,saved,undo){const f=shItem(id);if(!f)return;const from=f.i.stage,d=shS.drafts[id],rev=f.i.rev;
   /* my own change is not «changed meanwhile» for the words that wait in its form; somebody else's from before (was) still is */
-  const ok=()=>{if(saved)saved();if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg)};
+  const ok=()=>{if(saved)saved();if(d&&d.rev===rev){if(d.was===rev)d.was++;d.rev++}if(msg)toast(msg,undo)};
   return shSave("stage","project_item_stage",{p_project:f.p,p_id:id,p_from:from,p_to:to},ok,()=>{const n=shItem(id);return !!n&&n.i.stage===to},id)}
 function shGoTo(id){routeLeft();shClient=id;Object.assign(shS,{edit:null,ask:"",note:"",tab:"",arch:null});shRepaint();routeSync(true);scrollTo(0,0)}
 const SH_TAB='[data-sh="tab"][aria-pressed="true"]';   // where the keyboard goes when the row it was on is gone
@@ -11805,7 +11825,9 @@ Object.assign(SH_DO,{
   rename:id=>{const st=shS.st[id];if(st){shEditOpen({what:"client",id,ver:st.version,was:st.version});shS.focus="#sh-rename [name=n]"}},
   edit:id=>{const f=shItem(id);if(f){shEditOpen({what:"item",id,p:f.p,rev:f.i.rev,was:f.i.rev});shS.focus="#sh-item [name=t]"}},
   "edit-no":()=>{const e=shS.edit;shS.ask="";shS.note="";if(!e)return;shEditDrop(e);shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)},
-  finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.from[id]=f.i.stage;shS.focus=SH_TAB;return shStage(id,f.i.kind==="video"?"delivered":"done",f.i.kind==="video"?"تم التسليم. للتراجع افتح «المكتمل»":"تمت المهمة. للتراجع افتح «المكتمل»")},
+  finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.from[id]=f.i.stage;shS.focus=SH_TAB;
+    const uid=shS.uid,undo=async()=>{while(shS.busy)await new Promise(r=>setTimeout(r,100));if(shS.uid!==uid)return;await SH_DO.reopen(id);shRepaint()};undo.light=true;   // «المكتمل» has it too
+    return shStage(id,f.i.kind==="video"?"delivered":"done",f.i.kind==="video"?"تم التسليم، وتجده في «المكتمل»":"تمت المهمة، وتجدها في «المكتمل»",null,undo)},
   reopen:async id=>{const f=shItem(id);if(!f||!f.i.done_at)return;shS.focus=SH_TAB;await shStage(id,f.i.kind==="video"?shS.from[id]||"doing":"todo","عاد إلى المفتوح");
     const n=shItem(id);if(n&&!n.i.done_at)delete shS.from[id]},   // the next delivery may be from another device
   arch:async()=>{if(shS.arch){shS.arch=null;return}shS.note="";shRepaint();
@@ -14283,7 +14305,9 @@ function ibxChanges(){
   if(!ibxOn()||!shS.list)return {};
   const k=ibxDoc.shared||{},now=ibxDrafts(),set={};
   const whole=!shS.off&&shS.list.every(c=>!c.parent_id||shS.st[c.id]);
-  for(const x of now)if(!k[x.id])set[x.id]=plusDays(1);
+  /* not more than 200 at a time, and 3000 ever (a forgotten one stays as null): a partner can put any number of drafts on me, and this row is mine */
+  let room=200-Object.values(k).filter(Boolean).length,fresh=3000-Object.keys(k).length;
+  for(const x of now)if(!k[x.id]&&room>0&&(x.id in k||fresh-->0)){room--;set[x.id]=plusDays(1)}
   if(whole)for(const id in k)if(k[id]&&!now.some(x=>x.id===id))set[id]=null;
   return set}
 async function ibxPut(set){
