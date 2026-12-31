@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-boJbS8ZM1XVdy1xtdDv3Ahv8xXYzliFDI8yHBYCccEg=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-sz676EON80UJBp+170PcHT9bUEfFf1jd+W/jEXNzTeI=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -3051,7 +3051,8 @@ const KINDS={work:[],
 const kindName=t=>((KINDS[t.area]||[]).find(k=>k[0]===t.kind)||[])[1]||"";
 const LEGACY={clients:["work",""],leads:["work",""],content:["content",""],edit:["study","edit"],cyber:["study","cyber"],
   spices:["side","spices"],cake:["side","cake"],claude:["side","claude"],personal:["personal","family"],health:["personal","health"]};
-const normArea=x=>{const m=LEGACY[x.area];if(m&&m[0]!==x.area){x.area=m[0];x.kind=x.kind||m[1]}else if(m&&!x.kind&&m[1])x.kind=m[1];if(x.ctype&&!x.kind)x.kind=x.ctype;return x};
+/* tasks from before there were types have no «kind» at all and are given one here. An empty one was chosen: it stays empty (#87) */
+const normArea=x=>{const m=LEGACY[x.area];if(m&&m[0]!==x.area){x.area=m[0];x.kind=x.kind||m[1]}else if(m&&x.kind==null&&m[1])x.kind=m[1];if(x.ctype&&!x.kind)x.kind=x.ctype;return x};
 /* 22 Dec (#11 review): days and minutes are printed as they are, so a stored value of another shape (a crafted import) is read as empty */
 const safeDays=x=>{for(const k of ["planDate","due","doneDate"])if(x[k]&&!/^\d{4}-\d\d-\d\d$/.test(x[k]))x[k]="";return x};
 const safeSession=x=>({...x,min:Math.max(0,+x.min||0),date:/^\d{4}-\d\d-\d\d$/.test(x.date||"")?x.date:""});
@@ -3525,7 +3526,7 @@ async function calDelete(calId,mid,say){if(!calCfg||!(calId||mid)||movedOn())ret
   catch(_){if(mid)crKeep("del:"+mid,calId);
     if(say&&calId)toast("تم حذف الاجتماع من الدفتر. لم يرد التقويم، وسنحاول حذفه منه لاحقاً.")}
   finally{calBusy--}}
-function calScript(key){return `// دفتر مالك: بيضيف الميتنجات على Google Calendar بتاعك
+function calScript(key){return `// دفتري: بيضيف الميتنجات على Google Calendar بتاعك
 const KEY = "${key}";
 function doPost(e) {
   let d; try { d = JSON.parse(e.postData.contents); } catch (_) { return out({ok:false, err:"bad"}); }
@@ -4078,7 +4079,7 @@ function goalName(on){const [ty,a,b]=on.split(":");
   if(ty==="task"){const t=tasks.find(x=>x.id===on.slice(5));return t?t.title:"تاسك اتمسح"}
   return on}
 function goalMatch(on){const [ty,a,b]=on.split(":");const ar=s=>LEGACY[s.area]?LEGACY[s.area][0]:s.area;
-  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L?L[1]:""};
+  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L&&L[0]!==s.area?L[1]:""};   // a section from before there were types. The others say nothing about a type
   if(ty==="area")return s=>ar(s)===a;
   if(ty==="kind")return s=>ar(s)===a&&kindOf(s)===b;
   if(ty==="client")return s=>ar(s)==="work"&&(s.client||"")===a;
@@ -4093,7 +4094,7 @@ const goalForm=()=>`<form id="goal-new" class="hint goal-hint"><label>على إ�
   <button type="submit" class="btn">احفظ الهدف</button><button type="button" class="btn" data-goalcancel="1">إلغاء</button></form>`;
 const goalHours=v=>Math.min(80,Math.max(.5,Math.round((parseFloat(v)||0)*2)/2));
 function goalsBox(where){
-  if(!goals.length)return where==="focus"?(goalDraft?goalForm():`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات سايبر.</span><button type="button" class="mini" data-goalnew="1">+ هدف</button></div>`):"";
+  if(!goals.length)return where==="focus"?(goalDraft?goalForm():`<div class="hint goal-hint"><span>حط هدف ساعات لكل حاجة في الأسبوع، مثلاً 4 ساعات مذاكرة.</span><button type="button" class="mini" data-goalnew="1">+ هدف</button></div>`):"";
   const rows=goals.map(g=>({g,s:goalStats(g),n:goalLabel(g)}));
   if(where==="today"){
     return `<div class="goal-pills" aria-label="أهداف الأسبوع">${rows.map(({s,n})=>`<button type="button" class="goal-pill ${s.rest?"":"met"}" data-goto="focus" title="${esc(n)}: ${fmtMin(s.m)} من ${fmtMin(s.tgt)} الأسبوع ده">
@@ -8820,6 +8821,7 @@ const NEWS=[
 ,{id:"2026-12-30-long-names",items:["اسم المشروع الطويل لا يملأ شاشة الهاتف، والخطوة القادمة المكتوبة بالإنجليزية تظهر من أولها."]}
 ,{id:"2026-12-30-month-report",items:["في «التحليلات» تبويب جديد: «تقرير الشهر»، يعرض أكثر ما أثقل أيامك وما ساعدك خلال الشهر."]}
 ,{id:"2026-12-31-month-step",items:["في «تقرير الشهر» يمكنك اختيار خطوة واحدة للشهر التالي، من الاقتراحات أو بكتابتك.","ويعرض تقرير ذلك الشهر خطوتك، مع عدد الأيام الثقيلة قبلها وبعدها."]}
+,{id:"2026-12-31-new-account-types",items:["المهمة الشخصية التي تختار لها «من غير نوع» تبقى بدون نوع، ولا تظهر تحت «عيلة ومشاوير»."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
 const newsItems=r=>r.items.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -8859,7 +8861,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="269052826386";
+const NV_ID="743135669647";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
