@@ -160,7 +160,7 @@ def storm(seconds, workers=8):
             if r.random() < .01 and spare and u in users:
                 gone.add(u); w, _ = me.call("select public.delete_my_account()")
                 with lock:
-                    if u in users: users[users.index(u)] = spare.pop()
+                    if u in users and spare: users[users.index(u)] = spare.pop()
                 continue
             if act == 0 or not pid: s = fn("project_invite_accept", r.choice(links), "شخص %s" % r.choice([u[:4], "واحد"])) if links else None
             elif act == 1:

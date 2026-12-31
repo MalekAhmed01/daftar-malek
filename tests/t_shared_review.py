@@ -72,8 +72,8 @@ def many_drafts(p):
     w = Client(p); pg = account(w, "nour"); enter(pg, "nour"); ok(until(pg, "ibxDocIn&&!!shS.list"), "setup")
     n = pg.evaluate("""()=>{const c=shS.list.find(x=>x.parent_id),st=shS.st[c.id];st.items=[...Array(5000)].map((_,i)=>({id:'d'+i,kind:'video',title:'x',stage:'draft',assignees:[st.me]}));
       const a=Object.keys(ibxChanges()).length,was=ibxDoc;ibxDoc={shared:Object.fromEntries([...Array(150)].map((_,i)=>['d'+i,'2027-01-01']))};const b=Object.keys(ibxChanges()).length;
-      ibxDoc={shared:Object.fromEntries([...Array(3000)].map((_,i)=>['old'+i,null]))};const full=Object.keys(ibxChanges()).length;ibxDoc=was;return [a,b,full]}""")
-    ok(n == [200, 50, 0], "thousands of drafts put on me do not fill my own settings row: %s" % n)
+      ibxDoc={shared:Object.fromEntries([...Array(3000)].map((_,i)=>['old'+i,null]))};const full=Object.keys(ibxChanges()).length;ibxDoc.shared.d7=null;const back=Object.keys(ibxChanges()).join();ibxDoc=was;return [a,b,full,back]}""")
+    ok(n == [200, 50, 0, "d7"], "thousands of drafts put on me do not fill my own settings row: %s" % n)
     w.end("many drafts")
 
 run(windows_over_a_form, failed_elsewhere, saved_after_all, stayed_then_removed, third_joins, words, the_invite, many_drafts)
