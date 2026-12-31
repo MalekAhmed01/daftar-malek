@@ -4,7 +4,7 @@ throws a script error, lacks its manifest or offline worker (sw.js), or does not
   python3 site_smoke.py SITE_DIR            full site: /, /old/, /test/, and /beta/ and /demo/, which only send to /
   python3 site_smoke.py SITE_DIR preview    the trial copy at /
 """
-import sys, threading, http.server, functools
+import os, sys, threading, http.server, functools
 from playwright.sync_api import sync_playwright
 root = sys.argv[1]
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -13,6 +13,8 @@ H = functools.partial(Quiet, directory=root)
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); port = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 bad = 0
+# .nojekyll belongs at the root of the published branch only. In a preview's folder it stayed behind after the preview was removed (#50)
+if os.path.exists(os.path.join(root, ".nojekyll")) == (sys.argv[2:] == ["preview"]): bad += 1; print("BAD .nojekyll: a full site has it, a preview does not")
 with sync_playwright() as p:
     b = p.chromium.launch()
     # what each first screen shows: the sign-in, the GitHub key, and the examples of a trial copy
