@@ -306,7 +306,7 @@ function goalName(on){const [ty,a,b]=on.split(":");
   if(ty==="task"){const t=tasks.find(x=>x.id===on.slice(5));return t?t.title:"تاسك اتمسح"}
   return on}
 function goalMatch(on){const [ty,a,b]=on.split(":");const ar=s=>LEGACY[s.area]?LEGACY[s.area][0]:s.area;
-  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L?L[1]:""};
+  const kindOf=s=>{if(s.kind!==undefined)return s.kind;const t=tasks.find(x=>x.id===s.taskId);if(t)return t.kind||"";const L=LEGACY[s.area];return L&&L[0]!==s.area?L[1]:""};   // a section from before there were types. The others say nothing about a type
   if(ty==="area")return s=>ar(s)===a;
   if(ty==="kind")return s=>ar(s)===a&&kindOf(s)===b;
   if(ty==="client")return s=>ar(s)==="work"&&(s.client||"")===a;

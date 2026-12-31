@@ -29,6 +29,7 @@ rep('''const KINDS={work:[],
 '''const KINDS={work:[],content:[],study:[],side:[],
   personal:[["family","عيلة ومشاوير"],["health","صحة ورياضة"]]};''')
 rep('placeholder="ضيف تاسك… مثلاً: تسليم فيديو فيا بكره !"', 'placeholder="ضيف تاسك… مثلاً: اشتري هدية بكره !"')
+rep('placeholder="مثلاً: تسليم فيديو الطعمية"', 'placeholder="مثلاً: شراء هدية"')
 # 9 Dec 2026: the assistant script now checks who is asking. The request carries the account's session token; the script asks Supabase whether it is valid and counts per account.
 # 12 Dec 2026 (review 1.6), WHICH TOKEN: `token` is the signed-in account's Supabase ACCESS token (sbSess.access_token, a JWT that lives
 # about an hour). It is NOT the refresh token and not the publishable key. Until it expires it is a bearer credential for every row of
