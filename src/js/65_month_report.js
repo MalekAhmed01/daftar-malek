@@ -1,6 +1,6 @@
 /* ===== the month report (#280): what the daily sheets of one month add up to. A tab of «التحليلات», worked out here from the sheets,
-   the finished tasks and the ledger; nothing is written and nothing is sent. Nothing is concluded from fewer than MR_MIN rated days,
-   and a cause is named only when it came back on MR_AGAIN heavy days. var and function only: the page may be drawn before this file has run. ===== */
+   the finished tasks and the ledger; the only thing written is the one step chosen for the next month (config/monthstep), and nothing is sent.
+   Nothing is concluded from fewer than MR_MIN rated days, and a cause is named only when it came back on MR_AGAIN heavy days. var and function only: the page may be drawn before this file has run. ===== */
 var MR_MIN=14,MR_AGAIN=3,mrMonth="",mrPick="";
 var MR_WD=["سبت","أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة"];
 function mrKind(k){return (DS_SUM.find(x=>x[0]===k)||[0,""])[1]}
@@ -68,16 +68,94 @@ function mrNow(){
 function mrNav(m,cur){
   const first=mrFirst(),b=(step,n,label,off)=>`<button type="button" class="ds-x ds-go" data-mr="${step}" data-k="mr${step}" aria-label="${label}"${off?" disabled":""}>${pkArr(n)}</button>`;
   return `<div class="mr-nav">${b(-1,-1,"الشهر السابق",m<=first)}<h2>${esc(mnyMName(m,"long"))} ${m.slice(0,4)}</h2>${b(1,1,"الشهر التالي",m>=cur)}</div>`}
+/* ---- the monthly step: one thing chosen from a month's report for the month after it, and looked at in that month's report.
+   config/monthstep = {steps:{"YYYY-MM":{t: the step, c: the causes it was chosen for, d: the day it was chosen}}}, null once removed.
+   Only the month's own entry is ever written. mrSteps stays null until the answer came: «not loaded» is not «no step» ---- */
+var mrSteps=mrSteps||null,mrDraft=mrDraft||{},mrBad="";
+var MR_IDEAS={sleep:["لا عمل بعد الساعة 1 ليلاً","بعد ليلة قصيرة: مهمة واحدة سهلة فقط"],client:["الرد على العملاء في وقتين محددين","جمع التعديلات في رسالة واحدة"],
+  money:["طلب نصف المبلغ قبل البدء","يوم ثابت لمتابعة الدفعات"],family:["وقت ثابت للأهل كل أسبوع"],health:["استراحة للعين كل ساعة"],
+  delay:["البدء بعشر دقائق من المهمة المؤجلة"],ext:["تجهيز مهمة بديلة لأيام انقطاع الكهرباء"]};
+// a cause is stored by its key, so a later change of its words does not lose it
+function mrKey(t){const x=DS_WHY.find(y=>y[1]===t);return x?x[0]:"b:"+t}
+function mrLabel(k){const x=DS_WHY.find(y=>y[0]===k);return x?x[1]:k.replace(/^b:/,"")}
+function mrStepOf(m){
+  const s=(mrSteps||{})[m];
+  return s&&typeof s.t==="string"&&s.t?{t:s.t,c:Array.isArray(s.c)?s.c.filter(x=>typeof x==="string"):[],d:typeof s.d==="string"?s.d:""}:null}
+function mrStepCame(d){
+  weekCame("config");const x=d.exists&&(d.data()||{}).steps,next=x&&typeof x==="object"?x:{},same=JSON.stringify(next)===JSON.stringify(mrSteps);
+  mrSteps=next;if(!same&&view==="analytics"&&anTab==="report")render()}
+function mrRated(m){return mrDays(m).filter(d=>d<=evWd()&&((dsDocs[d]||{}).sum||{}).k)}
+// every cause that shares the first place on the heavy days, when it came back often enough to be named
+function mrTop(why){return why[0]&&why[0][1]>=MR_AGAIN?why.filter(x=>x[1]===why[0][1]).map(x=>x[0]):[]}
+function mrTopOf(m){return mrTop(mrCount(mrRated(m).filter(d=>dsDocs[d].sum.k==="heavy")))}
+function mrMName(m){return mnyMName(m,"long")}
+// what the step of month m was chosen for, before it and in it
+function mrAfter(m){
+  const s=mrStepOf(m);if(!s)return "";
+  const prev=mnyShift(m,-1),was=mrRated(prev),now=mrRated(m),running=m>=evWd().slice(0,7),whole=prev>=mrFirst();
+  const enough=was.length>=MR_MIN&&now.length>=MR_MIN&&whole&&!running;
+  const rows=(s.c.length?s.c:[""]).map(k=>{
+    const has=d=>dsDocs[d].sum.k==="heavy"&&(!k||mrCauses(dsDocs[d]).includes(mrLabel(k)));
+    const a=was.filter(has).length,b=now.filter(has).length;
+    /* the shares are compared, as the months are rarely rated as often; under two days of this month is no difference */
+    const off=enough?(b/now.length-a/was.length)*now.length:0;
+    const said=!enough?"":Math.abs(off)<2?"لا يوجد فرق واضح بين الشهرين.":`نسبتها في ${mrMName(m)} ${off<0?"أقل":"أكثر"} مما كانت في ${mrMName(prev)}.`;
+    return `<div class="mr-side"><h3 dir="auto">${esc(k?"أيام ثقيلة فيها «"+mrLabel(k)+"»":"الأيام الثقيلة")}</h3>
+      <dl><div><dt>${esc(mrMName(prev))}</dt><dd>${a} من ${was.length}</dd></div><div><dt>${esc(mrMName(m))}</dt><dd>${b} من ${now.length}</dd></div></dl>
+      ${said?`<p>${esc(said)}</p>`:""}</div>`}).join("");
+  const why=running?"الشهر لم ينته بعد: الأرقام حتى اليوم، والمقارنة بعد انتهائه."
+    :!whole?`أيام ${mrMName(prev)} ليست كلها محمّلة هنا، فلا تصح المقارنة.`
+    :!enough?`لا تكفي الأيام المسجلة للمقارنة: المطلوب ${MR_MIN} يومًا على الأقل في كل شهر.`
+    :"هذه مقارنة فقط، ولا تعني أن الخطوة هي السبب.";
+  return anCard("mr-after","خطوتك لشهر "+mrMName(m),"",`<p class="mr-said" dir="auto">${esc(s.t)}</p><p class="ds-dim">من الأيام المسجلة:</p>${rows}
+    <p class="ds-dim">${esc(why)}${s.d>m+"-01"?" "+esc("اخترت الخطوة يوم "+fmtDay(s.d)+"، والأرقام تشمل أيامًا قبلها."):""}</p>`)}
+// the choice, at the end of the report of month m. top: the causes that month names
+function mrChoose(m,top){
+  const to=mnyShift(m,1),s=mrStepOf(to),keys=top.map(mrKey);
+  /* one cause: its ideas. Causes that tie: the first idea of each */
+  const ideas=keys.length>1?keys.map(k=>(MR_IDEAS[k]||[])[0]).filter(Boolean).slice(0,4):MR_IDEAS[keys[0]]||[];
+  const typed=mrDraft[to]!==undefined?mrDraft[to]:s&&!ideas.includes(s.t)?s.t:"";
+  const chips=ideas.map((t,i)=>`<button type="button" class="ds-c" data-mridea="${esc(t)}" data-k="mri-${i}" aria-pressed="${!!s&&s.t===t}">${esc(t)}</button>`).join("");
+  const about=s&&s.c.length?" التي فيها «"+s.c.map(mrLabel).join("» أو «")+"»":"";
+  const hint=s?`في تقرير ${mrMName(to)} ترى عدد الأيام الثقيلة${about} قبل الخطوة وبعدها.`:"اختر خطوة واحدة. ويعرض تقرير الشهر التالي هل تغيّر العدد.";
+  return anCard("mr-step","خطوة واحدة لشهر "+mrMName(to),"",`${chips?`<div class="ds-chips" role="group" aria-label="أفكار للخطوة">${chips}</div>`:""}
+    <div class="ds-add mr-add"><input class="ds-in" id="mr-step" data-v="${esc(to)}" maxlength="80" dir="auto" autocomplete="off" aria-label="خطوتك"
+      placeholder="${ideas.length?"أو اكتب خطوتك":"اكتب خطوتك"}" value="${esc(typed)}"><button type="button" class="ds-c" data-mrsave="${esc(to)}" data-k="mr-save">حفظ</button></div>
+    ${mrBad===to?`<p class="mr-bad" role="alert">اكتب خطوتك أولاً.</p>`:""}
+    <p class="ds-dim">${esc(hint)}</p>${s?`<button type="button" class="btn mr-drop" data-mrdrop="${esc(to)}" data-k="mr-drop">حذف الخطوة</button>`:""}`)}
+async function mrStepPut(to,v){
+  const was=mrSteps[to]||null;mrSteps={...mrSteps,[to]:v};
+  try{await db.collection("config").doc("monthstep").patch({steps:{[to]:v}},{steps:"map"},{steps:{}});return true}
+  catch(_){mrSteps={...mrSteps,[to]:was};return false}}
+// typed: it came from the box, which is cleared once what it held is saved
+async function mrStepSet(to,text,typed){
+  const was=mrStepOf(to),t=String(text).replace(/\s+/g," ").trim(),raw=mrDraft[to];
+  if(!t){mrBad=to;render();return}
+  const kept=()=>{if(typed&&mrDraft[to]===raw)delete mrDraft[to]};
+  if(was&&was.t===t){kept();render();return}
+  const saved=await mrStepPut(to,{t,c:mrTopOf(mnyShift(to,-1)).map(mrKey),d:evWd()});
+  if(saved)kept();
+  render();toast(saved?"تم حفظ الخطوة"+capHeld():"تعذّر الحفظ، أعد المحاولة")}
+async function mrStepDrop(to){
+  const was=(mrSteps||{})[to];if(!was)return;
+  const saved=await mrStepPut(to,null);delete mrDraft[to];render();
+  if(!saved){toast("تعذّر الحفظ، أعد المحاولة");return}
+  toast("تم حذف الخطوة"+capHeld(),async()=>{undone(await mrStepPut(to,was));render()})}
 function monthReport(){
   if(!dsLoaded)return weekWait("daysheet");
   if(arrived.tasks!==true)return weekWait("tasks");
   const cur=evWd().slice(0,7),m=mrNow(),days=mrDays(m),past=days.filter(d=>d<=evWd()),rec=past.filter(d=>((dsDocs[d]||{}).sum||{}).k);
   const of=k=>rec.filter(d=>dsDocs[d].sum.k===k),heavy=of("heavy"),good=of("good"),why=mrCount(heavy);
   /* every cause that shares the first place is named */
-  const top=why[0]&&why[0][1]>=MR_AGAIN?why.filter(x=>x[1]===why[0][1]).map(x=>x[0]):[];
+  const top=mrTop(why);
   const card=(key,title,body,note="")=>anCard(key,title,note,body),cal=card("mr-days","أيام الشهر",mrCal(m,days)+mrPicked(days.includes(mrPick)?mrPick:"",days));
   const head=mrNav(m,cur);
-  if(rec.length<MR_MIN)return `<div class="an mr">${head}${card("mr-main","ما زالت البيانات قليلة",`<p>الأيام المسجلة: <b>${rec.length}</b> من ${MR_MIN} على الأقل. لا يُستنتج شيء من أيام قليلة.</p>`)}${cal}</div>`;
+  /* a step is asked for from the newest month and the one before it: any older one is for a month that is over */
+  const came=arrived.config===true&&!!mrSteps,open=m>=mnyShift(cur,-1);
+  const after=came?mrAfter(m):"";
+  const choose=()=>came&&open&&(rec.length>=MR_MIN||mrStepOf(mnyShift(m,1)))?mrChoose(m,rec.length>=MR_MIN?top:[]):"";
+  const wait=came?"":card("mr-step","خطوة الشهر",weekWait("config","خطوة الشهر")||`<div class="empty">جارٍ التحميل…</div>`);
+  if(rec.length<MR_MIN)return `<div class="an mr">${head}${card("mr-main","ما زالت البيانات قليلة",`<p>الأيام المسجلة: <b>${rec.length}</b> من ${MR_MIN} على الأقل. لا يُستنتج شيء من أيام قليلة.</p>`)}${wait}${after}${cal}${choose()}</div>`;
   const done={};doneLeaves().forEach(t=>{const d=dsDoneDay(t);done[d]=(done[d]||0)+1});
   const first=anFirst(Object.keys(done)),asked=mnyOn||past.some(d=>mrBought(d).length),known=asked&&!(mnyOn&&ldWait());
   const title=top.length?"أكثر ما تكرر في أيامك الثقيلة: "+top.join("، "):heavy.length&&!why.length?"لا توجد أسباب مسجلة لأيامك الثقيلة":heavy.length?`لا يوجد سبب تكرر ${MR_AGAIN} أيام في أيامك الثقيلة`:"لا توجد أيام ثقيلة مسجلة";
@@ -87,11 +165,25 @@ function monthReport(){
     (heavy.length>=MR_AGAIN&&good.length>=MR_AGAIN?`<div class="mr-pair">${mrSide("الأيام الثقيلة",heavy,done,first,known)}${mrSide("الأيام الجيدة",good,done,first,known)}</div><p class="ds-dim">هذه أشياء تحدث معاً، وليس معناها أن أحدها سبب الآخر.</p>`:""),
     "الأيام المسجلة: "+rec.length);
   const said=heavy.filter(d=>dsDocs[d].sum.why&&(!top.length||mrCauses(dsDocs[d]).some(t=>top.includes(t))));
-  return `<div class="an mr">${head}${main}${cal}
+  return `<div class="an mr">${head}${main}${wait}${after}${cal}
     ${card("mr-why","ما أثقل أيامك",mrBars(why,"لا توجد أسباب مسجلة في الأيام الثقيلة.",heavy.length),heavy.length?"عدد الأيام الثقيلة: "+heavy.length:"")}
     ${card("mr-help","ما ساعد في الأيام الجيدة",mrBars(mrCount(good),"لا يوجد شيء مسجل بعد.",good.length),good.length?"عدد الأيام الجيدة: "+good.length:"")}
     ${asked?card("mr-buys","المشتريات",mrBuys(past,heavy)):""}
-    ${said.length?card("mr-words",top.length?"بكلماتك عن: "+top.join("، "):"بكلماتك",said.map(d=>`<blockquote><small>${esc(fmtDay(d))}</small><p dir="auto">${esc(dsDocs[d].sum.why)}</p></blockquote>`).join("")):""}</div>`}
+    ${said.length?card("mr-words",top.length?"بكلماتك عن: "+top.join("، "):"بكلماتك",said.map(d=>`<blockquote><small>${esc(fmtDay(d))}</small><p dir="auto">${esc(dsDocs[d].sum.why)}</p></blockquote>`).join("")):""}${choose()}</div>`}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest&&e.target.closest("#view [data-mridea],#view [data-mrsave],#view [data-mrdrop]");if(!b||!mrSteps)return;
+  const d=b.dataset,box=document.getElementById("mr-step"),to=box.dataset.v,key=d.k;mrBad="";
+  if(d.mrdrop)await mrStepDrop(d.mrdrop);
+  else if(d.mrsave)await mrStepSet(d.mrsave,box.value,true);
+  else if((mrStepOf(to)||{}).t===d.mridea)await mrStepDrop(to);
+  else await mrStepSet(to,d.mridea);
+  /* the page was redrawn: the focus goes back to what was pressed, or to the box when that button is gone */
+  const again=document.querySelector('#view [data-k="'+key+'"]')||document.getElementById("mr-step");if(again)again.focus({preventScroll:true})});
+document.addEventListener("input",e=>{
+  if(e.target.id!=="mr-step")return;mrDraft[e.target.dataset.v]=e.target.value;
+  if(mrBad){mrBad="";const x=document.querySelector("#view .mr-bad");if(x)x.remove()}});
+document.addEventListener("keydown",e=>{
+  if(e.target.id!=="mr-step"||e.key!=="Enter"||e.isComposing||!mrSteps)return;e.preventDefault();mrStepSet(e.target.dataset.v,e.target.value,true)});
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("[data-mr],[data-mrday]");if(!b||b.disabled)return;
   if(b.dataset.mr){const to=mnyShift(mrNow(),+b.dataset.mr);mrMonth=to===evWd().slice(0,7)?"cur":to;mrPick=""}else mrPick=b.dataset.mrday;

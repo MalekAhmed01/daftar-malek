@@ -540,7 +540,8 @@ const btIds=(v,d)=>{if(d>8)return false;if(Array.isArray(v))return v.every(x=>bt
 const btNum=x=>x==null||x===""||(typeof x==="number"&&isFinite(x));
 const BT_DAY=/^\d{4}-\d\d-\d\d$/, btObjs=x=>x==null||(Array.isArray(x)&&x.every(r=>r&&typeof r==="object"&&!Array.isArray(r)));
 const BT_ROW={
-  config:(v,id)=>id!=="inbox"||(v.shared==null||(typeof v.shared==="object"&&Object.values(v.shared).every(x=>x===null||(typeof x==="string"&&BT_DAY.test(x))))),
+  config:(v,id)=>id==="monthstep"?v.steps==null||(typeof v.steps==="object"&&!Array.isArray(v.steps)&&Object.values(v.steps).every(x=>x===null||(typeof x==="object"&&btStr(x.t)&&btIs(x.d,BT_DAY)&&(x.c==null||(Array.isArray(x.c)&&x.c.every(k=>typeof k==="string"))))))
+    :id!=="inbox"||(v.shared==null||(typeof v.shared==="object"&&Object.values(v.shared).every(x=>x===null||(typeof x==="string"&&BT_DAY.test(x))))),
   focus:v=>btIs(v.date,BT_DAY)&&btNum(v.min)&&btStr(v.title),
   settings:(v,id)=>id!=="pomo"||Object.values(v).every(x=>typeof x==="boolean"||btNum(x)),
   moneymonths:v=>btObjs(v.jobs)&&btObjs(v.exp),

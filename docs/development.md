@@ -475,10 +475,16 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
 - `unplanned` is `{ledger row id: true|false}`: purchases of that day marked as not planned. Rows in the categories «اشتراكات», «فواتير» and «صدقة»
   cannot be marked. The amount stays in the ledger; the sheet never writes there. Rows are matched by their calendar date, while the sheet's day
   runs to 06:00: a purchase saved after midnight with the default date shows on the next day's sheet.
-- «تقرير الشهر» (a tab of «التحليلات», `65_month_report.js`) reads one month's sheets, finished tasks and ledger rows and writes nothing. It draws no
+- «تقرير الشهر» (a tab of «التحليلات», `65_month_report.js`) reads one month's sheets, finished tasks and ledger rows; the only thing it writes is the monthly step below. It draws no
   conclusion from fewer than 14 rated days, and names a cause only when it was chosen on at least 3 heavy days. The sleep card of «30 يومًا» leaves
   out the days before the first finished task. It opens on the last month while this one has fewer than 14 rated days; heavy and good days are compared
   only from 3 of each, and an average needs 3 days that have the thing measured; days with a purchase are left out until the ledger is here; causes that tie are all named; its tests are `t_month_report*.py`.
+- The monthly step (the same tab): one step for the next month, chosen from an idea for the month's named cause or typed. It is kept in
+  `config/monthstep` = `{steps: {"<YYYY-MM it is for>": {t, c, d}}}` (`t` the step, `c` the cause keys it was chosen for, `d` the day), changed only
+  with `patch()` on that month's entry, and `null` once removed. The newest month's report and the one before it ask for it, from 14 rated days, or
+  when a step is already stored. The report of the month it is for shows the heavy days with each of those causes (all heavy days when there is none)
+  out of the rated days, before and in that month. It compares the two shares only when the month is over and both months have 14 rated days, calls a
+  difference of under two days of that month no clear difference, and claims no cause. Tests: `t_month_step*.py`.
 - Old sheets also hold `energy`, `mood` (0 or missing: not recorded), `angry`, `av` (it had the nerves button), `spent`, `reasons` and `skip`. Nothing
   asks for them any more, and nothing removes them.
 - The sheet opens any day of the last 30 (not before `since`, not a day the switch was off): the arrows at its top, or «الشيت اليومي» on the
