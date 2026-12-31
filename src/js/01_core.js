@@ -10,7 +10,8 @@ const KINDS={work:[],
 const kindName=t=>((KINDS[t.area]||[]).find(k=>k[0]===t.kind)||[])[1]||"";
 const LEGACY={clients:["work",""],leads:["work",""],content:["content",""],edit:["study","edit"],cyber:["study","cyber"],
   spices:["side","spices"],cake:["side","cake"],claude:["side","claude"],personal:["personal","family"],health:["personal","health"]};
-const normArea=x=>{const m=LEGACY[x.area];if(m&&m[0]!==x.area){x.area=m[0];x.kind=x.kind||m[1]}else if(m&&!x.kind&&m[1])x.kind=m[1];if(x.ctype&&!x.kind)x.kind=x.ctype;return x};
+/* tasks from before there were types have no «kind» at all and are given one here. An empty one was chosen: it stays empty (#87) */
+const normArea=x=>{const m=LEGACY[x.area];if(m&&m[0]!==x.area){x.area=m[0];x.kind=x.kind||m[1]}else if(m&&x.kind==null&&m[1])x.kind=m[1];if(x.ctype&&!x.kind)x.kind=x.ctype;return x};
 /* 22 Dec (#11 review): days and minutes are printed as they are, so a stored value of another shape (a crafted import) is read as empty */
 const safeDays=x=>{for(const k of ["planDate","due","doneDate"])if(x[k]&&!/^\d{4}-\d\d-\d\d$/.test(x[k]))x[k]="";return x};
 const safeSession=x=>({...x,min:Math.max(0,+x.min||0),date:/^\d{4}-\d\d-\d\d$/.test(x.date||"")?x.date:""});
