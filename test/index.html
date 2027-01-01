@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-SAZbd1hyBw60MIbiSJDhrDStRTFpc3MvngCEuN9Z0Ck=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-MA1qlTIh/e1TM6xZYJqnolI1qiWweTYE8r/FYMRODkQ=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2351,7 +2351,7 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 .sh-list,.sh-panel ul{list-style:none;margin:0;padding:0}.sh-list li{padding:14px 0;border-top:1px solid var(--line);font-size:17px;font-weight:500}
 .sh-add{display:flex;gap:8px;max-width:480px}.sh-add input{flex:1}.sh-add .btn{flex:none}
 .sh-panel{display:flex;flex-direction:column;gap:10px;padding:12px 0 0;border-top:1px solid var(--line)}
-.sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel small{font-size:13px;color:var(--muted)}
+.sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel li:has(.sh-ed){flex-direction:column;align-items:stretch}.sh-head>.sh-ed{flex:1 1 260px}.sh-head>.sh-ed+.sh-row{margin-inline-start:auto}.sh-panel small{font-size:13px;color:var(--muted)}
 #sh .sh-link{font-size:13px}
 /* one client's page (45_shared_client.js) */
 #sh .sh-back{align-self:flex-start;padding-inline:0}#sh .sh-switch{margin:0}#sh .sh-client>form+h3{margin-top:16px}
@@ -8863,6 +8863,7 @@ const NEWS=[
 ,{id:"2026-12-31-month-step",items:["في «تقرير الشهر» يمكنك اختيار خطوة واحدة للشهر التالي، من الاقتراحات أو بكتابتك.","ويعرض تقرير ذلك الشهر خطوتك، مع عدد الأيام الثقيلة قبلها وبعدها."]}
 ,{id:"2026-12-31-new-account-types",items:["المهمة الشخصية التي تختار لها «من غير نوع» تبقى بدون نوع، ولا تظهر تحت «عيلة ومشاوير»."]}
 ,{id:"2026-12-31-shared-space-review",items:["في «المشتركون»: رسالة التسليم فيها الآن زر «رجوع»، فيمكنك التراجع فوراً إذا ضغطت بالخطأ.","عند فتح رابط دعوة تقرأ من دعاك وإلى أي مساحة قبل تسجيل الدخول."]}
+,{id:"2027-01-01-space-names",items:["في «المشتركون»: يمكن لصاحب المساحة تغيير اسمها بزر «تعديل الاسم»، ويمكنك تغيير اسمك فيها من «الأعضاء والرابط»."]}
 ,{id:"2027-01-01-undo-a-delivery-day",items:["في اتفاقات العملاء: إذا تراجعت عن تغيير يوم التسليم، يعود اليوم السابق ويبقى."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -8903,7 +8904,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="749318244752";
+const NV_ID="959994774919";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -12244,6 +12245,7 @@ const SH_ERR={
   invite_dead:"لم تعد الدعوة صالحة. اطلب رابطاً جديداً.",
   full:"اكتملت المساحة: 10 أعضاء.",
   too_many:"وصلت إلى أكبر عدد مسموح.",
+  not_yet:"هذا غير متاح على الخادم بعد. أعد المحاولة لاحقاً.",   // the page is newer than the database, which is updated by hand
   owner_stays:"صاحب المساحة لا يخرج منها."};
 const shBdi=s=>`<bdi>${esc(s)}</bdi>`;
 const shDay=s=>esc(fmtShort(ymd(new Date(s))));
@@ -12254,7 +12256,7 @@ const shOpenInvite=st=>st.invite&&new Date(st.invite.expires_at)>new Date()?st.i
 /* ---------- asking the server ---------- */
 async function shAnswer(r){
   if(r.ok){if(r.status===204)return null;try{return await r.json()}catch(_){throw new Error("net")}}
-  const j=await r.json().catch(()=>null);throw Object.assign(new Error(r.status!==429&&r.status<500&&j&&SH_ERR[j.message]?j.message:"server"),{wait:sbWait(r)})}
+  const j=await r.json().catch(()=>null);if(j&&j.code==="PGRST202")throw new Error("not_yet");throw Object.assign(new Error(r.status!==429&&r.status<500&&j&&SH_ERR[j.message]?j.message:"server"),{wait:sbWait(r)})}
 async function shRpc(fn,args){const uid=sbSess&&sbSess.user.id;let r;
   try{r=await sbRest("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})})}catch(e){throw Object.assign(new Error(e.message==="auth"?"auth":sbOther||sbSess&&sbSess.user.id!==uid?"other":"net"),{wait:e.wait})}
   return shAnswer(r)}
@@ -12266,7 +12268,7 @@ async function shPeek(token){let r;
 const shSay=note=>{shS.note=note;shS.at="";shS.noteOf=null};
 /* drawn at once: a form of the last account must not be there to send in the name of the next, nor a message made of its data.
    mine: the session ended, and nobody signed out here. What was typed is off the page too, and comes back if the same person signs in (shPullOnce) */
-const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit};
+const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit,panel:shS.panel};
   Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},checks:[],noteOf:null,edit:null,tab:"",arch:null});shRepaint()};
 /* the session ended. In the beta the notebook's own sign-in opens over the page */
 function shOver(){if(sbDb()){sbNeedLogin();return}
@@ -12361,7 +12363,7 @@ const shLogin=label=>document.getElementById("bt-login")?"":`<form class="sh-for
   <label>البريد الإلكتروني<input id="sh-email" type="email" dir="ltr" autocomplete="username" required></label>
   <label>كلمة المرور<input id="sh-pw" type="password" dir="ltr" autocomplete="current-password" required></label>
   ${shGo("login",label,"جارٍ الدخول…")}</form>`;
-const shMe=`<label>اسمك كما يعرفه شريكك<input id="sh-me" maxlength="40" autocomplete="given-name" required><small>يظهر لكل من في المساحة، ولا يمكن تغييره لاحقاً.</small></label>`;
+const shMe=`<label>اسمك كما يعرفه شريكك<input id="sh-me" maxlength="40" autocomplete="given-name" required><small>يظهر لكل من في المساحة، ويمكنك تغييره لاحقاً.</small></label>`;
 const shAccount=()=>sbSess&&!sbDb()?`<p class="note sh-acc"><span>الحساب: <bdi dir="ltr">${esc(sbSess.user.email)}</bdi></span>${shBtn("logout","تسجيل الخروج","","mini")}</p>`:"";
 const shCard=x=>`<section class="section sh-card">${x}</section>`;
 function shView(){
@@ -12375,7 +12377,7 @@ function shView(){
     shClient?shClientView():
     shSpacesView()+shAccount();
   return `<div id="sh" aria-busy="${!!shS.busy}">${shSwitch("shared")}${body}${shAlone?`<p class="note sh-acc"><span>لديك دفتر على GitHub؟</span>${shBtn("notebook","توصيل الدفتر","","mini")}</p>`:""}</div>`}
-function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id))+all}
+function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id)||!!shNamed()&&shS.at===shNamed())+all}
 function shInviteView(){
   const v=shS.inv&&shS.inv.token===shInvite?shS.inv:null;
   if(!v||!v.info&&sbSess&&!v.asked)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);   // asked: only then is it known not to be mine (shMyLink)
@@ -12389,8 +12391,8 @@ function shInviteView(){
     <p class="note">الدعوة لشخص واحد، وصالحة حتى ${shDay(expires_at)}.</p>`)+shAccount()}
 function shSpace(p){
   const st=shS.st[p.id],cl=shS.list.filter(c=>c.parent_id===p.id),on=st.members.filter(m=>!m.removed),others=on.filter(m=>m.id!==st.me),open=shS.panel===p.id;
-  return `<section class="section sh-space" data-space="${esc(p.id)}"><div class="sh-head"><div><h2>${shBdi(p.name)}</h2><p class="note">${shCount(cl.length)} · ${others.length?"أنت و"+others.map(m=>shBdi(m.name)).join(" و"):"أنت فقط حتى الآن"}</p></div>
-      <button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div>
+  return `<section class="section sh-space" data-space="${esc(p.id)}"><div class="sh-head">${shNamed()===p.id?shNameForm("اسم المساحة",p.name,120,st.version):`<div><h2>${shBdi(p.name)}</h2><p class="note">${shCount(cl.length)} · ${others.length?"أنت و"+others.map(m=>shBdi(m.name)).join(" و"):"أنت فقط حتى الآن"}${shEditKept(p.id)?" · تعديل غير محفوظ":""}</p></div>`}
+      <div class="sh-row">${p.role==="owner"&&shNamed()!==p.id?shBtn("rename","تعديل الاسم",p.id,"mini",p.name):""}<button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div></div>
     ${open?shPanel(p,st,on):""}
     ${cl.length?`<ul class="sh-list">${cl.map(shClientRow).join("")}</ul>`:""}
     ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…",shS.panel||shSpaces().length>1?"btn":"btn primary")}</form>${shHere("c"+p.id)}
@@ -12401,12 +12403,13 @@ function shLeft(p,who){const n=shS.list.filter(c=>c.parent_id===p.id&&shS.st[c.i
   return n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}${more?"، وربما أكثر، فلم يصل عمل بعض العملاء بعد":""}.`:more?" وقد يبقى عمل بلا مسؤول، فلم يصل عمل بعض العملاء بعد.":""}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
-  return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>
-      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة",m.name):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
+  const main=shNamed()?"btn":"btn primary",mine=p.id+"-me",form=shNamed()===mine;
+  return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}${m.id===st.me&&!form&&shEditKept(mine)?" · تعديل غير محفوظ":""}</small></span>${m.id!==st.me?"":form?shNameForm("اسمك في هذه المساحة",m.name,40,shS.edit.was):shBtn("rename","تعديل اسمي",mine,"mini")}
+      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة",m.name):!own&&m.id===st.me&&!form?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
     ${own?`<h3>رابط الدعوة</h3><p>يحتاج شريكك إلى حساب أولاً. مالك هو من ينشئ الحسابات.</p>${link?`<p>لشخص واحد، وصالح حتى ${shDay(inv.expires_at)}.</p><input class="sh-link" id="sh-link" dir="ltr" readonly aria-label="رابط الدعوة" value="${esc(link)}">
-        <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
-      :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
-      :`<p>لشخص واحد، وصالح لمدة 7 أيام.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,"btn primary")}`}`:""}</div>`}
+        <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,main)}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
+      :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,main)}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
+      :`<p>لشخص واحد، وصالح لمدة 7 أيام.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,main)}`}`:""}</div>`}
 /* the boxes a person types in. An id says whose words it holds (which client, which item), so they never land in another one's box */
 const SH_BOXES="#sh input:not([readonly]),#sh form select";
 document.addEventListener("input",e=>{if(e.target.matches(SH_BOXES)&&e.target.id!=="sh-pw")shS.typed[e.target.id]=e.target.value;shAway()});
@@ -12441,7 +12444,7 @@ const SH_YES={
   leave:p=>{shS.left=p;return shSave("leave","project_leave",{p_project:p},()=>toast("غادرت المساحة"),()=>!shS.st[p])},
   unlink:p=>shSave("unlink","project_invite_revoke",{p_project:p},()=>{delete shS.link[p];toast("تم إلغاء الرابط")},()=>!shS.st[p]||!shOpenInvite(shS.st[p]))};
 const SH_DO={
-  panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask=""},
+  panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask="";if(shS.edit&&shS.edit.what==="me"){shNameLeft();shS.edit=null}},
   ask:id=>{shS.ask=id;shS.focus='[data-sh="no"]'},
   no:id=>{shS.ask="";shS.focus='[data-sh="ask"]'+shKey(id)},
   yes:id=>{const [k,...a]=id.split("|");shS.ask="";shS.focus=shClient?k==="archive"?'[data-sh="all"]':SH_TAB:'[data-sh="panel"]'+shKey(a[0]);return SH_YES[k](...a)},
@@ -12485,7 +12488,7 @@ function shConnectLine(){const f=$("#gh-form");if(SB_URL&&f&&!$("#gh-back"))f.in
 {const _g=goView;goView=function(k){
   if(shAlone&&k!=="shared")return;   // there is no other page: no notebook here
   if(k==="shared"&&view==="shared"&&shS.busy&&!routeLock){shWaitSay();return}
-  if(k==="shared"&&!routeLock){shClient="";shS.edit=null}   // «المشتركون» is always the list, also from a client's page
+  if(k==="shared"&&!routeLock){shNameLeft();shClient="";shS.edit=null}   // «المشتركون» is always the list, also from a client's page
   if(k==="shared"&&SB_URL&&ghScreen&&!shAlone&&!$("#gh-back")){shStandAlone();return}
   if(k!=="shared"&&view==="shared")shS.note="";
   return _g.apply(this,arguments)}}
@@ -12514,13 +12517,20 @@ function shPick(st,i,w){return w==="all"?shActive(st).map(m=>m.id):w==="keep"?sh
    with the rev it was opened with, so it still does not write over the partner's in silence. back: opened again with words from before */
 function shEditBoxes(id){return ["it","iw","id","cn"].map(k=>`sh-${k}-${id}`)}
 function shEditKept(id){return !!shS.drafts[id]&&shEditBoxes(id).some(k=>k in shS.typed)}
-function shEditOpen(e){const d=shS.drafts[e.id],back=shEditKept(e.id);
+function shEditOpen(e){const d=shS.drafts[e.id],back=shEditKept(e.id);if(shS.edit&&shS.edit.id!==e.id)shNameLeft();
   if(!back)for(const k of shEditBoxes(e.id))delete shS.typed[k];
   shS.edit=shS.drafts[e.id]=back?Object.assign(d,{back}):e;shS.ask=""}
 function shEditDrop(e){if(shS.edit===e)shS.edit=null;if(shS.drafts[e.id]!==e)return;
   delete shS.drafts[e.id];for(const k of shEditBoxes(e.id))delete shS.typed[k]}
 function shEditWords(e){return JSON.stringify(shEditBoxes(e.id).map(k=>shS.typed[k]))}
 function shEditBack(){return shS.edit.back?`<p class="note">هذا تعديلك السابق، ولم يتم حفظه بعد.</p>`:""}
+/* the form of a name: a client's, a space's, or my own in a space (its id ends with «-me»). version: the one that is stored now */
+/* which name form is on the page of the spaces, by its id: a space's, or mine while its members are open. An edit of a client or an item is on the client's page */
+function shNamed(){const e=shS.edit;return !shClient&&e&&(e.what==="me"?shS.panel===e.p:e.what==="client"&&shSpaces().some(p=>p.id===e.id))?e.id:""}
+/* a name form is left for another, or with the panel it was in: what was refused in it is not about anything that is still there. A row of work keeps its own */
+function shNameLeft(){if(shS.edit&&shS.edit.what!=="item"&&shS.at===shS.edit.id)shS.note=""}
+function shNameForm(label,name,max,version){const e=shS.edit;
+  return `<form class="sh-form sh-ed" id="sh-rename"><label>${label}<input id="sh-cn-${esc(e.id)}" name="n" maxlength="${max}" value="${esc(name)}" required>${shClient?"":"<small>يظهر لكل من في المساحة.</small>"}</label>${e.was!==version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(name)}</p>`:""}${shEditBack()}${shClient?"":shHere(e.id)}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`}
 /* what I was editing was finished, handed over or deleted by someone else: say so, with what I typed (the part of the message with the words is returned).
    A client that did not load is not one that is gone. A save that is running may be what changed it, so it waits for its end, unless the space is lost (now) */
 function shEditGone(now){if(shS.busy&&!now)return "";let said=false;const words=[];
@@ -12542,7 +12552,7 @@ function shClientView(){
   const ed=shS.edit&&shS.edit.what==="client"&&shS.edit.id===c.id;
   const placed=(tab==="done"?done:open).some(i=>i.id===shS.at)||tab==="open"&&[shNewKey("video"),shNewKey("task")].includes(shS.at);
   return `<section class="section sh-client">${back}
-    ${ed?`<form class="sh-form sh-ed" id="sh-rename"><label>اسم العميل<input id="sh-cn-${esc(c.id)}" name="n" maxlength="120" value="${esc(c.name)}" required></label>${shS.edit.was!==st.version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(c.name)}</p>`:""}${shEditBack()}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`
+    ${ed?shNameForm("اسم العميل",c.name,120,st.version)
       :`<div class="sh-head"><h2>${shBdi(c.name)}</h2><div class="sh-row">${shBtn("rename","تعديل الاسم",c.id,"mini")}${c.role==="owner"?shAsk("archive|"+c.id,"أرشفة","يختفي العميل عند الجميع، ويمكنك استعادته.","تأكيد الأرشفة"):""}</div></div>`}
     ${shNote(placed)}
     <div class="segs sh-switch" role="group" aria-label="أي عمل">${[["open","المفتوح",open.length],["done","المكتمل",done.length]].map(([k,n,q])=>`<button type="button" data-sh="tab" data-id="${esc(k)}" aria-pressed="${k===tab}">${n} ${q}</button>`).join("")}</div>
@@ -12603,7 +12613,7 @@ Object.assign(SH_DO,{
   open:id=>{shGoTo(id);shS.focus='[data-sh="all"]'},
   all:()=>{const id=shClient;shGoTo("");shS.focus='[data-sh="open"]'+shKey(id)},
   tab:id=>{shS.tab=id;shS.edit=null;shS.ask=""},
-  rename:id=>{const st=shS.st[id];if(st){shEditOpen({what:"client",id,ver:st.version,was:st.version});shS.focus="#sh-rename [name=n]"}},
+  rename:id=>{const me=id.endsWith("-me"),p=me?id.slice(0,-3):id,st=shS.st[p];if(st){shEditOpen(me?{what:"me",id,p,ver:0,was:0}:{what:"client",id,ver:st.version,was:st.version});shS.focus="#sh-rename [name=n]"}},
   edit:id=>{const f=shItem(id);if(f){shEditOpen({what:"item",id,p:f.p,rev:f.i.rev,was:f.i.rev});shS.focus="#sh-item [name=t]"}},
   "edit-no":()=>{const e=shS.edit;shS.ask="";shS.note="";if(!e)return;shEditDrop(e);shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)},
   finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.from[id]=f.i.stage;shS.focus=SH_TAB;
@@ -12621,13 +12631,15 @@ Object.assign(SH_YES,{
 /* a select that the server refused, or that was changed while another save was running, goes back to what is true */
 document.addEventListener("change",async e=>{const id=e.target.dataset&&e.target.dataset.shstage;if(!id)return;
   const to=e.target.value;if(shS.busy)shWaitSay();else await shStage(id,to);shS.html="";shRepaint()});
-document.addEventListener("submit",e=>{const f=e.target,st=shS.st[shClient];if(!f.closest("#sh")||shS.busy||!st)return;   // busy: 44_shared.js says so
+document.addEventListener("submit",e=>{const f=e.target,ed=shS.edit,st=shS.st[shClient||ed&&(ed.p||ed.id)];if(!f.closest("#sh")||shS.busy||!st)return;   // busy: 44_shared.js says so
   const same=()=>{shS.note="";shEdited(shS.edit);toast("لم يتغير شيء");shRepaint()};   // not sent: the server would number it, and then refuse the next real edit
   if(f.dataset.shitem){const k=f.dataset.shitem,i=f.querySelector("input");shS.focus="#"+i.id;
     return shNew(shNewKey(k),i.id,i.value,{},"project_item_save",(id,name)=>({p_project:shClient,p_id:id,p_kind:k,p_title:name,p_assignees:[st.me]}))}
-  const ed=shS.edit,val=n=>f.elements[n].value.trim();if(!ed)return;const sent=shEditWords(ed);
+  const val=n=>f.elements[n].value.trim();if(!ed)return;const sent=shEditWords(ed);
+  if(f.id==="sh-rename"&&ed.what==="me"){const name=val("n"),now=()=>{const s=shS.st[ed.p],m=s&&s.members.find(m=>m.id===s.me);return m?m.name:""};if(name===now())return same();
+    return shSave("rename","project_member_name",{p_project:ed.p,p_name:name},()=>{shEdited(ed,sent);toast("تم حفظ الاسم")},()=>{const x=now()===name;if(x)shEdited(ed,sent);return x},ed.id)}
   if(f.id==="sh-rename"){const name=val("n");if(name===st.name&&ed.ver===st.version)return same();
-    return shSave("rename","project_save",{p_id:ed.id,p_name:name,p_version:ed.ver},()=>{shEdited(ed,sent);toast("تم حفظ الاسم")},()=>{const x=shS.list.some(p=>p.id===ed.id&&p.name===name);if(x)shEdited(ed,sent);return x})
+    return shSave("rename","project_save",{p_id:ed.id,p_name:name,p_version:ed.ver},()=>{shEdited(ed,sent);toast("تم حفظ الاسم")},()=>{const x=shS.list.some(p=>p.id===ed.id&&p.name===name);if(x)shEdited(ed,sent);return x},shClient?"":ed.id)
       .then(()=>{const n=shS.st[ed.id];if(shS.edit===ed&&n&&n.version!==ed.ver){ed.ver=n.version;shRepaint()}})}
   if(f.id==="sh-item"){const x=shItem(ed.id);if(!x)return;const title=val("t"),due=val("d")||null,who=shPick(x.s,x.i,val("w")),key=l=>[...l].sort().join();
     if(title===x.i.title&&due===(x.i.due_on||null)&&key(who)===key(shHolders(x.s,x.i))&&ed.rev===x.i.rev)return same();
