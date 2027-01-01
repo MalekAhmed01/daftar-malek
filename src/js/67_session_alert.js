@@ -34,8 +34,12 @@ addEventListener("focus", saClear);
 function saStored(){ try{ return localStorage.getItem("pomo") }catch(_){ return null } }
 /* takes what another tab wrote. pomoKept: this page could write its own (32_pomodoro.js); when it cannot, an empty storage says nothing */
 function saFollow(){
+  const was = pomo, late = !!was && !was.pausedAt && leftMs() <= 0;
   const raw = saStored(); if(!pomoKept || raw === (pomo ? JSON.stringify(pomo) : null)) return false;
   try{ pomo = JSON.parse(raw || "null"); cycle = +(localStorage.getItem("pomoCycle") || 0) }catch(_){ return false }
+  /* the other tab saw the end first, and may be one that was never pressed in, which the browser keeps silent */
+  const same = was && pomo && was.start === pomo.start, ended = same ? pomo.over && !was.over : late && was.kind === "break";
+  if(ended && audioCtx && audioCtx.state === "running") beep();
   paintPomo(); render(); return true;
 }
 addEventListener("storage", e => { if(e.key === null || /(^|:)pomo$/.test(e.key)) saFollow() });
@@ -43,6 +47,9 @@ addEventListener("storage", e => { if(e.key === null || /(^|:)pomo$/.test(e.key)
 function saHere(left){
   if(left > 0 && left < 5000 && saLooked()) try{ localStorage.setItem("pomoSeen", String(Date.now())) }catch(_){}
 }
+/* left a moment before the end: then nobody is looking any more */
+function saGone(){ try{ localStorage.removeItem("pomoSeen") }catch(_){} }
+addEventListener("blur", saGone);
 function saSeen(){ try{ return Date.now() - (+localStorage.getItem("pomoSeen") || 0) < 8000 }catch(_){ return false } }
 /* the tag is this timer's own start: two open tabs show one, and the break's does not take the place of the session's in silence */
 function saEnd(title, body){
@@ -65,7 +72,7 @@ function saAwake(){
     l => { saLock = l; saAsking = false; saAwake() },   // the timer may have stopped meanwhile
     () => { saAsking = false; saFailed = Date.now() });   // a low battery, for example: asked again in a minute
 }
-document.addEventListener("visibilitychange", () => { saAwake(); saClear() });
+document.addEventListener("visibilitychange", () => { if(document.hidden) saGone(); saAwake(); saClear() });
 
 /* ---- the offer on the timer's page, and the two settings ---- */
 function saOffer(){

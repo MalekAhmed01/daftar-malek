@@ -104,7 +104,9 @@ function paintPomo(){
         ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}${floatBtn(true)}`}
   }
   if(pomo.doneAt)return;
-  pomoTickNow();if(!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
+  pomoTickNow();
+  /* the tick itself may have ended the timer, or drawn this again */
+  clearInterval(pomoTick);if(pomo&&!pomo.doneAt&&!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
 }
 // the running time, written where it shows: the bar, the focus card and the floating window (54_float_timer.js)
 function pomoTickNow(){
