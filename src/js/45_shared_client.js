@@ -27,6 +27,9 @@ function shEditDrop(e){if(shS.edit===e)shS.edit=null;if(shS.drafts[e.id]!==e)ret
   delete shS.drafts[e.id];for(const k of shEditBoxes(e.id))delete shS.typed[k]}
 function shEditWords(e){return JSON.stringify(shEditBoxes(e.id).map(k=>shS.typed[k]))}
 function shEditBack(){return shS.edit.back?`<p class="note">هذا تعديلك السابق، ولم يتم حفظه بعد.</p>`:""}
+/* the form of a name: a client's, a space's, or my own in a space (its id ends with «-me»). version: the one that is stored now */
+function shNameForm(label,name,max,version){const e=shS.edit;
+  return `<form class="sh-form sh-ed" id="sh-rename"><label>${label}<input id="sh-cn-${esc(e.id)}" name="n" maxlength="${max}" value="${esc(name)}" required></label>${e.was!==version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(name)}</p>`:""}${shEditBack()}${shClient?"":shHere(e.id)}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`}
 /* what I was editing was finished, handed over or deleted by someone else: say so, with what I typed (the part of the message with the words is returned).
    A client that did not load is not one that is gone. A save that is running may be what changed it, so it waits for its end, unless the space is lost (now) */
 function shEditGone(now){if(shS.busy&&!now)return "";let said=false;const words=[];
@@ -48,7 +51,7 @@ function shClientView(){
   const ed=shS.edit&&shS.edit.what==="client"&&shS.edit.id===c.id;
   const placed=(tab==="done"?done:open).some(i=>i.id===shS.at)||tab==="open"&&[shNewKey("video"),shNewKey("task")].includes(shS.at);
   return `<section class="section sh-client">${back}
-    ${ed?`<form class="sh-form sh-ed" id="sh-rename"><label>اسم العميل<input id="sh-cn-${esc(c.id)}" name="n" maxlength="120" value="${esc(c.name)}" required></label>${shS.edit.was!==st.version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(c.name)}</p>`:""}${shEditBack()}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`
+    ${ed?shNameForm("اسم العميل",c.name,120,st.version)
       :`<div class="sh-head"><h2>${shBdi(c.name)}</h2><div class="sh-row">${shBtn("rename","تعديل الاسم",c.id,"mini")}${c.role==="owner"?shAsk("archive|"+c.id,"أرشفة","يختفي العميل عند الجميع، ويمكنك استعادته.","تأكيد الأرشفة"):""}</div></div>`}
     ${shNote(placed)}
     <div class="segs sh-switch" role="group" aria-label="أي عمل">${[["open","المفتوح",open.length],["done","المكتمل",done.length]].map(([k,n,q])=>`<button type="button" data-sh="tab" data-id="${esc(k)}" aria-pressed="${k===tab}">${n} ${q}</button>`).join("")}</div>
@@ -109,7 +112,7 @@ Object.assign(SH_DO,{
   open:id=>{shGoTo(id);shS.focus='[data-sh="all"]'},
   all:()=>{const id=shClient;shGoTo("");shS.focus='[data-sh="open"]'+shKey(id)},
   tab:id=>{shS.tab=id;shS.edit=null;shS.ask=""},
-  rename:id=>{const st=shS.st[id];if(st){shEditOpen({what:"client",id,ver:st.version,was:st.version});shS.focus="#sh-rename [name=n]"}},
+  rename:id=>{const me=id.endsWith("-me"),p=me?id.slice(0,-3):id,st=shS.st[p];if(st){shEditOpen(me?{what:"me",id,p,ver:0,was:0}:{what:"client",id,ver:st.version,was:st.version});shS.focus="#sh-rename [name=n]"}},
   edit:id=>{const f=shItem(id);if(f){shEditOpen({what:"item",id,p:f.p,rev:f.i.rev,was:f.i.rev});shS.focus="#sh-item [name=t]"}},
   "edit-no":()=>{const e=shS.edit;shS.ask="";shS.note="";if(!e)return;shEditDrop(e);shS.focus=`[data-sh="${e.what==="item"?"edit":"rename"}"]`+shKey(e.id)},
   finish:id=>{const f=shItem(id);if(!f||f.i.done_at)return;shS.from[id]=f.i.stage;shS.focus=SH_TAB;
@@ -127,13 +130,15 @@ Object.assign(SH_YES,{
 /* a select that the server refused, or that was changed while another save was running, goes back to what is true */
 document.addEventListener("change",async e=>{const id=e.target.dataset&&e.target.dataset.shstage;if(!id)return;
   const to=e.target.value;if(shS.busy)shWaitSay();else await shStage(id,to);shS.html="";shRepaint()});
-document.addEventListener("submit",e=>{const f=e.target,st=shS.st[shClient];if(!f.closest("#sh")||shS.busy||!st)return;   // busy: 44_shared.js says so
+document.addEventListener("submit",e=>{const f=e.target,ed=shS.edit,st=shS.st[shClient||ed&&(ed.p||ed.id)];if(!f.closest("#sh")||shS.busy||!st)return;   // busy: 44_shared.js says so
   const same=()=>{shS.note="";shEdited(shS.edit);toast("لم يتغير شيء");shRepaint()};   // not sent: the server would number it, and then refuse the next real edit
   if(f.dataset.shitem){const k=f.dataset.shitem,i=f.querySelector("input");shS.focus="#"+i.id;
     return shNew(shNewKey(k),i.id,i.value,{},"project_item_save",(id,name)=>({p_project:shClient,p_id:id,p_kind:k,p_title:name,p_assignees:[st.me]}))}
-  const ed=shS.edit,val=n=>f.elements[n].value.trim();if(!ed)return;const sent=shEditWords(ed);
+  const val=n=>f.elements[n].value.trim();if(!ed)return;const sent=shEditWords(ed);
+  if(f.id==="sh-rename"&&ed.what==="me"){const name=val("n"),now=()=>{const s=shS.st[ed.p],m=s&&s.members.find(m=>m.id===s.me);return m?m.name:""};if(name===now())return same();
+    return shSave("rename","project_member_name",{p_project:ed.p,p_name:name},()=>{shEdited(ed,sent);toast("تم حفظ الاسم")},()=>{const x=now()===name;if(x)shEdited(ed,sent);return x},ed.id)}
   if(f.id==="sh-rename"){const name=val("n");if(name===st.name&&ed.ver===st.version)return same();
-    return shSave("rename","project_save",{p_id:ed.id,p_name:name,p_version:ed.ver},()=>{shEdited(ed,sent);toast("تم حفظ الاسم")},()=>{const x=shS.list.some(p=>p.id===ed.id&&p.name===name);if(x)shEdited(ed,sent);return x})
+    return shSave("rename","project_save",{p_id:ed.id,p_name:name,p_version:ed.ver},()=>{shEdited(ed,sent);toast("تم حفظ الاسم")},()=>{const x=shS.list.some(p=>p.id===ed.id&&p.name===name);if(x)shEdited(ed,sent);return x},shClient?"":ed.id)
       .then(()=>{const n=shS.st[ed.id];if(shS.edit===ed&&n&&n.version!==ed.ver){ed.ver=n.version;shRepaint()}})}
   if(f.id==="sh-item"){const x=shItem(ed.id);if(!x)return;const title=val("t"),due=val("d")||null,who=shPick(x.s,x.i,val("w")),key=l=>[...l].sort().join();
     if(title===x.i.title&&due===(x.i.due_on||null)&&key(who)===key(shHolders(x.s,x.i))&&ed.rev===x.i.rev)return same();

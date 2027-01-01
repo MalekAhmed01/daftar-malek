@@ -137,6 +137,10 @@ def pairs():
     pair("a new project is sent again while a partner renames it", h8, fn("project_save", g8, "اسم الشريك", None, None, 0), o8, fn("project_save", g8, "سادسة", None, "صاحب"), lambda x, y: (x, y) == ("", "changed"))
     ok(ADM.do("select name from public.projects where id='%s'" % g8)[1] == "اسم الشريك", "the partner's name stays")
 
+    oa, ha, ja = user("o"), user("h"), user("j"); ga = space(oa, "سابعة"); ka = space(oa, "فرع", ga); join(ha, oa, ga, "شريك"); t = link(oa, ka)
+    pair("one person takes a name while another joins with it", ha, fn("project_member_name", ga, "سارة"), ja, fn("project_invite_accept", t, "سارة"), lambda x, y: (x, y) == ("", "name_taken"))
+    pair("two people take one name", ha, fn("project_member_name", ga, "نور"), oa, fn("project_member_name", ga, "نور"), lambda x, y: (x, y) == ("", "name_taken"))
+
 def storm(seconds, workers=8):
     """random writes by people who share projects; only answers the page knows, no deadlock, and every rule holds at the end"""
     users = [user("u%d" % i) for i in range(14)]; tops = []; spare = [user("s%d" % i) for i in range(60)]; gone = set()
@@ -156,7 +160,7 @@ def storm(seconds, workers=8):
             u = r.choice(users)
             me.uid = u; ids = [x["id"] for x in json.loads(me.call(fn("project_list"))[1] or "[]")]; pid = r.choice(ids) if ids else None
             st = json.loads(me.call(fn("project_state", pid))[1] or "{}") if pid else {}; on = [m["id"] for m in st.get("members", []) if not m["removed"]]; items = st.get("items", [])
-            it = r.choice(items) if items else None; other = r.choice(ids) if ids else None; act = r.randrange(13); s = None
+            it = r.choice(items) if items else None; other = r.choice(ids) if ids else None; act = r.randrange(14); s = None
             if r.random() < .01 and spare and u in users:
                 gone.add(u); w, _ = me.call("select public.delete_my_account()")
                 with lock:
@@ -177,6 +181,7 @@ def storm(seconds, workers=8):
                 if not w: s = fn("project_move", pid, up, json.loads(a)["check"])
             elif act == 11: s = fn("project_deal_save", pid, new(), 3, "2027-01-01", "2027-02-01", 100, "EGP", "", "", None, (st.get("deals") or [{}])[0].get("id"))
             elif act == 12 and r.random() < .3: s = fn("project_archive", pid, r.random() < .5)
+            elif act == 13: s = fn("project_member_name", pid, r.choice(["سارة", "نور", "واحد", "ش" + str(r.randrange(9))]))
             if not s: continue
             w, _ = me.call(s)
             with lock:

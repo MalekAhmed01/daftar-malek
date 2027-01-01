@@ -33,6 +33,7 @@ const SH_ERR={
   invite_dead:"لم تعد الدعوة صالحة. اطلب رابطاً جديداً.",
   full:"اكتملت المساحة: 10 أعضاء.",
   too_many:"وصلت إلى أكبر عدد مسموح.",
+  not_yet:"هذا غير متاح على الخادم بعد. أعد المحاولة لاحقاً.",   // the page is newer than the database, which is updated by hand
   owner_stays:"صاحب المساحة لا يخرج منها."};
 const shBdi=s=>`<bdi>${esc(s)}</bdi>`;
 const shDay=s=>esc(fmtShort(ymd(new Date(s))));
@@ -43,7 +44,7 @@ const shOpenInvite=st=>st.invite&&new Date(st.invite.expires_at)>new Date()?st.i
 /* ---------- asking the server ---------- */
 async function shAnswer(r){
   if(r.ok){if(r.status===204)return null;try{return await r.json()}catch(_){throw new Error("net")}}
-  const j=await r.json().catch(()=>null);throw Object.assign(new Error(r.status!==429&&r.status<500&&j&&SH_ERR[j.message]?j.message:"server"),{wait:sbWait(r)})}
+  const j=await r.json().catch(()=>null);if(j&&j.code==="PGRST202")throw new Error("not_yet");throw Object.assign(new Error(r.status!==429&&r.status<500&&j&&SH_ERR[j.message]?j.message:"server"),{wait:sbWait(r)})}
 async function shRpc(fn,args){const uid=sbSess&&sbSess.user.id;let r;
   try{r=await sbRest("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})})}catch(e){throw Object.assign(new Error(e.message==="auth"?"auth":sbOther||sbSess&&sbSess.user.id!==uid?"other":"net"),{wait:e.wait})}
   return shAnswer(r)}
@@ -150,7 +151,7 @@ const shLogin=label=>document.getElementById("bt-login")?"":`<form class="sh-for
   <label>البريد الإلكتروني<input id="sh-email" type="email" dir="ltr" autocomplete="username" required></label>
   <label>كلمة المرور<input id="sh-pw" type="password" dir="ltr" autocomplete="current-password" required></label>
   ${shGo("login",label,"جارٍ الدخول…")}</form>`;
-const shMe=`<label>اسمك كما يعرفه شريكك<input id="sh-me" maxlength="40" autocomplete="given-name" required><small>يظهر لكل من في المساحة، ولا يمكن تغييره لاحقاً.</small></label>`;
+const shMe=`<label>اسمك كما يعرفه شريكك<input id="sh-me" maxlength="40" autocomplete="given-name" required><small>يظهر لكل من في المساحة، ويمكنك تغييره لاحقاً.</small></label>`;
 const shAccount=()=>sbSess&&!sbDb()?`<p class="note sh-acc"><span>الحساب: <bdi dir="ltr">${esc(sbSess.user.email)}</bdi></span>${shBtn("logout","تسجيل الخروج","","mini")}</p>`:"";
 const shCard=x=>`<section class="section sh-card">${x}</section>`;
 function shView(){
@@ -164,7 +165,7 @@ function shView(){
     shClient?shClientView():
     shSpacesView()+shAccount();
   return `<div id="sh" aria-busy="${!!shS.busy}">${shSwitch("shared")}${body}${shAlone?`<p class="note sh-acc"><span>لديك دفتر على GitHub؟</span>${shBtn("notebook","توصيل الدفتر","","mini")}</p>`:""}</div>`}
-function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id))+all}
+function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id)||!!shS.edit&&shS.at===shS.edit.id)+all}
 function shInviteView(){
   const v=shS.inv&&shS.inv.token===shInvite?shS.inv:null;
   if(!v||!v.info&&sbSess&&!v.asked)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);   // asked: only then is it known not to be mine (shMyLink)
@@ -190,12 +191,13 @@ function shLeft(p,who){const n=shS.list.filter(c=>c.parent_id===p.id&&shS.st[c.i
   return n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}${more?"، وربما أكثر، فلم يصل عمل بعض العملاء بعد":""}.`:more?" وقد يبقى عمل بلا مسؤول، فلم يصل عمل بعض العملاء بعد.":""}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
-  return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>
+  const main=shS.edit?"btn":"btn primary",mine=p.id+"-me",named=id=>shS.edit&&shS.edit.id===id;
+  return `<div class="sh-panel">${!own?"":named(p.id)?shNameForm("اسم المساحة",p.name,120,st.version):`<div class="sh-row">${shBtn("rename","تعديل اسم المساحة",p.id,"mini")}</div>`}<h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>${m.id!==st.me?"":named(mine)?shNameForm("اسمك في هذه المساحة",m.name,40,0):shBtn("rename","تعديل اسمي",mine,"mini")}
       ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة",m.name):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
     ${own?`<h3>رابط الدعوة</h3><p>يحتاج شريكك إلى حساب أولاً. مالك هو من ينشئ الحسابات.</p>${link?`<p>لشخص واحد، وصالح حتى ${shDay(inv.expires_at)}.</p><input class="sh-link" id="sh-link" dir="ltr" readonly aria-label="رابط الدعوة" value="${esc(link)}">
-        <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
-      :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,"btn primary")}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
-      :`<p>لشخص واحد، وصالح لمدة 7 أيام.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,"btn primary")}`}`:""}</div>`}
+        <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,main)}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
+      :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,main)}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
+      :`<p>لشخص واحد، وصالح لمدة 7 أيام.</p>${shBtn("invite","إنشاء رابط دعوة",p.id,main)}`}`:""}</div>`}
 /* the boxes a person types in. An id says whose words it holds (which client, which item), so they never land in another one's box */
 const SH_BOXES="#sh input:not([readonly]),#sh form select";
 document.addEventListener("input",e=>{if(e.target.matches(SH_BOXES)&&e.target.id!=="sh-pw")shS.typed[e.target.id]=e.target.value;shAway()});
@@ -230,7 +232,7 @@ const SH_YES={
   leave:p=>{shS.left=p;return shSave("leave","project_leave",{p_project:p},()=>toast("غادرت المساحة"),()=>!shS.st[p])},
   unlink:p=>shSave("unlink","project_invite_revoke",{p_project:p},()=>{delete shS.link[p];toast("تم إلغاء الرابط")},()=>!shS.st[p]||!shOpenInvite(shS.st[p]))};
 const SH_DO={
-  panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask=""},
+  panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask="";shS.edit=null},
   ask:id=>{shS.ask=id;shS.focus='[data-sh="no"]'},
   no:id=>{shS.ask="";shS.focus='[data-sh="ask"]'+shKey(id)},
   yes:id=>{const [k,...a]=id.split("|");shS.ask="";shS.focus=shClient?k==="archive"?'[data-sh="all"]':SH_TAB:'[data-sh="panel"]'+shKey(a[0]);return SH_YES[k](...a)},

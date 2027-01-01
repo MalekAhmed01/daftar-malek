@@ -805,6 +805,19 @@ begin
   return share_private.take_off(p_project, me);
 end $$;
 
+-- My own name: in a space also in everything under it, where I am one of the people too. Nobody writes another person's name.
+-- No version: only I change it, so the last one counts. The same name again changes nothing.
+create or replace function public.project_member_name(p_project uuid, p_name text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := share_private.enter(p_project); nm text := share_private.txt(p_name, 40);
+begin
+  if not exists (select 1 from public.project_members where project_id = p_project and person_id = me and removed_at is null) then
+    raise exception using errcode = 'PT409', message = 'inherited'; end if;   -- here through the parent: it is changed there
+  if share_private.name_taken(p_project, me, nm) then raise exception using errcode = 'PT409', message = 'name_taken'; end if;
+  update public.project_members set name = nm where person_id = me and removed_at is null and name <> nm
+    and project_id in (select id from public.projects where id = p_project or parent_id = p_project);
+end $$;
+
 -- ---------- writing: agreements ----------
 -- The first day of the current agreement splits the delivered videos: from it on they are this one's (empty here), before it they are the
 -- last closed agreement's that had started by then. So a renewal may be written late, or before its first day while the old one still runs.
