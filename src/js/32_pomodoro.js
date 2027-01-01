@@ -2,7 +2,7 @@
    sessions: one db document per logged block of focus (task, minutes, day) — the source for every total.
    the running timer lives in this browser (localStorage), settings live in the db. */
 let sessions=[], sesCol=null, setCol=null;
-let pset={focus:25,brk:5,long:15,every:4,auto:false,autoFocus:false,vol:80};
+let pset={focus:25,brk:5,long:15,every:4,auto:false,autoFocus:false,vol:80,notify:true,awake:true};
 let fmode="focus";
 const fmtMin=m=>m<60?`${m} د`:`${Math.floor(m/60)} س${m%60?` ${m%60} د`:""}`;
 const shortMin=m=>m<60?String(m):`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
@@ -12,10 +12,12 @@ function focusOf(t){const ids=new Set([t.id]);if(!t.parentId)subsOf(t.id).forEac
   const mins=drawMap("mins",sessions,()=>{const m=new Map();for(const s of sessions)m.set(s.taskId,(m.get(s.taskId)||0)+(s.min||0));return m});
   let sum=0;for(const id of ids)sum+=mins.get(id)||0;return sum}
 const sumMin=list=>list.reduce((a,s)=>a+(s.min||0),0);
-let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false, maTask="";   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
+let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false;   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
 const NOTASK="من غير تاسك", onWhat=title=>title?`على «${title}»`:NOTASK;
 try{pomo=JSON.parse(localStorage.getItem("pomo")||"null");cycle=+(localStorage.getItem("pomoCycle")||0)}catch(_){}
-const savePomo=()=>{try{pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");localStorage.setItem("pomoCycle",String(cycle))}catch(_){}};
+// pomoKept: the browser took the last write (67_session_alert.js reads it back). The cycle goes first: another tab reads both when «pomo» changes
+var pomoKept=true;
+const savePomo=()=>{try{localStorage.setItem("pomoCycle",String(cycle));pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");pomoKept=true}catch(_){pomoKept=false}};
 const leftMs=()=>pomo.start+pomo.len+(pomo.pausedMs||0)-(pomo.pausedAt||Date.now());
 const doneMin=()=>Math.max(0,Math.floor(((pomo.pausedAt||Date.now())-pomo.start-(pomo.pausedMs||0))/60000));
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
@@ -24,11 +26,12 @@ const IC={play:`<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-
   pause:`<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" rx="1" fill="currentColor"/></svg>`};
 function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
   [0,.35,.7].forEach(s=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;g.gain.value=.2*(pset.vol??80)/100;o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+s);o.stop(audioCtx.currentTime+s+.18)})}catch(_){}}
-async function addSession(taskId,min,date){
+// man: written by hand, not timed (68_focus_log.js)
+async function addSession(taskId,min,date,man){
   if(!sesCol){toast("الحفظ مش متاح هنا");return false}
   if(!(min>=1))return false;
   const t=tasks.find(x=>x.id===taskId);
-  const d={taskId,title:t?t.title:"",area:t?t.area:"",client:t?(t.client||""):"",min:Math.round(min),date:date||today(),at:Date.now()};
+  const d={taskId,title:t?t.title:"",area:t?t.area:"",client:t?(t.client||""):"",min:Math.round(min),date:date||today(),at:Date.now(),...(man?{man:true}:{})};
   try{const sx="f"+sid();await sesCol.doc(sx).set(d);window.lastSesId=sx;return true}catch(e){toast("ماتسجلش، جرّب تاني");return false}
 }
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume&&audioCtx.resume()}catch(_){}}
@@ -82,14 +85,14 @@ async function finishPomo(){
   if(!pomo||pomo.doneAt)return;
   if(pomo.kind==="focus"){pomo.doneAt=Date.now();cycle++;savePomo();beep();window.lastSesId=null;await addSession(pomo.id,Math.round(pomo.len/60000));if(pomo&&pomo.doneAt&&window.lastSesId){pomo.sesId=window.lastSesId;savePomo()}
     if(pset.auto){startBreak();return}}
-  else{beep();const next=afterBreak();pomo=null;savePomo();if(next!==null){startPomo(next);return}}
+  else{beep();const next=afterBreak();saBreakEnd(next!==null);pomo=null;savePomo();if(next!==null){startPomo(next);return}}
   paintPomo();render();
 }
 function paintPomo(){
   const bar=$("#pomo");clearInterval(pomoTick);
   const showBar=!!pomo&&view!=="focus";
   bar.hidden=!showBar;document.body.classList.toggle("has-pomo",showBar);
-  paintFloat();
+  paintFloat();saAwake();
   if(!pomo)return;
   const inn=$("#pomo-in");
   if(showBar){
@@ -101,16 +104,20 @@ function paintPomo(){
         ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}${floatBtn(true)}`}
   }
   if(pomo.doneAt)return;
-  pomoTickNow();if(!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
+  pomoTickNow();
+  /* the tick itself may have ended the timer, or drawn this again */
+  clearInterval(pomoTick);if(pomo&&!pomo.doneAt&&!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
 }
 // the running time, written where it shows: the bar, the focus card and the floating window (54_float_timer.js)
 function pomoTickNow(){
   if(!pomo||pomo.doneAt)return;
-  const left=leftMs();let txt;
-  if(pomo.kind==="focus"){if(left<=0&&!pomo.over&&!pomo.pausedAt){pomo.over=true;pomo.endMin=Math.round(pomo.len/60000);savePomo();beep();paintPomo();render();return}
+  const left=leftMs();let txt;saHere(left);
+  if(left<=0&&!pomo.over&&!pomo.pausedAt&&saFollow())return;   // stopped or changed in another tab, and this one has not heard of it yet
+  if(pomo.kind==="focus"){if(left<=0&&!pomo.over&&!pomo.pausedAt){pomo.over=true;pomo.endMin=Math.round(pomo.len/60000);savePomo();beep();saSessionEnd();paintPomo();render();return}
     txt=pomo.over?overClock():clock(left)}
   else{if(left<=0&&!pomo.pausedAt){finishPomo();return}txt=clock(left)}
   for(const el of [$("#pomo-t"),$("#f-big"),flWin&&flWin.document.getElementById("fl-t")])if(el)el.textContent=txt;
+  saAwake();
 }
 // #142: the page keeps this much room under its last line while the bar shows (app.css)
 new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.documentElement.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
@@ -168,16 +175,8 @@ function focusView(){
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
-  const td=sessions.filter(s=>s.date===today()).sort((a,b)=>(b.at||0)-(a.at||0));
-  if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||(dayFirst()||{}).id||"";
-  const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
-    ${td.length?td.map(s=>`<div class="ses"><time>${new Date(s.at||Date.now()).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"})}</time><span class="st" title="${esc(s.title)}">${esc(s.title||(s.taskId?"تاسك اتمسح":NOTASK))}</span>
-      <input id="ses-${esc(s.id)}" type="number" min="1" max="600" value="${esc(s.min)}" aria-label="الدقايق" data-sesmin="${esc(s.id)}"><button class="x" type="button" data-sesdel="${esc(s.id)}" aria-label="امسح الجلسة">×</button></div>`).join("")
-      :`<div class="empty">لسه مفيش جلسات النهارده.</div>`}
-    ${maTask?`<form class="fman" id="f-manual"><span class="note">سجّل وقت بإيدك:</span><select id="ma-task" aria-label="التاسك">${taskOptions(maTask)}</select>
-      <input id="ma-min" type="number" min="1" max="600" placeholder="دقايق" aria-label="الدقايق"><button class="btn" type="submit">سجّل</button></form>`:""}</section>`;
   const mode=pomo?(pomo.kind==="break"?"break":"focus"):(fmode==="focus"?"focus":"break");
-  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}${flCan()?`<div class="frow-btns">${floatBtn()}</div>`:""}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart()+focusBySection();
+  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${saOffer()}${dots}${flCan()?`<div class="frow-btns">${floatBtn()}</div>`:""}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+focBox()+focusChart()+focusBySection();
 }
 function pomoSetHtml(){
   return setNum("التركيز","",`id="ps-focus" min="1" max="600" value="${esc(pset.focus)}"`,"دقيقة")
@@ -186,7 +185,8 @@ function pomoSetHtml(){
   +setNum("الاستراحة الطويلة كل","",`id="ps-every" min="2" max="12" value="${esc(pset.every)}"`,"جلسات")
   +setSwitch("الاستراحة تبدأ لوحدها","",'id="ps-auto"',pset.auto)
   +setSwitch("التركيز يبدأ لوحده بعد الاستراحة","",'id="ps-autoFocus"',pset.autoFocus)
-  +setRow("صوت المنبّه","",`<input id="ps-vol" type="range" min="0" max="100" step="10" value="${esc(pset.vol??80)}" aria-label="صوت المنبّه"><span class="set-u">${esc(pset.vol??80)}%</span><button class="mini" type="button" data-ptest="1">جرّب الصوت</button>`,"set-vol")}
+  +setRow("صوت المنبّه","",`<input id="ps-vol" type="range" min="0" max="100" step="10" value="${esc(pset.vol??80)}" aria-label="صوت المنبّه"><span class="set-u">${esc(pset.vol??80)}%</span><button class="mini" type="button" data-ptest="1">جرّب الصوت</button>`,"set-vol")
+  +saSettings()}
 function focusChart(){
   const days=[...Array(14)].map((_,i)=>daysAgo(13-i));
   const per=days.map(d=>sumMin(sessions.filter(s=>s.date===d)));
@@ -232,21 +232,20 @@ document.addEventListener("change",async e=>{
   if(id==="fs-task"){const r=e.target.value;fsPicked=true;if(!r){fsTask="";render();return}const s=subsOf(r).filter(x=>x.status!=="done");fsTask=(s.find(x=>inToday(x))||{id:r}).id;render();return}
   if(id==="fs-sub"){fsTask=e.target.value;fsPicked=true;return}
   if(id==="fs-switch"){switchTask(e.target.value);return}
-  if(id==="ma-task"){maTask=e.target.value;return}
   if(e.target.dataset&&e.target.dataset.sesmin){const m=parseInt(e.target.value,10);if(!(m>=1))return;
     try{await sesCol.doc(e.target.dataset.sesmin).update({min:m});toast("اتعدلت")}catch(_){toast("ماتعدلتش")}return}
   if(id&&id.startsWith("ps-")){
     const n=(k,d,lo,hi)=>{const v=parseInt($("#ps-"+k).value,10);return v>=lo&&v<=hi?v:d};
     const bad=["focus","brk","long","every"].find(k=>{const v=parseInt($("#ps-"+k).value,10);return !(v>=+$("#ps-"+k).min&&v<=+$("#ps-"+k).max)});
     if(bad&&e.type==="change"){toast("الرقم ده مش مقبول، بين "+$("#ps-"+bad).min+" و"+$("#ps-"+bad).max)}
-    const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100)};
-    pset=next;paintFloat();
+    const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100),notify:$("#ps-notify").checked,awake:$("#ps-awake").checked};
+    pset=next;paintFloat();saAwake();
     if(setCol){try{await setCol.doc("pomo").set(next)}catch(_){toast("الإعدادات ماتحفظتش")}}
     render();return}
 });
 document.addEventListener("keydown",e=>{
   if(view!=="focus"||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||tg==="BUTTON"&&e.code==="Space")return;
-  if(!$("#overlay").hidden||!$("#resolve-ov").hidden)return;
+  if(!$("#overlay").hidden||!$("#resolve-ov").hidden||menuEl)return;
   if(e.code==="Space"){e.preventDefault();
     if(!pomo){if(fmode==="focus")startPomo(fsTask||"");else startIdleBreak()}
     else if(pomo.doneAt)startBreak();
@@ -254,8 +253,3 @@ document.addEventListener("keydown",e=>{
   if(e.code==="KeyS"){e.preventDefault();skipPomo()}
 });
 document.addEventListener("click",e=>{if(e.target.closest("[data-goto-set]")){view="settings";setDraft=null;setTabs();render();setTimeout(()=>setGo("timer"),0)}});
-document.addEventListener("submit",async e=>{
-  if(e.target.id!=="f-manual")return;e.preventDefault();
-  const m=parseInt($("#ma-min").value,10);if(!maTask||!(m>=1)){toast("اختار التاسك واكتب الدقايق");return}
-  if(await addSession(maTask,m)){$("#ma-min").value="";toast(`اتسجل ${fmtMin(m)}`)}
-});
