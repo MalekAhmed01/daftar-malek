@@ -276,7 +276,7 @@ function shConnectLine(){const f=$("#gh-form");if(SB_URL&&f&&!$("#gh-back"))f.in
 {const _g=goView;goView=function(k){
   if(shAlone&&k!=="shared")return;   // there is no other page: no notebook here
   if(k==="shared"&&view==="shared"&&shS.busy&&!routeLock){shWaitSay();return}
-  if(k==="shared"&&!routeLock){shClient="";shS.edit=null}   // «المشتركون» is always the list, also from a client's page
+  if(k==="shared"&&!routeLock){shNameLeft();shClient="";shS.edit=null}   // «المشتركون» is always the list, also from a client's page
   if(k==="shared"&&SB_URL&&ghScreen&&!shAlone&&!$("#gh-back")){shStandAlone();return}
   if(k!=="shared"&&view==="shared")shS.note="";
   return _g.apply(this,arguments)}}
