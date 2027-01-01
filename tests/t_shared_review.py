@@ -62,7 +62,7 @@ def the_invite(p):
     ok(until(pg, "document.querySelector('#bt-login')&&document.querySelector('#bt-login').innerText.includes('نور')&&document.querySelector('#bt-login').innerText.includes('عملاء الفيديو')"), "the sign-in window says who invites, and to what: " + pg.inner_text("#bt-login")[:160])
     ok(pg.evaluate("(()=>{const w=document.querySelector('#bt-login'),p=document.getElementById(w.getAttribute('aria-describedby'));return !!p&&p.getAttribute('role')==='status'&&p.innerText.includes('نور')})()"), "and a screen reader is told")
     enter(pg, "tarek"); ok(sees(pg, "قبول الدعوة") and mail("tarek") in pg.inner_text("#sh"), "before it is accepted: with which account"); ok("اتفاقات" not in pg.inner_text("#sh"), "and nothing is promised that is not there")
-    ok("لا يمكن تغييره" in pg.inner_text("#sh-join"), "the name says that it stays")
+    ok("يمكنك تغييره" in pg.inner_text("#sh-join"), "the name says who sees it, and that it can be changed")
     dead = account(w, "sara", "#/invite/" + "0" * 64); ok(until(dead, "document.querySelector('#bt-login')&&document.querySelector('#bt-login').innerText.includes('لم يعد')"), "a dead link says so there too")
     plain = account(w, "sara"); plain.wait_for_selector("#bt-login"); plain.wait_for_timeout(400); ok("دعو" not in plain.inner_text("#bt-login"), "with no invite the window is as before")
     nour = w.open("nour"); sees(nour, "إضافة عميل") or True; btn(nour, "الأعضاء والرابط").click(); ok(sees(nour, "يحتاج شريكك إلى حساب"), "the owner reads that the partner needs an account first")
@@ -76,4 +76,40 @@ def many_drafts(p):
     ok(n == [200, 50, 0, "d7"], "thousands of drafts put on me do not fill my own settings row: %s" % n)
     w.end("many drafts")
 
-run(windows_over_a_form, failed_elsewhere, saved_after_all, stayed_then_removed, third_joins, words, the_invite, many_drafts)
+def names(p):
+    w = Client(p); nour, tarek = w.open("nour"), w.open("tarek"); sees(nour, "عميل أول"); sees(tarek, "عميل أول"); [btn(x, "الأعضاء والرابط").click() for x in (nour, tarek)]
+    # the name of the space: its owner
+    ok(btn(tarek, "تعديل الاسم").count() == 0, "the partner does not rename the space"); btn(nour, "تعديل الاسم").click(); ok(nour.evaluate("document.activeElement.name") == "n" and nour.input_value("#sh-rename [name=n]") == "عملاء الفيديو", "the form opens with the name in it")
+    nour.fill("#sh-rename [name=n]", "عملاء <b>الصور</b>"); nour.keyboard.press("Enter"); ok(sees(tarek, "عملاء <b>الصور</b>") and sees(nour, "عملاء <b>الصور</b>") and nour.locator("#sh-rename").count() == 0, "a new name of the space shows at both, as text")
+    ok(until(nour, "document.activeElement.dataset.sh==='rename'"), "and the keyboard is back on its button")
+    # somebody renamed it from another device meanwhile
+    btn(nour, "تعديل الاسم").click(); nour.fill("#sh-rename [name=n]", "اسمي أنا"); w.db.rpc(w.nour, "project_save", p_id=w.sp, p_name="من جهازي الآخر", p_version=1); ok(sees(nour, "تغيّر أثناء تعديلك إلى: من جهازي الآخر"), "a change from elsewhere shows beside mine"); btn(nour, "حفظ").click(); ok(sees(nour, "تغيّر هذا قبل لحظات") and nour.input_value("#sh-rename [name=n]") == "اسمي أنا", "the first «save» is refused and keeps my words"); btn(nour, "حفظ").click(); ok(sees(tarek, "اسمي أنا"), "the second one is on purpose")
+    # my own name
+    btn(tarek, "تعديل اسمي").click(); ok(tarek.input_value("#sh-rename [name=n]") == "طارق" and nour.get_by_role("button", name=re.compile("تعديل اسمي")).count() == 1, "each of us changes only their own")
+    tarek.fill("#sh-rename [name=n]", "نور"); btn(tarek, "حفظ").click(); ok(until(tarek, "document.querySelector('#sh-rename')?.innerText.includes('هذا الاسم مستخدم')") and tarek.input_value("#sh-rename [name=n]") == "نور", "a name that is taken is refused in the form, which keeps it")
+    tarek.fill("#sh-rename [name=n]", "طارق الجديد"); tarek.evaluate("shRepaint()"); ok(tarek.input_value("#sh-rename [name=n]") == "طارق الجديد", "typed words stay over a redraw"); w.sb.fail["project_member_name"] = "lost"; btn(tarek, "حفظ").click()
+    ok(sees(nour, "طارق الجديد") and sees(tarek, "طارق الجديد") and until(tarek, "!document.querySelector('#sh-rename')") and gone(tarek, "لا يوجد رد"), "saved though its answer was lost: the form closes, and both see it")
+    btn(tarek, "تعديل اسمي").click(); n = len(w.sb.calls); btn(tarek, "حفظ").click(); ok(until(tarek, "!document.querySelector('#sh-rename')") and not [c for c in w.sb.calls[n:] if c[0] == "project_member_name"], "nothing changed: nothing is sent")
+    btn(tarek, "تعديل اسمي").click(); tarek.fill("#sh-rename [name=n]", "لا"); tarek.keyboard.press("Escape"); ok(until(tarek, "!document.querySelector('#sh-rename')") and "طارق الجديد" in tarek.inner_text("#view"), "Escape leaves it as it was")
+    # the database was not updated yet
+    ask = w.sb.db.ask; w.sb.db.ask = lambda **k: (404, {"code": "PGRST202", "message": "Could not find the function"}) if k.get("fn") == "project_member_name" else ask(**k)
+    btn(tarek, "تعديل اسمي").click(); tarek.fill("#sh-rename [name=n]", "مبكر"); btn(tarek, "حفظ").click(); ok(sees(tarek, "غير متاح على الخادم بعد"), "before the database has it, it says so"); w.sb.db.ask = ask
+    # two forms are not one: the space's words are not put in mine
+    btn(nour, "تعديل الاسم").click(); nour.fill("#sh-rename [name=n]", "اسم للمساحة"); btn(nour, "إلغاء").click(); btn(nour, "تعديل اسمي").click(); ok(nour.input_value("#sh-rename [name=n]") == "نور", "the two forms do not share their words")
+    ok("يظهر لكل من في المساحة" in nour.inner_text("#sh-rename"), "the form says who sees it")
+    # an error of one form does not stay when it is left for the other, or with the panel
+    nour.fill("#sh-rename [name=n]", "طارق الجديد"); btn(nour, "حفظ").click(); sees(nour, "هذا الاسم مستخدم"); until(nour, "!shS.busy"); btn(nour, "تعديل الاسم").click(); ok("هذا الاسم مستخدم" not in nour.inner_text("#view"), "left for the space's name: the refusal of mine is gone"); ok("تعديل غير محفوظ" in nour.inner_text(".sh-panel"), "and my words are said to be there, not saved")
+    btn(nour, "إلغاء").click(); btn(nour, "تعديل اسمي").click(); btn(nour, "حفظ").click(); sees(nour, "هذا الاسم مستخدم"); until(nour, "!shS.busy"); btn(nour, "الأعضاء والرابط").click(); ok("هذا الاسم مستخدم" not in nour.inner_text("#view"), "nor when the members are closed"); btn(nour, "الأعضاء والرابط").click(); btn(nour, "تعديل اسمي").click(); btn(nour, "حفظ").click(); sees(nour, "هذا الاسم مستخدم"); until(nour, "!shS.busy"); nour.evaluate("goView('shared')"); ok(until(nour, "!document.querySelector('#sh-rename')") and "هذا الاسم مستخدم" not in nour.inner_text("#view"), "nor when «المشتركون» is pressed"); btn(nour, "تعديل اسمي").click(); btn(nour, "إلغاء").click()
+    # typing goes on while it is saved
+    btn(nour, "تعديل اسمي").click(); w.sb.hold = lambda m, path, q: path.endswith("project_member_name"); nour.fill("#sh-rename [name=n]", "نور أحمد"); btn(nour, "حفظ").click(); wait_db(nour, lambda: w.sb.held); nour.fill("#sh-rename [name=n]", "نور أحمد علي"); w.sb.release(); ok(sees(tarek, "نور أحمد") and until(nour, "!shS.busy") and "تغيّر أثناء تعديلك" not in nour.inner_text("#view") and nour.input_value("#sh-rename [name=n]") == "نور أحمد علي", "my own saved name is not told as somebody else's change, and what was typed since stays")
+    ok(nour.evaluate("document.documentElement.scrollWidth<=innerWidth"), "no sideways scroll on a phone")
+    # the session ends: the form comes back with its words
+    nour.evaluate("shForget(true)"); nour.evaluate("shPull(true)"); ok(until(nour, "document.querySelector('#sh-rename [name=n]')?.value==='نور أحمد علي'"), "after the session ended and came back, the form is open again")
+    w.end("names")
+
+def refused_and_back(p):
+    w = Client(p); w.add("مقطع"); pg = w.open("nour"); sees(pg, "عميل أول"); pg.locator(".sh-list .sh-open").click(); edit(pg, "مقطع"); pg.fill("#sh-item [name=t]", W); w.sb.hold = lambda m, path, q: path.endswith("project_item_save"); btn(pg, "حفظ").click(); wait_db(pg, lambda: w.sb.held)
+    pg.go_back(); pg.wait_for_selector(".sh-space"); w.sb.hold = None; w.sb.fail["project_item_save"] = 500; w.sb.release(); ok(sees(pg, "تعذّر الحفظ"), "a save refused after Back to the list is said there"); w.sb.fail.clear()
+    w.end("refused and back")
+
+run(names, refused_and_back, windows_over_a_form, failed_elsewhere, saved_after_all, stayed_then_removed, third_joins, words, the_invite, many_drafts)

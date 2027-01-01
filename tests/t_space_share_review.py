@@ -104,4 +104,30 @@ again = new(); rpc("owner", "save", p_id=again, p_name="أول", p_my_name="owne
 ok(state("owner", again)["name"] == "ثان", "a new project sent again with a corrected name takes it")
 rpc("owner", "save", p_id=again, p_name="بعد التعديل", p_version=0)
 ok("409 changed" in word(lambda: rpc("owner", "save", p_id=again, p_name="ثان", p_my_name="owner")) and state("owner", again)["name"] == "بعد التعديل", "but not after a rename")
+
+# ----- my own name in a space: everywhere in it at once, and only mine
+def me_named(p, n, who="owner"): return rpc(who, "member_name", p_project=p, p_name=n)
+names = lambda who, p: {m["name"] for m in state(who, p)["members"] if not m["removed"]}
+top = make("owner", "أسماؤنا"); kid = make("owner", "عميل أ", top); add(top, "partner"); add(kid, "client"); other = make("owner", "مساحة أخرى"); v = state("client", kid)["rev"]
+me_named(top, "  صاحب   المساحة ")
+ok(names("owner", top) == {"صاحب المساحة", "partner"} and names("client", kid) == {"صاحب المساحة", "partner", "client"}, "my new name shows in the space and in every client of it, also to who is on one client only: %s %s" % (names("owner", top), names("client", kid)))
+ok(state("client", kid)["rev"] > v and names("owner", other) == {"owner"}, "their page hears of it, and my other spaces keep the name I have there")
+me_named(top, "الشريك", "partner"); ok(names("client", kid) == {"صاحب المساحة", "الشريك", "client"}, "a partner changes their own")
+v = state("owner", top)["rev"]; me_named(top, "الشريك", "partner"); ok(state("owner", top)["rev"] == v, "the same name sent again changes nothing")
+for n in ("صاحب المساحة", "client", "cl\u200bient"): ok("409 name_taken" in word(lambda n=n: me_named(top, n, "partner")), "not a name somebody else has, in the space or in a client under it: " + repr(n))
+ok("409 name_taken" in word(lambda: me_named(kid, "الشريك", "client")), "nor, for who is on one client only, one of the people above")
+me_named(kid, "عميلنا", "client"); ok(names("owner", kid) == {"صاحب المساحة", "الشريك", "عميلنا"}, "who is on one client only changes it there")
+ok("409 inherited" in word(lambda: me_named(kid, "x", "partner")), "a name that comes from the space is changed in the space")
+for n in ("", "  ", "س" * 41, None): ok("422 bad_text" in word(lambda n=n: me_named(top, n)), "refused: " + repr(n)[:12])
+ok("403 not_member" in word(lambda: me_named(top, "متسلل", "third")) and "403 not_member" in word(lambda: me_named(top, "x", "client")), "a stranger, or who is on one client only, changes nothing in the space")
+rpc("owner", "member_remove", p_project=top, p_person=pid("partner", top)); ok("not_member" in word(lambda: me_named(top, "عدت", "partner")), "nor who was removed")
+ok({"name"} <= {k for r in db.sql(U["owner"], "select changes from public.project_log where entity='member' and action='update'")["rows"] for k in r["changes"]}, "the change is in the log")
+# left, came back, took another name, left again: the old work carries the last name, and the old one may be somebody else's by then
+top = make("owner", "رجوع"); kid = make("owner", "عميل", top); add(top, "partner"); i = item("partner", kid, kind="task"); rpc("partner", "item_stage", p_project=kid, p_id=i, p_from="todo", p_to="done"); me = pid("partner", kid)
+rpc("partner", "leave", p_project=top); add(top, "partner"); me_named(top, "اسمي الأخير", "partner"); rpc("partner", "leave", p_project=top)
+ok([m["name"] for m in state("owner", kid)["members"] if m["id"] == me] == ["اسمي الأخير"], "old work shows the last name somebody had: %s" % [m["name"] for m in state("owner", kid)["members"]])
+# a new space sent again after its owner took another name
+again = new(); rpc("owner", "save", p_id=again, p_name="أول", p_my_name="محمد"); me_named(again, "أبو علي"); rpc("owner", "save", p_id=again, p_name="أول", p_my_name="محمد")
+ok(names("owner", again) == {"أبو علي"}, "a new space sent again does not bring back the name I left")
+ok(not [r for r in db.sql(U["owner"], "select changes from public.project_log where entity='member'")["rows"] if "named_at" in r["changes"]], "and the log says only the name")
 db.close(); print(len(fails), "failures")
