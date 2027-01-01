@@ -2049,7 +2049,7 @@ html body #view .meta .dl-go{margin-inline-start:auto}
 .sh-list,.sh-panel ul{list-style:none;margin:0;padding:0}.sh-list li{padding:14px 0;border-top:1px solid var(--line);font-size:17px;font-weight:500}
 .sh-add{display:flex;gap:8px;max-width:480px}.sh-add input{flex:1}.sh-add .btn{flex:none}
 .sh-panel{display:flex;flex-direction:column;gap:10px;padding:12px 0 0;border-top:1px solid var(--line)}
-.sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel small{font-size:13px;color:var(--muted)}
+.sh-panel li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0}.sh-panel li:has(.sh-ed){flex-direction:column;align-items:stretch}.sh-head>.sh-ed{flex:1 1 260px}.sh-head>.sh-ed+.sh-row{margin-inline-start:auto}.sh-panel small{font-size:13px;color:var(--muted)}
 #sh .sh-link{font-size:13px}
 /* one client's page (45_shared_client.js) */
 #sh .sh-back{align-self:flex-start;padding-inline:0}#sh .sh-switch{margin:0}#sh .sh-client>form+h3{margin-top:16px}

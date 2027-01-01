@@ -843,7 +843,7 @@ client on one page and add one. A space is a project, a client is a project unde
   thing is on can change it, or anybody when it is on nobody; the server decides (`share_private.item`), the page only hides the buttons. An edit keeps the `rev` it was
   opened with, so it never writes over the partner's without saying so. A form with nothing changed is not sent: the server would raise the item's `rev`
   without raising the client's, and the page would refuse the next real edit. After «changed» the client is read again whatever its `rev` says.
-- **Names** (in «الأعضاء والرابط»): the owner changes the space's name (`project_save` with a version), everybody their own name in it (`project_member_name`: in the space and in every client under it at
+- **Names:** the owner changes the space's name beside its title (`project_save` with a version), and everybody, in «الأعضاء والرابط», their own name in it (`project_member_name`: in the space and in every client under it at
   once; a name somebody there has is refused). `not_yet` is said when the page is newer than the database.
 - **One change at a time** (`shSave`). While one runs, any press says to wait: nothing is queued and nothing is dropped in silence. What went wrong is said in the line or row it is about (`shS.at`, `shHere`), or at the top, and is brought into sight.
 - It needs an account (email and password, made by Malek in Supabase; sign-up is closed), not a notebook. A browser with no notebook that opens an

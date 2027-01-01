@@ -20,7 +20,7 @@ function shPick(st,i,w){return w==="all"?shActive(st).map(m=>m.id):w==="keep"?sh
    with the rev it was opened with, so it still does not write over the partner's in silence. back: opened again with words from before */
 function shEditBoxes(id){return ["it","iw","id","cn"].map(k=>`sh-${k}-${id}`)}
 function shEditKept(id){return !!shS.drafts[id]&&shEditBoxes(id).some(k=>k in shS.typed)}
-function shEditOpen(e){const d=shS.drafts[e.id],back=shEditKept(e.id);
+function shEditOpen(e){const d=shS.drafts[e.id],back=shEditKept(e.id);if(shS.edit&&shS.edit.id!==e.id)shNameLeft();
   if(!back)for(const k of shEditBoxes(e.id))delete shS.typed[k];
   shS.edit=shS.drafts[e.id]=back?Object.assign(d,{back}):e;shS.ask=""}
 function shEditDrop(e){if(shS.edit===e)shS.edit=null;if(shS.drafts[e.id]!==e)return;
@@ -28,8 +28,12 @@ function shEditDrop(e){if(shS.edit===e)shS.edit=null;if(shS.drafts[e.id]!==e)ret
 function shEditWords(e){return JSON.stringify(shEditBoxes(e.id).map(k=>shS.typed[k]))}
 function shEditBack(){return shS.edit.back?`<p class="note">هذا تعديلك السابق، ولم يتم حفظه بعد.</p>`:""}
 /* the form of a name: a client's, a space's, or my own in a space (its id ends with «-me»). version: the one that is stored now */
+/* which name form is on the page of the spaces, by its id: a space's, or mine while its members are open. An edit of a client or an item is on the client's page */
+function shNamed(){const e=shS.edit;return !shClient&&e&&(e.what==="me"?shS.panel===e.p:e.what==="client"&&shSpaces().some(p=>p.id===e.id))?e.id:""}
+/* a name form is left for another, or with the panel it was in: what was refused in it is not about anything that is still there. A row of work keeps its own */
+function shNameLeft(){if(shS.edit&&shS.edit.what!=="item"&&shS.at===shS.edit.id)shS.note=""}
 function shNameForm(label,name,max,version){const e=shS.edit;
-  return `<form class="sh-form sh-ed" id="sh-rename"><label>${label}<input id="sh-cn-${esc(e.id)}" name="n" maxlength="${max}" value="${esc(name)}" required></label>${e.was!==version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(name)}</p>`:""}${shEditBack()}${shClient?"":shHere(e.id)}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`}
+  return `<form class="sh-form sh-ed" id="sh-rename"><label>${label}<input id="sh-cn-${esc(e.id)}" name="n" maxlength="${max}" value="${esc(name)}" required>${shClient?"":"<small>يظهر لكل من في المساحة.</small>"}</label>${e.was!==version?`<p class="note">تغيّر أثناء تعديلك إلى: ${shBdi(name)}</p>`:""}${shEditBack()}${shClient?"":shHere(e.id)}<div class="sh-row">${shGo("rename","حفظ","جارٍ الحفظ…")}${shBtn("edit-no","إلغاء")}</div></form>`}
 /* what I was editing was finished, handed over or deleted by someone else: say so, with what I typed (the part of the message with the words is returned).
    A client that did not load is not one that is gone. A save that is running may be what changed it, so it waits for its end, unless the space is lost (now) */
 function shEditGone(now){if(shS.busy&&!now)return "";let said=false;const words=[];

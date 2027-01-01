@@ -47,6 +47,7 @@ create table if not exists public.project_members (
   primary key (project_id, person_id),
   unique (project_id, user_id)
 );
+alter table public.project_members add column if not exists named_at timestamptz;   -- they changed their own name themself (project_member_name)
 create unique index if not exists project_members_owner on public.project_members (project_id) where role = 'owner';
 create index if not exists project_members_user on public.project_members (user_id) where removed_at is null;
 
@@ -360,12 +361,13 @@ $$;
 create or replace function share_private.lose(p_person uuid, p_projects uuid[], p_name text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.project_members (project_id, person_id, user_id, name, removed_at)
+  insert into public.project_members as x (project_id, person_id, user_id, name, removed_at)
   select q, p_person, (select user_id from public.people where id = p_person), p_name, now() from unnest(p_projects) q
   where exists (select 1 from public.project_items i where i.project_id = q and (p_person = any(i.assignees) or p_person in (i.created_by, i.done_by)))
      or exists (select 1 from public.project_approvals a where a.project_id = q and a.person_id = p_person)
      or exists (select 1 from public.project_log l where l.project_id = q and l.member_id = p_person)
-  on conflict do nothing;
+  -- they left before, under another name: the last one counts, the old one may be somebody else's by now
+  on conflict (project_id, person_id) do update set name = excluded.name where x.removed_at is not null and x.name <> excluded.name;
   update public.project_items set assignees = array_remove(assignees, p_person), rev = rev + 1
   where project_id = any(p_projects) and p_person = any(assignees);
 end $$;
@@ -421,7 +423,7 @@ declare
   ch jsonb;
 begin
   select jsonb_object_agg(k, jsonb_build_array(o -> k, n -> k)) into ch from jsonb_object_keys(n) k
-  where k <> all (array['id','project_id','parent_id','user_id','person_id','token_hash','email','rev','created_by','created_at','joined_at'])
+  where k <> all (array['id','project_id','parent_id','user_id','person_id','token_hash','email','rev','created_by','created_at','joined_at','named_at'])
     and coalesce(o -> k, 'null') <> coalesce(n -> k, 'null');
   if ch is null then return null; end if;
   insert into public.project_log (project_id, member_id, entity, entity_id, action, changes)
@@ -538,10 +540,13 @@ begin
     end if;
     -- sent again with no rename since: the names may have been corrected meanwhile
     if p.parent_id is null and p_parent is null and p.version = 0 and p_id in (select share_private.owned()) then
-      mine := share_private.txt(p_my_name, 40);
-      if share_private.name_taken(p_id, me, mine) then raise exception using errcode = 'PT409', message = 'name_taken'; end if;
       update public.projects set name = nm where id = p_id;
-      update public.project_members set name = mine where person_id = me and project_id in (select id from public.projects where id = p_id or parent_id = p_id);
+      -- not a name they changed since then
+      if not exists (select 1 from public.project_members where project_id = p_id and person_id = me and named_at is not null) then
+        mine := share_private.txt(p_my_name, 40);
+        if share_private.name_taken(p_id, me, mine) then raise exception using errcode = 'PT409', message = 'name_taken'; end if;
+        update public.project_members set name = mine where person_id = me and project_id in (select id from public.projects where id = p_id or parent_id = p_id);
+      end if;
       return;
     end if;
     if share_private.parent_of(p_id) is not distinct from p_parent and p.name = nm and p_id in (select share_private.visible()) then return; end if;
@@ -814,7 +819,7 @@ begin
   if not exists (select 1 from public.project_members where project_id = p_project and person_id = me and removed_at is null) then
     raise exception using errcode = 'PT409', message = 'inherited'; end if;   -- here through the parent: it is changed there
   if share_private.name_taken(p_project, me, nm) then raise exception using errcode = 'PT409', message = 'name_taken'; end if;
-  update public.project_members set name = nm where person_id = me and removed_at is null and name <> nm
+  update public.project_members set name = nm, named_at = now() where person_id = me and removed_at is null and name <> nm
     and project_id in (select id from public.projects where id = p_project or parent_id = p_project);
 end $$;
 

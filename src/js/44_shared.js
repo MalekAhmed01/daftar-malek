@@ -56,7 +56,7 @@ async function shPeek(token){let r;
 const shSay=note=>{shS.note=note;shS.at="";shS.noteOf=null};
 /* drawn at once: a form of the last account must not be there to send in the name of the next, nor a message made of its data.
    mine: the session ended, and nobody signed out here. What was typed is off the page too, and comes back if the same person signs in (shPullOnce) */
-const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit};
+const shForget=mine=>{if(mine&&shS.uid)shS.kept={uid:shS.uid,typed:shS.typed,drafts:shS.drafts,ids:shS.ids,edit:shS.edit,panel:shS.panel};
   Object.assign(shS,{uid:null,list:null,st:{},off:"",note:"",at:"",panel:"",ask:"",link:{},ids:{},typed:{},drafts:{},from:{},checks:[],noteOf:null,edit:null,tab:"",arch:null});shRepaint()};
 /* the session ended. In the beta the notebook's own sign-in opens over the page */
 function shOver(){if(sbDb()){sbNeedLogin();return}
@@ -165,7 +165,7 @@ function shView(){
     shClient?shClientView():
     shSpacesView()+shAccount();
   return `<div id="sh" aria-busy="${!!shS.busy}">${shSwitch("shared")}${body}${shAlone?`<p class="note sh-acc"><span>لديك دفتر على GitHub؟</span>${shBtn("notebook","توصيل الدفتر","","mini")}</p>`:""}</div>`}
-function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id)||!!shS.edit&&shS.at===shS.edit.id)+all}
+function shSpacesView(){const all=shSpaces().map(shSpace).join("");return shNote(shS.at==="arch"&&shSpaces().some(p=>p.role==="owner")||shSpaces().some(p=>shS.at==="c"+p.id)||!!shNamed()&&shS.at===shNamed())+all}
 function shInviteView(){
   const v=shS.inv&&shS.inv.token===shInvite?shS.inv:null;
   if(!v||!v.info&&sbSess&&!v.asked)return shCard(shNote()||`<p>جارٍ فتح الدعوة…</p>`);   // asked: only then is it known not to be mine (shMyLink)
@@ -179,8 +179,8 @@ function shInviteView(){
     <p class="note">الدعوة لشخص واحد، وصالحة حتى ${shDay(expires_at)}.</p>`)+shAccount()}
 function shSpace(p){
   const st=shS.st[p.id],cl=shS.list.filter(c=>c.parent_id===p.id),on=st.members.filter(m=>!m.removed),others=on.filter(m=>m.id!==st.me),open=shS.panel===p.id;
-  return `<section class="section sh-space" data-space="${esc(p.id)}"><div class="sh-head"><div><h2>${shBdi(p.name)}</h2><p class="note">${shCount(cl.length)} · ${others.length?"أنت و"+others.map(m=>shBdi(m.name)).join(" و"):"أنت فقط حتى الآن"}</p></div>
-      <button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div>
+  return `<section class="section sh-space" data-space="${esc(p.id)}"><div class="sh-head">${shNamed()===p.id?shNameForm("اسم المساحة",p.name,120,st.version):`<div><h2>${shBdi(p.name)}</h2><p class="note">${shCount(cl.length)} · ${others.length?"أنت و"+others.map(m=>shBdi(m.name)).join(" و"):"أنت فقط حتى الآن"}${shEditKept(p.id)?" · تعديل غير محفوظ":""}</p></div>`}
+      <div class="sh-row">${p.role==="owner"&&shNamed()!==p.id?shBtn("rename","تعديل الاسم",p.id,"mini",p.name):""}<button type="button" class="btn" data-sh="panel" data-id="${esc(p.id)}" aria-expanded="${open}">الأعضاء والرابط</button></div></div>
     ${open?shPanel(p,st,on):""}
     ${cl.length?`<ul class="sh-list">${cl.map(shClientRow).join("")}</ul>`:""}
     ${cl.length||p.role==="owner"?`<form class="sh-add" data-shadd="${esc(p.id)}"><input id="sh-c-${esc(p.id)}" maxlength="120" aria-label="اسم العميل الجديد" placeholder="إضافة عميل…" required>${shGo("c"+p.id,"إضافة","جارٍ الحفظ…",shS.panel||shSpaces().length>1?"btn":"btn primary")}</form>${shHere("c"+p.id)}
@@ -191,9 +191,9 @@ function shLeft(p,who){const n=shS.list.filter(c=>c.parent_id===p.id&&shS.st[c.i
   return n?` وسيبقى بلا مسؤول: ${shOpenCount(n)}${more?"، وربما أكثر، فلم يصل عمل بعض العملاء بعد":""}.`:more?" وقد يبقى عمل بلا مسؤول، فلم يصل عمل بعض العملاء بعد.":""}
 function shPanel(p,st,on){
   const own=p.role==="owner",inv=shOpenInvite(st),l=inv&&shS.link[p.id],link=l&&+new Date(l.until)===+new Date(inv.expires_at)?l.url:"";
-  const main=shS.edit?"btn":"btn primary",mine=p.id+"-me",named=id=>shS.edit&&shS.edit.id===id;
-  return `<div class="sh-panel">${!own?"":named(p.id)?shNameForm("اسم المساحة",p.name,120,st.version):`<div class="sh-row">${shBtn("rename","تعديل اسم المساحة",p.id,"mini")}</div>`}<h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}</small></span>${m.id!==st.me?"":named(mine)?shNameForm("اسمك في هذه المساحة",m.name,40,0):shBtn("rename","تعديل اسمي",mine,"mini")}
-      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة",m.name):!own&&m.id===st.me?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
+  const main=shNamed()?"btn":"btn primary",mine=p.id+"-me",form=shNamed()===mine;
+  return `<div class="sh-panel"><h3>الأعضاء</h3><ul>${on.map(m=>`<li><span>${shBdi(m.name)} <small>${m.role==="owner"?"صاحب المساحة":"شريك منذ "+shDay(m.joined_at)}${m.id===st.me?" · أنت":""}${m.id===st.me&&!form&&shEditKept(mine)?" · تعديل غير محفوظ":""}</small></span>${m.id!==st.me?"":form?shNameForm("اسمك في هذه المساحة",m.name,40,shS.edit.was):shBtn("rename","تعديل اسمي",mine,"mini")}
+      ${own&&m.id!==st.me?shAsk("remove|"+p.id+"|"+m.id,"إزالة",`لن يرى ${shBdi(m.name)} هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد الإزالة",m.name):!own&&m.id===st.me&&!form?shAsk("leave|"+p.id,"مغادرة",`لن ترى هذه المساحة بعدها.${shLeft(p,m.id)}`,"تأكيد المغادرة"):""}</li>`).join("")}</ul>
     ${own?`<h3>رابط الدعوة</h3><p>يحتاج شريكك إلى حساب أولاً. مالك هو من ينشئ الحسابات.</p>${link?`<p>لشخص واحد، وصالح حتى ${shDay(inv.expires_at)}.</p><input class="sh-link" id="sh-link" dir="ltr" readonly aria-label="رابط الدعوة" value="${esc(link)}">
         <div class="sh-row">${shBtn("copy","نسخ الرابط",p.id,main)}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
       :inv?`<p>يوجد رابط صالح حتى ${shDay(inv.expires_at)}. الرابط يظهر مرة واحدة، وإنشاء رابط جديد يلغي القديم.</p><div class="sh-row">${shBtn("invite","رابط جديد",p.id,main)}${shAsk("unlink|"+p.id,"إلغاء الرابط","لن يعمل الرابط بعدها.","تأكيد الإلغاء")}</div>`
@@ -232,7 +232,7 @@ const SH_YES={
   leave:p=>{shS.left=p;return shSave("leave","project_leave",{p_project:p},()=>toast("غادرت المساحة"),()=>!shS.st[p])},
   unlink:p=>shSave("unlink","project_invite_revoke",{p_project:p},()=>{delete shS.link[p];toast("تم إلغاء الرابط")},()=>!shS.st[p]||!shOpenInvite(shS.st[p]))};
 const SH_DO={
-  panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask="";shS.edit=null},
+  panel:id=>{shS.panel=shS.panel===id?"":id;shS.ask="";if(shS.edit&&shS.edit.what==="me"){shNameLeft();shS.edit=null}},
   ask:id=>{shS.ask=id;shS.focus='[data-sh="no"]'},
   no:id=>{shS.ask="";shS.focus='[data-sh="ask"]'+shKey(id)},
   yes:id=>{const [k,...a]=id.split("|");shS.ask="";shS.focus=shClient?k==="archive"?'[data-sh="all"]':SH_TAB:'[data-sh="panel"]'+shKey(a[0]);return SH_YES[k](...a)},

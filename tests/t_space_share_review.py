@@ -122,4 +122,12 @@ for n in ("", "  ", "س" * 41, None): ok("422 bad_text" in word(lambda n=n: me_n
 ok("403 not_member" in word(lambda: me_named(top, "متسلل", "third")) and "403 not_member" in word(lambda: me_named(top, "x", "client")), "a stranger, or who is on one client only, changes nothing in the space")
 rpc("owner", "member_remove", p_project=top, p_person=pid("partner", top)); ok("not_member" in word(lambda: me_named(top, "عدت", "partner")), "nor who was removed")
 ok({"name"} <= {k for r in db.sql(U["owner"], "select changes from public.project_log where entity='member' and action='update'")["rows"] for k in r["changes"]}, "the change is in the log")
+# left, came back, took another name, left again: the old work carries the last name, and the old one may be somebody else's by then
+top = make("owner", "رجوع"); kid = make("owner", "عميل", top); add(top, "partner"); i = item("partner", kid, kind="task"); rpc("partner", "item_stage", p_project=kid, p_id=i, p_from="todo", p_to="done"); me = pid("partner", kid)
+rpc("partner", "leave", p_project=top); add(top, "partner"); me_named(top, "اسمي الأخير", "partner"); rpc("partner", "leave", p_project=top)
+ok([m["name"] for m in state("owner", kid)["members"] if m["id"] == me] == ["اسمي الأخير"], "old work shows the last name somebody had: %s" % [m["name"] for m in state("owner", kid)["members"]])
+# a new space sent again after its owner took another name
+again = new(); rpc("owner", "save", p_id=again, p_name="أول", p_my_name="محمد"); me_named(again, "أبو علي"); rpc("owner", "save", p_id=again, p_name="أول", p_my_name="محمد")
+ok(names("owner", again) == {"أبو علي"}, "a new space sent again does not bring back the name I left")
+ok(not [r for r in db.sql(U["owner"], "select changes from public.project_log where entity='member'")["rows"] if "named_at" in r["changes"]], "and the log says only the name")
 db.close(); print(len(fails), "failures")
