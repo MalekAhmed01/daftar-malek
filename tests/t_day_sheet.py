@@ -44,8 +44,22 @@ with page(400,900,build=B) as pg:
     pg.focus("#ds-own"); pg.keyboard.insert_text(long); pg.press("#ds-own","Enter")
     ok(saved(T)["why"].get("b:"+long.strip()) is True,"a long cause is kept whole")
     ok(pg.evaluate("[document.documentElement,document.querySelector('#dsheet .ds-sheet')].every(e=>e.scrollWidth<=e.clientWidth)"),"a long cause wraps on a phone")
-    pg.screenshot(path=S+"/day_sheet_long_cause.png")
     pg.evaluate("t=>{const k='b:'+t;dsDraft.why[k]=false;dsSave(dsDraft);dsPaint()}",long.strip()); saved(T)
+    # what is being written is all in sight: the box wraps and grows, and Enter does not break the line
+    for box in ("#ds-own","#ds-why","#ds-note"):
+        pg.fill(box,""); h=pg.evaluate("s=>document.querySelector(s).offsetHeight",box); pg.focus(box); pg.keyboard.insert_text(long)
+        ok(pg.evaluate("([s,h])=>{const e=document.querySelector(s);return e.offsetHeight>h&&e.scrollWidth<=e.clientWidth&&e.scrollHeight<=e.clientHeight+2}",[box,h]),"all of a long text shows in "+box)
+    pg.press("#ds-why","Enter"); d=saved(T); ok(d["sum"]["why"]==long and d["note"]==long,"line and note kept whole, Enter adds no line")
+    pg.evaluate("dsPaint()")
+    ok(pg.evaluate("(e=>e.scrollHeight<=e.clientHeight+2)(document.querySelector('#ds-why'))"),"still all in sight after a redraw")
+    pg.fill("#ds-own",""); pg.fill("#ds-why","نمت متأخراً"); pg.fill("#ds-note",""); saved(T)
+    # one word with no space, as a pasted link, stays inside the screen on Today and in the month report
+    word="x"*200
+    inside="s=>[...document.querySelectorAll(s)].every(e=>{const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1})"
+    pg.click("#dsheet [data-dsx]")
+    pg.evaluate("w=>{const c=document.createElement('div');c.id='probe';c.innerHTML='<div class=\"ds-card\"><b>n</b><span>'+w+'</span></div><section class=\"an-card\"><h2>'+w+'</h2></section><div class=\"mr-side\"><h3>'+w+'</h3></div>';document.querySelector('#view').prepend(c)}",word)
+    for s_ in ("#probe .ds-card span","#probe .an-card h2","#probe .mr-side h3"): ok(pg.evaluate(inside,s_),"a long word stays on screen: "+s_)
+    pg.evaluate("document.querySelectorAll('#probe').forEach(e=>e.remove());dsOpen(evWd())")
 
     print("- a good day asks what helped")
     pg.click(TODAY_BTN%"good")

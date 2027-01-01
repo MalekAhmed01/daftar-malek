@@ -19,7 +19,7 @@ function dsAnswerHtml(dr){
   const good=dr.sum.k==="good",q=good?"ما الذي ساعد؟":"ما الذي أثّر على يومك؟";
   const feel=good?"":`<section class="ds-sec"><h3>بماذا شعرت؟</h3><div class="ds-chips" role="group" aria-label="المشاعر">${DS_FEEL.map(([k,t])=>dsChip("dsfeel",k,t,dr.feel[k])).join("")}</div></section>`;
   return feel+`<section class="ds-sec"><h3>${q}</h3><div class="ds-chips" role="group" aria-label="${q}">${dsCauses(dr).map(([k,t])=>dsChip("dscause",k,t,dr.why[k])).join("")}</div>
-    <div class="ds-add"><input class="ds-in" id="ds-own" dir="auto" autocomplete="off" placeholder="سبب آخر" aria-label="سبب آخر" value="${esc(dsOwn)}"><button type="button" class="ds-c" data-dsown="1" data-k="own">إضافة</button></div></section>`}
+    <div class="ds-add"><textarea class="ds-in" id="ds-own" rows="1" dir="auto" autocomplete="off" placeholder="سبب آخر" aria-label="سبب آخر">${esc(dsOwn)}</textarea><button type="button" class="ds-c" data-dsown="1" data-k="own">إضافة</button></div></section>`}
 
 function dsBuyHtml(dr){
   if(!mnyOn)return "";
@@ -34,7 +34,7 @@ function dsBuyHtml(dr){
   return head+(list||`<p class="ds-dim">لا توجد مصروفات مسجلة في «المالية» لهذا اليوم.</p>`)+`</section>`}
 
 // the ledger came or changed while the sheet is open: draw its rows, but not under a box being typed in
-function dsMoneyCame(){if(typeof dsDraft!=="undefined"&&dsDraft&&mnyOn&&!(document.activeElement&&document.activeElement.matches("#dsheet input")))dsPaint()}
+function dsMoneyCame(){if(typeof dsDraft!=="undefined"&&dsDraft&&mnyOn&&!(document.activeElement&&document.activeElement.matches("#dsheet input,#dsheet textarea")))dsPaint()}
 
 /* ---- another day ---- */
 // the nearest day that can be opened in that direction (-1 older, 1 newer), or ""
@@ -75,5 +75,8 @@ document.addEventListener("click",e=>{
   else if(x.dsfeel)flip(dsDraft.feel,x.dsfeel);
   else if(x.dscause)flip(dsDraft.why,x.dscause);
   else flip(dsDraft.unplanned,x.dsbuy)});
-document.addEventListener("input",e=>{if(e.target.id==="ds-own")dsOwn=e.target.value});
-document.addEventListener("keydown",e=>{if(e.target.id==="ds-own"&&e.key==="Enter"&&!e.isComposing){e.preventDefault();dsOwnAdd()}});
+/* the three boxes wrap and grow with what is written; each stays one line of text, so Enter adds no line */
+var DS_BOXES="#ds-own,#ds-why,#ds-note";
+function dsGrow(t){t.style.height="auto";t.style.height=t.scrollHeight+t.offsetHeight-t.clientHeight+"px"}
+document.addEventListener("input",e=>{const t=e.target;if(!t.matches||!t.matches(DS_BOXES))return;dsGrow(t);if(t.id==="ds-own")dsOwn=t.value});
+document.addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||e.isComposing||!t.matches||!t.matches(DS_BOXES))return;e.preventDefault();if(t.id==="ds-own")dsOwnAdd()});
