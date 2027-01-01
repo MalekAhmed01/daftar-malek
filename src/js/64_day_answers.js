@@ -19,7 +19,7 @@ function dsAnswerHtml(dr){
   const good=dr.sum.k==="good",q=good?"ما الذي ساعد؟":"ما الذي أثّر على يومك؟";
   const feel=good?"":`<section class="ds-sec"><h3>بماذا شعرت؟</h3><div class="ds-chips" role="group" aria-label="المشاعر">${DS_FEEL.map(([k,t])=>dsChip("dsfeel",k,t,dr.feel[k])).join("")}</div></section>`;
   return feel+`<section class="ds-sec"><h3>${q}</h3><div class="ds-chips" role="group" aria-label="${q}">${dsCauses(dr).map(([k,t])=>dsChip("dscause",k,t,dr.why[k])).join("")}</div>
-    <div class="ds-add"><input class="ds-in" id="ds-own" maxlength="30" dir="auto" autocomplete="off" placeholder="سبب آخر" aria-label="سبب آخر" value="${esc(dsOwn)}"><button type="button" class="ds-c" data-dsown="1" data-k="own">إضافة</button></div></section>`}
+    <div class="ds-add"><input class="ds-in" id="ds-own" dir="auto" autocomplete="off" placeholder="سبب آخر" aria-label="سبب آخر" value="${esc(dsOwn)}"><button type="button" class="ds-c" data-dsown="1" data-k="own">إضافة</button></div></section>`}
 
 function dsBuyHtml(dr){
   if(!mnyOn)return "";

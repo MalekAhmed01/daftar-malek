@@ -148,6 +148,7 @@ html body .hb-c[aria-pressed="true"]{background:var(--ink);border-color:var(--in
 .ds-sec h3{font-size:15px;margin:0}.ds-dim{margin:0;font-size:13px;color:var(--muted)}
 .ds-list{margin:0;padding-inline-start:20px;font-size:13px;color:var(--muted)}
 .ds-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ds-chips .ds-c{max-width:100%;border-radius:22px;overflow-wrap:anywhere;text-align:right}
 .ds-c,.ds-skip{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
 .ds-skip{min-height:44px;border-style:dashed;color:var(--muted)}
 html body .ds-c[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}

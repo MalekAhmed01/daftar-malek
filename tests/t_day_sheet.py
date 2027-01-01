@@ -37,6 +37,16 @@ with page(400,900,build=B) as pg:
     pg.fill("#ds-own","  "); pg.press("#ds-own","Enter"); ok(pg.locator("#dsheet [data-dscause]").count()==8,"blank text adds nothing")
     ok(saved(T)["why"].get("b:انقطاع الإنترنت") is True,"and it is stored")
 
+    print("- write as much as you like")
+    long="كنت أرتب الشقة اليوم وأغلب الوقت ذهب في نقل الأثاث وتنظيف المطبخ ثم انتظرت الكهربائي حتى المساء. "*3
+    for box in ("#ds-own","#ds-why","#ds-note"):
+        ok(pg.get_attribute(box,"maxlength") is None,"no length limit on "+box)
+    pg.focus("#ds-own"); pg.keyboard.insert_text(long); pg.press("#ds-own","Enter")
+    ok(saved(T)["why"].get("b:"+long.strip()) is True,"a long cause is kept whole")
+    ok(pg.evaluate("[document.documentElement,document.querySelector('#dsheet .ds-sheet')].every(e=>e.scrollWidth<=e.clientWidth)"),"a long cause wraps on a phone")
+    pg.screenshot(path=S+"/day_sheet_long_cause.png")
+    pg.evaluate("t=>{const k='b:'+t;dsDraft.why[k]=false;dsSave(dsDraft);dsPaint()}",long.strip()); saved(T)
+
     print("- a good day asks what helped")
     pg.click(TODAY_BTN%"good")
     ok(pg.locator("#dsheet [data-dsfeel]").count()==0 and pg.locator("#dsheet [data-dscause]").count()==6,"no feelings, six things that help")
