@@ -22,7 +22,7 @@ let alerted=new Set();try{alerted=new Set(JSON.parse(localStorage.getItem("meetA
 function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const at=meetAt(m);return at-now<=15*60000&&at>now-5*60000&&!alerted.has(m.id+m.date+m.time)});
   due.forEach(m=>{alerted.add(m.id+m.date+m.time);const txt=`عندك ميتنج «${m.title}» ${inWords(meetAt(m)-now)}، الساعة ${fmtTime(m.time)}`;
     const b=$("#meet-alert");if(b){b.innerHTML=`<span>${esc(txt)}</span><button type="button" class="x" data-meetok="1" aria-label="تمام">×</button>`;b.hidden=false}
-    try{beep()}catch(_){}try{if("Notification" in window&&Notification.permission==="granted")new Notification("ميتنج",{body:txt})}catch(_){}});
+    try{beep()}catch(_){}sayOutside("ميتنج",txt,"meet-"+m.id+m.date+m.time)});
   if(due.length)try{localStorage.setItem("meetAlerted",JSON.stringify([...alerted].slice(-50)))}catch(_){}}
 setInterval(()=>{meetAlerts();if((view==="today"||view==="upcoming")&&meetings.length&&!meetEdit&&!focusEl()?.closest?.("#view form"))render()},30000);
 document.addEventListener("click",async e=>{
