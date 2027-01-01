@@ -6,7 +6,7 @@ FAKE="""(()=>{const st=window.__s={shown:[],asked:0,locks:0,on:0,ctor:true,answe
   Object.defineProperty(N,'permission',{get:()=>localStorage.getItem('t-perm')||'default'});
   N.requestPermission=async()=>{st.asked++;localStorage.setItem('t-perm',st.answer);return st.answer};
   window.Notification=N;
-  st.reg={active:{},showNotification:async(t,o)=>{st.shown.push(['worker',t,o.body,o.tag])}};st.useReg=false;
+  st.reg={active:{},scope:new URL('./',location.href).href,showNotification:async(t,o)=>{st.shown.push(['worker',t,o.body,o.tag]);st.tray.push({tag:o.tag,close(){st.tray=st.tray.filter(x=>x!==this)}})},getNotifications:async()=>st.tray};st.tray=[];st.useReg=false;
   if(navigator.serviceWorker)navigator.serviceWorker.getRegistration=async()=>st.useReg?st.reg:undefined;
   Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{st.locks++;if(st.fail)throw new Error('no');st.on++;const l={released:false,addEventListener(){},release:async()=>{if(!l.released){l.released=true;st.on--}}};st.last=l;return l}}});
   st.away=false;st.hide=false;document.hasFocus=()=>!st.away;Object.defineProperty(document,'hidden',{get:()=>st.hide})})()"""
@@ -35,6 +35,13 @@ def work(build):
         # Android: only the worker can show one
         pg.evaluate("()=>{__s.away=true;__s.ctor=false;__s.useReg=true}"); pg.evaluate("startPomo('')"); past(pg); ok(until(pg,"__s.shown.length===3") and shown(pg)[2][0]=="worker","on a phone the page's worker shows it: %s"%shown(pg)[2:]); pg.evaluate("cancelPomo()")
         pg.evaluate("()=>{meetings=[{id:'m9',title:'اجتماع',date:today(),time:(d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))(new Date(Date.now()+600000))}];alerted=new Set();meetAlerts()}"); ok(until(pg,"__s.shown.length===4") and shown(pg)[3][0]=="worker","and a meeting's too: %s"%shown(pg)[3:])
+        ok(pg.evaluate("__s.tray.length")==2,"setup: both are still in the phone's list"); pg.evaluate("__s.away=false"); see(pg,True); see(pg,False); ok(until(pg,"__s.tray.length===1") and "timer" not in pg.evaluate("__s.tray[0].tag"),"looking at the page again clears the timer's, not the meeting's")
+        pg.evaluate("()=>{__s.away=true;__s.ctor=true;__s.reg.scope='https://malekahmed01.github.io/'}"); k=len(shown(pg)); pg.evaluate("startPomo('')"); past(pg); ok(until(pg,"__s.shown.length>%d"%k) and shown(pg)[-1][0]=="page","another copy's worker is not used: a press on it would open that copy"); pg.evaluate("()=>{cancelPomo();__s.reg.scope=new URL('./',location.href).href}")
+        # a second tab of the same notebook
+        two=pg.context.new_page(); two.goto(pg.url); two.wait_for_timeout(900); pg.evaluate("startPomo('t1')"); ok(until(two,"!!pomo&&pomo.title==='مهمة التركيز'"),"a timer started in one tab runs in the other"); two.evaluate("__s.away=true;localStorage.setItem('t-perm','granted')")
+        pg.evaluate("__s.away=false"); pg.evaluate("plusFive()"); ok(until(two,"pomo.len===pset.focus*60000+300000"),"more time in one is more time in both"); pg.evaluate("pausePomo()"); ok(until(two,"!!pomo.pausedAt&&__s.on===0"),"a pause too, and the other lets the screen sleep"); pg.evaluate("resumePomo()"); until(two,"!pomo.pausedAt")
+        pg.evaluate("()=>{pomo.start=Date.now()-pomo.len-(pomo.pausedMs||0)+2500;savePomo();paintPomo()}"); ok(until(pg,"pomo.over",8000) and until(two,"pomo.over",8000),"setup: the time is up in both"); two.wait_for_timeout(600); ok(two.evaluate("__s.shown")==[],"somebody is looking at it in the first tab: the hidden one says nothing: %s"%two.evaluate("__s.shown"))
+        pg.evaluate("cancelPomo()"); ok(until(two,"!pomo"),"cancelled in one is cancelled in both"); pg.evaluate("startPomo('t1')"); until(two,"!!pomo"); two.evaluate("()=>{window.__stop=e=>e.stopImmediatePropagation()}"); two.evaluate("()=>{pomo.start-=pomo.len+1000}"); pg.evaluate("cancelPomo()"); two.evaluate("pomo&&pomoTickNow()"); two.wait_for_timeout(300); ok(two.evaluate("__s.shown")==[] and pg.evaluate("localStorage.getItem(Object.keys(localStorage).find(k=>/(^|:)pomo$/.test(k))||'-')") is None,"and an old one does not bring it back"); two.close(); pg.evaluate("__s.away=true")
         # the lock follows the timer and the page
         pg.evaluate("startPomo('t1')"); until(pg,"__s.on===1"); pg.evaluate("pausePomo()"); ok(until(pg,"__s.on===0"),"paused: the screen may sleep"); pg.evaluate("resumePomo()"); ok(until(pg,"__s.on===1"),"going on: it stays on")
         see(pg,True); ok(on(pg)==0,"setup: the browser lets go of it when the page is hidden"); see(pg,False); ok(until(pg,"__s.on===1"),"shown again: it is asked for again")
@@ -50,7 +57,7 @@ def work(build):
         pg.tab("focus"); pg.click("#view [data-sano]"); ok(pg.locator("#view .sa-ask").count()==0 and pg.evaluate("__s.asked")==0,"«no» is an answer"); pg.evaluate("location.reload()"); pg.wait_for_timeout(1200); pg.tab("focus"); ok(pg.locator("#view .sa-ask").count()==0,"also after a reload")
 work("stage_full.html"); work(SB_BUILD)
 with page(400,900,init="delete window.Notification;Object.defineProperty(navigator,'wakeLock',{value:undefined})") as pg:
-    pg.tab("focus"); pg.evaluate("startPomo('')"); pg.evaluate("()=>{pomo.start-=pomo.len;pomoTickNow()}"); pg.wait_for_timeout(200); ok(pg.evaluate("pomo.over") and pg.locator("#view .sa-ask").count()==0,"a browser that has neither: the timer works as before")
+    pg.tab("focus"); pg.evaluate("startPomo('')"); pg.evaluate("()=>{pomo.start-=pomo.len;savePomo();pomoTickNow()}"); pg.wait_for_timeout(200); ok(pg.evaluate("pomo.over") and pg.locator("#view .sa-ask").count()==0,"a browser that has neither: the timer works as before")
 # a press on it brings the notebook back (src/pwa/sw.js)
 with page(400,900) as pg:
     r=pg.evaluate("""async src=>{const on={},log=[];let open=[];const HOME='https://x.test/daftar/';

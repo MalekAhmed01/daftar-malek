@@ -4,7 +4,7 @@
    What it cannot do: a page that the phone has stopped (another app is open, or the phone was locked by hand) tells nothing until it is opened again.
    var and function: the first draw can come before this file runs. Both can be turned off in the timer's settings (pset.notify, pset.awake).
    «timerAsk» on this device: «no» to the offer on the timer's page. */
-var saLock = null, saAsking = false, saFailed = -1e9;
+var saLock = null, saAsking = false, saFailed = -1e9, saLast = null;
 function saPerm(){ try{ return "Notification" in window ? Notification.permission : "none" }catch(_){ return "none" } }
 /* also for meetings (03_meetings.js). On a phone only the page's worker may show one (37_offline.js); a page without a worker shows it itself */
 async function sayOutside(title, body, tag){
@@ -12,13 +12,41 @@ async function sayOutside(title, body, tag){
   const how = {body, tag, icon:"icon-192.png", lang:"ar", dir:"rtl"};
   try{
     const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-    if(r && r.active){ await r.showNotification(title, how); return true }
+    if(saMine(r)){ await r.showNotification(title, how); return true }
   }catch(_){}
-  try{ const n = new Notification(title, how); n.onclick = () => { window.focus(); n.close() }; return true }catch(_){ return false }
+  try{ const n = saLast = new Notification(title, how); n.onclick = () => { window.focus(); n.close() }; return true }catch(_){ return false }
 }
+/* the worker of this copy. A preview has none, and would get the real notebook's, which a press would then open */
+function saMine(r){ return !!r && !!r.active && r.scope === new URL("./", location.href).href }
+function saLooked(){ return !document.hidden && document.hasFocus() }
+/* the page is looked at: what the timer said outside is old. A meeting's stays */
+async function saClear(){
+  if(!saLooked()) return;
+  if(saLast && String(saLast.tag || "timer-").startsWith("timer-")){ saLast.close(); saLast = null }
+  try{
+    const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(saMine(r)) (await r.getNotifications()).filter(n => n.tag.startsWith("timer-")).forEach(n => n.close());
+  }catch(_){}
+}
+addEventListener("focus", saClear);
+
+/* ---- the same notebook open in two tabs: one timer. «pomo» in the browser's storage is the truth, and each page follows what another wrote ---- */
+function saStored(){ try{ return localStorage.getItem("pomo") }catch(_){ return null } }
+/* takes what another tab wrote. pomoKept: this page could write its own (32_pomodoro.js); when it cannot, an empty storage says nothing */
+function saFollow(){
+  const raw = saStored(); if(!pomoKept || raw === (pomo ? JSON.stringify(pomo) : null)) return false;
+  try{ pomo = JSON.parse(raw || "null"); cycle = +(localStorage.getItem("pomoCycle") || 0) }catch(_){ return false }
+  paintPomo(); render(); return true;
+}
+addEventListener("storage", e => { if(e.key === null || /(^|:)pomo$/.test(e.key)) saFollow() });
+/* the tab that is looked at says so just before the end, so that a hidden one stays quiet */
+function saHere(left){
+  if(left > 0 && left < 5000 && saLooked()) try{ localStorage.setItem("pomoSeen", String(Date.now())) }catch(_){}
+}
+function saSeen(){ try{ return Date.now() - (+localStorage.getItem("pomoSeen") || 0) < 8000 }catch(_){ return false } }
 /* the tag is this timer's own start: two open tabs show one, and the break's does not take the place of the session's in silence */
 function saEnd(title, body){
-  if(pset.notify === false || !(document.hidden || !document.hasFocus())) return;
+  if(pset.notify === false || saLooked() || saSeen()) return;
   sayOutside(title, body, "timer-" + pomo.start);
 }
 function saSessionEnd(){ saEnd("انتهت الجلسة", fmtMin(pomo.endMin) + (pomo.title ? ` على «${clip(pomo.title, 60)}»` : "")) }
@@ -37,7 +65,7 @@ function saAwake(){
     l => { saLock = l; saAsking = false; saAwake() },   // the timer may have stopped meanwhile
     () => { saAsking = false; saFailed = Date.now() });   // a low battery, for example: asked again in a minute
 }
-document.addEventListener("visibilitychange", saAwake);
+document.addEventListener("visibilitychange", () => { saAwake(); saClear() });
 
 /* ---- the offer on the timer's page, and the two settings ---- */
 function saOffer(){

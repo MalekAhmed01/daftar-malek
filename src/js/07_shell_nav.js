@@ -13,7 +13,7 @@ const NI={ // nav icons, 18px strokes
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
 function goView(k){
-  if(k!=="focus")focDay="";   // the timer's page opens on today
+  if(k!=="focus"){focDay="";if(focForm)focForm.day=""}   // the timer's page opens on today
   if(view==="settings")setsFlush();   // a name typed there and not left yet
   if(k==="more"){openSide();return}closeMenu(true);ibxClose();if(kmId)kClose();   // a menu does not stay over another page; an open note is saved and closed before the page changes
   if(view==="watch"){wvKeep();wvLeave()}

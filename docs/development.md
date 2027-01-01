@@ -262,6 +262,7 @@ Its notes are the ordinary note `notes/n<id>`, saved with `patch` (text merged l
 `src/js/67_session_alert.js`: the end of a session or a break as a notification (`sayOutside`, also used by meetings), only when the page is hidden or not in use. On a phone only the
 page's worker may show one, and a press on it is answered in `src/pwa/sw.js`. Permission is asked only when the person presses for it («لا» is kept on the device, `timerAsk`). The screen stays on
 (`navigator.wakeLock`) while the timer runs and the page is shown, not when it is paused, and for an hour at most after the time was up. `settings/pomo` has `notify` and `awake`.
+Two tabs of one notebook share one timer: each follows what the other wrote in `pomo` (`saFollow`), and the tab that is looked at keeps the hidden one quiet (`pomoSeen`).
 A page that the phone has stopped tells nothing until it is opened again: that needs a push server. A hidden tab can be up to a minute late.
 
 `src/js/68_focus_log.js`: the sessions of a day on the timer's page, with arrows to the days before, a change of a session's task (with undo), and a form for a session that was not timed

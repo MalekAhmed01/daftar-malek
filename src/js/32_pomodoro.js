@@ -15,7 +15,9 @@ const sumMin=list=>list.reduce((a,s)=>a+(s.min||0),0);
 let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false;   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
 const NOTASK="من غير تاسك", onWhat=title=>title?`على «${title}»`:NOTASK;
 try{pomo=JSON.parse(localStorage.getItem("pomo")||"null");cycle=+(localStorage.getItem("pomoCycle")||0)}catch(_){}
-const savePomo=()=>{try{pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");localStorage.setItem("pomoCycle",String(cycle))}catch(_){}};
+// pomoKept: the browser took the last write (67_session_alert.js reads it back). The cycle goes first: another tab reads both when «pomo» changes
+var pomoKept=true;
+const savePomo=()=>{try{localStorage.setItem("pomoCycle",String(cycle));pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");pomoKept=true}catch(_){pomoKept=false}};
 const leftMs=()=>pomo.start+pomo.len+(pomo.pausedMs||0)-(pomo.pausedAt||Date.now());
 const doneMin=()=>Math.max(0,Math.floor(((pomo.pausedAt||Date.now())-pomo.start-(pomo.pausedMs||0))/60000));
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
@@ -107,7 +109,8 @@ function paintPomo(){
 // the running time, written where it shows: the bar, the focus card and the floating window (54_float_timer.js)
 function pomoTickNow(){
   if(!pomo||pomo.doneAt)return;
-  const left=leftMs();let txt;
+  const left=leftMs();let txt;saHere(left);
+  if(left<=0&&!pomo.over&&!pomo.pausedAt&&saFollow())return;   // stopped or changed in another tab, and this one has not heard of it yet
   if(pomo.kind==="focus"){if(left<=0&&!pomo.over&&!pomo.pausedAt){pomo.over=true;pomo.endMin=Math.round(pomo.len/60000);savePomo();beep();saSessionEnd();paintPomo();render();return}
     txt=pomo.over?overClock():clock(left)}
   else{if(left<=0&&!pomo.pausedAt){finishPomo();return}txt=clock(left)}
@@ -240,7 +243,7 @@ document.addEventListener("change",async e=>{
 });
 document.addEventListener("keydown",e=>{
   if(view!=="focus"||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||tg==="BUTTON"&&e.code==="Space")return;
-  if(!$("#overlay").hidden||!$("#resolve-ov").hidden)return;
+  if(!$("#overlay").hidden||!$("#resolve-ov").hidden||menuEl)return;
   if(e.code==="Space"){e.preventDefault();
     if(!pomo){if(fmode==="focus")startPomo(fsTask||"");else startIdleBreak()}
     else if(pomo.doneAt)startBreak();
