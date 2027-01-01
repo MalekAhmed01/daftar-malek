@@ -490,6 +490,8 @@ Day data (daily sheet, `daysheet`, one document per day), for anything that read
   after asking the server (`db.current`). Tests: `t_month_step*.py`.
 - Old sheets also hold `energy`, `mood` (0 or missing: not recorded), `angry`, `av` (it had the nerves button), `spent`, `reasons` and `skip`. Nothing
   asks for them any more, and nothing removes them.
+- What is typed in the sheet (the own cause, the line about the day, the note for tomorrow) has no length limit. The three boxes are textareas that
+  grow with the text (`dsGrow`); Enter adds no line.
 - The sheet opens any day of the last 30 (not before `since`, not a day the switch was off): the arrows at its top, or «الشيت اليومي» on the
   analytics page. Only today and yesterday can be snoozed, ask for a note for tomorrow, and be counted as hard days; correcting a day that was closed never
   changes that count. The button shows, and the sheet opens, only once the sheets have loaded.

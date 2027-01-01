@@ -97,7 +97,7 @@ function dsTick(){
 const dsBar=()=>dsShowBar()&&!document.getElementById("dsheet")?`<div class="ds-bar" role="region" aria-label="الشيت اليومي"><span>${dsTarget()===evWd()?"الشيت اليومي لسه ما اتملاش":"شيت امبارح لسه ما اتملاش"}</span><button type="button" class="btn" data-dsopen="1">املاه</button></div>`:"";
 function dsCards(){
   if(!dsOn()||!dsLoaded)return "";const p=evAdd(evWd(),-1),dr=dsDoc(p);let h="";
-  if(dr.note&&!dr.noteSeen)h+=`<div class="ds-card" role="region" aria-label="نوتس امبارح"><b>نوتس من امبارح</b><span>${esc(dr.note)}</span><button type="button" class="btn" data-dsnote="${p}">تمام</button></div>`;
+  if(dr.note&&!dr.noteSeen)h+=`<div class="ds-card" role="region" aria-label="نوتس امبارح"><b>نوتس من امبارح</b><span dir="auto">${esc(dr.note)}</span><button type="button" class="btn" data-dsnote="${p}">تمام</button></div>`;
   const st=dsStats(p);
   if(dsClosed(dr)&&st.low&&!dr.dayReason&&!Object.values(dr.why).some(Boolean)&&!dr.dayAsked&&!(dr.skip||{}).why&&p>=evCfg.since)
     h+=`<div class="ds-card" role="region" aria-label="سبب امبارح"><b>امبارح الإنجاز كان ${st.done} من ${Math.max(st.done,Math.min(st.planned,FD_MAX))}. في سبب معيّن؟</b><div class="ds-chips">${DS_DAYR.map(x=>`<button type="button" class="ds-c" data-dsmorn="${p}|${esc(x.k)}">${esc(x.t)}</button>`).join("")}<button type="button" class="ds-c" data-dsmorn="${p}|skip">تخطي</button></div></div>`;
@@ -118,7 +118,7 @@ function dsClose(){const el=document.getElementById("dsheet");if(el)el.remove();
 function dsLeave(){dsOwnKeep();if(dsTouched.size)dsSave(dsDraft,true)}
 /* newer answers arrived while the sheet is open: take them for everything not touched here (not under a box being typed in) */
 function dsRefresh(){
-  if(!dsDraft||(document.activeElement&&document.activeElement.matches("#dsheet input")))return;
+  if(!dsDraft||(document.activeElement&&document.activeElement.matches("#dsheet input,#dsheet textarea")))return;
   const stored=dsDoc(dsDraft.d),n=dsCopy(dsDraft,clone(stored));let changed=false;
   for(const k in n)if(k!=="upd"){dsBase[k]=clone(stored[k]??null);if(JSON.stringify(n[k])!==JSON.stringify(dsDraft[k])){dsDraft[k]=n[k];changed=true}}
   if(changed)dsPaint()}
@@ -145,14 +145,14 @@ function dsHtml(){
       const sm=(arr,n)=>{const dn=arr.filter(i=>rd[i.id]),left=arr.filter(i=>!rd[i.id]);return arr.length?`${n}: اتعمل ${dn.length} من ${arr.length}${left.length&&left.length<=4?" (لسه: "+left.map(i=>esc(i.t)).join("، ")+")":""}`:""};
       const line=[sm(pr,"الصلاة"),sm(rest,"العادات")].filter(Boolean).join(" · ");
       return `<section class="ds-sec"><div class="ds-sh"><h3>العادات</h3><button type="button" class="ds-skip" data-dsrout="1" data-k="rout" aria-expanded="${dsRoutOpen}">${dsRoutOpen?"اقفل":"راجع / عدّل"}</button></div><p class="ds-dim">${line} · من الدفتر</p>${dsRoutOpen?(pr.length?`<div class="ds-chips" role="group" aria-label="الصلوات">${pr.map(chip).join("")}</div>`:"")+(rest.length?`<div class="ds-chips" role="group" aria-label="الروتين">${rest.map(chip).join("")}</div>`:""):""}</section>`})()}
-    <section class="ds-sec"><h3><label for="ds-why">سطر عن يومك</label></h3><input class="ds-in" id="ds-why" maxlength="160" dir="auto" placeholder="اختياري" value="${esc(dr.sum.why)}"></section>
-    ${dsFresh(dr.d)||dr.note?`<section class="ds-sec"><h3>ملاحظة للغد</h3><input class="ds-in" id="ds-note" maxlength="200" dir="auto" placeholder="${dr.d===evWd()?"تظهر أول صفحة «اليوم» غداً":"تظهر أول صفحة «اليوم»"}" value="${esc(dr.note)}" aria-label="ملاحظة للغد"></section>`:""}
+    <section class="ds-sec"><h3><label for="ds-why">سطر عن يومك</label></h3><textarea class="ds-in" id="ds-why" rows="1" dir="auto" placeholder="اختياري">${esc(dr.sum.why)}</textarea></section>
+    ${dsFresh(dr.d)||dr.note?`<section class="ds-sec"><h3>ملاحظة للغد</h3><textarea class="ds-in" id="ds-note" rows="1" dir="auto" placeholder="${dr.d===evWd()?"تظهر أول صفحة «اليوم» غداً":"تظهر أول صفحة «اليوم»"}" aria-label="ملاحظة للغد">${esc(dr.note)}</textarea></section>`:""}
     <div class="ds-foot"><button type="button" class="btn primary" data-dsfin="1" data-k="fin">${dr.sum.k?"تم":"إغلاق بدون تقييم"}</button>
       ${dr.d===dsTarget()&&!dsClosed(dsBase)?`<div class="ds-snz" role="group" aria-label="أجّل الشيت"><span>أجّل:</span><button type="button" class="ds-c" data-dssnz="60" data-k="z-60">بعد ساعة</button><button type="button" class="ds-c" data-dssnz="120" data-k="z-120">بعد ساعتين</button><button type="button" class="ds-c" data-dssnz="night" data-k="z-night">${dr.d===evWd()?"الليلة بس":"لحد بالليل"}</button></div>`:""}</div></div>`}
 function dsPaint(first){
   const el=document.getElementById("dsheet");if(!el||!dsDraft)return;
   const old=el.querySelector(".ds-sheet"),sc=old?old.scrollTop:0,now=document.activeElement,ak=now&&now.dataset?now.dataset.k:"",onHead=!!now&&now.id==="ds-h";
-  el.innerHTML=dsHtml();const sh=el.querySelector(".ds-sheet");sh.scrollTop=sc;
+  el.innerHTML=dsHtml();const sh=el.querySelector(".ds-sheet");el.querySelectorAll(DS_BOXES).forEach(dsGrow);sh.scrollTop=sc;
   const h=el.querySelector("h2");h.setAttribute("tabindex","-1");
   if(first||onHead)h.focus();
   else if(ak){let n=el.querySelector('[data-k="'+CSS.escape(ak)+'"]');
