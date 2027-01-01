@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-5dJ3RpmvMmXQjeEy2vOJgFouBfPCrA19fqYkiMbjxms=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l78+pNjDiwesSR9jLSIMm5D3ljxjsgyCHGQEtPxP3gw=' 'sha256-0dfzmqDXd06ZGvxObtYZNb4jx/vGuTjuphL4iMs7AXE=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -1568,7 +1568,7 @@ body #counts span{background:none!important;border:0!important;padding:0!importa
 body #counts .dp-bar{display:inline-block;width:120px;height:6px;border-radius:99px!important;background:var(--line)!important;overflow:hidden;vertical-align:middle}
 body #counts .dprog{display:flex;align-items:center;gap:10px}
 .overlay{z-index:65!important}.ai-ov{z-index:66!important}.toast,#toast{z-index:90}
-.pop{position:fixed;z-index:80;min-width:200px;max-width:min(320px,calc(100vw - 16px));background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.16);display:flex;flex-direction:column;font-family:var(--f-body);animation:popin .12s ease-out}
+.pop{position:fixed;z-index:80;min-width:200px;max-width:min(320px,calc(100vw - 16px));background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.16);display:flex;flex-direction:column;font-family:var(--f-body);animation:popin .12s ease-out;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}.pop>*{flex-shrink:0}
 @keyframes popin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .pop button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 10px;border-radius:8px;font-size:15px}
 .pop button:hover,.pop button:focus-visible{background:var(--accent-soft)}
@@ -2021,11 +2021,13 @@ body:has(#ct-ask:not([hidden])) .toast{bottom:calc(var(--ask-top,140px) + 8px)}
 .fcycle i.on{background:var(--done)}
 .ses{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);font-size:15px}
 .ses time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
-.ses .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ses .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.st{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;text-align:right;cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:5px}button.st:hover{color:var(--accent)}
 .ses input{width:64px;padding:4px 6px}
 .ses .x{min-width:44px;min-height:44px}
+.sa-ask{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);padding:8px 0 0}.sa-ask span{flex:1 1 100%;text-align:center}html body #view .sa-ask .mini{min-height:44px;min-width:44px;padding:0 14px;justify-content:center;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
 .fman{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px 16px;border-top:1px solid var(--line);align-items:center}
-.fman select{flex:1 1 180px;min-width:0}
+.fman select{width:100%;min-width:0}.fman label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.fman-h{flex:1 1 100%;font-size:15px;font-weight:600}.fman-t{flex:1 1 180px;min-width:0}.fman .btn{align-self:flex-end;min-height:44px}.fman-err{flex:1 1 100%;margin:0;color:var(--ct-red);font-size:13px}#ma-day{width:160px}.sl-nav{padding:8px 16px}.sl-nav h2{flex:1 1 auto;min-width:0;flex-direction:column;align-items:center;gap:2px}.sl-nav h2 small{margin:0;white-space:nowrap}
+@media(max-width:600px){.ses .st{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}#ma-min{width:96px}}
 .fman input{width:76px}
 .frow{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;font-size:15px}
 .fcard.m-focus .fbig{color:var(--red)}
@@ -3468,7 +3470,7 @@ let alerted=new Set();try{alerted=new Set(JSON.parse(localStorage.getItem("meetA
 function meetAlerts(){const now=Date.now();const due=upcoming().filter(m=>{const at=meetAt(m);return at-now<=15*60000&&at>now-5*60000&&!alerted.has(m.id+m.date+m.time)});
   due.forEach(m=>{alerted.add(m.id+m.date+m.time);const txt=`عندك ميتنج «${m.title}» ${inWords(meetAt(m)-now)}، الساعة ${fmtTime(m.time)}`;
     const b=$("#meet-alert");if(b){b.innerHTML=`<span>${esc(txt)}</span><button type="button" class="x" data-meetok="1" aria-label="تمام">×</button>`;b.hidden=false}
-    try{beep()}catch(_){}try{if("Notification" in window&&Notification.permission==="granted")new Notification("ميتنج",{body:txt})}catch(_){}});
+    try{beep()}catch(_){}sayOutside("ميتنج",txt,"meet-"+m.id+m.date+m.time)});
   if(due.length)try{localStorage.setItem("meetAlerted",JSON.stringify([...alerted].slice(-50)))}catch(_){}}
 setInterval(()=>{meetAlerts();if((view==="today"||view==="upcoming")&&meetings.length&&!meetEdit&&!focusEl()?.closest?.("#view form"))render()},30000);
 document.addEventListener("click",async e=>{
@@ -4593,6 +4595,7 @@ const NI={ // nav icons, 18px strokes
   more:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'};
 function navKey(){if(view==="project")return "proj";if(view==="all")return areaFilter?"area:"+areaFilter:"all";if(view==="notes")return notesMode==="journal"?"journal":notesMode==="files"?"files":"notes";return view}
 function goView(k){
+  if(k!=="focus"){focDay="";if(focForm)focForm.day=""}   // the timer's page opens on today
   if(view==="settings")setsFlush();   // a name typed there and not left yet
   if(k==="more"){openSide();return}closeMenu(true);ibxClose();if(kmId)kClose();   // a menu does not stay over another page; an open note is saved and closed before the page changes
   if(view==="watch"){wvKeep();wvLeave()}
@@ -8826,6 +8829,7 @@ const NEWS=[
 ,{id:"2026-12-31-shared-space-review",items:["في «المشتركون»: رسالة التسليم فيها الآن زر «رجوع»، فيمكنك التراجع فوراً إذا ضغطت بالخطأ.","عند فتح رابط دعوة تقرأ من دعاك وإلى أي مساحة قبل تسجيل الدخول."]}
 ,{id:"2027-01-01-daily-sheet-no-text-limit",items:["في ورقة اليوم، اكتب السبب وسطر يومك وملاحظة الغد بأي طول تريد."]}
 ,{id:"2027-01-01-space-names",items:["في «المشتركون»: يمكن لصاحب المساحة تغيير اسمها بزر «تعديل الاسم»، ويمكنك تغيير اسمك فيها من «الأعضاء والرابط»."]}
+,{id:"2027-01-01-timer-tools",items:["التايمر: يمكنك تفعيل إشعار عند انتهاء الجلسة أو الاستراحة، وتبقى الشاشة مضاءة أثناء الجلسة. الخياران في إعدادات التايمر.","في صفحة التركيز: سجّل جلسة نسيتها بيومها ومدتها، وافتح جلسات الأيام السابقة لتصحيح الدقائق أو المهمة."]}
 ,{id:"2027-01-01-undo-a-delivery-day",items:["في اتفاقات العملاء: إذا تراجعت عن تغيير يوم التسليم، يعود اليوم السابق ويبقى."]}
 ];
 const newsLast=()=>NEWS[NEWS.length-1].id;
@@ -8866,7 +8870,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="395356843898";
+const NV_ID="815360150521";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -8986,7 +8990,7 @@ const weekMiss=(title,col,extra="")=>`<section class="section"><h2>${title}${ext
 // an edit made here before the data came is sent to the page too: it is not the data
 function weekCame(col){const f=db.files&&db.files[col];if(!f||f.loaded)arrived[col]=true}
 // called at every failed try: only the first one draws, so a button in use stays where it is, and data that is here is never called missing
-function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money"].includes(view)||view==="today"&&col==="config"&&arrived.tasks===true&&!routineItems.length)render();dsMoneyCame()}
+function weekFail(col){if(arrived[col])return;arrived[col]="bad";if(["analytics","clients","watch","money","focus"].includes(view)||view==="today"&&col==="config"&&arrived.tasks===true&&!routineItems.length)render();dsMoneyCame()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-weekretry]"),col=b&&b.dataset.weekretry;if(!b||arrived[col]!=="bad")return;
   if((db.until||0)>Date.now()){toast("الخادم مشغول الآن. ستتكرر المحاولة تلقائيًا بعد قليل.");return}
   const inSheet=!!b.closest("#dsheet");   // asked before the redraw takes the button away
@@ -9412,7 +9416,7 @@ new MutationObserver(()=>{pkSync();if(pkEl&&!pkLive())pkClose(false)}).observe(d
    sessions: one db document per logged block of focus (task, minutes, day) — the source for every total.
    the running timer lives in this browser (localStorage), settings live in the db. */
 let sessions=[], sesCol=null, setCol=null;
-let pset={focus:25,brk:5,long:15,every:4,auto:false,autoFocus:false,vol:80};
+let pset={focus:25,brk:5,long:15,every:4,auto:false,autoFocus:false,vol:80,notify:true,awake:true};
 let fmode="focus";
 const fmtMin=m=>m<60?`${m} د`:`${Math.floor(m/60)} س${m%60?` ${m%60} د`:""}`;
 const shortMin=m=>m<60?String(m):`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
@@ -9422,10 +9426,12 @@ function focusOf(t){const ids=new Set([t.id]);if(!t.parentId)subsOf(t.id).forEac
   const mins=drawMap("mins",sessions,()=>{const m=new Map();for(const s of sessions)m.set(s.taskId,(m.get(s.taskId)||0)+(s.min||0));return m});
   let sum=0;for(const id of ids)sum+=mins.get(id)||0;return sum}
 const sumMin=list=>list.reduce((a,s)=>a+(s.min||0),0);
-let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false, maTask="";   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
+let pomo=null, pomoTick=null, audioCtx=null, cycle=0, fsTask=null, fsPicked=false;   // fsTask: null = not chosen yet, "" = chosen «without a task» (#97)
 const NOTASK="من غير تاسك", onWhat=title=>title?`على «${title}»`:NOTASK;
 try{pomo=JSON.parse(localStorage.getItem("pomo")||"null");cycle=+(localStorage.getItem("pomoCycle")||0)}catch(_){}
-const savePomo=()=>{try{pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");localStorage.setItem("pomoCycle",String(cycle))}catch(_){}};
+// pomoKept: the browser took the last write (67_session_alert.js reads it back). The cycle goes first: another tab reads both when «pomo» changes
+var pomoKept=true;
+const savePomo=()=>{try{localStorage.setItem("pomoCycle",String(cycle));pomo?localStorage.setItem("pomo",JSON.stringify(pomo)):localStorage.removeItem("pomo");pomoKept=true}catch(_){pomoKept=false}};
 const leftMs=()=>pomo.start+pomo.len+(pomo.pausedMs||0)-(pomo.pausedAt||Date.now());
 const doneMin=()=>Math.max(0,Math.floor(((pomo.pausedAt||Date.now())-pomo.start-(pomo.pausedMs||0))/60000));
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
@@ -9434,11 +9440,12 @@ const IC={play:`<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-
   pause:`<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" rx="1" fill="currentColor"/></svg>`};
 function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
   [0,.35,.7].forEach(s=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;g.gain.value=.2*(pset.vol??80)/100;o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+s);o.stop(audioCtx.currentTime+s+.18)})}catch(_){}}
-async function addSession(taskId,min,date){
+// man: written by hand, not timed (68_focus_log.js)
+async function addSession(taskId,min,date,man){
   if(!sesCol){toast("الحفظ مش متاح هنا");return false}
   if(!(min>=1))return false;
   const t=tasks.find(x=>x.id===taskId);
-  const d={taskId,title:t?t.title:"",area:t?t.area:"",client:t?(t.client||""):"",min:Math.round(min),date:date||today(),at:Date.now()};
+  const d={taskId,title:t?t.title:"",area:t?t.area:"",client:t?(t.client||""):"",min:Math.round(min),date:date||today(),at:Date.now(),...(man?{man:true}:{})};
   try{const sx="f"+sid();await sesCol.doc(sx).set(d);window.lastSesId=sx;return true}catch(e){toast("ماتسجلش، جرّب تاني");return false}
 }
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume&&audioCtx.resume()}catch(_){}}
@@ -9492,14 +9499,14 @@ async function finishPomo(){
   if(!pomo||pomo.doneAt)return;
   if(pomo.kind==="focus"){pomo.doneAt=Date.now();cycle++;savePomo();beep();window.lastSesId=null;await addSession(pomo.id,Math.round(pomo.len/60000));if(pomo&&pomo.doneAt&&window.lastSesId){pomo.sesId=window.lastSesId;savePomo()}
     if(pset.auto){startBreak();return}}
-  else{beep();const next=afterBreak();pomo=null;savePomo();if(next!==null){startPomo(next);return}}
+  else{beep();const next=afterBreak();saBreakEnd(next!==null);pomo=null;savePomo();if(next!==null){startPomo(next);return}}
   paintPomo();render();
 }
 function paintPomo(){
   const bar=$("#pomo");clearInterval(pomoTick);
   const showBar=!!pomo&&view!=="focus";
   bar.hidden=!showBar;document.body.classList.toggle("has-pomo",showBar);
-  paintFloat();
+  paintFloat();saAwake();
   if(!pomo)return;
   const inn=$("#pomo-in");
   if(showBar){
@@ -9511,16 +9518,20 @@ function paintPomo(){
         ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}${floatBtn(true)}`}
   }
   if(pomo.doneAt)return;
-  pomoTickNow();if(!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
+  pomoTickNow();
+  /* the tick itself may have ended the timer, or drawn this again */
+  clearInterval(pomoTick);if(pomo&&!pomo.doneAt&&!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
 }
 // the running time, written where it shows: the bar, the focus card and the floating window (54_float_timer.js)
 function pomoTickNow(){
   if(!pomo||pomo.doneAt)return;
-  const left=leftMs();let txt;
-  if(pomo.kind==="focus"){if(left<=0&&!pomo.over&&!pomo.pausedAt){pomo.over=true;pomo.endMin=Math.round(pomo.len/60000);savePomo();beep();paintPomo();render();return}
+  const left=leftMs();let txt;saHere(left);
+  if(left<=0&&!pomo.over&&!pomo.pausedAt&&saFollow())return;   // stopped or changed in another tab, and this one has not heard of it yet
+  if(pomo.kind==="focus"){if(left<=0&&!pomo.over&&!pomo.pausedAt){pomo.over=true;pomo.endMin=Math.round(pomo.len/60000);savePomo();beep();saSessionEnd();paintPomo();render();return}
     txt=pomo.over?overClock():clock(left)}
   else{if(left<=0&&!pomo.pausedAt){finishPomo();return}txt=clock(left)}
   for(const el of [$("#pomo-t"),$("#f-big"),flWin&&flWin.document.getElementById("fl-t")])if(el)el.textContent=txt;
+  saAwake();
 }
 // #142: the page keeps this much room under its last line while the bar shows (app.css)
 new ResizeObserver(()=>{const h=$("#pomo").offsetHeight;if(h)document.documentElement.style.setProperty("--pomo-h",h+"px")}).observe($("#pomo"));
@@ -9578,16 +9589,8 @@ function focusView(){
   }
   const inCycle=cycle%pset.every;
   const dots=`<div class="fcycle" title="بعد ${pset.every} جلسات بتيجي استراحة طويلة">${[...Array(pset.every)].map((_,i)=>`<i class="${i<(pomo&&pomo.doneAt&&inCycle===0&&cycle?pset.every:inCycle)?"on":""}"></i>`).join("")}<span>جلسات قبل الاستراحة الطويلة</span></div>`;
-  const td=sessions.filter(s=>s.date===today()).sort((a,b)=>(b.at||0)-(a.at||0));
-  if(!maTask||!tasks.some(t=>t.id===maTask&&t.status!=="done"&&inPick(t)))maTask=fsTask||(dayFirst()||{}).id||"";
-  const todayBox=`<section class="section"><h2>النهارده<small>${fmtMin(sumMin(td))}</small></h2>
-    ${td.length?td.map(s=>`<div class="ses"><time>${new Date(s.at||Date.now()).toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"})}</time><span class="st" title="${esc(s.title)}">${esc(s.title||(s.taskId?"تاسك اتمسح":NOTASK))}</span>
-      <input id="ses-${esc(s.id)}" type="number" min="1" max="600" value="${esc(s.min)}" aria-label="الدقايق" data-sesmin="${esc(s.id)}"><button class="x" type="button" data-sesdel="${esc(s.id)}" aria-label="امسح الجلسة">×</button></div>`).join("")
-      :`<div class="empty">لسه مفيش جلسات النهارده.</div>`}
-    ${maTask?`<form class="fman" id="f-manual"><span class="note">سجّل وقت بإيدك:</span><select id="ma-task" aria-label="التاسك">${taskOptions(maTask)}</select>
-      <input id="ma-min" type="number" min="1" max="600" placeholder="دقايق" aria-label="الدقايق"><button class="btn" type="submit">سجّل</button></form>`:""}</section>`;
   const mode=pomo?(pomo.kind==="break"?"break":"focus"):(fmode==="focus"?"focus":"break");
-  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${dots}${flCan()?`<div class="frow-btns">${floatBtn()}</div>`:""}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+todayBox+focusChart()+focusBySection();
+  return `<section class="section"><h2>البومودورو</h2><div class="fcard m-${mode}">${card}${saOffer()}${dots}${flCan()?`<div class="frow-btns">${floatBtn()}</div>`:""}<div class="fkeys"><kbd>Space</kbd> ابدأ أو وقفة · <kbd>S</kbd> خلّصت</div></div><div class="flinks" style="padding:0 16px 12px"><button type="button" data-goto-set="1">إعدادات التايمر</button></div></section>`+goalsBox("focus")+focBox()+focusChart()+focusBySection();
 }
 function pomoSetHtml(){
   return setNum("التركيز","",`id="ps-focus" min="1" max="600" value="${esc(pset.focus)}"`,"دقيقة")
@@ -9596,7 +9599,8 @@ function pomoSetHtml(){
   +setNum("الاستراحة الطويلة كل","",`id="ps-every" min="2" max="12" value="${esc(pset.every)}"`,"جلسات")
   +setSwitch("الاستراحة تبدأ لوحدها","",'id="ps-auto"',pset.auto)
   +setSwitch("التركيز يبدأ لوحده بعد الاستراحة","",'id="ps-autoFocus"',pset.autoFocus)
-  +setRow("صوت المنبّه","",`<input id="ps-vol" type="range" min="0" max="100" step="10" value="${esc(pset.vol??80)}" aria-label="صوت المنبّه"><span class="set-u">${esc(pset.vol??80)}%</span><button class="mini" type="button" data-ptest="1">جرّب الصوت</button>`,"set-vol")}
+  +setRow("صوت المنبّه","",`<input id="ps-vol" type="range" min="0" max="100" step="10" value="${esc(pset.vol??80)}" aria-label="صوت المنبّه"><span class="set-u">${esc(pset.vol??80)}%</span><button class="mini" type="button" data-ptest="1">جرّب الصوت</button>`,"set-vol")
+  +saSettings()}
 function focusChart(){
   const days=[...Array(14)].map((_,i)=>daysAgo(13-i));
   const per=days.map(d=>sumMin(sessions.filter(s=>s.date===d)));
@@ -9642,21 +9646,20 @@ document.addEventListener("change",async e=>{
   if(id==="fs-task"){const r=e.target.value;fsPicked=true;if(!r){fsTask="";render();return}const s=subsOf(r).filter(x=>x.status!=="done");fsTask=(s.find(x=>inToday(x))||{id:r}).id;render();return}
   if(id==="fs-sub"){fsTask=e.target.value;fsPicked=true;return}
   if(id==="fs-switch"){switchTask(e.target.value);return}
-  if(id==="ma-task"){maTask=e.target.value;return}
   if(e.target.dataset&&e.target.dataset.sesmin){const m=parseInt(e.target.value,10);if(!(m>=1))return;
     try{await sesCol.doc(e.target.dataset.sesmin).update({min:m});toast("اتعدلت")}catch(_){toast("ماتعدلتش")}return}
   if(id&&id.startsWith("ps-")){
     const n=(k,d,lo,hi)=>{const v=parseInt($("#ps-"+k).value,10);return v>=lo&&v<=hi?v:d};
     const bad=["focus","brk","long","every"].find(k=>{const v=parseInt($("#ps-"+k).value,10);return !(v>=+$("#ps-"+k).min&&v<=+$("#ps-"+k).max)});
     if(bad&&e.type==="change"){toast("الرقم ده مش مقبول، بين "+$("#ps-"+bad).min+" و"+$("#ps-"+bad).max)}
-    const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100)};
-    pset=next;paintFloat();
+    const next={focus:n("focus",pset.focus,1,600),brk:n("brk",pset.brk,1,60),long:n("long",pset.long,1,90),every:n("every",pset.every,2,12),auto:$("#ps-auto").checked,autoFocus:$("#ps-autoFocus").checked,vol:n("vol",pset.vol??80,0,100),notify:$("#ps-notify").checked,awake:$("#ps-awake").checked};
+    pset=next;paintFloat();saAwake();
     if(setCol){try{await setCol.doc("pomo").set(next)}catch(_){toast("الإعدادات ماتحفظتش")}}
     render();return}
 });
 document.addEventListener("keydown",e=>{
   if(view!=="focus"||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||tg==="BUTTON"&&e.code==="Space")return;
-  if(!$("#overlay").hidden||!$("#resolve-ov").hidden)return;
+  if(!$("#overlay").hidden||!$("#resolve-ov").hidden||menuEl)return;
   if(e.code==="Space"){e.preventDefault();
     if(!pomo){if(fmode==="focus")startPomo(fsTask||"");else startIdleBreak()}
     else if(pomo.doneAt)startBreak();
@@ -9664,11 +9667,6 @@ document.addEventListener("keydown",e=>{
   if(e.code==="KeyS"){e.preventDefault();skipPomo()}
 });
 document.addEventListener("click",e=>{if(e.target.closest("[data-goto-set]")){view="settings";setDraft=null;setTabs();render();setTimeout(()=>setGo("timer"),0)}});
-document.addEventListener("submit",async e=>{
-  if(e.target.id!=="f-manual")return;e.preventDefault();
-  const m=parseInt($("#ma-min").value,10);if(!maTask||!(m>=1)){toast("اختار التاسك واكتب الدقايق");return}
-  if(await addSession(maTask,m)){$("#ma-min").value="";toast(`اتسجل ${fmtMin(m)}`)}
-});
 
 async function writeProj(id,data,isNew){
   if(!projCol){toast("الحفظ مش متاح هنا");return}
@@ -15018,6 +15016,207 @@ document.addEventListener("click",e=>{
   else if(rtAllDone()){rtDoneOpen="";rtAdding=false}
   else folded.add("t:habits");
   rtSaveFold();render();const n=$("#view [data-rtfold]");if(n)n.focus({preventScroll:true})});
+/* ===== the end of a session, told outside the page, and a screen that stays on (#36) =====
+   A notification when the time of a session or a break is up and nobody is looking at the page. The browser is asked for permission only when the person
+   presses for it. The screen is kept on while the timer runs and the page is shown: a phone that sleeps stops the page, and with it the alert.
+   What it cannot do: a page that the phone has stopped (another app is open, or the phone was locked by hand) tells nothing until it is opened again.
+   var and function: the first draw can come before this file runs. Both can be turned off in the timer's settings (pset.notify, pset.awake).
+   «timerAsk» on this device: «no» to the offer on the timer's page. */
+var saLock = null, saAsking = false, saFailed = -1e9, saLast = null;
+function saPerm(){ try{ return "Notification" in window ? Notification.permission : "none" }catch(_){ return "none" } }
+/* also for meetings (03_meetings.js). On a phone only the page's worker may show one (37_offline.js); a page without a worker shows it itself */
+async function sayOutside(title, body, tag){
+  if(saPerm() !== "granted") return false;
+  const how = {body, tag, icon:"icon-192.png", lang:"ar", dir:"rtl"};
+  try{
+    const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(saMine(r)){ await r.showNotification(title, how); return true }
+  }catch(_){}
+  try{ const n = saLast = new Notification(title, how); n.onclick = () => { window.focus(); n.close() }; return true }catch(_){ return false }
+}
+/* the worker of this copy. A preview has none, and would get the real notebook's, which a press would then open */
+function saMine(r){ return !!r && !!r.active && r.scope === new URL("./", location.href).href }
+function saLooked(){ return !document.hidden && document.hasFocus() }
+/* the page is looked at: what the timer said outside is old. A meeting's stays */
+async function saClear(){
+  if(!saLooked()) return;
+  if(saLast && String(saLast.tag || "timer-").startsWith("timer-")){ saLast.close(); saLast = null }
+  try{
+    const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(saMine(r)) (await r.getNotifications()).filter(n => n.tag.startsWith("timer-")).forEach(n => n.close());
+  }catch(_){}
+}
+addEventListener("focus", saClear);
+
+/* ---- the same notebook open in two tabs: one timer. «pomo» in the browser's storage is the truth, and each page follows what another wrote ---- */
+function saStored(){ try{ return localStorage.getItem("pomo") }catch(_){ return null } }
+/* takes what another tab wrote. pomoKept: this page could write its own (32_pomodoro.js); when it cannot, an empty storage says nothing */
+function saFollow(){
+  const was = pomo, late = !!was && !was.pausedAt && leftMs() <= 0;
+  const raw = saStored(); if(!pomoKept || raw === (pomo ? JSON.stringify(pomo) : null)) return false;
+  try{ pomo = JSON.parse(raw || "null"); cycle = +(localStorage.getItem("pomoCycle") || 0) }catch(_){ return false }
+  /* the other tab saw the end first, and may be one that was never pressed in, which the browser keeps silent */
+  const same = was && pomo && was.start === pomo.start, ended = same ? pomo.over && !was.over : late && was.kind === "break";
+  if(ended && audioCtx && audioCtx.state === "running") beep();
+  paintPomo(); render(); return true;
+}
+addEventListener("storage", e => { if(e.key === null || /(^|:)pomo$/.test(e.key)) saFollow() });
+/* the tab that is looked at says so just before the end, so that a hidden one stays quiet */
+function saHere(left){
+  if(left > 0 && left < 5000 && saLooked()) try{ localStorage.setItem("pomoSeen", String(Date.now())) }catch(_){}
+}
+/* left a moment before the end: then nobody is looking any more */
+function saGone(){ try{ localStorage.removeItem("pomoSeen") }catch(_){} }
+addEventListener("blur", saGone);
+function saSeen(){ try{ return Date.now() - (+localStorage.getItem("pomoSeen") || 0) < 8000 }catch(_){ return false } }
+/* the tag is this timer's own start: two open tabs show one, and the break's does not take the place of the session's in silence */
+function saEnd(title, body){
+  if(pset.notify === false || saLooked() || saSeen()) return;
+  sayOutside(title, body, "timer-" + pomo.start);
+}
+function saSessionEnd(){ saEnd("انتهت الجلسة", fmtMin(pomo.endMin) + (pomo.title ? ` على «${clip(pomo.title, 60)}»` : "")) }
+function saBreakEnd(next){ saEnd("انتهت الاستراحة", next ? "بدأت الجلسة التالية." : "يمكنك بدء الجلسة التالية.") }
+
+/* past its time only when the person chose to go on, and not for more than an hour: a forgotten timer does not empty the battery */
+function saWanted(){
+  return pset.awake !== false && !!pomo && !pomo.doneAt && !pomo.pausedAt && (!pomo.over || !!pomo.keep && leftMs() > -3600000)
+    && !document.hidden && !!navigator.wakeLock;
+}
+function saAwake(){
+  if(!saWanted()){ const l = saLock; saLock = null; if(l) l.release().catch(() => {}); return }
+  if(saAsking || saLock && !saLock.released || Date.now() - saFailed < 60000) return;
+  saAsking = true;
+  navigator.wakeLock.request("screen").then(
+    l => { saLock = l; saAsking = false; saAwake() },   // the timer may have stopped meanwhile
+    () => { saAsking = false; saFailed = Date.now() });   // a low battery, for example: asked again in a minute
+}
+document.addEventListener("visibilitychange", () => { if(document.hidden) saGone(); saAwake(); saClear() });
+
+/* ---- the offer on the timer's page, and the two settings ---- */
+function saOffer(){
+  let no = false; try{ no = localStorage.getItem("timerAsk") === "no" }catch(_){}
+  if(no || pset.notify === false || saPerm() !== "default") return "";
+  return `<div class="sa-ask"><span>هل تريد إشعاراً عند انتهاء الجلسة؟</span><button type="button" class="mini" data-saask="1">تفعيل الإشعارات</button>
+    <button type="button" class="mini" data-sano="1">لا</button></div>`;
+}
+function saSettings(){
+  const p = saPerm(), off = pset.notify === false;
+  const say = {none:"هذا المتصفح لا يعرض الإشعارات. على آيفون: أضف الدفتر إلى الشاشة الرئيسية أولاً.",
+    denied:"الإشعارات ممنوعة لهذا الموقع. اسمح بها من إعدادات المتصفح.", default:"", granted:"عندما تكون في صفحة أو برنامج آخر."}[p];
+  return setSwitch("إشعار عند انتهاء الجلسة", say, 'id="ps-notify"', !off)
+    + (p === "default" && !off ? setRow("الإشعارات غير مفعّلة على هذا الجهاز", "", `<button type="button" class="mini" data-saask="1">تفعيل الإشعارات</button>`) : "")
+    + setSwitch("إبقاء الشاشة مضاءة أثناء الجلسة", navigator.wakeLock ? "" : "هذا المتصفح لا يدعم ذلك.", 'id="ps-awake"', pset.awake !== false);
+}
+document.addEventListener("click", async e => {
+  if(e.target.closest("[data-sano]")){ try{ localStorage.setItem("timerAsk", "no") }catch(_){} render(); return }
+  if(!e.target.closest("[data-saask]")) return;
+  let p = "denied"; try{ p = await Notification.requestPermission() }catch(_){}
+  render();
+  toast(p === "granted" ? "سيصلك إشعار عند انتهاء الجلسة" : p === "denied" ? "لم يسمح المتصفح بالإشعارات. يمكنك تغيير ذلك من إعداداته" : "لم تُفعَّل الإشعارات");
+});
+/* ===== the sessions of a day, and one that was forgotten (#66) =====
+   The list on the timer's page: today's, and with the arrows any day before it. The minutes and the task of a session of any day can be changed.
+   The form under it logs a session that was not timed, on the day that is shown or another one. Such a session has man:true: its «at» is when it was
+   written down, not when the work was done, so the list shows «يدوي» and not an hour.
+   var and function: the first draw can come before this file runs. */
+var focDay = "";                                            // "" = today, also after midnight
+var focForm = {task:null, min:"", day:"", err:"", at:""};   // what is typed and not saved. task null, day "" = not chosen here
+var focBusy = false;
+function focShown(){ return focDay && focDay < today() ? focDay : today() }
+function focArea(s){ return {taskId:s.taskId || "", title:s.title || "", area:s.area || "", client:s.client || ""} }
+/* the tasks a session can be on: the open ones, today's first, then what was finished lately. Not the copy that a repeating task leaves for each day it was
+   done: the task itself is open, and its time is counted on it */
+function focTasks(first){
+  const by = (a, b) => (b.id === first) - (a.id === first) || inToday(b) - inToday(a) || String(a.title).localeCompare(String(b.title), "ar");
+  const from = plusDays(-30), done = tasks.filter(t => t.status === "done" && (!t.repeatOf || t.id === first) && (t.id === first || (t.doneDate || "") >= from));
+  return {open:tasks.filter(t => t.status !== "done").sort(by), done:done.sort((a, b) => String(b.doneDate || "").localeCompare(String(a.doneDate || "")))};
+}
+function focName(t){ const p = parentOf(t); return p ? `${t.title} (${p.title})` : t.title }
+function focOptions(sel){
+  const l = focTasks(sel), one = t => `<option value="${esc(t.id)}"${t.id === sel ? " selected" : ""}>${esc(focName(t))}</option>`;
+  return `<option value=""${sel ? "" : " selected"}>${NOTASK}</option>` + l.open.map(one).join("")
+    + (l.done.length ? `<optgroup label="انتهت آخر 30 يومًا">${l.done.map(one).join("")}</optgroup>` : "");
+}
+function focRow(s){
+  const at = s.man ? "يدوي" : new Date(s.at || Date.now()).toLocaleTimeString("ar-u-nu-latn", {hour:"numeric", minute:"2-digit"});
+  const name = s.title || (s.taskId ? "تاسك اتمسح" : NOTASK);
+  return `<div class="ses"><time>${at}</time><button type="button" class="st" dir="auto" data-sestask="${esc(s.id)}" aria-label="تغيير المهمة: ${esc(name)}">${esc(name)}</button>
+    <input id="ses-${esc(s.id)}" type="number" min="1" max="600" value="${esc(s.min)}" aria-label="الدقايق" data-sesmin="${esc(s.id)}"><button class="x" type="button" data-sesdel="${esc(s.id)}" aria-label="امسح الجلسة">×</button></div>`;
+}
+function focBox(){
+  const day = focShown(), now = day === today(), list = sessions.filter(s => s.date === day).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const arrow = (n, label, off) => `<button type="button" class="ds-x ds-go" data-sl="${n}" aria-label="${label}"${off ? " disabled" : ""}>${pkArr(n)}</button>`;
+  const first = (dayFirst() || {}).id || "", sel = focForm.task === null ? (fsTask || first) : focForm.task, known = tasks.some(t => t.id === sel) ? sel : "";
+  const err = focForm.err, bad = id => err && focForm.at === id ? ` aria-invalid="true" aria-describedby="ma-err"` : "";
+  const wait = arrived.focus === true ? "" : weekWait("focus");
+  return `<section class="section sl"><div class="mr-nav sl-nav">${arrow(-1, "اليوم السابق", false)}<h2>${now ? "النهارده" : esc(fmtDay(day))}${wait ? "" : `<small>${fmtMin(sumMin(list))}</small>`}</h2>${arrow(1, "اليوم التالي", now)}</div>
+    ${list.length ? list.map(focRow).join("") : wait || `<div class="empty">${now ? "لسه مفيش جلسات النهارده." : "لا توجد جلسات في هذا اليوم."}</div>`}
+    <form class="fman" id="f-manual" novalidate><b class="fman-h">جلسة نسيت تسجيلها</b>
+      <label class="fman-t">المهمة<select id="ma-task">${focOptions(known)}</select></label>
+      <label>الدقائق<input id="ma-min" type="number" inputmode="numeric" min="1" max="600" value="${esc(focForm.min)}"${bad("ma-min")}></label>
+      <label>اليوم<input id="ma-day" type="date" min="2000-01-01" max="${esc(today())}" value="${esc(focForm.day === "" ? day : focForm.day)}"${bad("ma-day")}></label>
+      <button class="btn" type="submit" id="ma-go">تسجيل</button>${err ? `<p class="fman-err" id="ma-err" role="alert">${err}</p>` : ""}</form></section>`;
+}
+/* what is in the boxes now. A day that was emptied stays empty: «-» */
+function focRead(){
+  const f = document.getElementById("f-manual"); if(!f) return null;
+  const get = id => document.getElementById(id).value;
+  return {task:get("ma-task"), min:get("ma-min"), day:get("ma-day")};
+}
+function focWrong(v){
+  const m = Number(v.min);
+  if(!v.min || !Number.isInteger(m) || m < 1 || m > 600) return ["ma-min", "اكتب الدقائق: من 1 إلى 600."];
+  if(!/^\d{4}-\d\d-\d\d$/.test(v.day) || v.day < "2000-01-01" || v.day > today()) return ["ma-day", "اختر يومًا لا يأتي بعد اليوم."];
+  return null;
+}
+document.addEventListener("input", e => {
+  if(!["ma-min", "ma-day", "ma-task"].includes(e.target.id)) return;
+  const v = focRead(), id = e.target.id;
+  focForm = {task:id === "ma-task" ? v.task : focForm.task, min:v.min, day:id === "ma-day" ? v.day || "-" : focForm.day, err:"", at:""};
+  const p = document.getElementById("ma-err"); if(p) p.remove();
+  for(const k of ["ma-min", "ma-day"]) for(const a of ["aria-invalid", "aria-describedby"]) document.getElementById(k).removeAttribute(a);
+});
+document.addEventListener("submit", async e => {
+  if(e.target.id !== "f-manual") return;
+  e.preventDefault(); if(focBusy) return;
+  const v = focRead(), err = focWrong(v);
+  if(err){ focForm = {task:v.task, min:v.min, day:v.day || "-", err:err[1], at:err[0]}; render(); document.getElementById(err[0]).focus(); return }
+  focBusy = true; let saved = false, id = "";
+  try{ window.lastSesId = null; saved = await addSession(v.task, Number(v.min), v.day, true); id = window.lastSesId }finally{ focBusy = false }
+  if(!saved) return;
+  /* what was typed while it was saved is the next one */
+  const now = focRead(); if(!now || now.min === v.min){ focForm = {task:v.task, min:"", day:"", err:"", at:""}; if(now) document.getElementById("ma-min").value = "" }
+  focDay = v.day < today() ? v.day : ""; if(view === "focus"){ render(); document.getElementById("ma-go").focus({preventScroll:true}) }
+  toast(`اتسجل ${fmtMin(Number(v.min))}` + (v.day < today() ? ` في ${fmtDay(v.day)}` : "") + capHeld(), async () => { await sesCol.doc(id).delete() });
+});
+document.addEventListener("click", async e => {
+  const go = e.target.closest("[data-sl]");
+  if(go && !go.disabled){
+    const to = evAdd(focShown(), +go.dataset.sl); focDay = to < today() ? to : ""; focForm.day = ""; render();
+    const h = document.querySelector("#view .sl-nav h2"), b = document.querySelector(`#view [data-sl="${go.dataset.sl}"]:not([disabled])`) || document.querySelector("#view [data-sl]");
+    b.focus({preventScroll:true}); toastSay(h.innerText.replace(/\s+/g, " ")); return;
+  }
+  const b = e.target.closest("[data-sestask]");
+  if(b){
+    e.preventDefault(); e.stopPropagation();
+    const s = sessions.find(x => x.id === b.dataset.sestask); if(!s) return;
+    const l = drawing(() => focTasks(s.taskId)), row = t => mi(`data-sesto="${esc(t.id)}" data-sid="${esc(s.id)}"`, esc(t.title), {checked:t.id === s.taskId, hint:parentOf(t) ? esc(parentOf(t).title) : ""});
+    openMenu(b, mi(`data-sesto="" data-sid="${esc(s.id)}"`, NOTASK, {checked:!s.taskId}) + l.open.map(row).join("")
+      + (l.done.length ? `<div class="pop-date">انتهت آخر 30 يومًا</div>` + l.done.map(row).join("") : ""), "تغيير المهمة"); return;
+  }
+  const to = e.target.closest("[data-sesto]");
+  if(!to) return;
+  e.preventDefault(); e.stopPropagation(); closeMenu();
+  const s = sessions.find(x => x.id === to.dataset.sid), t = tasks.find(x => x.id === to.dataset.sesto); if(!s || (s.taskId || "") === to.dataset.sesto || to.dataset.sesto && !t) return;
+  const was = focArea(s), put = async d => { await sesCol.doc(s.id).update(d); focPomo(s.id, d) };
+  try{ await put(t ? {taskId:t.id, title:t.title, area:t.area || "", client:t.client || ""} : focArea({})) }catch(_){ toast("تعذّر الحفظ، أعد المحاولة"); return }
+  toast((t ? `انتقلت الجلسة إلى «${clip(t.title, 30)}»` : "الجلسة الآن " + NOTASK) + capHeld(), () => put(was));
+}, true);
+/* the session that has just ended, still in the bar: it names its task too */
+function focPomo(id, d){
+  if(!pomo || pomo.sesId !== id) return;
+  pomo.id = d.taskId; pomo.title = d.title; savePomo(); paintPomo(); if(view === "focus") render();
+}
 </script>
 </body>
 </html>

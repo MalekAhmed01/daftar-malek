@@ -44,6 +44,15 @@ self.addEventListener("fetch", e => {
   else if (FONTS.some(f => r.url.startsWith(f))) answer(kept(e, r.url, new Request(r.url, { mode: "cors", credentials: "omit" })), r);
 });
 
+// a press on a notification (67_session_alert.js) shows this copy's page, and opens it when it is closed
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => {
+    const mine = l.find(c => [HOME, HOME + "index.html"].includes(c.url.split(/[?#]/)[0]));
+    return mine ? mine.focus() : self.clients.openWindow(HOME);
+  }));
+});
+
 const later = (ms, v) => new Promise(ok => setTimeout(() => ok(v), ms));
 // the cache and the copy kept in it, or {} when the browser's storage fails or does not answer (Safari's can stall)
 const look = key => Promise.race([caches.open(CACHE).then(async c => ({ c, old: await c.match(key, { ignoreVary: true }), ask: await c.match(ASK) })).catch(() => ({})), later(1500, {})]);
