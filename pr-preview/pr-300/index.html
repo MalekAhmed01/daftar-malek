@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-hSvlf6+YkOvxiiLJnaRygj6V/2rxEtMV/rc3zhyQToc=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AZgVKOPFZJC0fDQ2KYvgudWhnVh4JghjKN2LdV6QD1s=' 'sha256-m6JvYs2tPaQoE0O93eGF/dNu/iV9Hv93M6yb+02ns7Y=' https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js https://malekahmed01.github.io/daftar-malek/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://open.spotify.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src blob: https://www.youtube.com https://open.spotify.com; object-src blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -2071,7 +2071,7 @@ body:has(#ct-ask:not([hidden])) .toast{bottom:calc(var(--ask-top,140px) + 8px)}
 .ses .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.st{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;text-align:right;cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:5px}button.st:hover{color:var(--accent)}
 .ses input{width:64px;padding:4px 6px}
 .ses .x{min-width:44px;min-height:44px}
-.sa-ask{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);padding:8px 0 0}html body #view .sa-ask .mini{min-height:44px;min-width:44px;padding:0 14px;justify-content:center;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.sa-ask{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);padding:8px 0 0}.sa-ask span{flex:1 1 100%;text-align:center}html body #view .sa-ask .mini{min-height:44px;min-width:44px;padding:0 14px;justify-content:center;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
 .fman{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px 16px;border-top:1px solid var(--line);align-items:center}
 .fman select{width:100%;min-width:0}.fman label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.fman-h{flex:1 1 100%;font-size:15px;font-weight:600}.fman-t{flex:1 1 180px;min-width:0}.fman .btn{align-self:flex-end;min-height:44px}.fman-err{flex:1 1 100%;margin:0;color:var(--ct-red);font-size:13px}#ma-day{width:160px}.sl-nav{padding:8px 16px}.sl-nav h2{flex:1 1 auto;min-width:0;flex-direction:column;align-items:center;gap:2px}.sl-nav h2 small{margin:0;white-space:nowrap}
 @media(max-width:600px){.ses .st{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}#ma-min{width:96px}}
@@ -8908,7 +8908,7 @@ function newsSetHtml(){
   const L=[...days].map(([d,li])=>`<details class="news-rel" data-news="${esc(d)}" ${newsOpen.has(d)?"open":""}><summary>${esc(fmtShort(d))}</summary><ul>${li}</ul></details>`);
   return L.slice(0,3).join("")+(L.length>3?`<details class="news-old" data-news="old" ${newsOpen.has("old")?"open":""}><summary>الأقدم</summary>${L.slice(3).join("")}</details>`:"")}
 /* ===== new-version bar (11 Dec) ===== */
-const NV_ID="447239868340";
+const NV_ID="170556282830";
 (function(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
   let shown=false,last=0;
@@ -9556,7 +9556,9 @@ function paintPomo(){
         ${brk?`<button class="btn" type="button" data-pomo-skip="1">خلّص الاستراحة</button>`:pomo.over&&!pomo.keep?`<button class="btn primary" type="button" data-pomo-stopat="1">✓ اقف عند ${fmtMin(pomo.endMin)}</button><button class="btn" type="button" data-pomo-keep="1">${IC.play}كمّل</button>`:`<button class="btn" type="button" data-pomo-${pomo.pausedAt?"resume":"pause"}="1">${pomo.pausedAt?IC.play+"كمّل":IC.pause+"وقفة"}</button><button class="btn" type="button" data-pomo-skip="1">✓ خلّصت</button>`}${floatBtn(true)}`}
   }
   if(pomo.doneAt)return;
-  pomoTickNow();if(!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
+  pomoTickNow();
+  /* the tick itself may have ended the timer, or drawn this again */
+  clearInterval(pomoTick);if(pomo&&!pomo.doneAt&&!pomo.pausedAt)pomoTick=setInterval(pomoTickNow,1000);
 }
 // the running time, written where it shows: the bar, the focus card and the floating window (54_float_timer.js)
 function pomoTickNow(){
@@ -15826,8 +15828,12 @@ addEventListener("focus", saClear);
 function saStored(){ try{ return LS.getItem("pomo") }catch(_){ return null } }
 /* takes what another tab wrote. pomoKept: this page could write its own (32_pomodoro.js); when it cannot, an empty storage says nothing */
 function saFollow(){
+  const was = pomo, late = !!was && !was.pausedAt && leftMs() <= 0;
   const raw = saStored(); if(!pomoKept || raw === (pomo ? JSON.stringify(pomo) : null)) return false;
   try{ pomo = JSON.parse(raw || "null"); cycle = +(LS.getItem("pomoCycle") || 0) }catch(_){ return false }
+  /* the other tab saw the end first, and may be one that was never pressed in, which the browser keeps silent */
+  const same = was && pomo && was.start === pomo.start, ended = same ? pomo.over && !was.over : late && was.kind === "break";
+  if(ended && audioCtx && audioCtx.state === "running") beep();
   paintPomo(); render(); return true;
 }
 addEventListener("storage", e => { if(e.key === null || /(^|:)pomo$/.test(e.key)) saFollow() });
@@ -15835,6 +15841,9 @@ addEventListener("storage", e => { if(e.key === null || /(^|:)pomo$/.test(e.key)
 function saHere(left){
   if(left > 0 && left < 5000 && saLooked()) try{ LS.setItem("pomoSeen", String(Date.now())) }catch(_){}
 }
+/* left a moment before the end: then nobody is looking any more */
+function saGone(){ try{ LS.removeItem("pomoSeen") }catch(_){} }
+addEventListener("blur", saGone);
 function saSeen(){ try{ return Date.now() - (+LS.getItem("pomoSeen") || 0) < 8000 }catch(_){ return false } }
 /* the tag is this timer's own start: two open tabs show one, and the break's does not take the place of the session's in silence */
 function saEnd(title, body){
@@ -15857,7 +15866,7 @@ function saAwake(){
     l => { saLock = l; saAsking = false; saAwake() },   // the timer may have stopped meanwhile
     () => { saAsking = false; saFailed = Date.now() });   // a low battery, for example: asked again in a minute
 }
-document.addEventListener("visibilitychange", () => { saAwake(); saClear() });
+document.addEventListener("visibilitychange", () => { if(document.hidden) saGone(); saAwake(); saClear() });
 
 /* ---- the offer on the timer's page, and the two settings ---- */
 function saOffer(){
